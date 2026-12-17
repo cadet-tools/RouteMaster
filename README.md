@@ -1,8 +1,15 @@
 # RouteMaster
 
-Route saimes lokālā testa vide. Atver `index.html` savā pārlūkā vai palaid `python3 -m http.server 3000` šajā mapē. Visas piecas vides pārslēdzas no augšējās izvēlnes un izmanto vienu uzdevumu un rezultātu krātuvi.
+RouteMaster pārskatā ir saites uz RouteWrite un testa vadītāja paneli. Izmanto izdomātus dalībnieku un nodarbību datus.
 
-Lai izmēģinātu darba ciklu, izveido un publicē uzdevumu RouteMaster, atver izglītojamā skatu un iesniedz atbildi. RouteCheck pārbauda iesniegumu un RouteMaster grupas žurnālā var apstiprināt gala vērtējumu. Dati paliek vienas ierīces pārlūkā. RouteGo šajā versijā pārbauda ievadītu kontrolpunkta kodu, un RouteLab izmanto interaktīvu kompasa vingrinājumu.
+1. Testa vadītāja panelī sagatavo kartīti un parādi uzdevuma QR.
+2. Otrā ierīcē vai citā pārlūka profilā atver RouteWrite. Noskenē QR vai ielīmē uzdevuma saiti.
+3. Izej pamācību, aizpildi kartīti un iesniedz. Vadītāja panelī noskenē iesnieguma QR vai ielīmē nokopēto kodu.
+4. Vadītāja panelī atver rezultāta QR. Izglītojamais to atver tajā pašā pārlūkā, kurā iesniedza darbu.
+
+[Testēšana un publicēšana](docs/STAGE-1.md)
+
+RouteMaster sākotnējo vienas ierīces demonstrāciju var izmēģināt pārskata sadaļā «Aktīvais uzdevums». Tajā var izspēlēt apstiprināšanu grupas žurnālā, orientēšanās kontrolpunkta pārbaudi un kompasa vingrinājumu.
 
 Barlow fontu licences teksts ir mapē `assets/fonts`.
 

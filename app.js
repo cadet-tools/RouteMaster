@@ -91,6 +91,9 @@ function overview() {
   const list = currentRows();
   const ready = list.filter((entry) => entry.reviewed && !entry.approved).length;
   return `${intro('Nodarbības vadība', 'Izvēlies uzdevumu un seko tā izpildei līdz gala vērtējumam.')}
+    ${card('Maršruta kartītes pārbaude', `<p class="muted">Testa vadītāja panelī publicē kartīti. Izglītojamā ierīcē atver uzdevuma QR vai ielīmē saiti RouteWrite.</p>
+      <div class="actions"><a class="button primary" href="test-instructor/">Atvērt testa vadītāja paneli</a>
+        <a class="button" href="routewrite/">Atvērt RouteWrite</a></div>`)}
     <section class="hero"><label for="active-task">Aktīvais uzdevums</label>
       <select id="active-task">${state.tasks.map((item) => `<option value="${text(item.id)}" ${item.id === task.id ? 'selected' : ''}>${text(item.title)} · ${text(item.group)}</option>`).join('')}</select>
       <div class="actions">${task.live ? link(task.type, 'Atvērt izglītojamā saiti', 'primary', task.id)
