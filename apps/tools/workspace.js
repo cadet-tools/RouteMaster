@@ -50,25 +50,41 @@ function toolHome() {
     const actions = toolCards
         ? btn(uiText('Rediģēt kartīti'), 'page', 'editor', 'primary') + btn(uiText('Visi uzdevumi'), 'page', 'tasks') + btn(uiText('Uzdevuma QR'), 'page', 'qr')
         : btn(uiText('Saņemt darbus'), 'page', 'transfer', 'primary') + btn(uiText('Rezultāti'), 'page', 'review') + btn(uiText('Ielādēt kopiju'), 'page', 'data');
-    return header(APP.name, description) + `<section class="card"><h2>${E(title)}</h2><div class="row mt">${actions}</div></section>`;
+    const records = sortedTasks();
+    const stats = toolCards
+        ? [[cardFamilies().length, uiLanguage === 'en' ? 'Cards' : 'Kartītes'],
+            [records.filter(groupActive).length, uiLanguage === 'en' ? 'Active sessions' : 'Aktīvas nodarbības'],
+            [records.flatMap(record => record.permissions || []).filter(record => !record.issuedAt && record.until > Date.now()).length, uiLanguage === 'en' ? 'Pending requests' : 'Gaida atļauju']]
+        : [[records.filter(record => record.published).length, uiLanguage === 'en' ? 'Available assignments' : 'Pieejami uzdevumi'],
+            [records.reduce((count, record) => count + (record.subs?.length || 0), 0), uiLanguage === 'en' ? 'Submissions' : 'Saņemti darbi'],
+            [pendingList().length, uiLanguage === 'en' ? 'Awaiting decryption' : 'Gaida atšifrēšanu']];
+    const summary = '<div class="stats">' + stats.map(([count, label]) => `<div class="stat"><div class="v">${count}</div><div class="l">${label}</div></div>`).join('') + '</div>';
+    const recent = toolCards
+        ? groupSessions(cardRootId(activeRecord())).slice(0, 5).map(record => `<li>${E(sessionLabel(record))} · ${sessionStatus(record)}</li>`)
+        : subs.slice(-5).reverse().map(record => `<li>${E(record.name)} · ${assess(record).pct}%</li>`);
+    const recentTitle = toolCards ? (uiLanguage === 'en' ? 'Groups for this card' : 'Šīs kartītes grupas')
+        : (uiLanguage === 'en' ? 'Recent results for this assignment' : 'Uzdevuma jaunākie rezultāti');
+    const empty = toolCards ? (uiLanguage === 'en' ? 'No groups added to this card yet.' : 'Šai kartītei vēl nav pievienotu grupu.')
+        : (uiLanguage === 'en' ? 'No submissions for this assignment yet.' : 'Šim uzdevumam vēl nav iesniegumu.');
+    return header(APP.name, description) + summary + `<section class="card"><h2>${E(title)}</h2><div class="row mt">${actions}</div></section>` +
+        `<section class="card"><h2>${recentTitle}</h2>${recent.length ? '<ul>' + recent.join('') + '</ul>' : '<p class="muted">' + empty + '</p>'}</section>`;
 }
 
 function toolContextBar() {
     if (standalone || previewMode || presentWin || presentMode || page === 'feedbackPresent') return '';
-    const back = toolContext ? '../#activities/' + toolContext.activity + '/' + toolContext.group : '';
+    const back = toolContext ? routeFamily.url('RouteMaster', toolContext, workspace.activeId) : '';
     const master = back ? routeSuite.read('master') : null;
     const contextLabel = master ? [master.activities.find(item => item.id === toolContext.activity)?.name,
         master.groups.find(item => item.id === toolContext.group)?.name].filter(Boolean).join(' · ') : '';
     const returnLink = back ? `<span><strong>${E(contextLabel)}</strong> <a href="${back}">${uiLanguage === 'en' ? 'Back to activity in RouteMaster' : 'Atpakaļ uz aktivitāti RouteMaster'}</a></span>` : '';
     const packetActions = toolCards && publicTask && ['home', 'qr', 'settings'].includes(page)
-        ? btn(uiLanguage === 'en' ? 'Open in RouteCheck' : 'Nodot RouteCheck', 'toolReview', '', 'primary') +
+        ? (toolContext
+            ? `<a class="button" href="${E(routeFamily.url('RouteCheck', toolContext, workspace.activeId))}">RouteCheck ${icon('arrow')}</a>`
+            : btn(uiLanguage === 'en' ? 'Open in RouteCheck' : 'Nodot RouteCheck', 'toolReview', '', 'primary')) +
             btn(uiLanguage === 'en' ? 'Download review file' : 'Lejupielādēt pārbaudes failu', 'toolReviewFile')
         : '';
-    const resultsAction = !toolCards && toolContext && page === 'review' && subs.length
-        ? btn(uiLanguage === 'en' ? 'Send results to activity' : 'Nosūtīt rezultātus aktivitātei', 'toolResults', '', 'primary')
-        : '';
-    return returnLink || packetActions || resultsAction
-        ? `<div class="card row no-print">${returnLink}${packetActions}${resultsAction}</div>`
+    return returnLink || packetActions
+        ? `<div class="card row no-print">${returnLink}${packetActions}</div>`
         : '';
 }
 
@@ -100,6 +116,78 @@ function toolOfferReview() {
     if (toolContext) target.search = new URLSearchParams(toolContext);
     target.searchParams.set('review', key);
     location.assign(target);
+}
+
+function toolPrepareManagedPublication() {
+    if (!toolCards || !toolContext || previewMode || presentWin || standalone) return;
+    if (!routeSuite.isRegistered(toolContext)) throw Error(uiText('Aktivitāte vai grupa nav pieejama.'));
+    const record = activeRecord();
+    const bound = record.routeContext;
+    if (bound && routeSuite.suffix(bound) !== routeSuite.suffix(toolContext)) {
+        throw Error(uiLanguage === 'en' ? 'Open the group assigned to this card.' : 'Atver šai kartītei piesaistīto aktivitātes grupu.');
+    }
+    const groupName = routeSuite.read('master').groups.find(item => item.id === toolContext.group)?.name;
+    if (!groupName) throw Error(uiLanguage === 'en' ? 'Group unavailable.' : 'Grupa nav pieejama.');
+    if (publicTask && !bound && publicTask.group !== groupName.slice(0, 60)) {
+        throw Error(uiLanguage === 'en' ? 'Create a group session for this card first.' : 'Vispirms izveido kartītei šīs grupas nodarbību.');
+    }
+    if (!publicTask) group = groupName.slice(0, 60);
+    record.routeContext = toolContext;
+}
+
+function toolAfterSave() {
+    if (!toolContext || storageError || !routeSuite.isRegistered(toolContext)) return;
+    const context = routeSuite.suffix(toolContext), record = activeRecord();
+    if (!record) return;
+    const suffix = context + ':' + record.id;
+    if (!toolCards) {
+        toolSendResults();
+        return;
+    }
+    if (routeSuite.suffix(record.routeContext) !== context) return;
+    const previous = routeSuite.read('assignment:' + suffix);
+    if (!publicTask) {
+        if (previous && !previous.inactive) {
+            const { learner, ...history } = previous;
+            routeSuite.remove('managed-review:' + suffix);
+            routeSuite.write('assignment:' + suffix, { ...history, inactive: true });
+        }
+        return;
+    }
+    if (!record.keys?.encPriv) return;
+    const learner = assignmentLink ? new URL(assignmentLink, location.href).hash : previous?.learner;
+    const assignment = { task: record.id, title: record.title, publication: publicTask.id,
+        ...(/^#task=[\w-]+$/.test(learner || '') ? { learner } : {}) };
+    const reviewKey = 'managed-review:' + suffix;
+    if (previous?.publication !== assignment.publication ||
+        (previous.learner !== assignment.learner && routeSuite.read(reviewKey))) {
+        routeSuite.write(reviewKey, toolReviewRecord());
+    }
+    if (JSON.stringify(previous) !== JSON.stringify(assignment)) routeSuite.write('assignment:' + suffix, assignment);
+}
+
+async function toolLoadManagedReview(taskId) {
+    const context = routeSuite.suffix(toolContext);
+    if (toolCards || !routeSuite.isRegistered(toolContext)) return false;
+    const assignment = routeSuite.read('assignment:' + context + ':' + taskId);
+    if (assignment?.task !== taskId || !assignment.publication || assignment.inactive) return false;
+    if (localStorage.getItem(WS_KEY) !== lastSaved) await loadWorkspace();
+    const saved = workspace.tasks[taskId];
+    const key = 'managed-review:' + context + ':' + taskId;
+    if (saved?.published?.id === assignment.publication && (await encKeyFor(saved))?.enc) {
+        routeSuite.remove(key);
+        return true;
+    }
+    const record = routeSuite.read(key);
+    if (record?.id !== taskId || record.published?.id !== assignment.publication ||
+        routeSuite.suffix(record.routeContext) !== context || !(await importTaskKeys(record.keys, record.published))?.enc) return false;
+    if (saved?.published && (saved.published.id !== record.published.id || saved.published.ek !== record.published.ek)) {
+        throw Error(uiLanguage === 'en' ? 'The task key differs from the saved copy.' : 'Uzdevuma atslēga atšķiras no saglabātās kopijas.');
+    }
+    await mergeTasks({ [taskId]: record });
+    if (storageError) throw Error(storageError);
+    routeSuite.remove(key);
+    return true;
 }
 
 function toolOfferRetake() {
@@ -154,13 +242,51 @@ async function toolStart() {
         } else page = 'transfer';
         return;
     }
-    const taskId = routeSuite.id(url.searchParams.get('task'));
+    let taskId = routeSuite.id(url.searchParams.get('task'));
+    if (toolContext && !taskId) {
+        taskId = toolCards
+            ? routeSuite.read('managed-draft:' + routeSuite.suffix(toolContext))
+            : routeSuite.assignments(toolContext).at(-1)?.task;
+    }
+    if (!toolCards && toolContext && taskId &&
+        !routeSuite.read('assignment:' + routeSuite.suffix(toolContext) + ':' + taskId)) {
+        throw Error(uiLanguage === 'en' ? 'This assignment is not linked to the selected activity group.' : 'Uzdevums nav piesaistīts atvērtajai aktivitātes grupai.');
+    }
+    if (toolContext && toolCards && !workspace.tasks[taskId] && !url.searchParams.has('task')) {
+        await createTask();
+        toolPrepareManagedPublication();
+        saveWorkspace();
+        taskId = workspace.activeId;
+        routeSuite.write('managed-draft:' + routeSuite.suffix(toolContext), taskId);
+        url.searchParams.set('task', taskId);
+        history.replaceState(null, '', url.href);
+        page = 'editor';
+    }
+    if (taskId && !toolCards && toolContext && await toolLoadManagedReview(taskId)) page = 'transfer';
     if (taskId && workspace.tasks[taskId]) {
         await activate(taskId);
+        if (toolCards && toolContext && publicTask &&
+            routeSuite.read('assignment:' + routeSuite.suffix(toolContext) + ':' + taskId)?.task === taskId) {
+            toolPrepareManagedPublication();
+            saveWorkspace();
+        }
         if (toolCards && url.searchParams.get('view') === 'retake') page = 'retake';
         if (!toolCards && url.searchParams.get('view') === 'review') page = 'review';
     }
 }
+
+if (!toolCards && toolContext) addEventListener('storage', event => {
+    const prefix = 'route-suite:v1:assignment:' + routeSuite.suffix(toolContext) + ':';
+    const taskId = event.key?.startsWith(prefix) && routeSuite.id(event.key.slice(prefix.length));
+    if (!taskId || !event.newValue || typeof appReady === 'undefined' || previewMode || presentWin || feedbackPresent) return;
+    const update = submissionQueue.then(async () => {
+        await appReady;
+        if (!await toolLoadManagedReview(taskId)) return;
+        if (!publicTask && page === 'home') await activate(taskId);
+        if (!scanOv && (page === 'home' || page === 'transfer')) render();
+    });
+    submissionQueue = update.catch(() => {});
+});
 
 function toolReviewReturn() {
     const url = new URL('../routecheck/', location.href);
@@ -174,16 +300,20 @@ function toolSendResults() {
     if (toolCards || !toolContext) return;
     const suffix = routeSuite.suffix(toolContext);
     const assignment = routeSuite.read('assignment:' + suffix + ':' + workspace.activeId);
-    if (!assignment || assignment.task !== workspace.activeId) {
-        throw Error(uiLanguage === 'en' ? 'Open the assigned card from this activity.' : 'Atver šai aktivitātei piesaistīto kartīti.');
-    }
+    if (!assignment || assignment.task !== workspace.activeId || assignment.publication !== publicTask?.id) return;
     const results = subs.map(submission => {
         const value = assess(submission);
         return { id: submission.id, revision: receiptRevision(submission.returnRevision), name: submission.name, points: value.points, maximum: value.total, percent: value.pct };
     });
-    routeSuite.write('results:' + suffix + ':' + assignment.task, { task: assignment.task, results });
-    notice = uiLanguage === 'en' ? 'Results sent to RouteMaster.' : 'Rezultāti nosūtīti uz RouteMaster.';
+    const key = 'results:' + suffix + ':' + assignment.task;
+    const delivery = { task: assignment.task, results };
+    const previous = routeSuite.read(key);
+    if (!subs.length && previous?.results?.length && !toolResultsWritten.has(key)) return;
+    if (JSON.stringify(previous) !== JSON.stringify(delivery)) routeSuite.write(key, delivery);
+    toolResultsWritten.add(key);
 }
+
+const toolResultsWritten = new Set();
 
 function toolPacketAllowed(packet) {
     const request = packet.kind === 'incident' || packet.kind === 'receipt_return';

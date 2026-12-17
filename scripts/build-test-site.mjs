@@ -4,7 +4,13 @@ import { join, resolve } from 'node:path';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '0.3.0';
+const version = '0.4.0';
+const commonCode = await readFile(new URL('js/ui/common.js', source), 'utf8');
+const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];
+const logo = commonCode.match(/^const LOGO = (`[^\n]+`);/m)?.[1];
+if (!icons || !logo) throw Error('RouteCheck icon definitions changed');
+const familyCode = 'const ROUTE_FAMILY_ICONS = ' + icons + ';\nconst ROUTE_FAMILY_LOGO = ' + logo + ';\n' +
+    await readFile(new URL('apps/family/family.js', root), 'utf8');
 
 // Build from the frozen source. Fail when a future source update changes an integration point.
 async function edit(dir, path, transform) {
@@ -112,6 +118,53 @@ async function buildRole(path, learner, tool) {
     return destination ? destination + '#' + kind + '=' + token : kind + '=' + token;
 }`));
     }
+    await addFamily(dir, brand, tool);
+}
+
+function familyTheme(code, legacyKey) {
+    code = code.replaceAll(legacyKey + 'theme', 'route-suite:v1:appearance').replaceAll(legacyKey + 'bg', 'route-suite:v1:appearance-bg');
+    code = code.replace("getItem('route-suite:v1:appearance') || 'auto'", "getItem('route-suite:v1:appearance') || localStorage.getItem('" + legacyKey + "theme') || 'auto'");
+    return replace(code, "p === 'auto' || (stu && p === 'light')", "['auto', 'light', 'dark'].includes(p)")
+        .replace("p === 'auto' ? sysDark : false", "p === 'auto' ? sysDark : p === 'dark'");
+}
+
+async function addFamily(dir, brand, tool) {
+    await writeFile(join(dir, 'js/ui/route-family.js'), familyCode);
+    await cp(new URL('apps/family/family.css', root), join(dir, 'css/route-family.css'));
+    await edit(dir, 'index.html', html => {
+        const common = '<script src="js/ui/common.js?v=' + version + '"></script>';
+        html = html.replace('<html ', '<html data-family-root="../" ');
+        return replace(replace(html, '</head>', '<link rel="stylesheet" href="css/route-family.css?v=' + version + '"></head>'),
+            common, '<script src="js/ui/route-family.js?v=' + version + '"></script>\n' + common);
+    });
+    const namespace = 'routemaster:' + (tool ? brand.toLowerCase() : brand === 'RouteWrite' ? 'routewrite' : 'test-instructor') + ':v1:';
+    await edit(dir, 'js/core/theme.js', code => familyTheme(code, namespace));
+    await edit(dir, 'js/ui/common.js', code => {
+        const start = code.indexOf('function entryBrand(student) {');
+        const end = code.indexOf('\nfunction presentationBrand()', start);
+        if (start < 0 || end < 0) throw Error('Route startup brand anchor changed');
+        return code.slice(0, start) +
+            'function entryBrand(student) { return `<div class="brand entry-brand">${routeFamily.brand(student ? "RouteWrite" : "' + brand + '", uiLanguage === "en", true)}</div>`; }' +
+            code.slice(end);
+    });
+    await edit(dir, 'js/ui/render.js', code => {
+        const start = code.indexOf('    const brand = `${LOGO}${studentBrand');
+        const end = code.indexOf('\n    const brandControl', start);
+        if (start < 0 || end < 0) throw Error('Route toolbar brand anchor changed');
+        code = code.slice(0, start) + '    const brand = routeFamily.brand(studentBrand ? "RouteWrite" : "' + brand + '", uiLanguage === "en");' + code.slice(end);
+        code = code.replace('aria-label="Pārlādēt RouteCheck"', 'aria-label="${uiLanguage === \'en\' ? \'Reload ' + brand + '\' : \'Pārlādēt ' + brand + '\'}"')
+            .replace("document.title = uiText('Pieteikšanās RouteCheck')", "document.title = uiLanguage === 'en' ? 'Sign in · " + brand + "' : 'Pieteikšanās " + brand + "'")
+            .replace('ir RouteCheck izglītojamā darba vide', 'ir RouteMaster izglītojamā darba vide');
+        if (brand === 'RouteWrite') return code.replaceAll('RouteCheck ${VERSION}', 'RouteWrite ${VERSION}');
+        const context = tool ? 'toolContext, workspace.activeId' : 'null, null';
+        return replace(code, '${cloudBtn}${calcBtn}${infoBtn}${languageBtn}',
+            '${cloudBtn}${calcBtn}${infoBtn}${(!standalone && !previewMode && !presentWin && !presentMode && page !== "feedbackPresent") ? routeFamily.menu("' + brand + '", uiLanguage === "en", ' + context + ') : ""}${languageBtn}');
+    });
+    if (brand === 'RouteCards') {
+        await edit(dir, 'js/ui/prefs.js', code => code.replace('Pieteikšanās RouteCheck', 'Pieteikšanās RouteCards').replace('Šifrēta RouteCheck kartīte', 'Šifrēta RouteCards kartīte'));
+        await edit(dir, 'js/ui/instructor.js', code => code.replace('RouteCheck — digitālā maršruta kartīte', 'RouteCards — digitālā maršruta kartīte')
+            .replace('Kā novadīt nodarbību ar RouteCheck', 'Kā sagatavot kartīti ar RouteCards').replace('placeholder="https://cadet-tools.github.io/RouteCheck/"', 'placeholder="https://cadet-tools.github.io/RouteMaster/routecards/"'));
+    }
 }
 
 async function specialize(dir, tool, brand) {
@@ -154,7 +207,7 @@ async function specialize(dir, tool, brand) {
         code = replace(code, "let a = el.dataset.a, v = el.dataset.v; notice = ''; noticeTone = '';",
             "let a = el.dataset.a, v = el.dataset.v;\n    if (!toolAllowsAction(a, v)) return;\n    notice = ''; noticeTone = '';");
         code = replace(code, 'switch (a) {\n            case \'tutorialNext\'',
-            "switch (a) {\n            case 'toolReview': toolOfferReview(); return;\n            case 'toolReviewFile': toolExportReview(); return;\n            case 'toolResults': toolSendResults(); break;\n            case 'tutorialNext'");
+            "switch (a) {\n            case 'toolReview': toolOfferReview(); return;\n            case 'toolReviewFile': toolExportReview(); return;\n            case 'tutorialNext'");
         if (tool === 'check') {
             code = replace(code, "case 'retakeSetup':\n", "case 'retakeSetup':\n                if (!standalone && !previewMode) { toolOfferRetake(); return; }\n");
         }
@@ -167,6 +220,8 @@ async function specialize(dir, tool, brand) {
     });
     await edit(dir, 'js/core/submissions.js', code => replace(code, 'const o = hit.o;', 'const o = hit.o;\n    toolPacketAllowed(o);'));
     if (tool === 'cards') {
+        await edit(dir, 'js/core/submissions.js', code => replace(code, 'async function publish(silent = false) {',
+            'async function publish(silent = false) {\n    toolPrepareManagedPublication();'));
         await edit(dir, 'js/ui/review.js', code => replace(code,
             "return header(uiText('Pārkārtot darbu'), E(title), btn(uiText('Atpakaļ uz rezultātiem'), 'page', 'review'))",
             "return header(uiText('Pārkārtot darbu'), E(title), toolReviewReturn())"));
@@ -185,12 +240,23 @@ async function specialize(dir, tool, brand) {
     });
     await edit(dir, 'js/core/store.js', code => replace(code, 'if (restoredPending) saveWorkspace();',
         'if (Array.isArray(x.workspace.insDefault) && !workspace.insDefault?.length) workspace.insDefault = x.workspace.insDefault.filter(value => typeof value === \'string\').map(value => value.slice(0, 60));\n    if (x.workspace.profile?.name && !workspace.profile?.name) workspace.profile = { ...x.workspace.profile, name: String(x.workspace.profile.name).slice(0, 60) };\n    saveWorkspace();'));
+    await edit(dir, 'js/core/store.js', code => replace(code, "if (typeof scheduleCardSyncStatus === 'function') scheduleCardSyncStatus();",
+        "try { toolAfterSave(); } catch { lastSaved = ''; storageError = uiLanguage === 'en' ? 'Could not save the activity handoff.' : 'Neizdevās saglabāt aktivitātes datu nodošanu.'; }\n    if (typeof scheduleCardSyncStatus === 'function') scheduleCardSyncStatus();"));
 }
 
 await mkdir(target, { recursive: true });
 if ((await readdir(target)).length) throw Error('Izvades mapei jābūt tukšai: ' + target);
 await cp(new URL('apps/master/', root), target, { recursive: true });
 await cp(new URL('apps/tools/context.js', root), join(target, 'context.js'));
+await cp(new URL('assets/', source), join(target, 'assets'), { recursive: true });
+await mkdir(join(target, 'css'));
+await cp(new URL('css/main.css', source), join(target, 'css/main.css'));
+await cp(new URL('apps/family/family.css', root), join(target, 'css/route-family.css'));
+await writeFile(join(target, 'family.js'), familyCode);
+await writeFile(join(target, 'theme.js'), 'const uiText = value => value;\n' +
+    familyTheme(await readFile(new URL('js/core/theme.js', source), 'utf8'), 'routecheck:').replace("|| localStorage.getItem('routecheck:theme')", ''));
+const masterManifest = JSON.parse(await readFile(new URL('manifest.webmanifest', source), 'utf8'));
+await writeFile(join(target, 'manifest.webmanifest'), JSON.stringify({ ...masterManifest, name: 'RouteMaster', short_name: 'RouteMaster', description: 'Route saimes vadības centrs' }, null, 2) + '\n');
 await writeFile(join(target, '.nojekyll'), '');
 await buildRole('routewrite', true);
 await buildRole('test-instructor', false);
