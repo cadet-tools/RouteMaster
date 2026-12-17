@@ -43,7 +43,11 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .master-stat b { font-size: 1.6rem; line-height: 1.2; }
 .master-stat span { color: var(--muted); }
 .route-master #status { margin-inline: auto; width: min(70rem, 90%); }
-.route-master .foot { display: flex; justify-content: space-between; }
+.master-overview-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.75rem; }
+.route-master .button.master-primary { background:var(--accent); color:white; border-color:var(--accent); }
+.master-workflows { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 14rem),1fr)); gap:.75rem; }
+.master-workflow { border:1px solid var(--line); border-radius:.6rem; padding:.75rem; min-width:0; }
+.master-workflow strong { display:block; margin-bottom:.35rem; }
 @media (max-width: 680px) {
     .route-master .top { gap: .25rem; padding-inline: .4rem; }
     .route-master .top .brand { gap: .25rem; }

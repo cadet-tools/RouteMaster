@@ -55,15 +55,72 @@ function startMaster() {
         const stats = [
             [data.activities.length, t('Aktivitātes', 'Activities'), 'activities'],
             [data.groups.length, t('Grupas', 'Groups'), 'groups'],
-            [published.length, t('Uzdevumi', 'Assignments'), 'activities'],
-            [received, t('Saņemti rezultāti', 'Results received'), 'results'],
+            [published.length, t('Uzdevumi', 'Assignments'), 'assignments'],
+            [received, t('Saņemti rezultāti', 'Results received'), 'inbox'],
             [pending, t('Gaida apstiprinājumu', 'Awaiting approval'), 'results']
         ];
-        return `<section class="hero">${heading(t('Darba pārskats', 'Workspace overview'))}
-            <div class="tools">${actions('#activities', t('Atvērt aktivitātes', 'Open activities'))}${actions('#results', t('Skatīt rezultātus', 'View results'))}</div></section>` +
-            section(t('Route rīki', 'Route tools'), toolCards()) +
+        const recent = data.activities.slice().reverse().slice(0,6).map(activity => {
+            const rows = published.filter(entry => entry.activity.id === activity.id);
+            return `<div><strong>${escape(activity.name)}</strong><small>${activity.groups.length} ${t('grupas', 'groups')} · ${rows.length} ${t('uzdevumi', 'assignments')}</small></div>${actions(activityPath(activity.id), t('Pārvaldīt', 'Manage'))}`;
+        });
+        return `<section class="master-overview-head">${heading(t('Darba pārskats', 'Workspace overview'))}
+            <a class="button master-primary" href="#activities">+ ${t('Jauna aktivitāte', 'New activity')}</a></section>` +
             '<div class="master-stats">' + stats.map(([count, label, view]) =>
-                `<a class="master-stat" href="#${view}"><b>${count}</b><span>${label}</span></a>`).join('') + '</div>';
+                `<a class="master-stat" href="#${view}"><b>${count}</b><span>${label}</span></a>`).join('') + '</div>' +
+            section(t('Aktivitātes', 'Activities'), list(recent, t('Izveido aktivitāti, pievieno grupu un sagatavo uzdevumu.', 'Create an activity, assign a group and prepare an assignment.'))) +
+            section(t('Darba plūsma', 'Workflow'), '<div class="master-workflows">' + [
+                ['assignments',t('Uzdevumu nosūtīšana','Assignment distribution'),t('Publicētie uzdevumi un dalībnieku saites.', 'Published assignments and participant links.')],
+                ['inbox',t('Iesniegumu saņemšana','Receiving submissions'),t('Atver pareizo uzdevumu pārbaudei.', 'Open the correct assignment for assessment.')],
+                ['incidents',t('Incidenti','Incidents'),t('Pieprasījumi un atļaujas.', 'Requests and permissions.')],
+                ['simulations',t('Simulācijas','Simulations'),t('Izmēģini uzdevumu dalībnieka skatā.', 'Try the participant view.')]
+            ].map(([view,label,hint]) => `<div class="master-workflow"><strong>${label}</strong><p class="muted">${hint}</p>${actions('#'+view,t('Atvērt','Open'))}</div>`).join('') + '</div>') +
+            section(t('Route rīki', 'Route tools'), toolCards());
+    }
+
+    function workPage(kind) {
+        const config = {
+            assignments: [t('Uzdevumi', 'Assignments'), t('Publicētie uzdevumi un dalībnieku saites.', 'Published assignments and participant links.')],
+            inbox: [t('Iesniegumi', 'Submissions'), t('Skenēšana notiek RouteCheck; pārbaudītie rezultāti automātiski atgriežas šeit.', 'Scan in RouteCheck; assessed results automatically return here.')],
+            incidents: [t('Incidenti', 'Incidents'), t('Atver attiecīgo uzdevumu RouteCards, lai saņemtu un izskatītu pieprasījumus.', 'Open the relevant RouteCards assignment to receive and inspect requests.')],
+            simulations: [t('Simulācijas', 'Simulations'), t('Izmēģini esošo simulāciju konkrētam uzdevumam. Izvēlies simulācijas režīmu, nevis reālu izpildi.', 'Try the existing simulation for an assignment. Choose simulation mode, not real execution.')]
+        };
+        const items = data.activities.flatMap(activity => activity.groups.flatMap(group => routeSuite.assignments({activity:activity.id,group}).map(assignment => {
+            const suffix = keyOf(activity.id,group,assignment.task);
+            const cards = toolPath('routecards',activity,group,assignment.task);
+            const check = toolPath('routecheck',activity,group,assignment.task);
+            const delivery = routeSuite.read('results:'+suffix);
+            const results = delivery?.task === assignment.task && Array.isArray(delivery.results) ? delivery.results : [];
+            const pending = activity.finalApproval !== false ? results.filter(result => !data.final[[suffix,result.id,result.revision].join(':')]).length : 0;
+            const learner = !assignment.inactive && /^#task=[\w-]+$/.test(assignment.learner || '') ? 'routewrite/' + assignment.learner : '';
+            let detail = assignment.inactive ? t('Publicēšana apturēta','Unpublished') : t('Publicēts','Published');
+            let buttons = '';
+            if (kind === 'assignments') buttons = actions(cards,t('Rediģēt','Edit')) + (learner ? actions(learner,t('Dalībnieka saite','Participant link')) : '');
+            if (kind === 'inbox') {
+                detail = results.length + ' ' + t('saņemti rezultāti','results received') + ' · ' + pending + ' ' + t('gaida apstiprinājumu','awaiting approval');
+                buttons = actions(check,t('Saņemt darbus','Receive submissions')) + actions(check+'&view=review',t('Pārbaudīt','Review'));
+            }
+            if (kind === 'incidents') {
+                const summary = routeSuite.read('incidents:'+suffix);
+                detail = Number.isSafeInteger(summary?.count) ? summary.count + ' ' + t('reģistrēti incidenti','registered incidents') : t('Kopsavilkums vēl nav saņemts','Summary not received yet');
+                buttons = actions(cards+'&view=transfer',t('Saņemt pieprasījumus','Receive requests')) + actions(cards+'&view=incidents',t('Izskatīt','Inspect'));
+            }
+            if (kind === 'simulations') buttons = actions(cards+'&view=student',t('Atvērt simulāciju','Open simulation'));
+            return `<div><strong>${escape(assignment.title)}</strong><small>${escape(activity.name)} · ${escape(groupName(group))}</small><small>${escape(detail)}</small></div><div class="tools">${buttons}</div>`;
+        })));
+        return heading(...config[kind]) + section(t('Aktivitāšu uzdevumi','Activity assignments'),list(items,t('Vēl nav piesaistītu uzdevumu.','No assignments yet.'))) + (!items.length ? actions('#activities',t('Atvērt aktivitātes','Open activities')) : '');
+    }
+
+    function about() {
+        return heading(t('Par rīku','About'),t('Route pārvaldības centrs','Route management center')) +
+            section('RouteMaster 0.4.0','<p>'+t('Vienota vadības vide topogrāfijai, orientēšanās apmācībai un aktivitātēm dabā. Skolām, klubiem, pasākumu rīkotājiem un individuāliem lietotājiem.','A management workspace for topography, orienteering and outdoor activities. For schools, clubs, organizers and individuals.')+'</p>') +
+            section(t('Route saime','Route family'),toolCards()) +
+            section(t('Darbības režīms','Operating mode'),'<p>'+t('Šajā versijā dati un darba plūsma starp rīkiem ir lokāli vienā pārlūkā. Dalībnieki izmanto uzdevumu saites un QR. Autentificēti konti un automātiska sinhronizācija starp ierīcēm vēl nav pieejama.','In this version, data and tool workflows are local to one browser. Participants use assignment links and QR. Authenticated accounts and cross-device sync are not yet available.')+'</p>') +
+            section(t('Izstrādātājs','Developer'),'<a href="https://cadet.lv/" target="_blank" rel="noopener">cadet.lv</a> · '+actions('#help',t('Instrukcija','Instructions')));
+    }
+
+    function privacy() {
+        return heading(t('Privātuma politika','Privacy policy')) +
+            section(t('Vietējā datu glabāšana','Local data storage'),'<p>'+t('RouteMaster glabā aktivitātes, grupas, dalībnieku sarakstus un rezultātus pārlūka lokālajā glabātuvē. Nav centralizēta konta vai datubāzes. Tās pašas tīmekļa izcelsmes rīki var piekļūt kopīgajai glabātuvei; tā nav atsevišķu lietotāju drošības robeža.','RouteMaster keeps activities, groups, participant rosters and results in browser local storage. There is no central account or database. Same-origin tools can access shared storage; it is not a security boundary between users.')+'</p><p>'+t('Rezerves kopijas var saturēt dalībnieku informāciju. Glabā tās droši.','Backups may contain participant information. Keep them secure.')+'</p>'+actions('#data',t('Dati un kopija','Data and backup')));
     }
 
     function editData(change) {
@@ -182,19 +239,26 @@ function startMaster() {
         const [view, id, group, task] = location.hash.slice(1).split('/');
         const routes = [
             ['overview', t('Pārskats', 'Overview'), overview, 'home'],
-            ['tools', t('Rīki', 'Tools'), () => heading(t('Rīki', 'Tools')) + toolCards(), 'route'],
             ['activities', t('Aktivitātes', 'Activities'), activities, 'list'],
+            ['assignments', t('Uzdevumi', 'Assignments'), () => workPage('assignments'), 'table'],
+            ['inbox', t('Iesniegumi', 'Submissions'), () => workPage('inbox'), 'scan'],
+            ['results', t('Rezultāti', 'Results'), results, 'results'],
+            ['incidents', t('Incidenti', 'Incidents'), () => workPage('incidents'), 'flag'],
+            ['simulations', t('Simulācijas', 'Simulations'), () => workPage('simulations'), 'phone'],
             ['groups', t('Grupas', 'Groups'), groups, 'table'],
             ['people', t('Lietotāji', 'Users'), people, 'user'],
-            ['results', t('Rezultāti', 'Results'), results, 'results'],
+            ['tools', t('Rīki', 'Tools'), () => heading(t('Rīki', 'Tools')) + toolCards(), 'route'],
             ['data', t('Dati un kopija', 'Data and backup'), dataPage, 'data'],
             ['settings', t('Iestatījumi', 'Settings'), settings, 'sliders'],
             ['help', t('Instrukcija', 'Instructions'), help, 'book'],
-            ['about', t('Par sistēmu', 'About'), () => heading(t('Par sistēmu', 'About'), t('RouteMaster 0.4.0 pārvalda topogrāfijas un orientēšanās aktivitātes. Dati glabājas šajā pārlūkā.', 'RouteMaster 0.4.0 manages topography and orienteering activities. Data is stored in this browser.')), 'info']
+            ['about', t('Par rīku', 'About'), about, 'info'],
+            ['privacy', t('Privātuma politika', 'Privacy policy'), privacy, 'info']
         ];
         const current = routes.find(route => route[0] === view) || routes[0];
         const activity = current[0] === 'activities' && data.activities.find(item => item.id === id);
         const selectedGroup = activity && (activity.groups.includes(group) ? group : activity.groups[0]);
+        activeContext = null;
+        activeTask = null;
         if (selectedGroup) {
             activeContext = { activity: activity.id, group: selectedGroup };
             const assignments = routeSuite.assignments(activeContext);
@@ -212,6 +276,9 @@ function startMaster() {
             `<a href="#${url}" ${url === current[0] ? 'aria-current="page"' : ''} title="${label}">${routeFamily.icon(icon)}<span>${label}</span></a>`
         ).join('');
         main.innerHTML = activity ? activityPage(activity, group) : current[2]();
+        const ua = navigator.userAgent;
+        const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\/|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : t('Pārlūks nav noteikts', 'Unknown browser');
+        document.querySelector('#foot').innerHTML = routeFamily.footer('RouteMaster 0.4.0', en, browser, '<a class="privacy-trigger" href="#privacy">' + t('Privātuma politika', 'Privacy policy') + '</a>');
     }
 
     main.addEventListener('submit', event => {
@@ -350,7 +417,7 @@ function startMaster() {
             return;
         }
         if (main.contains(document.activeElement) && document.activeElement.closest('form')) return;
-        if (event.key === 'route-suite:v1:master' || event.key?.startsWith('route-suite:v1:assignment:') || event.key?.startsWith('route-suite:v1:results:')) render();
+        if (event.key === 'route-suite:v1:master' || event.key?.startsWith('route-suite:v1:assignment:') || event.key?.startsWith('route-suite:v1:results:') || event.key?.startsWith('route-suite:v1:incidents:')) render();
     });
     render();
     const startup = document.querySelector('#startup');

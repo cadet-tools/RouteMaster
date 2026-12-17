@@ -155,6 +155,11 @@ async function addFamily(dir, brand, tool) {
         code = code.replace('aria-label="Pārlādēt RouteCheck"', 'aria-label="${uiLanguage === \'en\' ? \'Reload ' + brand + '\' : \'Pārlādēt ' + brand + '\'}"')
             .replace("document.title = uiText('Pieteikšanās RouteCheck')", "document.title = uiLanguage === 'en' ? 'Sign in · " + brand + "' : 'Pieteikšanās " + brand + "'")
             .replace('ir RouteCheck izglītojamā darba vide', 'ir RouteMaster izglītojamā darba vide');
+        const footerStart = code.indexOf('function renderFoot() {');
+        const footerEnd = code.indexOf('\n// Ūdenszīme:', footerStart);
+        if (footerStart < 0 || footerEnd < 0) throw Error('Route footer anchor changed');
+        code = code.slice(0, footerStart) +
+            "function renderFoot() { $('foot').innerHTML = routeFamily.footer('" + brand + " ' + VERSION, uiLanguage === 'en', browserLabel(), privacyControl(), standalone || previewMode); }" + code.slice(footerEnd);
         if (brand === 'RouteWrite') return code.replaceAll('RouteCheck ${VERSION}', 'RouteWrite ${VERSION}');
         const context = tool ? 'toolContext, workspace.activeId' : 'null, null';
         return replace(code, '${cloudBtn}${calcBtn}${infoBtn}${languageBtn}',
@@ -256,7 +261,7 @@ await writeFile(join(target, 'family.js'), familyCode);
 await writeFile(join(target, 'theme.js'), 'const uiText = value => value;\n' +
     familyTheme(await readFile(new URL('js/core/theme.js', source), 'utf8'), 'routecheck:').replace("|| localStorage.getItem('routecheck:theme')", ''));
 const masterManifest = JSON.parse(await readFile(new URL('manifest.webmanifest', source), 'utf8'));
-await writeFile(join(target, 'manifest.webmanifest'), JSON.stringify({ ...masterManifest, name: 'RouteMaster', short_name: 'RouteMaster', description: 'Route saimes vadības centrs' }, null, 2) + '\n');
+await writeFile(join(target, 'manifest.webmanifest'), JSON.stringify({ ...masterManifest, name: 'RouteMaster', short_name: 'RouteMaster', description: 'Route pārvaldības centrs' }, null, 2) + '\n');
 await writeFile(join(target, '.nojekyll'), '');
 await buildRole('routewrite', true);
 await buildRole('test-instructor', false);

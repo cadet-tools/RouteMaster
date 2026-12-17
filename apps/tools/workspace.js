@@ -146,6 +146,11 @@ function toolAfterSave() {
     }
     if (routeSuite.suffix(record.routeContext) !== context) return;
     const previous = routeSuite.read('assignment:' + suffix);
+    if (previous || publicTask) {
+        const summary = { count: Array.isArray(record.incidents) ? record.incidents.length : 0 };
+        const summaryKey = 'incidents:' + suffix;
+        if (JSON.stringify(routeSuite.read(summaryKey)) !== JSON.stringify(summary)) routeSuite.write(summaryKey, summary);
+    }
     if (!publicTask) {
         if (previous && !previous.inactive) {
             const { learner, ...history } = previous;
@@ -270,7 +275,7 @@ async function toolStart() {
             toolPrepareManagedPublication();
             saveWorkspace();
         }
-        if (toolCards && url.searchParams.get('view') === 'retake') page = 'retake';
+        if (toolCards && ['retake', 'student', 'transfer', 'incidents'].includes(url.searchParams.get('view'))) page = url.searchParams.get('view');
         if (!toolCards && url.searchParams.get('view') === 'review') page = 'review';
     }
 }

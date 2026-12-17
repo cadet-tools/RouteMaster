@@ -1,6 +1,6 @@
 const routeFamily = {
     tools: [
-        ['RouteMaster', '', 'home', 'Route saimes vadības centrs', 'Route suite management'],
+        ['RouteMaster', '', 'home', 'Route pārvaldības centrs', 'Route suite management'],
         ['RouteCards', 'routecards/', 'table', 'Sagatavo kartītes un publicē uzdevumus', 'Prepare cards and publish assignments'],
         ['RouteWrite', 'routewrite/', 'edit', 'Aizpilda un iesniedz uzdevumus', 'Complete and submit assignments'],
         ['RouteCheck', 'routecheck/', 'scan', 'Pārbauda iesniegumus un izsniedz rezultātus', 'Assess submissions and return results'],
@@ -17,6 +17,14 @@ const routeFamily = {
         const description = name === 'RouteMaster' ? tool[en ? 4 : 3] : en ? 'Powered by RouteMaster' : 'Darbina RouteMaster';
         return this.logo + '<span class="' + (entry ? 'entry-wordmark' : 'family-wordmark') + '"><b>Route<span>' +
             tool[0].slice(5) + '</span></b><small class="' + (entry ? 'entry-attribution' : 'family-attribution') + '">' + description + '</small></span>';
+    },
+    footer(name, en, browser, privacy, learner = false) {
+        const developer = en ? 'Developer: cadet.lv' : 'Izstrādātājs: cadet.lv';
+        const credit = '<span class="dev-text"><span class="dev-full">' + developer + '</span><span class="dev-copy">© cadet.lv</span></span><i class="cadet-mark" aria-hidden="true"></i>';
+        const brand = learner ? '<span class="dev-logo">' + credit + '</span>'
+            : '<a class="dev-logo" href="https://cadet.lv/" target="_blank" rel="noopener" aria-label="' + developer + '">' + credit + '</a>';
+        return brand + '<span class="foot-meta"><span>' + name + '</span><span>' +
+            (en ? 'Data stays on your device' : 'Dati paliek tavā ierīcē') + '</span><span>' + browser + '</span>' + privacy + '</span>';
     },
     url(name, context, task) {
         const tool = this.tools.find(item => item[0] === name);
