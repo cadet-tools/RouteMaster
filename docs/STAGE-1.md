@@ -1,5 +1,7 @@
 # RouteMaster darba vide 0.2.0
 
+Pašreizējās versijas atsevišķās ieejas un datu pārnešanu skaties [rīku funkcionālo robežu dokumentā](MODULE-BOUNDARIES.md).
+
 | Adrese | Saturs |
 |---|---|
 | `/` | RouteMaster ieeja vadītāja darba vidē |

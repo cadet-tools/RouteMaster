@@ -26,5 +26,18 @@ jobs:
           node scripts/build-test-site.mjs dist
           find dist -name '*.js' -exec bash -ec 'for file; do node --check "$file"; done' _ {} +
           test -f dist/routewrite/index.html
+          test -f dist/routecards/index.html
+          test -f dist/routecheck/index.html
+          test -f dist/context.js
           test -f dist/test-instructor/index.html
           test ! -e dist/baseline
+      - name: Separate tools workflow in Chromium
+        working-directory: .
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx playwright install --with-deps chromium
+          python3 -m http.server 3036 --bind 127.0.0.1 --directory dist &
+          route_test_server=$!
+          trap 'kill "$route_test_server"' EXIT
+          curl --retry 5 --retry-connrefused --fail --silent http://127.0.0.1:3036/ -o /dev/null
+          node tests/module-flow.cjs http://127.0.0.1:3036/
