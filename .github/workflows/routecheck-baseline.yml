@@ -20,3 +20,11 @@ jobs:
         run: find js -name '*.js' -exec node --check {} \;
       - name: RouteCheck regression suite
         run: node tests/run.cjs
+      - name: Build and verify RouteMaster test site
+        working-directory: .
+        run: |
+          node scripts/build-test-site.mjs dist
+          find dist -name '*.js' -exec bash -ec 'for file; do node --check "$file"; done' _ {} +
+          test -f dist/routewrite/index.html
+          test -f dist/test-instructor/index.html
+          test ! -e dist/baseline
