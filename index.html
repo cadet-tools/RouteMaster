@@ -10,9 +10,10 @@
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="#parskats"><span id="logo"></span><span><b>Route<span>Master</span></b><small>Instruktora darba vide</small></span></a>
+    <a class="brand" href="#parskats"><span id="logo"></span><span><b>Route<span>Master</span></b><small>Route saimes vadības centrs</small></span></a>
     <div class="top-actions">
-      <button type="button" class="primary" data-add><span class="plus">+</span><span class="add-label">Jauns uzdevums</span></button>
+      <label class="sr-only" for="environment">Pārslēgt darba vidi</label><select id="environment"></select>
+      <button type="button" class="primary" aria-label="Jauns uzdevums" data-add><span class="plus">+</span><span class="add-label">Jauns uzdevums</span></button>
       <button type="button" id="theme" class="icon-button" aria-label="Mainīt tēmu" title="Mainīt tēmu"></button>
     </div>
   </header>
@@ -20,7 +21,7 @@
     <nav id="sidebar" aria-label="Galvenā izvēlne"></nav>
     <main id="main" tabindex="-1"></main>
   </div>
-  <footer><img src="assets/cadet-lv.png" alt="CADET.LV"><span>RouteMaster · Makets ar parauga datiem</span></footer>
+  <footer><img src="assets/cadet-lv.png" alt="CADET.LV"><span>RouteMaster · Lokālā testa vide</span></footer>
   <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
 </body>
 </html>
