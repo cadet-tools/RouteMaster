@@ -275,9 +275,13 @@ function startMaster() {
         profileLink.innerHTML = profile ? escape(profile.split(/\s+/).slice(0, 2).map(name => name[0]).join('').toUpperCase()) : routeFamily.icon('user');
         profileLink.setAttribute('aria-label', t('Vadītāja profils', 'Instructor profile'));
         language.setAttribute('aria-label', t('Mainīt valodu', 'Change language'));
+        const groupLabels = {overview:'RouteMaster',groups:t('Lietotāju pārvaldība','User management'),tools:t('Vispārīgi','General')};
         document.querySelector('#nav').innerHTML = routes.map(([url, label, , icon]) =>
-            `<a href="#${url}" ${url === current[0] ? 'aria-current="page"' : ''} title="${label}">${routeFamily.icon(icon)}<span>${label}</span></a>`
+            (groupLabels[url] ? `<div class="nav-title">${groupLabels[url]}</div>` : '') +
+            `<a class="btn nav-item ${url === current[0] ? 'active' : ''}" href="#${url}" ${url === current[0] ? 'aria-current="page"' : ''} title="${label}" data-tooltip="${label}">${routeFamily.icon(icon)}<span>${label}</span></a>`
         ).join('');
+        document.querySelector('#navControls .nav-heading').textContent = t('Izvēlne','Menu');
+        updateNavToggle();
         main.innerHTML = activity ? activityPage(activity, group) : current[2]();
         const ua = navigator.userAgent;
         const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\/|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : t('Pārlūks nav noteikts', 'Unknown browser');
@@ -406,10 +410,16 @@ function startMaster() {
     });
     const toggle = document.querySelector('#nav-toggle');
     toggle.innerHTML = routeFamily.icon('sidebar');
-    toggle.addEventListener('click', () => {
-        const collapsed = document.querySelector('#master-layout').classList.toggle('is-collapsed');
+    function updateNavToggle() {
+        const collapsed = document.querySelector('#layout').classList.contains('nav-collapsed');
+        const label = collapsed ? t('Atvērt sānu navigāciju','Expand navigation') : t('Sakļaut sānu navigāciju','Collapse navigation');
         toggle.setAttribute('aria-expanded', String(!collapsed));
-        toggle.setAttribute('aria-label', collapsed ? t('Atvērt izvēlni', 'Expand navigation') : t('Sakļaut izvēlni', 'Collapse navigation'));
+        toggle.setAttribute('aria-label', label);
+        toggle.setAttribute('data-tooltip', label);
+    }
+    toggle.addEventListener('click', () => {
+        document.querySelector('#layout').classList.toggle('nav-collapsed');
+        updateNavToggle();
     });
     addEventListener('hashchange', () => { status.textContent = ''; render(); });
     addEventListener('pageshow', render);
