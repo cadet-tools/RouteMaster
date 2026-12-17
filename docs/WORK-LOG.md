@@ -15,12 +15,18 @@ Izstrādes zars: `feature/master-control-center`. [PR #6](https://github.com/cad
 - [Vadības centra tests](https://github.com/cadet-tools/RouteMaster/actions/runs/50182360743) sekmīgs.
 - [Versijas un atgriešanās tests](https://github.com/cadet-tools/RouteMaster/actions/runs/50183892048) sekmīgs.
 - [Navigācijas un kājenes tests](https://github.com/cadet-tools/RouteMaster/actions/runs/50184399989) sekmīgs.
-- [Ritināšanas izkārtojuma tests](https://github.com/cadet-tools/RouteMaster/actions/runs/50184726336) palaists; jaunākā commit CI un publicēšanas statuss jāpārbauda PR. Publiskā versija brīdī, kad sagatavots šis ieraksts, vēl 0.4.0.
+- [Ritināšanas izkārtojuma tests](https://github.com/cadet-tools/RouteMaster/actions/runs/50184726336) sekmīgs. [Main CI](https://github.com/cadet-tools/RouteMaster/actions/runs/50185020315) sekmīgs. [Pages izvietošana](https://github.com/cadet-tools/RouteMaster/actions/runs/50185391533) sekmīga; publicēti visi 332 būves faili. Dzīvajā vietnē pārbaudīts Master, Cards un Check darbvirsmas skats, identiskas kājenes, V5.0.0, atgriešanās un Cards/Check sākumskats bez liekas ritināšanas. Pilna manuāla mobilā/tumšā režīma pārbaude vēl nav veikta.
 
 ### Nākamie darbi
-1. Pabeigt V5.0.0 CI, izvietošanu un vizuālo pārbaudi dzīvajā vietnē (gaišā/tumšā tēma, darbvirsma/mobilā vide, kājene, navigācija, ritināšana).
+1. Pārbaudīt mobilo un tumšo režīmu un automatizēt būves publicēšanu no main uz esošo Pages izvietojumu; līdz tam apstiprināto būvi publicē atsevišķā pages zarā.
 2. Centralizēta Master QR saņemšana/nosūtīšana ar uzdevuma tipa un autorizētā rīka noteikšanu, bez mantoto parakstu vai atslēgu robežu vājināšanas.
 3. Saņemšanas, rezultātu, incidentu un atkārtotu mēģinājumu pilna pārvaldība Master, detalizēta apstrāde rīkos. Lokālās rezerves kopiju plūsmas un kļūdu stāvokļi.
 4. Izolētas simulācijas un vienots moduļu līgums; pēc tam RouteGo, RouteLab, organizācijas/konti un sinhronizācija saskaņotā arhitektūras posmā.
 
 Pašreizējās robežas: viena pārlūka lokāla vide nav vairāku lietotāju autentifikācija; QR saņemšana vēl notiek specializētajos rīkos; Master simulācijas atver esošo kartīšu simulatoru; RouteGo/RouteLab nav pabeigti.
+
+## 2026-12-18 · V5.0.1 · neliels navigācijas labojums
+- Pēc lietotāja pieprasījuma vadītāja atgriešanās poga atrodas pirms RouteCards/RouteCheck logo, saglabājot iekšējās navigācijas pogu un darba kontekstu.
+- Vienotā būves versija palielināta uz V5.0.1, datu glabātuves nemainītas.
+- Pievienota pārlūka testa pārbaude par pogas secību. Izstrādes zars `fix/back-button-position`; CI un publicēšanas statuss jāpārbauda pirms izlaišanas.
+- Nākamais: iepriekšējā posma plāns paliek spēkā.
