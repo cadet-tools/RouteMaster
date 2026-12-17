@@ -1,0 +1,68 @@
+# Route ekosistēmas arhitektūra
+
+Route saime paredzēta topogrāfijai, orientēšanās apmācībai, navigācijas vingrinājumiem un aktivitātēm dabā. To var lietot skolas, klubi, pasākumu rīkotāji un individuāli lietotāji. Šajā posmā shēma un datu līgums nosaka ieviešanas virzienu.
+
+```mermaid
+flowchart LR
+    M[RouteMaster<br/>Grupas, aktivitātes un gala vērtējumi]
+    C[RouteCards<br/>Kartīte, norise un atļaujas]
+    W[RouteWrite<br/>Dalībnieka izpilde]
+    K[RouteCheck<br/>Pārbaude un rezultāti]
+    G[RouteGo<br/>Maršruti dabā]
+    L[RouteLab<br/>Virtuālie vingrinājumi]
+    M -->|Aktivitātes piesaiste| C
+    C -->|Uzdevuma saite vai QR| W
+    W -->|Šifrēts iesniegums| K
+    W -->|Incidenta vai atļaujas pieprasījums| C
+    C -->|Parakstīta atļauja| W
+    C -->|Privāts pārbaudes komplekts| K
+    K -->|Rezultāta QR| W
+    K -->|Pārbaudes rezultāts| M
+    M <-->|Aktivitāte un rezultāts| G
+    M <-->|Aktivitāte un rezultāts| L
+```
+
+## Moduļu robežas
+
+| Rīks | Par ko atbild | Patstāvīgs darbs |
+|---|---|---|
+| RouteMaster | Organizācijas aktivitātes, grupas, dalībnieki, lomas, gala vērtējums un pārkārtojuma nozīmēšana | Vadītājs sagatavo aktivitātes kontekstu un atver vajadzīgo rīku |
+| RouteCards | Kartītes redakcija un atbildes, vērtēšanas kritēriji, publicēšana, laiks, incidenti, atļaujas un pārkārtojuma uzdevums | Vadītājs veido un publicē no lokālās kartīšu bibliotēkas |
+| RouteWrite | Uzdevuma izpilde, mēģinājums, iesniegums un atgriezeniskās saites saņemšana | Dalībnieks atver uzdevumu ar saiti vai QR. Kontu prasa tikai aktivitātes režīmā, kur tas ir paredzēts |
+| RouteCheck | Dekodēšana, uzdevuma piemeklēšana, šifrēta iesnieguma pārbaude, aprēķins, mēģinājumu salīdzinājums un eksports | Vadītājs importē pārbaudei vajadzīgo komplektu un saņem darbus |
+| RouteGo | Maršruta plānošana, apskate dabā, kontrolpunkti, izpilde un rezultāts | Vadītājs publicē maršrutu un dalībnieks to izpilda |
+| RouteLab | Vingrinājuma scenārijs, virtuālais kompass un izpildes novērtējums | Patstāvīgi vingrinājumi un vadītāja piešķirti uzdevumi |
+
+Pēc šo moduļu atdalīšanas ieejas faili būs `apps/master/`, `apps/cards/`, `apps/write/`, `apps/check/`, `apps/go/` un `apps/lab/`. Kopīgais kods būs `shared/`, bet līguma un plūsmu testi būs `tests/`. Pašreizējais prototips ir repozitorija saknē. Fiksētā kopija ir `baseline/routecheck/`. Modulis izmanto savus konfigurējamus saišu sākumpunktus, lai to vēlāk varētu publicēt neatkarīgi.
+
+## Datu autoritāte un pārejas
+
+| Dati | Autoritatīvais avots | Nodošana |
+|---|---|---|
+| Organizācija, dalība un aktivitāte | RouteMaster pārvaldītā režīmā | Aktivitātes un grupas identifikatori atveramajam rīkam. Patstāvīgā režīmā tam ir savs lokālais konteksts |
+| Kartītes redakcija un konkrētais publicējums | RouteCards | Publiskais uzdevums RouteWrite un aizsargāts pārbaudes komplekts RouteCheck |
+| Iesniegums | RouteWrite rada, RouteCheck pieņem | Šifrēts iesnieguma QR vai saderīga pārsūtīšanas pakotne |
+| Esošā mēģinājuma atļauja | RouteCards | Derīga parakstīta pakotne konkrētam uzdevumam, mēģinājumam un darbībai |
+| Aprēķinātais rezultāts | RouteCheck | Rezultāta QR dalībniekam un versēts ieraksts RouteMaster |
+| Gala vērtējums | RouteMaster, vai lokālā vadītāja uzskaite patstāvīgā režīmā | Apstiprinājums ar atsauci uz pārbaudītā rezultāta redakciju |
+
+### Esošā QR saderība
+
+- `#task=` nes publiskā uzdevuma identifikatoru, struktūru, atļautos dotos laukus un publiskās atslēgas. Veco QR dekodēšanas noteikumus saglabā. Publiskajā saitē neliek vērtēšanas atslēgu un slepenos pareizo atbilžu laukus.
+- `#submit=` nes esošo šifrēto iesniegumu vai incidentu. Pirms pieņemšanas atšifrē un pārbauda uzdevuma, mēģinājuma un redakcijas sasaisti. Atkārtota tā paša iesnieguma saņemšana atgriež jau saglabāto iznākumu.
+- `#unlock=` un iesnieguma labošanas pakotnes izmanto esošos parakstus un termiņus. Saņēmējs pārbauda uzdevuma un mēģinājuma sasaisti. Rezultāta saite `#result=` saglabā esošo piesaisti mēģinājumam un QR versiju saderību.
+- Pirmajā integrācijā pārbaudes komplektu nodod ar esošo šifrēto ierīču pārsūtīšanu. Pirms pietiek ar šaurāku piekļuvi, jānodala atšifrēšanas un parakstīšanas atslēgu tiesības. Esošā pilnās nodarbības pakotne ir paredzēta tam pašam pilnvarotajam vadītājam.
+- Detalizēta avota formātu un atslēgu uzskaite atrodas [RouteCheck arhitektūrā](../baseline/routecheck/docs/ARCHITECTURE.md).
+
+### Jaunais moduļu apmaiņas līgums projekta pirmajai integrācijai
+
+Līgumu ievieš virs mantotajiem QR formātiem. Aploksne satur `schema: 'route-exchange'`, `version: 1`, `kind`, `activityId`, `taskId`, `revisionId` un tipam atbilstošu `payload`. Lokālai aktivitātei ārpus RouteMaster importā sagatavo RouteMaster aktivitātes sasaisti ar esošo publicētā uzdevuma ID. Tā saglabā uzdevuma un mēģinājuma identifikatorus. `groupId` ir jānorāda, ja aktivitāte piesaistīta RouteMaster grupai.
+
+- `assignment.public` atsaucas uz esošo uzdevuma QR. `assignment.review` satur vērtējamo kartītes redakciju aizsargātā komplektā. `submission.sealed` atsaucas uz esošo šifrēto iesniegumu.
+- `review.result` satur `attemptId`, `submissionRevision`, `reviewRevision`, punktus, iespējamo maksimumu, iznākumu un vērtēšanas redakcijas ID. Pārvērtējums rada jaunu redakciju ar atsauci uz iepriekšējo. RouteMaster saglabā savu gala vērtējuma lēmumu ar atsauci uz pārbaudes redakciju.
+- Pirms saņemšanas pārbauda versiju, tipu, ID sasaisti un tiesības darbībai. Saņemšanas atslēga ir uzdevuma ID, mēģinājuma ID un iesnieguma redakcija. Atkārtotu rezultātu apvieno pēc pārbaudes redakcijas ID. Neatbalstītu versiju noraida ar skaidru paziņojumu.
+- URL un glabātuve palīdz atrast pareizo skatu. Vadītāja tiesības balsta uz autentificētu dalību pārvaldītā režīmā vai lokāli pieejamām vadītāja pilnvarām un atslēgām patstāvīgā režīmā. Dalībnieka lapā ielādē tikai publisko uzdevumu un konkrētā mēģinājuma darbības. Lomu pārbaudes ir ieviešanas un pieņemšanas prasība pirms pārvaldītā režīma izlaišanas.
+
+## Glabāšana un izvietošana
+
+RouteCheck salīdzināšanas kopija saglabā mantotās glabātuves atslēgas un servisa darbinieku. To darbina atsevišķā tīmekļa izcelsmē. Viena domēna divi ceļi koplieto `localStorage`, tāpēc salīdzināšanas kopiju nepublicē zem produkcijas lietotņu izcelsmes. Jaunie moduļi izmanto `route-suite:v1:` vārdtelpu un katram izvietojumam konkrētu servisa darbinieka tvērumu. Pirmajā posmā ierīces apmainās ar šifrētiem QR un failiem. Kontu, organizācijas lomu un sinhronizācijas infrastruktūru ievieš atsevišķi saskaņotā posmā.
