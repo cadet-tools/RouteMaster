@@ -1,13 +1,13 @@
 # RouteMaster
 
-RouteMaster atver vadītāja darba vidi. RouteCards sagatavo un publicē maršruta kartītes, RouteCheck saņem un pārbauda iesniegumus, RouteWrite ir izglītojamā vide.
+RouteMaster pārvalda aktivitātes, grupas, dalībnieku sarakstu un gala rezultātus. RouteCards sagatavo un publicē maršruta kartītes, RouteCheck saņem un pārbauda iesniegumus, RouteWrite ir izglītojamā vide. Katrai lietotnei ir sava adrese un tieša ieeja.
 
 1. RouteCards sagatavo kartīti un parādi uzdevuma QR.
 2. Otrā ierīcē vai citā pārlūka profilā atver RouteWrite. Noskenē QR vai ielīmē uzdevuma saiti.
 3. Izej pamācību, aizpildi kartīti un iesniedz. RouteCheck noskenē iesnieguma QR vai ielīmē nokopēto kodu.
 4. RouteCheck rezultātos atver rezultāta QR. Izglītojamais to atver tajā pašā pārlūkā, kurā iesniedza darbu.
 
-[Testēšana, datu pārnešana un publicēšana](docs/STAGE-1.md)
+[Funkcionālo robežu audits un datu nodošana](docs/MODULE-BOUNDARIES.md) · [Testēšana, datu pārnešana un publicēšana](docs/STAGE-1.md)
 
 Barlow fontu licences teksts ir mapē `assets/fonts`.
 

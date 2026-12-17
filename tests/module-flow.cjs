@@ -1,0 +1,172 @@
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const site = process.argv[2] || 'http://127.0.0.1:3000/';
+const executablePath = process.env.ROUTE_TEST_CHROMIUM;
+let stage = 'starting Chromium';
+
+(async () => {
+    const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
+    try {
+        const teacherContext = await browser.newContext();
+        const learnerContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+        for (const context of [teacherContext, learnerContext]) context.setDefaultTimeout(20000);
+        const errors = [];
+        const teacher = await teacherContext.newPage();
+        const learner = await learnerContext.newPage();
+        for (const page of [teacher, learner]) page.on('pageerror', error => errors.push(error.message));
+        stage = 'creating a group and an activity';
+        await teacher.goto(site);
+        assert.equal(await teacher.title(), 'RouteMaster');
+        await teacher.getByRole('link', { name: 'Grupas', exact: true }).click();
+        await teacher.locator('#group input').fill('Testa grupa');
+        await teacher.locator('#group button').click();
+        await teacher.getByRole('link', { name: 'Lietotāji' }).click();
+        await teacher.locator('#person input').fill('Testa Dalībnieks');
+        await teacher.locator('#person select').selectOption({ label: 'Testa grupa' });
+        await teacher.locator('#person button').click();
+        await teacher.getByRole('link', { name: 'Aktivitātes', exact: true }).click();
+        await teacher.locator('#activity input').fill('Darbs ar karti');
+        await teacher.locator('#activity button').click();
+        await teacher.getByRole('link', { name: 'Atvērt', exact: true }).click();
+        await teacher.locator('#assign button').click();
+        const returnPath = new URL(teacher.url()).hash;
+        await teacher.getByRole('link', { name: 'Atvērt kartītes' }).click();
+        await teacher.waitForURL(/routecards\//);
+        assert.equal(await teacher.title(), 'RouteCards');
+        await teacher.locator('a[href="../' + returnPath + '"]').waitFor();
+        stage = 'publishing the card and completing a learner attempt';
+        const lesson = await teacher.evaluate(async () => {
+            await appReady;
+            refs = sampleRefs().slice(0, 3);
+            title = 'Testa kartīte';
+            group = 'Testa grupa';
+            cfg.ins = ['Testa Vadītājs'];
+            cfg.limit = 0;
+            await publish();
+            return { url: assignmentLink, answers: refs.map(record => Object.fromEntries(fields.map(([key]) => [key, String(record[key] || '')]))) };
+        });
+        assert.ok(lesson.url.startsWith(site + 'routewrite/#task='));
+        await learner.goto(lesson.url);
+        await learner.evaluate(async () => {
+            await appReady;
+            for (let step = 0; step < 20 && !tutorialDone; step++) { tutorialSolve(); tutorialNext(); }
+            if (!tutorialDone) throw Error('Tutorial did not complete');
+            name = 'Testa Dalībnieks';
+            studentGroup = 'Testa grupa';
+            studentSchool = 'Testa skola';
+            studentIns = 'Testa Vadītājs';
+            saveDraft(true);
+        });
+        const incident = await learner.evaluate(async () => {
+            await violation('Testa incidents', { forced: true });
+            return incidentLink;
+        });
+        const unlock = await teacher.evaluate(async code => {
+            const result = await importSubmission(code, { quiet: true });
+            return { kind: result.kind, link: link('unlock', await signWorkPermission(incidents[0])) };
+        }, incident);
+        assert.equal(unlock.kind, 'incident');
+        await learner.goto('about:blank');
+        await learner.goto(unlock.link);
+        await learner.waitForFunction(() => location.hash.startsWith('#task=') && typeof lockedUntil !== 'undefined' && lockedUntil <= Date.now());
+        const submission = await learner.evaluate(async answersFromTeacher => {
+            answers = answersFromTeacher;
+            subview = 'preview';
+            await submit();
+            return packetLink;
+        }, lesson.answers);
+        assert.ok(submission.includes('#submit='));
+        stage = 'importing a review file in an independent workspace';
+        const [file] = await Promise.all([
+            teacher.waitForEvent('download'),
+            teacher.getByRole('button', { name: 'Lejupielādēt pārbaudes failu' }).click()
+        ]);
+        const standaloneCheck = await (await browser.newContext()).newPage();
+        await standaloneCheck.goto(site + 'routecheck/');
+        await standaloneCheck.locator('#nav [data-v=data]').click();
+        await standaloneCheck.locator('#backupFile').setInputFiles(await file.path());
+        await standaloneCheck.getByText(/Rezerves kopija ielādēta/).waitFor();
+        const portable = await standaloneCheck.evaluate(code => importSubmission(code, { quiet: true }), submission);
+        assert.deepEqual([portable.kind, portable.pct], ['submission', 100]);
+        assert.equal(await standaloneCheck.evaluate(() => !!signPrivate), false);
+        stage = 'handing the card to RouteCheck and presenting a result QR';
+        await teacher.getByRole('button', { name: 'Nodot RouteCheck' }).click();
+        await teacher.waitForURL(/routecheck\//);
+        await teacher.waitForFunction(async () => {
+            if (typeof appReady === 'undefined') return false;
+            await appReady;
+            return page === 'transfer' && !!encPrivate;
+        });
+        assert.equal(await teacher.title(), 'RouteCheck');
+        assert.equal(await teacher.evaluate(() => !!signPrivate), false);
+        assert.equal(await teacher.locator('#nav [data-v=editor]').count(), 0);
+        const first = await teacher.evaluate(code => importSubmission(code, { quiet: true }), submission);
+        assert.deepEqual([first.kind, first.pct], ['submission', 100]);
+        const duplicate = await teacher.evaluate(code => importSubmission(code, { quiet: true }), submission);
+        assert.equal(duplicate.kind, 'dup');
+        await teacher.locator('#nav [data-v=review]').click();
+        const popupReady = teacher.waitForEvent('popup');
+        await teacher.getByRole('button', { name: 'Rādīt rezultātu izglītojamajam' }).click();
+        const popup = await popupReady;
+        await popup.waitForFunction(() => typeof fbShow !== 'undefined' && !!fbShow?.code && !!document.querySelector('#qrcanvas'));
+        const result = await popup.evaluate(async () => {
+            await loadJsQR();
+            const canvas = document.querySelector('#qrcanvas');
+            const image = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+            return jsQR(image.data, canvas.width, canvas.height)?.data;
+        });
+        await popup.close();
+        await learner.goto(result);
+        await learner.waitForFunction(() => typeof page !== 'undefined' && page === 'result' && typeof fbView !== 'undefined' && fbView?.pct === 100);
+        stage = 'returning the result and approving it in the activity';
+        await teacher.getByRole('button', { name: 'Nosūtīt rezultātus aktivitātei' }).click();
+        await teacher.getByRole('link', { name: 'Atpakaļ uz aktivitāti RouteMaster' }).click();
+        assert.equal(new URL(teacher.url()).hash, returnPath);
+        await teacher.getByRole('link', { name: 'Rezultāti', exact: true }).click();
+        await teacher.getByRole('button', { name: 'Apstiprināt', exact: true }).click();
+        await teacher.getByText('Apstiprināts · 100%').waitFor();
+        await teacher.reload();
+        await teacher.getByText('Apstiprināts · 100%').waitFor();
+        const state = await teacher.evaluate(() => ({
+            cards: Object.keys(localStorage).some(key => key.startsWith('routemaster:routecards:v1:')),
+            check: Object.keys(localStorage).some(key => key.startsWith('routemaster:routecheck:v1:')),
+            handoff: Object.keys(localStorage).some(key => key.startsWith('route-suite:v1:handoff:')),
+            number: Object.keys(routeSuite.read('master').final).length
+        }));
+        assert.deepEqual(state, { cards: true, check: true, handoff: false, number: 1 });
+        stage = 'creating and transferring a retake';
+        await teacher.goto(site + returnPath);
+        await teacher.getByRole('link', { name: 'RouteCheck', exact: true }).click();
+        await teacher.locator('#nav [data-v=review]').click();
+        await teacher.getByRole('button', { name: 'Pārkārtot darbu', exact: true }).click();
+        await teacher.waitForURL(/routecards\//);
+        await teacher.locator('[data-retake-id]').check();
+        await teacher.getByRole('button', { name: 'Izveidot pārkārtojumu' }).click();
+        await teacher.getByRole('button', { name: 'Nodot RouteCheck' }).click();
+        await teacher.waitForURL(/routecheck\//);
+        await teacher.waitForFunction(async () => {
+            if (typeof appReady === 'undefined') return false;
+            await appReady;
+            return page === 'transfer' && !!activeRecord()?.retake;
+        });
+        await teacher.getByRole('link', { name: 'Atpakaļ uz aktivitāti RouteMaster' }).click();
+        await teacher.getByText('Testa kartīte (pārkārtošana)', { exact: true }).waitFor();
+        assert.equal(await teacher.getByRole('link', { name: 'RouteCheck', exact: true }).count(), 2);
+        stage = 'opening the specialist tools directly';
+        const separate = await (await browser.newContext()).newPage();
+        await separate.goto(site + 'routecards/');
+        await separate.locator('#nav [data-v=editor]').click();
+        await separate.locator('#title').waitFor();
+        assert.equal(await separate.locator('#nav [data-v=review]').count(), 0);
+        await separate.goto(site + 'routecheck/');
+        await separate.locator('#nav [data-v=transfer]').click();
+        await separate.locator('#importText').waitFor();
+        assert.equal(await separate.locator('#nav [data-v=editor]').count(), 0);
+        assert.deepEqual(errors, []);
+        console.log('Passed: separate direct entry points, master group and participant registry, activity context, cards publishing, incident signing, scoped review transfer, duplicate detection, result QR, activity result and final approval.');
+    } finally { await browser.close(); }
+})().catch(err => {
+    if (process.env.GITHUB_ACTIONS) console.error('::error::' + stage + ' failed: ' + err.message.split('\n')[0]);
+    console.error(err);
+    process.exitCode = 1;
+});

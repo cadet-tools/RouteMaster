@@ -26,5 +26,35 @@ jobs:
           node scripts/build-test-site.mjs dist
           find dist -name '*.js' -exec bash -ec 'for file; do node --check "$file"; done' _ {} +
           test -f dist/routewrite/index.html
+          test -f dist/routecards/index.html
+          test -f dist/routecheck/index.html
+          test -f dist/context.js
           test -f dist/test-instructor/index.html
           test ! -e dist/baseline
+      - name: Install browser test dependencies
+        working-directory: .
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2 || {
+            echo "::error::Failed to install Playwright from npm"
+            exit 1
+          }
+          if route_test_browser=$(command -v google-chrome || command -v chromium); then
+            echo "ROUTE_TEST_CHROMIUM=$route_test_browser" >> "$GITHUB_ENV"
+          else
+            npx playwright install chromium || {
+              echo "::error::Failed to install the Chromium browser"
+              exit 1
+            }
+          fi
+      - name: Separate tools workflow in Chromium
+        working-directory: .
+        timeout-minutes: 3
+        run: |
+          mkdir -p "$RUNNER_TEMP/route-site"
+          mv dist "$RUNNER_TEMP/route-site/RouteMaster"
+          python3 -m http.server 3036 --bind 127.0.0.1 --directory "$RUNNER_TEMP/route-site" &
+          route_test_server=$!
+          trap 'kill "$route_test_server"' EXIT
+          route_test_site=http://127.0.0.1:3036/RouteMaster/
+          curl --retry 5 --retry-connrefused --fail --silent "$route_test_site" -o /dev/null
+          node tests/module-flow.cjs "$route_test_site"

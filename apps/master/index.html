@@ -4,13 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RouteMaster</title>
+  <link rel="stylesheet" href="master.css">
+  <script src="context.js" defer></script>
   <script src="entry.js" defer></script>
 </head>
 <body>
-  <main>
-    <h1>RouteMaster</h1>
-    <p><a href="test-instructor/">Atvērt RouteMaster</a></p>
-    <p><a href="routewrite/">Atvērt RouteWrite</a></p>
-  </main>
+  <header class="top">
+    <a class="brand" href="#activities"><span>Route</span>Master</a>
+    <button id="theme" type="button" aria-label="Mainīt tēmu" title="Mainīt tēmu">◐</button>
+    <button id="language" type="button" aria-label="Mainīt valodu">LV</button>
+  </header>
+  <div class="layout">
+    <nav id="nav" aria-label="RouteMaster"></nav>
+    <main id="main"></main>
+  </div>
+  <p id="status" role="status"></p>
+  <footer>RouteMaster 0.3.0 · CADET.LV</footer>
 </body>
 </html>

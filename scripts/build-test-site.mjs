@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '0.2.0';
+const version = '0.3.0';
 
 // Build from the frozen source. Fail when a future source update changes an integration point.
 async function edit(dir, path, transform) {
@@ -25,9 +25,9 @@ async function scopeScripts(dir, namespace) {
             .replaceAll("'rc-test'", "'" + namespace + "storage-test'"));
     }
 }
-async function buildRole(path, learner) {
+async function buildRole(path, learner, tool) {
     const dir = join(target, path);
-    const brand = learner ? 'RouteWrite' : 'RouteMaster';
+    const brand = learner ? 'RouteWrite' : tool === 'cards' ? 'RouteCards' : tool === 'check' ? 'RouteCheck' : 'RouteMaster';
     const namespace = 'routemaster:' + path + ':v1:';
     await mkdir(dir, { recursive: false });
     for (const entry of ['assets', 'css', 'js', 'index.html', 'sw.js', 'manifest.webmanifest', 'privatums.html', 'privacy-en.html']) {
@@ -78,6 +78,8 @@ async function buildRole(path, learner) {
             'const studentBrand = true;'));
         await edit(dir, 'js/ui/startup.js', code => code
             .replace("document.title = 'RouteCheck — route cards';", "document.title = 'RouteWrite';"));
+    } else if (tool) {
+        await specialize(dir, tool, brand);
     } else {
         // Keep the existing instructor workspace and group selection across work areas.
         await cp(new URL('apps/instructor/navigation.js', root), join(dir, 'js/ui/route-master.js'));
@@ -99,6 +101,8 @@ async function buildRole(path, learner) {
             'routeMasterRestorePreferences(x.workspace);\n    saveWorkspace();'));
         await edit(dir, 'js/ui/startup.js', code => replace(code,
             "document.title = 'RouteCheck — route cards';", "document.title = 'RouteMaster';"));
+    }
+    if (!learner) {
         // Task and feedback QR open the sibling learner entry point on the published site.
         await edit(dir, 'js/core/crypto.js', code => replace(code,
             "function link(kind, token) { return base ? base + '#' + kind + '=' + token : kind + '=' + token; }",
@@ -110,9 +114,85 @@ async function buildRole(path, learner) {
     }
 }
 
+async function specialize(dir, tool, brand) {
+    await cp(new URL('apps/tools/context.js', root), join(dir, 'js/core/route-context.js'));
+    await cp(new URL('apps/tools/workspace.js', root), join(dir, 'js/ui/route-tool.js'));
+    await edit(dir, 'index.html', html => {
+        html = replace(html, '<html lang="lv">', '<html lang="lv" data-tool="' + tool + '">');
+        const nav = '<script src="js/ui/render.js?v=' + version + '"></script>';
+        return replace(html, nav,
+            '<script src="js/core/route-context.js?v=' + version + '"></script>\n' +
+            '<script src="js/ui/route-tool.js?v=' + version + '"></script>\n' + nav);
+    });
+    await edit(dir, 'js/core/state.js', code => replace(code, "name: 'RouteCheck'", "name: '" + brand + "'"));
+    await edit(dir, 'js/ui/common.js', code => replace(code,
+        "student ? 'Write' : 'Check'", "student ? 'Write' : '" + brand.slice(5) + "'"));
+    await edit(dir, 'js/ui/startup.js', code => {
+        code = replace(code, "const label = student ? 'Write' : 'Check';", "const label = student ? 'Write' : '" + brand.slice(5) + "';");
+        return replace(code, "document.title = 'RouteCheck — route cards';", "document.title = '" + brand + "';");
+    });
+    await edit(dir, 'js/ui/render.js', code => {
+        code = replace(code, 'const NAV = () => [', 'const NAV = () => toolNavigation([');
+        const start = code.indexOf('];\nconst TABS = ');
+        const end = code.indexOf('\nlet navCollapsed', start);
+        if (start < 0 || end < 0) throw Error('Tool navigation anchor changed');
+        code = code.slice(0, start) + ']);\nconst TABS = toolTabs();' + code.slice(end);
+        code = replace(code, '<b>Route<span>Check</span>', '<b>Route<span>' + brand.slice(5) + '</span>');
+        code = replace(code, 'RouteCheck ${VERSION}</span>', brand + ' ${VERSION}</span>');
+        code = replace(code, 'function render() {', 'function render() {\n    toolEnforcePage();');
+        code = replace(code, '({ home, tasks:', '({ home: toolHome, tasks:');
+        code = replace(code, "$('main').innerHTML = warn +", "$('main').innerHTML = toolContextBar() + warn +");
+        if (tool === 'check') {
+            const start = code.indexOf(': uiText`${taskSwitcher()}\n        <details');
+            const end = code.indexOf('\n    placeInstructorControls(controls);', start);
+            if (start < 0 || end < 0) throw Error('Instructor creation menu anchor changed');
+            code = code.slice(0, start) + ': taskSwitcher();' + code.slice(end);
+        }
+        return code;
+    });
+    await edit(dir, 'js/app.js', code => {
+        code = replace(code, "let a = el.dataset.a, v = el.dataset.v; notice = ''; noticeTone = '';",
+            "let a = el.dataset.a, v = el.dataset.v;\n    if (!toolAllowsAction(a, v)) return;\n    notice = ''; noticeTone = '';");
+        code = replace(code, 'switch (a) {\n            case \'tutorialNext\'',
+            "switch (a) {\n            case 'toolReview': toolOfferReview(); return;\n            case 'toolReviewFile': toolExportReview(); return;\n            case 'toolResults': toolSendResults(); break;\n            case 'tutorialNext'");
+        if (tool === 'check') {
+            code = replace(code, "case 'retakeSetup':\n", "case 'retakeSetup':\n                if (!standalone && !previewMode) { toolOfferRetake(); return; }\n");
+        }
+        code = replace(code, 'const appReady = (async () => {',
+            'const appReady = (async () => {\n    if (!previewMode && toolForwardLearnerLink(location.hash)) return;');
+        code = replace(code, 'if (!hash || phoneSimulation || realPreview) return;',
+            'if (!hash || phoneSimulation || realPreview || (!previewMode && toolForwardLearnerLink(hash))) return;');
+        return replace(code, 'showStartup(previewMode);\n                await loadWorkspace();',
+            'showStartup(previewMode);\n                await loadWorkspace();\n                try { await toolStart(); } catch (error) { notice = error.message; noticeTone = \'bad\'; }');
+    });
+    await edit(dir, 'js/core/submissions.js', code => replace(code, 'const o = hit.o;', 'const o = hit.o;\n    toolPacketAllowed(o);'));
+    if (tool === 'cards') {
+        await edit(dir, 'js/ui/review.js', code => replace(code,
+            "return header(uiText('Pārkārtot darbu'), E(title), btn(uiText('Atpakaļ uz rezultātiem'), 'page', 'review'))",
+            "return header(uiText('Pārkārtot darbu'), E(title), toolReviewReturn())"));
+        await edit(dir, 'js/ui/transfer.js', code => replace(code,
+            "return header(uiText('Saņemt darbus'), uiText('Skenē iesniegumu, incidentu un atļauju pieprasījumu QR'),",
+            "return header(uiLanguage === 'en' ? 'Receive requests' : 'Saņemt pieprasījumus', uiLanguage === 'en' ? 'Scan an incident or permission request.' : 'Skenē incidenta vai labošanas atļaujas pieprasījuma QR.',"));
+    }
+    await edit(dir, 'js/ui/transfer.js', code => {
+        code = replace(code, 'Skenē iesniegumu, incidentu vai labošanas atļaujas pieprasījumu. Skenēšanas žurnālā vari atvērt saņemto ierakstu.',
+            tool === 'cards'
+                ? "${uiLanguage === 'en' ? 'Scan an incident or permission request QR.' : 'Skenē incidenta vai labošanas atļaujas pieprasījuma QR.'}"
+                : "${uiLanguage === 'en' ? 'Scan a submission QR. Scan incident and permission requests in RouteCards.' : 'Skenē darba iesnieguma QR. Incidentus un atļauju pieprasījumus skenē RouteCards.'}");
+        return tool === 'cards' ? replace(code,
+            'Darbi tiek atšifrēti, novērtēti un saglabāti automātiski. Darbi no citiem šīs ierīces uzdevumiem tiek atpazīti paši.',
+            "${uiLanguage === 'en' ? 'Use RouteCheck to receive submitted work.' : 'Darbu iesniegumus saņem ar RouteCheck.'}") : code;
+    });
+    await edit(dir, 'js/core/store.js', code => replace(code, 'if (restoredPending) saveWorkspace();',
+        'if (Array.isArray(x.workspace.insDefault) && !workspace.insDefault?.length) workspace.insDefault = x.workspace.insDefault.filter(value => typeof value === \'string\').map(value => value.slice(0, 60));\n    if (x.workspace.profile?.name && !workspace.profile?.name) workspace.profile = { ...x.workspace.profile, name: String(x.workspace.profile.name).slice(0, 60) };\n    saveWorkspace();'));
+}
+
 await mkdir(target, { recursive: true });
 if ((await readdir(target)).length) throw Error('Izvades mapei jābūt tukšai: ' + target);
 await cp(new URL('apps/master/', root), target, { recursive: true });
+await cp(new URL('apps/tools/context.js', root), join(target, 'context.js'));
 await writeFile(join(target, '.nojekyll'), '');
 await buildRole('routewrite', true);
 await buildRole('test-instructor', false);
+await buildRole('routecards', false, 'cards');
+await buildRole('routecheck', false, 'check');
