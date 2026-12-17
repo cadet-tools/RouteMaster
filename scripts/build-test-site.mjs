@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '5.0.0';
+const version = '5.0.1';
 const commonCode = await readFile(new URL('js/ui/common.js', source), 'utf8');
 const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];
 const logo = commonCode.match(/^const LOGO = (`[^\n]+`);/m)?.[1];
@@ -163,7 +163,7 @@ async function addFamily(dir, brand, tool) {
         if (brand === 'RouteWrite') return code.replaceAll('RouteCheck ${VERSION}', 'RouteWrite ${VERSION}');
         const context = tool ? 'toolContext, workspace.activeId' : 'null, null';
         if (tool) code = code.replaceAll('window.scrollY', 'routeFamily.scrollTop()').replaceAll('window.scrollTo?.(', 'routeFamily.scrollTo(').replaceAll('window.scrollTo(', 'routeFamily.scrollTo(');
-        if (tool) code = replace(code, '${backBtn}${brandControl}<div class="spacer">', '${backBtn}${brandControl}${(!entry && !standalone && !previewMode && !presentWin && !presentMode && page !== "feedbackPresent") ? routeFamily.backLink(uiLanguage === "en", ' + context + ') : ""}<div class="spacer">');
+        if (tool) code = replace(code, '${backBtn}${brandControl}<div class="spacer">', '${backBtn}${(!entry && !standalone && !previewMode && !presentWin && !presentMode && page !== "feedbackPresent") ? routeFamily.backLink(uiLanguage === "en", ' + context + ') : ""}${brandControl}<div class="spacer">');
         return replace(code, '${cloudBtn}${calcBtn}${infoBtn}${languageBtn}',
             '${cloudBtn}${calcBtn}${infoBtn}${(!standalone && !previewMode && !presentWin && !presentMode && page !== "feedbackPresent") ? routeFamily.menu("' + brand + '", uiLanguage === "en", ' + context + ') : ""}${languageBtn}');
     });
