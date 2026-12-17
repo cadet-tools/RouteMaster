@@ -48,9 +48,13 @@ jobs:
           fi
       - name: Separate tools workflow in Chromium
         working-directory: .
+        timeout-minutes: 3
         run: |
-          python3 -m http.server 3036 --bind 127.0.0.1 --directory dist &
+          mkdir -p "$RUNNER_TEMP/route-site"
+          mv dist "$RUNNER_TEMP/route-site/RouteMaster"
+          python3 -m http.server 3036 --bind 127.0.0.1 --directory "$RUNNER_TEMP/route-site" &
           route_test_server=$!
           trap 'kill "$route_test_server"' EXIT
-          curl --retry 5 --retry-connrefused --fail --silent http://127.0.0.1:3036/ -o /dev/null
-          node tests/module-flow.cjs http://127.0.0.1:3036/
+          route_test_site=http://127.0.0.1:3036/RouteMaster/
+          curl --retry 5 --retry-connrefused --fail --silent "$route_test_site" -o /dev/null
+          node tests/module-flow.cjs "$route_test_site"

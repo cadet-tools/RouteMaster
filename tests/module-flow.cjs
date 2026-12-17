@@ -2,16 +2,19 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const site = process.argv[2] || 'http://127.0.0.1:3000/';
 const executablePath = process.env.ROUTE_TEST_CHROMIUM;
+let stage = 'starting Chromium';
 
 (async () => {
     const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
     try {
         const teacherContext = await browser.newContext();
         const learnerContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+        for (const context of [teacherContext, learnerContext]) context.setDefaultTimeout(20000);
         const errors = [];
         const teacher = await teacherContext.newPage();
         const learner = await learnerContext.newPage();
         for (const page of [teacher, learner]) page.on('pageerror', error => errors.push(error.message));
+        stage = 'creating a group and an activity';
         await teacher.goto(site);
         assert.equal(await teacher.title(), 'RouteMaster');
         await teacher.getByRole('link', { name: 'Grupas', exact: true }).click();
@@ -31,6 +34,7 @@ const executablePath = process.env.ROUTE_TEST_CHROMIUM;
         await teacher.waitForURL(/routecards\//);
         assert.equal(await teacher.title(), 'RouteCards');
         await teacher.locator('a[href="../' + returnPath + '"]').waitFor();
+        stage = 'publishing the card and completing a learner attempt';
         const lesson = await teacher.evaluate(async () => {
             await appReady;
             refs = sampleRefs().slice(0, 3);
@@ -72,6 +76,7 @@ const executablePath = process.env.ROUTE_TEST_CHROMIUM;
             return packetLink;
         }, lesson.answers);
         assert.ok(submission.includes('#submit='));
+        stage = 'importing a review file in an independent workspace';
         const [file] = await Promise.all([
             teacher.waitForEvent('download'),
             teacher.getByRole('button', { name: 'Lejupielādēt pārbaudes failu' }).click()
@@ -84,6 +89,7 @@ const executablePath = process.env.ROUTE_TEST_CHROMIUM;
         const portable = await standaloneCheck.evaluate(code => importSubmission(code, { quiet: true }), submission);
         assert.deepEqual([portable.kind, portable.pct], ['submission', 100]);
         assert.equal(await standaloneCheck.evaluate(() => !!signPrivate), false);
+        stage = 'handing the card to RouteCheck and presenting a result QR';
         await teacher.getByRole('button', { name: 'Nodot RouteCheck' }).click();
         await teacher.waitForURL(/routecheck\//);
         await teacher.waitForFunction(async () => {
@@ -112,6 +118,7 @@ const executablePath = process.env.ROUTE_TEST_CHROMIUM;
         await popup.close();
         await learner.goto(result);
         await learner.waitForFunction(() => typeof page !== 'undefined' && page === 'result' && typeof fbView !== 'undefined' && fbView?.pct === 100);
+        stage = 'returning the result and approving it in the activity';
         await teacher.getByRole('button', { name: 'Nosūtīt rezultātus aktivitātei' }).click();
         await teacher.getByRole('link', { name: 'Atpakaļ uz aktivitāti RouteMaster' }).click();
         assert.equal(new URL(teacher.url()).hash, returnPath);
@@ -127,6 +134,7 @@ const executablePath = process.env.ROUTE_TEST_CHROMIUM;
             number: Object.keys(routeSuite.read('master').final).length
         }));
         assert.deepEqual(state, { cards: true, check: true, handoff: false, number: 1 });
+        stage = 'creating and transferring a retake';
         await teacher.goto(site + returnPath);
         await teacher.getByRole('link', { name: 'RouteCheck', exact: true }).click();
         await teacher.locator('#nav [data-v=review]').click();
@@ -144,6 +152,7 @@ const executablePath = process.env.ROUTE_TEST_CHROMIUM;
         await teacher.getByRole('link', { name: 'Atpakaļ uz aktivitāti RouteMaster' }).click();
         await teacher.getByText('Testa kartīte (pārkārtošana)', { exact: true }).waitFor();
         assert.equal(await teacher.getByRole('link', { name: 'RouteCheck', exact: true }).count(), 2);
+        stage = 'opening the specialist tools directly';
         const separate = await (await browser.newContext()).newPage();
         await separate.goto(site + 'routecards/');
         await separate.locator('#nav [data-v=editor]').click();
@@ -156,4 +165,8 @@ const executablePath = process.env.ROUTE_TEST_CHROMIUM;
         assert.deepEqual(errors, []);
         console.log('Passed: separate direct entry points, master group and participant registry, activity context, cards publishing, incident signing, scoped review transfer, duplicate detection, result QR, activity result and final approval.');
     } finally { await browser.close(); }
-})().catch(err => { console.error(err); process.exitCode = 1; });
+})().catch(err => {
+    if (process.env.GITHUB_ACTIONS) console.error('::error::' + stage + ' failed: ' + err.message.split('\n')[0]);
+    console.error(err);
+    process.exitCode = 1;
+});
