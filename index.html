@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="lv" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>RouteMaster · Instruktora darba vide</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#parskats"><span id="logo"></span><span><b>Route<span>Master</span></b><small>Route saimes vadības centrs</small></span></a>
+    <div class="top-actions">
+      <label class="sr-only" for="environment">Pārslēgt darba vidi</label><select id="environment"></select>
+      <button type="button" class="primary" aria-label="Jauns uzdevums" data-add><span class="plus">+</span><span class="add-label">Jauns uzdevums</span></button>
+      <button type="button" id="theme" class="icon-button" aria-label="Mainīt tēmu" title="Mainīt tēmu"></button>
+    </div>
+  </header>
+  <div class="layout">
+    <nav id="sidebar" aria-label="Galvenā izvēlne"></nav>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <footer><img src="assets/cadet-lv.png" alt="CADET.LV"><span>RouteMaster · Testa versija 0.1.0</span></footer>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+</body>
+</html>
