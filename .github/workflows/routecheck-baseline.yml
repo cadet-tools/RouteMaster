@@ -1,0 +1,22 @@
+name: RouteCheck baseline
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: baseline/routecheck
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: JavaScript syntax
+        run: find js -name '*.js' -exec node --check {} \;
+      - name: RouteCheck regression suite
+        run: node tests/run.cjs

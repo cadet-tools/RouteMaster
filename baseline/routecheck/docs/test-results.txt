@@ -1,0 +1,71 @@
+PASS instructor workspace starts with one empty task, no demo results
+PASS publishing an empty card is rejected with a clear message
+PASS partial coordinates are rejected
+PASS only fields with an entered answer are graded (per cell)
+PASS instructor can switch a column off even when answers are entered
+PASS instructor side never primes alarm audio (it can interrupt the camera on iPhone)
+PASS student view is a simulated phone or computer with the real student page inside
+PASS legs can be added after publishing until students submit; then the card is protected
+PASS coordinate ±2 independently in both axes
+PASS coordinate boundary and leading zeros
+PASS coordinate out of tolerance and invalid format
+PASS angle ±2°
+PASS angle wraps around 360°
+PASS map scale and direct distance tolerance
+PASS distance tolerance is mm on the map × scale; old metre setting migrates; students see the map scale
+PASS calculator: + − × ÷ %, brackets, decimal comma; scale conversion; history is kept
+PASS distance tolerance and numeric format
+PASS per-leg override
+PASS given fields excluded from scoring
+PASS public QR payload has no hidden reference answers
+PASS re-showing the task QR keeps the same task id and keys
+PASS task QR is compact (585 chars, QR v16)
+PASS standalone link opens tutorial and completes it
+PASS tutorial rejects invalid answers and requires confirmation
+PASS student draft survives reload
+PASS reopening mid-tutorial continues at the same step and coordinate exercise
+PASS first incident immediately locks and encrypts report
+PASS lock and answers restored after reload
+PASS instructor decrypts incident and signs QR permission
+PASS tampered permission rejected
+PASS correct permission resumes answers; replay rejected
+PASS submission QR is compact (900 chars, QR v21)
+PASS submitted QR is still shown after reload
+PASS instructor keys and task survive reload; submission imports, grades 100%, duplicate rejected
+PASS batch scan treats repeated QR as duplicate, not error
+PASS submission for another task is routed to the right task automatically
+PASS phone without the task keeps submissions encrypted and passes them to the computer (file/text)
+PASS computer → phone handover: one-time code, QR parts in any order, keys and results work on the phone
+PASS CSV export (Excel LV, formula injection guarded)
+PASS backup file restores tasks, keys and results on another device
+PASS task can be deleted
+PASS AP/DA/NA levels and 10-point grades follow instructor thresholds
+PASS points per field and partial credit for answers within tolerance
+PASS submission keeps instructor; results filter by group, instructor, level and name (table and CSV)
+PASS CSV includes chosen grading
+PASS session starts on a whole minute after preparation time and lasts the set minutes
+PASS student waits for the common start after the tutorial
+PASS late scanner gets only the remaining common time
+PASS code cannot be started after the time window
+PASS next group gets a new code, new time and separate results in one click
+PASS input keeps only allowed characters and length
+PASS field errors say exactly what is wrong; optional fields may stay empty
+PASS whole card is checked before review and points to the first error
+PASS leave shorter than 1 s is not counted
+PASS third leave stops the work; earlier leaves warn the student
+PASS closing or reloading the page during work counts as a leave
+PASS instructor can switch leave counting off
+PASS corrected resubmission replaces the old version; identical one is a duplicate
+PASS instructor preview shows a test result without publishing
+PASS coordinate answers follow "mājā iekšā, pa trepēm augšā"; feedback names the wrong part
+PASS game: tap the right cell, read and type X/Y yourself at km, 100 m and 10 m, then type 8 digits
+PASS symbol point must be tapped at the right place
+PASS game drawings render at every zoom level
+PASS instructor can hide the coordinate review
+PASS alarm setting is part of the task; locking does not fail without audio
+PASS published task settings can change until the time starts or the first work arrives
+PASS QR matrix generation for all four packet types
+PASS malformed public link fails closed
+PASS old 3.4 task link gives a clear message
+
+69 checks passed. DOM is simulated; physical cameras and real browser rendering are not tested here.
