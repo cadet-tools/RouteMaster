@@ -38,7 +38,9 @@ function startMaster() {
         return '<div class="master-tools">' + routeFamily.tools.slice(1).map(([name, path, icon, lv, english]) => {
             const contents = routeFamily.icon(icon) + `<div><strong>${name}</strong><small class="entry-attribution">${t('Darbina RouteMaster', 'Powered by RouteMaster')}</small><p>${t(lv, english)}</p>` +
                 (path === null ? `<span class="tool-status">${t('Izstrādē', 'In development')}</span>` : '') + '</div>';
-            return path === null ? `<div class="master-tool">${contents}</div>` : `<a class="master-tool" href="${path}">${contents}</a>`;
+            const origin = location.hash === '#tools' ? 'tools' : 'overview';
+            const url = ['RouteCards','RouteCheck'].includes(name) ? path + '?return=' + origin : path;
+            return path === null ? `<div class="master-tool">${contents}</div>` : `<a class="master-tool" href="${url}">${contents}</a>`;
         }).join('') + '</div>';
     }
 
@@ -86,8 +88,8 @@ function startMaster() {
         };
         const items = data.activities.flatMap(activity => activity.groups.flatMap(group => routeSuite.assignments({activity:activity.id,group}).map(assignment => {
             const suffix = keyOf(activity.id,group,assignment.task);
-            const cards = toolPath('routecards',activity,group,assignment.task);
-            const check = toolPath('routecheck',activity,group,assignment.task);
+            const cards = toolPath('routecards',activity,group,assignment.task,kind);
+            const check = toolPath('routecheck',activity,group,assignment.task,kind);
             const delivery = routeSuite.read('results:'+suffix);
             const results = delivery?.task === assignment.task && Array.isArray(delivery.results) ? delivery.results : [];
             const pending = activity.finalApproval !== false ? results.filter(result => !data.final[[suffix,result.id,result.revision].join(':')]).length : 0;
@@ -112,7 +114,7 @@ function startMaster() {
 
     function about() {
         return heading(t('Par rīku','About'),t('Route pārvaldības centrs','Route management center')) +
-            section('RouteMaster 0.4.0','<p>'+t('Vienota vadības vide topogrāfijai, orientēšanās apmācībai un aktivitātēm dabā. Skolām, klubiem, pasākumu rīkotājiem un individuāliem lietotājiem.','A management workspace for topography, orienteering and outdoor activities. For schools, clubs, organizers and individuals.')+'</p>') +
+            section('RouteMaster V' + ROUTE_FAMILY_VERSION,'<p>'+t('Vienota vadības vide topogrāfijai, orientēšanās apmācībai un aktivitātēm dabā. Skolām, klubiem, pasākumu rīkotājiem un individuāliem lietotājiem.','A management workspace for topography, orienteering and outdoor activities. For schools, clubs, organizers and individuals.')+'</p>') +
             section(t('Route saime','Route family'),toolCards()) +
             section(t('Darbības režīms','Operating mode'),'<p>'+t('Šajā versijā dati un darba plūsma starp rīkiem ir lokāli vienā pārlūkā. Dalībnieki izmanto uzdevumu saites un QR. Autentificēti konti un automātiska sinhronizācija starp ierīcēm vēl nav pieejama.','In this version, data and tool workflows are local to one browser. Participants use assignment links and QR. Authenticated accounts and cross-device sync are not yet available.')+'</p>') +
             section(t('Izstrādātājs','Developer'),'<a href="https://cadet.lv/" target="_blank" rel="noopener">cadet.lv</a> · '+actions('#help',t('Instrukcija','Instructions')));
@@ -130,10 +132,11 @@ function startMaster() {
         data = next;
     }
 
-    function toolPath(path, activity, group, task) {
+    function toolPath(path, activity, group, task, returnView) {
         if (!group || !activity.groups.includes(group)) return path + '/';
         const params = new URLSearchParams({ activity: activity.id, group });
         if (task) params.set('task', task);
+        if (returnView) params.set('return', returnView);
         return path + '/?' + params;
     }
 
@@ -278,7 +281,7 @@ function startMaster() {
         main.innerHTML = activity ? activityPage(activity, group) : current[2]();
         const ua = navigator.userAgent;
         const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\/|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : t('Pārlūks nav noteikts', 'Unknown browser');
-        document.querySelector('#foot').innerHTML = routeFamily.footer('RouteMaster 0.4.0', en, browser, '<a class="privacy-trigger" href="#privacy">' + t('Privātuma politika', 'Privacy policy') + '</a>');
+        document.querySelector('#foot').innerHTML = routeFamily.footer('RouteMaster V' + ROUTE_FAMILY_VERSION, en, browser, '<a class="privacy-trigger" href="#privacy">' + t('Privātuma politika', 'Privacy policy') + '</a>');
     }
 
     main.addEventListener('submit', event => {

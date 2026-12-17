@@ -26,6 +26,20 @@ const routeFamily = {
         return brand + '<span class="foot-meta"><span>' + name + '</span><span>' +
             (en ? 'Data stays on your device' : 'Dati paliek tavā ierīcē') + '</span><span>' + browser + '</span>' + privacy + '</span>';
     },
+    returnView() {
+        const view = new URLSearchParams(location.search).get('return');
+        return ['overview', 'tools', 'assignments', 'inbox', 'incidents', 'simulations'].includes(view) ? view : '';
+    },
+    backLink(en, context, task) {
+        const origin = this.returnView();
+        const label = context && !origin
+            ? (en ? 'Back to activity in RouteMaster' : 'Atpakaļ uz aktivitāti RouteMaster')
+            : (en ? 'Back to RouteMaster' : 'Atpakaļ uz RouteMaster');
+        const href = this.url('RouteMaster', context, task).replaceAll('&', '&amp;');
+        return '<a class="family-back" href="' + href + '" aria-label="' + label + '" title="' + label + '">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>' +
+            '<span>' + (en ? 'Back' : 'Atpakaļ') + '</span></a>';
+    },
     url(name, context, task) {
         const tool = this.tools.find(item => item[0] === name);
         if (!tool || tool[1] === null) return '';
@@ -41,6 +55,13 @@ const routeFamily = {
         } else if (managed && (name === 'RouteCards' || name === 'RouteCheck')) {
             url.search = new URLSearchParams(context);
             if (/^[\w-]{1,100}$/.test(task || '')) url.searchParams.set('task', task);
+        }
+        const origin = this.returnView();
+        if (name === 'RouteMaster') {
+            if (origin && (managed || ['overview','tools'].includes(origin))) url.hash = origin;
+            else if (!managed) url.hash = 'overview';
+        } else if (['RouteCards','RouteCheck'].includes(name) && origin && (managed || ['overview','tools'].includes(origin))) {
+            url.searchParams.set('return', origin);
         }
         // Course access is granted by the published learner link, never by the instructor context.
         return url.pathname + url.search + url.hash;

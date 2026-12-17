@@ -4,12 +4,12 @@ import { join, resolve } from 'node:path';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '0.4.0';
+const version = '5.0.0';
 const commonCode = await readFile(new URL('js/ui/common.js', source), 'utf8');
 const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];
 const logo = commonCode.match(/^const LOGO = (`[^\n]+`);/m)?.[1];
 if (!icons || !logo) throw Error('RouteCheck icon definitions changed');
-const familyCode = 'const ROUTE_FAMILY_ICONS = ' + icons + ';\nconst ROUTE_FAMILY_LOGO = ' + logo + ';\n' +
+const familyCode = 'const ROUTE_FAMILY_VERSION = ' + JSON.stringify(version) + ';\n' + 'const ROUTE_FAMILY_ICONS = ' + icons + ';\nconst ROUTE_FAMILY_LOGO = ' + logo + ';\n' +
     await readFile(new URL('apps/family/family.js', root), 'utf8');
 
 // Build from the frozen source. Fail when a future source update changes an integration point.
@@ -159,9 +159,10 @@ async function addFamily(dir, brand, tool) {
         const footerEnd = code.indexOf('\n// Ūdenszīme:', footerStart);
         if (footerStart < 0 || footerEnd < 0) throw Error('Route footer anchor changed');
         code = code.slice(0, footerStart) +
-            "function renderFoot() { $('foot').innerHTML = routeFamily.footer('" + brand + " ' + VERSION, uiLanguage === 'en', browserLabel(), privacyControl(), standalone || previewMode); }" + code.slice(footerEnd);
+            "function renderFoot() { $('foot').innerHTML = routeFamily.footer('" + brand + " V' + VERSION, uiLanguage === 'en', browserLabel(), privacyControl(), standalone || previewMode); }" + code.slice(footerEnd);
         if (brand === 'RouteWrite') return code.replaceAll('RouteCheck ${VERSION}', 'RouteWrite ${VERSION}');
         const context = tool ? 'toolContext, workspace.activeId' : 'null, null';
+        if (tool) code = replace(code, '${backBtn}${brandControl}<div class="spacer">', '${backBtn}${brandControl}${(!entry && !standalone && !previewMode && !presentWin && !presentMode && page !== "feedbackPresent") ? routeFamily.backLink(uiLanguage === "en", ' + context + ') : ""}<div class="spacer">');
         return replace(code, '${cloudBtn}${calcBtn}${infoBtn}${languageBtn}',
             '${cloudBtn}${calcBtn}${infoBtn}${(!standalone && !previewMode && !presentWin && !presentMode && page !== "feedbackPresent") ? routeFamily.menu("' + brand + '", uiLanguage === "en", ' + context + ') : ""}${languageBtn}');
     });
@@ -252,6 +253,9 @@ async function specialize(dir, tool, brand) {
 await mkdir(target, { recursive: true });
 if ((await readdir(target)).length) throw Error('Izvades mapei jābūt tukšai: ' + target);
 await cp(new URL('apps/master/', root), target, { recursive: true });
+await edit(target, 'index.html', html => html
+    .replace('<title>RouteMaster</title>', '<meta name="routecheck-version" content="' + version + '"><title>RouteMaster</title>')
+    .replace(/((?:src|href)="(?:theme\.js|family\.js|context\.js|entry\.js|master\.css|css\/main\.css|css\/route-family\.css))"/g, '$1?v=' + version + '"'));
 await cp(new URL('apps/tools/context.js', root), join(target, 'context.js'));
 await cp(new URL('assets/', source), join(target, 'assets'), { recursive: true });
 await mkdir(join(target, 'css'));

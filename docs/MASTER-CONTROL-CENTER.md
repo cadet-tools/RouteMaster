@@ -12,3 +12,9 @@ RouteMaster ir aktivitāšu, grupu, piešķīrumu, publicēšanas, saņemšanas,
 Patstāvīgais režīms saglabājas. Sākumlapā prioritāte ir vadītāja darba plūsma, nevis rīku katalogs. Publiskais RouteCheck un baseline/routecheck nav maināmi. Saglabāt QR, datu un saišu saderību; pirms integrācijas pārbaudīt regresiju un moduļu plūsmu.
 
 Pirmajā posmā saņemšanas un simulācijas darbības kontekstā atver esošos moduļus; tas vēl nav centralizēts QR maršrutētājs. Incidentu kopsavilkums ir lokāls skaits, nevis jauna incidentu datubāze.
+
+## Versijas un navigācija
+
+Sākot ar V5.0.0, versijas numurs ir kopīgs visai Route saimei (būvēšanas skripta `version` ir vienīgais avots). Publiskajā kājenē rāda V5.0.0. Skaitliski `MAJOR.MINOR.PATCH`: MAJOR — lielas arhitektūras pārmaiņas, MINOR — jaunas savietojamas funkcijas, PATCH — kļūdu un nelieli labojumi. Datu glabātuves vārdtelpas un QR shēmas nedrīkst mainīt tikai versijas numura dēļ.
+
+Vadītāja rīkos atgriešanās poga ved atpakaļ uz Master aktivitāti vai sākotnējo vadības sadaļu. Patstāvīgā režīmā tā ved uz pārskatu. Dalībnieka RouteWrite lapā vadības navigācijas nav. Atgriešanās sadaļu atļauj tikai no fiksēta saraksta; ārēja URL pāradresācija nav iespējama.
