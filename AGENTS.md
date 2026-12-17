@@ -9,3 +9,15 @@
 - Dalībnieka saite piešķir piekļuvi konkrētai aktivitātei. Vadītāja darbību autorizāciju pārbauda darbības ieejas punktā. Privātus ierakstus aizsargā to glabāšana un piekļuves robežas.
 - Pirms katra pārnešanas posma izpildi `node baseline/routecheck/tests/run.cjs`. Jaunajam modulim pārbaudi arī tam atbilstošo plūsmu no [testu matricas](docs/STAGE-0.md). Lomu vai datu formāta izmaiņas dokumentē [arhitektūrā](docs/ARCHITECTURE.md).
 - Pirms sākt RouteWrite nodalīšanu, sagaidi 0. posma apstiprinājumu.
+
+
+## Obligāta darba nepārtrauktība
+
+Pirms jebkuras izmaiņas izlasi [vadības centra koncepciju](docs/MASTER-CONTROL-CENTER.md), [arhitektūru](docs/ARCHITECTURE.md) un [darbu žurnālu](docs/WORK-LOG.md). Pārbaudi aktuālo Git zaru, jaunākos commit, atvērtos PR un testus. Neturpini no vecas sarunas pieņēmumiem, ja repozitorijs rāda citu stāvokli.
+
+- RouteMaster ir aktivitāšu dzīves cikla, lietotāju funkciju, nosūtīšanas/saņemšanas, incidentu, simulāciju un gala rezultātu pārvaldības centrs. Specializētie rīki veic savu darbu un atgriež datus Master; patstāvīgais režīms saglabājas. Dalībnieks atver tiešo uzdevumu bez vadītāja navigācijas.
+- Saglabā vienotu Route saimes galveni, izvēlni, sānu paneļa sakļaušanu, atgriešanos Master ar aktivitātes kontekstu, kājeni, ikonas, valodu, tēmu un versiju. Par vizuālo pamatu izmanto esošo RouteCheck, nevis pārzīmē to no jauna. Oriģinālo repozitoriju tikai lasa. Datora vadītāja režīmā galvene un kājene paliek vietā, ritinās tikai nepieciešamās darba sadaļas; neizjauc dalībnieka, mobilos un prezentācijas režīmus.
+- Kopīgā versija atrodas būvēšanas skriptā. Lieto VMAJOR.MINOR.PATCH: lielas pārmaiņas, savietojamas jaunas funkcijas, nelieli labojumi. Neizmaini datu/QR shēmu vai glabātuves atslēgas tikai versijas dēļ. Pārbaudi versiju visos publicētajos rīkos.
+- Izmaiņas veido izolētā zarā. Pirms apvienošanas jābūt sekmīgiem regresijas, būvēšanas un atbilstošiem Chromium testiem. Pārbaudi publicēto vietni pēc izvietošanas, ja pieejama. Skaidri nošķir izstrādāts, testēts un publicēts.
+- **Katrā darba posmā obligāti atjauno `docs/WORK-LOG.md` tajā pašā zarā/PR:** datums, versija, paveiktais, testu statuss un saites, neatrisinātie jautājumi, nākamais konkrētais posms. Labojot koncepciju vai datu līgumu, atjauno arī atbilstošo arhitektūras dokumentu. Neliec privātus datus vai piekļuves atslēgas žurnālā.
+- Darba beigās lietotājam norādi, kuras izmaiņas jau publicētas, kas vēl nav, un pārbaudes rezultātus. Neapgalvo, ka nepārbaudīta vai nepublicēta funkcija darbojas produkcijā.
