@@ -70,6 +70,9 @@ async function buildRole(path, learner) {
         await edit(dir, 'js/core/state.js', code => replace(code,
             "const previewMode = typeof location !== 'undefined' && /[?&]preview=1(&|$)/.test(location.search || '');",
             'const previewMode = false;'));
+        await edit(dir, 'js/core/security.js', code => replace(code,
+            "history.replaceState(null, '', location.pathname + location.search + '#task=' + encodeObj(publicTask));",
+            "taskHash = '#task=' + encodeObj(publicTask);\n    replaceRoute(taskHash);\n    saveDraft(true);"));
         await edit(dir, 'js/ui/render.js', code => replace(code,
             "const studentBrand = (standalone || previewMode) && ['student', 'result', 'studentStart'].includes(page);",
             'const studentBrand = true;'));
