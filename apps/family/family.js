@@ -1,0 +1,60 @@
+const routeFamily = {
+    tools: [
+        ['RouteMaster', '', 'home', 'Route saimes vadības centrs', 'Route suite management'],
+        ['RouteCards', 'routecards/', 'table', 'Sagatavo kartītes un publicē uzdevumus', 'Prepare cards and publish assignments'],
+        ['RouteWrite', 'routewrite/', 'edit', 'Aizpilda un iesniedz uzdevumus', 'Complete and submit assignments'],
+        ['RouteCheck', 'routecheck/', 'scan', 'Pārbauda iesniegumus un izsniedz rezultātus', 'Assess submissions and return results'],
+        ['RouteGo', null, 'route', 'Orientēšanās aktivitātes', 'Orienteering activities'],
+        ['RouteLab', null, 'sliders', 'Digitāli vingrinājumi', 'Digital exercises']
+    ],
+    logo: ROUTE_FAMILY_LOGO,
+    icon(name) {
+        const path = ROUTE_FAMILY_ICONS[name] || ROUTE_FAMILY_ICONS.info;
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
+    },
+    brand(name, en, entry = false) {
+        const tool = this.tools.find(item => item[0] === name) || this.tools[0];
+        const description = name === 'RouteMaster' ? tool[en ? 4 : 3] : en ? 'Powered by RouteMaster' : 'Darbina RouteMaster';
+        return this.logo + '<span class="' + (entry ? 'entry-wordmark' : 'family-wordmark') + '"><b>Route<span>' +
+            tool[0].slice(5) + '</span></b><small class="' + (entry ? 'entry-attribution' : 'family-attribution') + '">' + description + '</small></span>';
+    },
+    url(name, context, task) {
+        const tool = this.tools.find(item => item[0] === name);
+        if (!tool || tool[1] === null) return '';
+        const root = new URL(document.documentElement.dataset.familyRoot || './', location.href);
+        const url = new URL(tool[1], root);
+        const managed = /^[\w-]{1,100}$/.test(context?.activity || '') && /^[\w-]{1,100}$/.test(context?.group || '');
+        if (managed && name === 'RouteMaster') {
+            const assignedTask = /^[\w-]{1,100}$/.test(task || '') && typeof routeSuite !== 'undefined' && routeSuite.read('assignment:' + routeSuite.suffix(context) + ':' + task)?.task === task;
+            url.hash = 'activities/' + context.activity + '/' + context.group + (assignedTask ? '/' + task : '');
+        } else if (managed && name === 'RouteWrite' && typeof routeSuite !== 'undefined') {
+            const learner = routeSuite.read('assignment:' + routeSuite.suffix(context) + ':' + task)?.learner;
+            if (/^#task=[\w-]+$/.test(learner || '')) url.hash = learner;
+        } else if (managed && (name === 'RouteCards' || name === 'RouteCheck')) {
+            url.search = new URLSearchParams(context);
+            if (/^[\w-]{1,100}$/.test(task || '')) url.searchParams.set('task', task);
+        }
+        // Course access is granted by the published learner link, never by the instructor context.
+        return url.pathname + url.search + url.hash;
+    },
+    menu(current, en, context, task) {
+        const label = en ? 'Route tools' : 'Route rīki';
+        return '<details class="family-switch"><summary class="iconbtn ghost" aria-label="' + label + '" title="' + label + '">' +
+            this.icon('menu') + '</summary><nav aria-label="' + label + '">' + this.tools.filter(tool => tool[1] !== null).map(
+                ([name, , icon]) => '<a href="' + this.url(name, context, task).replaceAll('&', '&amp;') + '"' +
+                    (current === name ? ' aria-current="page"' : '') + '>' + this.icon(icon) + '<span>' + name + '</span></a>'
+            ).join('') + '</nav></details>';
+    }
+};
+document.addEventListener('click', event => {
+    const menu = document.querySelector('.family-switch[open]');
+    if (menu && (!menu.contains(event.target) || event.target.closest('a'))) menu.open = false;
+});
+document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const menu = document.querySelector('.family-switch[open]');
+    if (menu) {
+        menu.open = false;
+        menu.querySelector('summary').focus();
+    }
+});
