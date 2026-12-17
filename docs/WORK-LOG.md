@@ -30,3 +30,5 @@ Pašreizējās robežas: viena pārlūka lokāla vide nav vairāku lietotāju au
 - Vienotā būves versija palielināta uz V5.0.1, datu glabātuves nemainītas.
 - Pievienota pārlūka testa pārbaude par pogas secību. Izstrādes zars `fix/back-button-position`; CI un publicēšanas statuss jāpārbauda pirms izlaišanas.
 - Nākamais: iepriekšējā posma plāns paliek spēkā.
+
+- Master profila elements atjaunots pēc RouteCheck parauga: apaļš avatars ar iniciāļiem vai lietotāja ikonu, lokālas vides nozīmīte, nosaukums un pieejams tooltip. Samazināta tukša sānu izvēlnes apakšmala, privātuma saite paliek vienotajā kājenē un informācijas skatā; rīku kartītes kompaktākas, saglabājot neatkarīgos ritināšanas paneļus. Apakšējās malas un profila pārbaude papildināta testos.

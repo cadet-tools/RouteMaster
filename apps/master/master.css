@@ -21,7 +21,7 @@
 .route-master .rows li { display: flex; gap: .75rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: .75rem 0; overflow-wrap: anywhere; }
 .route-master .rows li + li { border-top: 1px solid var(--line); }
 .route-master .rows small { display: block; color: var(--muted); }
-.master-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .75rem; }
+.master-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.75rem), 1fr)); gap: .75rem; }
 .master-tool { display: grid; grid-template-columns: 2rem 1fr; gap: .65rem; align-content: start; border: 1px solid var(--line); border-radius: .75rem; padding: .9rem; color: var(--ink); background: var(--surface); text-decoration: none; }
 a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft); }
 .master-tool > svg { width: 1.65rem; height: 1.65rem; color: var(--accent); }
@@ -64,3 +64,7 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
     .route-master #nav .nav-title { display:none; }
     .route-master #layout.nav-collapsed #nav { display:none; }
 }
+
+/* Match the legacy profile badge and avoid padding-only sidebar overflow. */
+.route-master #nav { padding-bottom:10px; }
+.route-master .profbtn { position:relative; }

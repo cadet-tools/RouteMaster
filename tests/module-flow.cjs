@@ -29,6 +29,8 @@ let stage = 'starting Chromium';
         const masterNavWidth = await teacher.locator('#nav-panel').evaluate(el => el.getBoundingClientRect().width);
         const masterHeaderHeight = await teacher.locator('.top').evaluate(el => el.getBoundingClientRect().height);
         assert.equal(await teacher.locator('#foot .foot-meta').count(),1);
+        assert.equal(await teacher.locator('#profile .av.empty').count(),1);
+        assert.equal(await teacher.locator('#profile .profile-workspace').textContent(),'Lokāli');
         await teacher.getByText('Route pārvaldības centrs', {exact:true}).first().waitFor();
         await teacher.locator('#foot .dev-logo').waitFor();
         await teacher.getByRole('link', {name:'Par rīku', exact:true}).click();
