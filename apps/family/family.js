@@ -50,9 +50,8 @@ const routeFamily = {
             ? (en ? 'Back to activity in RouteMaster' : 'Atpakaļ uz aktivitāti RouteMaster')
             : (en ? 'Back to RouteMaster' : 'Atpakaļ uz RouteMaster');
         const href = this.url('RouteMaster', context, task).replaceAll('&', '&amp;');
-        return '<a class="family-back" href="' + href + '" aria-label="' + label + '" title="' + label + '">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>' +
-            '<span>' + (en ? 'Back' : 'Atpakaļ') + '</span></a>';
+        return '<a class="family-back iconbtn ghost instructor-back" href="' + href + '" aria-label="' + label + '" title="' + label + '">' +
+            this.icon('arrow') + '</a>';
     },
     url(name, context, task) {
         const tool = this.tools.find(item => item[0] === name);

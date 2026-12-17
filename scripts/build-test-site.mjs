@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '5.0.1';
+const version = '5.0.2';
 const commonCode = await readFile(new URL('js/ui/common.js', source), 'utf8');
 const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];
 const logo = commonCode.match(/^const LOGO = (`[^\n]+`);/m)?.[1];

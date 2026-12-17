@@ -36,10 +36,8 @@
 }
 
 /* Stable return to the management workspace; independent of browser history. */
-.family-back { display:inline-flex; align-items:center; justify-content:center; flex:none; gap:.3rem; min-height:2.35rem; padding:.35rem .65rem; border:1px solid var(--line); border-radius:.55rem; background:var(--surface); color:var(--ink); text-decoration:none; font-size:.85rem; font-weight:600; }
-.family-back:hover, .family-back:focus-visible { color:var(--accent); border-color:var(--accent); }
-.family-back svg { width:1.15rem; height:1.15rem; flex:none; }
-@media (max-width:900px) { .family-back { padding:.35rem; min-width:2.35rem; } .family-back span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } }
+.family-back { display:inline-flex; align-items:center; justify-content:center; flex:none; border:1px solid transparent; background:transparent; color:var(--ink); text-decoration:none; touch-action:manipulation; transition:background .12s,border-color .12s; }
+.family-back:hover { background:var(--surface-2); }
 
 .foot .privacy-trigger { display:inline-flex; align-items:center; justify-content:center; }
 
@@ -62,6 +60,8 @@
         overflow-y:auto; overscroll-behavior:contain;
     }
     :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) #main {
-        min-height:0; overflow:auto; overscroll-behavior:contain;
+        min-height:0; max-width:none; margin:0; overflow:auto; overscroll-behavior:contain;
+        /* The scrollport fills the workspace; keep RouteCheck's centered 1176px content width. */
+        padding-inline:max(32px, calc((100% - 1176px) / 2));
     }
 }

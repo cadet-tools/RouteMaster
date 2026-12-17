@@ -34,3 +34,10 @@ Pašreizējās robežas: viena pārlūka lokāla vide nav vairāku lietotāju au
 - Master profila elements atjaunots pēc RouteCheck parauga: apaļš avatars ar iniciāļiem vai lietotāja ikonu, lokālas vides nozīmīte, nosaukums un pieejams tooltip. Samazināta tukša sānu izvēlnes apakšmala, privātuma saite paliek vienotajā kājenē un informācijas skatā; rīku kartītes kompaktākas, saglabājot neatkarīgos ritināšanas paneļus. Apakšējās malas un profila pārbaude papildināta testos.
 
 - [V5.0.1 CI](https://github.com/cadet-tools/RouteMaster/actions/runs/50186203912) un [main CI](https://github.com/cadet-tools/RouteMaster/actions/runs/50186800439) sekmīgi. PR #7 apvienots main. GitHub Pages publicēja veco saknes prototipu, jo avots ir main, nevis pages. Pēc lietotāja norādījuma turpmāk būves faili tiek publicēti main saknē kopā ar pirmkodu (apps, baseline, scripts, tests saglabāti). Pārbaudīta būves saturs, dzīva vietne jāpārbauda pēc šī PR izvietošanas. Vecais prototips saglabāts Git vēsturē. Nākamajā posmā automatizēt ģenerēto failu sinhronizācijas pārbaudi un turpināt Master funkcijas.
+
+## 2026-12-18 · V5.0.2 · atpakaļ ikona
+- V5.0.1 publicēšana no main [sekmīga](https://github.com/cadet-tools/RouteMaster/actions/runs/50187343912), [CI sekmīgs](https://github.com/cadet-tools/RouteMaster/actions/runs/50187345925). Master un Cards vizuāli pārbaudīti: V5.0.1, profils, kājenes un ritināšana. Oriģinālais RouteCheck, Master, Cards un Check pamata CSS pilnīgi identisks.
+- Atgriešanās vadītāja galvenē izmanto oriģinālā RouteCheck ikonu un ghost iconbtn izskatu bez redzama teksta; saite, aria-label un tooltip saglabāti. Papildināti Chromium testi. Būve atjaunota main publicēšanas modelim; CI jāizpilda pirms apvienošanas.
+- Nākamais: QR vienotais saņemšanas/nosūtīšanas centrs, mobilā un tumšās tēmas pārbaude; sakārtot apvienotos zarus, ja pieejama dzēšanas atļauja.
+
+- Novērsts lietotāja konstatētais ritjoslas novietojums platajā ekrānā: ritināšanas zona aizņem visu darba kolonnas platumu un ritjosla ir tās labajā malā; oriģinālā satura maksimālais platums saglabāts ar simetriskām iekšmalām. Pievienota 1920px platuma pārlūka pārbaude Master un Cards.
