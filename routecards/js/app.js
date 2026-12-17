@@ -264,7 +264,6 @@ document.addEventListener('click', trackUpdateAction(async (e) => {
         switch (a) {
             case 'toolReview': toolOfferReview(); return;
             case 'toolReviewFile': toolExportReview(); return;
-            case 'toolResults': toolSendResults(); break;
             case 'tutorialNext': tutorialNext(); break;
             case 'tutorialSkip': if (canSkipPractice) { tutorialSolve(); tutorialNext(); } break;
             case 'tutorialSkipAll':

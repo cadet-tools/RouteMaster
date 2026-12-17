@@ -1,24 +1,40 @@
 <!doctype html>
-<html lang="lv">
+<html lang="lv" data-family-root="./">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F4F6FA">
+  <meta name="application-name" content="RouteMaster">
+  <meta name="apple-mobile-web-app-title" content="RouteMaster">
   <title>RouteMaster</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/route-family.css">
   <link rel="stylesheet" href="master.css">
+  <script src="family.js" defer></script>
   <script src="context.js" defer></script>
   <script src="entry.js" defer></script>
 </head>
-<body>
+<body class="route-master starting">
+  <div class="startup" id="startup" role="status" aria-label="Ielādējas"><div class="startup-content"><div id="startup-brand" class="brand entry-brand"></div><i class="cadet-mark" aria-hidden="true"></i></div></div>
+  <noscript><style>.startup{display:none}</style>Lai izmantotu RouteMaster, ieslēdz JavaScript.</noscript>
   <header class="top">
-    <a class="brand" href="#activities"><span>Route</span>Master</a>
-    <button id="theme" type="button" aria-label="Mainīt tēmu" title="Mainīt tēmu">◐</button>
-    <button id="language" type="button" aria-label="Mainīt valodu">LV</button>
+    <button id="nav-toggle" type="button" class="iconbtn ghost" aria-label="Sakļaut izvēlni" aria-controls="nav" aria-expanded="true"></button>
+    <a class="brand" id="master-brand" href="#overview"></a>
+    <div class="spacer"></div>
+    <div id="family-menu"></div>
+    <button id="language" type="button" class="iconbtn ghost" aria-label="Mainīt valodu">LV</button>
+    <button id="theme" type="button" class="iconbtn ghost" aria-label="Mainīt tēmu" title="Mainīt tēmu"></button>
+    <a href="#settings" id="profile" class="profbtn" aria-label="Profils"></a>
   </header>
-  <div class="layout">
+  <div class="master-layout" id="master-layout">
     <nav id="nav" aria-label="RouteMaster"></nav>
     <main id="main"></main>
   </div>
   <p id="status" role="status"></p>
-  <footer>RouteMaster 0.3.0 · CADET.LV</footer>
+  <footer class="foot"><span class="cadet-mark" aria-label="CADET.LV" role="img"></span><span>RouteMaster 0.4.0</span></footer>
 </body>
 </html>

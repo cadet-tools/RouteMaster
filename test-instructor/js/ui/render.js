@@ -146,18 +146,16 @@ function renderTop() {
     const infoBtn = studentBrand ? uiText`<button type="button" class="iconbtn ghost student-info" data-a="studentAbout" aria-label="Par rīku" aria-haspopup="dialog" aria-controls="studentAbout" data-tooltip="Par rīku">${icon('info')}</button>` : '';
     const showLanguage = studentBrand ? canChangeStudentLanguage() : !standalone && !previewMode && !presentWin;
     const languageBtn = showLanguage ? uiText`<button type="button" class="iconbtn ghost ${studentBrand ? 'student-language' : ''}" data-a="languageDialog" aria-label="Mainīt valodu" aria-haspopup="dialog" aria-controls="languageDialog" data-tooltip="Mainīt valodu">${uiLanguage.toUpperCase()}</button>` : '';
-    const brand = `${LOGO}${studentBrand
-        ? '<b>Route<span>Write</span></b>'
-        : `<b>Route<span>Master</span>${standalone || previewMode ? '' : uiText('<small>nodarbību vadītāja darba vide</small>')}</b>`}`;
+    const brand = routeFamily.brand(studentBrand ? "RouteWrite" : "RouteMaster", uiLanguage === "en");
     const brandControl = studentBrand && page === 'student'
         ? uiText`<button type="button" class="brand brand-kb" data-kb-close aria-label="Aizvērt tastatūru (RouteWrite logo)">${brand}</button>`
         : standalone || previewMode || presentWin || entry
         ? `<div class="brand">${brand}</div>`
-        : uiText`<button type="button" class="brand brand-reload" data-a="reloadInstructor" aria-label="Pārlādēt RouteCheck">${brand}</button>`;
+        : uiText`<button type="button" class="brand brand-reload" data-a="reloadInstructor" aria-label="${uiLanguage === 'en' ? 'Reload RouteMaster' : 'Pārlādēt RouteMaster'}">${brand}</button>`;
     const controls = $('instructorControls');
     const backBtn = !entry && canGoBackInstructor() ? uiText`<button id="instructorBack" type="button" class="iconbtn ghost instructor-back" data-a="instructorBack" aria-label="Atpakaļ" data-tooltip="Atpakaļ">${icon('arrow')}</button>` : '';
     const cloudBtn = !entry && !standalone && !previewMode && !presentWin && (cloudLinked() || cloudPass) ? `<button type="button" id="cloudInd" class="iconbtn ghost cloud-ind ${cloudState}" data-a="${cloudPass ? 'page' : 'cloudSyncNow'}"${cloudPass ? ' data-v="workspace"' : ''} data-tooltip="${E(cloudIndicatorLabel())}" aria-label="${E(cloudIndicatorLabel())}">${icon('cloud')}<span class="cloud-dot" aria-hidden="true"></span></button>` : '';
-    $('top').innerHTML = `${backBtn}${brandControl}<div class="spacer"></div><div id="desktopInstructorControls"></div>${cloudBtn}${calcBtn}${infoBtn}${languageBtn}${themeBtn}${(standalone || previewMode || entry) ? '' : uiText`<button class="profbtn" data-a="page" data-v="prefs" data-tooltip="${E(profileButtonLabel())}" aria-label="${E(profileButtonLabel())}">${profileButtonContents()}</button>`}`;
+    $('top').innerHTML = `${backBtn}${brandControl}<div class="spacer"></div><div id="desktopInstructorControls"></div>${cloudBtn}${calcBtn}${infoBtn}${(!standalone && !previewMode && !presentWin && !presentMode && page !== "feedbackPresent") ? routeFamily.menu("RouteMaster", uiLanguage === "en", null, null) : ""}${languageBtn}${themeBtn}${(standalone || previewMode || entry) ? '' : uiText`<button class="profbtn" data-a="page" data-v="prefs" data-tooltip="${E(profileButtonLabel())}" aria-label="${E(profileButtonLabel())}">${profileButtonContents()}</button>`}`;
     controls.innerHTML = standalone || previewMode || presentWin || entry ? '' : uiText`${taskSwitcher()}
         <details class="create-menu" id="createMenu">
             <summary class="iconbtn ghost" aria-label="Izveidot" data-tooltip="Izveidot">${icon('createCard')}</summary>
@@ -245,7 +243,7 @@ function showStudentAbout() {
     const dialog = $('studentAbout');
     if (dialog.open) return;
     dialog.innerHTML = uiText`<div class="section-title"><h2 id="studentAboutTitle">Par rīku</h2><form method="dialog"><button class="iconbtn ghost" aria-label="Aizvērt" autofocus>${icon('x')}</button></form></div>
-        <p><b>RouteWrite</b> ir RouteCheck izglītojamā darba vide.</p>
+        <p><b>RouteWrite</b> ir RouteMaster izglītojamā darba vide.</p>
         <h3>Kā pildīt un iesniegt</h3>
         <ol class="guide mt-s">
             <li>Noskenē nodarbību vadītāja uzdevuma QR vai ielīmē saiti RouteWrite sākuma ekrānā. Izpildi pamācību un norādi vārdu, uzvārdu, grupu vai kursu un skolu. Izvēlies vai ieraksti nodarbību vadītāju.</li>
@@ -314,7 +312,7 @@ function render() {
     $('layout').hidden = login;
     entry.hidden = !login;
     if (login) {
-        document.title = uiText('Pieteikšanās RouteCheck');
+        document.title = uiLanguage === 'en' ? 'Sign in · RouteMaster' : 'Pieteikšanās RouteMaster';
         renderTop();
         renderFoot();
         entry.innerHTML = workspaceEntryPage();

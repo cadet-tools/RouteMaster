@@ -15,7 +15,7 @@ let shareOut = null, shareIn = '';
 function workspaceEntryPage() {
     const recent = recentGoogleWorkspace();
     return uiText`<section class="card workspace-entry" aria-labelledby="workspaceLoginTitle">
-        <h1 id="workspaceLoginTitle">Pieteikšanās RouteCheck</h1>
+        <h1 id="workspaceLoginTitle">Pieteikšanās RouteCards</h1>
         <p class="muted mt-s">Pieslēdzies ar Google vai turpini vietējā darba vidē.</p>
         ${notice ? `<p class="notice ${noticeTone}" role="${noticeTone === 'bad' ? 'alert' : 'status'}">${E(uiMessage(notice))}</p>` : ''}
         <div class="workspace-entry-actions">
@@ -63,7 +63,7 @@ function shareOpenCard() {
 // Atverot saiti #share= — tikai paroles ievade.
 function shareOpenPage() {
     if (!shareIn) return uiText`<section class="student card center"><h1>Kartītes atvēršana atcelta</h1><p class="lead">Vari aizvērt šo cilni.</p></section>`;
-    return header(uiText('Kolēģa kartīte'), uiText('Šifrēta RouteCheck kartīte')) + uiText`<section class="card"><p>Tev nosūtīta maršruta kartīte. Ievadi paroli, ko tev pateica nodarbību vadītājs.</p><div class="mt"><label for="shareOpenPw">Parole</label><input id="shareOpenPw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></div><div class="row mt">${btn(uiText('Atvērt kartīti'), 'shareOpen', '', 'primary lg')}${btn(uiText('Atcelt'), 'shareCancel', '', 'ghost')}</div><p class="hint">Kartīte tiks pievienota tavai darba videi šajā ierīcē. Esošie uzdevumi netiek mainīti.</p></section>`;
+    return header(uiText('Kolēģa kartīte'), uiText('Šifrēta RouteCards kartīte')) + uiText`<section class="card"><p>Tev nosūtīta maršruta kartīte. Ievadi paroli, ko tev pateica nodarbību vadītājs.</p><div class="mt"><label for="shareOpenPw">Parole</label><input id="shareOpenPw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></div><div class="row mt">${btn(uiText('Atvērt kartīti'), 'shareOpen', '', 'primary lg')}${btn(uiText('Atcelt'), 'shareCancel', '', 'ghost')}</div><p class="hint">Kartīte tiks pievienota tavai darba videi šajā ierīcē. Esošie uzdevumi netiek mainīti.</p></section>`;
 }
 // Darbi, kur izglītojamais izvēlējies citu nodarbību vadītāju (ielīmēti vai no faila).
 function otherCard() {

@@ -11,8 +11,8 @@ const STYLES = [
     ['oled', 'OLED melns', uiText('Pilnīgi melns fons')],
     ['custom', uiText('Pielāgots'), uiText('Sava fona krāsa')]
 ];
-function themePref() { try { return localStorage.getItem('routemaster:routecheck:v1:theme') || 'auto'; } catch { return 'auto'; } }
-function customBg() { try { const c = localStorage.getItem('routemaster:routecheck:v1:bg') || ''; return /^#[0-9a-f]{6}$/i.test(c) ? c : ''; } catch { return ''; } }
+function themePref() { try { return localStorage.getItem('route-suite:v1:appearance') || localStorage.getItem('routemaster:routecheck:v1:theme') || 'auto'; } catch { return 'auto'; } }
+function customBg() { try { const c = localStorage.getItem('route-suite:v1:appearance-bg') || ''; return /^#[0-9a-f]{6}$/i.test(c) ? c : ''; } catch { return ''; } }
 const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const rgb2hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('').toUpperCase();
 const mixHex = (a, b, t) => { const x = hex2rgb(a), y = hex2rgb(b); return rgb2hex(x.map((v, i) => v + (y[i] - v) * t)); };
@@ -47,7 +47,7 @@ function applyTheme() {
         const setVars = vars => Object.entries(vars).forEach(([k, v]) => d.style?.setProperty?.('--' + k, v));
         const sysDark = !!window.matchMedia?.('(prefers-color-scheme: dark)').matches;
         if (p === 'custom' && bg) { const pal = paletteFrom(bg); dark = pal.dark; style = 'custom'; setVars(pal.vars); meta = bg; }
-        else if (p === 'auto' || (stu && p === 'light')) { const b = (p === 'auto' ? sysDark : false) ? NEUTRAL_DARK : NEUTRAL_LIGHT, pal = paletteFrom(b, NEUTRAL_HUE); dark = pal.dark; style = 'neutral'; setVars(pal.vars); meta = b; }
+        else if (['auto', 'light', 'dark'].includes(p)) { const b = (p === 'auto' ? sysDark : p === 'dark') ? NEUTRAL_DARK : NEUTRAL_LIGHT, pal = paletteFrom(b, NEUTRAL_HUE); dark = pal.dark; style = 'neutral'; setVars(pal.vars); meta = b; }
         else if (p === 'oled') { const pal = paletteFrom('#000000', NEUTRAL_HUE); dark = true; style = 'oled'; setVars({ accent: pal.vars.accent, 'accent-hover': pal.vars['accent-hover'], 'accent-ink': pal.vars['accent-ink'], 'accent-soft': '#0E1626', focus: pal.vars.accent }); meta = '#000000'; }
         else { dark = ['dark', 'true', 'oled'].includes(p) || (p === 'auto' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches); style = ['true', 'oled'].includes(p) ? p : ''; meta = p === 'oled' ? '#000000' : p === 'true' ? '#121212' : dark ? '#0F1513' : '#F5F7F3'; }
         d.dataset.theme = dark ? 'dark' : 'light';
@@ -55,7 +55,7 @@ function applyTheme() {
         const m = document.querySelector?.('meta[name=theme-color]'); if (m) m.content = meta;
     } catch { }
 }
-function setStyle(p, bg) { try { localStorage.setItem('routemaster:routecheck:v1:theme', p); if (bg) localStorage.setItem('routemaster:routecheck:v1:bg', bg); } catch { } applyTheme(); }
+function setStyle(p, bg) { try { localStorage.setItem('route-suite:v1:appearance', p); if (bg) localStorage.setItem('route-suite:v1:appearance-bg', bg); } catch { } applyTheme(); }
 function cycleTheme() {
     const stu = studentTheme();
     const order = stu ? ['auto', 'light', 'oled'] : ['auto', 'light', 'dark', 'true', 'oled', ...(customBg() ? ['custom'] : [])], i = order.indexOf(themePref()), n = order[(i + 1) % order.length];

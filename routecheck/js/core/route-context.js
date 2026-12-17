@@ -11,6 +11,9 @@ const routeSuite = {
         const registered = this.read('master')?.activities?.find(entry => entry.id === activity);
         return registered?.groups.includes(group) ? { activity, group } : null;
     },
+    isRegistered(context) {
+        return !!context && !!this.context(new URLSearchParams(context));
+    },
     suffix(context) { return context ? context.activity + ':' + context.group : ''; },
     assignments(context) {
         const key = 'assignment:' + this.suffix(context) + ':';

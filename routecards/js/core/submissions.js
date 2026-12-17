@@ -22,6 +22,7 @@ function syncPublic() {
     assignmentLink = '';
 }
 async function publish(silent = false) {
+    toolPrepareManagedPublication();
     if (activeRecord()?.cardTemplate) throw Error(uiText('Vispirms izveido grupas nodarbību.'));
     if (!crypto.subtle) throw Error('Šifrēšanai nepieciešams HTTPS savienojums.');
     const newPublication = !publicTask;

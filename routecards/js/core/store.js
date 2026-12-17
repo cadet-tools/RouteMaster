@@ -183,6 +183,7 @@ function saveWorkspace() {
         storageError = uiText('Neizdevās saglabāt datus šajā pārlūkā (pilna atmiņa vai privātais režīms). Lejupielādē rezerves kopiju!');
         logCardDiagnostic('storage', 'save_failed');
     }
+    try { toolAfterSave(); } catch { lastSaved = ''; storageError = uiLanguage === 'en' ? 'Could not save the activity handoff.' : 'Neizdevās saglabāt aktivitātes datu nodošanu.'; }
     if (typeof scheduleCardSyncStatus === 'function') scheduleCardSyncStatus();
 }
 async function encKeyFor(r) {
