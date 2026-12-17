@@ -269,14 +269,20 @@ function startMaster() {
         }
         document.querySelector('#master-brand').innerHTML = routeFamily.brand('RouteMaster', en);
         document.querySelector('#family-menu').innerHTML = routeFamily.menu('RouteMaster', en, activeContext, activeTask);
-        document.querySelector('#theme').innerHTML = routeFamily.icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon');
+        const themeButton = document.querySelector('#theme');
+        themeButton.innerHTML = routeFamily.icon(themePref() === 'auto' ? 'auto' : document.documentElement.dataset.theme === 'dark' ? 'moon' : 'sun');
+        themeButton.setAttribute('aria-label', t('Mainīt stilu','Change style'));
+        themeButton.setAttribute('data-tooltip', t('Mainīt stilu','Change style'));
         const profile = routeSuite.read('master-profile') || '';
         const profileLink = document.querySelector('#profile');
-        profileLink.innerHTML = profile ? escape(profile.split(/\s+/).slice(0, 2).map(name => name[0]).join('').toUpperCase()) : routeFamily.icon('user');
-        profileLink.setAttribute('aria-label', t('Vadītāja profils', 'Instructor profile'));
+        const initials = profile.trim().split(/\s+/).filter(Boolean).slice(0,2).map(word => [...word.replace(/[^\p{L}]/gu,'')][0] || '').join('').toLocaleUpperCase('lv');
+        profileLink.innerHTML = '<span class="av ' + (initials ? '' : 'empty') + '" aria-hidden="true">' + (initials ? escape(initials) : routeFamily.icon('user')) + '</span><span class="profile-workspace" aria-hidden="true">' + t('Lokāli','Local') + '</span>';
+        const profileLabel = (profile || t('Iestatījumi','Settings')) + ' · ' + t('Vietējā darba vide','Local workspace');
+        profileLink.setAttribute('aria-label', profileLabel);
+        profileLink.setAttribute('data-tooltip', profileLabel);
         language.setAttribute('aria-label', t('Mainīt valodu', 'Change language'));
         const groupLabels = {overview:'RouteMaster',groups:t('Lietotāju pārvaldība','User management'),tools:t('Vispārīgi','General')};
-        document.querySelector('#nav').innerHTML = routes.map(([url, label, , icon]) =>
+        document.querySelector('#nav').innerHTML = routes.filter(([url]) => url !== 'privacy').map(([url, label, , icon]) =>
             (groupLabels[url] ? `<div class="nav-title">${groupLabels[url]}</div>` : '') +
             `<a class="btn nav-item ${url === current[0] ? 'active' : ''}" href="#${url}" ${url === current[0] ? 'aria-current="page"' : ''} title="${label}" data-tooltip="${label}">${routeFamily.icon(icon)}<span>${label}</span></a>`
         ).join('');
