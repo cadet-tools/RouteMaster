@@ -1,0 +1,23 @@
+.route-areas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+    gap: .5rem;
+    margin-bottom: 1rem;
+}
+.route-areas > :is(button, a) {
+    min-height: 2.75rem;
+    text-align: center;
+    white-space: nowrap;
+}
+.route-areas > a {
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line-strong);
+    border-radius: .6rem;
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 600;
+}
+.route-areas > a:hover { background: var(--surface-2); }
+@media print { .route-areas { display: none; } }

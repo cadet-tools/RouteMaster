@@ -367,7 +367,8 @@ async function importBackup(text) {
         seen.add(token);
     }
     const restoredPending = pending.length - initialPending;
-    if (restoredPending) saveWorkspace();
+    routeMasterRestorePreferences(x.workspace);
+    saveWorkspace();
     logDiagnostic('copy', 'backup_imported', { ref: await diagnosticRef(text) });
     return uiText`Rezerves kopija ielādēta: ${added} jauni uzdevumi, ${merged} apvienoti.` +
         (restoredPending ? uiText` Atjaunoti šifrētie kodi: ${restoredPending}.` : '');

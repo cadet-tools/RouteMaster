@@ -1,7 +1,7 @@
 {
-  "name": "RouteCheck · RouteMaster tests",
-  "short_name": "RouteMaster tests",
-  "description": "Maršruta kartīšu pārbaude ar testa datiem.",
+  "name": "RouteMaster",
+  "short_name": "RouteMaster",
+  "description": "Maršruta kartīšu, grupu un rezultātu pārvaldība.",
   "lang": "lv",
   "start_url": "./",
   "scope": "./",

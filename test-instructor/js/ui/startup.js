@@ -34,7 +34,7 @@ if (navigator.serviceWorker && /^https?:$/.test(location.protocol)) {
 }
 updateConnectionStatus();
 if (uiLanguage === 'en') {
-    document.title = 'RouteCheck — route cards';
+    document.title = 'RouteMaster';
     $('startup').setAttribute?.('aria-label', 'Loading');
     $('nav').setAttribute?.('aria-label', 'Session leader menu');
     $('tabbar').setAttribute?.('aria-label', 'Main menu');

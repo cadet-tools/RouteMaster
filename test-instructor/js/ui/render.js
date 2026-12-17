@@ -1,9 +1,9 @@
 // Apvalks: augšējā josla, sānu izvēlne (dators), apakšējā josla (telefons), kājene, ūdenszīme.
-const NAV = () => [
+const NAV = () => routeMasterNavigation([
     [uiText('Nodarbība'), [['home', 'home', uiText('Pārskats')], ['qr', 'qr', uiText('Uzdevuma QR')], ['transfer', 'scan', uiText('Saņemt darbus')], ['review', 'results', uiText('Rezultāti'), subs.length], ['incidents', 'flag', uiText('Pārkāpumi'), incidents.length, incidents.length > 0], ['permissions', 'key', uiText('Atļaujas'), permissions.length]]],
     [uiText('Uzdevums'), [['editor', 'route', uiText('Maršruta kartīte')], ['settings', 'sliders', uiText('Vērtēšana un laiks')], ['student', 'phone', uiText('Izglītojamā skats')]]],
     [uiText('Vispārīgi'), [['tasks', 'list', uiText('Visi uzdevumi'), cardFamilies().length], ['move', 'share', uiText('Pārsūtīšana')], ['workspace', 'cloud', uiText('Darba vide')], ['data', 'data', uiText('Dati un kopija')], ['prefs', 'user', uiText('Iestatījumi')], ['help', 'book', 'Instrukcija'], ['about', 'info', uiText('Par rīku')]]],
-];
+]);
 const TABS = [['home', 'home', uiText('Pārskats')], ['editor', 'route', uiText('Kartīte')], ['transfer', 'scan', uiText('Saņemt')], ['review', 'results', uiText('Rezultāti')], ['menu', 'menu', uiText('Vairāk')]];
 let navCollapsed = false;
 const navToggleLabel = () => navCollapsed ? uiText('Atvērt sānu navigāciju') : uiText('Sakļaut sānu navigāciju');
@@ -148,7 +148,7 @@ function renderTop() {
     const languageBtn = showLanguage ? uiText`<button type="button" class="iconbtn ghost ${studentBrand ? 'student-language' : ''}" data-a="languageDialog" aria-label="Mainīt valodu" aria-haspopup="dialog" aria-controls="languageDialog" data-tooltip="Mainīt valodu">${uiLanguage.toUpperCase()}</button>` : '';
     const brand = `${LOGO}${studentBrand
         ? '<b>Route<span>Write</span></b>'
-        : `<b>Route<span>Check</span>${standalone || previewMode ? '' : uiText('<small>nodarbību vadītāja darba vide</small>')}</b>`}`;
+        : `<b>Route<span>Master</span>${standalone || previewMode ? '' : uiText('<small>nodarbību vadītāja darba vide</small>')}</b>`}`;
     const brandControl = studentBrand && page === 'student'
         ? uiText`<button type="button" class="brand brand-kb" data-kb-close aria-label="Aizvērt tastatūru (RouteWrite logo)">${brand}</button>`
         : standalone || previewMode || presentWin || entry
@@ -289,7 +289,7 @@ function renderFoot() {
     const brand = standalone || previewMode
         ? `<span class="dev-logo">${credit}</span>`
         : uiText`<a class="dev-logo" href="${APP.url}" target="_blank" rel="noopener" aria-label="Izstrādātājs: ${APP.developer}">${credit}</a>`;
-    f.innerHTML = uiText`${brand}<span class="foot-meta"><span>RouteCheck ${VERSION}</span><span>Dati paliek tavā ierīcē</span><span>${browserLabel()}</span>${privacyControl()}</span>`;
+    f.innerHTML = uiText`${brand}<span class="foot-meta"><span>RouteMaster ${VERSION}</span><span>Dati paliek tavā ierīcē</span><span>${browserLabel()}</span>${privacyControl()}</span>`;
 }
 // Ūdenszīme: izglītojamā vārds, darba kods un laiks pāri visam darbam — ekrānuzņēmumu var izsekot līdz konkrētam darbam.
 function renderWatermark() {
@@ -349,7 +349,7 @@ function render() {
     const warn = !standalone && storageError ? `<div class="notice bad">${E(storageError)}</div>` : '';
     const editorScroll = page === 'editor' && editorTable ? document.querySelector('.editor-scroll')?.scrollLeft : 0;
     pageGroupPicker = standalone || previewMode ? '' : GROUP_PICKER_PAGES.includes(page) ? groupPicker() : GROUP_CONTEXT_PAGES.includes(page) ? groupContext() : '';
-    $('main').innerHTML = warn + (notice ? `<div class="notice ${noticeTone}" role="${noticeTone ? 'alert' : 'status'}">${E(uiMessage(notice))}</div>` : '') + ({ home, tasks: tasksPage, editor, settings, review, retake: retakeSetupPage, transfer: transferPage, incidents: incidentsPage, permissions: permissionsPage, student: () => previewMode || standalone ? storageWarning() + student() : devicePage(), qr: qrPage, data: dataPage, about: aboutPage, help: helpPage, privacy: privacyPage, menu: menuPage, unlockError: unlockErrorPage, invalidLink: () => header(uiText('Šo QR nevar atvērt'), uiText('Palūdz nodarbību vadītājam uzdevuma vai sava rezultāta QR.')), studentStart: studentStartPage, result: feedbackPage, feedbackPresent: feedbackPresentationPage, prefs: prefsPage, workspace: workspacePage, shareOpen: shareOpenPage, move: movePage }[page] || home)();
+    $('main').innerHTML = routeMasterAreaBar() + warn + (notice ? `<div class="notice ${noticeTone}" role="${noticeTone ? 'alert' : 'status'}">${E(uiMessage(notice))}</div>` : '') + ({ home, tasks: tasksPage, editor, settings, review, retake: retakeSetupPage, transfer: transferPage, incidents: incidentsPage, permissions: permissionsPage, student: () => previewMode || standalone ? storageWarning() + student() : devicePage(), qr: qrPage, data: dataPage, about: aboutPage, help: helpPage, privacy: privacyPage, menu: menuPage, unlockError: unlockErrorPage, invalidLink: () => header(uiText('Šo QR nevar atvērt'), uiText('Palūdz nodarbību vadītājam uzdevuma vai sava rezultāta QR.')), studentStart: studentStartPage, result: feedbackPage, feedbackPresent: feedbackPresentationPage, prefs: prefsPage, workspace: workspacePage, shareOpen: shareOpenPage, move: movePage }[page] || home)();
     if (page === 'privacy') loadPrivacyBody($('privacyPageBody'));
     if (editorScroll) document.querySelector('.editor-scroll').scrollLeft = editorScroll;
     enhanceSelectMenus();
