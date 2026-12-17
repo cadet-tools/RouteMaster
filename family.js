@@ -1,3 +1,4 @@
+const ROUTE_FAMILY_VERSION = "5.0.0";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
     key: 'M15 14a5 5 0 1 0-5-5 5 5 0 0 0 5 5ZM11.5 12.5 3 21v-4h3v-3h3',
@@ -45,7 +46,7 @@ const ROUTE_FAMILY_ICONS = {
 const ROUTE_FAMILY_LOGO = `<svg viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="var(--accent)"/><path d="M8 25 13 16l5 5 8-12" fill="none" stroke="var(--accent-ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="9" r="3" fill="none" stroke="var(--accent-ink)" stroke-width="2"/><path d="M5.5 25.5 8 21l2.5 4.5z" fill="var(--accent-ink)"/></svg>`;
 const routeFamily = {
     tools: [
-        ['RouteMaster', '', 'home', 'Route saimes vadības centrs', 'Route suite management'],
+        ['RouteMaster', '', 'home', 'Route pārvaldības centrs', 'Route suite management'],
         ['RouteCards', 'routecards/', 'table', 'Sagatavo kartītes un publicē uzdevumus', 'Prepare cards and publish assignments'],
         ['RouteWrite', 'routewrite/', 'edit', 'Aizpilda un iesniedz uzdevumus', 'Complete and submit assignments'],
         ['RouteCheck', 'routecheck/', 'scan', 'Pārbauda iesniegumus un izsniedz rezultātus', 'Assess submissions and return results'],
@@ -63,6 +64,42 @@ const routeFamily = {
         return this.logo + '<span class="' + (entry ? 'entry-wordmark' : 'family-wordmark') + '"><b>Route<span>' +
             tool[0].slice(5) + '</span></b><small class="' + (entry ? 'entry-attribution' : 'family-attribution') + '">' + description + '</small></span>';
     },
+    footer(name, en, browser, privacy, learner = false) {
+        const developer = en ? 'Developer: cadet.lv' : 'Izstrādātājs: cadet.lv';
+        const credit = '<span class="dev-text"><span class="dev-full">' + developer + '</span><span class="dev-copy">© cadet.lv</span></span><i class="cadet-mark" aria-hidden="true"></i>';
+        const brand = learner ? '<span class="dev-logo">' + credit + '</span>'
+            : '<a class="dev-logo" href="https://cadet.lv/" target="_blank" rel="noopener" aria-label="' + developer + '">' + credit + '</a>';
+        return brand + '<span class="foot-meta"><span>' + name + '</span><span>' +
+            (en ? 'Data stays on your device' : 'Dati paliek tavā ierīcē') + '</span><span>' + browser + '</span>' + privacy + '</span>';
+    },
+    usesPanels() {
+        return matchMedia('(min-width:901px)').matches &&
+            (document.body.classList.contains('route-master') ||
+                (document.documentElement.hasAttribute('data-tool') && document.body.classList.contains('instructor') &&
+                    !['present','preview','standalone','choosing-workspace'].some(name => document.body.classList.contains(name))));
+    },
+    scrollTop() {
+        return this.usesPanels() ? document.querySelector('#main')?.scrollTop || 0 : window.scrollY || 0;
+    },
+    scrollTo(...args) {
+        const panel = this.usesPanels() && document.querySelector('#main');
+        if (panel) panel.scrollTo(...args);
+        else window.scrollTo(...args);
+    },
+    returnView() {
+        const view = new URLSearchParams(location.search).get('return');
+        return ['overview', 'tools', 'assignments', 'inbox', 'incidents', 'simulations'].includes(view) ? view : '';
+    },
+    backLink(en, context, task) {
+        const origin = this.returnView();
+        const label = context && !origin
+            ? (en ? 'Back to activity in RouteMaster' : 'Atpakaļ uz aktivitāti RouteMaster')
+            : (en ? 'Back to RouteMaster' : 'Atpakaļ uz RouteMaster');
+        const href = this.url('RouteMaster', context, task).replaceAll('&', '&amp;');
+        return '<a class="family-back" href="' + href + '" aria-label="' + label + '" title="' + label + '">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>' +
+            '<span>' + (en ? 'Back' : 'Atpakaļ') + '</span></a>';
+    },
     url(name, context, task) {
         const tool = this.tools.find(item => item[0] === name);
         if (!tool || tool[1] === null) return '';
@@ -78,6 +115,13 @@ const routeFamily = {
         } else if (managed && (name === 'RouteCards' || name === 'RouteCheck')) {
             url.search = new URLSearchParams(context);
             if (/^[\w-]{1,100}$/.test(task || '')) url.searchParams.set('task', task);
+        }
+        const origin = this.returnView();
+        if (name === 'RouteMaster') {
+            if (origin && (managed || ['overview','tools'].includes(origin))) url.hash = origin;
+            else if (!managed) url.hash = 'overview';
+        } else if (['RouteCards','RouteCheck'].includes(name) && origin && (managed || ['overview','tools'].includes(origin))) {
+            url.searchParams.set('return', origin);
         }
         // Course access is granted by the published learner link, never by the instructor context.
         return url.pathname + url.search + url.hash;

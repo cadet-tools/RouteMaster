@@ -89,7 +89,7 @@ function rememberInstructorView() {
     if (standalone || previewMode || presentWin || presentMode || page === 'feedbackPresent') return;
     if (instructorView && !returningInstructorView &&
         (instructorView.page !== page || instructorView.taskId !== workspace.activeId)) {
-        instructorHistory.push({ ...instructorView, scroll: window.scrollY || 0,
+        instructorHistory.push({ ...instructorView, scroll: routeFamily.scrollTop() || 0,
             tableScroll: document.querySelector('.editor-scroll')?.scrollLeft || 0 });
         if (instructorHistory.length > 40) instructorHistory.shift();
     }
@@ -120,7 +120,7 @@ async function goBackInstructor() {
     const back = $('instructorBack');
     if (back) back.focus?.({ preventScroll: true });
     else document.querySelector('.brand-reload')?.focus({ preventScroll: true });
-    window.scrollTo?.({ top: view.scroll, behavior: 'instant' });
+    routeFamily.scrollTo({ top: view.scroll, behavior: 'instant' });
 }
 bindHorizontalSwipe(document, direction => {
     if (direction !== 1 || !canGoBackInstructor()) return false;
@@ -155,7 +155,7 @@ function renderTop() {
     const controls = $('instructorControls');
     const backBtn = !entry && canGoBackInstructor() ? uiText`<button id="instructorBack" type="button" class="iconbtn ghost instructor-back" data-a="instructorBack" aria-label="Atpakaļ" data-tooltip="Atpakaļ">${icon('arrow')}</button>` : '';
     const cloudBtn = !entry && !standalone && !previewMode && !presentWin && (cloudLinked() || cloudPass) ? `<button type="button" id="cloudInd" class="iconbtn ghost cloud-ind ${cloudState}" data-a="${cloudPass ? 'page' : 'cloudSyncNow'}"${cloudPass ? ' data-v="workspace"' : ''} data-tooltip="${E(cloudIndicatorLabel())}" aria-label="${E(cloudIndicatorLabel())}">${icon('cloud')}<span class="cloud-dot" aria-hidden="true"></span></button>` : '';
-    $('top').innerHTML = `${backBtn}${brandControl}<div class="spacer"></div><div id="desktopInstructorControls"></div>${cloudBtn}${calcBtn}${infoBtn}${(!standalone && !previewMode && !presentWin && !presentMode && page !== "feedbackPresent") ? routeFamily.menu("RouteCheck", uiLanguage === "en", toolContext, workspace.activeId) : ""}${languageBtn}${themeBtn}${(standalone || previewMode || entry) ? '' : uiText`<button class="profbtn" data-a="page" data-v="prefs" data-tooltip="${E(profileButtonLabel())}" aria-label="${E(profileButtonLabel())}">${profileButtonContents()}</button>`}`;
+    $('top').innerHTML = `${backBtn}${brandControl}${(!entry && !standalone && !previewMode && !presentWin && !presentMode && page !== "feedbackPresent") ? routeFamily.backLink(uiLanguage === "en", toolContext, workspace.activeId) : ""}<div class="spacer"></div><div id="desktopInstructorControls"></div>${cloudBtn}${calcBtn}${infoBtn}${(!standalone && !previewMode && !presentWin && !presentMode && page !== "feedbackPresent") ? routeFamily.menu("RouteCheck", uiLanguage === "en", toolContext, workspace.activeId) : ""}${languageBtn}${themeBtn}${(standalone || previewMode || entry) ? '' : uiText`<button class="profbtn" data-a="page" data-v="prefs" data-tooltip="${E(profileButtonLabel())}" aria-label="${E(profileButtonLabel())}">${profileButtonContents()}</button>`}`;
     controls.innerHTML = standalone || previewMode || presentWin || entry ? '' : taskSwitcher();
     placeInstructorControls(controls);
     updateConnectionStatus();
@@ -273,15 +273,7 @@ function browserLabel() {
     return uiText('Pārlūks nav noteikts');
 }
 // Kājene ar izstrādātāja logo (arī izglītojamā skatā).
-function renderFoot() {
-    const f = $('foot');
-    // Datorā: „Izstrādātājs: cadet.lv” + logo; telefonā (CSS): logo centrā, zem tā „© cadet.lv”.
-    const credit = uiText`<span class="dev-text"><span class="dev-full">Izstrādātājs: ${APP.developer}</span><span class="dev-copy">© ${APP.developer}</span></span><i class="cadet-mark" role="img" aria-hidden="true"></i>`;
-    const brand = standalone || previewMode
-        ? `<span class="dev-logo">${credit}</span>`
-        : uiText`<a class="dev-logo" href="${APP.url}" target="_blank" rel="noopener" aria-label="Izstrādātājs: ${APP.developer}">${credit}</a>`;
-    f.innerHTML = uiText`${brand}<span class="foot-meta"><span>RouteCheck ${VERSION}</span><span>Dati paliek tavā ierīcē</span><span>${browserLabel()}</span>${privacyControl()}</span>`;
-}
+function renderFoot() { $('foot').innerHTML = routeFamily.footer('RouteCheck V' + VERSION, uiLanguage === 'en', browserLabel(), privacyControl(), standalone || previewMode); }
 // Ūdenszīme: izglītojamā vārds, darba kods un laiks pāri visam darbam — ekrānuzņēmumu var izsekot līdz konkrētam darbam.
 function renderWatermark() {
     const el = $('wm'); if (!el) return;
@@ -390,7 +382,7 @@ function render() {
         document.body.classList.toggle('mnav-hide', open);
         if (wasOpen && !open) {
             el.style.transform = 'translateZ(0)'; void el.offsetHeight; el.style.transform = '';
-            try { window.scrollTo(window.scrollX, window.scrollY); } catch { }
+            try { routeFamily.scrollTo(window.scrollX, routeFamily.scrollTop()); } catch { }
         }
         wasOpen = open;
     };

@@ -280,15 +280,7 @@ function browserLabel() {
     return uiText('Pārlūks nav noteikts');
 }
 // Kājene ar izstrādātāja logo (arī izglītojamā skatā).
-function renderFoot() {
-    const f = $('foot');
-    // Datorā: „Izstrādātājs: cadet.lv” + logo; telefonā (CSS): logo centrā, zem tā „© cadet.lv”.
-    const credit = uiText`<span class="dev-text"><span class="dev-full">Izstrādātājs: ${APP.developer}</span><span class="dev-copy">© ${APP.developer}</span></span><i class="cadet-mark" role="img" aria-hidden="true"></i>`;
-    const brand = standalone || previewMode
-        ? `<span class="dev-logo">${credit}</span>`
-        : uiText`<a class="dev-logo" href="${APP.url}" target="_blank" rel="noopener" aria-label="Izstrādātājs: ${APP.developer}">${credit}</a>`;
-    f.innerHTML = uiText`${brand}<span class="foot-meta"><span>RouteWrite ${VERSION}</span><span>Dati paliek tavā ierīcē</span><span>${browserLabel()}</span>${privacyControl()}</span>`;
-}
+function renderFoot() { $('foot').innerHTML = routeFamily.footer('RouteWrite V' + VERSION, uiLanguage === 'en', browserLabel(), privacyControl(), standalone || previewMode); }
 // Ūdenszīme: izglītojamā vārds, darba kods un laiks pāri visam darbam — ekrānuzņēmumu var izsekot līdz konkrētam darbam.
 function renderWatermark() {
     const el = $('wm'); if (!el) return;

@@ -243,7 +243,7 @@ document.addEventListener('click', trackUpdateAction(async (e) => {
         else {
             page = 'privacy';
             render();
-            window.scrollTo(0, 0);
+            routeFamily.scrollTo(0, 0);
             $('privacyPageBody').focus({ preventScroll: true });
         }
         return;
@@ -338,7 +338,7 @@ document.addEventListener('click', trackUpdateAction(async (e) => {
                 if (+cfg.limit > 0) await startSession(); else await publish(true);
                 saveWorkspace(); page = 'qr'; presentMode = false; qrCollapsed = false;
                 notice = publicTask.start ? uiText('Laiks sākts. Darbs sāksies ') + clockTime(publicTask.start) + '.' : uiText('Grupas QR ir gatavs. Laika limita nav — beidz ar „Beigt nodarbību”.');
-                render(); window.scrollTo(0, 0); return;
+                render(); routeFamily.scrollTo(0, 0); return;
             }
             case 'grpQr':
                 if (v !== workspace.activeId) await activate(v);
@@ -346,7 +346,7 @@ document.addEventListener('click', trackUpdateAction(async (e) => {
                 page = 'qr'; presentMode = false; qrCollapsed = false; render();
                 document.querySelector(`[data-grp-row="${v}"]`)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }); return;
             case 'grpQrClose': qrCollapsed = true; break;
-            case 'grpResults': if (v !== workspace.activeId) await activate(v); page = 'review'; render(); window.scrollTo(0, 0); return;
+            case 'grpResults': if (v !== workspace.activeId) await activate(v); page = 'review'; render(); routeFamily.scrollTo(0, 0); return;
             case 'grpPresent': {
                 // Logu atver uzreiz (pārlūks atļauj tikai tieši pēc klikšķa), adresi iestata pēc grupas ielādes.
                 const w = window.open('', workspaceStorageKey('routecheck-present-' + v), 'popup=yes,width=1280,height=760');
@@ -473,7 +473,7 @@ document.addEventListener('click', trackUpdateAction(async (e) => {
                 const was = fillMode; fillMode = v === 'legs' ? 'legs' : 'card';
                 // No kartītes uz posmiem: atver pirmo nepabeigto posmu (sākumā — 1. posmu), nevis pēdējo skatīto.
                 if (was === 'card' && fillMode === 'legs') { const t = task(), i = answers.findIndex(x => !legDone(x, t)); step = i < 0 ? 0 : i; }
-                saveDraft(); try { window.scrollTo(0, 0); } catch { } break;
+                saveDraft(); try { routeFamily.scrollTo(0, 0); } catch { } break;
             }
             case 'col': colIdx = Math.max(0, +v); saveDraft(); render(); scrollCardCol(true); return;
             case 'colStep': { const n = cardCols().length, to = colIdx + (+v); colIdx = Math.max(0, Math.min(n - 1, to)); saveDraft(); render(); scrollCardCol(true); return; }
@@ -711,7 +711,7 @@ document.addEventListener('click', trackUpdateAction(async (e) => {
             case 'mvGo': $(v)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return;
             case 'mvSelIns': subs.filter(s => subIns(s) === v).forEach(s => mvSel.add(s.id)); break;
             case 'mvSelNone': mvSel.clear(); break;
-            case 'mvStart': stopScan(); await makeHandover({ ids: [...mvSel] }); relay.kind = 'hand'; relay.on = true; relay.paused = false; relay.i = 0; relay.ms = Math.max(relay.ms, 1200); render(); relayTick(); try { window.scrollTo(0, 0); } catch { } return;
+            case 'mvStart': stopScan(); await makeHandover({ ids: [...mvSel] }); relay.kind = 'hand'; relay.on = true; relay.paused = false; relay.i = 0; relay.ms = Math.max(relay.ms, 1200); render(); relayTick(); try { routeFamily.scrollTo(0, 0); } catch { } return;
             case 'mvFile': { const h = await makeHandover({ ids: [...mvSel] }); downloadFile(`RouteCheck rezultati ${fileSafe(h.title)}.json`, JSON.stringify({ format: 'routecheck-handover-file', v: 1, sealed: h.sealed }), 'application/json'); notice = uiText`Fails ar ${h.count} darbiem lejupielādēts. Nosūti to kolēģim un pasaki kodu ${h.pin.slice(0, 3)} ${h.pin.slice(3)} (derīgs 30 min).`; break; }
             case 'mvDelGiven': { const ids = handOut?.ids || []; const n0 = subs.length; for (const id of ids) removeSubmission(workspace.activeId, id); mvSel.clear(); notice = uiText`Dzēsti ${n0 - subs.length} nodotie darbi.`; handOut = null; active = Math.max(0, subs.length - 1); confirmAction = ''; break; }
             case 'mvOne': mvSel = new Set([v]); page = 'move'; setTimeout(() => $('mvRes')?.scrollIntoView({ block: 'start' }), 50); break;
@@ -767,7 +767,7 @@ document.addEventListener('click', trackUpdateAction(async (e) => {
         input?.focus?.({ preventScroll: true });
     }
     else if (page === 'workspace' && cloudPass && ['page', 'cloudConnect', 'cloudForgot'].includes(a)) focusSyncPassword();
-    else if (['next', 'prev', 'step', 'preview', 'backForm', 'page', 'pickGo'].includes(a) || /^tutorial(Next|Back|Prev|Skip|Start|Help)/.test(a) || (notice && a !== 'cloudSyncNow')) try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch { }
+    else if (['next', 'prev', 'step', 'preview', 'backForm', 'page', 'pickGo'].includes(a) || /^tutorial(Next|Back|Prev|Skip|Start|Help)/.test(a) || (notice && a !== 'cloudSyncNow')) try { routeFamily.scrollTo({ top: 0, behavior: 'instant' }); } catch { }
 }));
 document.addEventListener('keydown', e => {
     if (!e.defaultPrevented && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
@@ -877,7 +877,7 @@ async function openTaskFromStart(hash, assignment) {
         if (page === 'student' && !completionView) replaceRoute(taskHash);
     }
     render();
-    window.scrollTo(0, 0);
+    routeFamily.scrollTo(0, 0);
 }
 document.addEventListener('submit', trackUpdateAction(async e => {
     const form = e.target;
@@ -915,7 +915,7 @@ async function scanStudentTask() {
         page = 'student';
         resetStudent();
         render();
-        window.scrollTo(0, 0);
+        routeFamily.scrollTo(0, 0);
         return;
     }
     await openScanOverlay({
@@ -1088,7 +1088,7 @@ window.addEventListener('hashchange', async () => {
     await appReady;
     try { closeScanOverlay(false); await openQRRoute(hash); }
     catch (err) { qrRouteError(err); }
-    render(); try { window.scrollTo(0, 0); } catch { }
+    render(); try { routeFamily.scrollTo(0, 0); } catch { }
 });
 window.addEventListener('storage', e => {
     if (!standalone || previewMode || !e.key?.startsWith(COMPLETION_PREFIX)) return;

@@ -6,23 +6,22 @@
   <meta name="theme-color" content="#F4F6FA">
   <meta name="application-name" content="RouteMaster">
   <meta name="apple-mobile-web-app-title" content="RouteMaster">
-  <title>RouteMaster</title>
+  <meta name="routecheck-version" content="5.0.0"><title>RouteMaster</title>
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <script src="theme.js"></script>
-  <link rel="stylesheet" href="css/main.css">
-  <link rel="stylesheet" href="css/route-family.css">
-  <link rel="stylesheet" href="master.css">
-  <script src="family.js" defer></script>
-  <script src="context.js" defer></script>
-  <script src="entry.js" defer></script>
+  <script src="theme.js?v=5.0.0"></script>
+  <link rel="stylesheet" href="css/main.css?v=5.0.0">
+  <link rel="stylesheet" href="css/route-family.css?v=5.0.0">
+  <link rel="stylesheet" href="master.css?v=5.0.0">
+  <script src="family.js?v=5.0.0" defer></script>
+  <script src="context.js?v=5.0.0" defer></script>
+  <script src="entry.js?v=5.0.0" defer></script>
 </head>
 <body class="route-master starting">
   <div class="startup" id="startup" role="status" aria-label="Ielādējas"><div class="startup-content"><div id="startup-brand" class="brand entry-brand"></div><i class="cadet-mark" aria-hidden="true"></i></div></div>
   <noscript><style>.startup{display:none}</style>Lai izmantotu RouteMaster, ieslēdz JavaScript.</noscript>
   <header class="top">
-    <button id="nav-toggle" type="button" class="iconbtn ghost" aria-label="Sakļaut izvēlni" aria-controls="nav" aria-expanded="true"></button>
     <a class="brand" id="master-brand" href="#overview"></a>
     <div class="spacer"></div>
     <div id="family-menu"></div>
@@ -30,11 +29,17 @@
     <button id="theme" type="button" class="iconbtn ghost" aria-label="Mainīt tēmu" title="Mainīt tēmu"></button>
     <a href="#settings" id="profile" class="profbtn" aria-label="Profils"></a>
   </header>
-  <div class="master-layout" id="master-layout">
-    <nav id="nav" aria-label="RouteMaster"></nav>
+  <div class="master-layout" id="layout">
+    <div id="nav-panel">
+      <div id="navControls">
+        <h2 class="nav-heading">Izvēlne</h2>
+        <button id="nav-toggle" type="button" class="iconbtn ghost nav-toggle" aria-label="Sakļaut sānu navigāciju" data-tooltip="Sakļaut sānu navigāciju" aria-controls="nav" aria-expanded="true"></button>
+      </div>
+      <nav id="nav" aria-label="RouteMaster"></nav>
+    </div>
     <main id="main"></main>
   </div>
   <p id="status" role="status"></p>
-  <footer class="foot"><span class="cadet-mark" aria-label="CADET.LV" role="img"></span><span>RouteMaster 0.4.0</span></footer>
+  <footer class="foot" id="foot"></footer>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
   "name": "RouteMaster",
   "short_name": "RouteMaster",
-  "description": "Route saimes vadības centrs",
+  "description": "Route pārvaldības centrs",
   "lang": "lv",
   "start_url": "./",
   "scope": "./",

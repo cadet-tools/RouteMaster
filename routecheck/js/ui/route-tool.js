@@ -76,7 +76,7 @@ function toolContextBar() {
     const master = back ? routeSuite.read('master') : null;
     const contextLabel = master ? [master.activities.find(item => item.id === toolContext.activity)?.name,
         master.groups.find(item => item.id === toolContext.group)?.name].filter(Boolean).join(' · ') : '';
-    const returnLink = back ? `<span><strong>${E(contextLabel)}</strong> <a href="${back}">${uiLanguage === 'en' ? 'Back to activity in RouteMaster' : 'Atpakaļ uz aktivitāti RouteMaster'}</a></span>` : '';
+    const returnLink = contextLabel ? `<span><strong>${E(contextLabel)}</strong></span>` : '';
     const packetActions = toolCards && publicTask && ['home', 'qr', 'settings'].includes(page)
         ? (toolContext
             ? `<a class="button" href="${E(routeFamily.url('RouteCheck', toolContext, workspace.activeId))}">RouteCheck ${icon('arrow')}</a>`
@@ -114,6 +114,7 @@ function toolOfferReview() {
     if (toolContext) routeSuite.write('assignment:' + routeSuite.suffix(toolContext) + ':' + record.id, { task: record.id, title: record.title });
     const target = new URL('../routecheck/', location.href);
     if (toolContext) target.search = new URLSearchParams(toolContext);
+    if (routeFamily.returnView()) target.searchParams.set('return', routeFamily.returnView());
     target.searchParams.set('review', key);
     location.assign(target);
 }
@@ -146,6 +147,11 @@ function toolAfterSave() {
     }
     if (routeSuite.suffix(record.routeContext) !== context) return;
     const previous = routeSuite.read('assignment:' + suffix);
+    if (previous || publicTask) {
+        const summary = { count: Array.isArray(record.incidents) ? record.incidents.length : 0 };
+        const summaryKey = 'incidents:' + suffix;
+        if (JSON.stringify(routeSuite.read(summaryKey)) !== JSON.stringify(summary)) routeSuite.write(summaryKey, summary);
+    }
     if (!publicTask) {
         if (previous && !previous.inactive) {
             const { learner, ...history } = previous;
@@ -201,6 +207,7 @@ function toolOfferRetake() {
     routeSuite.write('retake:' + key, { record, context: toolContext, expires: Date.now() + 30 * 60000 });
     const target = new URL('../routecards/', location.href);
     if (toolContext) target.search = new URLSearchParams(toolContext);
+    if (routeFamily.returnView()) target.searchParams.set('return', routeFamily.returnView());
     target.searchParams.set('retake', key);
     location.assign(target);
 }
@@ -270,7 +277,7 @@ async function toolStart() {
             toolPrepareManagedPublication();
             saveWorkspace();
         }
-        if (toolCards && url.searchParams.get('view') === 'retake') page = 'retake';
+        if (toolCards && ['retake', 'student', 'transfer', 'incidents'].includes(url.searchParams.get('view'))) page = url.searchParams.get('view');
         if (!toolCards && url.searchParams.get('view') === 'review') page = 'review';
     }
 }
@@ -291,6 +298,7 @@ if (!toolCards && toolContext) addEventListener('storage', event => {
 function toolReviewReturn() {
     const url = new URL('../routecheck/', location.href);
     if (toolContext) url.search = new URLSearchParams(toolContext);
+    if (routeFamily.returnView()) url.searchParams.set('return', routeFamily.returnView());
     url.searchParams.set('task', workspace.activeId);
     url.searchParams.set('view', 'review');
     return `<a href="${E(url.href)}">${uiText('Atpakaļ uz rezultātiem')}</a>`;
