@@ -42,3 +42,26 @@
 @media (max-width:900px) { .family-back { padding:.35rem; min-width:2.35rem; } .family-back span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } }
 
 .foot .privacy-trigger { display:inline-flex; align-items:center; justify-content:center; }
+
+/* Desktop instructor workspace: header and footer reserve their own height;
+   only the sidebar and active workspace scroll. Keep participant and presentation layouts intact. */
+@media screen and (min-width:901px) {
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) {
+        height:100vh; height:100dvh; min-height:0; overflow:hidden;
+    }
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) > :is(.top,.foot) {
+        flex:none;
+    }
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) #layout {
+        flex:1 1 0; min-height:0; grid-template-rows:minmax(0,1fr); overflow:hidden;
+    }
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) #nav-panel {
+        position:relative; top:auto; height:auto; min-height:0; overflow:hidden;
+    }
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) #nav {
+        overflow-y:auto; overscroll-behavior:contain;
+    }
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) #main {
+        min-height:0; overflow:auto; overscroll-behavior:contain;
+    }
+}

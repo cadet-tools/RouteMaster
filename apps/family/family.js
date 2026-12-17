@@ -26,6 +26,20 @@ const routeFamily = {
         return brand + '<span class="foot-meta"><span>' + name + '</span><span>' +
             (en ? 'Data stays on your device' : 'Dati paliek tavā ierīcē') + '</span><span>' + browser + '</span>' + privacy + '</span>';
     },
+    usesPanels() {
+        return matchMedia('(min-width:901px)').matches &&
+            (document.body.classList.contains('route-master') ||
+                (document.documentElement.hasAttribute('data-tool') && document.body.classList.contains('instructor') &&
+                    !['present','preview','standalone','choosing-workspace'].some(name => document.body.classList.contains(name))));
+    },
+    scrollTop() {
+        return this.usesPanels() ? document.querySelector('#main')?.scrollTop || 0 : window.scrollY || 0;
+    },
+    scrollTo(...args) {
+        const panel = this.usesPanels() && document.querySelector('#main');
+        if (panel) panel.scrollTo(...args);
+        else window.scrollTo(...args);
+    },
     returnView() {
         const view = new URLSearchParams(location.search).get('return');
         return ['overview', 'tools', 'assignments', 'inbox', 'incidents', 'simulations'].includes(view) ? view : '';

@@ -162,6 +162,7 @@ async function addFamily(dir, brand, tool) {
             "function renderFoot() { $('foot').innerHTML = routeFamily.footer('" + brand + " V' + VERSION, uiLanguage === 'en', browserLabel(), privacyControl(), standalone || previewMode); }" + code.slice(footerEnd);
         if (brand === 'RouteWrite') return code.replaceAll('RouteCheck ${VERSION}', 'RouteWrite ${VERSION}');
         const context = tool ? 'toolContext, workspace.activeId' : 'null, null';
+        if (tool) code = code.replaceAll('window.scrollY', 'routeFamily.scrollTop()').replaceAll('window.scrollTo?.(', 'routeFamily.scrollTo(').replaceAll('window.scrollTo(', 'routeFamily.scrollTo(');
         if (tool) code = replace(code, '${backBtn}${brandControl}<div class="spacer">', '${backBtn}${brandControl}${(!entry && !standalone && !previewMode && !presentWin && !presentMode && page !== "feedbackPresent") ? routeFamily.backLink(uiLanguage === "en", ' + context + ') : ""}<div class="spacer">');
         return replace(code, '${cloudBtn}${calcBtn}${infoBtn}${languageBtn}',
             '${cloudBtn}${calcBtn}${infoBtn}${(!standalone && !previewMode && !presentWin && !presentMode && page !== "feedbackPresent") ? routeFamily.menu("' + brand + '", uiLanguage === "en", ' + context + ') : ""}${languageBtn}');
@@ -210,6 +211,7 @@ async function specialize(dir, tool, brand) {
         return code;
     });
     await edit(dir, 'js/app.js', code => {
+        code = code.replaceAll('window.scrollTo(', 'routeFamily.scrollTo(');
         code = replace(code, "let a = el.dataset.a, v = el.dataset.v; notice = ''; noticeTone = '';",
             "let a = el.dataset.a, v = el.dataset.v;\n    if (!toolAllowsAction(a, v)) return;\n    notice = ''; noticeTone = '';");
         code = replace(code, 'switch (a) {\n            case \'tutorialNext\'',

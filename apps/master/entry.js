@@ -421,7 +421,7 @@ function startMaster() {
         document.querySelector('#layout').classList.toggle('nav-collapsed');
         updateNavToggle();
     });
-    addEventListener('hashchange', () => { status.textContent = ''; render(); });
+    addEventListener('hashchange', () => { status.textContent = ''; render(); routeFamily.scrollTo(0,0); });
     addEventListener('pageshow', render);
     addEventListener('storage', event => {
         if (event.key === 'route-suite:v1:master') data = routeSuite.read('master') || data;
