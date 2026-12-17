@@ -9,6 +9,14 @@ const toolSpecificActions = {
     check: new Set(['publish', 'unpublish', 'startSession', 'newTask', 'newGroup', 'nextGroup', 'grpEnd', 'showQr', 'openStudent', 'add', 'remove', 'clearCard', 'wipeCard', 'issueCode', 'issueReturnPermission', 'retakeCreate'])
 };
 
+function toolForwardLearnerLink(hash) {
+    if (!/^#(?:task=|result=|unlock=|receipt=|scan-task$|student$)/.test(hash)) return false;
+    const url = new URL('../routewrite/', location.href);
+    url.hash = hash;
+    location.replace(url.href);
+    return true;
+}
+
 function toolAllowsAction(action, value) {
     if (standalone || previewMode) return true;
     return action === 'page' ? toolViews.has(value) || value === 'account' : !toolSpecificActions[toolCards ? 'cards' : 'check'].has(action);

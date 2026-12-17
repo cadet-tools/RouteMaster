@@ -158,6 +158,10 @@ async function specialize(dir, tool, brand) {
         if (tool === 'check') {
             code = replace(code, "case 'retakeSetup':\n", "case 'retakeSetup':\n                if (!standalone && !previewMode) { toolOfferRetake(); return; }\n");
         }
+        code = replace(code, 'const appReady = (async () => {',
+            'const appReady = (async () => {\n    if (!previewMode && toolForwardLearnerLink(location.hash)) return;');
+        code = replace(code, 'if (!hash || phoneSimulation || realPreview) return;',
+            'if (!hash || phoneSimulation || realPreview || (!previewMode && toolForwardLearnerLink(hash))) return;');
         return replace(code, 'showStartup(previewMode);\n                await loadWorkspace();',
             'showStartup(previewMode);\n                await loadWorkspace();\n                try { await toolStart(); } catch (error) { notice = error.message; noticeTone = \'bad\'; }');
     });
