@@ -1,27 +1,45 @@
 <!doctype html>
-<html lang="lv" data-theme="dark">
+<html lang="lv" data-family-root="./">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark light">
-  <title>RouteMaster · Instruktora darba vide</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="app.js" defer></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F4F6FA">
+  <meta name="application-name" content="RouteMaster">
+  <meta name="apple-mobile-web-app-title" content="RouteMaster">
+  <meta name="routecheck-version" content="5.0.1"><title>RouteMaster</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script src="theme.js?v=5.0.1"></script>
+  <link rel="stylesheet" href="css/main.css?v=5.0.1">
+  <link rel="stylesheet" href="css/route-family.css?v=5.0.1">
+  <link rel="stylesheet" href="master.css?v=5.0.1">
+  <script src="family.js?v=5.0.1" defer></script>
+  <script src="context.js?v=5.0.1" defer></script>
+  <script src="entry.js?v=5.0.1" defer></script>
 </head>
-<body>
+<body class="route-master starting">
+  <div class="startup" id="startup" role="status" aria-label="Ielādējas"><div class="startup-content"><div id="startup-brand" class="brand entry-brand"></div><i class="cadet-mark" aria-hidden="true"></i></div></div>
+  <noscript><style>.startup{display:none}</style>Lai izmantotu RouteMaster, ieslēdz JavaScript.</noscript>
   <header class="top">
-    <a class="brand" href="#parskats"><span id="logo"></span><span><b>Route<span>Master</span></b><small>Route saimes vadības centrs</small></span></a>
-    <div class="top-actions">
-      <label class="sr-only" for="environment">Pārslēgt darba vidi</label><select id="environment"></select>
-      <button type="button" class="primary" aria-label="Jauns uzdevums" data-add><span class="plus">+</span><span class="add-label">Jauns uzdevums</span></button>
-      <button type="button" id="theme" class="icon-button" aria-label="Mainīt tēmu" title="Mainīt tēmu"></button>
-    </div>
+    <a class="brand" id="master-brand" href="#overview"></a>
+    <div class="spacer"></div>
+    <div id="family-menu"></div>
+    <button id="language" type="button" class="iconbtn ghost" aria-label="Mainīt valodu">LV</button>
+    <button id="theme" type="button" class="iconbtn ghost" aria-label="Mainīt tēmu" title="Mainīt tēmu"></button>
+    <a href="#settings" id="profile" class="profbtn" aria-label="Profils"></a>
   </header>
-  <div class="layout">
-    <nav id="sidebar" aria-label="Galvenā izvēlne"></nav>
-    <main id="main" tabindex="-1"></main>
+  <div class="master-layout" id="layout">
+    <div id="nav-panel">
+      <div id="navControls">
+        <h2 class="nav-heading">Izvēlne</h2>
+        <button id="nav-toggle" type="button" class="iconbtn ghost nav-toggle" aria-label="Sakļaut sānu navigāciju" data-tooltip="Sakļaut sānu navigāciju" aria-controls="nav" aria-expanded="true"></button>
+      </div>
+      <nav id="nav" aria-label="RouteMaster"></nav>
+    </div>
+    <main id="main"></main>
   </div>
-  <footer><img src="assets/cadet-lv.png" alt="CADET.LV"><span>RouteMaster · Testa versija 0.1.0</span></footer>
-  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <p id="status" role="status"></p>
+  <footer class="foot" id="foot"></footer>
 </body>
 </html>

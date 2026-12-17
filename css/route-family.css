@@ -1,0 +1,67 @@
+.family-wordmark { display: grid; min-width: 0; align-content: center; }
+.top .brand .family-attribution { display: block; color: var(--muted); font-size: .68rem; font-weight: 600; white-space: nowrap; line-height: 1.15; }
+.family-switch { position: relative; flex: none; }
+.family-switch summary { display: grid; place-items: center; list-style: none; cursor: pointer; }
+.family-switch summary::-webkit-details-marker { display: none; }
+.family-switch nav {
+    position: absolute;
+    inset-inline-end: 0;
+    top: calc(100% + .35rem);
+    z-index: 20;
+    display: grid;
+    min-width: 10.75rem;
+    padding: .3rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: .7rem;
+    box-shadow: var(--shadow);
+}
+.family-switch nav a {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    min-height: 2.45rem;
+    padding: .35rem .6rem;
+    color: var(--ink);
+    text-decoration: none;
+    white-space: nowrap;
+    border-radius: .4rem;
+}
+.family-switch nav a:hover, .family-switch nav a[aria-current] { background: var(--accent-soft); }
+.family-switch svg { width: 1.15rem; height: 1.15rem; flex: none; }
+@media (max-width: 430px) {
+    .top:has(.family-switch) { gap: .25rem; }
+    .top:has(.family-switch) .iconbtn { min-width: 2.25rem; }
+    .top .brand .family-attribution { font-size: .64rem; }
+}
+
+/* Stable return to the management workspace; independent of browser history. */
+.family-back { display:inline-flex; align-items:center; justify-content:center; flex:none; gap:.3rem; min-height:2.35rem; padding:.35rem .65rem; border:1px solid var(--line); border-radius:.55rem; background:var(--surface); color:var(--ink); text-decoration:none; font-size:.85rem; font-weight:600; }
+.family-back:hover, .family-back:focus-visible { color:var(--accent); border-color:var(--accent); }
+.family-back svg { width:1.15rem; height:1.15rem; flex:none; }
+@media (max-width:900px) { .family-back { padding:.35rem; min-width:2.35rem; } .family-back span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } }
+
+.foot .privacy-trigger { display:inline-flex; align-items:center; justify-content:center; }
+
+/* Desktop instructor workspace: header and footer reserve their own height;
+   only the sidebar and active workspace scroll. Keep participant and presentation layouts intact. */
+@media screen and (min-width:901px) {
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) {
+        height:100vh; height:100dvh; min-height:0; overflow:hidden;
+    }
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) > :is(.top,.foot) {
+        flex:none;
+    }
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) #layout {
+        flex:1 1 0; min-height:0; grid-template-rows:minmax(0,1fr); overflow:hidden;
+    }
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) #nav-panel {
+        position:relative; top:auto; height:auto; min-height:0; overflow:hidden;
+    }
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) #nav {
+        overflow-y:auto; overscroll-behavior:contain;
+    }
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) #main {
+        min-height:0; overflow:auto; overscroll-behavior:contain;
+    }
+}

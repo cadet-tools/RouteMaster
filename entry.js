@@ -1,0 +1,445 @@
+'use strict';
+
+const fragment = location.hash;
+if (/^#(?:task=|result=|unlock=|scan-task$)/.test(fragment)) {
+    location.replace('routewrite/' + fragment);
+} else if (/^#(?:share|submit)=/.test(fragment)) {
+    location.replace('test-instructor/' + fragment);
+} else {
+    startMaster();
+}
+
+function startMaster() {
+    const main = document.querySelector('#main');
+    const status = document.querySelector('#status');
+    const language = document.querySelector('#language');
+    let activeContext = null;
+    let activeTask = null;
+    let en = routeSuite.read('language') === 'en';
+    let data = routeSuite.read('master') || { activities: [], groups: [], people: [], final: {} };
+    const t = (lv, english) => en ? english : lv;
+    const escape = value => String(value ?? '').replace(/[&<>"']/g, symbol => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[symbol]));
+    const actions = (path, label) => `<a class="button" href="${escape(path)}">${escape(label)}</a>`;
+    const field = (name, label) => `<label>${label}<input required maxlength="120" name="${name}"></label>`;
+    const saveButton = () => `<button class="primary" type="submit">${t('Saglabāt', 'Save')}</button>`;
+    const heading = (title, body = '') => `<h1>${escape(title)}</h1>${body ? `<p class="muted">${escape(body)}</p>` : ''}`;
+    const section = (title, content) => `<section class="card"><h2>${escape(title)}</h2>${content}</section>`;
+    const list = (items, empty) => items.length ? `<ul class="rows">${items.map(value => '<li>' + value + '</li>').join('')}</ul>` : `<p class="muted">${escape(empty)}</p>`;
+    const groupName = id => data.groups.find(group => group.id === id)?.name || '';
+    const activityPath = (id, group) => '#activities/' + id + (group ? '/' + group : '');
+    const keyOf = (activity, group, task) => routeSuite.suffix({ activity, group }) + ':' + task;
+    const selections = (items, selected = '') => items.map(item =>
+        `<option value="${item.id}" ${item.id === selected ? 'selected' : ''}>${escape(item.name)}</option>`
+    ).join('');
+
+    function toolCards() {
+        return '<div class="master-tools">' + routeFamily.tools.slice(1).map(([name, path, icon, lv, english]) => {
+            const contents = routeFamily.icon(icon) + `<div><strong>${name}</strong><small class="entry-attribution">${t('Darbina RouteMaster', 'Powered by RouteMaster')}</small><p>${t(lv, english)}</p>` +
+                (path === null ? `<span class="tool-status">${t('Izstrādē', 'In development')}</span>` : '') + '</div>';
+            const origin = location.hash === '#tools' ? 'tools' : 'overview';
+            const url = ['RouteCards','RouteCheck'].includes(name) ? path + '?return=' + origin : path;
+            return path === null ? `<div class="master-tool">${contents}</div>` : `<a class="master-tool" href="${url}">${contents}</a>`;
+        }).join('') + '</div>';
+    }
+
+    function overview() {
+        const published = data.activities.flatMap(activity => activity.groups.flatMap(group => routeSuite.assignments({ activity: activity.id, group })
+            .map(assignment => ({ activity, group, task: assignment.task }))));
+        let received = 0, pending = 0;
+        for (const { activity, group, task } of published) {
+            const key = keyOf(activity.id, group, task);
+            const results = routeSuite.read('results:' + key)?.results || [];
+            received += results.length;
+            if (activity.finalApproval !== false) pending += results.filter(result => !data.final[[key, result.id, result.revision].join(':')]).length;
+        }
+        const stats = [
+            [data.activities.length, t('Aktivitātes', 'Activities'), 'activities'],
+            [data.groups.length, t('Grupas', 'Groups'), 'groups'],
+            [published.length, t('Uzdevumi', 'Assignments'), 'assignments'],
+            [received, t('Saņemti rezultāti', 'Results received'), 'inbox'],
+            [pending, t('Gaida apstiprinājumu', 'Awaiting approval'), 'results']
+        ];
+        const recent = data.activities.slice().reverse().slice(0,6).map(activity => {
+            const rows = published.filter(entry => entry.activity.id === activity.id);
+            return `<div><strong>${escape(activity.name)}</strong><small>${activity.groups.length} ${t('grupas', 'groups')} · ${rows.length} ${t('uzdevumi', 'assignments')}</small></div>${actions(activityPath(activity.id), t('Pārvaldīt', 'Manage'))}`;
+        });
+        return `<section class="master-overview-head">${heading(t('Darba pārskats', 'Workspace overview'))}
+            <a class="button master-primary" href="#activities">+ ${t('Jauna aktivitāte', 'New activity')}</a></section>` +
+            '<div class="master-stats">' + stats.map(([count, label, view]) =>
+                `<a class="master-stat" href="#${view}"><b>${count}</b><span>${label}</span></a>`).join('') + '</div>' +
+            section(t('Aktivitātes', 'Activities'), list(recent, t('Izveido aktivitāti, pievieno grupu un sagatavo uzdevumu.', 'Create an activity, assign a group and prepare an assignment.'))) +
+            section(t('Darba plūsma', 'Workflow'), '<div class="master-workflows">' + [
+                ['assignments',t('Uzdevumu nosūtīšana','Assignment distribution'),t('Publicētie uzdevumi un dalībnieku saites.', 'Published assignments and participant links.')],
+                ['inbox',t('Iesniegumu saņemšana','Receiving submissions'),t('Atver pareizo uzdevumu pārbaudei.', 'Open the correct assignment for assessment.')],
+                ['incidents',t('Incidenti','Incidents'),t('Pieprasījumi un atļaujas.', 'Requests and permissions.')],
+                ['simulations',t('Simulācijas','Simulations'),t('Izmēģini uzdevumu dalībnieka skatā.', 'Try the participant view.')]
+            ].map(([view,label,hint]) => `<div class="master-workflow"><strong>${label}</strong><p class="muted">${hint}</p>${actions('#'+view,t('Atvērt','Open'))}</div>`).join('') + '</div>') +
+            section(t('Route rīki', 'Route tools'), toolCards());
+    }
+
+    function workPage(kind) {
+        const config = {
+            assignments: [t('Uzdevumi', 'Assignments'), t('Publicētie uzdevumi un dalībnieku saites.', 'Published assignments and participant links.')],
+            inbox: [t('Iesniegumi', 'Submissions'), t('Skenēšana notiek RouteCheck; pārbaudītie rezultāti automātiski atgriežas šeit.', 'Scan in RouteCheck; assessed results automatically return here.')],
+            incidents: [t('Incidenti', 'Incidents'), t('Atver attiecīgo uzdevumu RouteCards, lai saņemtu un izskatītu pieprasījumus.', 'Open the relevant RouteCards assignment to receive and inspect requests.')],
+            simulations: [t('Simulācijas', 'Simulations'), t('Izmēģini esošo simulāciju konkrētam uzdevumam. Izvēlies simulācijas režīmu, nevis reālu izpildi.', 'Try the existing simulation for an assignment. Choose simulation mode, not real execution.')]
+        };
+        const items = data.activities.flatMap(activity => activity.groups.flatMap(group => routeSuite.assignments({activity:activity.id,group}).map(assignment => {
+            const suffix = keyOf(activity.id,group,assignment.task);
+            const cards = toolPath('routecards',activity,group,assignment.task,kind);
+            const check = toolPath('routecheck',activity,group,assignment.task,kind);
+            const delivery = routeSuite.read('results:'+suffix);
+            const results = delivery?.task === assignment.task && Array.isArray(delivery.results) ? delivery.results : [];
+            const pending = activity.finalApproval !== false ? results.filter(result => !data.final[[suffix,result.id,result.revision].join(':')]).length : 0;
+            const learner = !assignment.inactive && /^#task=[\w-]+$/.test(assignment.learner || '') ? 'routewrite/' + assignment.learner : '';
+            let detail = assignment.inactive ? t('Publicēšana apturēta','Unpublished') : t('Publicēts','Published');
+            let buttons = '';
+            if (kind === 'assignments') buttons = actions(cards,t('Rediģēt','Edit')) + (learner ? actions(learner,t('Dalībnieka saite','Participant link')) : '');
+            if (kind === 'inbox') {
+                detail = results.length + ' ' + t('saņemti rezultāti','results received') + ' · ' + pending + ' ' + t('gaida apstiprinājumu','awaiting approval');
+                buttons = actions(check,t('Saņemt darbus','Receive submissions')) + actions(check+'&view=review',t('Pārbaudīt','Review'));
+            }
+            if (kind === 'incidents') {
+                const summary = routeSuite.read('incidents:'+suffix);
+                detail = Number.isSafeInteger(summary?.count) ? summary.count + ' ' + t('reģistrēti incidenti','registered incidents') : t('Kopsavilkums vēl nav saņemts','Summary not received yet');
+                buttons = actions(cards+'&view=transfer',t('Saņemt pieprasījumus','Receive requests')) + actions(cards+'&view=incidents',t('Izskatīt','Inspect'));
+            }
+            if (kind === 'simulations') buttons = actions(cards+'&view=student',t('Atvērt simulāciju','Open simulation'));
+            return `<div><strong>${escape(assignment.title)}</strong><small>${escape(activity.name)} · ${escape(groupName(group))}</small><small>${escape(detail)}</small></div><div class="tools">${buttons}</div>`;
+        })));
+        return heading(...config[kind]) + section(t('Aktivitāšu uzdevumi','Activity assignments'),list(items,t('Vēl nav piesaistītu uzdevumu.','No assignments yet.'))) + (!items.length ? actions('#activities',t('Atvērt aktivitātes','Open activities')) : '');
+    }
+
+    function about() {
+        return heading(t('Par rīku','About'),t('Route pārvaldības centrs','Route management center')) +
+            section('RouteMaster V' + ROUTE_FAMILY_VERSION,'<p>'+t('Vienota vadības vide topogrāfijai, orientēšanās apmācībai un aktivitātēm dabā. Skolām, klubiem, pasākumu rīkotājiem un individuāliem lietotājiem.','A management workspace for topography, orienteering and outdoor activities. For schools, clubs, organizers and individuals.')+'</p>') +
+            section(t('Route saime','Route family'),toolCards()) +
+            section(t('Darbības režīms','Operating mode'),'<p>'+t('Šajā versijā dati un darba plūsma starp rīkiem ir lokāli vienā pārlūkā. Dalībnieki izmanto uzdevumu saites un QR. Autentificēti konti un automātiska sinhronizācija starp ierīcēm vēl nav pieejama.','In this version, data and tool workflows are local to one browser. Participants use assignment links and QR. Authenticated accounts and cross-device sync are not yet available.')+'</p>') +
+            section(t('Izstrādātājs','Developer'),'<a href="https://cadet.lv/" target="_blank" rel="noopener">cadet.lv</a> · '+actions('#help',t('Instrukcija','Instructions')));
+    }
+
+    function privacy() {
+        return heading(t('Privātuma politika','Privacy policy')) +
+            section(t('Vietējā datu glabāšana','Local data storage'),'<p>'+t('RouteMaster glabā aktivitātes, grupas, dalībnieku sarakstus un rezultātus pārlūka lokālajā glabātuvē. Nav centralizēta konta vai datubāzes. Tās pašas tīmekļa izcelsmes rīki var piekļūt kopīgajai glabātuvei; tā nav atsevišķu lietotāju drošības robeža.','RouteMaster keeps activities, groups, participant rosters and results in browser local storage. There is no central account or database. Same-origin tools can access shared storage; it is not a security boundary between users.')+'</p><p>'+t('Rezerves kopijas var saturēt dalībnieku informāciju. Glabā tās droši.','Backups may contain participant information. Keep them secure.')+'</p>'+actions('#data',t('Dati un kopija','Data and backup')));
+    }
+
+    function editData(change) {
+        const next = structuredClone(data);
+        change(next);
+        routeSuite.write('master', next);
+        data = next;
+    }
+
+    function toolPath(path, activity, group, task, returnView) {
+        if (!group || !activity.groups.includes(group)) return path + '/';
+        const params = new URLSearchParams({ activity: activity.id, group });
+        if (task) params.set('task', task);
+        if (returnView) params.set('return', returnView);
+        return path + '/?' + params;
+    }
+
+    function activities() {
+        return heading(t('Aktivitātes', 'Activities'), t('Piešķir aktivitāti vienai vai vairākām grupām un atver tās darba rīkus.', 'Assign an activity to one or more groups and open its tools.')) +
+            section(t('Jauna aktivitāte', 'New activity'), `<form id="activity">${field('name', t('Nosaukums', 'Name'))}
+                <label>${t('Rīks', 'Tool')}<select name="tool"><option value="RouteCards">RouteCards</option><option disabled>RouteGo · ${t('izstrādē', 'in development')}</option><option disabled>RouteLab · ${t('izstrādē', 'in development')}</option></select></label>
+                <label class="master-check"><input name="finalApproval" type="checkbox" checked>${t('Apstiprināt gala vērtējumu', 'Require final approval')}</label>${saveButton()}</form>`) +
+            section(t('Aktivitāšu saraksts', 'Activity list'), list(data.activities.map(activity =>
+                `<div><strong>${escape(activity.name)}</strong><small>${activity.groups.length} ${t('grupas', 'groups')}</small></div>${actions(activityPath(activity.id), t('Atvērt', 'Open'))}`
+            ), t('Aktivitāšu vēl nav.', 'No activities yet.')));
+    }
+
+    function activityPage(activity, group) {
+        const validGroup = activity.groups.includes(group) ? group : activity.groups[0];
+        const assigned = new Set(activity.groups);
+        const candidates = data.groups.filter(item => !assigned.has(item.id));
+        const links = activity.groups.map(id => `<a class="button ${id === validGroup ? 'selected' : ''}" href="${activityPath(activity.id, id)}">${escape(groupName(id))}</a>`).join('');
+        const assignments = routeSuite.assignments({ activity: activity.id, group: validGroup });
+        return actions('#activities', t('Visas aktivitātes', 'All activities')) + heading(activity.name) +
+            section(t('Aktivitātes nosaukums', 'Activity name'), `<form data-activity="${activity.id}"><label>${t('Nosaukums', 'Name')}<input required maxlength="120" name="name" value="${escape(activity.name)}"></label>${saveButton()}</form>`) +
+            section(t('Grupas', 'Groups'), `<div class="tools">${links}</div>` + (candidates.length
+                ? `<form id="assign"><label>${t('Pievienot grupu', 'Add group')}<select name="group">${selections(candidates)}</select></label>${saveButton()}</form>`
+                : !data.groups.length ? actions('#groups', t('Izveidot grupu', 'Create a group')) : '')) +
+            (validGroup ? section(groupName(validGroup),
+                `<div class="tools">${actions(toolPath('routecards', activity, validGroup), t('Atvērt kartītes', 'Open cards'))}</div>` +
+                list(assignments.map(assignment => `<strong>${escape(assignment.title)}</strong><div class="tools">${actions(toolPath('routecards', activity, validGroup, assignment.task), 'RouteCards')}${/^#task=[\w-]+$/.test(assignment.learner || '') ? actions('routewrite/' + assignment.learner, 'RouteWrite') : ''}${actions(toolPath('routecheck', activity, validGroup, assignment.task), 'RouteCheck')}</div>`),
+                    t('Kartīte vēl nav piesaistīta.', 'No card assigned yet.'))
+            ) : '');
+    }
+
+    function groups() {
+        return heading(t('Grupas', 'Groups')) +
+            section(t('Jauna grupa', 'New group'), `<form id="group">${field('name', t('Grupas nosaukums', 'Group name'))}${saveButton()}</form>`) +
+            section(t('Grupu saraksts', 'Group list'), list(data.groups.map(group => {
+                const members = data.people.filter(person => person.group === group.id);
+                return `<form data-group="${group.id}"><label>${t('Grupas nosaukums', 'Group name')}<input required maxlength="120" name="name" value="${escape(group.name)}"></label>${saveButton()}<small>${members.length} ${t('dalībnieki', 'participants')}</small></form>`;
+            }), t('Grupu vēl nav.', 'No groups yet.')));
+    }
+
+    function people() {
+        return heading(t('Lietotāji', 'Users'), t('Dalībnieku saraksts šajā pārlūkā.', 'Participant roster in this browser.')) +
+            section(t('Pievienot dalībnieku', 'Add participant'), `<form id="person">${field('name', t('Vārds un uzvārds', 'Full name'))}
+            <label>${t('Grupa', 'Group')}<select name="group"><option value="">${t('Bez grupas', 'No group')}</option>${selections(data.groups)}</select></label>${saveButton()}</form>`) +
+            section(t('Dalībnieki', 'Participants'), list(data.people.map(person =>
+                `<form class="member" data-person="${person.id}"><label>${t('Vārds un uzvārds', 'Full name')}<input name="name" maxlength="120" required value="${escape(person.name)}"></label><label>${t('Grupa', 'Group')}<select name="group"><option value="">${t('Bez grupas', 'No group')}</option>${selections(data.groups, person.group)}</select></label>${saveButton()}</form>`
+            ), t('Dalībnieku vēl nav.', 'No participants yet.')));
+    }
+
+    function resultRows(activity, group, task) {
+        const suffix = keyOf(activity.id, group, task);
+        const delivery = routeSuite.read('results:' + suffix);
+        const assignment = routeSuite.read('assignment:' + suffix);
+        if (!delivery || delivery.task !== assignment?.task || !Array.isArray(delivery.results)) return `<p class="muted">${t('Rezultāti vēl nav saņemti.', 'No results received yet.')}</p>`;
+        return list(delivery.results.map(work => {
+            const key = [suffix, work.id, work.revision].join(':');
+            const final = data.final[key];
+            return `<div><strong>${escape(work.name)}</strong><small>${escape(work.points)} / ${escape(work.maximum)} · ${escape(work.percent)}%</small></div>
+                ${activity.finalApproval === false ? `<span>${t('Saņemts', 'Received')}</span>` : final ? `<span>${t('Apstiprināts', 'Approved')} · ${escape(final.percent)}%</span>`
+                    : `<button type="button" data-approve="${escape(key)}" data-activity="${activity.id}" data-group="${group}" data-task="${task}">${t('Apstiprināt', 'Approve')}</button>`}`;
+        }), t('Rezultāti vēl nav saņemti.', 'No results received yet.'));
+    }
+
+    function results() {
+        const sections = data.activities.flatMap(activity => activity.groups.flatMap(group =>
+            routeSuite.assignments({ activity: activity.id, group }).map(assignment =>
+                section(activity.name + ' · ' + groupName(group) + ' · ' + assignment.title, resultRows(activity, group, assignment.task)))
+        ));
+        return heading(t('Rezultāti', 'Results')) + (sections.length ? sections.join('') : `<p class="muted">${t('Piešķir aktivitāti grupai, lai saņemtu rezultātus.', 'Assign an activity to a group to receive results.')}</p>`);
+    }
+
+    function dataPage() {
+        return heading(t('Dati un kopija', 'Data and backup')) +
+            section(t('RouteMaster rezerves kopija', 'RouteMaster backup'),
+                `<p>${t('Kopijā ir aktivitātes, grupas, dalībnieki un RouteMaster saņemtie rezultāti.', 'The backup contains activities, groups, participants and results sent to RouteMaster.')}</p>
+                <div class="tools"><button id="export" type="button">${t('Lejupielādēt kopiju', 'Download backup')}</button><label>${t('Apvienot RouteMaster kopiju', 'Merge RouteMaster backup')}<input type="file" id="import" accept=".json,application/json"></label></div>`) +
+            section(t('Specializētie rīki', 'Specialist tools'),
+                `<p>${t('Kartīšu, atslēgu un iesniegumu kopiju atver attiecīgajā rīkā.', 'Open backups with cards, keys and submissions in the corresponding tool.')}</p>
+                <div class="tools">${actions('routecards/', 'RouteCards')}${actions('routewrite/', 'RouteWrite')}${actions('routecheck/', 'RouteCheck')}${actions('test-instructor/', t('Iepriekšējā darba vide', 'Previous workspace'))}</div>`);
+    }
+
+    function settings() {
+        const profile = routeSuite.read('master-profile') || '';
+        return heading(t('Iestatījumi', 'Settings')) +
+            section(t('Vadītāja profils', 'Instructor profile'),
+                `<form id="master-profile"><label>${t('Vārds un uzvārds', 'Full name')}<input name="name" maxlength="60" value="${escape(profile)}"></label>${saveButton()}</form>`) +
+            section(t('Izskats un valoda', 'Appearance and language'), `<div class="tools">
+                <label>${t('Tēma', 'Theme')}<select id="theme-pref"><option value="auto" ${themePref() === 'auto' ? 'selected' : ''}>${t('Pēc ierīces', 'System')}</option><option value="light" ${themePref() === 'light' ? 'selected' : ''}>${t('Gaiša', 'Light')}</option><option value="dark" ${themePref() === 'dark' ? 'selected' : ''}>${t('Tumša', 'Dark')}</option></select></label>
+                <label>${t('Valoda', 'Language')}<select id="language-pref"><option value="lv" ${!en ? 'selected' : ''}>Latviešu</option><option value="en" ${en ? 'selected' : ''}>English</option></select></label></div>`);
+    }
+
+    function help() {
+        return heading(t('Instrukcija', 'Instructions')) + section(t('Darbs ar aktivitāti', 'Working with an activity'), '<ol><li>' +
+            t('Izveido aktivitāti un pievieno grupu.', 'Create an activity and assign a group.') + '</li><li>' +
+            t('No aktivitātes atver RouteCards un publicē kartīti. Izglītojamais atver uzdevumu ar saiti vai QR.', 'Open RouteCards from the activity and publish the card. The participant opens the link or QR.') + '</li><li>' +
+            t('RouteCheck saņem iesniegumu. Rezultāts automātiski parādās aktivitātē šajā pārlūkā.', 'RouteCheck receives the submission. The result appears in the activity in this browser.') + '</li></ol><p>' +
+            t('Atsevišķās ierīcēs izmanto rīku pārsūtīšanas skatus vai rezerves kopiju.', 'Use the tool’s transfer screens or a backup on a different device.') + '</p>');
+    }
+
+    function render() {
+        document.documentElement.lang = en ? 'en' : 'lv';
+        language.textContent = en ? 'EN' : 'LV';
+        const [view, id, group, task] = location.hash.slice(1).split('/');
+        const routes = [
+            ['overview', t('Pārskats', 'Overview'), overview, 'home'],
+            ['activities', t('Aktivitātes', 'Activities'), activities, 'list'],
+            ['assignments', t('Uzdevumi', 'Assignments'), () => workPage('assignments'), 'table'],
+            ['inbox', t('Iesniegumi', 'Submissions'), () => workPage('inbox'), 'scan'],
+            ['results', t('Rezultāti', 'Results'), results, 'results'],
+            ['incidents', t('Incidenti', 'Incidents'), () => workPage('incidents'), 'flag'],
+            ['simulations', t('Simulācijas', 'Simulations'), () => workPage('simulations'), 'phone'],
+            ['groups', t('Grupas', 'Groups'), groups, 'table'],
+            ['people', t('Lietotāji', 'Users'), people, 'user'],
+            ['tools', t('Rīki', 'Tools'), () => heading(t('Rīki', 'Tools')) + toolCards(), 'route'],
+            ['data', t('Dati un kopija', 'Data and backup'), dataPage, 'data'],
+            ['settings', t('Iestatījumi', 'Settings'), settings, 'sliders'],
+            ['help', t('Instrukcija', 'Instructions'), help, 'book'],
+            ['about', t('Par rīku', 'About'), about, 'info'],
+            ['privacy', t('Privātuma politika', 'Privacy policy'), privacy, 'info']
+        ];
+        const current = routes.find(route => route[0] === view) || routes[0];
+        const activity = current[0] === 'activities' && data.activities.find(item => item.id === id);
+        const selectedGroup = activity && (activity.groups.includes(group) ? group : activity.groups[0]);
+        activeContext = null;
+        activeTask = null;
+        if (selectedGroup) {
+            activeContext = { activity: activity.id, group: selectedGroup };
+            const assignments = routeSuite.assignments(activeContext);
+            activeTask = assignments.find(entry => entry.task === task)?.task || assignments.at(-1)?.task;
+        }
+        document.querySelector('#master-brand').innerHTML = routeFamily.brand('RouteMaster', en);
+        document.querySelector('#family-menu').innerHTML = routeFamily.menu('RouteMaster', en, activeContext, activeTask);
+        const themeButton = document.querySelector('#theme');
+        themeButton.innerHTML = routeFamily.icon(themePref() === 'auto' ? 'auto' : document.documentElement.dataset.theme === 'dark' ? 'moon' : 'sun');
+        themeButton.setAttribute('aria-label', t('Mainīt stilu','Change style'));
+        themeButton.setAttribute('data-tooltip', t('Mainīt stilu','Change style'));
+        const profile = routeSuite.read('master-profile') || '';
+        const profileLink = document.querySelector('#profile');
+        const initials = profile.trim().split(/\s+/).filter(Boolean).slice(0,2).map(word => [...word.replace(/[^\p{L}]/gu,'')][0] || '').join('').toLocaleUpperCase('lv');
+        profileLink.innerHTML = '<span class="av ' + (initials ? '' : 'empty') + '" aria-hidden="true">' + (initials ? escape(initials) : routeFamily.icon('user')) + '</span><span class="profile-workspace" aria-hidden="true">' + t('Lokāli','Local') + '</span>';
+        const profileLabel = (profile || t('Iestatījumi','Settings')) + ' · ' + t('Vietējā darba vide','Local workspace');
+        profileLink.setAttribute('aria-label', profileLabel);
+        profileLink.setAttribute('data-tooltip', profileLabel);
+        language.setAttribute('aria-label', t('Mainīt valodu', 'Change language'));
+        const groupLabels = {overview:'RouteMaster',groups:t('Lietotāju pārvaldība','User management'),tools:t('Vispārīgi','General')};
+        document.querySelector('#nav').innerHTML = routes.filter(([url]) => url !== 'privacy').map(([url, label, , icon]) =>
+            (groupLabels[url] ? `<div class="nav-title">${groupLabels[url]}</div>` : '') +
+            `<a class="btn nav-item ${url === current[0] ? 'active' : ''}" href="#${url}" ${url === current[0] ? 'aria-current="page"' : ''} title="${label}" data-tooltip="${label}">${routeFamily.icon(icon)}<span>${label}</span></a>`
+        ).join('');
+        document.querySelector('#navControls .nav-heading').textContent = t('Izvēlne','Menu');
+        updateNavToggle();
+        main.innerHTML = activity ? activityPage(activity, group) : current[2]();
+        const ua = navigator.userAgent;
+        const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\/|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : t('Pārlūks nav noteikts', 'Unknown browser');
+        document.querySelector('#foot').innerHTML = routeFamily.footer('RouteMaster V' + ROUTE_FAMILY_VERSION, en, browser, '<a class="privacy-trigger" href="#privacy">' + t('Privātuma politika', 'Privacy policy') + '</a>');
+    }
+
+    main.addEventListener('submit', event => {
+        event.preventDefault();
+        const form = event.target;
+        const values = new FormData(form);
+        const name = values.get('name')?.trim().slice(0, 120);
+        const group = values.get('group') || '';
+        const groupExists = data.groups.some(item => item.id === group);
+        try {
+            if (form.id === 'master-profile') {
+                routeSuite.write('master-profile', (name || '').slice(0, 60));
+            } else if (form.id === 'assign' && groupExists) {
+                const activity = data.activities.find(item => item.id === location.hash.split('/')[1]);
+                if (!activity) return;
+                editData(next => {
+                    const target = next.activities.find(item => item.id === activity.id);
+                    if (!target.groups.includes(group)) target.groups.push(group);
+                });
+                location.hash = activityPath(activity.id, group);
+            } else if (name && ['activity', 'group', 'person'].includes(form.id)) {
+                const entry = { id: crypto.randomUUID(), name };
+                editData(next => {
+                    if (form.id === 'activity') next.activities.push({ ...entry, groups: [], tool: 'RouteCards', finalApproval: values.has('finalApproval') });
+                    if (form.id === 'group') next.groups.push(entry);
+                    if (form.id === 'person') next.people.push({ ...entry, group: groupExists ? group : '' });
+                });
+            } else if (name && form.dataset.person) {
+                editData(next => Object.assign(next.people.find(person => person.id === form.dataset.person), { name, group: groupExists ? group : '' }));
+            } else if (name && form.dataset.group) {
+                editData(next => { next.groups.find(item => item.id === form.dataset.group).name = name; });
+            } else if (name && form.dataset.activity) {
+                editData(next => { next.activities.find(item => item.id === form.dataset.activity).name = name; });
+            }
+            status.textContent = t('Saglabāts.', 'Saved.');
+            render();
+        } catch { status.textContent = t('Neizdevās saglabāt.', 'Could not save.'); }
+    });
+
+    main.addEventListener('click', event => {
+        const approval = event.target.closest('[data-approve]');
+        if (approval) {
+            const { activity, group, task, approve } = approval.dataset;
+            const suffix = keyOf(activity, group, task);
+            const delivery = routeSuite.read('results:' + suffix);
+            const assignment = routeSuite.read('assignment:' + suffix);
+            if (!delivery || delivery.task !== assignment?.task) return;
+            const work = delivery.results.find(item => [suffix, item.id, item.revision].join(':') === approve);
+            if (!work) return;
+            try { editData(next => { next.final[approve] = { percent: work.percent, time: Date.now() }; }); render(); }
+            catch { status.textContent = t('Neizdevās saglabāt.', 'Could not save.'); }
+        } else if (event.target.id === 'export') {
+            const records = data.activities.flatMap(activity => activity.groups.flatMap(group =>
+                routeSuite.assignments({ activity: activity.id, group }).map(assignment => {
+                    const suffix = keyOf(activity.id, group, assignment.task);
+                    return { suffix, assignment, delivery: routeSuite.read('results:' + suffix) };
+                })
+            ));
+            const blob = new Blob([JSON.stringify({ format: 'routemaster', version: 1, data, records }, null, 2)], { type: 'application/json' });
+            const anchor = document.createElement('a');
+            anchor.href = URL.createObjectURL(blob);
+            anchor.download = 'routemaster.json';
+            anchor.click();
+            setTimeout(() => URL.revokeObjectURL(anchor.href), 1000);
+        }
+    });
+
+    main.addEventListener('change', async event => {
+        if (event.target.id !== 'import' || !event.target.files?.length) return;
+        try {
+            const backup = JSON.parse(await event.target.files[0].text());
+            if (backup.format !== 'routemaster' || backup.version !== 1 || !backup.data || !Array.isArray(backup.records)) throw Error();
+            editData(next => {
+                for (const kind of ['groups', 'people', 'activities']) {
+                    for (const raw of backup.data[kind]) {
+                        if (!routeSuite.id(raw?.id) || typeof raw.name !== 'string' || next[kind].some(item => item.id === raw.id)) continue;
+                        const item = { id: raw.id, name: raw.name.slice(0, 120) };
+                        if (kind === 'activities') {
+                            item.groups = Array.isArray(raw.groups) ? [...new Set(raw.groups.filter(id => next.groups.some(group => group.id === id)))] : [];
+                            item.tool = 'RouteCards';
+                            item.finalApproval = raw.finalApproval !== false;
+                        }
+                        if (kind === 'people') item.group = next.groups.some(group => group.id === raw.group) ? raw.group : '';
+                        next[kind].push(item);
+                    }
+                }
+                for (const [id, value] of Object.entries(backup.data.final || {})) {
+                    if (/^[\w:-]{1,505}$/.test(id) && Number.isFinite(value?.percent) && Number.isFinite(value.time) && !Object.hasOwn(next.final, id)) {
+                        next.final[id] = { percent: value.percent, time: value.time };
+                    }
+                }
+            });
+            for (const record of backup.records) {
+                const [activity, group] = String(record?.suffix).split(':');
+                if (!data.activities.find(item => item.id === activity)?.groups.includes(group)) continue;
+                if (!routeSuite.id(record.assignment?.task) || record.suffix !== keyOf(activity, group, record.assignment.task) || typeof record.assignment.title !== 'string') continue;
+                const current = routeSuite.read('assignment:' + record.suffix);
+                if (current && current.task !== record.assignment.task) continue;
+                if (!current) routeSuite.write('assignment:' + record.suffix, { task: record.assignment.task, title: record.assignment.title.slice(0, 120) });
+                if (!routeSuite.read('results:' + record.suffix) && record.delivery?.task === record.assignment.task && Array.isArray(record.delivery.results)) {
+                    const results = record.delivery.results.filter(work => routeSuite.id(work?.id) && typeof work.name === 'string' &&
+                        [work.revision, work.points, work.maximum, work.percent].every(Number.isFinite)
+                    ).map(({ id, name, revision, points, maximum, percent }) => ({ id, name: name.slice(0, 120), revision, points, maximum, percent }));
+                    routeSuite.write('results:' + record.suffix, { task: record.delivery.task, results });
+                }
+            }
+            status.textContent = t('Kopija apvienota.', 'Backup merged.');
+            render();
+        } catch { status.textContent = t('Kopiju neizdevās ielādēt pilnībā.', 'The backup could not be fully imported.'); }
+    });
+
+    const changeLanguage = value => { en = value === 'en'; routeSuite.write('language', value); render(); };
+    language.addEventListener('click', () => changeLanguage(en ? 'lv' : 'en'));
+    const theme = document.querySelector('#theme');
+    theme.addEventListener('click', () => {
+        setStyle(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+        render();
+    });
+    main.addEventListener('change', event => {
+        if (event.target.id === 'theme-pref') { setStyle(event.target.value); render(); }
+        if (event.target.id === 'language-pref') changeLanguage(event.target.value);
+    });
+    const toggle = document.querySelector('#nav-toggle');
+    toggle.innerHTML = routeFamily.icon('sidebar');
+    function updateNavToggle() {
+        const collapsed = document.querySelector('#layout').classList.contains('nav-collapsed');
+        const label = collapsed ? t('Atvērt sānu navigāciju','Expand navigation') : t('Sakļaut sānu navigāciju','Collapse navigation');
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+        toggle.setAttribute('aria-label', label);
+        toggle.setAttribute('data-tooltip', label);
+    }
+    toggle.addEventListener('click', () => {
+        document.querySelector('#layout').classList.toggle('nav-collapsed');
+        updateNavToggle();
+    });
+    addEventListener('hashchange', () => { status.textContent = ''; render(); routeFamily.scrollTo(0,0); });
+    addEventListener('pageshow', render);
+    addEventListener('storage', event => {
+        if (event.key === 'route-suite:v1:master') data = routeSuite.read('master') || data;
+        if (event.key === 'route-suite:v1:appearance') {
+            applyTheme();
+            return;
+        }
+        if (main.contains(document.activeElement) && document.activeElement.closest('form')) return;
+        if (event.key === 'route-suite:v1:master' || event.key?.startsWith('route-suite:v1:assignment:') || event.key?.startsWith('route-suite:v1:results:') || event.key?.startsWith('route-suite:v1:incidents:')) render();
+    });
+    render();
+    const startup = document.querySelector('#startup');
+    document.querySelector('#startup-brand').innerHTML = routeFamily.brand('RouteMaster', en, true);
+    setTimeout(() => { startup.remove(); document.body.classList.remove('starting'); }, 1050);
+}

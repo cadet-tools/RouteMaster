@@ -20,4 +20,4 @@ Barlow fontu licences teksts ir mapē `assets/fonts`.
 - [Arhitektūras shēma un datu apmaiņa](docs/ARCHITECTURE.md)
 - [Pārnešanas plāns](docs/MIGRATION-PLAN.md)
 
-Salīdzināšanas kopiju palaid lokāli no repozitorija saknes ar `python3 -m http.server 3036 --bind 127.0.0.1 --directory baseline/routecheck`. Testiem atver `http://127.0.0.1:3036/` izolētā pārlūka profilā un izvēlies vietējo darba vidi. RouteMaster prototips atrodas repozitorija saknē.
+Salīdzināšanas kopiju palaid lokāli no repozitorija saknes ar `python3 -m http.server 3036 --bind 127.0.0.1 --directory baseline/routecheck`. Testiem atver `http://127.0.0.1:3036/` izolētā pārlūka profilā un izvēlies vietējo darba vidi. RouteMaster pirmkods atrodas `apps/`, bet publicētā būve — repozitorija saknē. GitHub Pages publicē `main` sakni. Pirms katra izlaiduma uzbūvē `dist` ar `node scripts/build-test-site.mjs dist` (izvades mapei jābūt tukšai), pārkopē būves saturu uz sakni, saglabājot pirmkodu un dokumentāciju.

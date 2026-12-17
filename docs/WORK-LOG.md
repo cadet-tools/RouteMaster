@@ -32,3 +32,5 @@ Pašreizējās robežas: viena pārlūka lokāla vide nav vairāku lietotāju au
 - Nākamais: iepriekšējā posma plāns paliek spēkā.
 
 - Master profila elements atjaunots pēc RouteCheck parauga: apaļš avatars ar iniciāļiem vai lietotāja ikonu, lokālas vides nozīmīte, nosaukums un pieejams tooltip. Samazināta tukša sānu izvēlnes apakšmala, privātuma saite paliek vienotajā kājenē un informācijas skatā; rīku kartītes kompaktākas, saglabājot neatkarīgos ritināšanas paneļus. Apakšējās malas un profila pārbaude papildināta testos.
+
+- [V5.0.1 CI](https://github.com/cadet-tools/RouteMaster/actions/runs/50186203912) un [main CI](https://github.com/cadet-tools/RouteMaster/actions/runs/50186800439) sekmīgi. PR #7 apvienots main. GitHub Pages publicēja veco saknes prototipu, jo avots ir main, nevis pages. Pēc lietotāja norādījuma turpmāk būves faili tiek publicēti main saknē kopā ar pirmkodu (apps, baseline, scripts, tests saglabāti). Pārbaudīta būves saturs, dzīva vietne jāpārbauda pēc šī PR izvietošanas. Vecais prototips saglabāts Git vēsturē. Nākamajā posmā automatizēt ģenerēto failu sinhronizācijas pārbaudi un turpināt Master funkcijas.

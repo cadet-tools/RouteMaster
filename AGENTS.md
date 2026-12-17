@@ -21,3 +21,5 @@ Pirms jebkuras izmaiņas izlasi [vadības centra koncepciju](docs/MASTER-CONTROL
 - Izmaiņas veido izolētā zarā. Pirms apvienošanas jābūt sekmīgiem regresijas, būvēšanas un atbilstošiem Chromium testiem. Pārbaudi publicēto vietni pēc izvietošanas, ja pieejama. Skaidri nošķir izstrādāts, testēts un publicēts.
 - **Katrā darba posmā obligāti atjauno `docs/WORK-LOG.md` tajā pašā zarā/PR:** datums, versija, paveiktais, testu statuss un saites, neatrisinātie jautājumi, nākamais konkrētais posms. Labojot koncepciju vai datu līgumu, atjauno arī atbilstošo arhitektūras dokumentu. Neliec privātus datus vai piekļuves atslēgas žurnālā.
 - Darba beigās lietotājam norādi, kuras izmaiņas jau publicētas, kas vēl nav, un pārbaudes rezultātus. Neapgalvo, ka nepārbaudīta vai nepublicēta funkcija darbojas produkcijā.
+
+- Publicēšanas avots ir `main` sakne. Pirmkods ir `apps/`, `baseline/`, `scripts/`, `tests/`. Pirms PR apvienošanas ģenerē tukšā mapē ar `node scripts/build-test-site.mjs dist`, sinhronizē ģenerēto publisko failu kopu uz repozitorija sakni, pārbaudi tās atbilstību būvei; nekad neaizstāj pirmkoda mapes. `pages` nav aktīvs publicēšanas avots.
