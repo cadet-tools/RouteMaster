@@ -28,7 +28,9 @@ async function openUnlockLink() { try {
         page = 'student';
     }
     await verifyUnlock(raw);
-    history.replaceState(null, '', location.pathname + location.search + '#task=' + encodeObj(publicTask));
+    taskHash = '#task=' + encodeObj(publicTask);
+    replaceRoute(taskHash);
+    saveDraft(true);
     render();
 }
 catch (e) {
