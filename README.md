@@ -1,15 +1,13 @@
 # RouteMaster
 
-RouteMaster pārskatā ir saites uz RouteWrite un testa vadītāja paneli. Izmanto izdomātus dalībnieku un nodarbību datus.
+RouteMaster atver vadītāja darba vidi. RouteCards sagatavo un publicē maršruta kartītes, RouteCheck saņem un pārbauda iesniegumus, RouteWrite ir izglītojamā vide.
 
-1. Testa vadītāja panelī sagatavo kartīti un parādi uzdevuma QR.
+1. RouteCards sagatavo kartīti un parādi uzdevuma QR.
 2. Otrā ierīcē vai citā pārlūka profilā atver RouteWrite. Noskenē QR vai ielīmē uzdevuma saiti.
-3. Izej pamācību, aizpildi kartīti un iesniedz. Vadītāja panelī noskenē iesnieguma QR vai ielīmē nokopēto kodu.
-4. Vadītāja panelī atver rezultāta QR. Izglītojamais to atver tajā pašā pārlūkā, kurā iesniedza darbu.
+3. Izej pamācību, aizpildi kartīti un iesniedz. RouteCheck noskenē iesnieguma QR vai ielīmē nokopēto kodu.
+4. RouteCheck rezultātos atver rezultāta QR. Izglītojamais to atver tajā pašā pārlūkā, kurā iesniedza darbu.
 
-[Testēšana un publicēšana](docs/STAGE-1.md)
-
-RouteMaster sākotnējo vienas ierīces demonstrāciju var izmēģināt pārskata sadaļā «Aktīvais uzdevums». Tajā var izspēlēt apstiprināšanu grupas žurnālā, orientēšanās kontrolpunkta pārbaudi un kompasa vingrinājumu.
+[Testēšana, datu pārnešana un publicēšana](docs/STAGE-1.md)
 
 Barlow fontu licences teksts ir mapē `assets/fonts`.
 
