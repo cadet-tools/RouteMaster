@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '0.1.0';
+const version = '0.2.0';
 
 // Build from the frozen source. Fail when a future source update changes an integration point.
 async function edit(dir, path, transform) {
@@ -27,7 +27,7 @@ async function scopeScripts(dir, namespace) {
 }
 async function buildRole(path, learner) {
     const dir = join(target, path);
-    const brand = learner ? 'RouteWrite' : 'RouteCheck · RouteMaster tests';
+    const brand = learner ? 'RouteWrite' : 'RouteMaster';
     const namespace = 'routemaster:' + path + ':v1:';
     await mkdir(dir, { recursive: false });
     for (const entry of ['assets', 'css', 'js', 'index.html', 'sw.js', 'manifest.webmanifest', 'privatums.html', 'privacy-en.html']) {
@@ -49,8 +49,8 @@ async function buildRole(path, learner) {
     await edit(dir, 'manifest.webmanifest', contents => {
         const manifest = JSON.parse(contents);
         manifest.name = brand;
-        manifest.short_name = learner ? 'RouteWrite' : 'RouteMaster tests';
-        manifest.description = learner ? 'Maršruta kartīšu aizpildīšana un iesniegšana.' : 'Maršruta kartīšu pārbaude ar testa datiem.';
+        manifest.short_name = brand;
+        manifest.description = learner ? 'Maršruta kartīšu aizpildīšana un iesniegšana.' : 'Maršruta kartīšu, grupu un rezultātu pārvaldība.';
         return JSON.stringify(manifest, null, 2) + '\n';
     });
 
@@ -79,7 +79,26 @@ async function buildRole(path, learner) {
         await edit(dir, 'js/ui/startup.js', code => code
             .replace("document.title = 'RouteCheck — route cards';", "document.title = 'RouteWrite';"));
     } else {
-        // Old instructor behavior is available as a test counterpart during the extraction.
+        // Keep the existing instructor workspace and group selection across work areas.
+        await cp(new URL('apps/instructor/navigation.js', root), join(dir, 'js/ui/route-master.js'));
+        await cp(new URL('apps/instructor/navigation.css', root), join(dir, 'css/route-master.css'));
+        await edit(dir, 'index.html', html => replace(replace(html, '</head>',
+            '<link rel="stylesheet" href="css/route-master.css?v=' + version + '"></head>'),
+            '<script src="js/app.js?v=' + version + '"></script>',
+            '<script src="js/ui/route-master.js?v=' + version + '"></script>\n<script src="js/app.js?v=' + version + '"></script>'));
+        await edit(dir, 'js/ui/render.js', code => {
+            code = replace(code, 'const NAV = () => [', 'const NAV = () => routeMasterNavigation([');
+            code = replace(code, '];\nconst TABS =', ']);\nconst TABS =');
+            code = replace(code, '<b>Route<span>Check</span>', '<b>Route<span>Master</span>');
+            code = replace(code, 'RouteCheck ${VERSION}</span>', 'RouteMaster ${VERSION}</span>');
+            return replace(code, "$('main').innerHTML = warn +", "$('main').innerHTML = routeMasterAreaBar() + warn +");
+        });
+        await edit(dir, 'js/ui/instructor.js', code => replace(code, "return header(uiText('Dati un rezerves kopija'),",
+            "return routeMasterBackupIntro() + header(uiText('Dati un rezerves kopija'),"));
+        await edit(dir, 'js/core/store.js', code => replace(code, 'if (restoredPending) saveWorkspace();',
+            'routeMasterRestorePreferences(x.workspace);\n    saveWorkspace();'));
+        await edit(dir, 'js/ui/startup.js', code => replace(code,
+            "document.title = 'RouteCheck — route cards';", "document.title = 'RouteMaster';"));
         // Task and feedback QR open the sibling learner entry point on the published site.
         await edit(dir, 'js/core/crypto.js', code => replace(code,
             "function link(kind, token) { return base ? base + '#' + kind + '=' + token : kind + '=' + token; }",
@@ -93,9 +112,7 @@ async function buildRole(path, learner) {
 
 await mkdir(target, { recursive: true });
 if ((await readdir(target)).length) throw Error('Izvades mapei jābūt tukšai: ' + target);
-for (const entry of ['assets', 'index.html', 'style.css', 'app.js']) {
-    await cp(new URL(entry, root), join(target, entry), { recursive: true });
-}
+await cp(new URL('apps/master/', root), target, { recursive: true });
 await writeFile(join(target, '.nojekyll'), '');
 await buildRole('routewrite', true);
 await buildRole('test-instructor', false);
