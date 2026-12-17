@@ -16,7 +16,7 @@
     border-radius: .7rem;
     box-shadow: var(--shadow);
 }
-.family-switch nav a {
+.family-switch nav :is(a,.family-tool-pending) {
     display: flex;
     align-items: center;
     gap: .55rem;
@@ -28,6 +28,8 @@
     border-radius: .4rem;
 }
 .family-switch nav a:hover, .family-switch nav a[aria-current] { background: var(--accent-soft); }
+.family-switch .family-tool-pending { opacity:.64; cursor:default; }
+.family-switch .family-tool-pending small { margin-inline-start:auto; font-size:.72rem; color:var(--muted); }
 .family-switch svg { width: 1.15rem; height: 1.15rem; flex: none; }
 @media (max-width: 430px) {
     .top:has(.family-switch) { gap: .25rem; }

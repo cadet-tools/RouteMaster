@@ -34,13 +34,13 @@ function startMaster() {
         `<option value="${item.id}" ${item.id === selected ? 'selected' : ''}>${escape(item.name)}</option>`
     ).join('');
 
-    function toolCards() {
-        return '<div class="master-tools">' + routeFamily.tools.slice(1).map(([name, path, icon, lv, english]) => {
-            const contents = routeFamily.icon(icon) + `<div><strong>${name}</strong><small class="entry-attribution">${t('Darbina RouteMaster', 'Powered by RouteMaster')}</small><p>${t(lv, english)}</p>` +
+    function toolCards(includeMaster = false) {
+        return '<div class="master-tools">' + routeFamily.tools.slice(includeMaster ? 0 : 1).map(([name, path, icon, lv, english]) => {
+            const contents = routeFamily.icon(icon) + `<div><strong>${name}</strong><small class="entry-attribution">${name === 'RouteMaster' ? t('Route pārvaldības centrs', 'Route suite management') : t('Darbina RouteMaster', 'Powered by RouteMaster')}</small><p>${name === 'RouteMaster' ? t('Pārvalda aktivitātes, grupas un rezultātus', 'Manage activities, groups and results') : t(lv, english)}</p>` +
                 (path === null ? `<span class="tool-status">${t('Izstrādē', 'In development')}</span>` : '') + '</div>';
             const origin = location.hash === '#tools' ? 'tools' : 'overview';
-            const url = ['RouteCards','RouteCheck'].includes(name) ? path + '?return=' + origin : path;
-            return path === null ? `<div class="master-tool">${contents}</div>` : `<a class="master-tool" href="${url}">${contents}</a>`;
+            const url = name === 'RouteMaster' ? '#overview' : ['RouteCards','RouteCheck'].includes(name) ? path + '?return=' + origin : path;
+            return path === null ? `<div class="master-tool is-pending" aria-disabled="true">${contents}</div>` : `<a class="master-tool" href="${url}">${contents}</a>`;
         }).join('') + '</div>';
     }
 
@@ -115,7 +115,7 @@ function startMaster() {
     function about() {
         return heading(t('Par rīku','About'),t('Route pārvaldības centrs','Route management center')) +
             section('RouteMaster V' + ROUTE_FAMILY_VERSION,'<p>'+t('Vienota vadības vide topogrāfijai, orientēšanās apmācībai un aktivitātēm dabā. Skolām, klubiem, pasākumu rīkotājiem un individuāliem lietotājiem.','A management workspace for topography, orienteering and outdoor activities. For schools, clubs, organizers and individuals.')+'</p>') +
-            section(t('Route saime','Route family'),toolCards()) +
+            section(t('Route saime','Route family'),toolCards(true)) +
             section(t('Darbības režīms','Operating mode'),'<p>'+t('Šajā versijā dati un darba plūsma starp rīkiem ir lokāli vienā pārlūkā. Dalībnieki izmanto uzdevumu saites un QR. Autentificēti konti un automātiska sinhronizācija starp ierīcēm vēl nav pieejama.','In this version, data and tool workflows are local to one browser. Participants use assignment links and QR. Authenticated accounts and cross-device sync are not yet available.')+'</p>') +
             section(t('Izstrādātājs','Developer'),'<a href="https://cadet.lv/" target="_blank" rel="noopener">cadet.lv</a> · '+actions('#help',t('Instrukcija','Instructions')));
     }
@@ -250,7 +250,7 @@ function startMaster() {
             ['simulations', t('Simulācijas', 'Simulations'), () => workPage('simulations'), 'phone'],
             ['groups', t('Grupas', 'Groups'), groups, 'table'],
             ['people', t('Lietotāji', 'Users'), people, 'user'],
-            ['tools', t('Rīki', 'Tools'), () => heading(t('Rīki', 'Tools')) + toolCards(), 'route'],
+            ['tools', t('Rīki', 'Tools'), () => heading(t('Rīki', 'Tools')) + toolCards(true), 'route'],
             ['data', t('Dati un kopija', 'Data and backup'), dataPage, 'data'],
             ['settings', t('Iestatījumi', 'Settings'), settings, 'sliders'],
             ['help', t('Instrukcija', 'Instructions'), help, 'book'],

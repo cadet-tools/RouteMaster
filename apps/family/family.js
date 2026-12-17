@@ -82,9 +82,11 @@ const routeFamily = {
     menu(current, en, context, task) {
         const label = en ? 'Route tools' : 'Route rīki';
         return '<details class="family-switch"><summary class="iconbtn ghost" aria-label="' + label + '" title="' + label + '">' +
-            this.icon('menu') + '</summary><nav aria-label="' + label + '">' + this.tools.filter(tool => tool[1] !== null).map(
-                ([name, , icon]) => '<a href="' + this.url(name, context, task).replaceAll('&', '&amp;') + '"' +
-                    (current === name ? ' aria-current="page"' : '') + '>' + this.icon(icon) + '<span>' + name + '</span></a>'
+            this.icon('menu') + '</summary><nav aria-label="' + label + '">' + this.tools.map(
+                ([name, path, icon]) => path === null
+                    ? '<span class="family-tool-pending" aria-disabled="true">' + this.icon(icon) + '<span>' + name + '</span><small>' + (en ? 'In development' : 'Izstrādē') + '</small></span>'
+                    : '<a href="' + this.url(name, context, task).replaceAll('&', '&amp;') + '"' +
+                        (current === name ? ' aria-current="page"' : '') + '>' + this.icon(icon) + '<span>' + name + '</span></a>'
             ).join('') + '</nav></details>';
     }
 };
