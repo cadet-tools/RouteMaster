@@ -31,11 +31,24 @@ jobs:
           test -f dist/context.js
           test -f dist/test-instructor/index.html
           test ! -e dist/baseline
+      - name: Install browser test dependencies
+        working-directory: .
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2 || {
+            echo "::error::Failed to install Playwright from npm"
+            exit 1
+          }
+          if route_test_browser=$(command -v google-chrome || command -v chromium); then
+            echo "ROUTE_TEST_CHROMIUM=$route_test_browser" >> "$GITHUB_ENV"
+          else
+            npx playwright install chromium || {
+              echo "::error::Failed to install the Chromium browser"
+              exit 1
+            }
+          fi
       - name: Separate tools workflow in Chromium
         working-directory: .
         run: |
-          npm install --no-save --no-package-lock playwright@1.58.2
-          npx playwright install --with-deps chromium
           python3 -m http.server 3036 --bind 127.0.0.1 --directory dist &
           route_test_server=$!
           trap 'kill "$route_test_server"' EXIT
