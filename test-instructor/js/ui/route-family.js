@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.3.0";
+const ROUTE_FAMILY_VERSION = "5.4.0";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
     key: 'M15 14a5 5 0 1 0-5-5 5 5 0 0 0 5 5ZM11.5 12.5 3 21v-4h3v-3h3',
@@ -96,7 +96,7 @@ const routeFamily = {
         const brand = learner ? '<span class="dev-logo">' + credit + '</span>'
             : '<a class="dev-logo" href="https://cadet.lv/" target="_blank" rel="noopener" aria-label="' + developer + '">' + credit + '</a>';
         return brand + '<span class="foot-meta"><span>' + name + '</span><span>' +
-            (en ? 'Data stays on your device' : 'Dati paliek tavā ierīcē') + '</span><span>' + browser + '</span>' + privacy + '</span>';
+            (!learner && localStorage.getItem('route-suite:drive:v1') ? 'Google Drive · RouteMaster' : en ? 'Data stays on your device' : 'Dati paliek tavā ierīcē') + '</span><span>' + browser + '</span>' + privacy + '</span>';
     },
     usesPanels() {
         return matchMedia('(min-width:901px)').matches &&

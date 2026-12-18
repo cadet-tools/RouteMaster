@@ -104,3 +104,9 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 #intake > label { flex:1 1 14rem; }
 #intake input { width:100%; }
 #intake button { min-height:44px; }
+
+#drive { overflow-wrap:anywhere; }
+#drive output, #drive strong { display:block; margin-block:.6rem; }
+#drive button { margin: .4rem .4rem .4rem 0; max-width:100%; white-space:normal; }
+#drive label { display:grid; gap:.3rem; margin-block:.7rem; }
+#drive input { min-width:0; width:100%; font-size:1rem; }

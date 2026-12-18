@@ -93,6 +93,7 @@ const masterIntake = (() => {
         if (log.children.length > 10) log.lastChild.remove();
         screen.refresh();
         if (!result.duplicate) {
+            window.dispatchEvent(new Event('route-drive-receipt'));
             try {
                 navigator.vibrate?.(60);
                 if (screen.audio?.state === 'running' && routeSuite.read('instructor-sound') !== false) {
@@ -232,5 +233,5 @@ const masterIntake = (() => {
     }
     addEventListener('pagehide',close);
     document.addEventListener('visibilitychange',() => { if (document.hidden && camera) stop(); });
-    return {mount,close,receive:form => { if (panel?.form === form) return read(panel,panel.manual); }};
+    return {mount,close,active:()=>!!camera || busy,receive:form => { if (panel?.form === form) return read(panel,panel.manual); }};
 })();

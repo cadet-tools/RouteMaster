@@ -89,3 +89,13 @@ Sākumpunkts main 365ede6, pirms darba nebija atvērtu PR. Sākotnējais RouteCh
 [Atkārtots CI](https://github.com/cadet-tools/RouteMaster/actions/runs/50274874624) sekmīgs, lietotnes commit 0c6873a. 162 regresijas pārbaudes, tīra būve un Chromium. Pārbaudīta kameras atteikuma apstrāde, sintētiska video straume 390 px skatā, divas QR daļas apgrieztā secībā, 100 % rezultāta saglabāšana, incidents tajā pašā sesijā un kameras apturēšana. Attēls un ielīmēts kods atpazīti kā dublikāti. Labošanas pieprasījums no žurnāla atverams RouteCards, atļauja ģenerēta. Atkārtota būve un mainīto lietotnes failu Git SHA sakrīt. Pēc koda testa papildināta tikai dokumentācija.
 
 Nākamais solis ir divi reāli telefoni ar iOS Safari un Android Chrome, kameru atļaujām, mainīgu apgaismojumu un vairāku grupu QR vienā sesijā. Nav pārbaudīta fiziska kamera, bezsaistes pieejamība vai paralēla vairāku vadītāju rakstīšana vienā pārlūkā. RouteGo datu formāts nav definēts.
+
+## 2026-12-18 · V5.4.0 · [PR #14](https://github.com/cadet-tools/RouteMaster/pull/14)
+
+Sākumpunkts main 0c93e05 ar sekmīgu CI un bez atvērtiem PR. RouteCheck oriģināls un baseline nav mainīti. Pievienota izvēles Google Drive sinhronizācija vienam vadītājam ar atsevišķu šifrētu failu katrai ierīcei, aizsardzību pret citu kontu un konfliktu apturēšanu. Pieslēgums ir Master iestatījumos un datu sadaļā. Cards un Check lieto tās pašas cilnes sesiju. Dalībnieku melnrakstus nesūta. Skenerī rāda sinhronizācijas statusu.
+
+[Pirmā pārbaude](https://github.com/cadet-tools/RouteMaster/actions/runs/50277845883) sekmīga. 162 regresijas pārbaudes, būve un Chromium ar izolētiem profiliem. Datorā publicētā kartīte atvērta mobilajā profilā, saņemts īstais testa RouteWrite kods, datorā apskatīts 100 % rezultāts. Autorizācijas un Drive HTTP atbildes imitētas. Atsevišķā kameras testā izmantots virtuāls video. Pārbaudīta arī nepareiza parole, konflikts un atvienošana.
+
+[Paplašinātā pārbaude](https://github.com/cadet-tools/RouteMaster/actions/runs/50281861983) sekmīga 9bef0fa. Pārbaudīta automātiska nosūtīšana no saņemšanas skata, tīkla zudums un izmaiņu nosūtīšana pēc atgriešanās tiešsaistē, kā arī cita konta atteikums. Tīra būve atkārtojama un saknes faili sakrīt ar būvi. Lokāli 162 sākotnējās pārbaudes sekmīgas, Chromium lietotnes fails nebija pieejams, tādēļ pārlūka testi izpildīti GitHub Actions.
+
+Nākamais praktiskais tests ir reāls Google piekrišanas logs ar esošā projekta iestatījumiem un sintētisku kartīti, iPhone Safari un Android Chrome kameras, pāreja starp ierīcēm un atjaunošanās pēc Google sesijas beigām. Reāls konts un fiziski telefoni automatizētajos testos nav izmantoti.

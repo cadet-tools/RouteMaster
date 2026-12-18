@@ -127,6 +127,7 @@ function startMaster() {
                 <div id="scan-video" hidden></div>
                 <button id="scan-stop" type="button">${t('Apturēt skenēšanu','Stop scanning')}</button>
             </div>
+            <p class="muted" data-drive-status hidden></p>
             <p id="camera-status" role="status"></p>
             <p id="intake-status" role="status"></p>
             <p class="muted">${t('Parādi iesnieguma, incidenta vai labošanas pieprasījuma QR. Ja kods mainās, turi telefonu kameras priekšā līdz visu daļu saņemšanai.',
@@ -162,13 +163,13 @@ function startMaster() {
                 '<p>'+t('Dalībniekam dod tikai uzdevuma QR vai saiti. Pārbaudes fails un rezerves kopija satur privātas atslēgas. Pirms pārlūka datu dzēšanas lejupielādē visu vadītāja rīku kopijas.',
                 'Give participants only the assignment QR or link. Review files and backups contain private keys. Download backups from all instructor tools before clearing browser storage.')+'</p><div class="tools">'+
                 actions('#data',t('Dati un kopija','Data and backup'))+actions('#privacy',t('Privātuma politika','Privacy policy'))+'</div>') +
-            section(t('Darbības režīms','Operating mode'),'<p>'+t('Šajā versijā dati un darba plūsma starp rīkiem ir lokāli vienā pārlūkā. Dalībnieki izmanto uzdevumu saites un QR. Autentificēti konti un automātiska sinhronizācija starp ierīcēm vēl nav pieejama.','In this version, data and tool workflows are local to one browser. Participants use assignment links and QR. Authenticated accounts and cross-device sync are not yet available.')+'</p>') +
+            section(t('Darbības režīms','Operating mode'),'<p>'+t('Iestatījumos vari pieslēgt Google Drive. Vispirms sinhronizē datoru, tad telefonā izmanto to pašu kontu un sinhronizācijas paroli. Dalībniekiem pietiek ar saiti vai QR.','Connect Google Drive in Settings. Sync the computer first, then use the same account and sync password on your phone. Participants only need the link or QR.')+'</p>') +
             section(t('Saziņa','Contact'),'<p>'+t('Jautājumi un kļūdu ziņojumi','Questions and bug reports')+' · <a href="mailto:cadet.latvia@gmail.com">cadet.latvia@gmail.com</a></p>');
     }
 
     function privacy() {
         return heading(t('Privātuma politika','Privacy policy')) +
-            section(t('Vietējā datu glabāšana','Local data storage'),'<p>'+t('RouteMaster glabā aktivitātes, grupas, dalībnieku sarakstus un rezultātus pārlūka lokālajā glabātuvē. Nav centralizēta konta vai datubāzes. Tās pašas tīmekļa izcelsmes rīki var piekļūt kopīgajai glabātuvei; tā nav atsevišķu lietotāju drošības robeža.','RouteMaster keeps activities, groups, participant rosters and results in browser local storage. There is no central account or database. Same-origin tools can access shared storage; it is not a security boundary between users.')+'</p><p>'+t('Rezerves kopijas var saturēt dalībnieku informāciju. Glabā tās droši.','Backups may contain participant information. Keep them secure.')+'</p>'+actions('#data',t('Dati un kopija','Data and backup')));
+            section(t('Vietējā datu glabāšana','Local data storage'),'<p>'+t('RouteMaster glabā aktivitātes, grupas, dalībnieku sarakstus un rezultātus pārlūka lokālajā glabātuvē. Pēc izvēles vadītāja dati un atslēgas tiek šifrēti un saglabāti Google Drive lietotnes mapē katrai ierīcei atsevišķi. Google nodrošina konta ID un e-pastu. Atvienošana nedzēš kopijas. Tās pašas tīmekļa izcelsmes rīki var piekļūt kopīgajai glabātuvei; tā nav atsevišķu lietotāju drošības robeža.','RouteMaster keeps activities, groups, participant rosters and results in browser local storage. Optionally, encrypted instructor records and keys are stored per device in Google Drive app data. Google provides the account ID and email. Disconnecting does not delete copies. Same-origin tools can access shared storage; it is not a security boundary between users.')+'</p><p>'+t('Rezerves kopijas var saturēt dalībnieku informāciju. Glabā tās droši.','Backups may contain participant information. Keep them secure.')+'</p>'+actions('#data',t('Dati un kopija','Data and backup')));
     }
 
     function editData(change) {
@@ -257,6 +258,7 @@ function startMaster() {
 
     function dataPage() {
         return heading(t('Dati un kopija', 'Data and backup')) +
+            section('Google Drive',routeDrive.panel(t)) +
             section(t('Pilna vadītāja kopija', 'Full instructor backup'),`
                 <p>${t('Viena šifrēta kopija ietver Master, Cards un Check vietējos datus, atslēgas, iesniegumus un iestatījumus. RouteWrite dalībnieka melnraksti paliek viņa ierīcē.',
                 'One encrypted file contains local Master, Cards and Check data, keys, submissions and settings. RouteWrite drafts stay on the participant’s device.')}</p>
@@ -283,6 +285,7 @@ function startMaster() {
     function settings() {
         const profile = routeSuite.read('master-profile') || '';
         return heading(t('Iestatījumi', 'Settings')) +
+            section('Google Drive',routeDrive.panel(t)) +
             section(t('Vadītāja profils', 'Instructor profile'),
                 `<form id="master-profile"><label>${t('Vārds un uzvārds', 'Full name')}<input name="name" maxlength="60" value="${escape(profile)}"></label>${saveButton()}</form>`) +
             section(t('Izskats un valoda', 'Appearance and language'), `<div class="tools">
@@ -301,7 +304,8 @@ function startMaster() {
             ['simulations','Izmēģinājums','Preview','Pirms nodarbības pārbaudi dalībnieka skatu un ievadāmos laukus.','Preview the participant screen and input fields before the session.'],
             ['assignments','Izsniegšana','Distribution','Publicē kartīti RouteCards. Dalībnieks atver QR vai saiti tieši RouteWrite, aizpilda kartīti un parāda iesnieguma QR.','Publish in RouteCards. The participant opens the link or QR directly in RouteWrite, fills the card and shows the submission QR.'],
             ['incidents','Incidenti un atļaujas','Incidents and permissions','Atver attiecīgo kartīti RouteCards. Noskenē pieprasījumu, izvērtē iemeslu un parādi dalībniekam atbildes QR.','Open the card in RouteCards, scan the request, review the reason and show the response QR.'],
-            ['inbox','Saņemšana','Collection','Atver uzdevumu RouteCheck, noskenē iesniegumu vai ielīmē tā kodu. Pārbaudi vārdu, grupu un vērtējumu.','Open the task in RouteCheck, scan or paste the submission and verify the name, group and grade.'],
+            ['settings','Darbs vairākās ierīcēs','Multiple devices','Pieslēdz Google Drive datorā. Sagaidi “Sinhronizēts”. Telefonā pieslēdz to pašu kontu ar to pašu sinhronizācijas paroli. Pirms skenēšanas pārliecinies, ka uzdevums ir sarakstā.','Connect Drive on your computer. Wait for “Synced”. Use the same account and sync password on your phone. Check that the task is listed before scanning.'],
+            ['inbox','Saņemšana','Collection','RouteMaster sadaļā “Iesniegumi” noskenē iesniegumu vai ielīmē tā kodu. Pārbaudi vārdu, grupu un vērtējumu.','In RouteMaster Submissions, scan or paste the submission and verify the name, group and grade.'],
             ['results','Rezultāti','Results','Pārskati saņemto vērtējumu un apstiprini to, ja aktivitāte to prasa. Pēc kritēriju maiņas atver RouteCheck atkārtoti.','Review the grade and approve it if required. Reopen RouteCheck after changing grading rules.']
         ];
         return '<ol class="master-guide">'+steps.map(([view,lv,title,body,english]) =>
@@ -390,6 +394,7 @@ function startMaster() {
         back.innerHTML = routeFamily.icon('arrow');
         updateNavToggle();
         main.innerHTML = activity ? activityPage(activity, group) : current[2]();
+        routeDrive.paint();
         if (current[0] === 'inbox') masterIntake.mount(t,refreshInbox);
         const ua = navigator.userAgent;
         const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\/|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : t('Pārlūks nav noteikts', 'Unknown browser');
@@ -607,6 +612,12 @@ function startMaster() {
         if (event.key === 'route-suite:v1:master' || event.key?.startsWith('route-suite:v1:assignment:') || event.key?.startsWith('route-suite:v1:results:') || event.key?.startsWith('route-suite:v1:incidents:')) render();
     });
     render();
+    addEventListener('route-drive-change', () => {
+        data = routeSuite.read('master') || {activities:[],groups:[],people:[],final:{}};
+        applyTheme();
+        refreshPreferences();
+    });
+    routeDrive.start();
     const startup = document.querySelector('#startup');
     document.querySelector('#startup-brand').innerHTML = routeFamily.brand('RouteMaster', en, true);
     setTimeout(() => { startup.remove(); document.body.classList.remove('starting'); }, 1050);
