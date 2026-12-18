@@ -39,3 +39,9 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 
 - Pārbaudi tests/master-camera.cjs caur tests/module-flow.cjs. Testā imitē tikai kameru, saglabā šifrētos koda paraugus izpildlaikā. Pārliecinies, ka skenera skats paliek atvērts saņemšanas laikā, bet video celiņš tiek apturēts pēc aizvēršanas.
 - Jaunam modulim vajadzīgs dokumentēts QR formāts, konteksta pārbaude, saglabāšanas apstiprinājums un tests. Saņemšanas apstrādātāji ir apps/master/intake.js. Neatver no QR nolasītu patvaļīgu URL. RouteGo vēl nav izstrādāts.
+
+## Vadītāja ierīču sinhronizācija no V5.4.0
+
+- Maini apps/master/sync.js un atļauto datu sarakstu apps/master/backup.js. Būve iekļauj tos Master un vadītāja moduļos. RouteWrite izpildē nedrīkst sākt Google autorizāciju vai sūtīt dalībnieka melnrakstus.
+- Testu tests/drive-sync.cjs palaiž tests/module-flow.cjs. Google atbildes jāimitē. Nedrīkst žurnalēt pilnus pieprasījumus, failu saturu, kontu ID, paroles vai marķierus. Atsevišķi uzskaiti reāla OAuth un telefonu pārbaudes.
+- Nelabo veco RouteCheck Drive datni. Saglabā vienas ierīces rakstīšanas robežu, visu ierakstu validāciju, divu ierīču konfliktu apturēšanu un aktīva redaktora aizsardzību.

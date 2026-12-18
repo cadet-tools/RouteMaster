@@ -79,3 +79,7 @@ Vispirms jāapstiprina praktiskā aizstājamība ar veco RouteCheck, tai skaitā
 ## 11. Viena saņemšanas vieta
 
 Vadītājs var ieslēgt kameru RouteMaster sadaļā “Iesniegumi” un skenēt dalībnieku kodus pēc kārtas, iepriekš neizvēloties kartīti. Saņēmējs atrod pareizo publicēto uzdevumu, apstrādā iesniegumu savā rīkā un Master parāda saņemšanas ierakstu. Saite no ieraksta atver detalizētu pārbaudi vai pieprasījumu. Dalībnieks paliek sava uzdevuma vidē. Nākotnē tā pati ieeja uzņems arī RouteGo distances rezultātus, kad būs definēta distances, dalībnieka, mēģinājuma un rezultāta pārbaude.
+
+## 12. Vadītāja dators un telefons
+
+Vienu personīgo darba vidi var lietot abos virzienos. Gan datorā, gan telefonā iespējams sagatavot kartīti, publicēt, skenēt un pārbaudīt. Master pārvalda Google Drive pieslēgumu. Pirms nodarbības sinhronizē sagatavoto uzdevumu un atver to saņēmēja ierīcē. Pēc iesniegumu saņemšanas sagaida nosūtīšanas apstiprinājumu un atver rezultātus otrā ierīcē. Vadītāja ierīces pārslēdz secīgi. Dalībnieks atver tiešo RouteWrite uzdevumu bez konta. Kopīgs darbs starp dažādu vadītāju kontiem ir atsevišķs nākotnes posms.
