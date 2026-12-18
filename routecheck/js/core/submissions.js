@@ -149,13 +149,14 @@ function validIncidentShape(payload) {
     return typeof payload.incidentId === 'string' && typeof payload.id === 'string' &&
         typeof payload.type === 'string' && Number.isFinite(payload.until);
 }
-async function readSubmission(value, { quiet = false, acceptOther = false } = {}) {
+async function readSubmission(value, { quiet = false, acceptOther = false, scan = false, forwardedTask } = {}) {
     let token, hit, ref;
     try {
         token = extract(value, 'submit');
         if (looksLikePacket(token)) ref = await diagnosticRef(token);
         hit = await findPacketTask(token);
     } catch (e) { logDiagnostic('submission', 'read_error', { ref }); throw e; }
+    if (forwardedTask && hit?.id !== forwardedTask) throw Error(uiText('Nederīgs uzdevuma kods.'));
     if (!hit) {
         if (!looksLikePacket(token)) {
             logDiagnostic('submission', 'invalid');
@@ -167,7 +168,7 @@ async function readSubmission(value, { quiet = false, acceptOther = false } = {}
         notice = added ? uiText('Šajā ierīcē nav šī uzdevuma atslēgu. Kods saglabāts šifrēts pārsūtīšanai.') : uiText('Šis kods jau gaida pārsūtīšanu. Lai to apstrādātu šeit, ielādē uzdevumu ar atslēgām un noskenē vēlreiz.'); page = 'transfer'; render(); return;
     }
     const o = hit.o;
-    toolPacketAllowed(o, hit.id);
+    if (toolOfferPacket(o, hit.id, token, !forwardedTask && (scan || !quiet))) return {kind:'forwarded'};
     if (hit.id !== workspace.activeId) await activate(hit.id);
     const audit = outcome => logDiagnostic('submission', outcome, { ref, cardId: hit.id, taskId: o.task });
     if (o.kind === 'receipt_return') {

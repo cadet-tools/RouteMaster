@@ -20,6 +20,7 @@ module.exports = async (browser, site) => {
         await page.locator('#master-back').click();
         await page.locator('.master-menu [href="#settings"]').click();
         await page.locator('[data-pref=sound]').uncheck();
+        assert.equal(await page.locator('.sty-grid button').count(),6);
         await page.locator('#bgPick').fill('#203147');
         await page.waitForFunction(() => document.documentElement.dataset.style === 'custom');
         for (const width of [320,390,768]) {

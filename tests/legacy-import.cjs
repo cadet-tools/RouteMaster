@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 
-module.exports = async ({browser,site,record,work,submission}) => {
+module.exports = async ({browser,site,record,work,submission,incident}) => {
     const context = await browser.newContext();
     context.setDefaultTimeout(9000);
     const page = await context.newPage();
@@ -39,6 +39,20 @@ module.exports = async ({browser,site,record,work,submission}) => {
         await page.waitForFunction(() => typeof subs !== 'undefined' && subs.length === 1 && !!encPrivate);
         assert.equal(await page.evaluate(() => !!signPrivate),false);
         assert.equal(await page.evaluate(async code => (await importSubmission(code,{quiet:true})).kind,submission),'dup');
+        page.once('dialog', d => d.accept());
+        await page.locator('#importText').fill(incident);
+        await page.locator('[data-a=import]').click();
+        await page.waitForURL(/routecards\//);
+        await page.waitForFunction(() => typeof page !== 'undefined' && page === 'incidents' && incidents.length === 1);
+        assert.equal(await page.evaluate(() => sessionStorage.getItem('route-suite:v1:receive')),null);
+        assert.equal(page.url().includes('submit='),false);
+        await page.locator('#nav [data-v=transfer]').click();
+        page.once('dialog', d => d.accept());
+        await page.locator('#importText').fill(submission);
+        await page.locator('[data-a=import]').click();
+        await page.waitForURL(/routecheck\//);
+        await page.waitForFunction(() => typeof subs !== 'undefined' && subs.length === 1 && !!encPrivate && !location.search.includes('receive='));
+        assert.equal(await page.evaluate(() => sessionStorage.getItem('route-suite:v1:receive')),null);
         await page.goto(site+'routecards/?view=data');
         await upload(old);
         await page.locator('#legacy-status').getByText(/jau ir pārcelti/).waitFor();

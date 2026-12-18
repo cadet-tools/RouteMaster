@@ -236,7 +236,9 @@ async function toolStart() {
     if (previewMode || presentWin || feedbackPresent) return;
     if (toolContextInvalid) throw Error(uiLanguage === 'en' ? 'Activity or group unavailable. Return to RouteMaster.' : 'Aktivitāte vai grupa nav pieejama. Atgriezies RouteMaster.');
     const url = new URL(location.href);
-    if (!toolContext && url.searchParams.get('view') === 'data') page = 'data';
+    const requestedView = url.searchParams.get('view');
+    if (!toolContext && ['data','prefs','transfer','tasks','review','editor','settings','incidents'].includes(requestedView)
+        && toolViews.has(requestedView)) page = requestedView;
     const action = toolCards ? 'retake' : 'review';
     const offer = routeSuite.id(url.searchParams.get(action));
     if (offer) {
@@ -363,13 +365,65 @@ function toolSendResults() {
 
 const toolResultsWritten = new Set();
 
-function toolPacketAllowed(packet, taskId) {
+// An individual scan may belong to the companion tool. Never interrupt a bulk
+// import or retry loop. Only the encrypted packet travels in the current tab.
+function toolOfferPacket(packet, taskId, token, interactive) {
+    const context = workspace.tasks[taskId]?.routeContext;
     if (toolContextInvalid || (toolContext && (!routeSuite.read('assignment:' + routeSuite.suffix(toolContext) + ':' + taskId) ||
-        routeSuite.suffix(workspace.tasks[taskId]?.routeContext) !== routeSuite.suffix(toolContext)))) {
+        routeSuite.suffix(context) !== routeSuite.suffix(toolContext)))) {
         throw Error(uiLanguage === 'en' ? 'This QR belongs to another activity group.' : 'Šis QR pieder citai aktivitātes grupai.');
     }
     const request = packet.kind === 'incident' || packet.kind === 'receipt_return';
-    if (request === toolCards) return;
+    if (request === toolCards) return false;
     const target = request ? 'RouteCards' : 'RouteCheck';
+    if (interactive && toolContext && !previewMode && !standalone && !presentWin &&
+        confirm(uiLanguage === 'en' ? 'Open this QR in ' + target + ' without scanning again?' :
+            'Atvērt šo QR rīkā ' + target + ' bez atkārtotas skenēšanas?')) {
+        const url = new URL(routeFamily.url(target,toolContext,taskId),location.href);
+        const id = crypto.randomUUID();
+        sessionStorage.setItem('route-suite:v1:receive', JSON.stringify({id,taskId,target,token,
+            group:routeSuite.suffix(toolContext), expires:Date.now()+60000}));
+        url.searchParams.set('receive',id);
+        url.searchParams.set('view','transfer');
+        location.assign(url.href);
+        return true;
+    }
     throw Error(uiLanguage === 'en' ? 'Open this QR in ' + target + '.' : 'Atver šo QR rīkā ' + target + '.');
+}
+
+async function toolReceivePacket() {
+    const url = new URL(location.href), id = url.searchParams.get('receive');
+    if (!id || !toolContext || toolContextInvalid || previewMode || standalone || presentWin) return;
+    url.searchParams.delete('receive');
+    history.replaceState(null,'',url.href);
+    const key = 'route-suite:v1:receive';
+    const item = JSON.parse(sessionStorage.getItem(key) || 'null');
+    if (!item || item.id !== id || item.taskId !== workspace.activeId || item.target !== APP.name ||
+        item.group !== routeSuite.suffix(toolContext) || !(item.expires > Date.now())) {
+        if (item?.expires <= Date.now()) sessionStorage.removeItem(key);
+        throw Error(uiLanguage === 'en' ? 'Scan the QR again.' : 'Noskenē QR atkārtoti.');
+    }
+    sessionStorage.removeItem(key);
+    await importSubmission('submit=' + item.token, {forwardedTask:item.taskId});
+}
+
+function toolGuideIntro() {
+    const en = uiLanguage === 'en';
+    const detail = toolCards
+        ? (en ? 'Set up the card, grading and QR here. Handle incidents and permissions here. RouteCheck receives the submissions.' :
+            'Šeit sagatavo kartīti, iestati vērtēšanu, publicē QR un izskati incidentus un atļaujas. Iesniegumus saņem RouteCheck.')
+        : (en ? 'Scan submissions here, review results and show the result QR. Use RouteCards for editing, incidents and permissions.' :
+            'Šeit skenē iesniegumus, pārbaudi vērtējumus un parādi rezultāta QR. Kartīti, incidentus un atļaujas pārvaldi RouteCards.');
+    return `<section class="card"><h2>${APP.name}</h2><p>${detail}</p><p class="muted">${en ?
+        'One browser connects the instructor tools. Participants work directly in RouteWrite. Use backups for other devices.' :
+        'Vadītāja rīki apmainās ar datiem vienā pārlūkā. Dalībnieks strādā tieši RouteWrite. Citām ierīcēm izmanto rezerves kopijas.'}</p></section>`;
+}
+function toolGuideLink(view, label) {
+    const target = ['review','transfer'].includes(view) ? 'RouteCheck' : 'RouteCards';
+    if (target === APP.name || ['move','data','prefs'].includes(view)) return btn(label,'page',view,'sm ghost');
+    if (target === 'RouteCheck' && !toolContext && publicTask)
+        return btn('RouteCheck · ' + label, 'toolReview', '', 'sm ghost');
+    const url = new URL(routeFamily.url(target,toolContext,workspace.activeId),location.href);
+    url.searchParams.set('view',view);
+    return `<a class="button" href="${E(url.href)}">${target} · ${E(label)}</a>`;
 }

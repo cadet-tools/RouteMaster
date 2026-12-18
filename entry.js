@@ -126,7 +126,9 @@ function startMaster() {
 
     function about() {
         return heading(t('Par rīku','About'),t('Route pārvaldības centrs','Route management center')) +
-            section('RouteMaster V' + ROUTE_FAMILY_VERSION,'<p>'+t('Vienota vadības vide topogrāfijai, orientēšanās apmācībai un aktivitātēm dabā. Skolām, klubiem, pasākumu rīkotājiem un individuāliem lietotājiem.','A management workspace for topography, orienteering and outdoor activities. For schools, clubs, organizers and individuals.')+'</p>') +
+            '<section class="card about"><a class="about-logo" href="https://cadet.lv/" target="_blank" rel="noopener" aria-label="cadet.lv"><i class="cadet-mark lg" aria-hidden="true"></i></a><p class="lead">'+t('Vienota vadības vide topogrāfijai, orientēšanās apmācībai un aktivitātēm dabā. Skolām, klubiem, pasākumu rīkotājiem un individuāliem lietotājiem.','A management workspace for topography, orienteering and outdoor activities. For schools, clubs, organizers and individuals.')+`</p><dl class="mt"><dt>${t('Versija','Version')}</dt><dd>RouteMaster V${ROUTE_FAMILY_VERSION}</dd>
+                <dt>${t('Izstrādātājs','Developer')}</dt><dd><a href="https://cadet.lv/" target="_blank" rel="noopener">cadet.lv</a></dd></dl>
+                <div class="row mt">${actions('#help',t('Atvērt instrukciju','Open instructions'))}</div></section>` +
             section(t('No kartītes līdz rezultātam','From card to result'), guide()) +
             section(t('Route saime','Route family'),toolCards(true)) +
             section(t('Datu aizsardzība un pārcelšana','Data protection and transfer'),
@@ -134,7 +136,7 @@ function startMaster() {
                 'Give participants only the assignment QR or link. Review files and backups contain private keys. Download backups from all instructor tools before clearing browser storage.')+'</p><div class="tools">'+
                 actions('#data',t('Dati un kopija','Data and backup'))+actions('#privacy',t('Privātuma politika','Privacy policy'))+'</div>') +
             section(t('Darbības režīms','Operating mode'),'<p>'+t('Šajā versijā dati un darba plūsma starp rīkiem ir lokāli vienā pārlūkā. Dalībnieki izmanto uzdevumu saites un QR. Autentificēti konti un automātiska sinhronizācija starp ierīcēm vēl nav pieejama.','In this version, data and tool workflows are local to one browser. Participants use assignment links and QR. Authenticated accounts and cross-device sync are not yet available.')+'</p>') +
-            section(t('Izstrādātājs','Developer'),'<a href="https://cadet.lv/" target="_blank" rel="noopener">cadet.lv</a> · '+actions('#help',t('Instrukcija','Instructions')));
+            section(t('Saziņa','Contact'),'<p>'+t('Jautājumi un kļūdu ziņojumi','Questions and bug reports')+' · <a href="mailto:cadet.latvia@gmail.com">cadet.latvia@gmail.com</a></p>');
     }
 
     function privacy() {
@@ -237,7 +239,7 @@ function startMaster() {
                 <div class="tools"><button id="export" type="button">${t('Lejupielādēt kopiju', 'Download backup')}</button><label>${t('Apvienot RouteMaster kopiju', 'Merge RouteMaster backup')}<input type="file" id="import" accept=".json,application/json"></label></div>`) +
             section(t('Specializētie rīki', 'Specialist tools'),
                 `<p>${t('Kartīšu, atslēgu un iesniegumu kopiju atver attiecīgajā rīkā.', 'Open backups with cards, keys and submissions in the corresponding tool.')}</p>
-                <div class="tools">${actions('routecards/', 'RouteCards')}${actions('routewrite/', 'RouteWrite')}${actions('routecheck/', 'RouteCheck')}${actions('test-instructor/', t('Iepriekšējā darba vide', 'Previous workspace'))}</div>`);
+                <div class="tools">${actions('routecards/?view=data&return=data', 'RouteCards')}${actions('routewrite/', 'RouteWrite')}${actions('routecheck/?view=data&return=data', 'RouteCheck')}${actions('test-instructor/', t('Iepriekšējā darba vide', 'Previous workspace'))}</div>`);
     }
 
     function settings() {
@@ -246,10 +248,8 @@ function startMaster() {
             section(t('Vadītāja profils', 'Instructor profile'),
                 `<form id="master-profile"><label>${t('Vārds un uzvārds', 'Full name')}<input name="name" maxlength="60" value="${escape(profile)}"></label>${saveButton()}</form>`) +
             section(t('Izskats un valoda', 'Appearance and language'), `<div class="tools">
-                <label>${t('Tēma', 'Theme')}<select id="theme-pref">${STYLES.map(([id,label],i) =>
-                    `<option value="${id}" ${themePref() === id ? 'selected' : ''}>${en ? ['System','Light','Graphite','Neutral dark','OLED black','Custom'][i] : label}</option>`).join('')}</select></label>
-                <label>${t('Pielāgotā fona krāsa','Custom background')}<input type="color" id="bgPick" value="${customBg() || '#0f1a2b'}"></label>
                 <label>${t('Valoda', 'Language')}<select id="language-pref"><option value="lv" ${!en ? 'selected' : ''}>Latviešu</option><option value="en" ${en ? 'selected' : ''}>English</option></select></label></div>
+                ${routeFamily.stylePicker(en)}
                 <p class="muted">${t('Valoda un izskats attiecas uz visiem Route rīkiem šajā pārlūkā.','Language and appearance apply to all Route tools in this browser.')}</p>`) +
             section(t('RouteCards un RouteCheck','RouteCards and RouteCheck'), ['check','sound'].map((key,i) =>
                 `<label class="check mt"><input type="checkbox" data-pref="${key}" ${routeSuite.read('instructor-' + key) !== false ? 'checked' : ''}>
@@ -406,6 +406,15 @@ function startMaster() {
     });
 
     main.addEventListener('click', event => {
+        const style = event.target.closest('[data-a=setTheme],[data-a=pickBg]');
+        if (style) {
+            const pick = style.dataset.a === 'pickBg';
+            const id = pick ? 'custom' : style.dataset.v;
+            setStyle(id, pick ? style.dataset.v : id === 'custom' ? main.querySelector('#bgPick').value : undefined);
+            render();
+            main.querySelector(`[data-a="${style.dataset.a}"][data-v="${style.dataset.v}"]`)?.focus({preventScroll:true});
+            return;
+        }
         const approval = event.target.closest('[data-approve]');
         if (approval) {
             const { activity, group, task, approve } = approval.dataset;
@@ -489,11 +498,7 @@ function startMaster() {
         render();
     });
     main.addEventListener('change', event => {
-        if (event.target.id === 'theme-pref' || event.target.id === 'bgPick') {
-            const style = event.target.id === 'bgPick' ? 'custom' : event.target.value;
-            setStyle(style, style === 'custom' ? main.querySelector('#bgPick').value : undefined);
-            render();
-        }
+        if (event.target.id === 'bgPick') { setStyle('custom',event.target.value); render(); }
         if (['check','sound'].includes(event.target.dataset.pref)) {
             routeSuite.write('instructor-' + event.target.dataset.pref, event.target.checked);
         }

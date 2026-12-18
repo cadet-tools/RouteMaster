@@ -16,7 +16,7 @@ module.exports = async ({browser, site, submission, file}) => {
         await master.goto(site + '#settings');
         await master.locator('#master-profile input').fill('Audita Vadītājs');
         await master.locator('#master-profile button').click();
-        await master.locator('#theme-pref').selectOption('dark');
+        await master.locator('[data-a=setTheme][data-v=dark]').click();
         await master.locator('#language-pref').selectOption('en');
         const cards = await context.newPage();
         await cards.goto(site + 'routecards/');

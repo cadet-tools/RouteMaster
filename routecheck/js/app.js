@@ -1051,7 +1051,7 @@ const appReady = (async () => {
             } else {
                 showStartup(previewMode);
                 await loadWorkspace();
-                try { await toolStart(); } catch (error) { notice = error.message; noticeTone = 'bad'; }
+                try { await toolStart(); await toolReceivePacket(); } catch (error) { notice = error.message; noticeTone = 'bad'; }
             }
             if (!previewMode && !presentWin && cloudSetupOnLoad && workspaceAccount) {
                 cloudSetupOnLoad = false; cloudRememberSession();

@@ -144,6 +144,11 @@ async function addFamily(dir, brand, tool) {
     });
     const namespace = 'routemaster:' + (tool ? brand.toLowerCase() : brand === 'RouteWrite' ? 'routewrite' : 'test-instructor') + ':v1:';
     if (tool || brand === 'RouteWrite') {
+        await edit(dir, 'js/ui/prefs.js', code => {
+            const i = code.indexOf('const BG_SWATCHES =');
+            if (i < 0 || !code.slice(i).includes('function styleChooser()')) throw Error('Style picker changed');
+            return code.slice(0,i) + "function styleChooser() { return routeFamily.stylePicker(uiLanguage === 'en'); }\n";
+        });
     await edit(dir, 'js/core/locale.js', code => {
         const old = 'routemaster:' + brand.toLowerCase() + ':v1:language';
         return replace(code, "const UI_LANG_KEY = '" + old + "';", "const UI_LANG_KEY = 'route-suite:v1:ui-language';")
@@ -198,6 +203,18 @@ async function specialize(dir, tool, brand) {
             (tool === 'cards' ? '<script src="js/ui/route-migration.js?v=' + version + '"></script>\n' : '') +
             '<script src="js/ui/route-tool.js?v=' + version + '"></script>\n' + nav);
     });
+    await edit(dir, 'js/ui/instructor.js', code => {
+        const start = code.indexOf('        uiText`<section class="card"><h2>Sinhronizācija ar Google Drive');
+        const end = code.indexOf('        uiText`<section class="card"><h2>Dati un drošība',start);
+        if (start < 0 || end < 0) throw Error('About section changed');
+        code = (code.slice(0,start) + code.slice(end))
+            .replace(/ Ja ieslēdz sinhronizāciju, šifrēta kopija[^<]+/, '')
+            .replace(/^ +uiText.*(?:Sinhronizācijas parole ir sadaļā|Ja Google Drive ir pieslēgts|Bez Google Drive sinhronizācijas).*$/gm, '')
+            .replace("const go = (p, l) => btn(l, 'page', p, 'sm ghost');", "const go = toolGuideLink;")
+            .replace("return header('Instrukcija',", "return toolGuideIntro() + header('Instrukcija',")
+            .replace('Kā novadīt nodarbību ar RouteCheck','Kā pārbaudīt darbus ar RouteCheck');
+        return replace(code, ' + tools +\n        uiText`<section class="card about">', ' + tools + toolGuideIntro() +\n        uiText`<section class="card about">');
+    });
     await edit(dir, 'js/core/state.js', code => replace(code, "name: 'RouteCheck'", "name: '" + brand + "'"));
     await edit(dir, 'js/ui/common.js', code => replace(code,
         "student ? 'Write' : 'Check'", "student ? 'Write' : '" + brand.slice(5) + "'"));
@@ -238,11 +255,22 @@ async function specialize(dir, tool, brand) {
         code = replace(code, 'if (!hash || phoneSimulation || realPreview) return;',
             'if (!hash || phoneSimulation || realPreview || (!previewMode && toolForwardLearnerLink(hash))) return;');
         return replace(code, 'showStartup(previewMode);\n                await loadWorkspace();',
-            'showStartup(previewMode);\n                await loadWorkspace();\n                try { await toolStart(); } catch (error) { notice = error.message; noticeTone = \'bad\'; }');
+            'showStartup(previewMode);\n                await loadWorkspace();\n                try { await toolStart(); await toolReceivePacket(); } catch (error) { notice = error.message; noticeTone = \'bad\'; }');
     });
-    await edit(dir, 'js/core/submissions.js', code => replace(code,
-        'if (hit.id !== workspace.activeId) await activate(hit.id);\n    const o = hit.o;',
-        'const o = hit.o;\n    toolPacketAllowed(o, hit.id);\n    if (hit.id !== workspace.activeId) await activate(hit.id);'));
+    await edit(dir, 'js/core/qr.js', code => replace(code,
+        'let r = await importSubmission(value, { quiet: true });',
+        "let r = await importSubmission(value, { quiet: true, scan: true });\n            if (r?.kind === 'forwarded') return;"));
+    await edit(dir, 'js/core/submissions.js', code => {
+        code = replace(code, 'async function readSubmission(value, { quiet = false, acceptOther = false } = {})',
+            'async function readSubmission(value, { quiet = false, acceptOther = false, scan = false, forwardedTask } = {})');
+        code = replace(code, 'if (!hit) {', `if (forwardedTask && hit?.id !== forwardedTask) throw Error(uiText('Nederīgs uzdevuma kods.'));
+    if (!hit) {`);
+        return replace(code,
+            'if (hit.id !== workspace.activeId) await activate(hit.id);\n    const o = hit.o;',
+            `const o = hit.o;
+    if (toolOfferPacket(o, hit.id, token, !forwardedTask && (scan || !quiet))) return {kind:'forwarded'};
+    if (hit.id !== workspace.activeId) await activate(hit.id);`);
+    });
     await edit(dir, 'js/app.js', code => replace(code,
         "profile()[t.id === 'profCheck' ? 'check' : 'sound'] = t.checked;",
         "const key = t.id === 'profCheck' ? 'check' : 'sound'; routeSuite.write('instructor-' + key, t.checked); profile()[key] = t.checked;"));
