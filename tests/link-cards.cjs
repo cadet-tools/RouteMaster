@@ -49,6 +49,17 @@ module.exports = async ({browser,site,record,work}) => {
         await link.click();
         await page.waitForURL(/routecheck\/.*view=review.*work=/);
         await page.locator('#subDetail').getByText(who).first().waitFor();
+        // RouteCheck overview: recent results open the work in the review.
+        const receive = await page.evaluate(() => {
+            const act = routeSuite.read('master').activities.at(-1);
+            for (const group of act.groups) for (const a of routeSuite.assignments({activity:act.id,group})) if (a.learner)
+                return 'routecheck/?' + new URLSearchParams({activity:act.id,group,task:a.task}).toString();
+        });
+        await page.goto(site + receive);
+        await page.locator('[data-a="page"][data-v="home"]').first().click();
+        await page.locator('#main a.session-link').first().click();
+        await page.waitForURL(/view=review.*work=|work=.*view=review/);
+        await page.locator('#subDetail').waitFor();
         // Previous/next after scrolling to the bottom shows the next work from its top.
         await page.locator('#main').evaluate(m => { m.scrollTop = m.scrollHeight; });
         await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
