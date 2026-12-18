@@ -6,6 +6,10 @@ const profile = () => {
     const p = workspace.profile ||= { name: '', check: true, sound: true };
     const shared = routeSuite.read('master-profile');
     if (typeof shared === 'string') p.name = shared;
+    for (const key of ['check','sound']) {
+        const value = routeSuite.read('instructor-' + key);
+        if (typeof value === 'boolean') p[key] = value;
+    }
     return p;
 };
 const profileName = () => String(profile().name || '').trim();

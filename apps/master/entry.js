@@ -75,6 +75,11 @@ function startMaster() {
             <a class="button master-primary" href="#activities">+ ${t('Jauna aktivitāte', 'New activity')}</a></section>` +
             '<div class="master-stats">' + stats.map(([count, label, view]) =>
                 `<a class="master-stat" href="#${view}"><b>${count}</b><span>${label}</span></a>`).join('') + '</div>' +
+            `<details class="card"><summary><strong>${t('Ātrais sākums ar maršruta kartīti','Quick start with a route card')}</strong></summary>
+                <form id="quick-card" class="mt">${field('name',t('Aktivitāte','Activity'))}
+                ${data.groups.length ? `<label>${t('Grupa','Group')}<select name="group"><option value="">${t('Jauna grupa','New group')}</option>${selections(data.groups)}</select></label>` : ''}
+                <label>${t('Jaunās grupas nosaukums','New group name')}<input required maxlength="60" name="newGroup"></label>
+                <button class="primary">${t('Izveidot un atvērt RouteCards','Create and open RouteCards')}</button></form></details>` +
             section(t('Aktivitātes', 'Activities'), list(recent, t('Izveido aktivitāti, pievieno grupu un sagatavo uzdevumu.', 'Create an activity, assign a group and prepare an assignment.'))) +
             section(t('Darba plūsma', 'Workflow'), '<div class="master-workflows">' + [
                 ['assignments',t('Uzdevumu nosūtīšana','Assignment distribution'),t('Publicētie uzdevumi un dalībnieku saites.', 'Published assignments and participant links.')],
@@ -122,7 +127,12 @@ function startMaster() {
     function about() {
         return heading(t('Par rīku','About'),t('Route pārvaldības centrs','Route management center')) +
             section('RouteMaster V' + ROUTE_FAMILY_VERSION,'<p>'+t('Vienota vadības vide topogrāfijai, orientēšanās apmācībai un aktivitātēm dabā. Skolām, klubiem, pasākumu rīkotājiem un individuāliem lietotājiem.','A management workspace for topography, orienteering and outdoor activities. For schools, clubs, organizers and individuals.')+'</p>') +
+            section(t('No kartītes līdz rezultātam','From card to result'), guide()) +
             section(t('Route saime','Route family'),toolCards(true)) +
+            section(t('Datu aizsardzība un pārcelšana','Data protection and transfer'),
+                '<p>'+t('Dalībniekam dod tikai uzdevuma QR vai saiti. Pārbaudes fails un rezerves kopija satur privātas atslēgas. Pirms pārlūka datu dzēšanas lejupielādē visu vadītāja rīku kopijas.',
+                'Give participants only the assignment QR or link. Review files and backups contain private keys. Download backups from all instructor tools before clearing browser storage.')+'</p><div class="tools">'+
+                actions('#data',t('Dati un kopija','Data and backup'))+actions('#privacy',t('Privātuma politika','Privacy policy'))+'</div>') +
             section(t('Darbības režīms','Operating mode'),'<p>'+t('Šajā versijā dati un darba plūsma starp rīkiem ir lokāli vienā pārlūkā. Dalībnieki izmanto uzdevumu saites un QR. Autentificēti konti un automātiska sinhronizācija starp ierīcēm vēl nav pieejama.','In this version, data and tool workflows are local to one browser. Participants use assignment links and QR. Authenticated accounts and cross-device sync are not yet available.')+'</p>') +
             section(t('Izstrādātājs','Developer'),'<a href="https://cadet.lv/" target="_blank" rel="noopener">cadet.lv</a> · '+actions('#help',t('Instrukcija','Instructions')));
     }
@@ -150,7 +160,7 @@ function startMaster() {
     function activities() {
         return heading(t('Aktivitātes', 'Activities'), t('Piešķir aktivitāti vienai vai vairākām grupām un atver tās darba rīkus.', 'Assign an activity to one or more groups and open its tools.')) +
             section(t('Jauna aktivitāte', 'New activity'), `<form id="activity">${field('name', t('Nosaukums', 'Name'))}
-                <label>${t('Rīks', 'Tool')}<select name="tool"><option value="RouteCards">RouteCards</option><option disabled>RouteGo · ${t('izstrādē', 'in development')}</option><option disabled>RouteLab · ${t('izstrādē', 'in development')}</option></select></label>
+                <label>${t('Rīks', 'Tool')}<select name="tool"><option value="RouteCards">RouteCards</option><option disabled>RouteGo · ${t('izstrādē', 'in development')}</option><option disabled>RouteMap · ${t('izstrādē', 'in development')}</option><option disabled>RouteLab · ${t('izstrādē', 'in development')}</option></select></label>
                 <label class="master-check"><input name="finalApproval" type="checkbox" checked>${t('Apstiprināt gala vērtējumu', 'Require final approval')}</label>${saveButton()}</form>`) +
             section(t('Aktivitāšu saraksts', 'Activity list'), list(data.activities.map(activity =>
                 `<div><strong>${escape(activity.name)}</strong><small>${activity.groups.length} ${t('grupas', 'groups')}</small></div>${actions(activityPath(activity.id), t('Atvērt', 'Open'))}`
@@ -232,12 +242,32 @@ function startMaster() {
             section(t('Vadītāja profils', 'Instructor profile'),
                 `<form id="master-profile"><label>${t('Vārds un uzvārds', 'Full name')}<input name="name" maxlength="60" value="${escape(profile)}"></label>${saveButton()}</form>`) +
             section(t('Izskats un valoda', 'Appearance and language'), `<div class="tools">
-                <label>${t('Tēma', 'Theme')}<select id="theme-pref"><option value="auto" ${themePref() === 'auto' ? 'selected' : ''}>${t('Pēc ierīces', 'System')}</option><option value="light" ${themePref() === 'light' ? 'selected' : ''}>${t('Gaiša', 'Light')}</option><option value="dark" ${themePref() === 'dark' ? 'selected' : ''}>${t('Tumša', 'Dark')}</option></select></label>
-                <label>${t('Valoda', 'Language')}<select id="language-pref"><option value="lv" ${!en ? 'selected' : ''}>Latviešu</option><option value="en" ${en ? 'selected' : ''}>English</option></select></label></div>`);
+                <label>${t('Tēma', 'Theme')}<select id="theme-pref">${STYLES.map(([id,label],i) =>
+                    `<option value="${id}" ${themePref() === id ? 'selected' : ''}>${en ? ['System','Light','Graphite','Neutral dark','OLED black','Custom'][i] : label}</option>`).join('')}</select></label>
+                <label>${t('Pielāgotā fona krāsa','Custom background')}<input type="color" id="bgPick" value="${customBg() || '#0f1a2b'}"></label>
+                <label>${t('Valoda', 'Language')}<select id="language-pref"><option value="lv" ${!en ? 'selected' : ''}>Latviešu</option><option value="en" ${en ? 'selected' : ''}>English</option></select></label></div>
+                <p class="muted">${t('Valoda un izskats attiecas uz visiem Route rīkiem šajā pārlūkā.','Language and appearance apply to all Route tools in this browser.')}</p>`) +
+            section(t('RouteCards un RouteCheck','RouteCards and RouteCheck'), ['check','sound'].map((key,i) =>
+                `<label class="check mt"><input type="checkbox" data-pref="${key}" ${routeSuite.read('instructor-' + key) !== false ? 'checked' : ''}>
+                ${i ? t('Skaņas signāls, skenējot darbus','Sound when scanning submissions') : t('Pārbaudīt dalībnieka izvēlēto vadītāju','Check the instructor selected by the participant')}</label>`).join('') +
+                '<p class="muted">'+t('Pielaides, vērtēšanas kritērijus un uzraudzību iestati katrai kartītei atsevišķi RouteCards.','Set tolerances, grading and monitoring per card in RouteCards.')+'</p>'+actions('#assignments',t('Atvērt uzdevumus','Open assignments')));
+    }
+
+    function guide() {
+        const steps = [
+            ['overview','Sagatavošana','Preparation','Pārskatā atver ātro sākumu. Izvēlies grupu vai izveido jaunu. RouteCards ievadi etalonu, pielaides un vērtēšanas kritērijus.','Use Quick start in Overview. Select or create a group. Enter reference values, tolerances and grading rules in RouteCards.'],
+            ['simulations','Izmēģinājums','Preview','Pirms nodarbības pārbaudi dalībnieka skatu un ievadāmos laukus.','Preview the participant screen and input fields before the session.'],
+            ['assignments','Izsniegšana','Distribution','Publicē kartīti RouteCards. Dalībnieks atver QR vai saiti tieši RouteWrite, aizpilda kartīti un parāda iesnieguma QR.','Publish in RouteCards. The participant opens the link or QR directly in RouteWrite, fills the card and shows the submission QR.'],
+            ['incidents','Incidenti un atļaujas','Incidents and permissions','Atver attiecīgo kartīti RouteCards. Noskenē pieprasījumu, izvērtē iemeslu un parādi dalībniekam atbildes QR.','Open the card in RouteCards, scan the request, review the reason and show the response QR.'],
+            ['inbox','Saņemšana','Collection','Atver uzdevumu RouteCheck, noskenē iesniegumu vai ielīmē tā kodu. Pārbaudi vārdu, grupu un vērtējumu.','Open the task in RouteCheck, scan or paste the submission and verify the name, group and grade.'],
+            ['results','Rezultāti','Results','Pārskati saņemto vērtējumu un apstiprini to, ja aktivitāte to prasa. Pēc kritēriju maiņas atver RouteCheck atkārtoti.','Review the grade and approve it if required. Reopen RouteCheck after changing grading rules.']
+        ];
+        return '<ol class="master-guide">'+steps.map(([view,lv,title,body,english]) =>
+            `<li><a href="#${view}"><strong>${t(lv,title)}</strong></a><p>${t(body,english)}</p></li>`).join('')+'</ol>';
     }
 
     function help() {
-        return heading(t('Instrukcija', 'Instructions')) + section(t('Darbs ar aktivitāti', 'Working with an activity'), '<ol><li>' +
+        return heading(t('Instrukcija', 'Instructions')) + section(t('Soli pa solim','Step by step'), guide()) + section(t('Darbs ar aktivitāti', 'Working with an activity'), '<ol><li>' +
             t('Izveido aktivitāti un pievieno grupu.', 'Create an activity and assign a group.') + '</li><li>' +
             t('No aktivitātes atver RouteCards un publicē kartīti. Izglītojamais atver uzdevumu ar saiti vai QR.', 'Open RouteCards from the activity and publish the card. The participant opens the link or QR.') + '</li><li>' +
             t('RouteCheck saņem iesniegumu. Rezultāts automātiski parādās aktivitātē šajā pārlūkā.', 'RouteCheck receives the submission. The result appears in the activity in this browser.') + '</li></ol><p>' +
@@ -265,7 +295,16 @@ function startMaster() {
             ['about', t('Par rīku', 'About'), about, 'info'],
             ['privacy', t('Privātuma politika', 'Privacy policy'), privacy, 'info']
         ];
-        const current = routes.find(route => route[0] === view) || routes[0];
+        const menu = ['menu', t('Vairāk','More'), () => {
+            const sections = [];
+            for (const [url, label, , icon] of routes) {
+                if (groupLabels[url]) sections.push([groupLabels[url], '']);
+                sections.at(-1)[1] += `<a class="nav-item" href="#${url}">${routeFamily.icon(icon)}${label}</a>`;
+            }
+            return heading(t('Izvēlne','Menu')) + '<div class="master-menu">' +
+                sections.map(([title, links]) => section(title, links)).join('') + '</div>';
+        }, 'menu'];
+        const current = view === 'menu' ? menu : routes.find(route => route[0] === view) || routes[0];
         const activity = current[0] === 'activities' && data.activities.find(item => item.id === id);
         const selectedGroup = activity && (activity.groups.includes(group) ? group : activity.groups[0]);
         activeContext = null;
@@ -295,6 +334,17 @@ function startMaster() {
             `<a class="btn nav-item ${url === current[0] ? 'active' : ''}" href="#${url}" ${url === current[0] ? 'aria-current="page"' : ''} title="${label}" data-tooltip="${label}">${routeFamily.icon(icon)}<span>${label}</span></a>`
         ).join('');
         document.querySelector('#navControls .nav-heading').textContent = t('Izvēlne','Menu');
+        const tabs = [routes[0], routes[1], routes[3], routes[4], menu];
+        const active = tabs.includes(current) ? current : menu;
+        const bar = document.querySelector('#master-tabs');
+        bar.setAttribute('aria-label', t('Galvenā izvēlne','Main navigation'));
+        bar.innerHTML = tabs.map(([url,label,,icon]) =>
+            `<a href="#${url}" ${url === active[0] ? 'aria-current="page"' : ''}>${routeFamily.icon(icon)}${url === 'inbox' ? t('Saņemt','Receive') : label}</a>`).join('');
+        const back = document.querySelector('#master-back');
+        back.hidden = current === routes[0];
+        back.href = activity ? '#activities' : active === menu && current !== menu && matchMedia('(max-width:900px)').matches ? '#menu' : '#overview';
+        back.setAttribute('aria-label', t('Atpakaļ','Back'));
+        back.innerHTML = routeFamily.icon('arrow');
         updateNavToggle();
         main.innerHTML = activity ? activityPage(activity, group) : current[2]();
         const ua = navigator.userAgent;
@@ -310,6 +360,18 @@ function startMaster() {
         const group = values.get('group') || '';
         const groupExists = data.groups.some(item => item.id === group);
         try {
+            if (form.id === 'quick-card') {
+                const groupName = values.get('newGroup')?.trim();
+                if (!name || (!groupExists && !groupName)) throw Error();
+                const id = groupExists ? group : crypto.randomUUID();
+                const activity = { id: crypto.randomUUID(), name, groups:[id], tool:'RouteCards', finalApproval:true };
+                editData(next => {
+                    if (!groupExists) next.groups.push({ id, name:groupName });
+                    next.activities.push(activity);
+                });
+                location.assign(toolPath('routecards', activity, id));
+                return;
+            }
             if (form.id === 'master-profile') {
                 routeSuite.write('master-profile', (name || '').slice(0, 60));
             } else if (form.id === 'assign' && groupExists) {
@@ -423,7 +485,19 @@ function startMaster() {
         render();
     });
     main.addEventListener('change', event => {
-        if (event.target.id === 'theme-pref') { setStyle(event.target.value); render(); }
+        if (event.target.id === 'theme-pref' || event.target.id === 'bgPick') {
+            const style = event.target.id === 'bgPick' ? 'custom' : event.target.value;
+            setStyle(style, style === 'custom' ? main.querySelector('#bgPick').value : undefined);
+            render();
+        }
+        if (['check','sound'].includes(event.target.dataset.pref)) {
+            routeSuite.write('instructor-' + event.target.dataset.pref, event.target.checked);
+        }
+        if (event.target.matches('#quick-card select')) {
+            const input = event.target.form.elements.newGroup;
+            input.disabled = !!event.target.value;
+            input.closest('label').hidden = input.disabled;
+        }
         if (event.target.id === 'language-pref') changeLanguage(event.target.value);
     });
     const toggle = document.querySelector('#nav-toggle');
@@ -440,13 +514,16 @@ function startMaster() {
         updateNavToggle();
     });
     addEventListener('hashchange', () => { status.textContent = ''; render(); routeFamily.scrollTo(0,0); });
-    addEventListener('pageshow', render);
+    function refreshPreferences() {
+        en = (localStorage.getItem('route-suite:v1:ui-language') || routeSuite.read('language')) === 'en';
+        data = routeSuite.read('master') || data;
+        render();
+    }
+    addEventListener('pageshow', refreshPreferences);
     addEventListener('storage', event => {
         if (event.key === 'route-suite:v1:master') data = routeSuite.read('master') || data;
-        if (event.key === 'route-suite:v1:appearance') {
-            applyTheme();
-            return;
-        }
+        if (main.querySelector('form') && main.contains(document.activeElement)) return;
+        if (/^route-suite:v1:(ui-language|master-profile|appearance|instructor-)/.test(event.key)) return refreshPreferences();
         if (main.contains(document.activeElement) && document.activeElement.closest('form')) return;
         if (event.key === 'route-suite:v1:master' || event.key?.startsWith('route-suite:v1:assignment:') || event.key?.startsWith('route-suite:v1:results:') || event.key?.startsWith('route-suite:v1:incidents:')) render();
     });

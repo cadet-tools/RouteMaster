@@ -1,3 +1,4 @@
+ROUTE_FAMILY_ICONS.map ||= 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16';
 const routeFamily = {
     tools: [
         ['RouteMaster', '', 'home', 'Route pārvaldības centrs', 'Route suite management'],
@@ -5,6 +6,7 @@ const routeFamily = {
         ['RouteWrite', 'routewrite/', 'edit', 'Aizpilda un iesniedz uzdevumus', 'Complete and submit assignments'],
         ['RouteCheck', 'routecheck/', 'scan', 'Pārbauda iesniegumus un izsniedz rezultātus', 'Assess submissions and return results'],
         ['RouteGo', null, 'route', 'Orientēšanās aktivitātes', 'Orienteering activities'],
+        ['RouteMap', null, 'map', 'Kartes un maršrutu plānošana', 'Maps and route planning'],
         ['RouteLab', null, 'sliders', 'Digitāli vingrinājumi', 'Digital exercises']
     ],
     logo: ROUTE_FAMILY_LOGO,

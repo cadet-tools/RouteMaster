@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '5.1.0';
+const version = '5.2.0';
 const commonCode = await readFile(new URL('js/ui/common.js', source), 'utf8');
 const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];
 const logo = commonCode.match(/^const LOGO = (`[^\n]+`);/m)?.[1];
@@ -124,6 +124,11 @@ async function buildRole(path, learner, tool) {
 function familyTheme(code, legacyKey) {
     code = code.replaceAll(legacyKey + 'theme', 'route-suite:v1:appearance').replaceAll(legacyKey + 'bg', 'route-suite:v1:appearance-bg');
     code = code.replace("getItem('route-suite:v1:appearance') || 'auto'", "getItem('route-suite:v1:appearance') || localStorage.getItem('" + legacyKey + "theme') || 'auto'");
+    code = replace(code, "if (stu && !['auto', 'light', 'oled'].includes(p)) p = 'auto';", "")
+        .replace("stu ? ['auto', 'light', 'oled'] : ", "")
+        .replace("const stu = studentTheme();", "")
+        .replace("Izglītojamajam: tikai pēc ierīces (noklusējums), gaišs un OLED.", "Visai saimei kopīga palete.");
+    code += "\naddEventListener('pageshow', applyTheme);\naddEventListener('storage', e => { if (e.key?.startsWith('route-suite:v1:appearance')) applyTheme(); });\n";
     return replace(code, "p === 'auto' || (stu && p === 'light')", "['auto', 'light', 'dark'].includes(p)")
         .replace("p === 'auto' ? sysDark : false", "p === 'auto' ? sysDark : p === 'dark'");
 }
@@ -138,6 +143,13 @@ async function addFamily(dir, brand, tool) {
             common, '<script src="js/ui/route-family.js?v=' + version + '"></script>\n' + common);
     });
     const namespace = 'routemaster:' + (tool ? brand.toLowerCase() : brand === 'RouteWrite' ? 'routewrite' : 'test-instructor') + ':v1:';
+    if (tool || brand === 'RouteWrite') {
+    await edit(dir, 'js/core/locale.js', code => {
+        const old = 'routemaster:' + brand.toLowerCase() + ':v1:language';
+        return replace(code, "const UI_LANG_KEY = '" + old + "';", "const UI_LANG_KEY = 'route-suite:v1:ui-language';")
+            .replace("localStorage.getItem(UI_LANG_KEY) === 'en'", "(localStorage.getItem(UI_LANG_KEY) || JSON.parse(localStorage.getItem('route-suite:v1:language') || 'null') || localStorage.getItem('" + old + "')) === 'en'");
+    });
+    }
     await edit(dir, 'js/core/theme.js', code => familyTheme(code, namespace));
     await edit(dir, 'js/ui/common.js', code => {
         const start = code.indexOf('function entryBrand(student) {');
@@ -163,7 +175,7 @@ async function addFamily(dir, brand, tool) {
         if (brand === 'RouteWrite') return code.replaceAll('RouteCheck ${VERSION}', 'RouteWrite ${VERSION}');
         const context = tool ? 'toolContext, workspace.activeId' : 'null, null';
         if (tool) code = code.replaceAll('window.scrollY', 'routeFamily.scrollTop()').replaceAll('window.scrollTo?.(', 'routeFamily.scrollTo(').replaceAll('window.scrollTo(', 'routeFamily.scrollTo(');
-        if (tool) code = replace(code, '${backBtn}${brandControl}<div class="spacer">', '${backBtn}${(!entry && !standalone && !previewMode && !presentWin && !presentMode && page !== "feedbackPresent") ? routeFamily.backLink(uiLanguage === "en", ' + context + ') : ""}${brandControl}<div class="spacer">');
+        if (tool) code = replace(code, '${backBtn}${brandControl}<div class="spacer">', '${(!entry && !(page === "menu" && backBtn) && !standalone && !previewMode && !presentWin && !presentMode && page !== "feedbackPresent") ? routeFamily.backLink(uiLanguage === "en", ' + context + ') : backBtn}${brandControl}<div class="spacer">');
         return replace(code, '${cloudBtn}${calcBtn}${infoBtn}${languageBtn}',
             '${cloudBtn}${calcBtn}${infoBtn}${(!standalone && !previewMode && !presentWin && !presentMode && page !== "feedbackPresent") ? routeFamily.menu("' + brand + '", uiLanguage === "en", ' + context + ') : ""}${languageBtn}');
     });
@@ -229,17 +241,19 @@ async function specialize(dir, tool, brand) {
     await edit(dir, 'js/core/submissions.js', code => replace(code,
         'if (hit.id !== workspace.activeId) await activate(hit.id);\n    const o = hit.o;',
         'const o = hit.o;\n    toolPacketAllowed(o, hit.id);\n    if (hit.id !== workspace.activeId) await activate(hit.id);'));
-    await edit(dir, 'js/core/locale.js', code => {
-        const old = 'routemaster:' + brand.toLowerCase() + ':v1:language';
-        return replace(code, "const UI_LANG_KEY = '" + old + "';", "const UI_LANG_KEY = 'route-suite:v1:ui-language';")
-            .replace("localStorage.getItem(UI_LANG_KEY) === 'en'", "(localStorage.getItem(UI_LANG_KEY) || JSON.parse(localStorage.getItem('route-suite:v1:language') || 'null') || localStorage.getItem('" + old + "')) === 'en'");
-    });
+    await edit(dir, 'js/app.js', code => replace(code,
+        "profile()[t.id === 'profCheck' ? 'check' : 'sound'] = t.checked;",
+        "const key = t.id === 'profCheck' ? 'check' : 'sound'; routeSuite.write('instructor-' + key, t.checked); profile()[key] = t.checked;"));
     await edit(dir, 'js/core/profile.js', code => replace(replace(code,
         "const profile = () => (workspace.profile ||= { name: '', check: true, sound: true });",
         `const profile = () => {
     const p = workspace.profile ||= { name: '', check: true, sound: true };
     const shared = routeSuite.read('master-profile');
     if (typeof shared === 'string') p.name = shared;
+    for (const key of ['check','sound']) {
+        const value = routeSuite.read('instructor-' + key);
+        if (typeof value === 'boolean') p[key] = value;
+    }
     return p;
 };`),
         "p.mt = Date.now(); }", "p.mt = Date.now(); routeSuite.write('master-profile', p.name); }"));

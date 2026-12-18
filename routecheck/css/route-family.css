@@ -67,3 +67,24 @@
         padding-inline:max(32px, calc((100% - 1176px) / 2));
     }
 }
+
+/* Size tabs by role and keep the switcher inside narrow or landscape viewports. */
+html[data-tool=check] body.instructor #tabbar { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.family-switch nav { min-width:13rem; max-height:calc(100dvh - 5rem); overflow-y:auto; overscroll-behavior:contain; }
+@media screen and (max-width:540px) {
+    :is(body.instructor,body.route-master) .top:has(.family-switch) { gap:2px; padding-inline:5px 10px; }
+    :is(body.instructor,body.route-master) .top:has(.family-switch) :is(.iconbtn,.profbtn) {
+        width:clamp(32px,9vw,42px); min-width:0; height:42px; padding-inline:0; flex:none;
+    }
+    :is(body.instructor,body.route-master) .top:has(.family-switch) .brand { min-width:0; flex:0 1 auto; gap:4px; }
+    :is(body.instructor,body.route-master) .top:has(.family-switch) .brand b { display:block; font-size:clamp(14px,4.2vw,17px); }
+    .top:has(.family-switch) .family-wordmark { overflow:hidden; }
+    .top:has(.family-switch) .family-wordmark > * { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .top:has(.family-switch) .brand svg { flex:none; width:24px; height:24px; }
+    .top:has(.family-switch) .family-switch nav { position:fixed; top:calc(58px + env(safe-area-inset-top)); right:10px; }
+    .top:has(.family-switch) .family-switch nav > * { min-height:44px; }
+}
+@media screen and (max-width:365px) {
+    .top:has(.family-switch) .brand .family-attribution { display:none; }
+    .top:has(.family-switch) .brand svg { display:none; }
+}
