@@ -4,7 +4,10 @@ import { join, resolve } from 'node:path';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '5.3.0';
+const version = '5.4.0';
+const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
+const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
+const instructorCode = '\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
 const commonCode = await readFile(new URL('js/ui/common.js', source), 'utf8');
 const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];
 const logo = commonCode.match(/^const LOGO = (`[^\n]+`);/m)?.[1];
@@ -134,7 +137,15 @@ function familyTheme(code, legacyKey) {
 }
 
 async function addFamily(dir, brand, tool) {
-    await writeFile(join(dir, 'js/ui/route-family.js'), familyCode);
+    await writeFile(join(dir, 'js/ui/route-family.js'), familyCode + (tool ? instructorCode : ''));
+    if (tool) {
+        await edit(dir,'js/ui/prefs.js', code => code.replace(/^    return header\(uiText\('Iestatījumi'\), linked .*$/m,
+            `    return header(uiText('Iestatījumi')) + '<section class="card"><h2>Google Drive</h2><p data-drive-status></p><a class="btn" href="../#settings">' + (uiLanguage === 'en' ? 'Manage sync in RouteMaster' : 'Pārvaldīt sinhronizāciju RouteMaster') + '</a></section>' +`));
+        for (const [file,description] of [
+            ['privatums.html','RouteMaster iestatījumos vadītājs var pieslēgt Google Drive. Konta ID piesaista vietējo vidi vienam kontam. E-pasts identificē sesiju. Vadītāja dati un kartīšu atslēgas tiek šifrēti pārlūkā un saglabāti Drive lietotnes mapē katrai ierīcei atsevišķi. Atvienošana kopijas nedzēš. Dalībnieku melnraksti netiek sinhronizēti.'],
+            ['privacy-en.html','In RouteMaster settings instructors may enable Google Drive. The account ID binds this workspace to one account. Email identifies the session. Instructor data and card keys are encrypted locally and stored per device in Drive app data. Disconnecting keeps the copies. Participant drafts are excluded.']
+        ]) await edit(dir,file,html=>html.replace(/(<h2>[^<]*Google[^<]*<\/h2>)[\s\S]*?<\/section>/,'$1<p>'+description+'</p></section>'));
+    }
     await cp(new URL('apps/family/family.css', root), join(dir, 'css/route-family.css'));
     await edit(dir, 'index.html', html => {
         const common = '<script src="js/ui/common.js?v=' + version + '"></script>';
@@ -321,9 +332,10 @@ async function specialize(dir, tool, brand) {
 await mkdir(target, { recursive: true });
 if ((await readdir(target)).length) throw Error('Izvades mapei jābūt tukšai: ' + target);
 await cp(new URL('apps/master/', root), target, { recursive: true });
+await writeFile(join(target,'sync.js'),syncCode);
 await edit(target, 'index.html', html => html
     .replace('<title>RouteMaster</title>', '<meta name="routecheck-version" content="' + version + '"><title>RouteMaster</title>')
-    .replace(/((?:src|href)="(?:theme\.js|family\.js|context\.js|intake\.js|backup\.js|entry\.js|master\.css|css\/main\.css|css\/route-family\.css))"/g, '$1?v=' + version + '"'));
+    .replace(/((?:src|href)="(?:theme\.js|family\.js|context\.js|intake\.js|backup\.js|sync\.js|entry\.js|master\.css|css\/main\.css|css\/route-family\.css))"/g, '$1?v=' + version + '"'));
 function excerpt(code,start,end) {
     const i = code.indexOf(start), j = code.indexOf(end,i);
     if (i < 0 || j <= i) throw Error('Decoder changed: ' + start);

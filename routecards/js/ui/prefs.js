@@ -37,7 +37,7 @@ function workspaceAccountCard() {
 function prefsPage() {
     const p = profile(), tp = themePref(), sug = profileSuggest && !profileName();
     const linked = typeof cloudLinked === 'function' && cloudLinked(), gName = linked ? String(cloud.name || '') : '';
-    return header(uiText('Iestatījumi'), linked ? uiText('Profils sinhronizējas ar tavu Google kontu; stils ir tikai šai ierīcei') : uiText('Profils pāriet uz citu ierīci ar „Pārsūtīšana” → „Uz savu citu ierīci”; stils ir tikai šai ierīcei'), btn(uiText('Darba vide'), 'page', 'workspace', 'ghost')) +
+    return header(uiText('Iestatījumi')) + '<section class="card"><h2>Google Drive</h2><p data-drive-status></p><a class="btn" href="../#settings">' + (uiLanguage === 'en' ? 'Manage sync in RouteMaster' : 'Pārvaldīt sinhronizāciju RouteMaster') + '</a></section>' +
         uiText`<section class="card"><h2>Profils</h2>${sug ? uiText`<div class="notice warn mt-s">Uzdevums saņemts no ${E(profileSuggest)}. Ja šis ir tavs telefons — spied „Tas esmu es”. Ja šo ierīci lietos cits nodarbību vadītājs, ieraksti viņa vārdu.</div>` : ''}` +
         uiText`<div class="prof mt">${avatar('lg')}<div class="prof-f"><label for="profName">Vārds, uzvārds</label><input id="profName" value="${E(p.name || '')}" maxlength="60" autocomplete="name" autocapitalize="words" placeholder="piem., Andris Kalns"></div></div>` +
         (linked ? uiText`<p class="hint mt-s">Google konts: <b>${E(cloud.email || '')}</b></p>` + (gName && gName !== (p.name || '').trim() ? `<div class="row mt-s">${btn(uiText`Izmantot vārdu no Google: ${E(gName)}`, 'profGoogle', '', 'ghost')}</div>` : '') : '') +

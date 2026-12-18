@@ -232,5 +232,5 @@ const masterIntake = (() => {
     }
     addEventListener('pagehide',close);
     document.addEventListener('visibilitychange',() => { if (document.hidden && camera) stop(); });
-    return {mount,close,receive:form => { if (panel?.form === form) return read(panel,panel.manual); }};
+    return {mount,close,active:()=>!!camera || busy,receive:form => { if (panel?.form === form) return read(panel,panel.manual); }};
 })();

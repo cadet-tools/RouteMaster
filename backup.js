@@ -86,5 +86,5 @@ const instructorBackup = (() => {
             throw error;
         }
     }
-    return {download,restore,hasWork};
+    return {download,restore,hasWork,keys,validate};
 })();
