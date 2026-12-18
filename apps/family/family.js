@@ -42,7 +42,7 @@ const routeFamily = {
     },
     returnView() {
         const view = new URLSearchParams(location.search).get('return');
-        return ['overview', 'tools', 'assignments', 'inbox', 'incidents', 'simulations'].includes(view) ? view : '';
+        return ['overview', 'tools', 'assignments', 'inbox', 'results', 'incidents', 'simulations'].includes(view) ? view : '';
     },
     backLink(en, context, task) {
         const origin = this.returnView();

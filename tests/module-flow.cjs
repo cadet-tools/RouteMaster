@@ -244,6 +244,7 @@ let stage = 'starting Chromium';
         await teacher.waitForFunction(() => page === 'review' && subs.length === 1 && cfg.points.angle > 1);
         assert.equal(await teacher.evaluate(() => assess(subs[0]).pct),100);
         await teacher.locator('.family-back').click();
+        await teacher.waitForURL(/#results$/);
         await teacher.getByRole('button',{name:'Apstiprināt',exact:true}).waitFor();
         assert.equal(await teacher.getByText('Apstiprināts · 100%').count(),0);
         stage = 'creating and transferring a retake';
