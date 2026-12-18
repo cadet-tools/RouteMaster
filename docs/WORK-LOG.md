@@ -146,3 +146,13 @@ Sākumpunkts main ee79fa2 (V5.6.0, PR #16 apvienots). Lietotājs nevarēja dabū
 - Tests tests/legacy-drive.cjs (caur legacy-import.cjs): sintētiska kopija šifrēta kā RouteCheck, nepareiza parole, pārcelšana ar atslēgām, 100 % rezultāts, profils, tikai GET.
 
 Pārbaudes lokāli: 162 sākotnējās, tīra būve, pilns module-flow Chromium. Reāla vecā kopija ar īstu kontu nav pārbaudīta.
+
+## 2026-12-18 · V5.6.2 · iecietīgāka vecās RouteCheck kopijas pārcelšana
+
+Sākumpunkts main 78a4cde (V5.6.1). Lietotāja īstā Google kopija atšifrējās, bet pārcelšana atteica «Nederīga vai nepilnīga v4 kopija», jo viens neatbilstošs ieraksts apturēja visu. Drive kopijā ir arī dzēsti uzdevumi (`tomb`), vecāki ieraksti bez incidentu/atļauju laukiem un neapstrādātās rindas.
+
+- Pārcelšana ieraksta līmenī: dzēstie (tomb) izlaisti, trūkstošie masīvi papildināti, bojāti iesniegumi izmesti, publicēti ieraksti bez derīgām atslēgām un bojāti ieraksti izlaisti. Apstiprinājumā un statusā redzams skaits pa iemesliem. Formāta un vides kļūdas (cita atvērta cilne) ziņo atsevišķi. Neapstrādātās rindas bez derīga paketes formāta izlaistas.
+- Atslēgu robeža nemainīta: publicētu ierakstu bez derīgas parakstīšanas un atšifrēšanas atslēgas neimportē.
+- Testi: legacy-drive.cjs ar reālistisku Drive struktūru (bez v/activeId, tomb, vecs melnraksts, bojāts ieraksts, nederīga rinda); legacy-import.cjs gaida «bez derīgām atslēgām».
+
+Pārbaudes lokāli: 162 sākotnējās, tīra būve, pilns module-flow Chromium. Īstā lietotāja kopija pēc labojuma vēl jāizmēģina.

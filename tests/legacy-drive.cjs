@@ -23,7 +23,13 @@ module.exports = async ({browser,site,record,work}) => {
         record.subs = [work];
         delete record.routeContext;
         delete record.routeReviewRevision;
-        const file = await seal({workspace:{v:4,activeId:record.id,tasks:{[record.id]:record}},from:'Vecais Vadītājs',device:'test'}, password);
+        // Shaped like a real RouteCheck Drive snapshot: no v/activeId, tomb with a deleted task, an older draft
+        // without incidents/permissions, and a damaged record that must be skipped, not abort the import.
+        const deleted = {...structuredClone(record), id:'deleted-task-1', mt:1, subs:[]};
+        const older = {id:'older-draft-1', title:'Vecs melnraksts', refs:[{}], cfg:{}, given:{}, graded:{}, published:null, subs:[]};
+        const damaged = {id:'damaged-1', title:7, refs:'x'};
+        const file = await seal({workspace:{tasks:{[record.id]:record,[deleted.id]:deleted,[older.id]:older,[damaged.id]:damaged},
+            tomb:{[deleted.id]:Date.now()},pending:[{t:'not-a-packet'}],insDefault:[],profile:null},from:'Vecais Vadītājs',device:'test'}, password);
         const headers = {'access-control-allow-origin':'*','access-control-allow-headers':'*'};
         await context.route('https://accounts.google.com/gsi/client', route => route.fulfill({contentType:'application/javascript',
             body:`window.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken:()=>o.callback({access_token:'legacy-test',expires_in:3600})})}}}`}));
@@ -52,7 +58,8 @@ module.exports = async ({browser,site,record,work}) => {
         await page.locator('#legacy-status').getByText(/Nepareiza vecā/).waitFor();
         assert.equal(await page.evaluate(() => routeSuite.read('master')),null);
         await page.locator('#legacy-drive-password').fill(password);
-        page.once('dialog', d => d.accept());
+        let question = '';
+        page.once('dialog', d => { question = d.message(); d.accept(); });
         await page.locator('#legacy-drive').click();
         await page.waitForURL(/#activities\//);
         const info = await page.evaluate(() => {
@@ -61,8 +68,11 @@ module.exports = async ({browser,site,record,work}) => {
             return {qr:entry.learner?.startsWith('#task='),percent:routeSuite.read('results:'+suffix).results[0]?.percent,profile:routeSuite.read('master-profile')};
         });
         assert.deepEqual(info,{qr:true,percent:100,profile:'Vecais Vadītājs'});
+        assert.match(question,/Pārcelt 2 ierakstus un 1 iesniegumus/);
+        assert.match(question,/RouteCheck dzēsti: 1/);
+        assert.match(question,/bojāti: 1/);
         assert(methods.length >= 4 && methods.every(m => m === 'GET'), 'Drive must only be read: ' + methods.join(','));
         assert.deepEqual(errors,[]);
-        console.log('Passed: old RouteCheck Google Drive copy found, wrong password rejected, decrypted and imported with keys and 100% result; Drive only read.');
+        console.log('Passed: old RouteCheck Google Drive copy found, wrong password rejected, decrypted; deleted, damaged and old-format records handled; imported with keys and 100% result; Drive only read.');
     } finally { await context.close(); }
 };
