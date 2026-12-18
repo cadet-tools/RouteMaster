@@ -241,7 +241,12 @@ let stage = 'starting Chromium';
         await teacher.getByRole('link',{name:'Rezultāti',exact:true}).click();
         await teacher.getByText(/Vērtēšanas nosacījumi mainīti/).waitFor();
         await teacher.getByRole('link',{name:'Pārbaudīt',exact:true}).click();
-        await teacher.waitForFunction(() => page === 'review' && subs.length === 1 && cfg.points.angle > 1);
+        await teacher.waitForURL(/routecheck\//);
+        await teacher.waitForFunction(async () => {
+            if (typeof appReady === 'undefined') return false;
+            await appReady;
+            return typeof page !== 'undefined' && page === 'review' && subs.length === 1 && cfg.points.angle > 1;
+        });
         assert.equal(await teacher.evaluate(() => assess(subs[0]).pct),100);
         await teacher.locator('.family-back').click();
         await teacher.waitForURL(/#results$/);

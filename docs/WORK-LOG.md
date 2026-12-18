@@ -60,3 +60,5 @@ Pašreizējās robežas: viena pārlūka lokāla vide nav vairāku lietotāju au
 - Nākamais: pilna v4 migrācija ar priekšskatījumu, visas saimes kopija/restore, vienota QR maršrutēšana incidentiem un iesniegumiem, pilna RouteWrite mobilā UI un reāla kamera. Neapgalvot pilnu paritāti pirms šo testu pabeigšanas.
 
 - Pirmais [V5.1.0 CI](https://github.com/cadet-tools/RouteMaster/actions/runs/50247742298): 162 baseline un būve sekmīgi. Chromium aizgāja līdz punktu izmaiņu un aktualizētās pārbaudes testam, bet atgriešanās no Check uz rezultātiem nebija atļautā sarakstā. Pievienots results maršruts un pārbaude, ka atgriežas #results; atkārtots CI.
+
+- Otrais [CI](https://github.com/cadet-tools/RouteMaster/actions/runs/50248160088) baseline un būve sekmīgi. Chromium testā pārlādes sacensība: page globālais vēl nebija inicializēts. Testā sagaida Check URL un appReady, nevis uzreiz lasa globālo mainīgo. Funkcijas pieņemšanas kritēriji nemainīti.
