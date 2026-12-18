@@ -25,3 +25,5 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Publicēšanas avots ir `main` sakne. Pirmkods ir `apps/`, `baseline/`, `scripts/`, `tests/`. Pirms PR apvienošanas ģenerē tukšā mapē ar `node scripts/build-test-site.mjs dist`, sinhronizē ģenerēto publisko failu kopu uz repozitorija sakni, pārbaudi tās atbilstību būvei; nekad neaizstāj pirmkoda mapes. `pages` nav aktīvs publicēšanas avots.
 
 - `docs/PRODUCT-CONCEPT.md` ir dzīvais gala produkta mērķis. Atjauno to pēc saskaņotām koncepcijas izmaiņām; nenomaini mērķi pret īslaicīgu implementāciju.
+
+- Pirms nākamā funkcionālā posma izlasi [V5.0.2 funkcionālo auditu](docs/FUNCTIONAL-AUDIT-V5.0.2.md). P0 datu migrācija, revīzijas un kontekstu pārneses kļūdas jānovērš pirms jaunas funkcionalitātes. Audita atzinums nav apgalvojums, ka migrācija pabeigta.

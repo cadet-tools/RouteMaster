@@ -45,3 +45,8 @@ Pašreizējās robežas: viena pārlūka lokāla vide nav vairāku lietotāju au
 - Pēc lietotāja precizējuma ātrā izvēlne un Rīki saraksts rāda visus sešus, arī pašu Master. RouteGo/RouteLab abu sarakstu izstrādes statusi, aptumšots stils un neaktīvi elementi (nav kļūdainu saišu); pievienoti testi.
 
 - Pievienota [dzīvā produkta koncepcija](PRODUCT-CONCEPT.md): gala mērķis, neatkarīgi un pārvaldīti režīmi, seši moduļi, dzīves cikls, atļaujas, simulācijas, dizaina standarts, izstrādes secība un pieņemšanas kritēriji. AGENTS.md nosaka obligātu lasīšanu; papildināt pēc saskaņotām idejām.
+
+## 2026-12-18 · V5.0.2 · funkcionālais audits
+- Salīdzināti visi 88 oriģinālā RouteCheck faili ar baseline; tie identiski. Oriģinālais repo nav mainīts. [Audits, funkciju matrica un prioritātes](FUNCTIONAL-AUDIT-V5.0.2.md).
+- Esošais main CI [sekmīgs](https://github.com/cadet-tools/RouteMaster/actions/runs/50188918631), Pages [sekmīgs](https://github.com/cadet-tools/RouteMaster/actions/runs/50188920965). Konstatēts, ka testi vēl neaptver pilnu UI plūsmu. Pievienoti izolēti audita scenāriji migrācijas formātam, iestatījumiem un reālai saņemšanas iesnieguma ievadei; izpilde jāpārbauda.
+- Kritiskie trūkumi: vecā backup imports, pilnas kopijas atjaunošana, vērtēšanas un apstiprinājuma revīzijas, kontekstu maršrutēšana. Nākamais: migrācijas līgums, sintētiska v4 fixture, dry-run un atjaunošana tīrā profilā; tad komunikācijas revīzijas un Master darbplūsma. Produkcijas funkcijas šajā auditā netiek mainītas; reālie dati nav migrēti.

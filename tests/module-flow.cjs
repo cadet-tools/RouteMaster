@@ -266,6 +266,8 @@ let stage = 'starting Chromium';
         assert.equal(await separate.locator('#nav [data-v=editor]').count(), 0);
         await separate.locator('.family-back').click();
         await separate.waitForURL(/#overview$/);
+        stage = 'auditing migration, shared settings and UI import';
+        await require('./audit-workflow.cjs')({browser,site,submission,file});
         assert.deepEqual(errors, []);
         console.log('Passed: separate direct entry points, master group and participant registry, activity context, cards publishing, incident signing, scoped review transfer, duplicate detection, result QR, activity result and final approval.');
     } finally { await browser.close(); }
