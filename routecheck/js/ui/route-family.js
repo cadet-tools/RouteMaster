@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.6.0";
+const ROUTE_FAMILY_VERSION = "5.6.1";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
     key: 'M15 14a5 5 0 1 0-5-5 5 5 0 0 0 5 5ZM11.5 12.5 3 21v-4h3v-3h3',
@@ -297,7 +297,7 @@ const routeDrive = (() => {
         local:['Lokāli','Local'], login:['Pieslēdzies Google','Sign in to Google'],
         ready:['Turpini ar Google','Continue with Google'],
         unlock:['Ievadi sinhronizācijas paroli.','Enter the sync password.'],
-        create:['Izveido sinhronizācijas paroli. Saglabā to droši. To nevar atjaunot.','Create a sync password. Keep it safe. It cannot be recovered.'],
+        create:['Izveido RouteMaster sinhronizācijas paroli. Saglabā to droši. To nevar atjaunot. Ja tev bija vecā RouteCheck Google kopija, to pārcel sadaļā Dati un kopija → Pārcelt RouteCheck kopiju.','Create a RouteMaster sync password. Keep it safe. It cannot be recovered. If you had an old RouteCheck Google copy, import it under Data and backup → Import RouteCheck backup.'],
         busy:['Sinhronizē…','Syncing…'], ok:['Sinhronizēts','Synced'],
         offline:['Bezsaistē. Izmaiņas ir šajā ierīcē.','Offline. Changes are on this device.'],
         wait:['Atver RouteMaster un pabeidz rediģēšanu vai skenēšanu, lai saņemtu izmaiņas.','Open RouteMaster and finish editing or scanning to receive changes.'],

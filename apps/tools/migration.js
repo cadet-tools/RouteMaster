@@ -2,13 +2,73 @@
 // A v4 backup is a private instructor file, never a participant link.
 function legacyPanel() {
     if (page !== 'data' || toolContext || standalone || previewMode || WS_KEY !== LOCAL_WS_KEY) return '';
+    setTimeout(() => legacyDrive.preload(), 0);
     const en = uiLanguage === 'en';
     return `<section class="card"><h2>${en ? 'Move from RouteCheck' : 'Pārcelšana no RouteCheck'}</h2>
         <p>${en ? 'Use your own full v4 JSON backup. Close other instructor tabs first. Existing tasks are never replaced. A review file alone cannot restore signing keys.' :
         'Izmanto savu pilno v4 JSON rezerves kopiju. Vispirms aizver citas vadītāja cilnes. Esošos uzdevumus nepārraksta. Pārbaudes failā nav parakstīšanas atslēgu.'}</p>
         <label>${en ? 'Original RouteCheck backup' : 'Sākotnējā RouteCheck kopija'}<input type="file" id="legacy-file" accept=".json,application/json"></label>
+        <h3 class="mt">${en ? 'From the old RouteCheck Google Drive copy' : 'No vecās RouteCheck Google Drive kopijas'}</h3>
+        <p class="muted">${en ? 'Sign in with the Google account used in RouteCheck and enter the old RouteCheck sync password. The copy is read and decrypted in this browser; it is not changed in Drive.' :
+        'Pieslēdzies ar Google kontu, ko lietoji RouteCheck, un ievadi veco RouteCheck sinhronizācijas paroli. Kopiju nolasa un atšifrē šajā pārlūkā; Drive tā netiek mainīta.'}</p>
+        <label>${en ? 'Old RouteCheck sync password' : 'Vecā RouteCheck sinhronizācijas parole'}<input type="password" id="legacy-drive-password" autocomplete="off"></label>
+        <button type="button" class="primary" id="legacy-drive">${en ? 'Load from Google Drive' : 'Ielādēt no Google Drive'}</button>
         <p id="legacy-status" role="status"></p></section>`;
 }
+
+// The old RouteCheck copy lives in the same Google project app folder. Read only; never write or delete it.
+const legacyDrive = (() => {
+    const scope = 'openid email https://www.googleapis.com/auth/drive.appdata', api = 'https://www.googleapis.com';
+    function preload() {
+        if (window.google?.accounts?.oauth2 || document.querySelector('script[data-gsi]')) return;
+        const script = document.createElement('script');
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.dataset.gsi = '';
+        document.head.append(script);
+    }
+    function sessionToken() {
+        try {
+            const s = JSON.parse(sessionStorage.getItem('route-suite:drive:v1:session') || 'null');
+            return s?.token && s.exp > Date.now() ? s.token : '';
+        } catch { return ''; }
+    }
+    // Must start inside the click: popups opened later are blocked.
+    function requestToken() {
+        const en = uiLanguage === 'en';
+        if (!window.google?.accounts?.oauth2) { preload(); throw Error(en ? 'Google sign-in is still loading. Press the button again.' : 'Google pieteikšanās vēl ielādējas. Spied pogu vēlreiz.'); }
+        return new Promise((resolve,reject) => {
+            const error = () => reject(Error(en ? 'Sign-in failed. Allow the Google popup and app data permission.' : 'Neizdevās pieslēgties. Atļauj Google uznirstošo logu un piekļuvi lietotnes datiem.'));
+            google.accounts.oauth2.initTokenClient({client_id:ROUTE_GOOGLE_ID,scope,
+                callback:r => r.access_token ? resolve(r.access_token) : error(), error_callback:error
+            }).requestAccessToken({prompt:'select_account'});
+        });
+    }
+    async function get(token,path) {
+        const res = await fetch(api + path,{cache:'no-store',headers:{Authorization:'Bearer ' + token},signal:AbortSignal.timeout(30000)});
+        if (!res.ok) throw Error(uiLanguage === 'en' ? 'Google Drive could not be read. Sign in again.' : 'Neizdevās nolasīt Google Drive. Pieslēdzies vēlreiz.');
+        return res;
+    }
+    async function load(token,password) {
+        const en = uiLanguage === 'en';
+        const q = new URLSearchParams({spaces:'appDataFolder',q:"name = 'routecheck-workspace.rcsync' and trashed = false",fields:'files(id,modifiedTime)',pageSize:'10'});
+        const files = (await (await get(token,'/drive/v3/files?' + q)).json()).files || [];
+        if (!files.length) throw Error(en ? 'No old RouteCheck copy in this Google account. Choose the account used in RouteCheck.' : 'Šajā Google kontā nav vecās RouteCheck kopijas. Izvēlies kontu, ko lietoji RouteCheck.');
+        files.sort((a,b) => String(b.modifiedTime).localeCompare(String(a.modifiedTime)));
+        const text = await (await get(token,'/drive/v3/files/' + encodeURIComponent(files[0].id) + '?alt=media')).text();
+        let sealed;
+        try { sealed = JSON.parse(text); } catch { sealed = null; }
+        if (sealed?.format !== 'routecheck-cloud' || sealed.v !== 1 || typeof sealed.salt !== 'string') throw Error(en ? 'The Drive file is not a RouteCheck sync copy.' : 'Drive fails nav RouteCheck sinhronizācijas kopija.');
+        let plain;
+        try { plain = await cloudOpen(sealed, await cloudDerive(password, sealed.salt)); }
+        catch { throw Error(en ? 'Incorrect old sync password.' : 'Nepareiza vecā sinhronizācijas parole.'); }
+        const workspace = plain?.workspace;
+        if (!workspace?.tasks || typeof workspace.tasks !== 'object') throw Error(en ? 'The copy is empty or damaged.' : 'Kopija ir tukša vai bojāta.');
+        workspace.v ??= 4;
+        if (!workspace.profile && plain.from) workspace.profile = {name:String(plain.from).slice(0,60)};
+        return JSON.stringify({format:'routecheck-backup',v:4,workspace});
+    }
+    return {preload,sessionToken,requestToken,load};
+})();
 
 // Reuse the exact scoring routines. No asynchronous work while scoring globals are bound.
 function legacyResults(record) {
@@ -133,6 +193,25 @@ async function migrateLegacyBackup(text) {
     location.replace('../' + (groups.size ? '#activities/' + activity.id : 'routecards/'));
     return '';
 }
+
+document.addEventListener('click', async event => {
+    const button = event.target.closest?.('#legacy-drive');
+    if (!button) return;
+    const status = document.getElementById('legacy-status'), input = document.getElementById('legacy-drive-password');
+    const en = uiLanguage === 'en', password = input.value;
+    if (!password) { status.textContent = en ? 'Enter the old RouteCheck sync password.' : 'Ievadi veco RouteCheck sinhronizācijas paroli.'; return input.focus(); }
+    button.disabled = true;
+    try {
+        const pendingToken = legacyDrive.sessionToken() || legacyDrive.requestToken();
+        status.textContent = en ? 'Reading the old copy…' : 'Nolasa veco kopiju…';
+        const backup = await legacyDrive.load(await pendingToken, password);
+        input.value = '';
+        status.textContent = await migrateLegacyBackup(backup);
+    } catch (error) {
+        status.textContent = error instanceof SyntaxError || error instanceof DOMException ?
+            (en ? 'Check the connection and available browser storage.' : 'Pārbaudi savienojumu un brīvo vietu pārlūkā.') : error.message;
+    } finally { button.disabled = false; }
+});
 
 document.addEventListener('change', async event => {
     const input = event.target;

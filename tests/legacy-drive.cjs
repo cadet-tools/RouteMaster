@@ -1,0 +1,68 @@
+const assert = require('node:assert/strict');
+const { webcrypto } = require('node:crypto');
+
+// Old RouteCheck Google Drive copy -> RouteMaster. Synthetic data, sealed exactly as RouteCheck 6.x did
+// (PBKDF2-SHA256 310000 -> AES-GCM, format routecheck-cloud v1). Only Google transport is substituted.
+async function seal(obj, password) {
+    const salt = webcrypto.getRandomValues(new Uint8Array(16)), iv = webcrypto.getRandomValues(new Uint8Array(12));
+    const base = await webcrypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+    const bits = await webcrypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:310000}, base, 256);
+    const key = await webcrypto.subtle.importKey('raw', bits, 'AES-GCM', false, ['encrypt']);
+    const data = await webcrypto.subtle.encrypt({name:'AES-GCM',iv}, key, new TextEncoder().encode(JSON.stringify(obj)));
+    const b64 = a => Buffer.from(a).toString('base64');
+    return JSON.stringify({format:'routecheck-cloud',v:1,kdf:'PBKDF2-SHA256',iter:310000,salt:b64(salt),iv:b64(iv),z:0,data:b64(data),at:Date.now()});
+}
+
+module.exports = async ({browser,site,record,work}) => {
+    const password = 'synthetic-old-routecheck';
+    const methods = [], errors = [];
+    const context = await browser.newContext();
+    context.setDefaultTimeout(20000);
+    try {
+        record = structuredClone(record);
+        record.subs = [work];
+        delete record.routeContext;
+        delete record.routeReviewRevision;
+        const file = await seal({workspace:{v:4,activeId:record.id,tasks:{[record.id]:record}},from:'Vecais Vadītājs',device:'test'}, password);
+        const headers = {'access-control-allow-origin':'*','access-control-allow-headers':'*'};
+        await context.route('https://accounts.google.com/gsi/client', route => route.fulfill({contentType:'application/javascript',
+            body:`window.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken:()=>o.callback({access_token:'legacy-test',expires_in:3600})})}}}`}));
+        await context.route('https://www.googleapis.com/**', route => {
+            const req = route.request(), url = new URL(req.url());
+            if (req.method() === 'OPTIONS') return route.fulfill({headers,status:204});
+            methods.push(req.method());
+            assert.equal(req.headers().authorization,'Bearer legacy-test');
+            if (url.pathname.endsWith('/files')) {
+                assert.equal(url.searchParams.get('spaces'),'appDataFolder');
+                assert.match(url.searchParams.get('q'),/routecheck-workspace\.rcsync/);
+                return route.fulfill({headers,json:{files:[{id:'old-1',modifiedTime:'2026-12-01T10:00:00Z'}]}});
+            }
+            assert.equal(url.searchParams.get('alt'),'media');
+            return route.fulfill({headers,contentType:'application/octet-stream',body:file});
+        });
+        const page = await context.newPage();
+        page.on('pageerror', e => errors.push(e.message));
+        await page.goto(site+'routecards/?view=data');
+        await page.locator('#legacy-drive').waitFor();
+        await page.waitForFunction(() => !!window.google?.accounts?.oauth2);
+        await page.locator('#legacy-drive').click();
+        await page.locator('#legacy-status').getByText(/Ievadi veco/).waitFor();
+        await page.locator('#legacy-drive-password').fill('wrong-password');
+        await page.locator('#legacy-drive').click();
+        await page.locator('#legacy-status').getByText(/Nepareiza vecā/).waitFor();
+        assert.equal(await page.evaluate(() => routeSuite.read('master')),null);
+        await page.locator('#legacy-drive-password').fill(password);
+        page.once('dialog', d => d.accept());
+        await page.locator('#legacy-drive').click();
+        await page.waitForURL(/#activities\//);
+        const info = await page.evaluate(() => {
+            const item = routeSuite.read('master').activities[0], ctx = {activity:item.id,group:item.groups[0]};
+            const [entry] = routeSuite.assignments(ctx), suffix = routeSuite.suffix(ctx)+':'+entry.task;
+            return {qr:entry.learner?.startsWith('#task='),percent:routeSuite.read('results:'+suffix).results[0]?.percent,profile:routeSuite.read('master-profile')};
+        });
+        assert.deepEqual(info,{qr:true,percent:100,profile:'Vecais Vadītājs'});
+        assert(methods.length >= 4 && methods.every(m => m === 'GET'), 'Drive must only be read: ' + methods.join(','));
+        assert.deepEqual(errors,[]);
+        console.log('Passed: old RouteCheck Google Drive copy found, wrong password rejected, decrypted and imported with keys and 100% result; Drive only read.');
+    } finally { await context.close(); }
+};

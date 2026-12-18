@@ -18,7 +18,7 @@ const routeDrive = (() => {
         local:['Lokāli','Local'], login:['Pieslēdzies Google','Sign in to Google'],
         ready:['Turpini ar Google','Continue with Google'],
         unlock:['Ievadi sinhronizācijas paroli.','Enter the sync password.'],
-        create:['Izveido sinhronizācijas paroli. Saglabā to droši. To nevar atjaunot.','Create a sync password. Keep it safe. It cannot be recovered.'],
+        create:['Izveido RouteMaster sinhronizācijas paroli. Saglabā to droši. To nevar atjaunot. Ja tev bija vecā RouteCheck Google kopija, to pārcel sadaļā Dati un kopija → Pārcelt RouteCheck kopiju.','Create a RouteMaster sync password. Keep it safe. It cannot be recovered. If you had an old RouteCheck Google copy, import it under Data and backup → Import RouteCheck backup.'],
         busy:['Sinhronizē…','Syncing…'], ok:['Sinhronizēts','Synced'],
         offline:['Bezsaistē. Izmaiņas ir šajā ierīcē.','Offline. Changes are on this device.'],
         wait:['Atver RouteMaster un pabeidz rediģēšanu vai skenēšanu, lai saņemtu izmaiņas.','Open RouteMaster and finish editing or scanning to receive changes.'],

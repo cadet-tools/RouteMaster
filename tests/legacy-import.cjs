@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 
 module.exports = async ({browser,site,record,work,submission,incident}) => {
+    await require('./legacy-drive.cjs')({browser,site,record,work});
     const context = await browser.newContext();
     context.setDefaultTimeout(9000);
     const page = await context.newPage();

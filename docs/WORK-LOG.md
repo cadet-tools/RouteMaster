@@ -136,3 +136,13 @@ Sākumpunkts main a7782c7 (V5.5.0, PR #15 apvienots un publicēts; dzīvajā vie
 Pārbaudes lokāli: 162 sākotnējās pārbaudes, tīra būve, pilns module-flow Chromium (Google Chrome) ar papildinātiem testiem: kājenes stāvoklis lokāli un ar Google, simulāciju sadaļa, Par rīku/privātums no kājenes, logo pārlāde, pilnekrāna skeneris redzams saņemšanas laikā un skaita 2 ierakstus. Ekrānuzņēmumi 390 px tumšajā un 1280 px gaišajā tēmā; simulators atvērts no Master ar izveidotu kartīti. CI jāapstiprina PR. Reāla kamera iPhone/Android ar jauno skeneri, īsts Google logs un lukturis nav pārbaudīti.
 
 Nākamais: lietotāja atbildes uz licenču jautājumiem (L1 posms), Master bezsaiste un rezultātu eksports.
+
+## 2026-12-18 · V5.6.1 · vecās RouteCheck Google Drive kopijas pārcelšana
+
+Sākumpunkts main ee79fa2 (V5.6.0, PR #16 apvienots). Lietotājs nevarēja dabūt vecās RouteCheck Google darba vides datus: RouteMaster sinhronizācija meklē tikai savus `RouteMaster-v1-*` failus un piedāvā jaunu paroli, bet vecais RouteCheck Google darba vidē neļāva lejupielādēt kopiju.
+
+- RouteCards «Pārcelšana no RouteCheck» papildināta ar «Ielādēt no Google Drive»: Google pieteikšanās (vai esošā Master Drive sesija cilnē), vecās sinhronizācijas parole, `routecheck-workspace.rcsync` nolasīšana no tā paša projekta `appDataFolder`, atšifrēšana pārlūkā ar RouteCheck `cloudDerive`/`cloudOpen` (PBKDF2 310 000 → AES-GCM, arī saspiesta) un tā pati v4 pārcelšana ar priekšskatījuma apstiprinājumu un dublikātu izlaišanu. Drive tiek veikti tikai GET pieprasījumi; vecā kopija netiek mainīta vai dzēsta.
+- Master paroles izveides paziņojums un «Dati un kopija» norāda uz šo pārcelšanu.
+- Tests tests/legacy-drive.cjs (caur legacy-import.cjs): sintētiska kopija šifrēta kā RouteCheck, nepareiza parole, pārcelšana ar atslēgām, 100 % rezultāts, profils, tikai GET.
+
+Pārbaudes lokāli: 162 sākotnējās, tīra būve, pilns module-flow Chromium. Reāla vecā kopija ar īstu kontu nav pārbaudīta.
