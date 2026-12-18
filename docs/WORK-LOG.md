@@ -79,3 +79,13 @@ Atlikušais pirms pilnas aizstāšanas. Nākamajā posmā veikt izmēģinājumu 
 ### Izvietošanas pārbaude 2026-12-18
 
 PR #11 apvienots main ar [964f5e8](https://github.com/cadet-tools/RouteMaster/commit/964f5e82f2c98a72fcbe9ae360399ae48cac8ccb). GitHub Pages pārlūkā no pārskata atvērtas visas trīs saistītās vides. Publiskajās kājenēs redzams RouteMaster, RouteCards, RouteWrite un RouteCheck V5.2.0. Pārskatā redzams ātrais sākums un RouteMap, iestatījumos tēmu izvēle. Publiskajā vietnē netika izmantoti dalībnieku dati. Iepriekš minētie reālo ierīču izmēģinājumi paliek spēkā. Šis papildinājums precizē arī dekoderu aprakstu arhitektūrā un nemaina lietotnes būvi.
+
+## 2026-12-18 · V5.3.0 · [PR #13](https://github.com/cadet-tools/RouteMaster/pull/13)
+
+Sākumpunkts main 365ede6, pirms darba nebija atvērtu PR. Sākotnējais RouteCheck un baseline nav mainīti. Master skatā kamera, RCS1 mainīgo daļu savākšana, attēls un kods, secīga saglabāšana caur lomu importētājiem, žurnāls ar saitēm, norādes par dublikātiem un pārtraukta kameras sesija, kad skats vairs nav aktīvs. Atjaunināta saņemšanas arhitektūra un aģentu norādes. RouteGo paliek izstrādē.
+
+[Pirmais CI](https://github.com/cadet-tools/RouteMaster/actions/runs/50274077034) izpildīja 162 sākotnējās pārbaudes un Chromium kameras scenāriju ar sintētisku video. Attēla un teksta testā meklēšana atrada vārdu “RouteCheck” aktivitātes nosaukumā pirms otrās saņemšanas. Labots uz precīzu saites pārbaudi, pievienots labošanas atļaujas tests, skaņas iestatījums un atkārtotu kadru filtrēšana.
+
+[Atkārtots CI](https://github.com/cadet-tools/RouteMaster/actions/runs/50274874624) sekmīgs, lietotnes commit 0c6873a. 162 regresijas pārbaudes, tīra būve un Chromium. Pārbaudīta kameras atteikuma apstrāde, sintētiska video straume 390 px skatā, divas QR daļas apgrieztā secībā, 100 % rezultāta saglabāšana, incidents tajā pašā sesijā un kameras apturēšana. Attēls un ielīmēts kods atpazīti kā dublikāti. Labošanas pieprasījums no žurnāla atverams RouteCards, atļauja ģenerēta. Atkārtota būve un mainīto lietotnes failu Git SHA sakrīt. Pēc koda testa papildināta tikai dokumentācija.
+
+Nākamais solis ir divi reāli telefoni ar iOS Safari un Android Chrome, kameru atļaujām, mainīgu apgaismojumu un vairāku grupu QR vienā sesijā. Nav pārbaudīta fiziska kamera, bezsaistes pieejamība vai paralēla vairāku vadītāju rakstīšana vienā pārlūkā. RouteGo datu formāts nav definēts.
