@@ -74,6 +74,7 @@ function toolHome() {
 
 function toolContextBar() {
     if (standalone || previewMode || presentWin || presentMode || page === 'feedbackPresent') return '';
+    if (toolCards && page === 'data') return legacyPanel();
     const back = toolContext ? routeFamily.url('RouteMaster', toolContext, workspace.activeId) : '';
     const master = back ? routeSuite.read('master') : null;
     const contextLabel = master ? [master.activities.find(item => item.id === toolContext.activity)?.name,
@@ -235,6 +236,7 @@ async function toolStart() {
     if (previewMode || presentWin || feedbackPresent) return;
     if (toolContextInvalid) throw Error(uiLanguage === 'en' ? 'Activity or group unavailable. Return to RouteMaster.' : 'Aktivitāte vai grupa nav pieejama. Atgriezies RouteMaster.');
     const url = new URL(location.href);
+    if (!toolContext && url.searchParams.get('view') === 'data') page = 'data';
     const action = toolCards ? 'retake' : 'review';
     const offer = routeSuite.id(url.searchParams.get(action));
     if (offer) {
@@ -302,7 +304,9 @@ async function toolStart() {
         if (toolCards && toolContext && publicTask &&
             routeSuite.read('assignment:' + routeSuite.suffix(toolContext) + ':' + taskId)?.task === taskId) {
             toolPrepareManagedPublication();
+            assignmentLink = link('task', await packObj(publicTask));
             saveWorkspace();
+            toolAfterSave();
         }
         if (toolCards && ['retake', 'student', 'transfer', 'incidents','qr','editor','settings'].includes(url.searchParams.get('view'))) page = url.searchParams.get('view');
         else if (toolCards && toolContext) page = publicTask ? 'qr' : 'editor';

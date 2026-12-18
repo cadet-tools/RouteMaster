@@ -187,6 +187,7 @@ async function addFamily(dir, brand, tool) {
 }
 
 async function specialize(dir, tool, brand) {
+    if (tool === 'cards') await cp(new URL('apps/tools/migration.js', root), join(dir, 'js/ui/route-migration.js'));
     await cp(new URL('apps/tools/context.js', root), join(dir, 'js/core/route-context.js'));
     await cp(new URL('apps/tools/workspace.js', root), join(dir, 'js/ui/route-tool.js'));
     await edit(dir, 'index.html', html => {
@@ -194,6 +195,7 @@ async function specialize(dir, tool, brand) {
         const nav = '<script src="js/ui/render.js?v=' + version + '"></script>';
         return replace(html, nav,
             '<script src="js/core/route-context.js?v=' + version + '"></script>\n' +
+            (tool === 'cards' ? '<script src="js/ui/route-migration.js?v=' + version + '"></script>\n' : '') +
             '<script src="js/ui/route-tool.js?v=' + version + '"></script>\n' + nav);
     });
     await edit(dir, 'js/core/state.js', code => replace(code, "name: 'RouteCheck'", "name: '" + brand + "'"));

@@ -44,7 +44,7 @@ const routeFamily = {
     },
     returnView() {
         const view = new URLSearchParams(location.search).get('return');
-        return ['overview', 'tools', 'assignments', 'inbox', 'results', 'incidents', 'simulations'].includes(view) ? view : '';
+        return ['overview', 'data', 'tools', 'assignments', 'inbox', 'results', 'incidents', 'simulations'].includes(view) ? view : '';
     },
     backLink(en, context, task) {
         const origin = this.returnView();
@@ -73,9 +73,9 @@ const routeFamily = {
         }
         const origin = this.returnView();
         if (name === 'RouteMaster') {
-            if (origin && (managed || ['overview','tools'].includes(origin))) url.hash = origin;
+            if (origin && (managed || ['overview','data','tools'].includes(origin))) url.hash = origin;
             else if (!managed) url.hash = 'overview';
-        } else if (['RouteCards','RouteCheck'].includes(name) && origin && (managed || ['overview','tools'].includes(origin))) {
+        } else if (['RouteCards','RouteCheck'].includes(name) && origin && (managed || ['overview','data','tools'].includes(origin))) {
             url.searchParams.set('return', origin);
         }
         // Course access is granted by the published learner link, never by the instructor context.

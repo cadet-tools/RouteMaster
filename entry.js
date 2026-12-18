@@ -228,6 +228,10 @@ function startMaster() {
 
     function dataPage() {
         return heading(t('Dati un kopija', 'Data and backup')) +
+            section(t('Pārcelšana no RouteCheck','Move from RouteCheck'),
+                '<p>'+t('Vecajā RouteCheck lejupielādē pilnu darba vides JSON kopiju. Tālāk RouteCards pārbaudīs atslēgas un parādīs pārvietojamo ierakstu skaitu. Pēc apstiprināšanas atver pārcelto aktivitāti un pārbaudi rezultātus. Saglabā sākotnējo kopiju.',
+                'Download a full JSON workspace backup from the original RouteCheck. RouteCards will verify keys and show the import counts. Confirm, check the imported activity and its results and keep the original file.')+'</p>'+
+                actions('routecards/?view=data&return=data',t('Pārcelt RouteCheck kopiju','Import RouteCheck backup'))) +
             section(t('RouteMaster rezerves kopija', 'RouteMaster backup'),
                 `<p>${t('Kopijā ir aktivitātes, grupas, dalībnieki un RouteMaster saņemtie rezultāti.', 'The backup contains activities, groups, participants and results sent to RouteMaster.')}</p>
                 <div class="tools"><button id="export" type="button">${t('Lejupielādēt kopiju', 'Download backup')}</button><label>${t('Apvienot RouteMaster kopiju', 'Merge RouteMaster backup')}<input type="file" id="import" accept=".json,application/json"></label></div>`) +

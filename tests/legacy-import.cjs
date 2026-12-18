@@ -1,0 +1,49 @@
+const assert = require('node:assert/strict');
+
+module.exports = async ({browser,site,record,work,submission}) => {
+    const context = await browser.newContext();
+    context.setDefaultTimeout(9000);
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    try {
+        record.subs = [work];
+        delete record.routeContext;
+        delete record.routeReviewRevision;
+        const old = {format:'routecheck-backup',v:4,workspace:{v:4,activeId:record.id,tasks:{[record.id]:record},
+            profile:{name:'Testa Vadītājs',sound:false},insDefault:['Testa Vadītājs']}};
+        const upload = data => page.locator('#legacy-file').setInputFiles({
+            name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))
+        });
+        await page.goto(site+'#data');
+        await page.getByRole('link',{name:'Pārcelt RouteCheck kopiju'}).click();
+        await page.locator('#legacy-file').waitFor();
+        const invalid = structuredClone(old);
+        delete invalid.workspace.tasks[record.id].keys.signPriv;
+        await upload(invalid);
+        await page.locator('#legacy-status').getByText(/nepilnīga/).waitFor();
+        assert.equal(await page.evaluate(() => routeSuite.read('master')),null);
+        page.once('dialog', d => d.accept());
+        await upload(old);
+        await page.waitForURL(/#activities\//);
+        const info = await page.evaluate(() => {
+            const item = routeSuite.read('master').activities[0];
+            const ctx = {activity:item.id,group:item.groups[0]};
+            const [entry] = routeSuite.assignments(ctx);
+            const suffix = routeSuite.suffix(ctx)+':'+entry.task;
+            return {qr:entry.learner?.startsWith('#task='),percent:routeSuite.read('results:'+suffix).results[0]?.percent,
+                incidents:routeSuite.read('incidents:'+suffix).count,profile:routeSuite.read('master-profile')};
+        });
+        assert.deepEqual(info,{qr:true,percent:100,incidents:1,profile:'Testa Vadītājs'});
+        await page.locator('#main a.button').filter({hasText:/^RouteCheck$/}).click();
+        await page.waitForFunction(() => typeof subs !== 'undefined' && subs.length === 1 && !!encPrivate);
+        assert.equal(await page.evaluate(() => !!signPrivate),false);
+        assert.equal(await page.evaluate(async code => (await importSubmission(code,{quiet:true})).kind,submission),'dup');
+        await page.goto(site+'routecards/?view=data');
+        await upload(old);
+        await page.locator('#legacy-status').getByText(/jau ir pārcelti/).waitFor();
+        assert.equal(await page.evaluate(() => routeSuite.read('master').activities.length),1);
+        assert.deepEqual(errors,[]);
+        console.log('Passed: legacy v4 full key import, missing key rejection, duplicate protection, incident and 100% review.');
+    } finally { await context.close(); }
+};
