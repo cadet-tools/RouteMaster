@@ -22,7 +22,7 @@ module.exports = async ({browser,site,record,work,submission,incident}) => {
         const invalid = structuredClone(old);
         delete invalid.workspace.tasks[record.id].keys.signPriv;
         await upload(invalid);
-        await page.locator('#legacy-status').getByText(/nepilnīga/).waitFor();
+        await page.locator('#legacy-status').getByText(/bez derīgām atslēgām: 1/).waitFor();
         assert.equal(await page.evaluate(() => routeSuite.read('master')),null);
         page.once('dialog', d => d.accept());
         await upload(old);
@@ -96,7 +96,7 @@ module.exports = async ({browser,site,record,work,submission,incident}) => {
         console.log('Passed: Master rejected invalid input and matched an incident QR image and a pasted submission to their tools.');
         await page.goto(site+'routecards/?view=data');
         await upload(old);
-        await page.locator('#legacy-status').getByText(/jau ir pārcelti/).waitFor();
+        await page.locator('#legacy-status').getByText(/Nav jaunu ierakstu/).waitFor();
         assert.equal(await page.evaluate(() => routeSuite.read('master').activities.length),1);
         assert.deepEqual(errors,[]);
         await require('./full-backup.cjs')(browser,page,site);

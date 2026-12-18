@@ -99,6 +99,10 @@ async function migrateLegacyBackup(text) {
     const old = file?.workspace;
     if (file?.format !== 'routecheck-backup' || file.v !== 4 || old?.v !== 4 || !old.tasks ||
         typeof old.tasks !== 'object' || Array.isArray(old.tasks) || !Object.keys(old.tasks).length) invalid();
+    // A Google Drive copy also carries deleted tasks (tomb) and older records; skip those instead of failing all.
+    const tomb = old.tomb && typeof old.tomb === 'object' ? old.tomb : {};
+    const skip = {deleted:0, damaged:0, keys:0, works:0};
+    const usable = r => typeof r?.id === 'string' && Array.isArray(r.refs) && r.refs.every(row => row && typeof row === 'object') && typeof r.title === 'string';
 
     const checkKey = 'routemaster:routecheck:v1:v4:workspace';
     const shared = key => 'route-suite:v1:' + key;
@@ -115,16 +119,29 @@ async function migrateLegacyBackup(text) {
     const master = read(shared('master'), {activities:[],groups:[],people:[],final:{}});
     const cards = read(LOCAL_WS_KEY, null);
     const check = read(checkKey, {v:4,activeId:'',tasks:{},base:''});
-    if (before.get(LOCAL_WS_KEY) !== lastSaved || cards?.v !== 4 || check.v !== 4) invalid();
+    if (before.get(LOCAL_WS_KEY) !== lastSaved || cards?.v !== 4 || check.v !== 4)
+        throw Error(en ? 'Close other RouteCards and RouteCheck tabs, reload this page and try again.' : 'Aizver citas RouteCards un RouteCheck cilnes, pārlādē šo lapu un mēģini vēlreiz.');
     const activity = {id:crypto.randomUUID(),name:en ? 'RouteCheck import' : 'Pārcelts no RouteCheck',groups:[],tool:'RouteCards',finalApproval:true};
     const groups = new Map();
     let count = 0, works = 0, skipped = 0;
     for (const [id,r] of Object.entries(old.tasks)) {
-        if (!routeSuite.id(id) || id in Object.prototype || id !== r?.id || !Array.isArray(r.refs) ||
-            !r.refs.every(row => row && typeof row === 'object') || typeof r.title !== 'string' ||
-            !Array.isArray(r.subs) || !Array.isArray(r.incidents) ||
-            !r.subs.every(sub => typeof sub?.id === 'string' && typeof sub.name === 'string' && Array.isArray(sub.answers))) invalid();
+        if (!routeSuite.id(id) || id in Object.prototype || id !== r?.id || !usable(r)) { skip.damaged++; continue; }
+        if (tomb[id] && +tomb[id] >= (+r.mt || 0)) { skip.deleted++; continue; }
         if (cards.tasks[id] || check.tasks[id] || cards.tomb?.[id] || check.tomb?.[id]) { skipped++; continue; }
+        r.incidents = Array.isArray(r.incidents) ? r.incidents : [];
+        r.permissions = Array.isArray(r.permissions) ? r.permissions : [];
+        const subs = Array.isArray(r.subs) ? r.subs : [];
+        r.subs = subs.filter(sub => typeof sub?.id === 'string' && typeof sub.name === 'string' && Array.isArray(sub.answers));
+        skip.works += subs.length - r.subs.length;
+        let keys = null, results = [];
+        if (r.published) {
+            try {
+                keys = await importTaskKeys(r.keys,r.published);
+                if (!keys.sign || !keys.enc || !routeSuite.id(r.published.id) || !r.published.ek || !r.published.vk) keys = null;
+            } catch { keys = null; }
+            if (!keys) { skip.keys++; continue; }
+            try { results = legacyResults(r); } catch { skip.damaged++; continue; }
+        } else if (r.subs.length) { skip.damaged++; continue; }
         delete r.routeContext;
         delete r.routeReviewRevision;
         migratePermissions(r);
@@ -143,8 +160,6 @@ async function migrateLegacyBackup(text) {
         const suffix = routeSuite.suffix(r.routeContext) + ':' + id;
         const assignment = {task:id,title:r.title};
         if (r.published) {
-            const keys = await importTaskKeys(r.keys,r.published);
-            if (!keys.sign || !keys.enc || !routeSuite.id(r.published.id) || !r.published.ek || !r.published.vk) invalid();
             // Recreate only the public link. Never import an old host or instructor URL.
             Object.assign(assignment,{publication:r.published.id,reviewRevision:1,learner:'#task=' + await packObj(r.published)});
             const review = {...r,keys:{encPriv:r.keys.encPriv,encPub:r.keys.encPub},
@@ -152,18 +167,18 @@ async function migrateLegacyBackup(text) {
             check.tasks[id] = review;
             check.activeId ||= id;
             stage(shared('managed-review:' + suffix), {...review,subs:[]});
-            stage(shared('results:' + suffix), {task:id,reviewRevision:1,results:legacyResults(r)});
+            stage(shared('results:' + suffix), {task:id,reviewRevision:1,results});
             works += r.subs.length;
-        } else {
-            if (r.subs.length) invalid();
-            assignment.draft = true;
-        }
+        } else assignment.draft = true;
         stage(shared('assignment:' + suffix), assignment);
         stage(shared('incidents:' + suffix), {count:r.incidents.length});
     }
-    if (!count) return en ? 'All tasks already exist or were deleted.' : 'Visi uzdevumi jau ir pārcelti vai iepriekš dzēsti.';
-    if (!confirm(en ? `Import ${count} records and ${works} submissions? Skipped: ${skipped}.` :
-        `Pārcelt ${count} ierakstus un ${works} iesniegumus? Izlaisti esošie vai dzēstie ieraksti — ${skipped}.`)) return '';
+    const notes = (en ? [['deleted in RouteCheck',skip.deleted],['without valid keys',skip.keys],['damaged',skip.damaged],['damaged submissions',skip.works]]
+        : [['RouteCheck dzēsti',skip.deleted],['bez derīgām atslēgām',skip.keys],['bojāti',skip.damaged],['bojāti iesniegumi',skip.works]])
+        .filter(([,n]) => n).map(([label,n]) => label + ': ' + n).join(', ');
+    if (!count) return (en ? 'Nothing new to import. Already imported or deleted: ' : 'Nav jaunu ierakstu. Jau pārcelti vai dzēsti: ') + skipped + (notes ? '. ' + notes + '.' : '.');
+    if (!confirm(en ? `Import ${count} records and ${works} submissions? Already present: ${skipped}.${notes ? ' Skipped: ' + notes + '.' : ''}` :
+        `Pārcelt ${count} ierakstus un ${works} iesniegumus? Jau esošie — ${skipped}.${notes ? ' Izlaisti: ' + notes + '.' : ''}`)) return '';
     if (groups.size) master.activities.push(activity);
     if (!cards.insDefault?.length && Array.isArray(old.insDefault)) cards.insDefault = old.insDefault.filter(x => typeof x === 'string').map(x => x.slice(0,60));
     for (const [key,value] of [['master-profile',String(old.profile?.name || '').slice(0,60)],['instructor-check',old.profile?.check],['instructor-sound',old.profile?.sound]]) {
@@ -172,7 +187,7 @@ async function migrateLegacyBackup(text) {
     // Undecrypted QR retain their encrypted form in the intake queue.
     const pending = check.pending ||= [];
     for (const entry of Array.isArray(old.pending) ? old.pending : []) {
-        if (typeof entry?.t !== 'string' || !looksLikePacket(entry.t)) invalid();
+        if (typeof entry?.t !== 'string' || !looksLikePacket(entry.t)) continue;
         if (!pending.some(item => item.t === entry.t)) pending.push({t:entry.t,at:String(entry.at || dt())});
     }
     stage(LOCAL_WS_KEY,cards);
