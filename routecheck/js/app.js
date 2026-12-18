@@ -201,7 +201,7 @@ document.addEventListener('change', trackUpdateAction(async (e) => {
     }
     else if (t.id === 'ptMode') { if (!structChange()) { render(); return; } cfg.ptMode = t.value; saveWorkspace(); render(); return; }
     else if (t.id === 'bgPick') { setStyle('custom', t.value); render(); return; }
-    else if (t.id === 'profCheck' || t.id === 'profSound') { profile()[t.id === 'profCheck' ? 'check' : 'sound'] = t.checked; saveWorkspace(); return; }
+    else if (t.id === 'profCheck' || t.id === 'profSound') { const key = t.id === 'profCheck' ? 'check' : 'sound'; routeSuite.write('instructor-' + key, t.checked); profile()[key] = t.checked; saveWorkspace(); return; }
     else if (t.id === 'shareFileIn') {
         const f = t.files?.[0]; t.value = ''; if (!f) return;
         try {
@@ -1051,7 +1051,7 @@ const appReady = (async () => {
             } else {
                 showStartup(previewMode);
                 await loadWorkspace();
-                try { await toolStart(); } catch (error) { notice = error.message; noticeTone = 'bad'; }
+                try { await toolStart(); await toolReceivePacket(); } catch (error) { notice = error.message; noticeTone = 'bad'; }
             }
             if (!previewMode && !presentWin && cloudSetupOnLoad && workspaceAccount) {
                 cloudSetupOnLoad = false; cloudRememberSession();

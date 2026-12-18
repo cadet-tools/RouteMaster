@@ -72,11 +72,4 @@ function otherCard() {
 }
 
 // Stilu izvēle: priekšskatījuma kartītes katram stilam + pielāgota fona krāsa.
-const BG_SWATCHES = [['#0F1A2B', 'Nakts zils'], ['#0E1A14', uiText('Mežs')], ['#1D1217', 'Bordo'], ['#1A1D23', uiText('Šīferis')], ['#F3EEE2', 'Smilts'], ['#EEF3F9', 'Debesis'], ['#F4F0F7', 'Lavanda']];
-function styleChooser() {
-    const tp = themePref(), bg = customBg() || '#0F1A2B';
-    const prev = k => { if (k === 'custom') { const v = paletteFrom(bg).vars; return [v.bg, v.surface, v.accent, v.ink]; } return { auto: ['#F5F7F3', '#0F1513', '#2E6B45', '#7BD69A'], light: ['#F5F7F3', '#FFFFFF', '#2E6B45', '#18211C'], dark: ['#0F1513', '#161E1B', '#7BD69A', '#E5ECE7'], true: ['#121212', '#1C1C1E', '#6FCF97', '#ECECEC'], oled: ['#000000', '#0B0B0B', '#6FCF97', '#F2F2F2'] }[k]; };
-    const card = ([k, l, d]) => { const [a, b2, c, t] = prev(k); return `<button type="button" class="sty ${tp === k ? 'on' : ''}" data-a="setTheme" data-v="${k}" aria-pressed="${tp === k}"><span class="sty-prev" style="background:${a}"><i style="background:${b2}"><em style="background:${c}"></em><u style="background:${t}"></u></i></span><b>${l}</b><span>${d}</span></button>`; };
-    return `<div class="sty-grid mt-s" role="group" aria-label="Stils">${STYLES.map(card).join('')}</div>` +
-        uiText`<div class="sty-custom mt"><label for="bgPick">Pielāgotā fona krāsa</label><div class="row mt-s"><input type="color" id="bgPick" value="${bg}" aria-label="Izvēlēties fona krāsu">${BG_SWATCHES.map(([c, n]) => `<button type="button" class="sw" data-a="pickBg" data-v="${c}" data-tooltip="${n}" aria-label="${n}" style="background:${c}"></button>`).join('')}</div><p class="hint">Akcenti, virsmas un teksts pielāgojas automātiski — ar pietiekamu kontrastu. Stils ir šai ierīcei.</p></div>`;
-}
+function styleChooser() { return routeFamily.stylePicker(uiLanguage === 'en'); }

@@ -1,3 +1,4 @@
+ROUTE_FAMILY_ICONS.map ||= 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16';
 const routeFamily = {
     tools: [
         ['RouteMaster', '', 'home', 'Route pārvaldības centrs', 'Route suite management'],
@@ -5,9 +6,34 @@ const routeFamily = {
         ['RouteWrite', 'routewrite/', 'edit', 'Aizpilda un iesniedz uzdevumus', 'Complete and submit assignments'],
         ['RouteCheck', 'routecheck/', 'scan', 'Pārbauda iesniegumus un izsniedz rezultātus', 'Assess submissions and return results'],
         ['RouteGo', null, 'route', 'Orientēšanās aktivitātes', 'Orienteering activities'],
+        ['RouteMap', null, 'map', 'Kartes un maršrutu plānošana', 'Maps and route planning'],
         ['RouteLab', null, 'sliders', 'Digitāli vingrinājumi', 'Digital exercises']
     ],
     logo: ROUTE_FAMILY_LOGO,
+    stylePicker(en) {
+        const selected = themePref(), bg = customBg() || '#0F1A2B';
+        const text = (lv, english) => en ? english : lv;
+        const styles = [
+            ['auto',text('Pēc ierīces','System'),text('Gaišs vai tumšs','Light or dark'),NEUTRAL_LIGHT],
+            ['light',text('Kartes papīrs','Paper'),text('Gaišs','Light'),NEUTRAL_LIGHT],
+            ['dark',text('Grafīts','Graphite'),text('Tumši zils','Dark blue'),NEUTRAL_DARK],
+            ['true',text('Neitrāli tumšs','Neutral dark'),text('Pelēks','Grey'),'#121212'],
+            ['oled',text('OLED melns','OLED black'),text('Melns fons','Black background'),'#000000'],
+            ['custom',text('Pielāgots','Custom'),text('Sava fona krāsa','Your background'),bg]
+        ];
+        const cards = styles.map(([id,label,description,color]) => {
+            const palette = paletteFrom(id === 'auto' ? NEUTRAL_DARK : color, id === 'custom' ? undefined : NEUTRAL_HUE).vars;
+            return `<button type="button" class="sty ${selected === id ? 'on' : ''}" data-a="setTheme" data-v="${id}" aria-pressed="${selected === id}">
+                <span class="sty-prev" style="background:${color}"><i style="background:${palette.surface}"><em style="background:${palette.accent}"></em><u style="background:${palette.ink}"></u></i></span>
+                <b>${label}</b><span>${description}</span></button>`;
+        });
+        const colors = ['#0F1A2B','#0E1A14','#1D1217','#1A1D23','#F3EEE2','#EEF3F9','#F4F0F7'];
+        const names = en ? ['Night','Forest','Bordeaux','Slate','Sand','Sky','Lavender'] : ['Nakts zils','Mežs','Bordo','Šīferis','Smilts','Debesis','Lavanda'];
+        return `<div class="sty-grid mt-s" role="group" aria-label="${text('Stils','Style')}">${cards.join('')}</div>
+            <div class="sty-custom mt"><label for="bgPick">${text('Pielāgotā fona krāsa','Custom background')}</label>
+            <div class="row mt-s"><input type="color" id="bgPick" value="${bg}">
+            ${colors.map((c,i) => `<button type="button" class="sw" data-a="pickBg" data-v="${c}" aria-label="${names[i]}" title="${names[i]}" style="background:${c}"></button>`).join('')}</div></div>`;
+    },
     icon(name) {
         const path = ROUTE_FAMILY_ICONS[name] || ROUTE_FAMILY_ICONS.info;
         return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
@@ -40,9 +66,20 @@ const routeFamily = {
         if (panel) panel.scrollTo(...args);
         else window.scrollTo(...args);
     },
+    sendPacket(target,context,taskId,token,origin) {
+        if (!['RouteCards','RouteCheck'].includes(target) || !routeSuite.isRegistered(context)) throw Error();
+        const url = new URL(this.url(target,context,taskId),location.href);
+        const id = crypto.randomUUID();
+        sessionStorage.setItem('route-suite:v1:receive', JSON.stringify({id,taskId,target,token,
+            group:routeSuite.suffix(context),expires:Date.now()+60000}));
+        url.searchParams.set('receive',id);
+        url.searchParams.set('view','transfer');
+        if (origin) url.searchParams.set('return',origin);
+        location.assign(url.href);
+    },
     returnView() {
         const view = new URLSearchParams(location.search).get('return');
-        return ['overview', 'tools', 'assignments', 'inbox', 'results', 'incidents', 'simulations'].includes(view) ? view : '';
+        return ['overview', 'data', 'tools', 'assignments', 'inbox', 'results', 'incidents', 'simulations'].includes(view) ? view : '';
     },
     backLink(en, context, task) {
         const origin = this.returnView();
@@ -71,9 +108,9 @@ const routeFamily = {
         }
         const origin = this.returnView();
         if (name === 'RouteMaster') {
-            if (origin && (managed || ['overview','tools'].includes(origin))) url.hash = origin;
+            if (origin && (managed || ['overview','data','tools'].includes(origin))) url.hash = origin;
             else if (!managed) url.hash = 'overview';
-        } else if (['RouteCards','RouteCheck'].includes(name) && origin && (managed || ['overview','tools'].includes(origin))) {
+        } else if (['RouteCards','RouteCheck'].includes(name) && origin && (managed || ['overview','data','tools'].includes(origin))) {
             url.searchParams.set('return', origin);
         }
         // Course access is granted by the published learner link, never by the instructor context.

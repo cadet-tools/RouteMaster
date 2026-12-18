@@ -165,7 +165,7 @@ async function decodeImageFile(file) {
     const v = await detect(bm); if (!v) throw Error('Attēlā QR kods nav atrasts.'); return v;
 }
 function beep(ok = true) {
-    if (typeof workspace !== 'undefined' && workspace.profile?.sound === false && page !== 'student') { try { navigator.vibrate?.(ok ? 60 : [60, 60, 60]); } catch { } return; }
+    if (typeof workspace !== 'undefined' && profile().sound === false && page !== 'student') { try { navigator.vibrate?.(ok ? 60 : [60, 60, 60]); } catch { } return; }
     try { navigator.vibrate?.(ok ? 60 : [60, 60, 60]); } catch { }
     try {
         const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
@@ -359,7 +359,8 @@ async function startBatchScan() {
         if (!value.includes('submit=')) { beep(false); scanFlash('bad', 'Nav iesnieguma QR', uiText('Skenē iesnieguma, incidenta vai atļaujas pieprasījuma QR.')); logScan('Tas nav iesnieguma vai incidenta QR.', false); return; }
         if (declined.has(value)) { logDiagnostic('scanner', 'already_declined'); scanFlash('warn', uiText('Nav pieņemts'), uiText('Šis darbs jānodod citam nodarbību vadītājam.')); return; }
         try {
-            let r = await importSubmission(value, { quiet: true });
+            let r = await importSubmission(value, { quiet: true, scan: true });
+            if (r?.kind === 'forwarded') return;
             if (r.kind === 'otherIns') {
                 beep(false);
                 const ok = await scanAsk('warn', r.name, uiText`Izvēlējās nodarbību vadītāju „${r.ins}”, nevis tevi (${profileName()}).`, uiText('Pieņemt tomēr'), uiText('Atcelt'));

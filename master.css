@@ -58,14 +58,36 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master #status:empty { display:none; }
 @media screen and (max-width:900px) {
     .route-master #layout { display:block; background:none; }
-    .route-master #nav-panel { display:flex; position:static; height:auto; border-bottom:1px solid var(--line); }
-    .route-master #navControls { padding:6px 12px; }
-    .route-master #nav { display:flex; overflow-x:auto; gap:4px; padding:4px 12px 10px; }
-    .route-master #nav .nav-item { width:auto; flex:none; }
-    .route-master #nav .nav-title { display:none; }
-    .route-master #layout.nav-collapsed #nav { display:none; }
+    .route-master #nav-panel { display:none; }
 }
 
 /* Match the legacy profile badge and avoid padding-only sidebar overflow. */
 .route-master #nav { padding-bottom:10px; }
 .route-master .profbtn { position:relative; }
+#master-back[hidden] { display:none; }
+.route-master #main :is(label,input,select,.button,.rows li > *) { max-width:100%; min-width:0; }
+.route-master #main { overflow-wrap:anywhere; }
+.route-master .master-guide li { padding:.3rem 0; }
+.route-master .about .cadet-mark { margin-inline:auto; }
+.route-master .master-menu .nav-item { display:flex; text-decoration:none; align-items:center; min-height:46px; }
+@media screen and (max-width:900px) {
+    body.route-master { padding-bottom:calc(65px + env(safe-area-inset-bottom)); }
+    .route-master #main { width:100%; min-width:0; padding:16px; }
+    #master-tabs {
+        display:grid; position:fixed; z-index:40; bottom:0; inset-inline:0;
+        grid-template-columns:repeat(5,minmax(0,1fr)); background:var(--surface);
+        border-top:1px solid var(--line); padding:4px 4px calc(4px + env(safe-area-inset-bottom));
+    }
+    #master-tabs a {
+        display:flex; align-items:center; justify-content:center; flex-direction:column; gap:2px;
+        min-height:54px; text-decoration:none; color:var(--muted); font-weight:600;
+        font-size:clamp(10px,3vw,12px); border-radius:10px;
+    }
+    #master-tabs svg { width:22px; height:22px; }
+    #master-tabs [aria-current] { color:var(--accent); background:var(--accent-soft); }
+    .route-master .master-tools { grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); }
+    .route-master .master-tool { grid-template-columns:auto minmax(0,1fr); font-size:.92rem; }
+    .route-master .tools > label, .route-master form > label { flex:1 1 13rem; }
+    .route-master .rows li .tools { gap:.45rem; }
+    .route-master .button { padding:8px 11px; }
+}

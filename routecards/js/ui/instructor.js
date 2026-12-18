@@ -334,27 +334,22 @@ function aboutPage() {
         <p class="muted mt-s">Failā iekļauj arī kartīšu, atslēgu un gaidošo QR pašreizējo stāvokli. Pārbaudes laikā QR rinda paliek ierīcē.</p>
         <div class="row mt">${btn(uiText('Lejupielādēt darbību žurnālu'), 'diagnosticsExport', '', 'primary')}${btn(uiText('Izslēgt izstrādātāja režīmu'), 'developerOff')}</div>
     </section>` : '';
-    return header(uiText('<button type="button" class="about-trigger" id="aboutTrigger" data-a="developerTap">Par rīku</button>'), uiText('RouteCards — digitālā maršruta kartīte')) + tools +
+    return header(uiText('<button type="button" class="about-trigger" id="aboutTrigger" data-a="developerTap">Par rīku</button>'), uiText('RouteCards — digitālā maršruta kartīte')) + tools + toolGuideIntro() +
         uiText`<section class="card about"><a href="${APP.url}" target="_blank" rel="noopener" class="about-logo" aria-label="${APP.developer}"><i class="cadet-mark lg" role="img" aria-label="${APP.developer}"></i></a><p class="lead">Nodarbību vadītājs izveido maršruta kartīti ar pareizajām atbildēm, izglītojamie to aizpilda savā telefonā, un darbi tiek saņemti un novērtēti ar QR kodiem — bez konta, servera un instalēšanas.</p><dl class="mt"><dt>Versija</dt><dd>${VERSION}</dd><dt>Izstrādātājs</dt><dd><a href="${APP.url}" target="_blank" rel="noopener">${APP.developer}</a></dd></dl><div class="row mt">${btn(uiText('Atvērt instrukciju'), 'page', 'help', 'primary sm')}</div></section>` +
         uiText`<section class="card"><h2>Kartītes un vērtēšana</h2><p class="mt-s">Sadaļā „Atļaujas” glabājas iesniegtu darbu labošanas pieprasījumi un izsniegšanas laiks.</p><p class="mt-s">Katrai kartītei ir savi vērtēšanas iestatījumi. Pārskats un Rezultāti rāda izvēlēto skalu. Sadaļā „Vērtēšana un laiks” vari koplietot kartīti ar tās vērtējumu un izvēlēties, vai izglītojamajam būs pieejams kalkulators un papīra kartītes skats.</p><p class="mt-s">Katrai kartītei ir savs nosaukums. Viena kartīte var būt pamats vairākām grupu nodarbībām ar saviem iestatījumiem un rezultātiem.</p><p class="mt-s">Katrai kartītei vari iestatīt atbilžu atklāšanas un labošanas limitus, rakstzīmju un visas atbildes redzamības laiku, kā arī bloķēšanu par vienādas atbildes atkārtošanu.</p></section>` +
         uiText`<section class="card"><h2>Saziņa</h2><p class="mt-s">Jautājumi, kļūdas vai ieteikumi par rīku: <a href="mailto:${APP.email}">${APP.email}</a></p></section>` +
         uiText`<section class="card"><h2>Interneta savienojums</h2><p class="mt-s">${connectionHelp}</p></section>` +
-        uiText`<section class="card"><h2>Sinhronizācija ar Google Drive</h2>
-            <p class="mt-s">Sinhronizācijas parole ir sadaļā „Darba vide”. Tur var arī pārslēgt darba vidi. Punktiņš pie kartītes rāda, vai jaunākā versija ir saglabāta šifrētajā Google Drive kopijā.</p>
-            <p class="mt-s">Ja sinhronizācija ir ieslēgta un Google atļauja vēl ir derīga, RouteCheck pārbauda šifrēto kopiju, atverot darba vidi, un ik pēc 15 sekundēm, kamēr skats ir redzams.</p>
-            <p class="mt-s">Bezsaistē darbs saglabājas šajā pārlūkā. Kad internets atgriežas, sinhronizācija atsākas. Ja Google atļauja ir beigusies, pieslēdzies vēlreiz ar mākoņa pogu.</p>
-            <div class="row mt">${btn(uiText('Darba vide'), 'page', 'workspace', 'sm')}</div></section>` +
-        uiText`<section class="card"><h2>Dati un drošība</h2><ul class="mt-s"><li>Uzdevumi, atslēgas un rezultāti glabājas šajā pārlūkā. Ja ieslēdz sinhronizāciju, šifrēta kopija glabājas tavā Google Drive; citos serveros nekas netiek sūtīts.</li><li>Izglītojamā iesniegums ir šifrēts. To atver ierīcē, kurā ir šā uzdevuma atslēga.</li><li>Uzdevuma QR no pareizajām atbildēm iekļauj tikai tos laukus, kurus nodarbību vadītājs atzīmējis kā dotus.</li><li>Laiks grupai tiek ņemts no servera pulksteņa, nevis no telefoniem.</li><li>Godīgas izpildes aizsardzība attur no krāpšanās, bet tīmekļa lapa nevar pilnībā bloķēt telefona ekrānuzņēmumus vai otru ierīci. Reģistrētos notikumus izvērtē nodarbību vadītājs.</li></ul><p class="mt-s">${privacyControl()}</p></section>`;
+        uiText`<section class="card"><h2>Dati un drošība</h2><ul class="mt-s"><li>Uzdevumi, atslēgas un rezultāti glabājas šajā pārlūkā.</li><li>Izglītojamā iesniegums ir šifrēts. To atver ierīcē, kurā ir šā uzdevuma atslēga.</li><li>Uzdevuma QR no pareizajām atbildēm iekļauj tikai tos laukus, kurus nodarbību vadītājs atzīmējis kā dotus.</li><li>Laiks grupai tiek ņemts no servera pulksteņa, nevis no telefoniem.</li><li>Godīgas izpildes aizsardzība attur no krāpšanās, bet tīmekļa lapa nevar pilnībā bloķēt telefona ekrānuzņēmumus vai otru ierīci. Reģistrētos notikumus izvērtē nodarbību vadītājs.</li></ul><p class="mt-s">${privacyControl()}</p></section>`;
 }
 // Instrukcija nodarbību vadītājam pašā rīkā. Soļi ir patiesa secība, tāpēc numurēti.
 function helpPage() {
     const sec = (t, items, ordered = true) => `<section class="card"><h2>${t}</h2><${ordered ? 'ol' : 'ul'} class="guide mt-s">${items.map(x => `<li>${x}</li>`).join('')}</${ordered ? 'ol' : 'ul'}></section>`;
-    const go = (p, l) => btn(l, 'page', p, 'sm ghost');
-    return header('Instrukcija', uiText('Kā sagatavot kartīti ar RouteCards')) +
+    const go = toolGuideLink;
+    return toolGuideIntro() + header('Instrukcija', uiText('Kā pārbaudīt darbus ar RouteCheck')) +
         sec(uiText('Pirms nodarbības'), [
             uiText`<b>Izveido kartīti.</b> Izvēlies „Izveidot” → „Jauna kartīte” un ievadi unikālu nosaukumu. Telefonā kartītes izvēle un poga „Izveidot” ir virs apakšējās izvēlnes. ${go('tasks', uiText('Visi uzdevumi'))}`,
-            uiText('Sinhronizācijas parole ir sadaļā „Darba vide”. Tur var arī pārslēgt darba vidi. Punktiņš pie kartītes rāda, vai jaunākā versija ir saglabāta šifrētajā Google Drive kopijā.'),
-            uiText('Ja Google Drive ir pieslēgts, dzeltena interneta josla rāda sinhronizāciju vai gaidīšanu. Sarkana josla rāda savienojuma vai sinhronizācijas kļūdu. Lai sinhronizētu uzreiz, spied mākoņa pogu galvenē.'),
+
+
             uiText('Telefonā pārslēdz izvēlnes sadaļas ar bultiņām vai velc sarakstu uz sāniem. Ar pogu „Atpakaļ” vai pavelkot no satura kreisās malas pa labi vari atgriezties iepriekšējā skatā.'),
             uiText('Kartītes un grupu nodarbības izvēlnēs ir sadalītas pēc statusa. Pieskaries ārpus izvēlnes vai vēlreiz tās laukam, lai to aizvērtu.'),
             uiText`<b>Ievadi pareizās atbildes.</b> Izvēlies, cik ciparu jāievada katrā koordinātu laukā. Direkcijas leņķus ievadi grādos un attālumu metros. Posmus pievieno ar „+ Pievienot posmu”, katrā rindā ir zaļais „+” (ievietot aiz) un sarkanais „×” (dzēst). Atbildes aizmiglotas projektora dēļ — „Rādīt atbildes” tās parāda. ${go('editor', uiText('Maršruta kartīte'))}`,
@@ -392,7 +387,7 @@ function helpPage() {
             uiText`<b>Rezerves kopija:</b> ja vajadzīgs fails, lejupielādē to sadaļā „Dati un kopija”. iPhone un iPad izvēlies „Saglabāt mapē Faili”. Ar kopiju var atjaunot datus vai pārnest tos uz citu datoru. ${go('data', uiText('Dati un kopija'))}`]) +
         sec(uiText('Svarīgi zināt'), [
             uiText('Maini saskarnes valodu sadaļā „Iestatījumi”. Izglītojamais valodu var izvēlēties sadaļā „Par rīku” pirms darba sākšanas.'),
-            uiText`Bez Google Drive sinhronizācijas dari darbu šajā pārlūkā un saglabā rezerves kopijas failu. Ar Drive sinhronizāciju šifrētā kopija ir pieejama citās ierīcēs ar to pašu Google kontu un sinhronizācijas paroli.`,
+
             uiText`Rezerves kopijas fails satur atslēgas un izglītojamo rezultātus — glabā to drošā vietā.`,
             uiText`Telefona ekrānuzņēmumu neviena tīmekļa lapa nobloķēt nevar. Ūdenszīme ar izglītojamā vārdu un darba kodu ļauj noskaidrot, kura darbs redzams attēlā.`,
             uiText`Kopīgā datorā vietējo kopiju vari noņemt sadaļā „Dati un kopija” ar pogu „Notīrīt darba vidi”.`], false);

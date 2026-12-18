@@ -40,9 +40,9 @@ function studentTheme() {
 function applyTheme() {
     try {
         const d = document.documentElement, bg = customBg();
-        // Izglītojamajam: tikai pēc ierīces (noklusējums), gaišs un OLED.
-        let p = themePref(); const stu = studentTheme();
-        if (stu && !['auto', 'light', 'oled'].includes(p)) p = 'auto';
+        // Visai saimei kopīga palete.
+        let p = themePref(); 
+        
         CUSTOM_VARS.forEach(k => d.style?.removeProperty?.('--' + k));
         let dark, style = '', meta;
         const setVars = vars => Object.entries(vars).forEach(([k, v]) => d.style?.setProperty?.('--' + k, v));
@@ -59,7 +59,10 @@ function applyTheme() {
 function setStyle(p, bg) { try { localStorage.setItem('route-suite:v1:appearance', p); if (bg) localStorage.setItem('route-suite:v1:appearance-bg', bg); } catch { } applyTheme(); }
 function cycleTheme() {
     const stu = studentTheme();
-    const order = stu ? ['auto', 'light', 'oled'] : ['auto', 'light', 'dark', 'true', 'oled', ...(customBg() ? ['custom'] : [])], i = order.indexOf(themePref()), n = order[(i + 1) % order.length];
+    const order = ['auto', 'light', 'dark', 'true', 'oled', ...(customBg() ? ['custom'] : [])], i = order.indexOf(themePref()), n = order[(i + 1) % order.length];
     setStyle(n); notice = uiText('Stils: ') + (STYLES.find(s => s[0] === n)?.[1] || n);
 }
 applyTheme();
+
+addEventListener('pageshow', applyTheme);
+addEventListener('storage', e => { if (e.key?.startsWith('route-suite:v1:appearance')) applyTheme(); });

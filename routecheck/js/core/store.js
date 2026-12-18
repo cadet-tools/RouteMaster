@@ -377,6 +377,9 @@ async function importBackup(text) {
 }
 // Apvieno uzdevumus no citas ierīces: jauns uzdevums tiek pievienots, esošajam pievieno trūkstošos darbus un incidentus.
 async function mergeTasks(tasks) {
+    for (const record of Object.values(tasks)) {
+        if (record?.keys) record.keys = { encPriv: record.keys.encPriv, encPub: record.keys.encPub };
+    }
     captureActive(); let added = 0, merged = 0;
     const existingCards = new Set(cardFamilies().map(({ id }) => id));
     for (const r of Object.values(tasks)) {
