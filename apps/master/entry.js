@@ -449,7 +449,47 @@ function startMaster() {
                 <div class="tools"><button id="export" type="button">${t('Lejupielādēt kopiju', 'Download backup')}</button><label>${t('Apvienot RouteMaster kopiju', 'Merge RouteMaster backup')}<input type="file" id="import" accept=".json,application/json"></label></div>`) +
             section(t('Specializētie rīki', 'Specialist tools'),
                 `<p>${t('Kartīšu, atslēgu un iesniegumu kopiju atver attiecīgajā rīkā.', 'Open backups with cards, keys and submissions in the corresponding tool.')}</p>
-                <div class="tools">${actions('routecards/?view=data&return=data', 'RouteCards')}${actions('routewrite/', 'RouteWrite')}${actions('routecheck/?view=data&return=data', 'RouteCheck')}${actions('test-instructor/', t('Iepriekšējā darba vide', 'Previous workspace'))}</div>`);
+                <div class="tools">${actions('routecards/?view=data&return=data', 'RouteCards')}${actions('routewrite/', 'RouteWrite')}${actions('routecheck/?view=data&return=data', 'RouteCheck')}${actions('test-instructor/', t('Iepriekšējā darba vide', 'Previous workspace'))}</div>`) +
+            `<section class="card danger-card"><h2>${t('Notīrīt visus datus','Clear all data')}</h2>
+                <p>${t('Izdzēš visus RouteMaster, RouteCards un RouteCheck datus šajā pārlūkā: aktivitātes, grupas, kartītes, atslēgas, saņemtos darbus un rezultātus. Vispirms lejupielādē pilno kopiju.','Deletes all RouteMaster, RouteCards and RouteCheck data in this browser: activities, groups, cards, keys, received work and results. Download the full backup first.')}</p>
+                <p class="muted">${t('Google Drive kopija netiek dzēsta; Google šajā pārlūkā tiek atvienots. Dalībnieku telefonu dati netiek skarti.','The Google Drive copy is not deleted; Google is disconnected in this browser. Participants’ phones are not affected.')}</p>
+                <div class="tools"><button type="button" class="danger" id="wipe-all">${t('Notīrīt visus datus…','Clear all data…')}</button></div></section>`;
+    }
+
+    // Danger dialog as in RouteCheck: what is deleted, a confirmation step and a random 5-character code.
+    function wipeDialog() {
+        const prefix = ['route-suite:','routemaster:'], keys = Object.keys(localStorage).filter(k => prefix.some(p => k.startsWith(p)));
+        const m = model();
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', code = Array.from(crypto.getRandomValues(new Uint32Array(5)), n => chars[n % chars.length]).join('');
+        const dialog = document.createElement('dialog');
+        dialog.className = 'danger-dialog';
+        dialog.innerHTML = `<form method="dialog" class="danger-box"><div class="danger-ico" aria-hidden="true">!</div><h2>${t('Notīrīt visus datus šajā pārlūkā?','Clear all data in this browser?')}</h2>
+            <p class="muted">${t('Tiks neatgriezeniski dzēsts:','Permanently deleted:')}</p><ul class="danger-list">
+            <li>${t('Aktivitātes','Activities')}: ${data.activities.length} · ${t('grupas','groups')}: ${data.groups.length}</li>
+            <li>${t('Kartītes','Cards')}: ${m.cards.length} · ${t('saņemtie darbi','received works')}: ${m.works.length + m.loose.reduce((n, r) => n + (r.subs?.length || 0), 0)}</li>
+            <li>${t('Visas atslēgas — saņemtos iesniegumus vairs nevarēs atšifrēt','All keys — received submissions can no longer be decrypted')}</li></ul>
+            <p class="hint">${t('Atjaunot varēs tikai no pilnās kopijas.','Restore is possible only from the full backup.')}</p>
+            <label class="danger-step"><input type="checkbox" id="wipe-ok"> <span>${t('1. Saprotu, ka dati tiks dzēsti','1. I understand the data will be deleted')}</span></label>
+            <div class="danger-step off" id="wipe-step2"><b>2.</b> <span>${t('Ieraksti kodu','Type the code')}</span> <code class="danger-code">${code}</code></div>
+            <input id="wipe-code" class="danger-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" disabled aria-label="${t('Apstiprinājuma kods','Confirmation code')}">
+            <div class="danger-actions"><button type="button" class="ghost" value="cancel">${t('Atcelt','Cancel')}</button><button type="button" class="danger" id="wipe-go" disabled>${t('Dzēst neatgriezeniski','Delete permanently')}</button></div></form>`;
+        document.body.append(dialog);
+        const ok = dialog.querySelector('#wipe-ok'), input = dialog.querySelector('#wipe-code'), go = dialog.querySelector('#wipe-go');
+        const update = () => { input.disabled = !ok.checked; dialog.querySelector('#wipe-step2').classList.toggle('off', !ok.checked); go.disabled = !(ok.checked && input.value.trim().toUpperCase() === code); };
+        ok.addEventListener('change', update); input.addEventListener('input', update);
+        dialog.querySelector('button[value=cancel]').addEventListener('click', () => dialog.close());
+        dialog.addEventListener('close', () => dialog.remove());
+        go.addEventListener('click', () => {
+            if (go.disabled) return;
+            try { sessionStorage.removeItem('route-suite:drive:v1:session'); } catch { }
+            for (const key of keys) localStorage.removeItem(key);
+            for (const key of Object.keys(localStorage).filter(k => prefix.some(p => k.startsWith(p)))) localStorage.removeItem(key);
+            dialog.close();
+            location.replace(location.pathname + '#overview');
+            location.reload();
+        });
+        dialog.showModal();
+        ok.focus();
     }
 
     // Workspace entry (RouteCheck pattern): Google or local before the instructor panel.
@@ -734,6 +774,7 @@ function startMaster() {
             return;
         }
         if (event.target.closest('#exit-workspace')) return exitWorkspace();
+        if (event.target.closest('#wipe-all')) return wipeDialog();
         const googleName = event.target.closest('#profile-google');
         if (googleName) {
             routeSuite.write('master-profile', googleName.dataset.name.slice(0,60));

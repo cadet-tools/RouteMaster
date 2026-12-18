@@ -186,3 +186,4 @@ Sākumpunkts main a2ebe75 (V5.6.3). Lietotājs: Master lapas tukšas formas, nav
 Pārbaudes: 162 sākotnējās, tīra būve, pilns module-flow Chromium (testi pielāgoti darbību nosaukumiem). Ar lietotāja kopiju tikai lokāli: 63 darbi pārskatā, aktivitātē, grupās, dalībniekos; RouteCheck pārbaude atsauktai kartītei ar 18 darbiem; formas mērītas bez nobīdes; telefons 390 px bez horizontālas pārplūdes.
 
 Nākamais: paritātes saraksts visām RouteCheck funkcijām (prezentācija, CSV, drukāšana, pārsūtīšana, kopīgošana, pārkārtojumi) un to pieejamība no Master; telefonā RouteCheck kartītes izvēle virs cilnēm.
+- V5.7.0 papildinājums: Master «Dati un kopija» → «Notīrīt visus datus» ar RouteCheck bīstamās dzēšanas logu (saraksts, apstiprinājums, nejaušs 5 simbolu kods); izdzēš visas `route-suite:`/`routemaster:` atslēgas šajā pārlūkā, atvieno Google sesiju, Drive kopiju neskar. Tests wipe-all.cjs.

@@ -179,3 +179,6 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
     .route-master .hero .actions .button { flex:1 1 calc(50% - 10px); }
     .route-master .dash-row .tools { width:100%; justify-content:flex-start; }
 }
+.route-master .danger-card { border-color:color-mix(in srgb, var(--bad) 40%, var(--line)); }
+.route-master button.danger, .danger-dialog button.danger { background:var(--bad); border-color:var(--bad); color:#fff; }
+.danger-dialog .danger-step input { width:20px; height:20px; }

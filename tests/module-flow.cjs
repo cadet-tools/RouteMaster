@@ -181,6 +181,8 @@ let stage = 'starting Chromium';
         await require('./drive-sync.cjs')({browser,site,storageState:await teacherContext.storageState(),submission});
         stage = 'workspace entry and header cloud';
         await require('./workspace-entry.cjs')({browser,site,submission});
+        stage = 'clear all data';
+        await require('./wipe-all.cjs')({browser,site});
         stage = 'importing a review file in an independent workspace';
         const [file] = await Promise.all([
             teacher.waitForEvent('download'),
