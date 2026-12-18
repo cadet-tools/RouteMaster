@@ -250,12 +250,29 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
         log.prepend(row);
         if (log.children.length > 10) log.lastChild.remove();
         screen.refresh();
-        if (!result.duplicate) navigator.vibrate?.(60);
+        if (!result.duplicate) {
+            try {
+                navigator.vibrate?.(60);
+                if (screen.audio?.state === 'running' && routeSuite.read('instructor-sound') !== false) {
+                    const audio = screen.audio, tone = audio.createOscillator(), gain = audio.createGain();
+                    tone.frequency.value = 1046;
+                    gain.gain.value = .07;
+                    tone.connect(gain); gain.connect(audio.destination);
+                    tone.start(); tone.stop(audio.currentTime+.12);
+                }
+            } catch { /* Optional feedback must not affect a saved receipt. */ }
+        }
     }
 
-    async function process(screen,value) {
+    async function process(screen,value,live) {
         const {t,status} = screen;
         value = value.trim();
+        const code = value.startsWith('RCS1:') ? value.split(':',2)[1] : qrSum(value);
+        // Keep the last receipt visible while the same phone remains in view.
+        if (live && screen.last === code && Date.now() - screen.lastAt < 5000) {
+            screen.lastAt = Date.now();
+            return;
+        }
         if (value.startsWith('RCS1:')) {
             if (value.length > 10000) throw Error();
             if (qrSplitIn.size > 24) qrSplitIn.clear();
@@ -270,6 +287,14 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
             value = part.value;
             qrSplitDone.clear();
         }
+        if (/(?:^|#)(?:task|result|receipt|unlock|share)=/.test(value)) {
+            status.dataset.state = 'error';
+            status.textContent = t('Šis kods nav iesniegums. Lūdz dalībniekam parādīt darba vai pieprasījuma QR.',
+                'This is not a submission. Ask the participant to show their submission or request QR.');
+            return;
+        }
+        status.dataset.state = 'reading';
+        status.textContent = t('Atpazīst kodu…','Reading code…');
         for (const handler of handlers) {
             const token = handler.parse(value);
             if (!token || token.length > 100000) continue;
@@ -278,6 +303,8 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
             const result = await handler.accept(match,token,screen);
             if (panel !== screen) return;
             if (!result) { status.textContent = t('Darbs nav pieņemts.','Submission declined.'); return; }
+            screen.last = code;
+            screen.lastAt = Date.now();
             report(screen,match,result);
             return;
         }
@@ -290,12 +317,10 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
         const {status,form,t} = screen;
         const button = form.querySelector('button');
         button.disabled = true;
-        status.dataset.state = 'reading';
-        status.textContent = t('Atpazīst kodu…','Reading code…');
         try {
             const value = await source();
             if (panel !== screen) return;
-            await process(screen,value);
+            await process(screen,value,source !== screen.manual);
             if (source === screen.manual) form.reset();
         } catch {
             status.dataset.state = 'error';
@@ -310,6 +335,9 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
         qrSplitIn.clear();
         qrSplitDone.clear();
         if (!panel) return;
+        panel.audio?.close().catch(() => {});
+        panel.audio = null;
+        panel.last = '';
         panel.start.hidden = false;
         panel.live.hidden = true;
         panel.hint.textContent = message;
@@ -320,6 +348,10 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
         if (camera || panel !== screen) return;
         const {t,start,live,hint,video} = screen;
         const controller = camera = new AbortController();
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (Audio && routeSuite.read('instructor-sound') !== false) {
+            try { screen.audio = new Audio(); screen.audio.resume().catch(() => {}); } catch { }
+        }
         const ready = t('Rādi QR kamerai','Show the QR to the camera');
         start.hidden = true;
         live.hidden = false;
