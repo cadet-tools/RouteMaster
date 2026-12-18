@@ -61,14 +61,16 @@ module.exports = async ({browser,site,record,work}) => {
         let question = '';
         page.once('dialog', d => { question = d.message(); d.accept(); });
         await page.locator('#legacy-drive').click();
-        await page.waitForURL(/#activities\//);
+        await page.waitForURL(/#results$/);
         const info = await page.evaluate(() => {
-            const item = routeSuite.read('master').activities[0], ctx = {activity:item.id,group:item.groups[0]};
-            const [entry] = routeSuite.assignments(ctx), suffix = routeSuite.suffix(ctx)+':'+entry.task;
-            return {qr:entry.learner?.startsWith('#task='),percent:routeSuite.read('results:'+suffix).results[0]?.percent,profile:routeSuite.read('master-profile')};
+            const item = routeSuite.read('master').activities[0];
+            const rows = item.groups.flatMap(group => routeSuite.assignments({activity:item.id,group}).map(entry => ({entry,suffix:item.id+':'+group+':'+entry.task})));
+            const live = rows.find(r => r.entry.learner);
+            return {qr:live.entry.learner.startsWith('#task='),percent:routeSuite.read('results:'+live.suffix).results[0]?.percent,
+                drafts:rows.filter(r => r.entry.draft).length,profile:routeSuite.read('master-profile')};
         });
-        assert.deepEqual(info,{qr:true,percent:100,profile:'Vecais Vadītājs'});
-        assert.match(question,/Pārcelt 2 ierakstus un 1 iesniegumus/);
+        assert.deepEqual(info,{qr:true,percent:100,drafts:1,profile:'Vecais Vadītājs'});
+        assert.match(question,/pārcelt 2 jaunus ierakstus ar 1 iesniegumiem/);
         assert.match(question,/RouteCheck dzēsti: 1/);
         assert.match(question,/bojāti: 1/);
         assert(methods.length >= 4 && methods.every(m => m === 'GET'), 'Drive must only be read: ' + methods.join(','));

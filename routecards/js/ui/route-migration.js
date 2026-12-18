@@ -4,7 +4,15 @@ function legacyPanel() {
     if (page !== 'data' || toolContext || standalone || previewMode || WS_KEY !== LOCAL_WS_KEY) return '';
     setTimeout(() => legacyDrive.preload(), 0);
     const en = uiLanguage === 'en';
-    return `<section class="card"><h2>${en ? 'Move from RouteCheck' : 'Pārcelšana no RouteCheck'}</h2>
+    const loose = unlinkedCards(), looseWorks = loose.reduce((n, r) => n + (Array.isArray(r.subs) ? r.subs.length : 0), 0);
+    const linkBlock = loose.length ? `<section class="card" id="link-cards"><h2>${en ? 'Link cards to RouteMaster' : 'Sasaistīt kartītes ar RouteMaster'}</h2>
+        <p>${en ? `${loose.length} cards with ${looseWorks} submissions are in RouteCards but not linked to a RouteMaster activity, so RouteMaster shows no results for them.`
+            : `RouteCards ir ${loose.length} kartītes ar ${looseWorks} darbiem, kas nav sasaistītas ar RouteMaster aktivitāti, tāpēc RouteMaster rezultātos tās neredz.`}</p>
+        <p class="muted">${en ? 'Creates the activity “RouteCheck import” with groups by the card group name, assignments and results. Cards and submissions stay unchanged.'
+            : 'Izveido aktivitāti «Pārcelts no RouteCheck» ar grupām pēc kartītes grupas nosaukuma, uzdevumiem un rezultātiem. Kartītes un darbi netiek mainīti.'}</p>
+        <button type="button" class="primary" id="link-cards-run">${en ? 'Link and show results' : 'Sasaistīt un rādīt rezultātus'}</button>
+        <p id="link-status" role="status"></p></section>` : '';
+    return linkBlock + `<section class="card"><h2>${en ? 'Move from RouteCheck' : 'Pārcelšana no RouteCheck'}</h2>
         <p>${en ? 'Use your own full v4 JSON backup. Close other instructor tabs first. Existing tasks are never replaced. A review file alone cannot restore signing keys.' :
         'Izmanto savu pilno v4 JSON rezerves kopiju. Vispirms aizver citas vadītāja cilnes. Esošos uzdevumus nepārraksta. Pārbaudes failā nav parakstīšanas atslēgu.'}</p>
         <label>${en ? 'Original RouteCheck backup' : 'Sākotnējā RouteCheck kopija'}<input type="file" id="legacy-file" accept=".json,application/json"></label>
@@ -99,11 +107,30 @@ async function migrateLegacyBackup(text) {
     const old = file?.workspace;
     if (file?.format !== 'routecheck-backup' || file.v !== 4 || old?.v !== 4 || !old.tasks ||
         typeof old.tasks !== 'object' || Array.isArray(old.tasks) || !Object.keys(old.tasks).length) invalid();
-    // A Google Drive copy also carries deleted tasks (tomb) and older records; skip those instead of failing all.
-    const tomb = old.tomb && typeof old.tomb === 'object' ? old.tomb : {};
+    return linkToMaster(old, false);
+}
+
+// Cards already in RouteCards (restored from a RouteCheck file) but not linked to any Master activity.
+function unlinkedCards(tasks = workspace?.tasks || {}) {
+    return Object.values(tasks).filter(r => r && !r.routeContext && !(r.cardTemplate && !r.published) &&
+        ((Array.isArray(r.subs) && r.subs.length) || r.published));
+}
+async function linkExistingCards() {
+    const en = uiLanguage === 'en';
+    if (!toolCards || toolContext || toolContextInvalid || standalone || previewMode || WS_KEY !== LOCAL_WS_KEY || storageError)
+        throw Error(en ? 'Open RouteCards from RouteMaster data first.' : 'Atver RouteCards no RouteMaster sadaļas Dati un kopija.');
+    captureActive();
+    saveWorkspace();
+    return linkToMaster(null, true);
+}
+
+// One path for file, Google Drive and existing cards. Records become Master activity/group assignments,
+// RouteCheck reviews and delivered results. Writes are staged and rolled back together.
+async function linkToMaster(old, fromCards) {
+    const en = uiLanguage === 'en';
+    const invalid = () => { throw Error(en ? 'Invalid or incomplete v4 backup. Nothing imported.' : 'Nederīga vai nepilnīga v4 kopija. Nekas nav pārcelts.'); };
     const skip = {deleted:0, damaged:0, keys:0, works:0};
     const usable = r => typeof r?.id === 'string' && Array.isArray(r.refs) && r.refs.every(row => row && typeof row === 'object') && typeof r.title === 'string';
-
     const checkKey = 'routemaster:routecheck:v1:v4:workspace';
     const shared = key => 'route-suite:v1:' + key;
     const changes = new Map(), before = new Map();
@@ -117,51 +144,77 @@ async function migrateLegacyBackup(text) {
         changes.set(key, JSON.stringify(value));
     }
     const master = read(shared('master'), {activities:[],groups:[],people:[],final:{}});
+    master.groups ||= []; master.activities ||= [];
     const cards = read(LOCAL_WS_KEY, null);
     const check = read(checkKey, {v:4,activeId:'',tasks:{},base:''});
+    check.tasks ||= {};
     if (before.get(LOCAL_WS_KEY) !== lastSaved || cards?.v !== 4 || check.v !== 4)
         throw Error(en ? 'Close other RouteCards and RouteCheck tabs, reload this page and try again.' : 'Aizver citas RouteCards un RouteCheck cilnes, pārlādē šo lapu un mēģini vēlreiz.');
+    const source = fromCards ? Object.fromEntries(unlinkedCards(cards.tasks).map(r => [r.id, r])) : old.tasks;
+    // A Google Drive copy also carries deleted tasks (tomb) and older records; skip those instead of failing all.
+    const tomb = !fromCards && old.tomb && typeof old.tomb === 'object' ? old.tomb : {};
     const activity = {id:crypto.randomUUID(),name:en ? 'RouteCheck import' : 'Pārcelts no RouteCheck',groups:[],tool:'RouteCards',finalApproval:true};
     const groups = new Map();
-    let count = 0, works = 0, skipped = 0;
-    for (const [id,r] of Object.entries(old.tasks)) {
-        if (!routeSuite.id(id) || id in Object.prototype || id !== r?.id || !usable(r)) { skip.damaged++; continue; }
-        if (tomb[id] && +tomb[id] >= (+r.mt || 0)) { skip.deleted++; continue; }
-        if (cards.tasks[id] || check.tasks[id] || cards.tomb?.[id] || check.tomb?.[id]) { skipped++; continue; }
+    const union = (a, b, key) => { const out = [...(a || [])], seen = new Set(out.map(x => x?.[key])); for (const x of b || []) if (x && !seen.has(x[key])) { out.push(x); seen.add(x[key]); } return out; };
+    let count = 0, works = 0, skipped = 0, linked = 0;
+    for (const [id,incoming] of Object.entries(source)) {
+        if (!routeSuite.id(id) || id in Object.prototype || id !== incoming?.id || !usable(incoming)) { skip.damaged++; continue; }
+        if (tomb[id] && +tomb[id] >= (+incoming.mt || 0)) { skip.deleted++; continue; }
+        if (cards.tomb?.[id] || check.tomb?.[id]) { skipped++; continue; }
+        const existing = cards.tasks[id];
+        // Already linked to Master: nothing to do. An unlinked copy in RouteCards is adopted and merged.
+        if ((existing && existing.routeContext) || check.tasks[id]) { skipped++; continue; }
+        let r = incoming;
+        if (existing && existing !== incoming) {
+            r = existing;
+            r.subs = union(r.subs, incoming.subs, 'id');
+            r.incidents = union(r.incidents, incoming.incidents, 'incidentId');
+            r.keys = r.keys?.encPriv ? r.keys : incoming.keys;
+            r.published ||= incoming.published;
+        }
         r.incidents = Array.isArray(r.incidents) ? r.incidents : [];
         r.permissions = Array.isArray(r.permissions) ? r.permissions : [];
         const subs = Array.isArray(r.subs) ? r.subs : [];
         r.subs = subs.filter(sub => typeof sub?.id === 'string' && typeof sub.name === 'string' && Array.isArray(sub.answers));
         skip.works += subs.length - r.subs.length;
-        let keys = null, results = [];
+        let results = [], published = false;
         if (r.published) {
             try {
-                keys = await importTaskKeys(r.keys,r.published);
-                if (!keys.sign || !keys.enc || !routeSuite.id(r.published.id) || !r.published.ek || !r.published.vk) keys = null;
-            } catch { keys = null; }
-            if (!keys) { skip.keys++; continue; }
+                const keys = await importTaskKeys(r.keys,r.published);
+                published = !!(keys.sign && keys.enc && routeSuite.id(r.published.id) && r.published.ek && r.published.vk);
+            } catch { published = false; }
+            if (!published) { skip.keys++; continue; }
+        }
+        // Submissions are kept even when the card is no longer published; grading needs only the stored answers.
+        if (r.subs.length) {
+            if (!r.keys?.encPriv) { skip.keys++; continue; }
             try { results = legacyResults(r); } catch { skip.damaged++; continue; }
-        } else if (r.subs.length) { skip.damaged++; continue; }
+        }
         delete r.routeContext;
         delete r.routeReviewRevision;
         migratePermissions(r);
         cards.tasks[id] = r;
-        count++;
+        existing ? linked++ : count++;
         if (r.cardTemplate && !r.published && !r.subs.length) continue;
         const label = String(r.group || r.published?.group || '').trim().slice(0,60);
+        const name = label || (en ? 'No group' : 'Bez grupas') + ' · ' + r.title.slice(0,60);
         const key = JSON.stringify([String(r.school || ''),label || id]);
         if (!groups.has(key)) {
-            const group = {id:crypto.randomUUID(), name:label || (en ? 'No group' : 'Bez grupas') + ' · ' + r.title.slice(0,60)};
+            // Reuse a Master group with the same name so repeated imports do not duplicate groups.
+            let group = master.groups.find(g => g?.name === name);
+            if (!group) { group = {id:crypto.randomUUID(), name}; master.groups.push(group); }
             groups.set(key,group);
-            master.groups.push(group);
-            activity.groups.push(group.id);
+            if (!activity.groups.includes(group.id)) activity.groups.push(group.id);
         }
         r.routeContext = {activity:activity.id,group:groups.get(key).id};
         const suffix = routeSuite.suffix(r.routeContext) + ':' + id;
         const assignment = {task:id,title:r.title};
-        if (r.published) {
+        if (published) {
             // Recreate only the public link. Never import an old host or instructor URL.
             Object.assign(assignment,{publication:r.published.id,reviewRevision:1,learner:'#task=' + await packObj(r.published)});
+        } else if (r.subs.length) Object.assign(assignment,{reviewRevision:1,inactive:true});
+        else assignment.draft = true;
+        if (published || r.subs.length) {
             const review = {...r,keys:{encPriv:r.keys.encPriv,encPub:r.keys.encPub},
                 incidents:[],permissions:[],routeReviewRevision:1};
             check.tasks[id] = review;
@@ -169,24 +222,30 @@ async function migrateLegacyBackup(text) {
             stage(shared('managed-review:' + suffix), {...review,subs:[]});
             stage(shared('results:' + suffix), {task:id,reviewRevision:1,results});
             works += r.subs.length;
-        } else assignment.draft = true;
+        }
         stage(shared('assignment:' + suffix), assignment);
         stage(shared('incidents:' + suffix), {count:r.incidents.length});
     }
     const notes = (en ? [['deleted in RouteCheck',skip.deleted],['without valid keys',skip.keys],['damaged',skip.damaged],['damaged submissions',skip.works]]
         : [['RouteCheck dzēsti',skip.deleted],['bez derīgām atslēgām',skip.keys],['bojāti',skip.damaged],['bojāti iesniegumi',skip.works]])
         .filter(([,n]) => n).map(([label,n]) => label + ': ' + n).join(', ');
-    if (!count) return (en ? 'Nothing new to import. Already imported or deleted: ' : 'Nav jaunu ierakstu. Jau pārcelti vai dzēsti: ') + skipped + (notes ? '. ' + notes + '.' : '.');
-    if (!confirm(en ? `Import ${count} records and ${works} submissions? Already present: ${skipped}.${notes ? ' Skipped: ' + notes + '.' : ''}` :
-        `Pārcelt ${count} ierakstus un ${works} iesniegumus? Jau esošie — ${skipped}.${notes ? ' Izlaisti: ' + notes + '.' : ''}`)) return '';
-    if (groups.size) master.activities.push(activity);
-    if (!cards.insDefault?.length && Array.isArray(old.insDefault)) cards.insDefault = old.insDefault.filter(x => typeof x === 'string').map(x => x.slice(0,60));
-    for (const [key,value] of [['master-profile',String(old.profile?.name || '').slice(0,60)],['instructor-check',old.profile?.check],['instructor-sound',old.profile?.sound]]) {
-        if ((typeof value === 'boolean' || (key === 'master-profile' && value)) && read(shared(key),null) === null) stage(shared(key),value);
+    const total = count + linked;
+    if (!total) return (fromCards ? (en ? 'All RouteCards cards are already linked to RouteMaster.' : 'Visas RouteCards kartītes jau ir sasaistītas ar RouteMaster.')
+        : (en ? 'Nothing new to import. Already imported or deleted: ' : 'Nav jaunu ierakstu. Jau pārcelti vai dzēsti: ') + skipped) + (notes ? ' ' + notes + '.' : fromCards ? '' : '.');
+    const what = en ? [count && `import ${count} new records`, linked && `link ${linked} existing cards`].filter(Boolean).join(' and ')
+        : [count && `pārcelt ${count} jaunus ierakstus`, linked && `sasaistīt ${linked} esošās kartītes`].filter(Boolean).join(' un ');
+    if (!confirm(en ? `RouteMaster will ${what} with ${works} submissions and results. Already linked: ${skipped}.${notes ? ' Skipped: ' + notes + '.' : ''}` :
+        `RouteMaster ${what} ar ${works} iesniegumiem un rezultātiem. Jau sasaistīti — ${skipped}.${notes ? ' Izlaisti: ' + notes + '.' : ''}`)) return '';
+    if (activity.groups.length) master.activities.push(activity);
+    if (!fromCards) {
+        if (!cards.insDefault?.length && Array.isArray(old.insDefault)) cards.insDefault = old.insDefault.filter(x => typeof x === 'string').map(x => x.slice(0,60));
+        for (const [key,value] of [['master-profile',String(old.profile?.name || '').slice(0,60)],['instructor-check',old.profile?.check],['instructor-sound',old.profile?.sound]]) {
+            if ((typeof value === 'boolean' || (key === 'master-profile' && value)) && read(shared(key),null) === null) stage(shared(key),value);
+        }
     }
     // Undecrypted QR retain their encrypted form in the intake queue.
     const pending = check.pending ||= [];
-    for (const entry of Array.isArray(old.pending) ? old.pending : []) {
+    for (const entry of [...(fromCards ? cards.pending || [] : Array.isArray(old.pending) ? old.pending : [])]) {
         if (typeof entry?.t !== 'string' || !looksLikePacket(entry.t)) continue;
         if (!pending.some(item => item.t === entry.t)) pending.push({t:entry.t,at:String(entry.at || dt())});
     }
@@ -205,9 +264,19 @@ async function migrateLegacyBackup(text) {
         }
         throw error;
     }
-    location.replace('../' + (groups.size ? '#activities/' + activity.id : 'routecards/'));
+    location.replace('../' + (activity.groups.length ? '#results' : 'routecards/'));
     return '';
 }
+
+document.addEventListener('click', async event => {
+    const button = event.target.closest?.('#link-cards-run');
+    if (!button) return;
+    const status = document.getElementById('link-status');
+    button.disabled = true;
+    try { status.textContent = await linkExistingCards(); }
+    catch (error) { status.textContent = error instanceof SyntaxError || error instanceof DOMException ? (uiLanguage === 'en' ? 'Check available browser storage.' : 'Pārbaudi brīvo vietu pārlūkā.') : error.message; }
+    finally { button.disabled = false; }
+});
 
 document.addEventListener('click', async event => {
     const button = event.target.closest?.('#legacy-drive');

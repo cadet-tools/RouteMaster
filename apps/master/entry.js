@@ -320,7 +320,20 @@ function startMaster() {
             routeSuite.assignments({ activity: activity.id, group }).map(assignment =>
                 section(activity.name + ' · ' + groupName(group) + ' · ' + assignment.title, resultRows(activity, group, assignment.task)))
         ));
-        return heading(t('Rezultāti', 'Results')) + (sections.length ? sections.join('') : `<p class="muted">${t('Piešķir aktivitāti grupai, lai saņemtu rezultātus.', 'Assign an activity to a group to receive results.')}</p>`);
+        // Cards restored straight into RouteCards are not linked to an activity yet; offer the link here.
+        let loose = [], looseWorks = 0;
+        try {
+            const ws = JSON.parse(localStorage.getItem('routemaster:routecards:v1:v4:workspace') || 'null');
+            loose = Object.values(ws?.tasks || {}).filter(r => r && !r.routeContext && !(r.cardTemplate && !r.published) && ((Array.isArray(r.subs) && r.subs.length) || r.published));
+            looseWorks = loose.reduce((n, r) => n + (Array.isArray(r.subs) ? r.subs.length : 0), 0);
+        } catch { }
+        const linkNote = loose.length ? `<section class="card notice-card" id="results-link"><h2>${t('Kartītes nav sasaistītas ar RouteMaster','Cards are not linked to RouteMaster')}</h2>
+            <p>${t(`RouteCards ir ${loose.length} kartītes ar ${looseWorks} darbiem, kuru rezultāti šeit vēl neparādās.`,`RouteCards has ${loose.length} cards with ${looseWorks} submissions whose results do not appear here yet.`)}</p>
+            <div class="tools">${actions('routecards/?view=data&return=results',t('Sasaistīt un rādīt rezultātus','Link and show results'))}</div></section>` : '';
+        const count = data.activities.reduce((n, activity) => n + activity.groups.reduce((m, group) => m + routeSuite.assignments({activity:activity.id,group})
+            .reduce((k, a) => { const d = routeSuite.read('results:' + keyOf(activity.id, group, a.task)); return k + (currentDelivery(a, d) && Array.isArray(d.results) ? d.results.length : 0); }, 0), 0), 0);
+        return heading(t('Rezultāti', 'Results'), sections.length ? t(`${count} darbi ${sections.length} uzdevumos`,`${count} submissions in ${sections.length} assignments`) : '') + linkNote +
+            (sections.length ? sections.join('') : loose.length ? '' : `<p class="muted">${t('Piešķir aktivitāti grupai, lai saņemtu rezultātus.', 'Assign an activity to a group to receive results.')}</p>`);
     }
 
     function dataPage() {

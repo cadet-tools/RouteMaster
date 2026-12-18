@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 
 module.exports = async ({browser,site,record,work,submission,incident}) => {
     await require('./legacy-drive.cjs')({browser,site,record,work});
+    await require('./link-cards.cjs')({browser,site,record,work});
     const context = await browser.newContext();
     context.setDefaultTimeout(9000);
     const page = await context.newPage();
@@ -26,7 +27,8 @@ module.exports = async ({browser,site,record,work,submission,incident}) => {
         assert.equal(await page.evaluate(() => routeSuite.read('master')),null);
         page.once('dialog', d => d.accept());
         await upload(old);
-        await page.waitForURL(/#activities\//);
+        await page.waitForURL(/#results$/);
+        await page.locator('#main section').first().getByText(/Testa|Apstiprināt|%/).first().waitFor();
         const info = await page.evaluate(() => {
             const item = routeSuite.read('master').activities[0];
             const ctx = {activity:item.id,group:item.groups[0]};
@@ -36,6 +38,7 @@ module.exports = async ({browser,site,record,work,submission,incident}) => {
                 incidents:routeSuite.read('incidents:'+suffix).count,profile:routeSuite.read('master-profile')};
         });
         assert.deepEqual(info,{qr:true,percent:100,incidents:1,profile:'Testa Vadītājs'});
+        await page.goto(site+'#activities/'+await page.evaluate(() => routeSuite.read('master').activities[0].id));
         await page.locator('#main a.button').filter({hasText:/^RouteCheck$/}).click();
         await page.waitForFunction(() => typeof subs !== 'undefined' && subs.length === 1 && !!encPrivate);
         assert.equal(await page.evaluate(() => !!signPrivate),false);
