@@ -43,3 +43,5 @@ Pašreizējās robežas: viena pārlūka lokāla vide nav vairāku lietotāju au
 - Novērsts lietotāja konstatētais ritjoslas novietojums platajā ekrānā: ritināšanas zona aizņem visu darba kolonnas platumu un ritjosla ir tās labajā malā; oriģinālā satura maksimālais platums saglabāts ar simetriskām iekšmalām. Pievienota 1920px platuma pārlūka pārbaude Master un Cards.
 
 - Pēc lietotāja precizējuma ātrā izvēlne un Rīki saraksts rāda visus sešus, arī pašu Master. RouteGo/RouteLab abu sarakstu izstrādes statusi, aptumšots stils un neaktīvi elementi (nav kļūdainu saišu); pievienoti testi.
+
+- Pievienota [dzīvā produkta koncepcija](PRODUCT-CONCEPT.md): gala mērķis, neatkarīgi un pārvaldīti režīmi, seši moduļi, dzīves cikls, atļaujas, simulācijas, dizaina standarts, izstrādes secība un pieņemšanas kritēriji. AGENTS.md nosaka obligātu lasīšanu; papildināt pēc saskaņotām idejām.

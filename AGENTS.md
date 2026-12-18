@@ -13,7 +13,7 @@
 
 ## Obligāta darba nepārtrauktība
 
-Pirms jebkuras izmaiņas izlasi [vadības centra koncepciju](docs/MASTER-CONTROL-CENTER.md), [arhitektūru](docs/ARCHITECTURE.md) un [darbu žurnālu](docs/WORK-LOG.md). Pārbaudi aktuālo Git zaru, jaunākos commit, atvērtos PR un testus. Neturpini no vecas sarunas pieņēmumiem, ja repozitorijs rāda citu stāvokli.
+Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.md), [vadības centra koncepciju](docs/MASTER-CONTROL-CENTER.md), [arhitektūru](docs/ARCHITECTURE.md) un [darbu žurnālu](docs/WORK-LOG.md). Pārbaudi aktuālo Git zaru, jaunākos commit, atvērtos PR un testus. Neturpini no vecas sarunas pieņēmumiem, ja repozitorijs rāda citu stāvokli.
 
 - RouteMaster ir aktivitāšu dzīves cikla, lietotāju funkciju, nosūtīšanas/saņemšanas, incidentu, simulāciju un gala rezultātu pārvaldības centrs. Specializētie rīki veic savu darbu un atgriež datus Master; patstāvīgais režīms saglabājas. Dalībnieks atver tiešo uzdevumu bez vadītāja navigācijas.
 - Saglabā vienotu Route saimes galveni, izvēlni, sānu paneļa sakļaušanu, atgriešanos Master ar aktivitātes kontekstu, kājeni, ikonas, valodu, tēmu un versiju. Par vizuālo pamatu izmanto esošo RouteCheck, nevis pārzīmē to no jauna. Oriģinālo repozitoriju tikai lasa. Datora vadītāja režīmā galvene un kājene paliek vietā, ritinās tikai nepieciešamās darba sadaļas; neizjauc dalībnieka, mobilos un prezentācijas režīmus.
@@ -23,3 +23,5 @@ Pirms jebkuras izmaiņas izlasi [vadības centra koncepciju](docs/MASTER-CONTROL
 - Darba beigās lietotājam norādi, kuras izmaiņas jau publicētas, kas vēl nav, un pārbaudes rezultātus. Neapgalvo, ka nepārbaudīta vai nepublicēta funkcija darbojas produkcijā.
 
 - Publicēšanas avots ir `main` sakne. Pirmkods ir `apps/`, `baseline/`, `scripts/`, `tests/`. Pirms PR apvienošanas ģenerē tukšā mapē ar `node scripts/build-test-site.mjs dist`, sinhronizē ģenerēto publisko failu kopu uz repozitorija sakni, pārbaudi tās atbilstību būvei; nekad neaizstāj pirmkoda mapes. `pages` nav aktīvs publicēšanas avots.
+
+- `docs/PRODUCT-CONCEPT.md` ir dzīvais gala produkta mērķis. Atjauno to pēc saskaņotām koncepcijas izmaiņām; nenomaini mērķi pret īslaicīgu implementāciju.
