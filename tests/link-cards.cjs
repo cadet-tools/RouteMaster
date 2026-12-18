@@ -42,6 +42,18 @@ module.exports = async ({browser,site,record,work}) => {
                 inactive:rows.filter(r => r.a.inactive).length, learner:rows.filter(r => r.a.learner).length};
         });
         assert.deepEqual(info,{groups:['Testa grupa A','Testa grupa B'],pct:[100,100],inactive:1,learner:1});
+        // Every result row opens that participant's work in the RouteCheck detailed review; phone tables stay on screen.
+        await page.goto(site+'#people');
+        const link = page.locator('#main table.results td a.row-link').first();
+        const who = (await link.textContent()).trim();
+        await link.click();
+        await page.waitForURL(/routecheck\/.*view=review.*work=/);
+        await page.locator('#subDetail').getByText(who).first().waitFor();
+        await page.setViewportSize({width:390,height:844});
+        await page.goto(site+'#people');
+        await page.locator('#main table.results').waitFor();
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+        await page.setViewportSize({width:1280,height:800});
         // Running again links nothing twice.
         await page.goto(site+'routecards/?view=data');
         await page.locator('#legacy-file').waitFor();

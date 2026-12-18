@@ -323,7 +323,13 @@ async function toolStart() {
         }
         if (toolCards && ['retake', 'student', 'transfer', 'incidents','permissions','qr','editor','settings'].includes(url.searchParams.get('view'))) page = url.searchParams.get('view');
         else if (toolCards && toolContext) page = publicTask ? 'qr' : 'editor';
-        if (!toolCards && url.searchParams.get('view') === 'review') page = 'review';
+        if (!toolCards && url.searchParams.get('view') === 'review') {
+            page = 'review';
+            // Deep link from Master tables: open this participant's work in the detailed review.
+            const work = url.searchParams.get('work');
+            const index = work ? subs.findIndex(sub => sub.id === work) : -1;
+            if (index >= 0) { rf = { g: '', s: '', i: '', l: '', q: '' }; active = index; window.toolFocusWork = true; }
+        }
     }
 }
 
@@ -468,6 +474,8 @@ async function receiveFromMaster(token,taskId,publication,revision,acceptOther) 
         if (event.target.dataset) delete event.target.dataset.auto;
     }, true);
     const enhance = () => {
+        const detail = window.toolFocusWork && document.getElementById('subDetail');
+        if (detail) { window.toolFocusWork = false; requestAnimationFrame(() => detail.scrollIntoView({block:'start'})); }
         const panel = document.querySelector('#main .simil details[open]');
         if (panel && !userOpened && !panel.dataset.seen) { panel.dataset.seen = '1'; panel.dataset.auto = '1'; panel.open = false; }
         const head = document.querySelector('#main .rs-det .rs-head');

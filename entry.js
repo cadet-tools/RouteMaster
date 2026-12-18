@@ -73,6 +73,8 @@ function startMaster() {
         const permissions = Object.values(records).reduce((n, r) => n + (Array.isArray(r.permissions) ? r.permissions.filter(p => !p?.granted && !p?.issued).length : 0), 0);
         return {rows, works, cards, loose, permissions, records};
     }
+    // Opens one participant's work in the RouteCheck detailed review (same table as RouteCheck “Rezultāti”).
+    const workHref = (activity, group, task, id, origin = 'results') => toolPath('routecheck', activity, group, task, origin) + '&view=review&work=' + encodeURIComponent(id);
     const avgOf = list => list.length ? Math.round(list.reduce((n, r) => n + (+r.percent || 0), 0) / list.length) : null;
     const levelChips = levels => ['AP','DA','NA'].map(l => `<span class="lvl lvl-${l}">${l} ${levels.filter(x => x === l).length}</span>`).join(' ');
     const statusChip = row => row.assignment.draft ? `<span class="chip">${t('Melnraksts','Draft')}</span>` : row.live ? `<span class="chip ok">${t('Publicēts','Published')}</span>` : `<span class="chip">${t('Publicēšana apturēta','Unpublished')}</span>`;
@@ -134,7 +136,7 @@ function startMaster() {
             `<div class="grid2"><section class="card"><h2>${t('Nodarbības gaita','Session flow')}</h2><ol class="checklist mt">${steps.map(([done, title, sub, button], index) =>
                 `<li class="${done ? 'done' : index === now ? 'now' : ''}"><div><b>${title}</b><span>${sub}</span></div>${button}</li>`).join('')}</ol></section>` +
             `<section class="card"><div class="section-title"><h2>${t('Pēdējie darbi','Latest works')}</h2>${m.works.length ? actions('#results',t('Visi rezultāti','All results')) : ''}</div>` +
-            (recent.length ? `<table class="results"><tbody>${recent.map(work => `<tr><td><a class="row-link" href="${escape(reviewOf(work.row))}">${escape(work.name)}</a><div class="muted small">${escape(groupName(work.row.group))} · ${escape(work.row.assignment.title)}</div></td><td class="pct">${escape(work.percent)}%</td><td><span class="lvl lvl-${work.level}">${work.level}</span></td></tr>`).join('')}</tbody></table>`
+            (recent.length ? `<table class="results"><tbody>${recent.map(work => `<tr><td data-label="${t('Vārds','Name')}"><a class="row-link" href="${escape(workHref(work.row.activity, work.row.group, work.row.assignment.task, work.id, 'overview'))}">${escape(work.name)}</a><div class="muted small">${escape(groupName(work.row.group))} · ${escape(work.row.assignment.title)}</div></td><td class="pct" data-label="%">${escape(work.percent)}%</td><td data-label="${t('Līmenis','Level')}"><span class="lvl lvl-${work.level}">${work.level}</span></td></tr>`).join('')}</tbody></table>`
                 : `<p class="muted">${t('Kad saņemsi pirmo darbu, tas parādīsies šeit.','The first received work will appear here.')}</p>`) + `</section></div>` +
             section(t('Nodarbības','Sessions'), m.rows.length ? '<div class="dash-list">' + m.rows.slice().sort((a, b) => b.results.length - a.results.length || (b.live - a.live)).map(row => rowLine(row, 'overview')).join('') + '</div>'
                 : `<p class="muted">${t('Vēl nav nevienas nodarbības. Izveido kartīti un piesaisti to grupai ar «Ātrais sākums».','No sessions yet. Create a card and assign it to a group with “Quick start”.')}</p>`) +
@@ -381,7 +383,9 @@ function startMaster() {
             looseNote(m) +
             section(t('Dalībnieki no darbiem','Participants from work') + ' · ' + entries.length, entries.length ? `<table class="results"><thead><tr><th>${t('Vārds','Name')}</th><th>${t('Grupa','Group')}</th><th>${t('Darbi','Works')}</th><th>${t('Vidēji','Average')}</th><th>${t('Pēdējais','Latest')}</th></tr></thead><tbody>${entries.map(entry => {
                 const last = entry.works.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0))[0];
-                return `<tr><td>${escape(entry.name)}</td><td>${escape(groupName(entry.group))}</td><td>${entry.works.length}</td><td class="pct">${avgOf(entry.works)}%</td><td><a class="row-link" href="${escape(toolPath('routecheck', last.row.activity, last.row.group, last.row.assignment.task, 'people') + '&view=review')}">${escape(last.row.assignment.title)} · ${escape(last.percent)}%</a></td></tr>`;
+                const href = workHref(last.row.activity, last.row.group, last.row.assignment.task, last.id, 'people');
+                return `<tr><td data-label="${t('Vārds','Name')}"><a class="row-link" href="${escape(href)}">${escape(entry.name)}</a></td><td data-label="${t('Grupa','Group')}">${escape(groupName(entry.group))}</td><td data-label="${t('Darbi','Works')}">${entry.works.length}</td><td class="pct" data-label="${t('Vidēji','Average')}">${avgOf(entry.works)}%</td>
+                    <td data-label="${t('Pēdējais','Latest')}">${entry.works.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)).map(work => `<a class="row-link" href="${escape(workHref(work.row.activity, work.row.group, work.row.assignment.task, work.id, 'people'))}">${escape(work.row.assignment.title)} · ${escape(work.percent)}%</a>`).join('<br>')}</td></tr>`;
             }).join('')}</tbody></table>` : `<p class="muted">${t('Kad saņemsi darbus, dalībnieki parādīsies šeit.','Participants will appear here after you receive work.')}</p>`) +
             section(t('Saraksts ar roku', 'Manual roster'), `<form id="person">${field('name', t('Vārds vai kods', 'Name or code'))}
             <label>${t('Grupa', 'Group')}<select name="group"><option value="">${t('Bez grupas', 'No group')}</option>${selections(data.groups)}</select></label><button class="primary" type="submit">${t('Pievienot','Add')}</button></form>` +
@@ -399,7 +403,7 @@ function startMaster() {
         return list(delivery.results.map(work => {
             const key = [suffix, work.id, work.revision].join(':');
             const final = data.final[key];
-            return `<div><strong>${escape(work.name)}</strong><small>${escape(work.points)} / ${escape(work.maximum)} · ${escape(work.percent)}%</small></div>
+            return `<div><a class="row-link" href="${escape(workHref(activity, group, task, work.id))}">${escape(work.name)}</a><small>${escape(work.points)} / ${escape(work.maximum)} · ${escape(work.percent)}%</small></div>
                 ${activity.finalApproval === false ? `<span>${t('Saņemts', 'Received')}</span>` : final ? `<span>${t('Apstiprināts', 'Approved')} · ${escape(final.percent)}%</span>`
                     : `<button type="button" data-approve="${escape(key)}" data-activity="${activity.id}" data-group="${group}" data-task="${task}">${t('Apstiprināt', 'Approve')}</button>`}`;
         }), t('Rezultāti vēl nav saņemti.', 'No results received yet.'));
