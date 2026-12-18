@@ -106,3 +106,12 @@ Vienlaicīgu izmaiņu gadījumā nav automātiskas sapludināšanas. Darbs apst�
 - `route-suite:drive:v1` papildus `email` pēdējās Google darba vides pogai. Nav iekļauts sinhronizētajā kopijā.
 - Cilnes sesija (`route-suite:drive:v1:session`) satur Google vārdu un bildes URL tikai rādīšanai; vārds tiek ierakstīts `master-profile` tikai, ja tas tukšs vai lietotājs izvēlas «Izmantot vārdu no Google».
 - Galvenes `data-drive-status` vērtības: busy, auth, pass, offline, error (kā RouteCheck); bez atribūta — sinhronizēts vai lokāli.
+
+## Konti un licences (plāns, V5.6.0)
+
+Pieteikšanās panelis ir vienīgā konta izvēles vieta visiem vadītāja rīkiem; nākotnes licences žetons (`route-suite:license:v1`, Ed25519) un pārbaudes vietas aprakstītas [ACCOUNTS-LICENSING.md](ACCOUNTS-LICENSING.md). Pašlaik licences netiek pārbaudītas.
+
+## Kājene un skeneris (V5.6.0)
+
+- Kājenes `.foot-storage` atjauno `routeDrive.paint()`: «Sinhronizē ar Google Drive», «Bezsaistē · izmaiņas šajā ierīcē», «Google Drive · jāpieslēdzas» vai «Dati paliek tavā ierīcē». RouteWrite vienmēr rāda ierīces glabāšanu.
+- Master skeneris izmanto RouteCheck `.sc-ov` pilnekrāna skatu; elements `#scan-live` tiek pārvietots uz `body` un izņemts, aizverot skatu.

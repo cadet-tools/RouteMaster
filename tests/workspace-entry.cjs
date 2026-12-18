@@ -45,6 +45,21 @@ module.exports = async ({browser,site,submission}) => {
         assert.equal(await page.locator('#profile .profile-workspace').textContent(),'Lokāli');
         assert.match(await cloud.getAttribute('aria-label'),/Lokāli/);
         assert.equal(await page.locator('header.top').getAttribute('data-drive-status'),null);
+        assert.equal(await page.locator('#foot .foot-storage').textContent(),'Dati paliek tavā ierīcē');
+        // Simulation is available without an activity and explains itself.
+        await page.goto(site+'#simulations');
+        await page.locator('#main').getByText('Kā notiek simulācija').waitFor();
+        await page.locator('#main a[href="routecards/?view=editor"]').waitFor();
+        // About and privacy explain the tool and are linked from the footer.
+        await page.locator('#foot a[href="#about"]').click();
+        await page.locator('#main').getByText('Kā tas darbojas').waitFor();
+        await page.locator('#foot a[href="#privacy"]').click();
+        await page.locator('#main').getByText('Kur dati glabājas').waitFor();
+        // The logo reloads the instructor page like RouteCheck.
+        await page.evaluate(()=>{ window.beforeReload = true; });
+        await Promise.all([page.waitForEvent('load'),page.locator('#master-brand').click()]);
+        assert.equal(await page.evaluate(()=>window.beforeReload),undefined);
+        await page.goto(site+'#overview');
         await ctx.setOffline(true);
         await page.locator('header.top.connection-offline').waitFor();
         await ctx.setOffline(false);
@@ -103,6 +118,7 @@ module.exports = async ({browser,site,submission}) => {
         await page.waitForURL(/#overview$/);
         await page.locator('header.top .route-cloud.ok').waitFor();
         assert.equal(await page.locator('#profile .profile-workspace').textContent(),'Google');
+        assert.equal(await page.locator('#foot .foot-storage').textContent(),'Sinhronizē ar Google Drive');
         assert.match(await page.locator('#profile').getAttribute('aria-label'),/entry@example\.invalid/);
         assert.equal(await page.evaluate(()=>routeSuite.read('master-profile')),'Testa Vadītājs');
         assert.equal(files.size,1);

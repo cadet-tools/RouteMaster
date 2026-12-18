@@ -163,6 +163,39 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
     const uiText = text => document.documentElement.lang === 'lv' ? text :
         'Camera unavailable. Check permissions and restart scanning.';
 
+    // RouteCheck scanner overlay: state line, flash, progress, received list.
+    const ICON = {ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',bad:'<path d="M6 6l12 12M18 6L6 18"/>',warn:'<path d="M12 5v9M12 18.5v.5"/>'};
+    const $ = id => document.getElementById(id);
+    function hint(screen,text,tone = '') {
+        screen.hint.textContent = text;
+        const state = $('sc-state'), label = $('sc-text');
+        if (state) { state.className = 'sc-state ' + tone; label.textContent = text; }
+        screen.live.classList.toggle('sc-camera-live',tone === 'live');
+    }
+    function flash(tone,head,sub = '') {
+        const f = $('sc-flash'), stage = f?.parentElement;
+        if (!f || panel?.live.hidden) return;
+        const badge = document.createElement('div'), title = document.createElement('b'), detail = document.createElement('span');
+        badge.className = 'sc-badge ' + tone;
+        badge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[tone] + '</svg>';
+        title.textContent = head; detail.textContent = sub;
+        f.replaceChildren(badge,title,...(sub ? [detail] : []));
+        f.className = 'sc-flash ' + tone; f.hidden = false; void f.offsetWidth; f.classList.add('on');
+        stage.dataset.hit = tone;
+        clearTimeout(panel.flashTimer);
+        panel.flashTimer = setTimeout(() => { f.classList.remove('on'); delete stage.dataset.hit; }, tone === 'ok' ? 1600 : 2400);
+        const list = $('sc-list'), row = document.createElement('div');
+        row.className = 'sc-item ' + tone;
+        row.append(document.createElement('i'),title.cloneNode(true),detail.cloneNode(true));
+        list.prepend(row);
+        while (list.children.length > 20) list.lastChild.remove();
+    }
+    function progress(got,n) {
+        const bar = $('sc-prog');
+        if (!bar) return;
+        bar.hidden = !n;
+        bar.firstElementChild.style.width = (n ? Math.round(got/n*100) : 0) + '%';
+    }
     async function routeWrite(token) {
         const master = routeSuite.read('master');
         if (!master) throw Error();
@@ -237,6 +270,11 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
         const label = [message,type,result.name,Number.isFinite(result.pct) ? result.pct+'%' : ''].filter(Boolean).join(' · ');
         status.textContent = label;
         status.dataset.state = result.duplicate ? 'duplicate' : 'saved';
+        progress(0,0);
+        if (!result.duplicate) screen.count = (screen.count || 0) + 1;
+        const count = $('sc-count');
+        if (count) { count.hidden = !screen.count; count.textContent = t('Saņemti','Received') + ': ' + screen.count; }
+        flash(result.duplicate ? 'warn' : 'ok',[message,type].join(' · '),[result.name,Number.isFinite(result.pct) ? result.pct+'%' : '',match.title].filter(Boolean).join(' · '));
         const row = document.createElement('li');
         const description = document.createElement('div');
         const detail = document.createElement('small');
@@ -283,6 +321,8 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
             if (!part.done) {
                 status.dataset.state = 'reading';
                 status.textContent = t('Saņemtās QR daļas','QR parts received') + ' ' + part.got + '/' + part.n;
+                progress(part.got,part.n);
+                hint(screen,status.textContent,'live');
                 return;
             }
             value = part.value;
@@ -292,6 +332,7 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
             status.dataset.state = 'error';
             status.textContent = t('Šis kods nav iesniegums. Lūdz dalībniekam parādīt darba vai pieprasījuma QR.',
                 'This is not a submission. Ask the participant to show their submission or request QR.');
+            flash('bad',t('Nav iesniegums','Not a submission'),status.textContent);
             return;
         }
         status.dataset.state = 'reading';
@@ -327,6 +368,7 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
             status.dataset.state = 'error';
             status.textContent = t('Neizdevās atrast vai saglabāt darbu. Pārbaudi QR, publicēto uzdevumu un šīs ierīces datus.',
                 'Could not match or save this code. Check the QR, published assignment and data on this device.');
+            flash('bad',t('Neizdevās saņemt','Not received'),status.textContent);
         } finally { busy = false; button.disabled = false; }
     }
 
@@ -338,43 +380,60 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
         if (!panel) return;
         panel.audio?.close().catch(() => {});
         panel.audio = null;
+        panel.wake?.release().catch(() => {});
+        panel.wake = null;
         panel.last = '';
         panel.start.hidden = false;
         panel.live.hidden = true;
-        panel.hint.textContent = message;
+        document.body.classList.remove('scan-open');
+        progress(0,0);
+        hint(panel,message);
         if (panel.status.dataset.state === 'reading' && !busy) panel.status.textContent = '';
     }
-    function close() { stop(); panel = null; }
+    function close() { stop(); panel?.live.remove(); panel = null; }
     async function start(screen) {
         if (camera || panel !== screen) return;
-        const {t,start,live,hint,video} = screen;
+        const {t,start,live,video} = screen;
         const controller = camera = new AbortController();
         const Audio = window.AudioContext || window.webkitAudioContext;
         if (Audio && routeSuite.read('instructor-sound') !== false) {
             try { screen.audio = new Audio(); screen.audio.resume().catch(() => {}); } catch { }
         }
-        const ready = t('Rādi QR kamerai','Show the QR to the camera');
+        const ready = t('Ietver visu dalībnieka QR rāmī','Fit the participant’s whole QR inside the frame');
         start.hidden = true;
         live.hidden = false;
-        hint.textContent = t('Ieslēdz kameru…','Starting camera…');
+        document.body.classList.add('scan-open');
+        live.querySelector('#scan-stop').focus();
+        hint(screen,t('Ieslēdz kameru…','Starting camera…'));
+        const torch = $('sc-torch');
+        torch.hidden = true;
         try {
-            await startScanner(video, async value => {
+            const handle = await startScanner(video, async value => {
                 if (camera !== controller) return;
-                hint.textContent = ready;
+                hint(screen,ready,'live');
                 await read(screen,() => value);
             }, {
                 signal:controller.signal,
                 onEnd:() => { if (camera === controller) stop(t('Kamera apturēta. Ieslēdz to vēlreiz.','Camera stopped. Start it again.')); },
-                onUnread:() => { hint.textContent = t('Turi visu kodu kadrā un samazini atspīdumu.','Keep the entire code visible and reduce glare.'); }
+                onUnread:() => { hint(screen,t('Ietver visu QR un tā baltās malas rāmī. Pamēģini attālināt kameru un novērst atspīdumu.','Fit the whole QR code and white border inside the frame. Move the camera back and reduce glare.'),'live'); }
             });
-            if (camera === controller) hint.textContent = ready;
+            if (camera !== controller) return;
+            hint(screen,ready,'live');
+            try { torch.hidden = !handle?.track?.getCapabilities?.().torch; } catch { }
+            torch.onclick = async () => {
+                try { const on = torch.getAttribute('aria-pressed') !== 'true'; await handle.track.applyConstraints({advanced:[{torch:on}]}); torch.setAttribute('aria-pressed',on); } catch { }
+            };
+            try { const wake = await navigator.wakeLock?.request('screen'); if (camera === controller) screen.wake = wake; else await wake?.release(); } catch { }
         } catch (error) {
-            if (camera === controller) stop(error.message.replace('„Atsākt”','„Skenēt ar kameru”'));
+            if (camera === controller) stop(error.message.replace('„Atsākt”','„Sākt skenēšanu”'));
         }
     }
     function mount(t,refresh) {
         const el = id => document.getElementById(id);
         const form = el('intake');
+        // The overlay lives on body like RouteCheck, outside card styles.
+        document.querySelectorAll('body > #scan-live').forEach(x => x.remove());
+        document.body.append(el('scan-live'));
         const screen = panel = {t,refresh,form,status:el('intake-status'),log:el('scan-log'),
             start:el('scan-start'),live:el('scan-live'),hint:el('camera-status'),video:el('scan-video')};
         screen.start.onclick = () => start(screen);
@@ -390,6 +449,7 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
         };
     }
     addEventListener('pagehide',close);
+    addEventListener('keydown',e => { if (e.key === 'Escape' && camera) stop(); });
     document.addEventListener('visibilitychange',() => { if (document.hidden && camera) stop(); });
     return {mount,close,active:()=>!!camera || busy,receive:form => { if (panel?.form === form) return read(panel,panel.manual); }};
 })();

@@ -95,7 +95,7 @@ function startMaster() {
             assignments: [t('Uzdevumi', 'Assignments'), t('Publicētie uzdevumi un dalībnieku saites.', 'Published assignments and participant links.')],
             inbox: [t('Iesniegumi', 'Submissions'), t('Skenē darbus pēc kārtas. RouteMaster atrod aktivitāti un grupu.', 'Scan submissions in sequence. RouteMaster identifies the activity and group.')],
             incidents: [t('Incidenti', 'Incidents'), t('Atver attiecīgo uzdevumu RouteCards, lai saņemtu un izskatītu pieprasījumus.', 'Open the relevant RouteCards assignment to receive and inspect requests.')],
-            simulations: [t('Simulācijas', 'Simulations'), t('Izmēģini esošo simulāciju konkrētam uzdevumam. Izvēlies simulācijas režīmu, nevis reālu izpildi.', 'Try the existing simulation for an assignment. Choose simulation mode, not real execution.')]
+            simulations: [t('Simulācijas', 'Simulations'), t('Izmēģini uzdevumu tā, kā to redzēs dalībnieks, pirms dod to grupai.', 'Try a task exactly as participants will see it before giving it to a group.')]
         };
         const items = data.activities.flatMap(activity => activity.groups.flatMap(group => routeSuite.assignments({activity:activity.id,group}).map(assignment => {
             const suffix = keyOf(activity.id,group,assignment.task);
@@ -122,10 +122,15 @@ function startMaster() {
             return `<div><strong>${escape(assignment.title)}</strong><small>${escape(activity.name)} · ${escape(groupName(group))}</small><small>${escape(detail)}</small></div><div class="tools">${buttons}</div>`;
         })));
         const receive = kind !== 'inbox' ? '' : section(t('QR skeneris','QR scanner'), `
-            <button type="button" class="primary" id="scan-start">${routeFamily.icon('scan')}${t('Skenēt ar kameru','Scan with camera')}</button>
-            <div id="scan-live" hidden>
-                <div id="scan-video" hidden></div>
-                <button id="scan-stop" type="button">${t('Apturēt skenēšanu','Stop scanning')}</button>
+            <button type="button" class="primary lg" id="scan-start">${routeFamily.icon('scan')}${t('Sākt skenēšanu','Start scanning')}</button>
+            <div id="scan-live" class="sc-ov" role="dialog" aria-modal="true" aria-label="${t('Saņemt dalībnieka QR','Receive participant QR')}" hidden>
+                <header class="sc-top"><div class="sc-ttl">${routeFamily.logo}<div class="sc-heading"><b>Route<span>Master</span></b>
+                    <div class="sc-context"><small>${t('Saņemt dalībnieka QR','Receive participant QR')}</small><span class="sc-count" id="sc-count" hidden></span></div></div></div>
+                    <button type="button" class="sc-close" id="scan-stop">${t('Beigt','Finish')}</button></header>
+                <div class="sc-stage"><div class="sc-video" id="scan-video"></div><div class="sc-aim" aria-hidden="true"><i></i><i></i><i></i><i></i><b class="sc-beam"></b></div><div class="sc-flash" id="sc-flash" hidden role="status" aria-live="assertive"></div></div>
+                <footer class="sc-foot"><div class="sc-prog" id="sc-prog" hidden><i></i></div>
+                    <div class="sc-bar"><div class="sc-state" id="sc-state"><span class="sc-dot"></span><span id="sc-text"></span></div><button type="button" class="sc-tool" id="sc-torch" hidden aria-pressed="false">${t('Lukturis','Torch')}</button></div>
+                    <div class="sc-list" id="sc-list"></div></footer>
             </div>
             <p class="muted" data-drive-status hidden></p>
             <p id="camera-status" role="status"></p>
@@ -140,10 +145,34 @@ function startMaster() {
                 </form>
             </details>
             <ol id="scan-log" class="rows" aria-label="${t('Pēdējie skenējumi','Recent scans')}"></ol>`);
+        if (kind === 'simulations') return heading(...config[kind]) + simulations(items);
         return heading(...config[kind]) + receive + '<div id="assignment-list">' +
             section(t('Aktivitāšu uzdevumi','Activity assignments'),list(items,t('Vēl nav piesaistītu uzdevumu.','No assignments yet.'))) + (!items.length ? actions('#activities',t('Atvērt aktivitātes','Open activities')) : '') + '</div>';
     }
 
+    // Simulation works for every RouteCards card, with or without an activity.
+    function simulations(items) {
+        let cards = [];
+        try {
+            const ws = JSON.parse(localStorage.getItem('routemaster:routecards:v1:v4:workspace') || 'null');
+            cards = Object.values(ws?.tasks || {}).filter(card => routeSuite.id(card?.id) && !card.cardId && typeof card.title === 'string')
+                .sort((a,b) => (b.created || 0) - (a.created || 0)).slice(0,30);
+        } catch { }
+        const steps = '<ol class="sim-steps">' + [
+            t('Atver kartīti dalībnieka skatā. Tā ir tā pati lapa, ko dalībnieks atver ar QR.','Open the card in the participant view. It is the same screen participants open from the QR.'),
+            t('Izej pamācību, aizpildi laukus un iesniedz. Simulācijā vari izlaist pamācību un atstāt tukšus laukus.','Go through the tutorial, fill in fields and submit. In simulation you may skip the tutorial and leave fields empty.'),
+            t('Telefonā izmēģini ar “Simulācijas QR telefonam” RouteCards dalībnieka skatā.','To try on a phone, use “Simulation QR for phone” in the RouteCards participant view.'),
+            t('Simulācija nepublicē uzdevumu un nesūta to dalībniekiem.','A simulation does not publish the task or send it to participants.')
+        ].map(x => '<li>' + escape(x) + '</li>').join('') + '</ol>';
+        const cardRows = cards.map(card => `<div><strong>${escape(card.title)}</strong><small>${card.published ? t('Publicēta','Published') : t('Melnraksts','Draft')}${card.routeContext ? ' · ' + t('piesaistīta aktivitātei','linked to an activity') : ''}</small></div>
+            <div class="tools">${actions('routecards/?task=' + encodeURIComponent(card.id) + '&view=student', t('Izmēģināt dalībnieka skatā','Try participant view'))}${actions('routecards/?task=' + encodeURIComponent(card.id) + '&view=editor', t('Rediģēt','Edit'))}</div>`);
+        return section(t('Kā notiek simulācija','How simulation works'), steps) +
+            '<div id="assignment-list">' +
+            section(t('Aktivitāšu uzdevumi','Activity assignments'), list(items, t('Aktivitātēs vēl nav uzdevumu. Izmēģini kartīti zemāk vai sagatavo uzdevumu aktivitātē.','No activity assignments yet. Try a card below or prepare one in an activity.'))) +
+            section(t('RouteCards kartītes','RouteCards cards'), list(cardRows, t('Vēl nav nevienas kartītes. Izveido kartīti un ielādē parauga maršrutu (izdomāti dati), lai izmēģinātu.','No cards yet. Create a card and load the sample route (made-up data) to try it.')) +
+                `<div class="tools">${actions('routecards/?view=editor', t('Izveidot kartīti','Create card'))}${actions('#activities', t('Atvērt aktivitātes','Open activities'))}</div>`) +
+            '</div>';
+    }
     function refreshInbox() {
         const list = main.querySelector('#assignment-list');
         if (!list || !main.querySelector('#intake')) return;
@@ -153,23 +182,61 @@ function startMaster() {
     }
 
     function about() {
+        const tool = (name, lv, en2) => `<li><strong>${name}</strong> — ${t(lv,en2)}</li>`;
         return heading(t('Par rīku','About'),t('Route pārvaldības centrs','Route management center')) +
-            '<section class="card about"><a class="about-logo" href="https://cadet.lv/" target="_blank" rel="noopener" aria-label="cadet.lv"><i class="cadet-mark lg" aria-hidden="true"></i></a><p class="lead">'+t('Vienota vadības vide topogrāfijai, orientēšanās apmācībai un aktivitātēm dabā. Skolām, klubiem, pasākumu rīkotājiem un individuāliem lietotājiem.','A management workspace for topography, orienteering and outdoor activities. For schools, clubs, organizers and individuals.')+`</p><dl class="mt"><dt>${t('Versija','Version')}</dt><dd>RouteMaster V${ROUTE_FAMILY_VERSION}</dd>
-                <dt>${t('Izstrādātājs','Developer')}</dt><dd><a href="https://cadet.lv/" target="_blank" rel="noopener">cadet.lv</a></dd></dl>
-                <div class="row mt">${actions('#help',t('Atvērt instrukciju','Open instructions'))}</div></section>` +
-            section(t('No kartītes līdz rezultātam','From card to result'), guide()) +
-            section(t('Route saime','Route family'),toolCards(true)) +
-            section(t('Datu aizsardzība un pārcelšana','Data protection and transfer'),
-                '<p>'+t('Dalībniekam dod tikai uzdevuma QR vai saiti. Pārbaudes fails un rezerves kopija satur privātas atslēgas. Pirms pārlūka datu dzēšanas lejupielādē visu vadītāja rīku kopijas.',
-                'Give participants only the assignment QR or link. Review files and backups contain private keys. Download backups from all instructor tools before clearing browser storage.')+'</p><div class="tools">'+
-                actions('#data',t('Dati un kopija','Data and backup'))+actions('#privacy',t('Privātuma politika','Privacy policy'))+'</div>') +
-            section(t('Darbības režīms','Operating mode'),'<p>'+t('Iestatījumos vari pieslēgt Google Drive. Vispirms sinhronizē datoru, tad telefonā izmanto to pašu kontu un sinhronizācijas paroli. Dalībniekiem pietiek ar saiti vai QR.','Connect Google Drive in Settings. Sync the computer first, then use the same account and sync password on your phone. Participants only need the link or QR.')+'</p>') +
+            '<section class="card about"><a class="about-logo" href="https://cadet.lv/" target="_blank" rel="noopener" aria-label="cadet.lv"><i class="cadet-mark lg" aria-hidden="true"></i></a><p class="lead">'+
+            t('RouteMaster ir vadītāja darba vieta topogrāfijas un orientēšanās nodarbībām. Tajā sagatavo aktivitāti un grupu, izveido uzdevumu, saņem dalībnieku darbus un apstiprina rezultātus. Dalībniekiem RouteMaster nav jāatver — viņi saņem uzdevuma QR vai īso kodu un strādā savā telefonā.',
+              'RouteMaster is the instructor workspace for topography and orienteering sessions. Prepare an activity and group, create a task, receive participant work and approve results. Participants never open RouteMaster; they receive a task QR or short code and work on their own phone.')+
+            `</p><dl class="mt"><dt>${t('Versija','Version')}</dt><dd>RouteMaster V${ROUTE_FAMILY_VERSION}</dd>
+                <dt>${t('Izstrādātājs','Developer')}</dt><dd><a href="https://cadet.lv/" target="_blank" rel="noopener">CADET.LV</a></dd>
+                <dt>${t('Darba vide','Workspace')}</dt><dd>${routeDrive.account().live ? 'Google · ' + escape(routeDrive.account().email) : t('Lokāli šajā pārlūkā','Local in this browser')}</dd></dl>
+                <div class="row mt">${actions('#help',t('Atvērt instrukciju','Open instructions'))}${actions('#privacy',t('Privātuma politika','Privacy policy'))}</div></section>` +
+            section(t('Kā tas darbojas','How it works'), guide()) +
+            section(t('Route saimes rīki','Route family tools'), '<ul class="sim-steps">' +
+                tool('RouteMaster','vadības centrs: aktivitātes, grupas, saņemšana, rezultāti, simulācijas, kopijas.','control center: activities, groups, receiving, results, simulations, backups.') +
+                tool('RouteCards','maršruta kartīšu sagatavošana, publicēšana, incidenti un labošanas atļaujas.','route card preparation, publishing, incidents and correction permissions.') +
+                tool('RouteCheck','iesniegumu saņemšana, vērtēšana un rezultāta QR dalībniekam.','receiving submissions, grading and result QR for participants.') +
+                tool('RouteWrite','dalībnieka vide kartītes aizpildīšanai telefonā; pieteikšanās nav vajadzīga.','participant view for filling in the card on a phone; no sign-in needed.') +
+                tool('RouteGo · RouteLab · RouteMap','izstrādē: orientēšanās distance, treniņi un karšu modulis.','in development: orienteering course, training and map module.') + '</ul>' + toolCards(true)) +
+            section(t('Kur glabājas dati','Where data is stored'),
+                '<p>'+t('Lokāli: visi vadītāja dati glabājas tikai šī pārlūka atmiņā. Google: tie paši dati tiek šifrēti ar tavu sinhronizācijas paroli un saglabāti tavā Google Drive slēptajā lietotnes mapē, lai tos redzētu citās tavās ierīcēs. CADET.LV šos datus neredz un nesaņem. Kājenē vienmēr redzams pašreizējais stāvoklis.',
+                  'Local: all instructor data stays in this browser only. Google: the same data is encrypted with your sync password and stored in your Google Drive hidden app folder so your other devices can use it. CADET.LV cannot see or receive this data. The footer always shows the current state.')+'</p><div class="tools">'+
+                actions('#settings',t('Darba vide un Google Drive','Workspace and Google Drive'))+actions('#data',t('Dati un kopija','Data and backup'))+'</div>') +
             section(t('Saziņa','Contact'),'<p>'+t('Jautājumi un kļūdu ziņojumi','Questions and bug reports')+' · <a href="mailto:cadet.latvia@gmail.com">cadet.latvia@gmail.com</a></p>');
     }
 
     function privacy() {
-        return heading(t('Privātuma politika','Privacy policy')) +
-            section(t('Vietējā datu glabāšana','Local data storage'),'<p>'+t('RouteMaster glabā aktivitātes, grupas, dalībnieku sarakstus un rezultātus pārlūka lokālajā glabātuvē. Pēc izvēles vadītāja dati un atslēgas tiek šifrēti un saglabāti Google Drive lietotnes mapē katrai ierīcei atsevišķi. Google nodrošina konta ID un e-pastu. Atvienošana nedzēš kopijas. Tās pašas tīmekļa izcelsmes rīki var piekļūt kopīgajai glabātuvei; tā nav atsevišķu lietotāju drošības robeža.','RouteMaster keeps activities, groups, participant rosters and results in browser local storage. Optionally, encrypted instructor records and keys are stored per device in Google Drive app data. Google provides the account ID and email. Disconnecting does not delete copies. Same-origin tools can access shared storage; it is not a security boundary between users.')+'</p><p>'+t('Rezerves kopijas var saturēt dalībnieku informāciju. Glabā tās droši.','Backups may contain participant information. Keep them secure.')+'</p>'+actions('#data',t('Dati un kopija','Data and backup')));
+        const p = (lv, en2) => '<p>' + t(lv, en2) + '</p>';
+        const ul = items => '<ul class="sim-steps">' + items.map(([lv,en2]) => '<li>' + t(lv,en2) + '</li>').join('') + '</ul>';
+        return heading(t('Privātuma politika','Privacy policy'), 'RouteMaster · RouteCards · RouteCheck · RouteWrite · V' + ROUTE_FAMILY_VERSION) +
+            section(t('Kas apstrādā datus','Who processes data'),
+                p('Route rīkus izstrādā CADET.LV (cadet.latvia@gmail.com). Rīki darbojas tavā pārlūkā. CADET.LV nav servera, kurā nonāktu dalībnieku darbi, rezultāti vai vadītāja dati.',
+                  'Route tools are developed by CADET.LV (cadet.latvia@gmail.com). The tools run in your browser. CADET.LV has no server that receives participant work, results or instructor data.') +
+                p('Vadītājs, kurš izmanto rīku nodarbībā, nosaka, kādus dalībnieku datus ievāc, un atbild par to glabāšanu savā ierīcē un kontā.',
+                  'The instructor using the tool in a session decides which participant data is collected and is responsible for storing it on their device and account.')) +
+            section(t('Kādus datus izmanto','What data is used'), ul([
+                ['Vadītāja vārds, aktivitātes, grupas, dalībnieku saraksts (var lietot anonīmus kodus), kartītes, iestatījumi un šifrēšanas atslēgas.','Instructor name, activities, groups, participant roster (anonymous codes allowed), cards, settings and encryption keys.'],
+                ['Dalībnieka norādītais vārds, grupa un vadītājs, atbildes, punkti, vērtējums un darba laiki.','Participant name, group and instructor as entered, answers, points, grade and work times.'],
+                ['Godīgas izpildes notikumi un lauku aizpildes secība, ja vadītājs tos ieslēdz kartītē. Ievadītās vērtības žurnālā netiek rakstītas.','Fair-play events and field order if the instructor enables them on the card. Entered values are not written to that log.'],
+                ['Ar Google pieslēgšanos: Google konta ID, e-pasts, vārds un profila bilde. Vārds un bilde tiek rādīti tikai pašreizējā cilnē un netiek sinhronizēti.','With Google sign-in: Google account ID, email, name and profile picture. Name and picture are shown in the current tab only and are not synced.']
+            ])) +
+            section(t('Kur dati glabājas','Where data is stored'), ul([
+                ['Pārlūka lokālajā glabātuvē šajā ierīcē. Tā ir kopīga visiem Route rīkiem šajā pārlūka profilā un nav drošības robeža starp vairākiem cilvēkiem vienā profilā.','In browser local storage on this device. It is shared by all Route tools in this browser profile and is not a security boundary between several people using the same profile.'],
+                ['Ja izvēlies Google: šifrētā veidā (AES-GCM, atslēga no tavas sinhronizācijas paroles) tava Google Drive slēptajā lietotnes mapē, pa vienam failam katrai ierīcei. Paroli nekur nesūta; bez tās kopiju atvērt nevar.','If you choose Google: encrypted (AES-GCM, key derived from your sync password) in your Google Drive hidden app folder, one file per device. The password is never sent; without it the copy cannot be opened.'],
+                ['Dalībnieka melnraksts paliek dalībnieka telefonā. Darbs vadītājam tiek nodots šifrētā QR kodā vai saitē.','A participant draft stays on the participant phone. Work reaches the instructor in an encrypted QR code or link.'],
+                ['Rezerves kopijas (.routebackup) tiek saglabātas tur, kur tu tās lejupielādē.','Backups (.routebackup) are stored wherever you download them.']
+            ])) +
+            section(t('Trešās puses','Third parties'), ul([
+                ['GitHub Pages piegādā rīka lapas (tīmekļa servera žurnāli pēc GitHub noteikumiem).','GitHub Pages delivers the tool pages (web server logs under GitHub terms).'],
+                ['Google Identity un Google Drive API — tikai, ja pieslēdzies ar Google.','Google Identity and Google Drive API — only if you sign in with Google.'],
+                ['Kamera tiek izmantota tikai QR skenēšanai ierīcē; attēli netiek saglabāti vai sūtīti. Sīkdatnes izsekošanai un reklāmai netiek izmantotas.','The camera is used only to scan QR codes on the device; images are not stored or sent. No tracking or advertising cookies are used.']
+            ])) +
+            section(t('Glabāšanas laiks un dzēšana','Retention and deletion'),
+                p('Dati glabājas, līdz tos izdzēš vadītājs: rīka sadaļā “Dati un kopija”, notīrot pārlūka vietnes datus vai izdzēšot RouteMaster lietotnes datus Google Drive iestatījumos (Pārvaldīt lietotnes). Google piekļuvi var atsaukt Google konta drošības iestatījumos. Atvienojot Google Drive, vietējie dati paliek.',
+                  'Data stays until the instructor deletes it: under “Data and backup”, by clearing site data in the browser, or by deleting RouteMaster app data in Google Drive settings (Manage apps). Google access can be revoked in Google account security settings. Disconnecting Google Drive keeps local data.') +
+                p('Dalībnieks var lūgt vadītāju izdzēst savu darbu. Jautājumi par rīku: cadet.latvia@gmail.com.',
+                  'Participants may ask their instructor to delete their work. Questions about the tool: cadet.latvia@gmail.com.') +
+                '<div class="tools">' + actions('#data',t('Dati un kopija','Data and backup')) + actions('#settings',t('Darba vide','Workspace')) + '</div>');
     }
 
     function editData(change) {
@@ -422,7 +489,11 @@ function startMaster() {
             const assignments = routeSuite.assignments(activeContext);
             activeTask = assignments.find(entry => entry.task === task)?.task || assignments.at(-1)?.task;
         }
-        document.querySelector('#master-brand').innerHTML = routeFamily.brand('RouteMaster', en);
+        const brandLink = document.querySelector('#master-brand');
+        brandLink.innerHTML = routeFamily.brand('RouteMaster', en);
+        brandLink.classList.add('brand-reload');
+        brandLink.setAttribute('aria-label', t('Pārlādēt RouteMaster','Reload RouteMaster'));
+        brandLink.setAttribute('data-tooltip', t('Pārlādēt RouteMaster','Reload RouteMaster'));
         document.querySelector('#family-menu').innerHTML = routeFamily.menu('RouteMaster', en, activeContext, activeTask);
         const themeButton = document.querySelector('#theme');
         themeButton.innerHTML = routeFamily.icon(themePref() === 'auto' ? 'auto' : document.documentElement.dataset.theme === 'dark' ? 'moon' : 'sun');
@@ -462,7 +533,9 @@ function startMaster() {
     function footer() {
         const ua = navigator.userAgent;
         const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\/|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : t('Pārlūks nav noteikts', 'Unknown browser');
-        document.querySelector('#foot').innerHTML = routeFamily.footer('RouteMaster V' + ROUTE_FAMILY_VERSION, en, browser, '<a class="privacy-trigger" href="#privacy">' + t('Privātuma politika', 'Privacy policy') + '</a>');
+        document.querySelector('#foot').innerHTML = routeFamily.footer('RouteMaster V' + ROUTE_FAMILY_VERSION, en, browser,
+            '<a href="#about">' + t('Par rīku','About') + '</a><a class="privacy-trigger" href="#privacy">' + t('Privātuma politika', 'Privacy policy') + '</a>');
+        routeDrive.paint();
     }
 
     async function archive(form, restore) {
@@ -678,6 +751,13 @@ function startMaster() {
     toggle.addEventListener('click', () => {
         document.querySelector('#layout').classList.toggle('nav-collapsed');
         updateNavToggle();
+    });
+    // RouteCheck pattern: the logo reloads the instructor page (data is already saved on every change).
+    document.querySelector('#master-brand').addEventListener('click', event => {
+        if (document.body.classList.contains('choosing-workspace')) return event.preventDefault();
+        event.preventDefault();
+        if (main.querySelector('form[data-editing]') && !confirm(t('Nesaglabātās izmaiņas formā tiks zaudētas. Pārlādēt?','Unsaved form changes will be lost. Reload?'))) return;
+        location.reload();
     });
     addEventListener('hashchange', () => { status.textContent = ''; render(); routeFamily.scrollTo(0,0); });
     function refreshPreferences() {
