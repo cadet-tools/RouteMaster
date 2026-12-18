@@ -121,7 +121,15 @@ function startMaster() {
             if (kind === 'simulations') buttons = actions(cards+'&view=student',t('Atvērt simulāciju','Open simulation'));
             return `<div><strong>${escape(assignment.title)}</strong><small>${escape(activity.name)} · ${escape(groupName(group))}</small><small>${escape(detail)}</small></div><div class="tools">${buttons}</div>`;
         })));
-        return heading(...config[kind]) + section(t('Aktivitāšu uzdevumi','Activity assignments'),list(items,t('Vēl nav piesaistītu uzdevumu.','No assignments yet.'))) + (!items.length ? actions('#activities',t('Atvērt aktivitātes','Open activities')) : '');
+        const receive = kind !== 'inbox' ? '' : section(t('Atpazīt iesniegumu vai pieprasījumu','Identify submission or request'), `
+            <p>${t('Ielīmē vienu iesnieguma kodu vai izvēlies viena QR attēlu. Pēc atpazīšanas atvērsies pareizā kartīte. Vairāku daļu QR skenē attiecīgajā rīkā.',
+                'Paste a single submission code or choose a single QR image. The matching card opens automatically. Scan multipart QR in the relevant tool.')}</p>
+            <form id="intake" class="mt">
+                <label>${t('Kods vai saite','Code or link')}<input name="code" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="submit=…"></label>
+                <label>${t('QR attēls','QR image')}<input name="photo" type="file" accept="image/*"></label>
+                <button class="primary">${t('Saņemt','Receive')}</button>
+            </form><p id="intake-status" role="status"></p>`);
+        return heading(...config[kind]) + receive + section(t('Aktivitāšu uzdevumi','Activity assignments'),list(items,t('Vēl nav piesaistītu uzdevumu.','No assignments yet.'))) + (!items.length ? actions('#activities',t('Atvērt aktivitātes','Open activities')) : '');
     }
 
     function about() {
@@ -397,6 +405,18 @@ function startMaster() {
     main.addEventListener('submit', event => {
         event.preventDefault();
         const form = event.target;
+        if (form.id === 'intake') {
+            const feedback = main.querySelector('#intake-status');
+            const button = form.querySelector('button');
+            button.disabled = true;
+            feedback.textContent = t('Meklē uzdevumu…','Finding assignment…');
+            masterIntake.receive(form).catch(() => {
+                button.disabled = false;
+                feedback.textContent = t('Neizdevās atrast vienu atbilstošu publicētu uzdevumu. Pārbaudi kodu vai attēlu un šīs ierīces datus.',
+                    'Could not identify one matching published assignment. Check the code or image and this device’s data.');
+            });
+            return;
+        }
         if (form.id === 'archive') return archive(form, event.submitter?.value === 'restore');
         const values = new FormData(form);
         const name = values.get('name')?.trim().slice(0, 120);

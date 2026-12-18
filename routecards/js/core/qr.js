@@ -165,7 +165,7 @@ async function decodeImageFile(file) {
     const v = await detect(bm); if (!v) throw Error('Attēlā QR kods nav atrasts.'); return v;
 }
 function beep(ok = true) {
-    if (typeof workspace !== 'undefined' && workspace.profile?.sound === false && page !== 'student') { try { navigator.vibrate?.(ok ? 60 : [60, 60, 60]); } catch { } return; }
+    if (typeof workspace !== 'undefined' && profile().sound === false && page !== 'student') { try { navigator.vibrate?.(ok ? 60 : [60, 60, 60]); } catch { } return; }
     try { navigator.vibrate?.(ok ? 60 : [60, 60, 60]); } catch { }
     try {
         const A = window.AudioContext || window.webkitAudioContext; if (!A) return;

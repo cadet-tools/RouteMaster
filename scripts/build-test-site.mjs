@@ -192,6 +192,11 @@ async function addFamily(dir, brand, tool) {
 }
 
 async function specialize(dir, tool, brand) {
+    if (tool === 'check') await edit(dir, 'js/core/store.js', code =>
+        replace(code,'async function mergeTasks(tasks) {', `async function mergeTasks(tasks) {
+    for (const record of Object.values(tasks)) {
+        if (record?.keys) record.keys = { encPriv: record.keys.encPriv, encPub: record.keys.encPub };
+    }`));
     if (tool === 'cards') await cp(new URL('apps/tools/migration.js', root), join(dir, 'js/ui/route-migration.js'));
     await cp(new URL('apps/tools/context.js', root), join(dir, 'js/core/route-context.js'));
     await cp(new URL('apps/tools/workspace.js', root), join(dir, 'js/ui/route-tool.js'));
@@ -257,6 +262,7 @@ async function specialize(dir, tool, brand) {
         return replace(code, 'showStartup(previewMode);\n                await loadWorkspace();',
             'showStartup(previewMode);\n                await loadWorkspace();\n                try { await toolStart(); await toolReceivePacket(); } catch (error) { notice = error.message; noticeTone = \'bad\'; }');
     });
+    await edit(dir, 'js/core/qr.js', code => replace(code, 'workspace.profile?.sound === false', 'profile().sound === false'));
     await edit(dir, 'js/core/qr.js', code => replace(code,
         'let r = await importSubmission(value, { quiet: true });',
         "let r = await importSubmission(value, { quiet: true, scan: true });\n            if (r?.kind === 'forwarded') return;"));
@@ -317,7 +323,22 @@ if ((await readdir(target)).length) throw Error('Izvades mapei jābūt tukšai: 
 await cp(new URL('apps/master/', root), target, { recursive: true });
 await edit(target, 'index.html', html => html
     .replace('<title>RouteMaster</title>', '<meta name="routecheck-version" content="' + version + '"><title>RouteMaster</title>')
-    .replace(/((?:src|href)="(?:theme\.js|family\.js|context\.js|backup\.js|entry\.js|master\.css|css\/main\.css|css\/route-family\.css))"/g, '$1?v=' + version + '"'));
+    .replace(/((?:src|href)="(?:theme\.js|family\.js|context\.js|intake\.js|backup\.js|entry\.js|master\.css|css\/main\.css|css\/route-family\.css))"/g, '$1?v=' + version + '"'));
+function excerpt(code,start,end) {
+    const i = code.indexOf(start), j = code.indexOf(end,i);
+    if (i < 0 || j <= i) throw Error('Decoder changed: ' + start);
+    return code.slice(i,j);
+}
+const cryptoCode = await readFile(new URL('js/core/crypto.js', source),'utf8');
+const scanner = await readFile(new URL('js/core/qr.js', source),'utf8');
+await edit(target,'intake.js',code => replace(code,'/* ROUTE_DECODERS */',[
+    excerpt(cryptoCode,'function unb64(', 'const canZip'),
+    excerpt(cryptoCode,'async function unzip(', '// Objekts'),
+    excerpt(cryptoCode,'const EC =', '// Ģenerē'),
+    excerpt(cryptoCode,'async function aesFromShared(', '// Šifrē'),
+    excerpt(cryptoCode,'async function decryptPacket(', 'function link('),
+    excerpt(scanner,'let jsQRLoading', '// Atver kameru').replace("'js/vendor/jsQR.js'", "'routecheck/js/vendor/jsQR.js'")
+].join('\n')));
 await cp(new URL('apps/tools/context.js', root), join(target, 'context.js'));
 await cp(new URL('assets/', source), join(target, 'assets'), { recursive: true });
 await mkdir(join(target, 'css'));

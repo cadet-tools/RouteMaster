@@ -112,6 +112,17 @@ const routeFamily = {
         if (panel) panel.scrollTo(...args);
         else window.scrollTo(...args);
     },
+    sendPacket(target,context,taskId,token,origin) {
+        if (!['RouteCards','RouteCheck'].includes(target) || !routeSuite.isRegistered(context)) throw Error();
+        const url = new URL(this.url(target,context,taskId),location.href);
+        const id = crypto.randomUUID();
+        sessionStorage.setItem('route-suite:v1:receive', JSON.stringify({id,taskId,target,token,
+            group:routeSuite.suffix(context),expires:Date.now()+60000}));
+        url.searchParams.set('receive',id);
+        url.searchParams.set('view','transfer');
+        if (origin) url.searchParams.set('return',origin);
+        location.assign(url.href);
+    },
     returnView() {
         const view = new URLSearchParams(location.search).get('return');
         return ['overview', 'data', 'tools', 'assignments', 'inbox', 'results', 'incidents', 'simulations'].includes(view) ? view : '';

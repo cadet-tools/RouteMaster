@@ -379,13 +379,7 @@ function toolOfferPacket(packet, taskId, token, interactive) {
     if (interactive && toolContext && !previewMode && !standalone && !presentWin &&
         confirm(uiLanguage === 'en' ? 'Open this QR in ' + target + ' without scanning again?' :
             'Atvērt šo QR rīkā ' + target + ' bez atkārtotas skenēšanas?')) {
-        const url = new URL(routeFamily.url(target,toolContext,taskId),location.href);
-        const id = crypto.randomUUID();
-        sessionStorage.setItem('route-suite:v1:receive', JSON.stringify({id,taskId,target,token,
-            group:routeSuite.suffix(toolContext), expires:Date.now()+60000}));
-        url.searchParams.set('receive',id);
-        url.searchParams.set('view','transfer');
-        location.assign(url.href);
+        routeFamily.sendPacket(target,toolContext,taskId,token);
         return true;
     }
     throw Error(uiLanguage === 'en' ? 'Open this QR in ' + target + '.' : 'Atver šo QR rīkā ' + target + '.');
