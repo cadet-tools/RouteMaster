@@ -38,9 +38,10 @@ function startMaster() {
         `<option value="${item.id}" ${item.id === selected ? 'selected' : ''}>${escape(item.name)}</option>`
     ).join('');
 
-    function toolCards(includeMaster = false) {
+    function toolCards(includeMaster = false, counts = {}) {
         return '<div class="master-tools">' + routeFamily.tools.slice(includeMaster ? 0 : 1).map(([name, path, icon, lv, english]) => {
             const contents = routeFamily.icon(icon) + `<div><strong>${name}</strong><small class="entry-attribution">${name === 'RouteMaster' ? t('Route pārvaldības centrs', 'Route suite management') : t('Darbina RouteMaster', 'Powered by RouteMaster')}</small><p>${name === 'RouteMaster' ? t('Pārvalda aktivitātes, grupas un rezultātus', 'Manage activities, groups and results') : t(lv, english)}</p>` +
+                (counts[name] ? `<span class="chip">${escape(counts[name])}</span>` : '') +
                 (path === null ? `<span class="tool-status">${t('Izstrādē', 'In development')}</span>` : '') + '</div>';
             const origin = location.hash === '#tools' ? 'tools' : 'overview';
             const url = name === 'RouteMaster' ? '#overview' : ['RouteCards','RouteCheck'].includes(name) ? path + '?return=' + origin : path;
@@ -48,46 +49,102 @@ function startMaster() {
         }).join('') + '</div>';
     }
 
+    // One read model for the dashboard, activities, groups and participants: Master assignments joined with
+    // delivered results and the RouteCards records (grading scale, incidents, permissions).
+    function model() {
+        let ws = null;
+        try { ws = JSON.parse(localStorage.getItem('routemaster:routecards:v1:v4:workspace') || 'null'); } catch { }
+        const records = ws?.tasks && typeof ws.tasks === 'object' ? ws.tasks : {};
+        const level = (pct, card) => { const l = card?.cfg?.levels || {ap:80,da:50}; return pct >= +l.ap ? 'AP' : pct >= +l.da ? 'DA' : 'NA'; };
+        const rows = data.activities.flatMap(activity => activity.groups.flatMap(group => routeSuite.assignments({activity:activity.id,group}).map(assignment => {
+            const suffix = keyOf(activity.id, group, assignment.task), delivery = routeSuite.read('results:' + suffix);
+            const card = records[assignment.task] || null;
+            const results = currentDelivery(assignment, delivery) && Array.isArray(delivery.results) ? delivery.results : [];
+            const pending = activity.finalApproval !== false ? results.filter(r => !data.final[[suffix, r.id, r.revision].join(':')]).length : 0;
+            const incidents = routeSuite.read('incidents:' + suffix)?.count || 0;
+            const avg = results.length ? Math.round(results.reduce((n, r) => n + (+r.percent || 0), 0) / results.length) : null;
+            const live = !assignment.inactive && /^#task=[\w-]+$/.test(assignment.learner || '');
+            return {activity, group, assignment, suffix, card, results, pending, incidents, avg, live, stale: !!delivery && !currentDelivery(assignment, delivery),
+                levels: results.map(r => level(+r.percent || 0, card))};
+        })));
+        const works = rows.flatMap(row => row.results.map((work, index) => ({...work, row, level: row.levels[index]})));
+        const cards = Object.values(records).filter(r => r && !r.cardId);
+        const loose = Object.values(records).filter(r => r && !r.routeContext && !(r.cardTemplate && !r.published) && ((Array.isArray(r.subs) && r.subs.length) || r.published));
+        const permissions = Object.values(records).reduce((n, r) => n + (Array.isArray(r.permissions) ? r.permissions.filter(p => !p?.granted && !p?.issued).length : 0), 0);
+        return {rows, works, cards, loose, permissions, records};
+    }
+    const avgOf = list => list.length ? Math.round(list.reduce((n, r) => n + (+r.percent || 0), 0) / list.length) : null;
+    const levelChips = levels => ['AP','DA','NA'].map(l => `<span class="lvl lvl-${l}">${l} ${levels.filter(x => x === l).length}</span>`).join(' ');
+    const statusChip = row => row.assignment.draft ? `<span class="chip">${t('Melnraksts','Draft')}</span>` : row.live ? `<span class="chip ok">${t('Publicēts','Published')}</span>` : `<span class="chip">${t('Publicēšana apturēta','Unpublished')}</span>`;
+    // Every assignment row leads to the real RouteCheck/RouteCards screens: QR (with presentation), receiving, review, editor.
+    function rowActions(row, origin) {
+        const cards = toolPath('routecards', row.activity, row.group, row.assignment.task, origin);
+        const check = toolPath('routecheck', row.activity, row.group, row.assignment.task, origin);
+        return `<div class="tools">` +
+            (row.live ? actions(cards + '&view=qr', t('QR un prezentācija','QR and presentation')) + actions(check, t('Saņemt darbus','Receive work')) : '') +
+            (row.assignment.publication || row.results.length ? `<a class="button${row.results.length ? ' primary' : ''}" href="${escape(check + '&view=review')}">${t('Rezultāti','Results')} (${row.results.length})</a>` : '') +
+            actions(cards + '&view=editor', t('Kartīte','Card')) + `</div>`;
+    }
+    function rowLine(row, origin, showActivity = true) {
+        const where = showActivity ? escape(row.activity.name) + ' · ' + escape(groupName(row.group)) : escape(groupName(row.group));
+        const facts = [row.results.length + ' ' + t('darbi','works'), row.avg === null ? '' : t('vidēji','avg') + ' ' + row.avg + '%',
+            row.incidents ? row.incidents + ' ' + t('pārkāpumi','incidents') : '', row.pending ? row.pending + ' ' + t('gaida apstiprinājumu','awaiting approval') : ''].filter(Boolean).join(' · ');
+        return `<div class="dash-row"><div class="dash-row-main"><div class="row">${statusChip(row)}${row.stale ? `<span class="chip">${t('Jāatjauno pārbaude','Review needs refresh')}</span>` : ''}</div>
+            <strong>${escape(row.assignment.title)}</strong><small>${where}</small><small>${facts}</small>${row.levels.length ? `<div class="mark mt-s">${levelChips(row.levels)}</div>` : ''}</div>${rowActions(row, origin)}</div>`;
+    }
+    function looseNote(m) {
+        if (!m.loose.length) return '';
+        const n = m.loose.reduce((k, r) => k + (Array.isArray(r.subs) ? r.subs.length : 0), 0);
+        return `<div class="notice warn"><span>${t(`RouteCards ir ${m.loose.length} kartītes ar ${n} darbiem, kas nav sasaistītas ar RouteMaster, tāpēc tās šeit neredz.`,`RouteCards has ${m.loose.length} cards with ${n} works not linked to RouteMaster, so they are not shown here.`)}</span>${actions('routecards/?view=data&return=overview',t('Sasaistīt','Link'))}</div>`;
+    }
+
     function overview() {
-        const published = data.activities.flatMap(activity => activity.groups.flatMap(group => routeSuite.assignments({ activity: activity.id, group })
-            .map(assignment => ({ activity, group, task: assignment.task }))));
-        let received = 0, pending = 0;
-        for (const { activity, group, task } of published) {
-            const key = keyOf(activity.id, group, task);
-            const assignment = routeSuite.read('assignment:' + key);
-            const delivery = routeSuite.read('results:' + key);
-            const results = currentDelivery(assignment, delivery) ? delivery.results || [] : [];
-            received += results.length;
-            if (activity.finalApproval !== false) pending += results.filter(result => !data.final[[key, result.id, result.revision].join(':')]).length;
-        }
-        const stats = [
-            [data.activities.length, t('Aktivitātes', 'Activities'), 'activities'],
-            [data.groups.length, t('Grupas', 'Groups'), 'groups'],
-            [published.length, t('Uzdevumi', 'Assignments'), 'assignments'],
-            [received, t('Saņemti rezultāti', 'Results received'), 'inbox'],
-            [pending, t('Gaida apstiprinājumu', 'Awaiting approval'), 'results']
+        const m = model(), profile = routeSuite.read('master-profile') || '';
+        const avg = avgOf(m.works), levels = m.rows.flatMap(r => r.levels);
+        const incidents = m.rows.reduce((n, r) => n + r.incidents, 0), pending = m.rows.reduce((n, r) => n + r.pending, 0);
+        const live = m.rows.filter(r => r.live);
+        const acc = routeDrive.account();
+        const steps = [
+            [m.cards.length > 0, t('Sagatavo kartīti','Prepare a card'), t('RouteCards: pareizās atbildes, pielaides, vērtēšana','RouteCards: answers, tolerances, grading'), actions('routecards/?view=editor&return=overview',t('Kartīte','Card'))],
+            [m.rows.length > 0, t('Piesaisti grupai','Assign to a group'), t('Aktivitāte un grupa, kurai dod uzdevumu','Activity and group that get the task'), actions('#activities',t('Aktivitātes','Activities'))],
+            [live.length > 0, t('Publicē un parādi QR','Publish and show the QR'), t('Uz ekrāna, prezentācijā vai izdrukā','On screen, in presentation or printed'), live[0] ? actions(toolPath('routecards',live[0].activity,live[0].group,live[0].assignment.task,'overview')+'&view=qr',t('QR','QR')) : actions('#assignments',t('Uzdevumi','Assignments'))],
+            [m.works.length > 0, t('Saņem darbus','Receive work'), t('Skenē dalībnieku iesnieguma QR pēc kārtas','Scan participants’ submission QR one by one'), actions('#inbox',t('Saņemt','Receive'))],
+            [m.works.length > 0 && !pending, t('Pārskati rezultātus','Review results'), t('Apstiprini, eksportē CSV vai rādi prezentācijā','Approve, export CSV or present'), actions('#results',t('Rezultāti','Results'))]
         ];
-        const recent = data.activities.slice().reverse().slice(0,6).map(activity => {
-            const rows = published.filter(entry => entry.activity.id === activity.id);
-            return `<div><strong>${escape(activity.name)}</strong><small>${activity.groups.length} ${t('grupas', 'groups')} · ${rows.length} ${t('uzdevumi', 'assignments')}</small></div>${actions(activityPath(activity.id), t('Pārvaldīt', 'Manage'))}`;
-        });
-        return `<section class="master-overview-head">${heading(t('Darba pārskats', 'Workspace overview'))}
-            <a class="button master-primary" href="#activities">+ ${t('Jauna aktivitāte', 'New activity')}</a></section>` +
-            '<div class="master-stats">' + stats.map(([count, label, view]) =>
-                `<a class="master-stat" href="#${view}"><b>${count}</b><span>${label}</span></a>`).join('') + '</div>' +
-            `<details class="card"><summary><strong>${t('Ātrais sākums ar maršruta kartīti','Quick start with a route card')}</strong></summary>
+        const now = steps.findIndex(step => !step[0]);
+        const recent = m.works.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 8);
+        const reviewOf = row => toolPath('routecheck', row.activity, row.group, row.assignment.task, 'overview') + '&view=review';
+        const counts = {RouteCards: m.cards.length + ' ' + t('kartītes','cards'), RouteCheck: m.works.length + ' ' + t('darbi','works'), RouteWrite: live.length + ' ' + t('aktīvi uzdevumi','live tasks')};
+        return looseNote(m) +
+            `<section class="hero"><div class="row"><span class="chip ${acc.live ? 'ok' : ''}">${acc.live ? 'Google · ' + escape(acc.email) : t('Lokāli šajā pārlūkā','Local in this browser')}</span><span class="chip">RouteMaster V${ROUTE_FAMILY_VERSION}</span></div>
+                <h1 class="mt-s">${t('Darba pārskats','Workspace overview')}</h1>
+                <p class="meta">${profile ? escape(profile) + ' · ' : ''}${data.activities.length} ${t('aktivitātes','activities')} · ${data.groups.length} ${t('grupas','groups')} · ${m.cards.length} ${t('kartītes','cards')}</p>
+                <div class="actions"><a class="button primary lg" href="#inbox">${routeFamily.icon('scan')}${t('Saņemt darbus','Receive work')}</a>
+                <a class="button lg" href="routecards/?view=editor&return=overview">${routeFamily.icon('route')}${t('Jauna kartīte','New card')}</a>
+                <a class="button lg" href="#results">${routeFamily.icon('results')}${t('Rezultāti','Results')}</a>
+                <a class="button lg master-primary" href="#activities">+ ${t('Jauna aktivitāte','New activity')}</a></div></section>` +
+            `<div class="stats dash-stats">
+                <a class="stat" href="routecards/?view=tasks&return=overview"><div class="v">${m.cards.length}</div><div class="l">${t('kartītes','cards')}</div></a>
+                <a class="stat" href="#assignments"><div class="v">${live.length}</div><div class="l">${t('aktīvas nodarbības','live sessions')}</div></a>
+                <a class="stat" href="#results"><div class="v">${m.works.length}</div><div class="l">${t('saņemti darbi','works received')}</div></a>
+                <a class="stat" href="#results"><div class="v">${avg === null ? '–' : avg + '%'}</div><div class="l">${t('vidējais rezultāts','average result')}</div></a>
+                <a class="stat" href="#incidents"><div class="v">${incidents}</div><div class="l">${t('pārkāpumi','incidents')}</div></a>
+                <a class="stat" href="#results"><div class="v">${pending}</div><div class="l">${t('gaida apstiprinājumu','awaiting approval')}</div></a>
+                ${levels.length ? `<div class="stat stat-wide"><div class="mark mt-s">${levelChips(levels)}</div><div class="l mt-s">${t('apguves līmeņi','mastery levels')}</div></div>` : ''}</div>` +
+            `<div class="grid2"><section class="card"><h2>${t('Nodarbības gaita','Session flow')}</h2><ol class="checklist mt">${steps.map(([done, title, sub, button], index) =>
+                `<li class="${done ? 'done' : index === now ? 'now' : ''}"><div><b>${title}</b><span>${sub}</span></div>${button}</li>`).join('')}</ol></section>` +
+            `<section class="card"><div class="section-title"><h2>${t('Pēdējie darbi','Latest works')}</h2>${m.works.length ? actions('#results',t('Visi rezultāti','All results')) : ''}</div>` +
+            (recent.length ? `<table class="results"><tbody>${recent.map(work => `<tr><td><a class="row-link" href="${escape(reviewOf(work.row))}">${escape(work.name)}</a><div class="muted small">${escape(groupName(work.row.group))} · ${escape(work.row.assignment.title)}</div></td><td class="pct">${escape(work.percent)}%</td><td><span class="lvl lvl-${work.level}">${work.level}</span></td></tr>`).join('')}</tbody></table>`
+                : `<p class="muted">${t('Kad saņemsi pirmo darbu, tas parādīsies šeit.','The first received work will appear here.')}</p>`) + `</section></div>` +
+            section(t('Nodarbības','Sessions'), m.rows.length ? '<div class="dash-list">' + m.rows.slice().sort((a, b) => b.results.length - a.results.length || (b.live - a.live)).map(row => rowLine(row, 'overview')).join('') + '</div>'
+                : `<p class="muted">${t('Vēl nav nevienas nodarbības. Izveido kartīti un piesaisti to grupai ar «Ātrais sākums».','No sessions yet. Create a card and assign it to a group with “Quick start”.')}</p>`) +
+            `<details class="card" ${m.rows.length ? '' : 'open'}><summary><strong>${t('Ātrais sākums ar maršruta kartīti','Quick start with a route card')}</strong></summary>
+                <p class="muted mt-s">${t('Izveido aktivitāti un grupu vienā solī un atver RouteCards, lai sagatavotu kartīti šai grupai.','Create an activity and group in one step and open RouteCards to prepare the card for that group.')}</p>
                 <form id="quick-card" class="mt">${field('name',t('Aktivitāte','Activity'))}
                 ${data.groups.length ? `<label>${t('Grupa','Group')}<select name="group"><option value="">${t('Jauna grupa','New group')}</option>${selections(data.groups)}</select></label>` : ''}
                 <label>${t('Jaunās grupas nosaukums','New group name')}<input required maxlength="60" name="newGroup"></label>
                 <button class="primary">${t('Izveidot un atvērt RouteCards','Create and open RouteCards')}</button></form></details>` +
-            section(t('Aktivitātes', 'Activities'), list(recent, t('Izveido aktivitāti, pievieno grupu un sagatavo uzdevumu.', 'Create an activity, assign a group and prepare an assignment.'))) +
-            section(t('Darba plūsma', 'Workflow'), '<div class="master-workflows">' + [
-                ['assignments',t('Uzdevumu nosūtīšana','Assignment distribution'),t('Publicētie uzdevumi un dalībnieku saites.', 'Published assignments and participant links.')],
-                ['inbox',t('Iesniegumu saņemšana','Receiving submissions'),t('Atver pareizo uzdevumu pārbaudei.', 'Open the correct assignment for assessment.')],
-                ['incidents',t('Incidenti','Incidents'),t('Pieprasījumi un atļaujas.', 'Requests and permissions.')],
-                ['simulations',t('Simulācijas','Simulations'),t('Izmēģini uzdevumu dalībnieka skatā.', 'Try the participant view.')]
-            ].map(([view,label,hint]) => `<div class="master-workflow"><strong>${label}</strong><p class="muted">${hint}</p>${actions('#'+view,t('Atvērt','Open'))}</div>`).join('') + '</div>') +
-            section(t('Route rīki', 'Route tools'), toolCards());
+            section(t('Route saime','Route family'), toolCards(false, counts));
     }
 
     function workPage(kind) {
@@ -255,49 +312,82 @@ function startMaster() {
     }
 
     function activities() {
-        return heading(t('Aktivitātes', 'Activities'), t('Piešķir aktivitāti vienai vai vairākām grupām un atver tās darba rīkus.', 'Assign an activity to one or more groups and open its tools.')) +
-            section(t('Jauna aktivitāte', 'New activity'), `<form id="activity">${field('name', t('Nosaukums', 'Name'))}
+        const m = model();
+        return heading(t('Aktivitātes', 'Activities'), t('Aktivitāte ir nodarbība vai pasākums. Tai piesaista grupas, katrai grupai dod kartīti, saņem darbus un apstiprina rezultātus.', 'An activity is a lesson or event. Assign groups, give each group a card, receive work and approve results.')) +
+            looseNote(m) +
+            section(t('Aktivitāšu saraksts', 'Activity list'), list(data.activities.slice().reverse().map(activity => {
+                const rows = m.rows.filter(r => r.activity.id === activity.id), works = rows.flatMap(r => r.results), avg = avgOf(works);
+                return `<div><strong>${escape(activity.name)}</strong><small>${activity.groups.length} ${t('grupas', 'groups')} · ${rows.length} ${t('uzdevumi','assignments')} · ${works.length} ${t('darbi','works')}${avg === null ? '' : ' · ' + t('vidēji','avg') + ' ' + avg + '%'}</small>
+                    <small>${activity.groups.map(g => escape(groupName(g))).join(', ')}</small></div>${actions(activityPath(activity.id), t('Atvērt', 'Open'))}`;
+            }), t('Aktivitāšu vēl nav. Izveido pirmo zemāk.', 'No activities yet. Create the first one below.'))) +
+            section(t('Jauna aktivitāte', 'New activity'), `<p class="muted">${t('Pēc saglabāšanas atver aktivitāti, pievieno grupas un sagatavo kartīti.','After saving, open the activity, add groups and prepare a card.')}</p><form id="activity">${field('name', t('Nosaukums', 'Name'))}
                 <label>${t('Rīks', 'Tool')}<select name="tool"><option value="RouteCards">RouteCards</option><option disabled>RouteGo · ${t('izstrādē', 'in development')}</option><option disabled>RouteMap · ${t('izstrādē', 'in development')}</option><option disabled>RouteLab · ${t('izstrādē', 'in development')}</option></select></label>
-                <label class="master-check"><input name="finalApproval" type="checkbox" checked>${t('Apstiprināt gala vērtējumu', 'Require final approval')}</label>${saveButton()}</form>`) +
-            section(t('Aktivitāšu saraksts', 'Activity list'), list(data.activities.map(activity =>
-                `<div><strong>${escape(activity.name)}</strong><small>${activity.groups.length} ${t('grupas', 'groups')}</small></div>${actions(activityPath(activity.id), t('Atvērt', 'Open'))}`
-            ), t('Aktivitāšu vēl nav.', 'No activities yet.')));
+                <label class="master-check"><input name="finalApproval" type="checkbox" checked>${t('Apstiprināt gala vērtējumu', 'Require final approval')}</label>${saveButton()}</form>`);
     }
 
     function activityPage(activity, group) {
+        const m = model();
         const validGroup = activity.groups.includes(group) ? group : activity.groups[0];
         const assigned = new Set(activity.groups);
         const candidates = data.groups.filter(item => !assigned.has(item.id));
+        const rows = m.rows.filter(r => r.activity.id === activity.id), works = rows.flatMap(r => r.results), avg = avgOf(works);
         const links = activity.groups.map(id => `<a class="button ${id === validGroup ? 'selected' : ''}" href="${activityPath(activity.id, id)}">${escape(groupName(id))}</a>`).join('');
-        const assignments = routeSuite.assignments({ activity: activity.id, group: validGroup });
-        return actions('#activities', t('Visas aktivitātes', 'All activities')) + heading(activity.name) +
-            section(t('Aktivitātes nosaukums', 'Activity name'), `<form data-activity="${activity.id}"><label>${t('Nosaukums', 'Name')}<input required maxlength="120" name="name" value="${escape(activity.name)}"></label>${saveButton()}</form>`) +
-            section(t('Grupas', 'Groups'), `<div class="tools">${links}</div>` + (candidates.length
-                ? `<form id="assign"><label>${t('Pievienot grupu', 'Add group')}<select name="group">${selections(candidates)}</select></label>${saveButton()}</form>`
-                : !data.groups.length ? actions('#groups', t('Izveidot grupu', 'Create a group')) : '')) +
-            (validGroup ? section(groupName(validGroup),
-                `<div class="tools">${actions(toolPath('routecards', activity, validGroup), t('Atvērt kartītes', 'Open cards'))}</div>` +
-                list(assignments.map(assignment => `<div><strong>${escape(assignment.title)}</strong><small>${assignment.draft ? t('Melnraksts','Draft') : assignment.inactive ? t('Publicēšana apturēta','Unpublished') : t('Publicēts','Published')}</small></div><div class="tools">${actions(toolPath('routecards', activity, validGroup, assignment.task)+'&view=editor', 'RouteCards')}${!assignment.inactive && /^#task=[\w-]+$/.test(assignment.learner || '') ? actions(toolPath('routecards', activity, validGroup, assignment.task)+'&view=qr',t('Uzdevuma QR','Assignment QR')) + actions('routewrite/' + assignment.learner, 'RouteWrite') : ''}${assignment.publication && !assignment.inactive ? actions(toolPath('routecheck', activity, validGroup, assignment.task), 'RouteCheck') : ''}</div>`),
-                    t('Kartīte vēl nav piesaistīta.', 'No card assigned yet.'))
-            ) : '');
+        const groupRows = rows.filter(r => r.group === validGroup);
+        // No return view: the tools then offer “Back to activity in RouteMaster”.
+        const origin = '';
+        return actions('#activities', t('Visas aktivitātes', 'All activities')) +
+            `<section class="hero"><div class="row"><span class="chip">${activity.groups.length} ${t('grupas','groups')}</span><span class="chip">${rows.length} ${t('uzdevumi','assignments')}</span>${activity.finalApproval === false ? '' : `<span class="chip">${t('Gala vērtējumu apstiprina vadītājs','Instructor approves final grade')}</span>`}</div>
+                <h1 class="mt-s">${escape(activity.name)}</h1><p class="meta">${works.length} ${t('saņemti darbi','works received')}${avg === null ? '' : ' · ' + t('vidējais rezultāts','average') + ' ' + avg + '%'}</p>
+                <div class="actions">${validGroup ? `<a class="button primary lg" href="${escape(toolPath('routecards', activity, validGroup))}">${routeFamily.icon('route')}${t('Atvērt kartītes','Open cards')}</a>` : ''}<a class="button lg" href="#inbox">${routeFamily.icon('scan')}${t('Saņemt darbus','Receive work')}</a><a class="button lg" href="#results">${routeFamily.icon('results')}${t('Visi rezultāti','All results')}</a></div></section>` +
+            section(t('Grupas', 'Groups'), (links ? `<div class="tools">${links}</div>` : `<p class="muted">${t('Aktivitātei vēl nav grupu. Pievieno grupu, lai tai dotu kartīti.','No groups yet. Add a group to give it a card.')}</p>`) + (candidates.length
+                ? `<form id="assign" class="mt"><label>${t('Pievienot grupu', 'Add group')}<select name="group">${selections(candidates)}</select></label><button class="primary" type="submit">${t('Pievienot','Add')}</button></form>`
+                : !data.groups.length ? `<div class="tools mt">${actions('#groups', t('Izveidot grupu', 'Create a group'))}</div>` : '')) +
+            (validGroup ? section(groupName(validGroup) + ' · ' + t('kartītes un rezultāti','cards and results'),
+                (groupRows.length ? '<div class="dash-list">' + groupRows.map(row => rowLine(row, origin, false)).join('') + '</div>'
+                    : `<p class="muted">${t('Šai grupai vēl nav kartītes. Atver kartītes, izveido vai izvēlies kartīti un publicē to grupai.','This group has no card yet. Open cards, create or choose one and publish it to the group.')}</p>`) +
+                groupRows.filter(row => row.results.length).map(row => `<h3 class="mt">${escape(row.assignment.title)}</h3>` + resultRows(activity, validGroup, row.assignment.task)).join('')) : '') +
+            `<details class="card"><summary><strong>${t('Aktivitātes iestatījumi','Activity settings')}</strong></summary>
+                <form data-activity="${activity.id}" class="mt"><label>${t('Nosaukums', 'Name')}<input required maxlength="120" name="name" value="${escape(activity.name)}"></label>${saveButton()}</form></details>`;
     }
 
     function groups() {
-        return heading(t('Grupas', 'Groups')) +
-            section(t('Jauna grupa', 'New group'), `<form id="group">${field('name', t('Grupas nosaukums', 'Group name'))}${saveButton()}</form>`) +
+        const m = model();
+        return heading(t('Grupas', 'Groups'), t('Grupa ir klase, vienība vai komanda. Tai dod kartītes dažādās aktivitātēs; šeit redzams, kur grupa piedalās un kā tai veicas.', 'A group is a class, unit or team. It receives cards in activities; here you see where each group takes part and how it is doing.')) +
+            looseNote(m) +
             section(t('Grupu saraksts', 'Group list'), list(data.groups.map(group => {
-                const members = data.people.filter(person => person.group === group.id);
-                return `<form data-group="${group.id}"><label>${t('Grupas nosaukums', 'Group name')}<input required maxlength="120" name="name" value="${escape(group.name)}"></label>${saveButton()}<small>${members.length} ${t('dalībnieki', 'participants')}</small></form>`;
-            }), t('Grupu vēl nav.', 'No groups yet.')));
+                const rows = m.rows.filter(r => r.group === group.id), works = rows.flatMap(r => r.results), avg = avgOf(works);
+                const names = new Set(works.map(w => w.name)), members = data.people.filter(person => person.group === group.id).length;
+                const acts = data.activities.filter(a => a.groups.includes(group.id));
+                return `<div class="dash-row"><div class="dash-row-main"><strong>${escape(group.name)}</strong>
+                    <small>${acts.length} ${t('aktivitātes','activities')} · ${rows.length} ${t('kartītes','cards')} · ${works.length} ${t('darbi','works')}${avg === null ? '' : ' · ' + t('vidēji','avg') + ' ' + avg + '%'} · ${Math.max(names.size, members)} ${t('dalībnieki','participants')}</small>
+                    ${rows.length ? `<div class="mark mt-s">${levelChips(rows.flatMap(r => r.levels))}</div>` : ''}</div>
+                    <div class="tools">${acts.map(a => actions(activityPath(a.id, group.id), a.name)).join('')}</div>
+                    <details class="group-edit"><summary>${t('Pārdēvēt','Rename')}</summary><form data-group="${group.id}"><label>${t('Grupas nosaukums', 'Group name')}<input required maxlength="120" name="name" value="${escape(group.name)}"></label>${saveButton()}</form></details></div>`;
+            }), t('Grupu vēl nav.', 'No groups yet.'))) +
+            section(t('Jauna grupa', 'New group'), `<form id="group">${field('name', t('Grupas nosaukums', 'Group name'))}<button class="primary" type="submit">${t('Pievienot','Add')}</button></form>`);
     }
 
     function people() {
-        return heading(t('Lietotāji', 'Users'), t('Dalībnieku saraksts šajā pārlūkā.', 'Participant roster in this browser.')) +
-            section(t('Pievienot dalībnieku', 'Add participant'), `<form id="person">${field('name', t('Vārds un uzvārds', 'Full name'))}
-            <label>${t('Grupa', 'Group')}<select name="group"><option value="">${t('Bez grupas', 'No group')}</option>${selections(data.groups)}</select></label>${saveButton()}</form>`) +
-            section(t('Dalībnieki', 'Participants'), list(data.people.map(person =>
-                `<form class="member" data-person="${person.id}"><label>${t('Vārds un uzvārds', 'Full name')}<input name="name" maxlength="120" required value="${escape(person.name)}"></label><label>${t('Grupa', 'Group')}<select name="group"><option value="">${t('Bez grupas', 'No group')}</option>${selections(data.groups, person.group)}</select></label>${saveButton()}</form>`
-            ), t('Dalībnieku vēl nav.', 'No participants yet.')));
+        const m = model();
+        // Participants appear from received work; the roster below is optional (e.g. anonymous codes).
+        const byName = new Map();
+        for (const work of m.works) {
+            const key = work.name.trim().toLowerCase() + '|' + work.row.group;
+            const entry = byName.get(key) || {name:work.name, group:work.row.group, works:[]};
+            entry.works.push(work); byName.set(key, entry);
+        }
+        const entries = [...byName.values()].sort((a, b) => groupName(a.group).localeCompare(groupName(b.group)) || a.name.localeCompare(b.name));
+        return heading(t('Dalībnieki', 'Participants'), t('Dalībnieki parādās automātiski no saņemtajiem darbiem. Sarakstu var papildināt arī ar roku, piemēram, ar anonīmiem kodiem.', 'Participants appear automatically from received work. You can also add a roster by hand, for example with anonymous codes.')) +
+            looseNote(m) +
+            section(t('Dalībnieki no darbiem','Participants from work') + ' · ' + entries.length, entries.length ? `<table class="results"><thead><tr><th>${t('Vārds','Name')}</th><th>${t('Grupa','Group')}</th><th>${t('Darbi','Works')}</th><th>${t('Vidēji','Average')}</th><th>${t('Pēdējais','Latest')}</th></tr></thead><tbody>${entries.map(entry => {
+                const last = entry.works.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0))[0];
+                return `<tr><td>${escape(entry.name)}</td><td>${escape(groupName(entry.group))}</td><td>${entry.works.length}</td><td class="pct">${avgOf(entry.works)}%</td><td><a class="row-link" href="${escape(toolPath('routecheck', last.row.activity, last.row.group, last.row.assignment.task, 'people') + '&view=review')}">${escape(last.row.assignment.title)} · ${escape(last.percent)}%</a></td></tr>`;
+            }).join('')}</tbody></table>` : `<p class="muted">${t('Kad saņemsi darbus, dalībnieki parādīsies šeit.','Participants will appear here after you receive work.')}</p>`) +
+            section(t('Saraksts ar roku', 'Manual roster'), `<form id="person">${field('name', t('Vārds vai kods', 'Name or code'))}
+            <label>${t('Grupa', 'Group')}<select name="group"><option value="">${t('Bez grupas', 'No group')}</option>${selections(data.groups)}</select></label><button class="primary" type="submit">${t('Pievienot','Add')}</button></form>` +
+            list(data.people.map(person =>
+                `<form class="member" data-person="${person.id}"><label>${t('Vārds vai kods', 'Name or code')}<input name="name" maxlength="120" required value="${escape(person.name)}"></label><label>${t('Grupa', 'Group')}<select name="group"><option value="">${t('Bez grupas', 'No group')}</option>${selections(data.groups, person.group)}</select></label>${saveButton()}</form>`
+            ), t('Saraksts ir tukšs.', 'The roster is empty.')));
     }
 
     function resultRows(activity, group, task) {
@@ -459,7 +549,7 @@ function startMaster() {
             ['incidents', t('Incidenti', 'Incidents'), () => workPage('incidents'), 'flag'],
             ['simulations', t('Simulācijas', 'Simulations'), () => workPage('simulations'), 'phone'],
             ['groups', t('Grupas', 'Groups'), groups, 'table'],
-            ['people', t('Lietotāji', 'Users'), people, 'user'],
+            ['people', t('Dalībnieki', 'Participants'), people, 'user'],
             ['tools', t('Rīki', 'Tools'), () => heading(t('Rīki', 'Tools')) + toolCards(true), 'route'],
             ['data', t('Dati un kopija', 'Data and backup'), dataPage, 'data'],
             ['settings', t('Iestatījumi', 'Settings'), settings, 'sliders'],

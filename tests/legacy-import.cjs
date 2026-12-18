@@ -39,7 +39,7 @@ module.exports = async ({browser,site,record,work,submission,incident}) => {
         });
         assert.deepEqual(info,{qr:true,percent:100,incidents:1,profile:'Testa Vadītājs'});
         await page.goto(site+'#activities/'+await page.evaluate(() => routeSuite.read('master').activities[0].id));
-        await page.locator('#main a.button').filter({hasText:/^RouteCheck$/}).click();
+        await page.locator('#main .dash-row a.button').filter({hasText:/^Saņemt darbus$/}).first().click();
         await page.waitForFunction(() => typeof subs !== 'undefined' && subs.length === 1 && !!encPrivate);
         assert.equal(await page.evaluate(() => !!signPrivate),false);
         assert.equal(await page.evaluate(async code => (await importSubmission(code,{quiet:true})).kind,submission),'dup');
