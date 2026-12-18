@@ -37,12 +37,26 @@ const routeDrive = (() => {
         const s = session(), m = meta();
         if (state === 'ok' && lastCapture !== capture()) state = 'queued';
         const label = messages[state][+en()] + (state === 'ok' && m?.time ? ' · ' + new Date(m.time).toLocaleTimeString() : '');
+        const google = live(s);
         const badge = document.querySelector('.profile-workspace');
         if (badge && (m || master)) {
-            badge.textContent = !m ? tr('Lokāli','Local') : state === 'ok' ? 'Drive ✓' : state === 'busy' ? 'Drive…' : 'Drive !';
-            badge.parentElement.title = label;
+            badge.textContent = google ? 'Google' : tr('Lokāli','Local');
+            const button = badge.parentElement, name = master ? (routeSuite.read('master-profile') || tr('Iestatījumi','Settings')) : '';
+            const full = google ? 'Google · ' + s.email : tr('Vietējā darba vide','Local workspace');
+            if (master) { button.setAttribute('aria-label',name + ' · ' + full); button.setAttribute('data-tooltip',name + ' · ' + full); }
+            const av = button.querySelector('.av');
+            const pic = google && /^https:\/\/[\w.-]+\.googleusercontent\.com\//.test(s.pic || '') ? s.pic : '';
+            const img = av?.querySelector('.av-img');
+            if (av && pic && img?.getAttribute('src') !== pic) {
+                img?.remove();
+                const el = document.createElement('img');
+                Object.assign(el,{className:'av-img',src:pic,alt:'',loading:'lazy',referrerPolicy:'no-referrer'});
+                el.onerror = () => el.remove();
+                av.append(el); av.classList.remove('empty');
+            } else if (!pic) img?.remove();
         }
-        for (const el of document.querySelectorAll('[data-drive-status]')) {
+        indicator(m,google,label);
+        for (const el of document.querySelectorAll('[data-drive-status]:not(.top)')) {
             el.textContent = m ? 'Google Drive · ' + label : '';
             el.hidden = !m;
         }
@@ -61,6 +75,55 @@ const routeDrive = (() => {
         for (const b of box.querySelectorAll('button')) b.disabled = busy;
         box.querySelector('#drive-remote').disabled = busy || !conflicts?.newest;
         if (!pending) for (const input of box.querySelectorAll('input')) input.value = '';
+    }
+    // RouteCheck header pattern: cloud button with a coloured dot and a coloured line under the header.
+    const tone = {ok:'ok',queued:'busy',busy:'busy',wait:'busy',tabs:'busy',offline:'offline',login:'auth',ready:'auth',unlock:'pass',create:'pass',local:''};
+    const bar = {busy:'busy',auth:'auth',pass:'pass',offline:'offline',error:'error'};
+    const cloudIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z"/></svg>';
+    function indicator(m,google,label) {
+        const top = document.querySelector(master ? 'header.top' : '#top');
+        if (!top) return;
+        const instructor = master ? !document.body.classList.contains('choosing-workspace')
+            : document.body.classList.contains('instructor') && !['standalone','present','preview','choosing-workspace'].some(c => document.body.classList.contains(c));
+        let button = top.querySelector('.route-cloud');
+        const level = !m ? '' : (Object.hasOwn(tone,state) ? tone[state] : 'error');
+        if (!instructor || (!m && !master)) {
+            button?.remove();
+            if (!master && !m) return;
+        } else {
+            if (!button) {
+                button = document.createElement('button');
+                button.type = 'button';
+                button.innerHTML = cloudIcon + '<span class="cloud-dot" aria-hidden="true"></span>';
+                const before = top.querySelector(master ? '#language' : '[data-a="languageDialog"], .profbtn');
+                before ? before.before(button) : top.append(button);
+            }
+            const text = m ? 'Google Drive · ' + label : tr('Lokāli. Pieslēgt Google Drive sinhronizāciju','Local. Connect Google Drive sync');
+            button.className = 'iconbtn ghost cloud-ind route-cloud ' + level;
+            if (button.getAttribute('aria-label') !== text) { button.setAttribute('aria-label',text); button.setAttribute('data-tooltip',text); }
+        }
+        if (m && bar[level]) top.dataset.driveStatus = bar[level];
+        else delete top.dataset.driveStatus;
+        if (master) top.classList.toggle('connection-offline',!navigator.onLine);
+        dispatchEvent(new CustomEvent('route-drive-state',{detail:{state,google}}));
+    }
+    function cloudClick() {
+        if (live(session()) && state !== 'conflict' && !pending) return run('now');
+        const target = (master ? '' : (document.documentElement.dataset.familyRoot || '../')) + '#settings';
+        if (master) { location.hash = '#settings'; setTimeout(() => document.querySelector('#drive')?.scrollIntoView({block:'center'}),50); }
+        else location.href = target;
+    }
+    function account() {
+        const s = session(), m = meta();
+        return {linked:!!m, live:live(s), email:live(s) ? s.email : m?.email || '', name:live(s) ? s.name || '' : ''};
+    }
+    function preload() {
+        if (window.google?.accounts?.oauth2 || document.querySelector('script[data-gsi]')) return;
+        const script = document.createElement('script');
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.dataset.gsi = '';
+        script.onload = () => paint();
+        document.head.append(script);
     }
     function panel(t) {
         return `<div id="drive"><p>${t('Savieno savas ierīces ar vienu Google kontu. RouteMaster, Cards un Check vadītāja dati un atslēgas tiks šifrēti un glabāti tavā Drive. Dalībnieku melnraksti paliek ierīcēs.','Use one Google account across devices. Master, Cards and Check instructor data and keys are encrypted in your Drive. Participant drafts stay on their devices.')}</p>
@@ -190,8 +253,10 @@ const routeDrive = (() => {
     async function connect() {
         if (!window.google?.accounts?.oauth2) {
             await new Promise((resolve,reject) => {
+                document.querySelector('script[data-gsi]')?.remove();
                 const script = document.createElement('script');
                 script.src = 'https://accounts.google.com/gsi/client';
+                script.dataset.gsi = '';
                 script.onload = resolve;
                 script.onerror = () => reject(Error('auth'));
                 document.head.append(script);
@@ -201,15 +266,18 @@ const routeDrive = (() => {
         const result = await new Promise((resolve,reject) => {
             const error = () => reject(Error('auth'));
             google.accounts.oauth2.initTokenClient({
-                client_id: ROUTE_GOOGLE_ID, scope:'openid email https://www.googleapis.com/auth/drive.appdata',
+                client_id: ROUTE_GOOGLE_ID, scope:'openid email profile https://www.googleapis.com/auth/drive.appdata',
                 callback:r => r.access_token ? resolve(r) : error(),error_callback:error
-            }).requestAccessToken({prompt:'select_account'});
+            }).requestAccessToken(meta()?.email ? {prompt:'',login_hint:meta().email} : {prompt:'select_account'});
         });
         const s = {token:result.access_token,exp:Date.now()+(Number(result.expires_in)-60)*1000};
         const user = await (await request(s,'/oauth2/v3/userinfo')).json();
         if (!user.sub || !user.email) fail('auth');
         s.owner = await hash(user.sub);
         s.email = user.email;
+        // Name and picture stay in this tab session; they are never written to the synced workspace.
+        s.name = typeof user.name === 'string' ? user.name.trim().slice(0,60) : '';
+        s.pic = typeof user.picture === 'string' ? user.picture.slice(0,500) : '';
         if (meta() && meta().owner !== s.owner) fail('account');
         const files = await list(s);
         if (!files.length && meta()?.digest) fail('error');
@@ -230,11 +298,16 @@ const routeDrive = (() => {
         const m = meta() || {owner:s.owner,device:crypto.randomUUID().replaceAll('-',''),clock:{},epoch:crypto.randomUUID()};
         if (m.owner !== s.owner) fail('account');
         s.epoch = m.epoch;
+        m.email = s.email;
         localStorage.setItem(metaKey,JSON.stringify(m));
         sessionStorage.setItem(sessionKey,JSON.stringify(s));
         pending = null;
         lastList = null;
         await sync();
+        if (master && s.name && !routeSuite.read('master-profile')) {
+            routeSuite.write('master-profile',s.name);
+            window.dispatchEvent(new Event('route-drive-change'));
+        }
     }
     async function run(action = 'now',auto = false) {
         if (busy || window.top !== window || (auto && (document.hidden || pending || !meta()))) return;
@@ -281,6 +354,7 @@ const routeDrive = (() => {
             const top = document.querySelector('#top');
             if (top) new MutationObserver(()=>paint()).observe(top,{childList:true});
         }
+        addEventListener('online',()=>paint());
         document.addEventListener('input',e => {
             if (e.target.form && e.target.form.id !== 'intake') e.target.form.dataset.editing = 'true';
         });
@@ -293,10 +367,11 @@ const routeDrive = (() => {
         document.addEventListener('click',e => {
             const button = e.target.closest('#drive button');
             if (button) run(button.id.slice(6));
+            if (e.target.closest('.route-cloud')) cloudClick();
         });
         const tick = () => run('now',true);
         addEventListener('online',tick);
-        addEventListener('offline',()=>{ if (meta()) paint('offline'); });
+        addEventListener('offline',()=>paint(meta() ? 'offline' : state));
         document.addEventListener('visibilitychange',tick);
         addEventListener('pageshow',tick);
         addEventListener('focus',tick);
@@ -304,5 +379,5 @@ const routeDrive = (() => {
         setInterval(()=>{ if (!document.hidden && live(session()) && capture() !== lastCapture && state !== 'conflict') tick(); },4000);
         tick();
     }
-    return {start,panel,paint};
+    return {start,panel,paint,run,account,preload};
 })();

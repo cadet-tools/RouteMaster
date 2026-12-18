@@ -1,0 +1,114 @@
+const assert = require('node:assert/strict');
+
+// RouteCheck sign-in pattern in RouteMaster: entry page, header cloud, connection line, profile badge.
+// Google Identity and Drive transport are substituted with synthetic responses only.
+module.exports = async ({browser,site,submission}) => {
+    const errors = [], files = new Map();
+    const headers = {'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS','access-control-allow-headers':'*'};
+    const ctx = await browser.newContext();
+    ctx.setDefaultTimeout(11000);
+    await ctx.route('https://accounts.google.com/gsi/client',route=>route.fulfill({contentType:'application/javascript',
+        body:`window.google={accounts:{oauth2:{initTokenClient:opts=>({requestAccessToken:()=>opts.callback({access_token:'test',expires_in:3600})})}}}`}));
+    await ctx.route('https://www.googleapis.com/**',route=>{
+        const req = route.request(), url = new URL(req.url()), method = req.method(), id = url.pathname.split('/').pop();
+        const json = data => route.fulfill({headers,json:data});
+        if (method === 'OPTIONS') return route.fulfill({headers,status:204});
+        if (url.pathname.endsWith('/userinfo')) return json({sub:'entry-test',email:'entry@example.invalid',name:'Testa Vadītājs',picture:'https://lh3.googleusercontent.com/a/test'});
+        if (method === 'POST') {
+            const b = req.headers()['content-type'].split('boundary=')[1], parts = req.postDataBuffer().toString('latin1').split('--'+b);
+            const name = JSON.parse(parts[1].split('\r\n\r\n')[1]).name, key = String(files.size+1);
+            files.set(key,{name,id:key,version:1,body:Buffer.from(parts[2].slice(parts[2].indexOf('\r\n\r\n')+4,-2),'latin1')});
+            return json({id:key});
+        }
+        if (method === 'PATCH') { const f = files.get(id); f.body = req.postDataBuffer(); f.version++; return json({id}); }
+        if (id === 'files') return json({files:Array.from(files.values(),({name,id,version})=>({name,id,version}))});
+        return route.fulfill({headers,body:files.get(id).body,contentType:'application/octet-stream'});
+    });
+    await ctx.route('https://lh3.googleusercontent.com/**',route=>route.fulfill({status:404}));
+    const page = await ctx.newPage();
+    page.on('pageerror',e=>errors.push(e.message));
+    const cloud = page.locator('header.top .route-cloud');
+    try {
+        // Participant links are never gated by the instructor sign-in.
+        await page.goto(site+'#student');
+        await page.waitForURL(/routewrite\//);
+        assert.equal(await page.locator('.workspace-entry').count(),0);
+
+        await page.goto(site);
+        await page.locator('.workspace-entry h1').getByText('Pieteikšanās RouteMaster').waitFor();
+        assert.equal(await page.locator('#nav-panel').isVisible(),false);
+        assert.equal(await page.locator('#master-tabs').isVisible(),false);
+        await page.locator('#entry-remember').check();
+        await page.locator('#entry-local').click();
+        await page.waitForURL(/#overview$/);
+        await page.locator('#nav-panel').waitFor();
+        assert.equal(await page.locator('#profile .profile-workspace').textContent(),'Lokāli');
+        assert.match(await cloud.getAttribute('aria-label'),/Lokāli/);
+        assert.equal(await page.locator('header.top').getAttribute('data-drive-status'),null);
+        await ctx.setOffline(true);
+        await page.locator('header.top.connection-offline').waitFor();
+        await ctx.setOffline(false);
+        await page.locator('header.top:not(.connection-offline)').waitFor();
+
+        // Remembered choice skips the entry page in a new tab.
+        const second = await ctx.newPage();
+        await second.goto(site);
+        await second.locator('#nav-panel').waitFor();
+        assert.equal(await second.locator('.workspace-entry').count(),0);
+        await second.close();
+
+        // Cloud button without Drive leads to the Google Drive settings.
+        await cloud.click();
+        await page.waitForURL(/#settings$/);
+        await page.locator('#main').getByText('Pašreizējā darba vide').waitFor();
+        await page.locator('#exit-workspace').click();
+        await page.waitForURL(/#account$/);
+        assert.equal(await page.evaluate(()=>localStorage.getItem('route-suite:entry')),null);
+
+        // Google sign-in from the entry page, password, then straight to the overview.
+        await page.locator('#entry-google').click();
+        await page.locator('#entry-drive #drive-secret').waitFor();
+        await page.locator('#drive-secret').fill('synthetic-entry-password');
+        await page.locator('#drive-confirm').fill('synthetic-entry-password');
+        await page.locator('#drive-unlock').click();
+        await page.waitForURL(/#overview$/);
+        await page.locator('header.top .route-cloud.ok').waitFor();
+        assert.equal(await page.locator('#profile .profile-workspace').textContent(),'Google');
+        assert.match(await page.locator('#profile').getAttribute('aria-label'),/entry@example\.invalid/);
+        assert.equal(await page.evaluate(()=>routeSuite.read('master-profile')),'Testa Vadītājs');
+        assert.equal(files.size,1);
+        for (const {body} of files.values()) assert(!body.includes('Testa Vadītājs') && !body.includes('googleusercontent'));
+        assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('route-suite:drive:v1')).email),'entry@example.invalid');
+
+        // Header cloud syncs; yellow line while sending, no line when synced.
+        await page.locator('#profile').click();
+        await page.locator('#master-profile input').fill('Cits vārds');
+        await page.locator('#master-profile button').click();
+        await page.locator('#profile-google').getByText(/Testa Vadītājs/).waitFor();
+        await cloud.click();
+        await page.locator('header.top .route-cloud.ok').waitFor();
+        assert(files.get('1').version > 1);
+        assert.equal(await page.locator('header.top').getAttribute('data-drive-status'),null);
+
+        // Same cloud in the instructor tools while Drive is linked.
+        await page.goto(site+'routecards/');
+        await page.locator('#top .route-cloud').waitFor();
+        assert.match(await page.locator('#top .route-cloud').getAttribute('aria-label'),/Google Drive/);
+        assert.equal(await page.locator('#top .profile-workspace').textContent(),'Google');
+
+        // A new tab without a Google session asks to sign in again instead of pretending to sync.
+        const fresh = await ctx.newPage();
+        fresh.on('pageerror',e=>errors.push(e.message));
+        await fresh.goto(site);
+        await fresh.locator('.workspace-entry #entry-recent').getByText('entry@example.invalid').waitFor();
+        await fresh.locator('#entry-local').click();
+        await fresh.locator('header.top .route-cloud.auth').waitFor();
+        assert.equal(await fresh.locator('header.top').getAttribute('data-drive-status'),'auth');
+        await fresh.close();
+        assert.deepEqual(errors,[]);
+        console.log('Passed: workspace entry (Google / local / last Google / remember / exit), participant bypass, header cloud states, connection line, offline line, Google badge and name, cloud in RouteCards.');
+    } catch (e) {
+        console.log('Entry UI', page.url(), await page.locator('#drive output').allTextContents().catch(()=>[]), errors);
+        throw e;
+    } finally { await ctx.close(); }
+};

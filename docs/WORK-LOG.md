@@ -99,3 +99,19 @@ Sākumpunkts main 0c93e05 ar sekmīgu CI un bez atvērtiem PR. RouteCheck oriģi
 [Paplašinātā pārbaude](https://github.com/cadet-tools/RouteMaster/actions/runs/50281861983) sekmīga 9bef0fa. Pārbaudīta automātiska nosūtīšana no saņemšanas skata, tīkla zudums un izmaiņu nosūtīšana pēc atgriešanās tiešsaistē, kā arī cita konta atteikums. Tīra būve atkārtojama un saknes faili sakrīt ar būvi. Lokāli 162 sākotnējās pārbaudes sekmīgas, Chromium lietotnes fails nebija pieejams, tādēļ pārlūka testi izpildīti GitHub Actions.
 
 Nākamais praktiskais tests ir reāls Google piekrišanas logs ar esošā projekta iestatījumiem un sintētisku kartīti, iPhone Safari un Android Chrome kameras, pāreja starp ierīcēm un atjaunošanās pēc Google sesijas beigām. Reāls konts un fiziski telefoni automatizētajos testos nav izmantoti.
+
+## 2026-12-18 · V5.5.0 · RouteCheck pieteikšanās un mākoņa indikators
+
+Sākumpunkts main ca1089e (V5.4.0), atvērtu PR nebija. Sākotnējais RouteCheck un baseline nav mainīti. Pēc lietotāja pieprasījuma pārnests RouteCheck pieteikšanās komplekts, izmantojot V5.4.0 Drive sinhronizāciju:
+
+- Master sākuma panelis «Pieteikšanās RouteMaster» pirms vadītāja paneļa: Pieslēgties ar Google, Turpināt lokāli, Atvērt pēdējo Google darba vidi, Atcerēties manu izvēli. Izvēle glabājas cilnē (`route-suite:entry` sessionStorage), ar «Atcerēties» arī localStorage. Rāda tikai Master pamatsaitei bez izvēles vai `#account`; dalībnieku saites (#task=, #student u.c.) uz RouteWrite pāradresē pirms Master starta.
+- Google ceļš atver to pašu šifrētās sinhronizācijas paroles soli un pēc «Sinhronizēts» ieved pārskatā.
+- Mākoņa poga galvenē Master (vienmēr) un RouteCards/RouteCheck vadītāja skatā (kad Drive piesaistīts): punkts zaļš/dzeltens/sarkans/pelēks, klikšķis sinhronizē vai atver Drive iestatījumus. Krāsainā līnija zem galvenes pēc RouteCheck `data-drive-status`, Master arī bezsaistes sarkanā līnija.
+- Profila nozīmīte «Google»/«Lokāli», nosaukumā e-pasts; Google bilde tikai cilnes sesijā. Google vārds aizpilda tukšu profilu, iestatījumos «Izmantot vārdu no Google». Kartīte «Pašreizējā darba vide» ar «Iziet no darba vides». OAuth tvērumā pievienots `profile` (piekrišanas ekrānā jau atļauts). Vārds un bilde netiek rakstīti sinhronizētajā vidē; `route-suite:drive:v1` papildināts ar e-pastu pēdējās darba vides pogai.
+- Labots: statusa rindiņas atjaunošana vairs neraksta tekstu galvenē ar `data-drive-status`.
+
+Pārbaudes lokāli: 162 sākotnējās pārbaudes, tīra būve un JS sintakse, pilns `tests/module-flow.cjs` Chromium (Google Chrome) ar jauno `tests/workspace-entry.cjs`: dalībnieka apiešana, lokālā izvēle, atcerēšanās jaunā cilnē, bezsaistes līnija, iziešana, Google pieslēgšana ar sintētisku GSI/Drive, nozīmīte, vārds, mākoņa sinhronizācija, mākonis RouteCards, jauna cilne bez sesijas. CI jāapstiprina PR. Reāls Google piekrišanas logs un fiziski telefoni nav pārbaudīti.
+
+Atšķirība no RouteCheck: Google un lokālā vide nav atsevišķas glabātuves vārdtelpas; tie paši vadītāja dati šajā pārlūkā, Google pievieno šifrētu sinhronizāciju. Koplietotā datorā jālieto atsevišķs pārlūka profils. Atsevišķas vārdtelpas katram kontam prasītu glabātuves atslēgu migrāciju — atsevišķs saskaņots posms.
+
+Nākamais: reāls Google pieslēgums ar CADET projektu (sākumlapu un privātuma saiti nomainīt uz RouteMaster), iPhone/Android pārbaude, tad bezsaiste Master saknei un rezultātu eksports.
