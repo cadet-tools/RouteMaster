@@ -69,3 +69,9 @@ Vizuālais avots ir lietotāja esošais [RouteCheck](https://github.com/cadet-to
 - Jaunas funkcijas tikai pēc to testēšanas ieskaita kā pabeigtas. Publiskā versija kopīga visiem rīkiem VMAJOR.MINOR.PATCH.
 - Pirmkods un publicētā būve atrodas main; ģenerēto saknes failu atbilstība pārbaudāma pret dist. Pirms apvienošanas izolēta zara tests, pēc publicēšanas pārbauda dzīvo vietni. Pārnešanas laikā vienmēr atjauno AGENTS.md norādes un WORK-LOG.md.
 
+
+## 10. Darba vide un secība no V5.2.0
+
+Vadītājs sāk pārskatā vai izvēlas esošu aktivitāti. Ātrais sākums vienā solī nosaka aktivitāti un grupu un atver RouteCards. Viena redzama bulta, vienota rīku izvēle un lokāli kopīga valoda un palete saglabā saikni starp darba vietām. Vispārīgie iestatījumi pieder saimei. Pielaides, laiks un vērtēšanas kritēriji pieder kartītei. Darba QR un pieprasījuma QR apstrādā attiecīgā loma. Dalībnieks atver tiešo RouteWrite paneli un neredz vadības centru.
+
+Vispirms jāapstiprina praktiskā aizstājamība ar veco RouteCheck, tai skaitā vecas v4 kopijas, tālruņa kamera, atļaujas, pārkārtojums un atjaunošana citā ierīcē. Pēc tam var attīstīt pārējos paneļus. RouteMap būs karšu komponents, ko RouteCards izmantos kartītes sagatavošanai no punktiem un RouteGo maršrutam. RouteLab, RouteMap un RouteGo līdz tam ir neaktīvi. Sadarbība jāveido ar tipizētiem uzdevumiem un konkrētam saņēmējam paredzētu datu kopu. Dalībnieka saite nedrīkst saturēt vadītāja kontekstu vai privātās atslēgas.

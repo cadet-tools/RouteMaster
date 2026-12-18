@@ -27,3 +27,10 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - `docs/PRODUCT-CONCEPT.md` ir dzīvais gala produkta mērķis. Atjauno to pēc saskaņotām koncepcijas izmaiņām; nenomaini mērķi pret īslaicīgu implementāciju.
 
 - Pirms nākamā funkcionālā posma izlasi [V5.0.2 funkcionālo auditu](docs/FUNCTIONAL-AUDIT-V5.0.2.md). P0 datu migrācija, revīzijas un kontekstu pārneses kļūdas jānovērš pirms jaunas funkcionalitātes. Audita atzinums nav apgalvojums, ka migrācija pabeigta.
+
+
+## Route saimes pārbaudes no V5.2.0
+
+- Līdz kartītes cikla pārbaudei reālā tālrunī RouteGo, RouteMap un RouteLab paliek reģistrā ar statusu “Izstrādē”. To izvēlnes neveido atsevišķi.
+- Kopīgo dizainu maini apps/family, vadības centru apps/master, lomu pārejas apps/tools. Sākotnējo RouteCheck un baseline neaiztiec. Pārliecinies, ka mobilajā izvēlnē ir līdz vienai bultai, visas cilnes aizpilda joslu un vadītāja izvēlne nekad neparādās dalībniekam.
+- Palaid tests/module-flow.cjs ar būvi. Tas ielādē arī tests/mobile-suite.cjs, tests/legacy-import.cjs, tests/full-backup.cjs un tests/audit-workflow.cjs. Nepievieno īstas rezerves kopijas, QR vai paroles. Uzskaiti arī neizmēģinātos scenārijus.

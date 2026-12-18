@@ -58,6 +58,7 @@ module.exports = async ({browser,site,record,work,submission,incident}) => {
         await page.locator('#legacy-status').getByText(/jau ir pārcelti/).waitFor();
         assert.equal(await page.evaluate(() => routeSuite.read('master').activities.length),1);
         assert.deepEqual(errors,[]);
+        await require('./full-backup.cjs')(browser,page,site);
         console.log('Passed: legacy v4 full key import, missing key rejection, duplicate protection, incident and 100% review.');
     } finally { await context.close(); }
 };

@@ -317,7 +317,7 @@ if ((await readdir(target)).length) throw Error('Izvades mapei jābūt tukšai: 
 await cp(new URL('apps/master/', root), target, { recursive: true });
 await edit(target, 'index.html', html => html
     .replace('<title>RouteMaster</title>', '<meta name="routecheck-version" content="' + version + '"><title>RouteMaster</title>')
-    .replace(/((?:src|href)="(?:theme\.js|family\.js|context\.js|entry\.js|master\.css|css\/main\.css|css\/route-family\.css))"/g, '$1?v=' + version + '"'));
+    .replace(/((?:src|href)="(?:theme\.js|family\.js|context\.js|backup\.js|entry\.js|master\.css|css\/main\.css|css\/route-family\.css))"/g, '$1?v=' + version + '"'));
 await cp(new URL('apps/tools/context.js', root), join(target, 'context.js'));
 await cp(new URL('assets/', source), join(target, 'assets'), { recursive: true });
 await mkdir(join(target, 'css'));

@@ -230,11 +230,22 @@ function startMaster() {
 
     function dataPage() {
         return heading(t('Dati un kopija', 'Data and backup')) +
+            section(t('Pilna vadītāja kopija', 'Full instructor backup'),`
+                <p>${t('Viena šifrēta kopija ietver Master, Cards un Check vietējos datus, atslēgas, iesniegumus un iestatījumus. RouteWrite dalībnieka melnraksti paliek viņa ierīcē.',
+                'One encrypted file contains local Master, Cards and Check data, keys, submissions and settings. RouteWrite drafts stay on the participant’s device.')}</p>
+                <p>${t('Glabā paroli atsevišķi. To nevar atjaunot. Lai pārceltu datus, atver RouteMaster jaunā pārlūka profilā pirms citu rīku atvēršanas.',
+                'Keep the password separately. It cannot be recovered. Restore in a new browser profile before opening other tools.')}</p>
+                <form id="archive" class="mt">
+                    <label>${t('Kopijas parole (vismaz 12 rakstzīmes)','Backup password (12 characters minimum)')}<input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+                    <button class="primary" type="submit" value="save">${t('Lejupielādēt pilno kopiju','Download full backup')}</button>
+                    <label>${t('Šifrēta kopija atjaunošanai','Encrypted backup to restore')}<input type="file" name="archiveFile" accept=".routebackup"></label>
+                    <button type="submit" value="restore">${t('Atjaunot tukšā vidē','Restore in empty workspace')}</button>
+                </form><p id="archive-status" role="status"></p>`) +
             section(t('Pārcelšana no RouteCheck','Move from RouteCheck'),
                 '<p>'+t('Vecajā RouteCheck lejupielādē pilnu darba vides JSON kopiju. Tālāk RouteCards pārbaudīs atslēgas un parādīs pārvietojamo ierakstu skaitu. Pēc apstiprināšanas atver pārcelto aktivitāti un pārbaudi rezultātus. Saglabā sākotnējo kopiju.',
                 'Download a full JSON workspace backup from the original RouteCheck. RouteCards will verify keys and show the import counts. Confirm, check the imported activity and its results and keep the original file.')+'</p>'+
                 actions('routecards/?view=data&return=data',t('Pārcelt RouteCheck kopiju','Import RouteCheck backup'))) +
-            section(t('RouteMaster rezerves kopija', 'RouteMaster backup'),
+            section(t('Tikai RouteMaster kopsavilkums (JSON)', 'RouteMaster summary only (JSON)'),
                 `<p>${t('Kopijā ir aktivitātes, grupas, dalībnieki un RouteMaster saņemtie rezultāti.', 'The backup contains activities, groups, participants and results sent to RouteMaster.')}</p>
                 <div class="tools"><button id="export" type="button">${t('Lejupielādēt kopiju', 'Download backup')}</button><label>${t('Apvienot RouteMaster kopiju', 'Merge RouteMaster backup')}<input type="file" id="import" accept=".json,application/json"></label></div>`) +
             section(t('Specializētie rīki', 'Specialist tools'),
@@ -356,9 +367,37 @@ function startMaster() {
         document.querySelector('#foot').innerHTML = routeFamily.footer('RouteMaster V' + ROUTE_FAMILY_VERSION, en, browser, '<a class="privacy-trigger" href="#privacy">' + t('Privātuma politika', 'Privacy policy') + '</a>');
     }
 
+    async function archive(form, restore) {
+        const output = main.querySelector('#archive-status');
+        const password = form.elements.password.value;
+        const file = form.elements.archiveFile.files[0];
+        if (restore && !file) { output.textContent = t('Izvēlies .routebackup failu.','Choose a .routebackup file.'); return; }
+        if (!restore && !instructorBackup.hasWork()) { output.textContent = t('Vēl nav vadītāja datu.','There is no instructor data yet.'); return; }
+        for (const button of form.querySelectorAll('button')) button.disabled = true;
+        output.textContent = t('Apstrādā kopiju…','Processing backup…');
+        try {
+            if (restore) {
+                await instructorBackup.restore(file,password);
+                location.replace('#overview');
+                location.reload();
+            } else {
+                await instructorBackup.download(password);
+                output.textContent = t('Šifrētā kopija sagatavota.','Encrypted backup created.');
+            }
+            form.reset();
+        } catch (error) {
+            output.textContent = error.message === 'occupied' ?
+                t('Šeit jau ir vadītāja dati. Atjauno kopiju jaunā pārlūka profilā.','Existing instructor data found. Restore in a new browser profile.') :
+                t('Neizdevās apstrādāt kopiju. Pārbaudi paroli, failu un brīvo vietu.','Could not process backup. Check password, file and available storage.');
+        } finally {
+            for (const button of form.querySelectorAll('button')) button.disabled = false;
+        }
+    }
+
     main.addEventListener('submit', event => {
         event.preventDefault();
         const form = event.target;
+        if (form.id === 'archive') return archive(form, event.submitter?.value === 'restore');
         const values = new FormData(form);
         const name = values.get('name')?.trim().slice(0, 120);
         const group = values.get('group') || '';
