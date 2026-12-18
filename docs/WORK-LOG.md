@@ -204,3 +204,7 @@ Pārbaudes: 162 sākotnējās, tīra būve, pilns module-flow Chromium. Ar lieto
 Sākumpunkts main (V5.7.1, PR #21 apvienots). Lietotājs: rezultātu tabula parādās no lejas. Cēlonis: saimes rāmī pēc «Iepriekšējais/Nākamais» vai saraksta izvēles ritinājums paliek iepriekšējā vietā (bieži pie pogām apakšā).
 - Rīku slānī pēc `data-a="pick"` darba detaļas (`#subDetail`) ritina līdz augšai (vārds, rezultāts, darbības), ja tās nav redzamas augšā; `scroll-margin` galvenei telefonā un ritināmajai daļai datorā.
 - Pārbaude ar lietotāja kopiju lokāli: 1600 px un 390 px — atvēršana no Master, 3× «Nākamais» no apakšas, saraksta izvēle — detaļu augša 73–83 px zem galvenes. Testi: 162 sākotnējās, pilns module-flow Chromium.
+
+## 2026-12-18 · V5.7.3 · RouteCheck pārskata rezultāti ved uz darbu
+
+Sākumpunkts main (V5.7.2, PR #22 apvienots). RouteCheck «Pārskats» → «Uzdevuma jaunākie rezultāti» bija tikai teksts. Tagad līdz 8 jaunākajiem darbiem kā saites (vārds, grupa, iesniegts, %, līmenis) uz `view=review&work=` — darbs atveras no augšas. Tests link-cards.cjs papildināts. Pārbaudes: 162 sākotnējās, pilns module-flow Chromium; lietotāja kopija lokāli 390 px.

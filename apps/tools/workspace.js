@@ -71,7 +71,16 @@ function toolHome() {
                 : n ? `<a class="button sm" href="?view=data">${uiLanguage === 'en' ? 'Link to see results' : 'Sasaistīt, lai redzētu rezultātus'} · ${n}</a>` : '';
             return `<li class="row between"><span>${E(sessionLabel(record))} · ${sessionStatus(record)} · ${n} ${uiLanguage === 'en' ? 'works' : 'darbi'}</span>${link}</li>`;
         })
-        : subs.slice(-5).reverse().map(record => `<li>${E(record.name)} · ${assess(record).pct}%</li>`);
+        // Each recent result opens that work in the detailed review (same deep link as Master tables).
+        : subs.slice(-8).reverse().map(record => {
+            const href = new URL(location.href);
+            href.hash = '';
+            href.searchParams.set('view', 'review');
+            href.searchParams.set('work', record.id);
+            const pct = assess(record).pct, mark = typeof markText === 'function' && showMarkHome() ? markText(pct) : '';
+            return `<li><a class="session-link" href="${E(href.pathname + href.search)}"><span><b>${E(record.name)}</b><small>${E([record.group, record.sent].filter(Boolean).join(' · '))}</small></span><span class="session-score"><b>${pct}%</b>${mark ? `<small>${E(mark)}</small>` : ''}</span></a></li>`;
+        });
+    function showMarkHome() { try { return typeof gradingUsesLevels === 'function' ? gradingUsesLevels() : true; } catch { return false; } }
     const recentTitle = toolCards ? (uiLanguage === 'en' ? 'Groups for this card' : 'Šīs kartītes grupas')
         : (uiLanguage === 'en' ? 'Recent results for this assignment' : 'Uzdevuma jaunākie rezultāti');
     const empty = toolCards ? (uiLanguage === 'en' ? 'No groups added to this card yet.' : 'Šai kartītei vēl nav pievienotu grupu.')
