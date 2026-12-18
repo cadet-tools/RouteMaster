@@ -114,3 +114,5 @@ html[data-tool] .session-list li:first-child { border-top:0; }
 html[data-tool=check] .rs-top-actions { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0 4px; }
 html[data-tool=check] .rs-top-actions button { flex:1 1 220px; justify-content:center; }
 html[data-tool=check] .simil > details > summary { cursor:pointer; }
+html[data-tool=check] #subDetail { scroll-margin-top:76px; }
+@media screen and (min-width:901px) { html[data-tool=check] body.instructor:not(.present,.preview,.standalone) #subDetail { scroll-margin-top:12px; } }

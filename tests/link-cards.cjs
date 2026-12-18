@@ -49,6 +49,16 @@ module.exports = async ({browser,site,record,work}) => {
         await link.click();
         await page.waitForURL(/routecheck\/.*view=review.*work=/);
         await page.locator('#subDetail').getByText(who).first().waitFor();
+        // Previous/next after scrolling to the bottom shows the next work from its top.
+        await page.locator('#main').evaluate(m => { m.scrollTop = m.scrollHeight; });
+        await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+        const next = page.locator('#subDetail .rs-detail-actions [data-a="pick"]').last();
+        if (await next.isEnabled()) {
+            await next.click();
+            await page.waitForTimeout(300);
+            const top = await page.evaluate(() => document.getElementById('subDetail').getBoundingClientRect().top);
+            assert(top >= 0 && top < 200, 'detail top ' + top);
+        }
         await page.setViewportSize({width:390,height:844});
         await page.goto(site+'#people');
         await page.locator('#main table.results').waitFor();
