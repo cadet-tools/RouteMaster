@@ -292,6 +292,8 @@ const routeDrive = (() => {
     const capture = () => JSON.stringify(instructorBackup.keys().sort().map(k => [k,localStorage.getItem(k)]));
     const session = () => JSON.parse(sessionStorage.getItem(sessionKey) || 'null');
     const messages = {
+        queued:['Izmaiņas vēl nav nosūtītas','Changes not yet sent'],
+        tabs:['Aizver citas RouteCards un RouteCheck cilnes, lai saņemtu izmaiņas.','Close other RouteCards and RouteCheck tabs to receive changes.'],
         local:['Lokāli','Local'], login:['Pieslēdzies Google','Sign in to Google'],
         ready:['Turpini ar Google','Continue with Google'],
         unlock:['Ievadi sinhronizācijas paroli.','Enter the sync password.'],
@@ -313,11 +315,16 @@ const routeDrive = (() => {
     function paint(next = state) {
         state = next;
         const s = session(), m = meta();
+        if (state === 'ok' && lastCapture !== capture()) state = 'queued';
         const label = messages[state][+en()] + (state === 'ok' && m?.time ? ' · ' + new Date(m.time).toLocaleTimeString() : '');
         const badge = document.querySelector('.profile-workspace');
         if (badge && (m || master)) {
             badge.textContent = !m ? tr('Lokāli','Local') : state === 'ok' ? 'Drive ✓' : state === 'busy' ? 'Drive…' : 'Drive !';
             badge.parentElement.title = label;
+        }
+        for (const el of document.querySelectorAll('[data-drive-status]')) {
+            el.textContent = m ? 'Google Drive · ' + label : '';
+            el.hidden = !m;
         }
         const box = document.querySelector('#drive');
         if (!box) return;
@@ -332,6 +339,8 @@ const routeDrive = (() => {
         show('off',!!pending || live(s));
         show('choose',state === 'conflict' && !!conflicts);
         for (const b of box.querySelectorAll('button')) b.disabled = busy;
+        box.querySelector('#drive-remote').disabled = busy || !conflicts?.newest;
+        if (!pending) for (const input of box.querySelectorAll('input')) input.value = '';
     }
     function panel(t) {
         return `<div id="drive"><p>${t('Savieno savas ierīces ar vienu Google kontu. RouteMaster, Cards un Check vadītāja dati un atslēgas tiks šifrēti un glabāti tavā Drive. Dalībnieku melnraksti paliek ierīcēs.','Use one Google account across devices. Master, Cards and Check instructor data and keys are encrypted in your Drive. Participant drafts stay on their devices.')}</p>
@@ -411,7 +420,7 @@ const routeDrive = (() => {
         } catch (e) { replace(previous); throw e; }
         window.dispatchEvent(new Event('route-drive-change'));
     }
-    const canPull = () => master && !masterIntake.active() && !document.querySelector('#main form:focus-within:not(#archive)') && !document.querySelector('#archive:focus-within');
+    const canPull = () => master && !masterIntake.active() && !document.querySelector('#main form:focus-within, #main form[data-editing]');
     async function sync(choice) {
         const s = session(), m = meta();
         if (!live(s)) fail('login');
@@ -447,8 +456,11 @@ const routeDrive = (() => {
         const updated = {...m,clock,digest:await hash(final),time:Date.now()};
         if (!live(s) || JSON.stringify(meta()) !== JSON.stringify(m)) fail('wait');
         if (pulled) {
-            if (capture() !== raw || !canPull()) fail('wait');
-            apply(newest.entries,updated);
+            await navigator.locks.request(metaKey+':editor',{ifAvailable:true},lock => {
+                if (!lock) fail('tabs');
+                if (!live(s) || capture() !== raw || !canPull()) fail('wait');
+                apply(newest.entries,updated);
+            });
         } else localStorage.setItem(metaKey,JSON.stringify(updated));
         conflicts = null;
         lastCapture = final;
@@ -506,7 +518,10 @@ const routeDrive = (() => {
     }
     async function run(action = 'now',auto = false) {
         if (busy || window.top !== window || (auto && (document.hidden || pending || !meta()))) return;
-        if (auto && !live(session())) return paint('login');
+        if (auto && !live(session())) {
+            sessionStorage.removeItem(sessionKey);
+            return paint('login');
+        }
         if (auto && !navigator.onLine) return paint('offline');
         if (auto && state === 'conflict') return;
         busy = true;
@@ -532,12 +547,29 @@ const routeDrive = (() => {
         } finally {
             busy = false;
             paint(next);
-            const remote = document.querySelector('#drive-remote');
-            if (remote) remote.disabled = !conflicts?.newest;
+            
         }
     }
     function start() {
         if (window.top !== window) return;
+        // Never replace an active editor's backing store from a different tab.
+        if (!master && navigator.locks) {
+            const hold = () => navigator.locks.request(metaKey+':editor',{mode:'shared'},
+                () => new Promise(resolve => addEventListener('pagehide',()=>resolve(),{once:true})));
+            hold();
+            addEventListener('pageshow',event=>{ if (event.persisted) location.reload(); });
+            const top = document.querySelector('#top');
+            if (top) new MutationObserver(()=>paint()).observe(top,{childList:true});
+        }
+        document.addEventListener('input',e => {
+            if (e.target.form && e.target.form.id !== 'intake') e.target.form.dataset.editing = 'true';
+        });
+        document.addEventListener('submit',e => { delete e.target.dataset.editing; },true);
+        addEventListener('route-drive-receipt',()=>{
+            if (!live(session()) || state === 'conflict') return;
+            paint(navigator.onLine ? 'queued' : 'offline');
+            setTimeout(tick,500);
+        });
         document.addEventListener('click',e => {
             const button = e.target.closest('#drive button');
             if (button) run(button.id.slice(6));
@@ -547,8 +579,9 @@ const routeDrive = (() => {
         addEventListener('offline',()=>{ if (meta()) paint('offline'); });
         document.addEventListener('visibilitychange',tick);
         addEventListener('pageshow',tick);
+        addEventListener('focus',tick);
         setInterval(tick,20000);
-        setInterval(()=>{ if (live(session()) && capture() !== lastCapture && state !== 'conflict') tick(); },4000);
+        setInterval(()=>{ if (!document.hidden && live(session()) && capture() !== lastCapture && state !== 'conflict') tick(); },4000);
         tick();
     }
     return {start,panel,paint};

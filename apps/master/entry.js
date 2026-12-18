@@ -127,6 +127,7 @@ function startMaster() {
                 <div id="scan-video" hidden></div>
                 <button id="scan-stop" type="button">${t('Apturēt skenēšanu','Stop scanning')}</button>
             </div>
+            <p class="muted" data-drive-status hidden></p>
             <p id="camera-status" role="status"></p>
             <p id="intake-status" role="status"></p>
             <p class="muted">${t('Parādi iesnieguma, incidenta vai labošanas pieprasījuma QR. Ja kods mainās, turi telefonu kameras priekšā līdz visu daļu saņemšanai.',
@@ -303,7 +304,8 @@ function startMaster() {
             ['simulations','Izmēģinājums','Preview','Pirms nodarbības pārbaudi dalībnieka skatu un ievadāmos laukus.','Preview the participant screen and input fields before the session.'],
             ['assignments','Izsniegšana','Distribution','Publicē kartīti RouteCards. Dalībnieks atver QR vai saiti tieši RouteWrite, aizpilda kartīti un parāda iesnieguma QR.','Publish in RouteCards. The participant opens the link or QR directly in RouteWrite, fills the card and shows the submission QR.'],
             ['incidents','Incidenti un atļaujas','Incidents and permissions','Atver attiecīgo kartīti RouteCards. Noskenē pieprasījumu, izvērtē iemeslu un parādi dalībniekam atbildes QR.','Open the card in RouteCards, scan the request, review the reason and show the response QR.'],
-            ['inbox','Saņemšana','Collection','Atver uzdevumu RouteCheck, noskenē iesniegumu vai ielīmē tā kodu. Pārbaudi vārdu, grupu un vērtējumu.','Open the task in RouteCheck, scan or paste the submission and verify the name, group and grade.'],
+            ['settings','Darbs vairākās ierīcēs','Multiple devices','Pieslēdz Google Drive datorā. Sagaidi “Sinhronizēts”. Telefonā pieslēdz to pašu kontu ar to pašu sinhronizācijas paroli. Pirms skenēšanas pārliecinies, ka uzdevums ir sarakstā.','Connect Drive on your computer. Wait for “Synced”. Use the same account and sync password on your phone. Check that the task is listed before scanning.'],
+            ['inbox','Saņemšana','Collection','RouteMaster sadaļā “Iesniegumi” noskenē iesniegumu vai ielīmē tā kodu. Pārbaudi vārdu, grupu un vērtējumu.','In RouteMaster Submissions, scan or paste the submission and verify the name, group and grade.'],
             ['results','Rezultāti','Results','Pārskati saņemto vērtējumu un apstiprini to, ja aktivitāte to prasa. Pēc kritēriju maiņas atver RouteCheck atkārtoti.','Review the grade and approve it if required. Reopen RouteCheck after changing grading rules.']
         ];
         return '<ol class="master-guide">'+steps.map(([view,lv,title,body,english]) =>

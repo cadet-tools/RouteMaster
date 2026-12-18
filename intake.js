@@ -251,6 +251,7 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
         if (log.children.length > 10) log.lastChild.remove();
         screen.refresh();
         if (!result.duplicate) {
+            window.dispatchEvent(new Event('route-drive-receipt'));
             try {
                 navigator.vibrate?.(60);
                 if (screen.audio?.state === 'running' && routeSuite.read('instructor-sound') !== false) {

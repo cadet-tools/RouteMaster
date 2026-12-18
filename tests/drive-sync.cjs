@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 // Only Google Identity / Drive transport is substituted. Real UI, crypto,
 // independent storage and the RouteWrite submission from module-flow.cjs.
 module.exports = async ({browser,site,storageState,submission}) => {
+    let account = 'test-id';
     const files = new Map(), errors = [];
     const desktop = await browser.newContext({storageState});
     const mobile = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
@@ -18,7 +19,7 @@ module.exports = async ({browser,site,storageState,submission}) => {
             const json = data => route.fulfill({headers,json:data});
             if (method === 'OPTIONS') return route.fulfill({headers,status:204});
             assert.equal(req.headers().authorization,'Bearer test');
-            if (url.pathname.endsWith('/userinfo')) return json({sub:'test-id',email:'test@example.invalid'});
+            if (url.pathname.endsWith('/userinfo')) return json({sub:account,email:'test@example.invalid'});
             const id = url.pathname.split('/').pop();
             if (method === 'POST') {
                 const b = req.headers()['content-type'].split('boundary=')[1];
@@ -78,9 +79,9 @@ module.exports = async ({browser,site,storageState,submission}) => {
         await phone.locator('#intake [name=code]').fill(submission);
         await phone.locator('#intake button').click();
         await phone.locator('#scan-log').getByText(/100%/).waitFor();
+        await phone.locator('[data-drive-status]').filter({hasText:/Sinhronizēts/}).waitFor();
+        assert.equal(files.size,2);
         await phone.goto(site+'#settings');
-        await phone.locator('#drive-now').click();
-        await wait(phone,/Sinhronizēts/);
         await pc.locator('#drive-now').click();
         await wait(pc,/Sinhronizēts/);
         await pc.goto(site+'#results');
@@ -88,6 +89,17 @@ module.exports = async ({browser,site,storageState,submission}) => {
         assert.equal(files.size,2);
         for (const {body} of files.values()) assert(!body.includes('Testa grupa') && !body.includes('signPriv'));
         await pc.goto(site+'#settings');
+        await mobile.setOffline(true);
+        await wait(phone,/Bezsaistē/);
+        await phone.locator('#master-profile input').fill('Offline phone');
+        await phone.locator('#master-profile button').click();
+        assert.equal(files.get('2').version,1);
+        await mobile.setOffline(false);
+        await wait(phone,/Sinhronizēts/);
+        assert.equal(files.get('2').version,2);
+        await pc.locator('#drive-now').click();
+        await wait(pc,/Sinhronizēts/);
+        assert.equal(await pc.locator('#master-profile input').inputValue(),'Offline phone');
         await pc.locator('#master-profile input').fill('Test PC');
         await pc.locator('#master-profile button').click();
         await pc.locator('#drive-now').click();
@@ -100,8 +112,12 @@ module.exports = async ({browser,site,storageState,submission}) => {
         assert.equal(await phone.evaluate(()=>routeSuite.read('master-profile')),'Test phone');
         await phone.locator('#drive-off').click();
         assert.equal(await phone.evaluate(()=>sessionStorage.getItem('route-suite:drive:v1:session')),null);
+        account = 'different-id';
+        await phone.locator('#drive-connect').click();
+        await wait(phone,/citam kontam/);
+        assert.equal(await phone.evaluate(()=>routeSuite.read('master-profile')),'Test phone');
         assert.deepEqual(errors,[]);
-        console.log('Passed: Drive transport fixture, two devices, encrypted sync, password, mobile receipt, desktop result, PATCH, conflict, disconnect.');
+        console.log('Passed: Drive transport fixture, two devices, encrypted sync, password, mobile receipt, desktop result, PATCH, offline recovery, conflict, disconnect, account mismatch.');
     } catch (e) {
         for (const p of [pc,phone]) if (p) console.log('Sync UI', new URL(p.url()).hash, await p.locator('#drive output,#intake-status').allTextContents());
         console.log(errors);
