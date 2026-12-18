@@ -58,21 +58,29 @@ module.exports = async ({browser,site,record,work,submission,incident}) => {
             drawQR(value,canvas);
             return canvas.toDataURL().split(',')[1];
         },incident);
+        const frames = await page.evaluate(value => {
+            const middle = Math.floor(value.length/2);
+            return [value.slice(0,middle),value.slice(middle)].map((part,i) => {
+                const canvas = document.createElement('canvas');
+                drawQR('RCS1:'+qrSum(value)+':'+(i+1)+':2:'+part,canvas);
+                return canvas.toDataURL();
+            });
+        },submission);
+        await require('./master-camera.cjs')({browser,site,old,frames,qr});
         await page.goto(site+'#inbox');
+        await page.locator('details:has(#intake) summary').click();
         await page.locator('#intake [name=code]').fill('submit=bad');
         await page.locator('#intake button').click();
         await page.locator('#intake-status').getByText(/Neizdevās atrast/).waitFor();
         await page.locator('#intake [name=code]').fill('');
         await page.locator('#intake [name=photo]').setInputFiles({name:'qr.png',mimeType:'image/png',buffer:Buffer.from(qr,'base64')});
         await page.locator('#intake button').click();
-        await page.waitForURL(/routecards\//);
-        await page.waitForFunction(() => typeof page !== 'undefined' && page === 'incidents');
-        await page.locator('.family-back').click();
-        await page.waitForURL(/#inbox$/);
+        await page.locator('#scan-log').getByText('RouteCards').waitFor();
         await page.locator('#intake [name=code]').fill(submission);
         await page.locator('#intake button').click();
-        await page.waitForURL(/routecheck\//);
-        await page.waitForFunction(() => typeof subs !== 'undefined' && subs.length === 1 && !!encPrivate && !location.search.includes('receive='));
+        await page.locator('#scan-log').getByText('RouteCheck').waitFor();
+        assert.equal(await page.locator('#scan-log li').count(),2);
+        assert.equal(new URL(page.url()).hash,'#inbox');
         console.log('Passed: Master rejected invalid input and matched an incident QR image and a pasted submission to their tools.');
         await page.goto(site+'routecards/?view=data');
         await upload(old);

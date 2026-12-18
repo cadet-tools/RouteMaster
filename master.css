@@ -91,3 +91,16 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
     .route-master .rows li .tools { gap:.45rem; }
     .route-master .button { padding:8px 11px; }
 }
+
+#scan-live[hidden], #scan-start[hidden], #scan-video[hidden] { display:none; }
+#scan-start, #scan-stop { width:100%; min-height:48px; }
+#scan-start svg { width:22px; height:22px; }
+#scan-video { max-width:42rem; margin:0 auto .65rem; background:#080b0f; border-radius:12px; overflow:hidden; }
+#scan-video video { display:block; width:100%; height:clamp(155px,36dvh,410px); object-fit:contain; }
+#camera-status, #intake-status { font-weight:600; }
+#intake-status[data-state=error] { color:var(--bad); }
+#scan-log li:first-child { border-top:1px solid var(--line); margin-top:.75rem; }
+#intake { align-items:flex-end; }
+#intake > label { flex:1 1 14rem; }
+#intake input { width:100%; }
+#intake button { min-height:44px; }

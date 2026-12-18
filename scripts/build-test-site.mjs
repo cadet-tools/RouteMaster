@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '5.2.0';
+const version = '5.3.0';
 const commonCode = await readFile(new URL('js/ui/common.js', source), 'utf8');
 const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];
 const logo = commonCode.match(/^const LOGO = (`[^\n]+`);/m)?.[1];
@@ -337,7 +337,8 @@ await edit(target,'intake.js',code => replace(code,'/* ROUTE_DECODERS */',[
     excerpt(cryptoCode,'const EC =', '// Ģenerē'),
     excerpt(cryptoCode,'async function aesFromShared(', '// Šifrē'),
     excerpt(cryptoCode,'async function decryptPacket(', 'function link('),
-    excerpt(scanner,'let jsQRLoading', '// Atver kameru').replace("'js/vendor/jsQR.js'", "'routecheck/js/vendor/jsQR.js'")
+    excerpt(scanner,'const QR_SPLIT_AT', '// Izglītojamā ekrānā'),
+    excerpt(scanner,'let jsQRLoading', 'async function decodeImageFile').replace('stopAlarm();','').replace("'js/vendor/jsQR.js'", "'routecheck/js/vendor/jsQR.js'")
 ].join('\n')));
 await cp(new URL('apps/tools/context.js', root), join(target, 'context.js'));
 await cp(new URL('assets/', source), join(target, 'assets'), { recursive: true });

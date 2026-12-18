@@ -93,7 +93,7 @@ function startMaster() {
     function workPage(kind) {
         const config = {
             assignments: [t('Uzdevumi', 'Assignments'), t('Publicētie uzdevumi un dalībnieku saites.', 'Published assignments and participant links.')],
-            inbox: [t('Iesniegumi', 'Submissions'), t('Skenēšana notiek RouteCheck; pārbaudītie rezultāti automātiski atgriežas šeit.', 'Scan in RouteCheck; assessed results automatically return here.')],
+            inbox: [t('Iesniegumi', 'Submissions'), t('Skenē darbus pēc kārtas. RouteMaster atrod aktivitāti un grupu.', 'Scan submissions in sequence. RouteMaster identifies the activity and group.')],
             incidents: [t('Incidenti', 'Incidents'), t('Atver attiecīgo uzdevumu RouteCards, lai saņemtu un izskatītu pieprasījumus.', 'Open the relevant RouteCards assignment to receive and inspect requests.')],
             simulations: [t('Simulācijas', 'Simulations'), t('Izmēģini esošo simulāciju konkrētam uzdevumam. Izvēlies simulācijas režīmu, nevis reālu izpildi.', 'Try the existing simulation for an assignment. Choose simulation mode, not real execution.')]
         };
@@ -121,15 +121,34 @@ function startMaster() {
             if (kind === 'simulations') buttons = actions(cards+'&view=student',t('Atvērt simulāciju','Open simulation'));
             return `<div><strong>${escape(assignment.title)}</strong><small>${escape(activity.name)} · ${escape(groupName(group))}</small><small>${escape(detail)}</small></div><div class="tools">${buttons}</div>`;
         })));
-        const receive = kind !== 'inbox' ? '' : section(t('Atpazīt iesniegumu vai pieprasījumu','Identify submission or request'), `
-            <p>${t('Ielīmē vienu iesnieguma kodu vai izvēlies viena QR attēlu. Pēc atpazīšanas atvērsies pareizā kartīte. Vairāku daļu QR skenē attiecīgajā rīkā.',
-                'Paste a single submission code or choose a single QR image. The matching card opens automatically. Scan multipart QR in the relevant tool.')}</p>
-            <form id="intake" class="mt">
-                <label>${t('Kods vai saite','Code or link')}<input name="code" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="submit=…"></label>
-                <label>${t('QR attēls','QR image')}<input name="photo" type="file" accept="image/*"></label>
-                <button class="primary">${t('Saņemt','Receive')}</button>
-            </form><p id="intake-status" role="status"></p>`);
-        return heading(...config[kind]) + receive + section(t('Aktivitāšu uzdevumi','Activity assignments'),list(items,t('Vēl nav piesaistītu uzdevumu.','No assignments yet.'))) + (!items.length ? actions('#activities',t('Atvērt aktivitātes','Open activities')) : '');
+        const receive = kind !== 'inbox' ? '' : section(t('QR skeneris','QR scanner'), `
+            <button type="button" class="primary" id="scan-start">${routeFamily.icon('scan')}${t('Skenēt ar kameru','Scan with camera')}</button>
+            <div id="scan-live" hidden>
+                <div id="scan-video" hidden></div>
+                <button id="scan-stop" type="button">${t('Apturēt skenēšanu','Stop scanning')}</button>
+            </div>
+            <p id="camera-status" role="status"></p>
+            <p id="intake-status" role="status"></p>
+            <p class="muted">${t('Parādi iesnieguma, incidenta vai labošanas pieprasījuma QR. Ja kods mainās, turi telefonu kameras priekšā līdz visu daļu saņemšanai.',
+                'Show a submission, incident or correction request QR. Keep animated codes in view until all parts are received.')}</p>
+            <details class="mt"><summary>${t('Ielīmēt kodu vai izvēlēties attēlu','Paste code or choose image')}</summary>
+                <form id="intake" class="mt">
+                    <label>${t('Kods vai saite','Code or link')}<input name="code" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="submit=…"></label>
+                    <label>${t('QR attēls','QR image')}<input name="photo" type="file" accept="image/*"></label>
+                    <button class="primary">${t('Saņemt','Receive')}</button>
+                </form>
+            </details>
+            <ol id="scan-log" class="rows" aria-label="${t('Pēdējie skenējumi','Recent scans')}"></ol>`);
+        return heading(...config[kind]) + receive + '<div id="assignment-list">' +
+            section(t('Aktivitāšu uzdevumi','Activity assignments'),list(items,t('Vēl nav piesaistītu uzdevumu.','No assignments yet.'))) + (!items.length ? actions('#activities',t('Atvērt aktivitātes','Open activities')) : '') + '</div>';
+    }
+
+    function refreshInbox() {
+        const list = main.querySelector('#assignment-list');
+        if (!list || !main.querySelector('#intake')) return;
+        const template = document.createElement('template');
+        template.innerHTML = workPage('inbox');
+        list.replaceWith(template.content.querySelector('#assignment-list'));
     }
 
     function about() {
@@ -298,6 +317,7 @@ function startMaster() {
     }
 
     function render() {
+        masterIntake.close();
         document.documentElement.lang = en ? 'en' : 'lv';
         language.textContent = en ? 'EN' : 'LV';
         const [view, id, group, task] = location.hash.slice(1).split('/');
@@ -370,6 +390,7 @@ function startMaster() {
         back.innerHTML = routeFamily.icon('arrow');
         updateNavToggle();
         main.innerHTML = activity ? activityPage(activity, group) : current[2]();
+        if (current[0] === 'inbox') masterIntake.mount(t,refreshInbox);
         const ua = navigator.userAgent;
         const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\/|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : t('Pārlūks nav noteikts', 'Unknown browser');
         document.querySelector('#foot').innerHTML = routeFamily.footer('RouteMaster V' + ROUTE_FAMILY_VERSION, en, browser, '<a class="privacy-trigger" href="#privacy">' + t('Privātuma politika', 'Privacy policy') + '</a>');
@@ -405,18 +426,7 @@ function startMaster() {
     main.addEventListener('submit', event => {
         event.preventDefault();
         const form = event.target;
-        if (form.id === 'intake') {
-            const feedback = main.querySelector('#intake-status');
-            const button = form.querySelector('button');
-            button.disabled = true;
-            feedback.textContent = t('Meklē uzdevumu…','Finding assignment…');
-            masterIntake.receive(form).catch(() => {
-                button.disabled = false;
-                feedback.textContent = t('Neizdevās atrast vienu atbilstošu publicētu uzdevumu. Pārbaudi kodu vai attēlu un šīs ierīces datus.',
-                    'Could not identify one matching published assignment. Check the code or image and this device’s data.');
-            });
-            return;
-        }
+        if (form.id === 'intake') return masterIntake.receive(form);
         if (form.id === 'archive') return archive(form, event.submitter?.value === 'restore');
         const values = new FormData(form);
         const name = values.get('name')?.trim().slice(0, 120);
@@ -590,6 +600,7 @@ function startMaster() {
     addEventListener('pageshow', refreshPreferences);
     addEventListener('storage', event => {
         if (event.key === 'route-suite:v1:master') data = routeSuite.read('master') || data;
+        if (main.querySelector('#intake') && /^route-suite:v1:(master$|assignment:|results:|incidents:)/.test(event.key)) return refreshInbox();
         if (main.querySelector('form') && main.contains(document.activeElement)) return;
         if (/^route-suite:v1:(ui-language|master-profile|appearance|instructor-)/.test(event.key)) return refreshPreferences();
         if (main.contains(document.activeElement) && document.activeElement.closest('form')) return;
