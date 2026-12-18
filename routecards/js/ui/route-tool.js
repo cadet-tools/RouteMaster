@@ -50,7 +50,8 @@ function toolHome() {
         ? toolCards ? 'Prepare a card and publish it for a group.' : 'Receive submissions, assess them and share feedback.'
         : toolCards ? 'Sagatavo kartīti un publicē to grupai.' : 'Saņem un pārbaudi iesniegumus un izsniedz rezultātus.';
     const actions = toolCards
-        ? btn(uiText('Rediģēt kartīti'), 'page', 'editor', 'primary') + btn(uiText('Visi uzdevumi'), 'page', 'tasks') + btn(uiText('Uzdevuma QR'), 'page', 'qr')
+        ? btn(uiText('Rediģēt kartīti'), 'page', 'editor', 'primary') + btn(uiText('Visi uzdevumi'), 'page', 'tasks') + btn(uiText('Uzdevuma QR'), 'page', 'qr') +
+            `<a class="button" href="../#results">${icon('results')}${uiLanguage === 'en' ? 'Results in RouteMaster' : 'Rezultāti RouteMaster'}</a>`
         : btn(uiText('Saņemt darbus'), 'page', 'transfer', 'primary') + btn(uiText('Rezultāti'), 'page', 'review') + btn(uiText('Ielādēt kopiju'), 'page', 'data');
     const records = sortedTasks();
     const stats = toolCards
@@ -62,14 +63,21 @@ function toolHome() {
             [pendingList().length, uiLanguage === 'en' ? 'Awaiting decryption' : 'Gaida atšifrēšanu']];
     const summary = '<div class="stats">' + stats.map(([count, label]) => `<div class="stat"><div class="v">${count}</div><div class="l">${label}</div></div>`).join('') + '</div>';
     const recent = toolCards
-        ? groupSessions(cardRootId(activeRecord())).slice(0, 5).map(record => `<li>${E(sessionLabel(record))} · ${sessionStatus(record)}</li>`)
+        // Each group session leads to its results: RouteCheck review when linked to Master, otherwise the link step.
+        ? groupSessions(cardRootId(activeRecord())).slice(0, 8).map(record => {
+            const n = record.subs?.length || 0, ctx = record.routeContext;
+            const link = ctx && routeSuite.isRegistered(ctx)
+                ? `<a class="button sm${n ? ' primary' : ''}" href="../routecheck/?${E(new URLSearchParams({activity:ctx.activity,group:ctx.group,task:record.id,view:'review',return:'overview'}).toString())}">${uiLanguage === 'en' ? 'Results' : 'Rezultāti'} · ${n}</a>`
+                : n ? `<a class="button sm" href="?view=data">${uiLanguage === 'en' ? 'Link to see results' : 'Sasaistīt, lai redzētu rezultātus'} · ${n}</a>` : '';
+            return `<li class="row between"><span>${E(sessionLabel(record))} · ${sessionStatus(record)} · ${n} ${uiLanguage === 'en' ? 'works' : 'darbi'}</span>${link}</li>`;
+        })
         : subs.slice(-5).reverse().map(record => `<li>${E(record.name)} · ${assess(record).pct}%</li>`);
     const recentTitle = toolCards ? (uiLanguage === 'en' ? 'Groups for this card' : 'Šīs kartītes grupas')
         : (uiLanguage === 'en' ? 'Recent results for this assignment' : 'Uzdevuma jaunākie rezultāti');
     const empty = toolCards ? (uiLanguage === 'en' ? 'No groups added to this card yet.' : 'Šai kartītei vēl nav pievienotu grupu.')
         : (uiLanguage === 'en' ? 'No submissions for this assignment yet.' : 'Šim uzdevumam vēl nav iesniegumu.');
     return header(APP.name, description) + summary + `<section class="card"><h2>${E(title)}</h2><div class="row mt">${actions}</div></section>` +
-        `<section class="card"><h2>${recentTitle}</h2>${recent.length ? '<ul>' + recent.join('') + '</ul>' : '<p class="muted">' + empty + '</p>'}</section>`;
+        `<section class="card"><h2>${recentTitle}</h2>${recent.length ? '<ul class="session-list">' + recent.join('') + '</ul>' : '<p class="muted">' + empty + '</p>'}</section>`;
 }
 
 function toolContextBar() {
@@ -186,9 +194,12 @@ async function toolLoadManagedReview(taskId) {
     const context = routeSuite.suffix(toolContext);
     if (toolCards || !routeSuite.isRegistered(toolContext)) return false;
     const assignment = routeSuite.read('assignment:' + context + ':' + taskId);
-    if (assignment?.task !== taskId || !assignment.publication || assignment.inactive) return false;
+    // A withdrawn card keeps its received work: review is read-only from the saved review copy.
+    const archived = !!(assignment?.inactive && !assignment.publication && assignment.reviewRevision);
+    if (assignment?.task !== taskId || (!archived && (!assignment.publication || assignment.inactive))) return false;
     if (localStorage.getItem(WS_KEY) !== lastSaved) await loadWorkspace();
     const saved = workspace.tasks[taskId];
+    if (archived) return !!(saved && routeSuite.suffix(saved.routeContext) === context && Array.isArray(saved.subs) && !!saved.keys?.encPriv);
     const record = routeSuite.read('managed-review:' + context + ':' + taskId);
     // Backward compatibility: previously consumed snapshot, saved copy can still be opened.
     if (!record) return !!(saved?.published?.id === assignment.publication && (await encKeyFor(saved))?.enc && !assignment.reviewRevision);
@@ -446,3 +457,31 @@ async function receiveFromMaster(token,taskId,publication,revision,acceptOther) 
     }
     return {...result, duplicate:result.kind === 'dup' || seen.has(result.incidentId || result.permissionId)};
 }
+
+// RouteCheck review inside the family layout: attention panel starts collapsed (the instructor opens it),
+// and the result actions are repeated next to the score so phones need no long scroll.
+(() => {
+    if (toolCards) return;
+    let userOpened = false;
+    document.addEventListener('toggle', event => {
+        if (event.target.matches?.('.simil details') && event.isTrusted !== false && event.target.dataset.auto !== '1') userOpened = event.target.open;
+        if (event.target.dataset) delete event.target.dataset.auto;
+    }, true);
+    const enhance = () => {
+        const panel = document.querySelector('#main .simil details[open]');
+        if (panel && !userOpened && !panel.dataset.seen) { panel.dataset.seen = '1'; panel.dataset.auto = '1'; panel.open = false; }
+        const head = document.querySelector('#main .rs-det .rs-head');
+        const show = document.querySelector('#main .rs-det .rs-result-show'), preview = document.querySelector('#main .rs-det .rs-result-preview');
+        if (head && show && !head.parentElement.querySelector('.rs-top-actions')) {
+            const bar = document.createElement('div');
+            bar.className = 'rs-top-actions no-print';
+            for (const source of [show, preview].filter(Boolean)) {
+                const copy = source.cloneNode(true);
+                copy.classList.remove('rs-result-show', 'rs-result-preview');
+                bar.append(copy);
+            }
+            head.after(bar);
+        }
+    };
+    new MutationObserver(enhance).observe(document.documentElement, {childList:true, subtree:true});
+})();

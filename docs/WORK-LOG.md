@@ -170,3 +170,20 @@ Sākumpunkts main 77c580e (V5.6.2). Lietotāja kopijā: 12 RouteCards kartītes 
 Pārbaudes: 162 sākotnējās, tīra būve, pilns module-flow Chromium. Lokāli izolētā profilā atjaunota lietotāja šifrētā kopija (netiek glabāta repozitorijā): 9 kartītes, 63 darbi sasaistīti, «Rezultāti» rāda 63 darbus 9 uzdevumos.
 
 Nākamais: RouteCheck funkciju paritātes audits un Master lapu pārveide (aktivitātes, grupas, dalībnieki, dati) ar pārejām uz visām RouteCheck funkcijām, prezentācijas režīmu un vienotu dizainu.
+
+## 2026-12-18 · V5.7.0 · Master darba panelis un RouteCheck izkārtojums saimes rāmī
+
+Sākumpunkts main a2ebe75 (V5.6.3). Lietotājs: Master lapas tukšas formas, nav reāla pārskata, nav ceļa uz rezultātiem, RouteCheck rezultātu lapa saspiesta un saraksts «peld».
+
+- Master kopīgs datu modelis (`model()`): Master uzdevumi + rezultāti + RouteCards ieraksti (skala, incidenti, atļaujas).
+- Pārskats: hero ar darba vidi un galvenajām darbībām, statistika (kartītes, aktīvās nodarbības, darbi, vidējais, pārkāpumi, gaida apstiprinājumu, AP/DA/NA), «Nodarbības gaita», «Pēdējie darbi» (saite uz RouteCheck pārbaudi), «Nodarbības» ar darbībām (QR un prezentācija, Saņemt darbus, Rezultāti (n), Kartīte), «Route saime» ar skaitiem, brīdinājums par nesaistītām kartītēm.
+- Aktivitātes saraksts ar grupām, uzdevumiem, darbiem un vidējo; aktivitātes lapa ar hero, grupu cilnēm, kartītēm, rezultātiem un iestatījumiem apakšā. Grupas ar aktivitātēm, darbiem un līmeņiem. «Dalībnieki» (bij. Lietotāji) automātiski no darbiem + roka saraksts.
+- RouteCards pārskatā katrai grupas nodarbībai darbu skaits un «Rezultāti (n)» uz RouteCheck pārbaudi vai sasaistes solis; «Rezultāti RouteMaster».
+- RouteCheck pārbaude saimes rāmī: platums līdz ~1640 px kā RouteCheck, darbu saraksts 280–400 px un pielīp ritināmās daļas augšā (RouteCheck 76 px atkāpe rēķināta logam), «Kam pievērst uzmanību» sakļauts līdz atvēršanai, «Rādīt rezultātu izglītojamajam» un «Skatīt kopsavilkumu» arī pie rezultāta.
+- Atsauktas kartītes ar darbiem atveras RouteCheck pārbaudē tikai skatīšanai (`archived`).
+- Formas: lauki un pogas vienā augstumā un līnijā; pogas bez zilbju dalīšanas; telefonā darbības zem teksta.
+
+Pārbaudes: 162 sākotnējās, tīra būve, pilns module-flow Chromium (testi pielāgoti darbību nosaukumiem). Ar lietotāja kopiju tikai lokāli: 63 darbi pārskatā, aktivitātē, grupās, dalībniekos; RouteCheck pārbaude atsauktai kartītei ar 18 darbiem; formas mērītas bez nobīdes; telefons 390 px bez horizontālas pārplūdes.
+
+Nākamais: paritātes saraksts visām RouteCheck funkcijām (prezentācija, CSV, drukāšana, pārsūtīšana, kopīgošana, pārkārtojumi) un to pieejamība no Master; telefonā RouteCheck kartītes izvēle virs cilnēm.
+- V5.7.0 papildinājums: Master «Dati un kopija» → «Notīrīt visus datus» ar RouteCheck bīstamās dzēšanas logu (saraksts, apstiprinājums, nejaušs 5 simbolu kods); izdzēš visas `route-suite:`/`routemaster:` atslēgas šajā pārlūkā, atvieno Google sesiju, Drive kopiju neskar. Tests wipe-all.cjs.

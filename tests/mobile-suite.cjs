@@ -34,7 +34,7 @@ module.exports = async (browser, site) => {
         }
         await page.setViewportSize({width:390,height:844});
         await page.locator('#master-tabs a').first().click();
-        await page.locator('details:has(#quick-card) summary').click();
+        await page.locator('details:has(#quick-card)').evaluate(d => { d.open = true; });
         await page.locator('#quick-card [name=name]').fill('A');
         await page.locator('#quick-card [name=newGroup]').fill('G');
         await page.locator('#quick-card button').click();

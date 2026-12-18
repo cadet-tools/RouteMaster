@@ -99,3 +99,18 @@ html[data-tool=check] body.instructor #tabbar { grid-template-columns:repeat(4,m
     border:1px solid var(--line-strong); background:var(--surface); color:var(--ink); cursor:pointer;
 }
 :is(body.route-master, html[data-tool] body) input[type=file]:hover::file-selector-button { background:var(--surface-2); }
+
+/* RouteCards overview: group sessions with result actions. */
+html[data-tool] .session-list { list-style:none; padding:0; margin:8px 0 0; display:grid; gap:8px; }
+html[data-tool] .session-list li { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:10px 0; border-top:1px solid var(--line); }
+html[data-tool] .session-list li:first-child { border-top:0; }
+
+/* RouteCheck review in the family layout (V5.7.0): use the width, keep the work list beside the detail. */
+@media screen and (min-width:901px) {
+    html[data-tool=check] body.instructor:not(.present,.preview,.standalone) #main:has(.rs-grid) { padding-inline:max(24px, calc((100% - 1640px) / 2)); }
+    html[data-tool=check] .rs-grid { grid-template-columns:clamp(280px, 26cqi, 400px) minmax(0,1fr); }
+    html[data-tool=check] body.instructor:not(.present,.preview,.standalone) .rs-list { top:0; max-height:calc(100dvh - 220px); }
+}
+html[data-tool=check] .rs-top-actions { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0 4px; }
+html[data-tool=check] .rs-top-actions button { flex:1 1 220px; justify-content:center; }
+html[data-tool=check] .simil > details > summary { cursor:pointer; }

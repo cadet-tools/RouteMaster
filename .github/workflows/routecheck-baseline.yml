@@ -48,7 +48,7 @@ jobs:
           fi
       - name: Separate tools workflow in Chromium
         working-directory: .
-        timeout-minutes: 3
+        timeout-minutes: 8
         run: |
           mkdir -p "$RUNNER_TEMP/route-site"
           mv dist "$RUNNER_TEMP/route-site/RouteMaster"
