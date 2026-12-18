@@ -69,6 +69,8 @@ let stage = 'starting Chromium';
         await teacher.getByRole('heading', {name:'Par rīku',exact:true}).waitFor();
         await teacher.getByRole('link', {name:'Pārskats',exact:true}).click();
         await teacher.getByRole('link', { name: /RouteCards.*Darbina/ }).waitFor();
+        await teacher.getByRole('heading',{name:'Darba pārskats',exact:true}).waitFor();
+        await teacher.locator('#main .mod-grid .mod-card').nth(6).waitFor();
         assert.equal(await teacher.locator('#main .mod-card').count(),7);
         assert.equal(await teacher.locator('#main .mod-card.is-pending[aria-disabled=true]').count(),3);
         assert.equal(await teacher.locator('#main .mod-card.is-pending a').count(),0);
