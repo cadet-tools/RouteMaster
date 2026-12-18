@@ -99,3 +99,10 @@ Drive appDataFolder katrai ierīcei ir sava RouteMaster-v1- datne ar nejaušu id
 Katra ierīce raksta tikai savu failu. Drive sarakstu pārbauda aktīvā cilnē ik pēc 20 sekundēm un pēc atgriešanās tiešsaistē. Vietējās izmaiņas pārbauda ik pēc 4 sekundēm. Pēc saņemšanas ir papildu mēģinājums. Master ielādē jaunāku kopiju, kad darba vide nav mainīta, nav atvērtu citu redaktoru un nenotiek ievade vai skenēšana. Web Locks koordinē atvērtās cilnes. Cards un Check publicē saglabātās izmaiņas. Ja vajadzīga ielāde, jāatgriežas Master. Datus pirms aizstāšanas validē un rakstīšanas kļūdas gadījumā atjauno iepriekšējo saturu.
 
 Vienlaicīgu izmaiņu gadījumā nav automātiskas sapludināšanas. Darbs apstājas līdz vadītāja izvēlei. Pirms izvēles jāsaglabā pilnās kopijas visās ierīcēs. Drive versiju var izvēlēties tikai tad, ja ir viena jaunākā kopija. Savstarpēji neatkarīgu versiju gadījumā vadītājs izvēlas vienu ierīci un apstiprina tās datu izmantošanu. Pārējo ierīču agrākās kopijas var saglabāties Drive līdz to nākamajai rakstīšanai. Lokālā un mākoņa datu dzēšana ir atsevišķas darbības.
+
+## Pieteikšanās un darba vide (V5.5.0)
+
+- `route-suite:entry` (sessionStorage; ar «Atcerēties» arī localStorage): `{mode:'google'|'local',remember}`. Nosaka tikai, vai Master pamatsaitē rāda pieteikšanās paneli; nav autorizācija.
+- `route-suite:drive:v1` papildus `email` pēdējās Google darba vides pogai. Nav iekļauts sinhronizētajā kopijā.
+- Cilnes sesija (`route-suite:drive:v1:session`) satur Google vārdu un bildes URL tikai rādīšanai; vārds tiek ierakstīts `master-profile` tikai, ja tas tukšs vai lietotājs izvēlas «Izmantot vārdu no Google».
+- Galvenes `data-drive-status` vērtības: busy, auth, pass, offline, error (kā RouteCheck); bez atribūta — sinhronizēts vai lokāli.

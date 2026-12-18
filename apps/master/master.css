@@ -110,3 +110,15 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 #drive button { margin: .4rem .4rem .4rem 0; max-width:100%; white-space:normal; }
 #drive label { display:grid; gap:.3rem; margin-block:.7rem; }
 #drive input { min-width:0; width:100%; font-size:1rem; }
+
+/* Workspace entry (RouteCheck pattern) */
+.route-master.choosing-workspace #nav-panel,.route-master.choosing-workspace #master-tabs,.route-master.choosing-workspace #family-menu,.route-master.choosing-workspace #profile{display:none}
+.route-master.choosing-workspace #layout.master-layout{display:grid!important;background:none;grid-template-columns:1fr;place-items:center}
+.route-master.choosing-workspace #main{display:grid;place-items:center;width:100%;padding:clamp(16px,4vw,40px)}
+.route-master .workspace-entry .workspace-entry-actions button{justify-content:center;gap:8px}
+.route-master .workspace-entry .workspace-entry-actions button svg{width:20px;height:20px}
+.route-master .workspace-entry #drive{display:grid;gap:10px;margin-top:16px}
+.route-master .workspace-entry #drive :is(#drive-now,#drive-off){display:none!important}
+.route-master .workspace-entry > .button{margin-top:10px}
+.route-cloud.cloud-ind{flex:none}
+.route-master .workspace-entry .check{display:flex;align-items:center;gap:12px;margin-top:14px}

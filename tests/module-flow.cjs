@@ -6,8 +6,19 @@ let stage = 'starting Chromium';
 
 (async () => {
     const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
+    // Scenarios about other features enter the local workspace up front. Contexts created with
+    // {entryGate:true} keep the real sign-in step (tests/workspace-entry.cjs and the teacher here).
+    const newContext = browser.newContext.bind(browser);
+    browser.newContext = async (options = {}) => {
+        const { entryGate, ...rest } = options;
+        const context = await newContext(rest);
+        if (!entryGate) await context.addInitScript(() => {
+            try { if (!sessionStorage.getItem('route-suite:entry')) sessionStorage.setItem('route-suite:entry','{"mode":"local","remember":false}'); } catch {}
+        });
+        return context;
+    };
     try {
-        const teacherContext = await browser.newContext();
+        const teacherContext = await browser.newContext({entryGate:true});
         const learnerContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
         for (const context of [teacherContext, learnerContext]) context.setDefaultTimeout(20000);
         const errors = [];
@@ -16,8 +27,9 @@ let stage = 'starting Chromium';
         for (const page of [teacher, learner]) page.on('pageerror', error => errors.push(error.message));
         stage = 'creating a group and an activity';
         await teacher.goto(site);
+        await teacher.locator('#entry-local').click();
         assert.equal(await teacher.title(), 'RouteMaster');
-        await teacher.locator('#foot').getByText('RouteMaster V5.4.0', {exact:true}).waitFor();
+        await teacher.locator('#foot').getByText('RouteMaster V5.5.0', {exact:true}).waitFor();
         await teacher.locator('#navControls .nav-toggle').click();
         assert.equal(await teacher.locator('#navControls .nav-toggle').getAttribute('aria-expanded'), 'false');
         assert.equal(await teacher.locator('#layout.nav-collapsed').count(), 1);
@@ -80,7 +92,7 @@ let stage = 'starting Chromium';
         await teacher.getByRole('link', { name: 'Atvērt kartītes' }).click();
         await teacher.waitForURL(/routecards\//);
         assert.equal(await teacher.title(), 'RouteCards');
-        await teacher.locator('#foot').getByText('RouteCards V5.4.0', {exact:true}).waitFor();
+        await teacher.locator('#foot').getByText('RouteCards V5.5.0', {exact:true}).waitFor();
         assert.equal(await teacher.locator('#nav-panel').evaluate(el => el.getBoundingClientRect().width), masterNavWidth);
         assert.ok(Math.abs((await teacher.locator('.top').evaluate(el=>el.getBoundingClientRect().height))-masterHeaderHeight)<=2);
         assert.equal(await teacher.locator('#foot .foot-meta').count(),1);
@@ -96,6 +108,8 @@ let stage = 'starting Chromium';
         const cardsAddress = new URL(teacher.url());
         const managed = new URLSearchParams({ activity: cardsAddress.searchParams.get('activity'), group: cardsAddress.searchParams.get('group') });
         const watchingCheck = await teacherContext.newPage();
+        // A second tab asks for the workspace again (per-tab choice, as in RouteCheck).
+        await watchingCheck.addInitScript(() => sessionStorage.setItem('route-suite:entry','{"mode":"local","remember":false}'));
         await watchingCheck.goto(site + 'routecheck/?' + managed);
         await watchingCheck.locator('#nav [data-v=transfer]').waitFor();
         stage = 'publishing the card and completing a learner attempt';
@@ -121,6 +135,8 @@ let stage = 'starting Chromium';
         wrongGroup.set('group', otherGroup);
         wrongGroup.set('task', lesson.task);
         const wrongCheck = await teacherContext.newPage();
+        // A second tab asks for the workspace again (per-tab choice, as in RouteCheck).
+        await wrongCheck.addInitScript(() => sessionStorage.setItem('route-suite:entry','{"mode":"local","remember":false}'));
         await wrongCheck.goto(site + 'routecheck/?' + wrongGroup);
         await wrongCheck.getByText('Uzdevums nav piesaistīts atvērtajai aktivitātes grupai.').waitFor();
         assert.equal(await wrongCheck.evaluate(() => routeSuite.assignments(toolContext).length), 0);
@@ -129,7 +145,7 @@ let stage = 'starting Chromium';
         await learner.goto(lesson.url);
         assert.equal(await learner.locator('.family-switch').count(), 0);
         assert.equal(await learner.locator('.family-back').count(), 0);
-        await learner.locator('#foot').getByText('RouteWrite V5.4.0', {exact:true}).waitFor();
+        await learner.locator('#foot').getByText('RouteWrite V5.5.0', {exact:true}).waitFor();
         await learner.evaluate(async () => {
             await appReady;
             for (let step = 0; step < 20 && !tutorialDone; step++) { tutorialSolve(); tutorialNext(); }
@@ -163,6 +179,8 @@ let stage = 'starting Chromium';
         assert.ok(submission.includes('#submit='));
         stage = 'Google Drive cross-device flow';
         await require('./drive-sync.cjs')({browser,site,storageState:await teacherContext.storageState(),submission});
+        stage = 'workspace entry and header cloud';
+        await require('./workspace-entry.cjs')({browser,site,submission});
         stage = 'importing a review file in an independent workspace';
         const [file] = await Promise.all([
             teacher.waitForEvent('download'),
@@ -186,7 +204,7 @@ let stage = 'starting Chromium';
             return page === 'transfer' && !!encPrivate;
         });
         assert.equal(await teacher.title(), 'RouteCheck');
-        await teacher.locator('#foot').getByText('RouteCheck V5.4.0', {exact:true}).waitFor();
+        await teacher.locator('#foot').getByText('RouteCheck V5.5.0', {exact:true}).waitFor();
         assert.equal(await teacher.evaluate(() => !!signPrivate), false);
         assert.equal(await teacher.locator('#nav [data-v=editor]').count(), 0);
         await teacher.locator('#importText').fill(submission);
@@ -282,7 +300,7 @@ let stage = 'starting Chromium';
         const separate = await (await browser.newContext()).newPage();
         await separate.setViewportSize({width:1440,height:1100});
         await separate.goto(site + 'routecards/');
-        await separate.locator('#foot').getByText('RouteCards V5.4.0',{exact:true}).waitFor();
+        await separate.locator('#foot').getByText('RouteCards V5.5.0',{exact:true}).waitFor();
         const layout = await separate.evaluate(() => {
             const main = document.querySelector('#main'), foot = document.querySelector('#foot');
             const before = foot.getBoundingClientRect().top;

@@ -282,12 +282,57 @@ function startMaster() {
                 <div class="tools">${actions('routecards/?view=data&return=data', 'RouteCards')}${actions('routewrite/', 'RouteWrite')}${actions('routecheck/?view=data&return=data', 'RouteCheck')}${actions('test-instructor/', t('Iepriekšējā darba vide', 'Previous workspace'))}</div>`);
     }
 
+    // Workspace entry (RouteCheck pattern): Google or local before the instructor panel.
+    // Participants never see it: their links open RouteWrite before Master starts.
+    const entryChoice = () => routeDrive.entryChoice();
+    const chooseEntry = mode => routeDrive.chooseEntry(mode,!!main.querySelector('#entry-remember')?.checked);
+    // After the choice, return to the tool that asked for it, otherwise to the overview.
+    function leaveEntry() {
+        const target = routeDrive.returnTarget();
+        if (target) return location.replace(target);
+        if (location.search) history.replaceState(null,'',location.pathname + '#overview');
+        location.hash = '#overview';
+    }
+    function exitWorkspace() {
+        routeDrive.clearEntry();
+        if (routeDrive.account().live) routeDrive.run('off');
+        location.hash = '#account';
+    }
+    const showingEntry = view => view === 'account' || (!view && !routeDrive.entered());
+    function entryPage() {
+        const acc = routeDrive.account(), chosen = entryChoice();
+        routeDrive.preload();
+        return `<section class="card workspace-entry" aria-labelledby="entry-title">
+            <h1 id="entry-title">${t('Pieteikšanās RouteMaster','Sign in to RouteMaster')}</h1>
+            <p class="muted mt-s">${t('Pieslēdzies ar Google vai turpini vietējā darba vidē.','Sign in with Google or continue in the local workspace.')}${routeDrive.returnTarget() ? ' ' + t('Pēc tam atvērsies','Then you will return to') + ' ' + (routeDrive.returnTarget().includes('/routecards/') ? 'RouteCards' : 'RouteCheck') + '.' : ''}</p>
+            <div class="workspace-entry-actions" id="entry-actions">
+                <button type="button" class="primary" id="entry-google">${routeFamily.icon('cloud')}${t('Pieslēgties ar Google','Sign in with Google')}</button>
+                <button type="button" id="entry-local">${t('Turpināt lokāli','Continue locally')}</button>
+                ${acc.linked && acc.email ? `<button type="button" class="ghost" id="entry-recent">${t('Atvērt pēdējo Google darba vidi','Open last Google workspace')}<small>${escape(acc.email)}</small></button>` : ''}
+            </div>
+            <div id="entry-drive" hidden>${routeDrive.panel(t)}</div>
+            <label class="check workspace-entry-remember"><input id="entry-remember" type="checkbox" ${chosen?.remember ? 'checked' : ''}>${t('Atcerēties manu izvēli','Remember my choice')}</label>
+            ${(chosen || acc.live) && !routeDrive.returnTarget() ? `<a class="button ghost" href="#overview">${t('Atpakaļ','Back')}</a>` : ''}
+            <p class="hint">${t('Google: vadītāja dati šifrēti tavā Google Drive un pieejami citās tavās ierīcēs. Lokāli: dati paliek tikai šajā pārlūkā. Dalībniekiem nav jāpiesakās — viņi atver uzdevuma saiti vai QR.','Google: instructor data is encrypted in your Google Drive and available on your other devices. Local: data stays in this browser only. Participants do not sign in; they open the task link or QR.')}</p>
+        </section>`;
+    }
+    function workspaceCard() {
+        const acc = routeDrive.account();
+        return section(t('Pašreizējā darba vide','Current workspace'),
+            `<p class="muted">${acc.live ? 'Google · ' + escape(acc.email) : acc.linked ? t('Google Drive piesaistīts, bet šajā cilnē nav pieslēgts','Google Drive linked but not signed in in this tab') + (acc.email ? ' · ' + escape(acc.email) : '') : t('Vietējā darba vide','Local workspace')}</p>
+            <div class="tools"><a class="button" href="#account">${t('Izvēlēties darba vidi','Choose workspace')}</a><button type="button" class="ghost" id="exit-workspace">${t('Iziet no darba vides','Leave workspace')}</button></div>
+            <p class="hint">${t('Iziešana atvieno Google šajā cilnē. Dati paliek šajā pārlūkā; koplietotā datorā lieto atsevišķu pārlūka profilu.','Leaving disconnects Google in this tab. Data stays in this browser; use a separate browser profile on a shared computer.')}</p>`);
+    }
     function settings() {
         const profile = routeSuite.read('master-profile') || '';
+        const acc = routeDrive.account();
         return heading(t('Iestatījumi', 'Settings')) +
+            workspaceCard() +
             section('Google Drive',routeDrive.panel(t)) +
             section(t('Vadītāja profils', 'Instructor profile'),
-                `<form id="master-profile"><label>${t('Vārds un uzvārds', 'Full name')}<input name="name" maxlength="60" value="${escape(profile)}"></label>${saveButton()}</form>`) +
+                `<form id="master-profile"><label>${t('Vārds un uzvārds', 'Full name')}<input name="name" maxlength="60" value="${escape(profile)}"></label>${saveButton()}</form>` +
+                (acc.live ? `<p class="hint">${t('Google konts','Google account')}: <b>${escape(acc.email)}</b></p>` : '') +
+                (acc.name && acc.name !== profile.trim() ? `<div class="tools"><button type="button" class="ghost" id="profile-google" data-name="${escape(acc.name)}">${t('Izmantot vārdu no Google','Use name from Google')}: ${escape(acc.name)}</button></div>` : '')) +
             section(t('Izskats un valoda', 'Appearance and language'), `<div class="tools">
                 <label>${t('Valoda', 'Language')}<select id="language-pref"><option value="lv" ${!en ? 'selected' : ''}>Latviešu</option><option value="en" ${en ? 'selected' : ''}>English</option></select></label></div>
                 ${routeFamily.stylePicker(en)}
@@ -351,6 +396,22 @@ function startMaster() {
             return heading(t('Izvēlne','Menu')) + '<div class="master-menu">' +
                 sections.map(([title, links]) => section(title, links)).join('') + '</div>';
         }, 'menu'];
+        const entry = showingEntry(view);
+        document.body.classList.toggle('choosing-workspace', entry);
+        if (entry) {
+            document.title = t('Pieteikšanās RouteMaster','Sign in to RouteMaster');
+            document.querySelector('#master-brand').innerHTML = routeFamily.brand('RouteMaster', en);
+            document.querySelector('#master-back').hidden = true;
+            const themeButton = document.querySelector('#theme');
+            themeButton.innerHTML = routeFamily.icon(themePref() === 'auto' ? 'auto' : document.documentElement.dataset.theme === 'dark' ? 'moon' : 'sun');
+            themeButton.setAttribute('aria-label', t('Mainīt stilu','Change style'));
+            language.textContent = en ? 'EN' : 'LV';
+            main.innerHTML = entryPage();
+            routeDrive.paint();
+            footer();
+            return;
+        }
+        document.title = 'RouteMaster';
         const current = view === 'menu' ? menu : routes.find(route => route[0] === view) || routes[0];
         const activity = current[0] === 'activities' && data.activities.find(item => item.id === id);
         const selectedGroup = activity && (activity.groups.includes(group) ? group : activity.groups[0]);
@@ -396,6 +457,9 @@ function startMaster() {
         main.innerHTML = activity ? activityPage(activity, group) : current[2]();
         routeDrive.paint();
         if (current[0] === 'inbox') masterIntake.mount(t,refreshInbox);
+        footer();
+    }
+    function footer() {
         const ua = navigator.userAgent;
         const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\/|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : t('Pārlūks nav noteikts', 'Unknown browser');
         document.querySelector('#foot').innerHTML = routeFamily.footer('RouteMaster V' + ROUTE_FAMILY_VERSION, en, browser, '<a class="privacy-trigger" href="#privacy">' + t('Privātuma politika', 'Privacy policy') + '</a>');
@@ -480,6 +544,25 @@ function startMaster() {
     });
 
     main.addEventListener('click', event => {
+        const entryButton = event.target.closest('#entry-google,#entry-recent,#entry-local');
+        if (entryButton) {
+            if (entryButton.id === 'entry-local') {
+                chooseEntry('local');
+                if (routeDrive.account().live) routeDrive.run('off');
+                return leaveEntry();
+            }
+            chooseEntry('google');
+            main.querySelector('#entry-actions').hidden = true;
+            main.querySelector('#entry-drive').hidden = false;
+            routeDrive.run('connect');
+            return;
+        }
+        if (event.target.closest('#exit-workspace')) return exitWorkspace();
+        const googleName = event.target.closest('#profile-google');
+        if (googleName) {
+            routeSuite.write('master-profile', googleName.dataset.name.slice(0,60));
+            return render();
+        }
         const style = event.target.closest('[data-a=setTheme],[data-a=pickBg]');
         if (style) {
             const pick = style.dataset.a === 'pickBg';
@@ -616,6 +699,13 @@ function startMaster() {
         data = routeSuite.read('master') || {activities:[],groups:[],people:[],final:{}};
         applyTheme();
         refreshPreferences();
+    });
+    addEventListener('route-drive-state', event => {
+        // Finish sign-in on the entry page once the workspace is unlocked and synced.
+        if (event.detail.google && event.detail.state === 'ok' && document.body.classList.contains('choosing-workspace')) {
+            chooseEntry('google');
+            leaveEntry();
+        }
     });
     routeDrive.start();
     const startup = document.querySelector('#startup');

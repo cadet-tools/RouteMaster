@@ -45,3 +45,8 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Maini apps/master/sync.js un atļauto datu sarakstu apps/master/backup.js. Būve iekļauj tos Master un vadītāja moduļos. RouteWrite izpildē nedrīkst sākt Google autorizāciju vai sūtīt dalībnieka melnrakstus.
 - Testu tests/drive-sync.cjs palaiž tests/module-flow.cjs. Google atbildes jāimitē. Nedrīkst žurnalēt pilnus pieprasījumus, failu saturu, kontu ID, paroles vai marķierus. Atsevišķi uzskaiti reāla OAuth un telefonu pārbaudes.
 - Nelabo veco RouteCheck Drive datni. Saglabā vienas ierīces rakstīšanas robežu, visu ierakstu validāciju, divu ierīču konfliktu apturēšanu un aktīva redaktora aizsardzību.
+
+## Pieteikšanās no V5.5.0
+
+- Master pamatsaite bez izvēles rāda RouteCheck pieteikšanās paneli (Google/lokāli); RouteCards un RouteCheck bez izvēles pāradresē uz to ar `?return=`. Dalībnieka saites un RouteWrite to nekad nerāda. module-flow kontekstiem pēc noklusējuma ieliek lokālo izvēli cilnē; `{entryGate:true}` saglabā īsto soli. Pārbaudi tests/workspace-entry.cjs caur tests/module-flow.cjs.
+- `data-drive-status` uz galvenes ir krāsainās līnijas stāvoklis; statusa teksta rindiņas atlasa ar `:not(.top)`.
