@@ -284,30 +284,27 @@ function startMaster() {
 
     // Workspace entry (RouteCheck pattern): Google or local before the instructor panel.
     // Participants never see it: their links open RouteWrite before Master starts.
-    const entryKey = 'route-suite:entry';
-    function entryChoice() {
-        const parse = store => { try { const v = JSON.parse(store.getItem(entryKey) || 'null'); return ['google','local'].includes(v?.mode) ? v : null; } catch { return null; } };
-        return parse(sessionStorage) || (parse(localStorage)?.remember ? parse(localStorage) : null);
-    }
-    function chooseEntry(mode) {
-        const remember = !!main.querySelector('#entry-remember')?.checked;
-        const value = JSON.stringify({mode,remember});
-        sessionStorage.setItem(entryKey,value);
-        if (remember) localStorage.setItem(entryKey,value); else localStorage.removeItem(entryKey);
+    const entryChoice = () => routeDrive.entryChoice();
+    const chooseEntry = mode => routeDrive.chooseEntry(mode,!!main.querySelector('#entry-remember')?.checked);
+    // After the choice, return to the tool that asked for it, otherwise to the overview.
+    function leaveEntry() {
+        const target = routeDrive.returnTarget();
+        if (target) return location.replace(target);
+        if (location.search) history.replaceState(null,'',location.pathname + '#overview');
+        location.hash = '#overview';
     }
     function exitWorkspace() {
-        sessionStorage.removeItem(entryKey);
-        localStorage.removeItem(entryKey);
+        routeDrive.clearEntry();
         if (routeDrive.account().live) routeDrive.run('off');
         location.hash = '#account';
     }
-    const showingEntry = view => view === 'account' || (!view && !entryChoice() && !routeDrive.account().live);
+    const showingEntry = view => view === 'account' || (!view && !routeDrive.entered());
     function entryPage() {
         const acc = routeDrive.account(), chosen = entryChoice();
         routeDrive.preload();
         return `<section class="card workspace-entry" aria-labelledby="entry-title">
             <h1 id="entry-title">${t('Pieteikšanās RouteMaster','Sign in to RouteMaster')}</h1>
-            <p class="muted mt-s">${t('Pieslēdzies ar Google vai turpini vietējā darba vidē.','Sign in with Google or continue in the local workspace.')}</p>
+            <p class="muted mt-s">${t('Pieslēdzies ar Google vai turpini vietējā darba vidē.','Sign in with Google or continue in the local workspace.')}${routeDrive.returnTarget() ? ' ' + t('Pēc tam atvērsies','Then you will return to') + ' ' + (routeDrive.returnTarget().includes('/routecards/') ? 'RouteCards' : 'RouteCheck') + '.' : ''}</p>
             <div class="workspace-entry-actions" id="entry-actions">
                 <button type="button" class="primary" id="entry-google">${routeFamily.icon('cloud')}${t('Pieslēgties ar Google','Sign in with Google')}</button>
                 <button type="button" id="entry-local">${t('Turpināt lokāli','Continue locally')}</button>
@@ -315,7 +312,7 @@ function startMaster() {
             </div>
             <div id="entry-drive" hidden>${routeDrive.panel(t)}</div>
             <label class="check workspace-entry-remember"><input id="entry-remember" type="checkbox" ${chosen?.remember ? 'checked' : ''}>${t('Atcerēties manu izvēli','Remember my choice')}</label>
-            ${chosen || acc.live ? `<a class="button ghost" href="#overview">${t('Atpakaļ','Back')}</a>` : ''}
+            ${(chosen || acc.live) && !routeDrive.returnTarget() ? `<a class="button ghost" href="#overview">${t('Atpakaļ','Back')}</a>` : ''}
             <p class="hint">${t('Google: vadītāja dati šifrēti tavā Google Drive un pieejami citās tavās ierīcēs. Lokāli: dati paliek tikai šajā pārlūkā. Dalībniekiem nav jāpiesakās — viņi atver uzdevuma saiti vai QR.','Google: instructor data is encrypted in your Google Drive and available on your other devices. Local: data stays in this browser only. Participants do not sign in; they open the task link or QR.')}</p>
         </section>`;
     }
@@ -552,8 +549,7 @@ function startMaster() {
             if (entryButton.id === 'entry-local') {
                 chooseEntry('local');
                 if (routeDrive.account().live) routeDrive.run('off');
-                location.hash = '#overview';
-                return;
+                return leaveEntry();
             }
             chooseEntry('google');
             main.querySelector('#entry-actions').hidden = true;
@@ -708,7 +704,7 @@ function startMaster() {
         // Finish sign-in on the entry page once the workspace is unlocked and synced.
         if (event.detail.google && event.detail.state === 'ok' && document.body.classList.contains('choosing-workspace')) {
             chooseEntry('google');
-            location.hash = '#overview';
+            leaveEntry();
         }
     });
     routeDrive.start();

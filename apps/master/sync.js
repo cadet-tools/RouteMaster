@@ -87,6 +87,7 @@ const routeDrive = (() => {
             : document.body.classList.contains('instructor') && !['standalone','present','preview','choosing-workspace'].some(c => document.body.classList.contains(c));
         let button = top.querySelector('.route-cloud');
         const level = !m ? '' : (Object.hasOwn(tone,state) ? tone[state] : 'error');
+        gate(instructor);
         if (!instructor || (!m && !master)) {
             button?.remove();
             if (!master && !m) return;
@@ -112,6 +113,36 @@ const routeDrive = (() => {
         const target = (master ? '' : (document.documentElement.dataset.familyRoot || '../')) + '#settings';
         if (master) { location.hash = '#settings'; setTimeout(() => document.querySelector('#drive')?.scrollIntoView({block:'center'}),50); }
         else location.href = target;
+    }
+    // Workspace entry choice (RouteCheck pattern) shared by Master, RouteCards and RouteCheck in this tab.
+    const entryKey = 'route-suite:entry';
+    function entryChoice() {
+        const parse = store => { try { const v = JSON.parse(store.getItem(entryKey) || 'null'); return ['google','local'].includes(v?.mode) ? v : null; } catch { return null; } };
+        return parse(sessionStorage) || (parse(localStorage)?.remember ? parse(localStorage) : null);
+    }
+    function chooseEntry(mode,remember) {
+        const value = JSON.stringify({mode,remember:!!remember});
+        sessionStorage.setItem(entryKey,value);
+        if (remember) localStorage.setItem(entryKey,value); else localStorage.removeItem(entryKey);
+    }
+    function clearEntry() { sessionStorage.removeItem(entryKey); localStorage.removeItem(entryKey); }
+    const entered = () => !!entryChoice() || live(session());
+    let gated = false;
+    // Instructor tools opened directly ask for the workspace first; participant views never do.
+    function gate(instructor) {
+        if (master || gated || !instructor || entered()) return;
+        gated = true;
+        const root = new URL(document.documentElement.dataset.familyRoot || '../',location.href);
+        root.searchParams.set('return',location.href.slice(root.href.length));
+        root.hash = '#account';
+        location.replace(root.href);
+    }
+    // Only a sibling instructor tool of this RouteMaster installation may be a return target.
+    function returnTarget() {
+        const value = new URLSearchParams(location.search).get('return') || '';
+        if (!/^route(cards|check)\//.test(value)) return '';
+        const base = new URL('./',location.href).href, target = new URL(value,base);
+        return target.origin === location.origin && target.href.startsWith(base + value.slice(0,value.indexOf('/')+1)) ? target.href : '';
     }
     function account() {
         const s = session(), m = meta();
@@ -375,9 +406,11 @@ const routeDrive = (() => {
         document.addEventListener('visibilitychange',tick);
         addEventListener('pageshow',tick);
         addEventListener('focus',tick);
+        // Tools render their header before this runs; paint once so the cloud and the sign-in gate apply.
+        if (!master) { paint(); setTimeout(()=>paint(),300); }
         setInterval(tick,20000);
         setInterval(()=>{ if (!document.hidden && live(session()) && capture() !== lastCapture && state !== 'conflict') tick(); },4000);
         tick();
     }
-    return {start,panel,paint,run,account,preload};
+    return {start,panel,paint,run,account,preload,entryChoice,chooseEntry,clearEntry,entered,returnTarget};
 })();

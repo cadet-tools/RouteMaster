@@ -48,5 +48,5 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 
 ## Pieteikšanās no V5.5.0
 
-- Master pamatsaite bez izvēles rāda RouteCheck pieteikšanās paneli (Google/lokāli). Dalībnieka saites to nekad nerāda. Testos pēc `goto(site)` izvēlies «Turpināt lokāli» vai atver konkrētu sadaļu. Pārbaudi tests/workspace-entry.cjs caur tests/module-flow.cjs.
+- Master pamatsaite bez izvēles rāda RouteCheck pieteikšanās paneli (Google/lokāli); RouteCards un RouteCheck bez izvēles pāradresē uz to ar `?return=`. Dalībnieka saites un RouteWrite to nekad nerāda. module-flow kontekstiem pēc noklusējuma ieliek lokālo izvēli cilnē; `{entryGate:true}` saglabā īsto soli. Pārbaudi tests/workspace-entry.cjs caur tests/module-flow.cjs.
 - `data-drive-status` uz galvenes ir krāsainās līnijas stāvoklis; statusa teksta rindiņas atlasa ar `:not(.top)`.

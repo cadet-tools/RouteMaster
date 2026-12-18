@@ -13,7 +13,6 @@ module.exports = async (browser, site) => {
     };
     try {
         await page.goto(site);
-        await page.locator('#entry-local').click();
         await page.locator('#master-tabs a').last().click();
         await page.locator('.master-menu [href="#about"]').click();
         await page.locator('.master-guide').waitFor();

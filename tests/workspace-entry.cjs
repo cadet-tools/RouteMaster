@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 module.exports = async ({browser,site,submission}) => {
     const errors = [], files = new Map();
     const headers = {'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS','access-control-allow-headers':'*'};
-    const ctx = await browser.newContext();
+    const ctx = await browser.newContext({entryGate:true});
     ctx.setDefaultTimeout(11000);
     await ctx.route('https://accounts.google.com/gsi/client',route=>route.fulfill({contentType:'application/javascript',
         body:`window.google={accounts:{oauth2:{initTokenClient:opts=>({requestAccessToken:()=>opts.callback({access_token:'test',expires_in:3600})})}}}`}));
@@ -49,6 +49,35 @@ module.exports = async ({browser,site,submission}) => {
         await page.locator('header.top.connection-offline').waitFor();
         await ctx.setOffline(false);
         await page.locator('header.top:not(.connection-offline)').waitFor();
+
+        // Instructor tools opened directly in a new tab without a choice ask first and then return.
+        await page.evaluate(()=>{ localStorage.removeItem('route-suite:entry'); });
+        const direct = await ctx.newPage();
+        direct.on('pageerror',e=>errors.push(e.message));
+        await direct.goto(site+'routecheck/?view=data');
+        await direct.waitForURL(/#account$/);
+        await direct.locator('.workspace-entry').getByText(/RouteCheck/).waitFor();
+        assert.equal(await direct.locator('.workspace-entry a[href="#overview"]').count(),0);
+        await direct.locator('#entry-remember').check();
+        await direct.locator('#entry-local').click();
+        await direct.waitForURL(/routecheck\/\?view=data$/);
+        await direct.locator('#top .profbtn').waitFor();
+        await direct.goto(site+'routecards/');
+        await direct.locator('#top .profbtn').waitFor();
+        assert.doesNotMatch(direct.url(),/#account/);
+        // Participant entry points stay open without sign-in.
+        const learner = await ctx.newPage();
+        await learner.evaluate(()=>0);
+        await learner.goto(site+'routewrite/');
+        await learner.waitForTimeout(800);
+        assert.match(learner.url(),/routewrite\/(#scan-task)?$/);
+        await learner.close();
+        // A foreign return target is ignored.
+        await direct.goto(site+'?return=https%3A%2F%2Fexample.invalid%2F#account');
+        await direct.locator('#entry-local').click();
+        await direct.waitForURL(/#overview$/);
+        assert.match(direct.url(),/^http:\/\/127\.0\.0\.1/);
+        await direct.close();
 
         // Remembered choice skips the entry page in a new tab.
         const second = await ctx.newPage();

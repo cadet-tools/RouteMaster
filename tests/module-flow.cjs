@@ -6,8 +6,19 @@ let stage = 'starting Chromium';
 
 (async () => {
     const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
+    // Scenarios about other features enter the local workspace up front. Contexts created with
+    // {entryGate:true} keep the real sign-in step (tests/workspace-entry.cjs and the teacher here).
+    const newContext = browser.newContext.bind(browser);
+    browser.newContext = async (options = {}) => {
+        const { entryGate, ...rest } = options;
+        const context = await newContext(rest);
+        if (!entryGate) await context.addInitScript(() => {
+            try { if (!sessionStorage.getItem('route-suite:entry')) sessionStorage.setItem('route-suite:entry','{"mode":"local","remember":false}'); } catch {}
+        });
+        return context;
+    };
     try {
-        const teacherContext = await browser.newContext();
+        const teacherContext = await browser.newContext({entryGate:true});
         const learnerContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
         for (const context of [teacherContext, learnerContext]) context.setDefaultTimeout(20000);
         const errors = [];
@@ -97,6 +108,8 @@ let stage = 'starting Chromium';
         const cardsAddress = new URL(teacher.url());
         const managed = new URLSearchParams({ activity: cardsAddress.searchParams.get('activity'), group: cardsAddress.searchParams.get('group') });
         const watchingCheck = await teacherContext.newPage();
+        // A second tab asks for the workspace again (per-tab choice, as in RouteCheck).
+        await watchingCheck.addInitScript(() => sessionStorage.setItem('route-suite:entry','{"mode":"local","remember":false}'));
         await watchingCheck.goto(site + 'routecheck/?' + managed);
         await watchingCheck.locator('#nav [data-v=transfer]').waitFor();
         stage = 'publishing the card and completing a learner attempt';
@@ -122,6 +135,8 @@ let stage = 'starting Chromium';
         wrongGroup.set('group', otherGroup);
         wrongGroup.set('task', lesson.task);
         const wrongCheck = await teacherContext.newPage();
+        // A second tab asks for the workspace again (per-tab choice, as in RouteCheck).
+        await wrongCheck.addInitScript(() => sessionStorage.setItem('route-suite:entry','{"mode":"local","remember":false}'));
         await wrongCheck.goto(site + 'routecheck/?' + wrongGroup);
         await wrongCheck.getByText('Uzdevums nav piesaistīts atvērtajai aktivitātes grupai.').waitFor();
         assert.equal(await wrongCheck.evaluate(() => routeSuite.assignments(toolContext).length), 0);

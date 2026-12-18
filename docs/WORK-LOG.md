@@ -115,3 +115,9 @@ Pārbaudes lokāli: 162 sākotnējās pārbaudes, tīra būve un JS sintakse, pi
 Atšķirība no RouteCheck: Google un lokālā vide nav atsevišķas glabātuves vārdtelpas; tie paši vadītāja dati šajā pārlūkā, Google pievieno šifrētu sinhronizāciju. Koplietotā datorā jālieto atsevišķs pārlūka profils. Atsevišķas vārdtelpas katram kontam prasītu glabātuves atslēgu migrāciju — atsevišķs saskaņots posms.
 
 Nākamais: reāls Google pieslēgums ar CADET projektu (sākumlapu un privātuma saiti nomainīt uz RouteMaster), iPhone/Android pārbaude, tad bezsaiste Master saknei un rezultātu eksports.
+
+### V5.5.0 papildinājums: pieteikšanās arī RouteCards un RouteCheck
+- Pēc lietotāja precizējuma vadītāja rīki, atverot tos tieši, prasa to pašu pieteikšanos: RouteCards un RouteCheck bez izvēles šajā cilnē (vai atcerētas izvēles) pāradresē uz Master `#account` ar `?return=`, pēc izvēles atgriež tajā pašā rīka adresē (arī `#submit=` saņemšanai). Atgriešanās pieļauj tikai `routecards/` vai `routecheck/` tajā pašā instalācijā.
+- Dalībnieki (RouteWrite, uzdevuma QR, īsais kods, rezultāta saite) pieteikšanos neredz; RouteWrite un iepriekšējā darba vide nesatur sinhronizācijas kodu.
+- Izvēle ir cilnei kā RouteCheck: jauna cilne bez «Atcerēties manu izvēli» jautā vēlreiz.
+- Tests workspace-entry.cjs papildināts: tiešs RouteCheck → pieteikšanās → atgriešanās, RouteCards bez atkārtota jautājuma, RouteWrite bez pieteikšanās, svešs `return` ignorēts. Citi scenāriji testā sāk ar lokālo izvēli cilnē. Lokāli viss module-flow Chromium sekmīgs.
