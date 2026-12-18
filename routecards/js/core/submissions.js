@@ -167,9 +167,9 @@ async function readSubmission(value, { quiet = false, acceptOther = false } = {}
         if (quiet) return { kind: added ? 'pending' : 'pendingDup' };
         notice = added ? uiText('Šajā ierīcē nav šī uzdevuma atslēgu. Kods saglabāts šifrēts pārsūtīšanai.') : uiText('Šis kods jau gaida pārsūtīšanu. Lai to apstrādātu šeit, ielādē uzdevumu ar atslēgām un noskenē vēlreiz.'); page = 'transfer'; render(); return;
     }
-    if (hit.id !== workspace.activeId) await activate(hit.id);
     const o = hit.o;
-    toolPacketAllowed(o);
+    toolPacketAllowed(o, hit.id);
+    if (hit.id !== workspace.activeId) await activate(hit.id);
     const audit = outcome => logDiagnostic('submission', outcome, { ref, cardId: hit.id, taskId: o.task });
     if (o.kind === 'receipt_return') {
         if (!validIncidentShape(o) || !validReceiptRequest(o)) {

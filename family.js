@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.0.2";
+const ROUTE_FAMILY_VERSION = "5.1.0";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
     key: 'M15 14a5 5 0 1 0-5-5 5 5 0 0 0 5 5ZM11.5 12.5 3 21v-4h3v-3h3',
@@ -88,7 +88,7 @@ const routeFamily = {
     },
     returnView() {
         const view = new URLSearchParams(location.search).get('return');
-        return ['overview', 'tools', 'assignments', 'inbox', 'incidents', 'simulations'].includes(view) ? view : '';
+        return ['overview', 'tools', 'assignments', 'inbox', 'results', 'incidents', 'simulations'].includes(view) ? view : '';
     },
     backLink(en, context, task) {
         const origin = this.returnView();
@@ -106,7 +106,7 @@ const routeFamily = {
         const url = new URL(tool[1], root);
         const managed = /^[\w-]{1,100}$/.test(context?.activity || '') && /^[\w-]{1,100}$/.test(context?.group || '');
         if (managed && name === 'RouteMaster') {
-            const assignedTask = /^[\w-]{1,100}$/.test(task || '') && typeof routeSuite !== 'undefined' && routeSuite.read('assignment:' + routeSuite.suffix(context) + ':' + task)?.task === task;
+            const assignedTask = /^[\w-]{1,100}$/.test(task || '') && typeof routeSuite !== 'undefined' && !!routeSuite.read('assignment:' + routeSuite.suffix(context) + ':' + task)?.publication;
             url.hash = 'activities/' + context.activity + '/' + context.group + (assignedTask ? '/' + task : '');
         } else if (managed && name === 'RouteWrite' && typeof routeSuite !== 'undefined') {
             const learner = routeSuite.read('assignment:' + routeSuite.suffix(context) + ':' + task)?.learner;

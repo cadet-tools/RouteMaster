@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '5.0.2';
+const version = '5.1.0';
 const commonCode = await readFile(new URL('js/ui/common.js', source), 'utf8');
 const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];
 const logo = commonCode.match(/^const LOGO = (`[^\n]+`);/m)?.[1];
@@ -226,7 +226,23 @@ async function specialize(dir, tool, brand) {
         return replace(code, 'showStartup(previewMode);\n                await loadWorkspace();',
             'showStartup(previewMode);\n                await loadWorkspace();\n                try { await toolStart(); } catch (error) { notice = error.message; noticeTone = \'bad\'; }');
     });
-    await edit(dir, 'js/core/submissions.js', code => replace(code, 'const o = hit.o;', 'const o = hit.o;\n    toolPacketAllowed(o);'));
+    await edit(dir, 'js/core/submissions.js', code => replace(code,
+        'if (hit.id !== workspace.activeId) await activate(hit.id);\n    const o = hit.o;',
+        'const o = hit.o;\n    toolPacketAllowed(o, hit.id);\n    if (hit.id !== workspace.activeId) await activate(hit.id);'));
+    await edit(dir, 'js/core/locale.js', code => {
+        const old = 'routemaster:' + brand.toLowerCase() + ':v1:language';
+        return replace(code, "const UI_LANG_KEY = '" + old + "';", "const UI_LANG_KEY = 'route-suite:v1:ui-language';")
+            .replace("localStorage.getItem(UI_LANG_KEY) === 'en'", "(localStorage.getItem(UI_LANG_KEY) || JSON.parse(localStorage.getItem('route-suite:v1:language') || 'null') || localStorage.getItem('" + old + "')) === 'en'");
+    });
+    await edit(dir, 'js/core/profile.js', code => replace(replace(code,
+        "const profile = () => (workspace.profile ||= { name: '', check: true, sound: true });",
+        `const profile = () => {
+    const p = workspace.profile ||= { name: '', check: true, sound: true };
+    const shared = routeSuite.read('master-profile');
+    if (typeof shared === 'string') p.name = shared;
+    return p;
+};`),
+        "p.mt = Date.now(); }", "p.mt = Date.now(); routeSuite.write('master-profile', p.name); }"));
     if (tool === 'cards') {
         await edit(dir, 'js/core/submissions.js', code => replace(code, 'async function publish(silent = false) {',
             'async function publish(silent = false) {\n    toolPrepareManagedPublication();'));
