@@ -1,5 +1,7 @@
 # RouteMaster vadības centra plāns
 
+Visas Route saimes gala produkta mērķis, lomas un dzīves cikls: [Produkta koncepcija](PRODUCT-CONCEPT.md).
+
 RouteMaster ir aktivitāšu, grupu, piešķīrumu, publicēšanas, saņemšanas, incidentu, simulāciju un gala rezultātu vadības centrs. Specializētie moduļi veic uzdevuma veidošanu, izpildi un pārbaudi. Dalībniekam nav jāatver Master.
 
 ## Posmi
