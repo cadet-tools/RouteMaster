@@ -60,7 +60,7 @@ const routeFamily = {
         const url = new URL(tool[1], root);
         const managed = /^[\w-]{1,100}$/.test(context?.activity || '') && /^[\w-]{1,100}$/.test(context?.group || '');
         if (managed && name === 'RouteMaster') {
-            const assignedTask = /^[\w-]{1,100}$/.test(task || '') && typeof routeSuite !== 'undefined' && routeSuite.read('assignment:' + routeSuite.suffix(context) + ':' + task)?.task === task;
+            const assignedTask = /^[\w-]{1,100}$/.test(task || '') && typeof routeSuite !== 'undefined' && !!routeSuite.read('assignment:' + routeSuite.suffix(context) + ':' + task)?.publication;
             url.hash = 'activities/' + context.activity + '/' + context.group + (assignedTask ? '/' + task : '');
         } else if (managed && name === 'RouteWrite' && typeof routeSuite !== 'undefined') {
             const learner = routeSuite.read('assignment:' + routeSuite.suffix(context) + ':' + task)?.learner;

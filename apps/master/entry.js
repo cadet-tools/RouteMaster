@@ -1,10 +1,12 @@
 'use strict';
 
 const fragment = location.hash;
-if (/^#(?:task=|result=|unlock=|scan-task$)/.test(fragment)) {
+if (/^#(?:task=|result=|unlock=|receipt=|scan-task$|student$)/.test(fragment)) {
     location.replace('routewrite/' + fragment);
-} else if (/^#(?:share|submit)=/.test(fragment)) {
-    location.replace('test-instructor/' + fragment);
+} else if (/^#submit=/.test(fragment)) {
+    location.replace('routecheck/' + fragment);
+} else if (/^#share=/.test(fragment)) {
+    location.replace('routecards/' + fragment);
 } else {
     startMaster();
 }
@@ -15,7 +17,7 @@ function startMaster() {
     const language = document.querySelector('#language');
     let activeContext = null;
     let activeTask = null;
-    let en = routeSuite.read('language') === 'en';
+    let en = (localStorage.getItem('route-suite:v1:ui-language') || routeSuite.read('language')) === 'en';
     let data = routeSuite.read('master') || { activities: [], groups: [], people: [], final: {} };
     const t = (lv, english) => en ? english : lv;
     const escape = value => String(value ?? '').replace(/[&<>"']/g, symbol => ({
@@ -30,6 +32,8 @@ function startMaster() {
     const groupName = id => data.groups.find(group => group.id === id)?.name || '';
     const activityPath = (id, group) => '#activities/' + id + (group ? '/' + group : '');
     const keyOf = (activity, group, task) => routeSuite.suffix({ activity, group }) + ':' + task;
+    const currentDelivery = (assignment, delivery) => !!delivery && delivery.task === assignment?.task &&
+        (!assignment.reviewRevision || delivery.reviewRevision === assignment.reviewRevision);
     const selections = (items, selected = '') => items.map(item =>
         `<option value="${item.id}" ${item.id === selected ? 'selected' : ''}>${escape(item.name)}</option>`
     ).join('');
@@ -50,7 +54,9 @@ function startMaster() {
         let received = 0, pending = 0;
         for (const { activity, group, task } of published) {
             const key = keyOf(activity.id, group, task);
-            const results = routeSuite.read('results:' + key)?.results || [];
+            const assignment = routeSuite.read('assignment:' + key);
+            const delivery = routeSuite.read('results:' + key);
+            const results = currentDelivery(assignment, delivery) ? delivery.results || [] : [];
             received += results.length;
             if (activity.finalApproval !== false) pending += results.filter(result => !data.final[[key, result.id, result.revision].join(':')]).length;
         }
@@ -91,15 +97,16 @@ function startMaster() {
             const cards = toolPath('routecards',activity,group,assignment.task,kind);
             const check = toolPath('routecheck',activity,group,assignment.task,kind);
             const delivery = routeSuite.read('results:'+suffix);
-            const results = delivery?.task === assignment.task && Array.isArray(delivery.results) ? delivery.results : [];
+            const results = currentDelivery(assignment, delivery) && Array.isArray(delivery.results) ? delivery.results : [];
             const pending = activity.finalApproval !== false ? results.filter(result => !data.final[[suffix,result.id,result.revision].join(':')]).length : 0;
             const learner = !assignment.inactive && /^#task=[\w-]+$/.test(assignment.learner || '') ? 'routewrite/' + assignment.learner : '';
-            let detail = assignment.inactive ? t('Publicēšana apturēta','Unpublished') : t('Publicēts','Published');
+            let detail = assignment.draft ? t('Melnraksts','Draft') : assignment.inactive ? t('Publicēšana apturēta','Unpublished') : t('Publicēts','Published');
             let buttons = '';
-            if (kind === 'assignments') buttons = actions(cards,t('Rediģēt','Edit')) + (learner ? actions(learner,t('Dalībnieka saite','Participant link')) : '');
+            if (kind === 'assignments') buttons = actions(cards+'&view=editor',t('Rediģēt','Edit')) + (learner ? actions(cards+'&view=qr',t('Uzdevuma QR','Assignment QR')) + actions(learner,t('Dalībnieka saite','Participant link')) + actions(check,t('Saņemt darbus','Receive submissions')) : '');
             if (kind === 'inbox') {
                 detail = results.length + ' ' + t('saņemti rezultāti','results received') + ' · ' + pending + ' ' + t('gaida apstiprinājumu','awaiting approval');
-                buttons = actions(check,t('Saņemt darbus','Receive submissions')) + actions(check+'&view=review',t('Pārbaudīt','Review'));
+                if (delivery && !currentDelivery(assignment,delivery)) detail = t('Mainīti kritēriji — atver pārbaudi, lai atjaunotu rezultātus.','Criteria changed — open review to refresh results.');
+                buttons = assignment.publication && !assignment.inactive ? actions(check,t('Saņemt darbus','Receive submissions')) + actions(check+'&view=review',t('Pārbaudīt','Review')) : actions(cards+'&view=qr',t('Publicēt','Publish'));
             }
             if (kind === 'incidents') {
                 const summary = routeSuite.read('incidents:'+suffix);
@@ -163,7 +170,7 @@ function startMaster() {
                 : !data.groups.length ? actions('#groups', t('Izveidot grupu', 'Create a group')) : '')) +
             (validGroup ? section(groupName(validGroup),
                 `<div class="tools">${actions(toolPath('routecards', activity, validGroup), t('Atvērt kartītes', 'Open cards'))}</div>` +
-                list(assignments.map(assignment => `<strong>${escape(assignment.title)}</strong><div class="tools">${actions(toolPath('routecards', activity, validGroup, assignment.task), 'RouteCards')}${/^#task=[\w-]+$/.test(assignment.learner || '') ? actions('routewrite/' + assignment.learner, 'RouteWrite') : ''}${actions(toolPath('routecheck', activity, validGroup, assignment.task), 'RouteCheck')}</div>`),
+                list(assignments.map(assignment => `<div><strong>${escape(assignment.title)}</strong><small>${assignment.draft ? t('Melnraksts','Draft') : assignment.inactive ? t('Publicēšana apturēta','Unpublished') : t('Publicēts','Published')}</small></div><div class="tools">${actions(toolPath('routecards', activity, validGroup, assignment.task)+'&view=editor', 'RouteCards')}${!assignment.inactive && /^#task=[\w-]+$/.test(assignment.learner || '') ? actions(toolPath('routecards', activity, validGroup, assignment.task)+'&view=qr',t('Uzdevuma QR','Assignment QR')) + actions('routewrite/' + assignment.learner, 'RouteWrite') : ''}${assignment.publication && !assignment.inactive ? actions(toolPath('routecheck', activity, validGroup, assignment.task), 'RouteCheck') : ''}</div>`),
                     t('Kartīte vēl nav piesaistīta.', 'No card assigned yet.'))
             ) : '');
     }
@@ -190,6 +197,7 @@ function startMaster() {
         const suffix = keyOf(activity.id, group, task);
         const delivery = routeSuite.read('results:' + suffix);
         const assignment = routeSuite.read('assignment:' + suffix);
+        if (delivery && !currentDelivery(assignment, delivery)) return `<p class="muted">${t('Vērtēšanas nosacījumi mainīti. Atver RouteCheck, lai atjaunotu rezultātus.','Review settings changed. Open RouteCheck to update results.')}</p>` + actions(toolPath('routecheck',activity,group,task,'results')+'&view=review',t('Pārbaudīt','Review'));
         if (!delivery || delivery.task !== assignment?.task || !Array.isArray(delivery.results)) return `<p class="muted">${t('Rezultāti vēl nav saņemti.', 'No results received yet.')}</p>`;
         return list(delivery.results.map(work => {
             const key = [suffix, work.id, work.revision].join(':');
@@ -338,7 +346,7 @@ function startMaster() {
             const suffix = keyOf(activity, group, task);
             const delivery = routeSuite.read('results:' + suffix);
             const assignment = routeSuite.read('assignment:' + suffix);
-            if (!delivery || delivery.task !== assignment?.task) return;
+            if (!currentDelivery(assignment, delivery)) return;
             const work = delivery.results.find(item => [suffix, item.id, item.revision].join(':') === approve);
             if (!work) return;
             try { editData(next => { next.final[approve] = { percent: work.percent, time: Date.now() }; }); render(); }
@@ -390,12 +398,16 @@ function startMaster() {
                 if (!routeSuite.id(record.assignment?.task) || record.suffix !== keyOf(activity, group, record.assignment.task) || typeof record.assignment.title !== 'string') continue;
                 const current = routeSuite.read('assignment:' + record.suffix);
                 if (current && current.task !== record.assignment.task) continue;
-                if (!current) routeSuite.write('assignment:' + record.suffix, { task: record.assignment.task, title: record.assignment.title.slice(0, 120) });
+                if (!current) routeSuite.write('assignment:' + record.suffix, { task: record.assignment.task, title: record.assignment.title.slice(0, 120),
+                    ...(routeSuite.id(record.assignment.publication) ? {publication: record.assignment.publication} : {}),
+                    ...(/^#task=[\w-]+$/.test(record.assignment.learner || '') ? {learner: record.assignment.learner} : {}),
+                    ...(record.assignment.draft === true ? {draft:true} : {}), ...(record.assignment.inactive === true ? {inactive:true} : {}),
+                    ...(Number.isSafeInteger(record.assignment.reviewRevision) ? {reviewRevision:record.assignment.reviewRevision} : {}) });
                 if (!routeSuite.read('results:' + record.suffix) && record.delivery?.task === record.assignment.task && Array.isArray(record.delivery.results)) {
                     const results = record.delivery.results.filter(work => routeSuite.id(work?.id) && typeof work.name === 'string' &&
                         [work.revision, work.points, work.maximum, work.percent].every(Number.isFinite)
                     ).map(({ id, name, revision, points, maximum, percent }) => ({ id, name: name.slice(0, 120), revision, points, maximum, percent }));
-                    routeSuite.write('results:' + record.suffix, { task: record.delivery.task, results });
+                    routeSuite.write('results:' + record.suffix, { task: record.delivery.task, reviewRevision: Number.isSafeInteger(record.delivery.reviewRevision) ? record.delivery.reviewRevision : 0, results });
                 }
             }
             status.textContent = t('Kopija apvienota.', 'Backup merged.');
@@ -403,7 +415,7 @@ function startMaster() {
         } catch { status.textContent = t('Kopiju neizdevās ielādēt pilnībā.', 'The backup could not be fully imported.'); }
     });
 
-    const changeLanguage = value => { en = value === 'en'; routeSuite.write('language', value); render(); };
+    const changeLanguage = value => { en = value === 'en'; routeSuite.write('language', value); localStorage.setItem('route-suite:v1:ui-language', value); render(); };
     language.addEventListener('click', () => changeLanguage(en ? 'lv' : 'en'));
     const theme = document.querySelector('#theme');
     theme.addEventListener('click', () => {

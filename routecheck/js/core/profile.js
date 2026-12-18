@@ -2,9 +2,14 @@
 // Profils glabājas darba vidē (routecheck:v4:workspace → profile) un pāriet uz citu ierīci ar „Pārsūtīšana” vai Google sinhronizāciju.
 // profile.mt — vārda maiņas laiks; sinhronizācijā uzvar jaunākā maiņa.
 let profileSuggest = '';
-const profile = () => (workspace.profile ||= { name: '', check: true, sound: true });
+const profile = () => {
+    const p = workspace.profile ||= { name: '', check: true, sound: true };
+    const shared = routeSuite.read('master-profile');
+    if (typeof shared === 'string') p.name = shared;
+    return p;
+};
 const profileName = () => String(profile().name || '').trim();
-function setProfileName(n) { const p = profile(); p.name = String(n || '').slice(0, 60); p.mt = Date.now(); }
+function setProfileName(n) { const p = profile(); p.name = String(n || '').slice(0, 60); p.mt = Date.now(); routeSuite.write('master-profile', p.name); }
 function initials(n) { return (String(n || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => [...w.replace(/[^\p{L}]/gu, '')][0] || '').join('') || '').toLocaleUpperCase('lv'); }
 // Vārdu salīdzināšana bez garumzīmēm, punktiem un reģistra. „A. Kalns” atbilst „Andris Kalns” (sakrīt uzvārds un vārda sākumburts).
 const foldName = t => [...String(t || '')].map(c => c.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase() || c).join('').replace(/[.,]/g, ' ').split(/\s+/).filter(Boolean);

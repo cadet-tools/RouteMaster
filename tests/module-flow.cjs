@@ -17,7 +17,7 @@ let stage = 'starting Chromium';
         stage = 'creating a group and an activity';
         await teacher.goto(site);
         assert.equal(await teacher.title(), 'RouteMaster');
-        await teacher.locator('#foot').getByText('RouteMaster V5.0.2', {exact:true}).waitFor();
+        await teacher.locator('#foot').getByText('RouteMaster V5.1.0', {exact:true}).waitFor();
         await teacher.locator('#navControls .nav-toggle').click();
         assert.equal(await teacher.locator('#navControls .nav-toggle').getAttribute('aria-expanded'), 'false');
         assert.equal(await teacher.locator('#layout.nav-collapsed').count(), 1);
@@ -80,7 +80,7 @@ let stage = 'starting Chromium';
         await teacher.getByRole('link', { name: 'Atvērt kartītes' }).click();
         await teacher.waitForURL(/routecards\//);
         assert.equal(await teacher.title(), 'RouteCards');
-        await teacher.locator('#foot').getByText('RouteCards V5.0.2', {exact:true}).waitFor();
+        await teacher.locator('#foot').getByText('RouteCards V5.1.0', {exact:true}).waitFor();
         assert.equal(await teacher.locator('#nav-panel').evaluate(el => el.getBoundingClientRect().width), masterNavWidth);
         assert.ok(Math.abs((await teacher.locator('.top').evaluate(el=>el.getBoundingClientRect().height))-masterHeaderHeight)<=2);
         assert.equal(await teacher.locator('#foot .foot-meta').count(),1);
@@ -99,14 +99,20 @@ let stage = 'starting Chromium';
         await watchingCheck.goto(site + 'routecheck/?' + managed);
         await watchingCheck.locator('#nav [data-v=transfer]').waitFor();
         stage = 'publishing the card and completing a learner attempt';
-        const lesson = await teacher.evaluate(async () => {
-            await appReady;
+        await teacher.locator('#title').fill('Testa kartīte');
+        await teacher.locator('#title').press('Tab');
+        // UI editor, not injected application state. Read the old test fixture only.
+        const examples = await teacher.evaluate(() => sampleRefs().slice(0, 3));
+        if (!await teacher.evaluate(() => showAnswers)) await teacher.locator('[data-a=ansToggle]').click();
+        for (const [i, row] of examples.entries()) {
+            for (const key of ['from','to','angle','distance','legend','notes','mark']) {
+                await teacher.locator(`input[data-ref="${i}"][data-k="${key}"]`).fill(String(row[key] ?? ''));
+            }
+        }
+        await teacher.locator('[data-a=showQr]').click();
+        await teacher.waitForFunction(() => !!assignmentLink && !!publicTask);
+        const lesson = await teacher.evaluate(() => {
             if (group !== 'Testa grupa') throw Error('RouteMaster group not assigned');
-            refs = sampleRefs().slice(0, 3);
-            title = 'Testa kartīte';
-            cfg.ins = ['Testa Vadītājs'];
-            cfg.limit = 0;
-            await publish();
             return { url: assignmentLink, task: workspace.activeId, answers: refs.map(record => Object.fromEntries(fields.map(([key]) => [key, String(record[key] || '')]))) };
         });
         await watchingCheck.waitForFunction(() => !!encPrivate && !!publicTask);
@@ -123,7 +129,7 @@ let stage = 'starting Chromium';
         await learner.goto(lesson.url);
         assert.equal(await learner.locator('.family-switch').count(), 0);
         assert.equal(await learner.locator('.family-back').count(), 0);
-        await learner.locator('#foot').getByText('RouteWrite V5.0.2', {exact:true}).waitFor();
+        await learner.locator('#foot').getByText('RouteWrite V5.1.0', {exact:true}).waitFor();
         await learner.evaluate(async () => {
             await appReady;
             for (let step = 0; step < 20 && !tutorialDone; step++) { tutorialSolve(); tutorialNext(); }
@@ -167,8 +173,7 @@ let stage = 'starting Chromium';
         assert.deepEqual([portable.kind, portable.pct], ['submission', 100]);
         assert.equal(await standaloneCheck.evaluate(() => !!signPrivate), false);
         stage = 'handing the card to RouteCheck and presenting a result QR';
-        await teacher.locator('.family-switch summary').click();
-        await teacher.locator('.family-switch').getByRole('link', { name: 'RouteCheck', exact: true }).click();
+        await teacher.getByRole('link',{name:'Saņemt un pārbaudīt darbus'}).click();
         await teacher.waitForURL(/routecheck\//);
         await teacher.waitForFunction(async () => {
             if (typeof appReady === 'undefined') return false;
@@ -176,11 +181,13 @@ let stage = 'starting Chromium';
             return page === 'transfer' && !!encPrivate;
         });
         assert.equal(await teacher.title(), 'RouteCheck');
-        await teacher.locator('#foot').getByText('RouteCheck V5.0.2', {exact:true}).waitFor();
+        await teacher.locator('#foot').getByText('RouteCheck V5.1.0', {exact:true}).waitFor();
         assert.equal(await teacher.evaluate(() => !!signPrivate), false);
         assert.equal(await teacher.locator('#nav [data-v=editor]').count(), 0);
-        const first = await teacher.evaluate(code => importSubmission(code, { quiet: true }), submission);
-        assert.deepEqual([first.kind, first.pct], ['submission', 100]);
+        await teacher.locator('#importText').fill(submission);
+        await teacher.locator('[data-a=import]').click();
+        await teacher.getByText('Iesniegums atšifrēts, saņemts un pārbaudīts.',{exact:true}).waitFor();
+        assert.equal(await teacher.evaluate(() => subs.length === 1 && assess(subs[0]).pct === 100),true);
         const duplicate = await teacher.evaluate(code => importSubmission(code, { quiet: true }), submission);
         assert.equal(duplicate.kind, 'dup');
         await teacher.locator('#nav [data-v=review]').click();
@@ -222,6 +229,23 @@ let stage = 'starting Chromium';
             number: Object.keys(routeSuite.read('master').final).length
         }));
         assert.deepEqual(state, { cards: true, check: true, handoff: false, number: 1 });
+        stage = 'refreshing grading and invalidating stale approval';
+        await teacher.goto(site + returnPath);
+        await teacher.getByRole('link',{name:'RouteCards',exact:true}).click();
+        await teacher.locator('#nav [data-v=settings]').click();
+        const points = teacher.locator('input[data-points="angle"]');
+        const prior = Number(await points.inputValue());
+        await points.fill(String(prior + 2));
+        await points.press('Tab');
+        await teacher.getByRole('link',{name:'Atpakaļ uz aktivitāti RouteMaster'}).click();
+        await teacher.getByRole('link',{name:'Rezultāti',exact:true}).click();
+        await teacher.getByText(/Vērtēšanas nosacījumi mainīti/).waitFor();
+        await teacher.getByRole('link',{name:'Pārbaudīt',exact:true}).click();
+        await teacher.waitForFunction(() => page === 'review' && subs.length === 1 && cfg.points.angle > 1);
+        assert.equal(await teacher.evaluate(() => assess(subs[0]).pct),100);
+        await teacher.locator('.family-back').click();
+        await teacher.getByRole('button',{name:'Apstiprināt',exact:true}).waitFor();
+        assert.equal(await teacher.getByText('Apstiprināts · 100%').count(),0);
         stage = 'creating and transferring a retake';
         await teacher.goto(site + returnPath);
         await teacher.getByRole('link', { name: 'RouteCheck', exact: true }).click();
@@ -245,7 +269,7 @@ let stage = 'starting Chromium';
         const separate = await (await browser.newContext()).newPage();
         await separate.setViewportSize({width:1440,height:1100});
         await separate.goto(site + 'routecards/');
-        await separate.locator('#foot').getByText('RouteCards V5.0.2',{exact:true}).waitFor();
+        await separate.locator('#foot').getByText('RouteCards V5.1.0',{exact:true}).waitFor();
         const layout = await separate.evaluate(() => {
             const main = document.querySelector('#main'), foot = document.querySelector('#foot');
             const before = foot.getBoundingClientRect().top;
@@ -276,3 +300,4 @@ let stage = 'starting Chromium';
     console.error(err);
     process.exitCode = 1;
 });
+

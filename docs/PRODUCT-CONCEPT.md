@@ -18,6 +18,12 @@ Gala produkts ir vienota platforma ar reālu darbplūsmu un kopīgām lomām, ne
 | RouteGo | Fiziskā orientēšanās: maršruti, kontrolpunkti, secība, noteikumi un ierašanās fiksēšana | Rediģē maršrutu, izvēlas fiksēšanas metodi, izmēģina pirms pasākuma | Atver maršrutu telefonā, atrod punktus un fiksē paveikto |
 | RouteLab | Interaktīvi treniņi: virtuālais kompass, virzieni, kartes orientēšana un mērījumi | Izvēlas/konfigurē scenāriju, piešķir vingrinājumu | Patstāvīgi trenējas vai izpilda piešķirto vingrinājumu |
 
+**RouteWrite** ir viena dalībnieka rakstisko uzdevumu vide ar vairākiem specializētiem paneļiem (maršruta kartīte, kartes lasīšana, aprēķini u.c.). Atvērtā piešķīruma tips izvēlas paneli automātiski: dalībniekam nav jāpārlēkā starp rīkiem. Esošā kartītes paneļa izpildi un uzvedību saglabā.
+
+**RouteMap (nākotnes modulis)** ir kopīgs kartes un punktu redaktors, nevis vēl viena obligāta lietotāja lapa. RouteCards to izmantos kartītē, lai no kartē atzīmētiem punktiem aprēķinātu koordinātes, attālumus, virzienus un aizpildītu kartītes laukus pēc vadītāja apstiprinājuma. RouteGo izmantos to pašu kartes moduli maršrutiem/kontrolpunktiem. Precīzu koordinātu sistēmu, kartes avotus un aprēķinu līgumu projektē atsevišķi; šajā posmā RouteMap netiek būvēts.
+
+Vadītājs sagatavo, konfigurē un publicē vienā RouteCards darba vidē; no atvērtās kartītes tieši pāriet uz tās saņemšanu/pārbaudi, nevis atgriežas katalogā. RouteCheck parāda tās pašas kartītes aktuālo vērtēšanas redakciju un tiešu atgriešanos pie uzdevuma/atļaujām. Master rāda dzīves ciklu un gala statusu.
+
 RouteGo un RouteLab pašreiz ir izstrādes plāns; tie nav aktīvi rīki. Citus uzdevumu veidus var pievienot, neaizstājot esošos moduļus.
 
 ## 3. Divi darba režīmi
@@ -62,3 +68,4 @@ Vizuālais avots ir lietotāja esošais [RouteCheck](https://github.com/cadet-to
 - Dators (arī 1920px un sakļauta izvēlne), telefons, gaišā/tumšā tēma, LV/EN, bez liekas ritināšanas; svarīgā navigācija sasniedzama ar tastatūru.
 - Jaunas funkcijas tikai pēc to testēšanas ieskaita kā pabeigtas. Publiskā versija kopīga visiem rīkiem VMAJOR.MINOR.PATCH.
 - Pirmkods un publicētā būve atrodas main; ģenerēto saknes failu atbilstība pārbaudāma pret dist. Pirms apvienošanas izolēta zara tests, pēc publicēšanas pārbauda dzīvo vietni. Pārnešanas laikā vienmēr atjauno AGENTS.md norādes un WORK-LOG.md.
+

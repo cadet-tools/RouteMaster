@@ -66,3 +66,9 @@ Līgumu ievieš virs mantotajiem QR formātiem. Aploksne satur `schema: 'route-e
 ## Glabāšana un izvietošana
 
 RouteCheck salīdzināšanas kopija saglabā mantotās glabātuves atslēgas un servisa darbinieku. To darbina atsevišķā tīmekļa izcelsmē. Viena domēna divi ceļi koplieto `localStorage`, tāpēc salīdzināšanas kopiju nepublicē zem produkcijas lietotņu izcelsmes. Jaunie moduļi izmanto `route-suite:v1:` vārdtelpu un katram izvietojumam konkrētu servisa darbinieka tvērumu. Pirmajā posmā ierīces apmainās ar šifrētiem QR un failiem. Kontu, organizācijas lomu un sinhronizācijas infrastruktūru ievieš atsevišķi saskaņotā posmā.
+
+
+## V5.1.0 — kartītes darba plūsmas lokālais līgums
+Cards reģistrē melnrakstu managed assignment ierakstā. Publicēšana saglabā jaunāko enc-only pārbaudes snapshot ar monotonu reviewRevision; tas paliek lokāli pieejams atkārtotai Check ielādei, neietver parakstīšanas atslēgu un iesniegumus. Check atjauno Cards īpašumā esošo definīciju, saglabājot iesniegumus; rezultāta revision ir monotonisks pēc iepriekšējās piegādes, salīdzinot iesnieguma returnRevision/updated un vērtēšanas revīziju/punktus. Master neatļauj apstiprināt novecojušu piegādi. Pārvaldītā saņemšanā verificē kontekstu pirms aktivizē darba ierakstu. Tā ir lokāla plūsma vienā izcelsmē, ne kontu autorizācija. RouteWrite izpildes modulis saglabā savu dalībnieka valodu un datus, vadītāja valoda un profila vārds ir kopīgi Master/Cards/Check. Vecās kopijas pilna migrācija un saimes atomāra rezerves kopija joprojām jāizstrādā.
+
+RouteMap nākotnē ir atkārtoti izmantojams kartes redaktors un aprēķinu komponents Cards/Go, bez obligātas jaunas lapas; RouteWrite paneļus maršrutēs piešķīruma tips. Skat. produkta koncepciju.

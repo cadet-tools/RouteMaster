@@ -1,5 +1,6 @@
 const toolCards = document.documentElement.dataset.tool === 'cards';
 const toolContext = routeSuite.context();
+const toolContextInvalid = !toolContext && ['activity','group'].some(key => new URLSearchParams(location.search).has(key));
 const toolViews = new Set([
     'home', 'transfer', 'data', 'move', 'about', 'prefs', 'privacy', 'help', 'menu', 'workspace',
     ...(toolCards ? ['tasks', 'editor', 'settings', 'qr', 'incidents', 'permissions', 'student', 'retake'] : ['review', 'feedbackPresent'])
@@ -19,6 +20,7 @@ function toolForwardLearnerLink(hash) {
 
 function toolAllowsAction(action, value) {
     if (standalone || previewMode) return true;
+    if (toolContextInvalid) return action === 'page' && ['help','about','prefs','data'].includes(value);
     return action === 'page' ? toolViews.has(value) || value === 'account' : !toolSpecificActions[toolCards ? 'cards' : 'check'].has(action);
 }
 
@@ -77,14 +79,17 @@ function toolContextBar() {
     const contextLabel = master ? [master.activities.find(item => item.id === toolContext.activity)?.name,
         master.groups.find(item => item.id === toolContext.group)?.name].filter(Boolean).join(' · ') : '';
     const returnLink = contextLabel ? `<span><strong>${E(contextLabel)}</strong></span>` : '';
-    const packetActions = toolCards && publicTask && ['home', 'qr', 'settings'].includes(page)
+    const packetActions = toolCards && publicTask && ['home', 'editor', 'qr', 'settings', 'transfer', 'incidents', 'permissions'].includes(page)
         ? (toolContext
-            ? `<a class="button" href="${E(routeFamily.url('RouteCheck', toolContext, workspace.activeId))}">RouteCheck ${icon('arrow')}</a>`
+            ? `<a class="button" href="${E(routeFamily.url('RouteCheck', toolContext, workspace.activeId))}">${uiLanguage === 'en' ? 'Receive and review submissions' : 'Saņemt un pārbaudīt darbus'} ${icon('arrow')}</a>`
             : btn(uiLanguage === 'en' ? 'Open in RouteCheck' : 'Nodot RouteCheck', 'toolReview', '', 'primary')) +
             btn(uiLanguage === 'en' ? 'Download review file' : 'Lejupielādēt pārbaudes failu', 'toolReviewFile')
         : '';
-    return returnLink || packetActions
-        ? `<div class="card row no-print">${returnLink}${packetActions}</div>`
+    const cardActions = !toolCards && toolContext && publicTask && ['home','transfer','review'].includes(page)
+        ? `<a class="button" href="${E(routeFamily.url('RouteCards', toolContext, workspace.activeId))}&view=qr">${uiLanguage === 'en' ? 'Assignment and QR' : 'Uzdevums un QR'}</a><a class="button" href="${E(routeFamily.url('RouteCards', toolContext, workspace.activeId))}&view=transfer">${uiLanguage === 'en' ? 'Incidents and permissions' : 'Incidenti un atļaujas'}</a>`
+        : '';
+    return returnLink || packetActions || cardActions
+        ? `<div class="card row no-print">${returnLink}${packetActions}${cardActions}</div>`
         : '';
 }
 
@@ -111,7 +116,6 @@ function toolExportReview() {
 function toolOfferReview() {
     const record = toolReviewRecord(), key = crypto.randomUUID();
     routeSuite.write('handoff:' + key, { record, context: toolContext, expires: Date.now() + 30 * 60000 });
-    if (toolContext) routeSuite.write('assignment:' + routeSuite.suffix(toolContext) + ':' + record.id, { task: record.id, title: record.title });
     const target = new URL('../routecheck/', location.href);
     if (toolContext) target.search = new URLSearchParams(toolContext);
     if (routeFamily.returnView()) target.searchParams.set('return', routeFamily.returnView());
@@ -136,39 +140,44 @@ function toolPrepareManagedPublication() {
     record.routeContext = toolContext;
 }
 
+// The latest private review snapshot stays available for reopening/recovery in the
+// same browser. Only Cards writes it; Check never gets the signing key.
+function toolReviewContent(record) {
+    const { title, group, school, refs, cfg, given, graded, published, retake, cardId, closed } = record;
+    return JSON.stringify({ title, group, school, refs, cfg, given, graded, published, retake, cardId, closed });
+}
+
 function toolAfterSave() {
-    if (!toolContext || storageError || !routeSuite.isRegistered(toolContext)) return;
-    const context = routeSuite.suffix(toolContext), record = activeRecord();
+    if (toolContextInvalid || storageError) return;
+    const record = activeRecord();
     if (!record) return;
-    const suffix = context + ':' + record.id;
-    if (!toolCards) {
-        toolSendResults();
-        return;
-    }
-    if (routeSuite.suffix(record.routeContext) !== context) return;
+    const managed = record.routeContext;
+    if (!routeSuite.isRegistered(managed)) return;
+    if (toolContext && routeSuite.suffix(managed) !== routeSuite.suffix(toolContext)) return;
+    const context = routeSuite.suffix(managed), suffix = context + ':' + record.id;
+    if (!toolCards) { toolSendResults(); return; }
     const previous = routeSuite.read('assignment:' + suffix);
-    if (previous || publicTask) {
-        const summary = { count: Array.isArray(record.incidents) ? record.incidents.length : 0 };
-        const summaryKey = 'incidents:' + suffix;
-        if (JSON.stringify(routeSuite.read(summaryKey)) !== JSON.stringify(summary)) routeSuite.write(summaryKey, summary);
-    }
+    const summaryKey = 'incidents:' + suffix;
+    const summary = { count: Array.isArray(record.incidents) ? record.incidents.length : 0 };
+    if (JSON.stringify(routeSuite.read(summaryKey)) !== JSON.stringify(summary)) routeSuite.write(summaryKey, summary);
     if (!publicTask) {
-        if (previous && !previous.inactive) {
-            const { learner, ...history } = previous;
-            routeSuite.remove('managed-review:' + suffix);
-            routeSuite.write('assignment:' + suffix, { ...history, inactive: true });
-        }
+        const { learner, ...history } = previous || {};
+        routeSuite.remove('managed-review:' + suffix);
+        const draft = { ...history, task: record.id, title: record.title, inactive: !!previous?.publication, draft: !previous?.publication };
+        if (JSON.stringify(previous) !== JSON.stringify(draft)) routeSuite.write('assignment:' + suffix, draft);
         return;
     }
     if (!record.keys?.encPriv) return;
     const learner = assignmentLink ? new URL(assignmentLink, location.href).hash : previous?.learner;
-    const assignment = { task: record.id, title: record.title, publication: publicTask.id,
-        ...(/^#task=[\w-]+$/.test(learner || '') ? { learner } : {}) };
     const reviewKey = 'managed-review:' + suffix;
-    if (previous?.publication !== assignment.publication ||
-        (previous.learner !== assignment.learner && routeSuite.read(reviewKey))) {
-        routeSuite.write(reviewKey, toolReviewRecord());
-    }
+    const snapshot = toolReviewRecord(), oldSnapshot = routeSuite.read(reviewKey);
+    const changed = !oldSnapshot || toolReviewContent(oldSnapshot) !== toolReviewContent(snapshot);
+    const revision = changed ? Math.max(previous?.reviewRevision || 0, oldSnapshot?.routeReviewRevision || 0) + 1
+        : oldSnapshot.routeReviewRevision || 1;
+    snapshot.routeReviewRevision = revision;
+    if (changed || !oldSnapshot.routeReviewRevision) routeSuite.write(reviewKey, snapshot);
+    const assignment = { task: record.id, title: record.title, publication: publicTask.id, reviewRevision: revision,
+        ...(/^#task=[\w-]+$/.test(learner || '') ? { learner } : {}) };
     if (JSON.stringify(previous) !== JSON.stringify(assignment)) routeSuite.write('assignment:' + suffix, assignment);
 }
 
@@ -179,20 +188,30 @@ async function toolLoadManagedReview(taskId) {
     if (assignment?.task !== taskId || !assignment.publication || assignment.inactive) return false;
     if (localStorage.getItem(WS_KEY) !== lastSaved) await loadWorkspace();
     const saved = workspace.tasks[taskId];
-    const key = 'managed-review:' + context + ':' + taskId;
-    if (saved?.published?.id === assignment.publication && (await encKeyFor(saved))?.enc) {
-        routeSuite.remove(key);
-        return true;
-    }
-    const record = routeSuite.read(key);
-    if (record?.id !== taskId || record.published?.id !== assignment.publication ||
+    const record = routeSuite.read('managed-review:' + context + ':' + taskId);
+    // Backward compatibility: previously consumed snapshot, saved copy can still be opened.
+    if (!record) return !!(saved?.published?.id === assignment.publication && (await encKeyFor(saved))?.enc && !assignment.reviewRevision);
+    if (record.id !== taskId || record.published?.id !== assignment.publication ||
         routeSuite.suffix(record.routeContext) !== context || !(await importTaskKeys(record.keys, record.published))?.enc) return false;
     if (saved?.published && (saved.published.id !== record.published.id || saved.published.ek !== record.published.ek)) {
         throw Error(uiLanguage === 'en' ? 'The task key differs from the saved copy.' : 'Uzdevuma atslēga atšķiras no saglabātās kopijas.');
     }
-    await mergeTasks({ [taskId]: record });
+    if (saved && saved.routeReviewRevision === record.routeReviewRevision && record.routeReviewRevision && (await encKeyFor(saved))?.enc) return true;
+    if (!saved) await mergeTasks({ [taskId]: record });
+    else {
+        // capture globals first; overwrite only the Cards-owned definition, never results.
+        captureActive();
+        for (const field of ['title','group','school','refs','cfg','given','graded','published','keys','routeContext','routeReviewRevision','retake','cardId','closed']) {
+            if (Object.hasOwn(record, field)) saved[field] = cp(record[field]);
+            else delete saved[field];
+        }
+        keyCache.delete(taskId);
+        if (workspace.activeId === taskId) {
+            workspace.activeId = '';
+            await activate(taskId);
+        } else saveWorkspace();
+    }
     if (storageError) throw Error(storageError);
-    routeSuite.remove(key);
     return true;
 }
 
@@ -214,6 +233,7 @@ function toolOfferRetake() {
 
 async function toolStart() {
     if (previewMode || presentWin || feedbackPresent) return;
+    if (toolContextInvalid) throw Error(uiLanguage === 'en' ? 'Activity or group unavailable. Return to RouteMaster.' : 'Aktivitāte vai grupa nav pieejama. Atgriezies RouteMaster.');
     const url = new URL(location.href);
     const action = toolCards ? 'retake' : 'review';
     const offer = routeSuite.id(url.searchParams.get(action));
@@ -253,7 +273,7 @@ async function toolStart() {
     if (toolContext && !taskId) {
         taskId = toolCards
             ? routeSuite.read('managed-draft:' + routeSuite.suffix(toolContext))
-            : routeSuite.assignments(toolContext).at(-1)?.task;
+            : routeSuite.assignments(toolContext).filter(entry => entry.publication && !entry.inactive).at(-1)?.task;
     }
     if (!toolCards && toolContext && taskId &&
         !routeSuite.read('assignment:' + routeSuite.suffix(toolContext) + ':' + taskId)) {
@@ -269,7 +289,14 @@ async function toolStart() {
         history.replaceState(null, '', url.href);
         page = 'editor';
     }
-    if (taskId && !toolCards && toolContext && await toolLoadManagedReview(taskId)) page = 'transfer';
+    if (taskId && !toolCards && toolContext) {
+        if (!await toolLoadManagedReview(taskId)) throw Error(uiLanguage === 'en' ? 'Review data unavailable. Publish the assignment in RouteCards first.' : 'Pārbaudes dati nav pieejami. Vispirms publicē uzdevumu RouteCards.');
+        page = 'transfer';
+    }
+    if (taskId && toolCards && toolContext && (!workspace.tasks[taskId] ||
+        routeSuite.suffix(workspace.tasks[taskId].routeContext) !== routeSuite.suffix(toolContext))) {
+        throw Error(uiLanguage === 'en' ? 'This card is not linked to the selected activity group.' : 'Kartīte nav piesaistīta atvērtajai aktivitātes grupai.');
+    }
     if (taskId && workspace.tasks[taskId]) {
         await activate(taskId);
         if (toolCards && toolContext && publicTask &&
@@ -277,7 +304,8 @@ async function toolStart() {
             toolPrepareManagedPublication();
             saveWorkspace();
         }
-        if (toolCards && ['retake', 'student', 'transfer', 'incidents'].includes(url.searchParams.get('view'))) page = url.searchParams.get('view');
+        if (toolCards && ['retake', 'student', 'transfer', 'incidents','qr','editor','settings'].includes(url.searchParams.get('view'))) page = url.searchParams.get('view');
+        else if (toolCards && toolContext) page = publicTask ? 'qr' : 'editor';
         if (!toolCards && url.searchParams.get('view') === 'review') page = 'review';
     }
 }
@@ -290,7 +318,7 @@ if (!toolCards && toolContext) addEventListener('storage', event => {
         await appReady;
         if (!await toolLoadManagedReview(taskId)) return;
         if (!publicTask && page === 'home') await activate(taskId);
-        if (!scanOv && (page === 'home' || page === 'transfer')) render();
+        if (!scanOv && ['home','transfer','review'].includes(page)) render();
     });
     submissionQueue = update.catch(() => {});
 });
@@ -305,17 +333,25 @@ function toolReviewReturn() {
 }
 
 function toolSendResults() {
-    if (toolCards || !toolContext) return;
-    const suffix = routeSuite.suffix(toolContext);
+    if (toolCards) return;
+    const context = activeRecord()?.routeContext;
+    if (!routeSuite.isRegistered(context)) return;
+    const suffix = routeSuite.suffix(context);
     const assignment = routeSuite.read('assignment:' + suffix + ':' + workspace.activeId);
-    if (!assignment || assignment.task !== workspace.activeId || assignment.publication !== publicTask?.id) return;
+    if (!assignment || assignment.task !== workspace.activeId || assignment.publication !== publicTask?.id ||
+        (assignment.reviewRevision && activeRecord().routeReviewRevision !== assignment.reviewRevision)) return;
+    const key = 'results:' + suffix + ':' + assignment.task;
+    const previous = routeSuite.read(key);
     const results = subs.map(submission => {
         const value = assess(submission);
-        return { id: submission.id, revision: receiptRevision(submission.returnRevision), name: submission.name, points: value.points, maximum: value.total, percent: value.pct };
+        const candidate = { id: submission.id, name: submission.name, points: value.points, maximum: value.total, percent: value.pct,
+            submissionRevision: receiptRevision(submission.returnRevision), updated: submission.updated || 0,
+            reviewRevision: assignment.reviewRevision || 0 };
+        const old = previous?.results?.find(item => item.id === candidate.id);
+        const unchanged = old && Object.keys(candidate).every(field => candidate[field] === old[field]);
+        return { ...candidate, revision: unchanged ? old.revision : Math.max(old?.revision ?? -1, candidate.submissionRevision - 1) + 1 };
     });
-    const key = 'results:' + suffix + ':' + assignment.task;
-    const delivery = { task: assignment.task, results };
-    const previous = routeSuite.read(key);
+    const delivery = { task: assignment.task, reviewRevision: assignment.reviewRevision || 0, results };
     if (!subs.length && previous?.results?.length && !toolResultsWritten.has(key)) return;
     if (JSON.stringify(previous) !== JSON.stringify(delivery)) routeSuite.write(key, delivery);
     toolResultsWritten.add(key);
@@ -323,7 +359,11 @@ function toolSendResults() {
 
 const toolResultsWritten = new Set();
 
-function toolPacketAllowed(packet) {
+function toolPacketAllowed(packet, taskId) {
+    if (toolContextInvalid || (toolContext && (!routeSuite.read('assignment:' + routeSuite.suffix(toolContext) + ':' + taskId) ||
+        routeSuite.suffix(workspace.tasks[taskId]?.routeContext) !== routeSuite.suffix(toolContext)))) {
+        throw Error(uiLanguage === 'en' ? 'This QR belongs to another activity group.' : 'Šis QR pieder citai aktivitātes grupai.');
+    }
     const request = packet.kind === 'incident' || packet.kind === 'receipt_return';
     if (request === toolCards) return;
     const target = request ? 'RouteCards' : 'RouteCheck';

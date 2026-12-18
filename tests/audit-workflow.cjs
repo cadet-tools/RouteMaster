@@ -26,6 +26,7 @@ module.exports = async ({browser, site, submission, file}) => {
             inheritedProfile: document.querySelector('#profName').value === 'Audita Vadītājs',
             theme: document.documentElement.dataset.theme
         }));
+        assert.deepEqual(prefs, {language:'en', inheritedProfile:true, theme:'dark'});
         console.log('AUDIT shared preferences: ' + JSON.stringify(prefs));
 
         // Actual buttons and file input, not direct importSubmission() calls.
@@ -43,3 +44,4 @@ module.exports = async ({browser, site, submission, file}) => {
         await check.context().close();
     } finally { await context.close(); }
 };
+

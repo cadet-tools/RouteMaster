@@ -1,9 +1,9 @@
 // Saglabātās atbildes, QR protokola lauki un notikumu kodi paliek neatkarīgi no saskarnes valodas.
-const UI_LANG_KEY = 'routemaster:routecheck:v1:language';
+const UI_LANG_KEY = 'route-suite:v1:ui-language';
 const uiLanguage = (() => {
     const fixed = document.documentElement.dataset?.locale;
     if (fixed) return fixed;
-    try { return localStorage.getItem(UI_LANG_KEY) === 'en' ? 'en' : 'lv'; }
+    try { return (localStorage.getItem(UI_LANG_KEY) || JSON.parse(localStorage.getItem('route-suite:v1:language') || 'null') || localStorage.getItem('routemaster:routecheck:v1:language')) === 'en' ? 'en' : 'lv'; }
     catch { return 'lv'; }
 })();
 document.documentElement.lang = uiLanguage;
