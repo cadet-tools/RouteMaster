@@ -208,3 +208,10 @@ Sākumpunkts main (V5.7.1, PR #21 apvienots). Lietotājs: rezultātu tabula par�
 ## 2026-12-18 · V5.7.3 · RouteCheck pārskata rezultāti ved uz darbu
 
 Sākumpunkts main (V5.7.2, PR #22 apvienots). RouteCheck «Pārskats» → «Uzdevuma jaunākie rezultāti» bija tikai teksts. Tagad līdz 8 jaunākajiem darbiem kā saites (vārds, grupa, iesniegts, %, līmenis) uz `view=review&work=` — darbs atveras no augšas. Tests link-cards.cjs papildināts. Pārbaudes: 162 sākotnējās, pilns module-flow Chromium; lietotāja kopija lokāli 390 px.
+
+## 2026-12-19 · V5.7.4 · moduļu pārskats Master kopskatā
+
+Sākumpunkts main (V5.7.3, PR #23 apvienots). Lietotājs: Master pārskatam jāapvieno visi saimes moduļi sadaļās, arī izstrādē esošie, lai redz kopainu un ceļus.
+- Pārskatā uzreiz pēc kopējās statistikas «Moduļu pārskats»: RouteMaster (aktivitātes, grupas, dalībnieki, gaida apstiprinājumu), RouteCards (kartītes, publicētas nodarbības, pārkāpumi, gaida atļauju), RouteCheck (darbi, vidējais, gaida atšifrēšanu, nesaistītas kartītes, AP/DA/NA), RouteWrite (aktīvi uzdevumi, iesniegti darbi) — katram skaitļi kā saites un ceļi uz lapām.
+- RouteGo (trases, kontrolpunkti, grupas trasē, finišējuši), RouteMap (kartes, maršruti, izmantoti kartītēs), RouteLab (vingrinājumi, dalībnieki, vidējais) ar «—», norādi «Dati nav pieejami — modulis izstrādē» un plānotajiem ceļiem bez saitēm; `aria-disabled`.
+- module-flow pārbauda 7 moduļu kartītes, 3 izstrādē bez saitēm. Pārbaudes: 162 sākotnējās, pilns module-flow Chromium; lietotāja kopija lokāli 1600 px un 390 px bez pārplūdes.

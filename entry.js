@@ -133,6 +133,7 @@ function startMaster() {
                 <a class="stat" href="#incidents"><div class="v">${incidents}</div><div class="l">${t('pārkāpumi','incidents')}</div></a>
                 <a class="stat" href="#results"><div class="v">${pending}</div><div class="l">${t('gaida apstiprinājumu','awaiting approval')}</div></a>
                 ${levels.length ? `<div class="stat stat-wide"><div class="mark mt-s">${levelChips(levels)}</div><div class="l mt-s">${t('apguves līmeņi','mastery levels')}</div></div>` : ''}</div>` +
+            moduleOverview(m) +
             `<div class="grid2"><section class="card"><h2>${t('Nodarbības gaita','Session flow')}</h2><ol class="checklist mt">${steps.map(([done, title, sub, button], index) =>
                 `<li class="${done ? 'done' : index === now ? 'now' : ''}"><div><b>${title}</b><span>${sub}</span></div>${button}</li>`).join('')}</ol></section>` +
             `<section class="card"><div class="section-title"><h2>${t('Pēdējie darbi','Latest works')}</h2>${m.works.length ? actions('#results',t('Visi rezultāti','All results')) : ''}</div>` +
@@ -146,7 +147,56 @@ function startMaster() {
                 ${data.groups.length ? `<label>${t('Grupa','Group')}<select name="group"><option value="">${t('Jauna grupa','New group')}</option>${selections(data.groups)}</select></label>` : ''}
                 <label>${t('Jaunās grupas nosaukums','New group name')}<input required maxlength="60" name="newGroup"></label>
                 <button class="primary">${t('Izveidot un atvērt RouteCards','Create and open RouteCards')}</button></form></details>` +
-            section(t('Route saime','Route family'), toolCards(false, counts));
+            '';
+    }
+
+    // Every Route module has its own overview card here: key figures and the paths into it.
+    // Modules still in development are listed too, so the whole picture stays visible.
+    function moduleOverview(m) {
+        let checkPending = 0;
+        try { checkPending = (JSON.parse(localStorage.getItem('routemaster:routecheck:v1:v4:workspace') || 'null')?.pending || []).length; } catch { }
+        const live = m.rows.filter(r => r.live), levels = m.rows.flatMap(r => r.levels), avg = avgOf(m.works);
+        const names = new Set(m.works.map(w => w.name.trim().toLowerCase() + '|' + w.row.group));
+        const incidents = m.rows.reduce((n, r) => n + r.incidents, 0), pending = m.rows.reduce((n, r) => n + r.pending, 0);
+        const published = m.cards.filter(c => c.published).length + m.rows.filter(r => r.live && !m.records[r.assignment.task]?.cardId).length;
+        const figure = (value, label, href) => `<a class="mod-figure" href="${escape(href)}"><b>${value}</b><span>${label}</span></a>`;
+        const links = list => '<div class="mod-links">' + list.map(([label, href]) => `<a href="${escape(href)}">${label}</a>`).join('') + '</div>';
+        const card = (name, path, icon, role, body, status = 'ok') => {
+            const pendingModule = status === 'dev';
+            const head = routeFamily.icon(icon) + `<div><strong>${name}</strong><small class="entry-attribution">${name === 'RouteMaster' ? t('Route pārvaldības centrs','Route suite management') : t('Darbina RouteMaster','Powered by RouteMaster')}</small></div>`;
+            return `<section class="mod-card${pendingModule ? ' is-pending' : ''}" ${pendingModule ? 'aria-disabled="true"' : ''}>
+                <div class="mod-head">${pendingModule || !path ? `<div class="mod-title">${head}</div>` : `<a class="mod-title" href="${escape(path)}">${head}</a>`}
+                <span class="chip ${pendingModule ? '' : 'ok'}">${pendingModule ? t('Izstrādē','In development') : t('Darbojas','Available')}</span></div>
+                <p class="muted">${role}</p>${body}</section>`;
+        };
+        // Planned figures and paths are shown greyed so the instructor sees where each module will fit.
+        const dev = (name, icon, lv, en2, planned, paths) => card(name, null, icon, t(lv, en2),
+            `<div class="mod-figures">${planned.map(([plv, pen]) => `<div class="mod-figure"><b>—</b><span>${t(plv, pen)}</span></div>`).join('')}</div>
+            <div class="mod-empty">${t('Dati nav pieejami — modulis izstrādē.','No data — module in development.')}</div>
+            <div class="mod-links">${paths.map(([plv, pen]) => `<span>${t(plv, pen)}</span>`).join('')}</div>`, 'dev');
+        return section(t('Moduļu pārskats','Module overview'), `<p class="muted">${t('Katram Route saimes modulim savs pārskats un ceļi uz tā lapām. Specializētie rīki dara savu darbu un atgriež datus RouteMaster.','Each Route module has its own overview and paths into its pages. Specialised tools do their work and return data to RouteMaster.')}</p>
+            <div class="mod-grid">` +
+            card('RouteMaster', '#overview', 'home', t('Aktivitātes, grupas, dalībnieki, saņemšana, apstiprināšana un kopijas.','Activities, groups, participants, receiving, approval and backups.'),
+                `<div class="mod-figures">${figure(data.activities.length, t('aktivitātes','activities'), '#activities')}${figure(data.groups.length, t('grupas','groups'), '#groups')}${figure(names.size, t('dalībnieki','participants'), '#people')}${figure(pending, t('gaida apstiprinājumu','awaiting approval'), '#results')}</div>` +
+                links([[t('Aktivitātes','Activities'),'#activities'],[t('Grupas','Groups'),'#groups'],[t('Dalībnieki','Participants'),'#people'],[t('Dati un kopija','Data and backup'),'#data']])) +
+            card('RouteCards', 'routecards/?return=overview', 'table', t('Maršruta kartīšu sagatavošana, publicēšana grupām, pārkāpumi un atļaujas.','Route card preparation, publishing to groups, incidents and permissions.'),
+                `<div class="mod-figures">${figure(m.cards.length, t('kartītes','cards'), 'routecards/?view=tasks&return=overview')}${figure(live.length, t('publicētas nodarbības','published sessions'), '#assignments')}${figure(incidents, t('pārkāpumi','incidents'), '#incidents')}${figure(m.permissions, t('gaida atļauju','awaiting permission'), '#incidents')}</div>` +
+                links([[t('Visi uzdevumi','All tasks'),'routecards/?view=tasks&return=overview'],[t('Jauna kartīte','New card'),'routecards/?view=editor&return=overview'],[t('Pārkāpumi','Incidents'),'#incidents'],[t('Simulācijas','Simulations'),'#simulations']])) +
+            card('RouteCheck', 'routecheck/?return=overview', 'scan', t('Darbu saņemšana, vērtēšana, rezultātu QR, CSV, drukāšana un prezentācija.','Receiving, grading, result QR, CSV, printing and presentation.'),
+                `<div class="mod-figures">${figure(m.works.length, t('saņemti darbi','works received'), '#results')}${figure(avg === null ? '–' : avg + '%', t('vidējais','average'), '#results')}${figure(checkPending, t('gaida atšifrēšanu','awaiting decryption'), '#inbox')}${figure(m.loose.length, t('nesaistītas kartītes','unlinked cards'), 'routecards/?view=data&return=overview')}</div>` +
+                (levels.length ? `<div class="mark">${levelChips(levels)}</div>` : '') +
+                links([[t('Saņemt darbus','Receive work'),'#inbox'],[t('Rezultāti','Results'),'#results'],[t('Dalībnieki','Participants'),'#people']])) +
+            card('RouteWrite', 'routewrite/', 'edit', t('Dalībnieka vide: atver uzdevumu ar QR vai īso kodu, aizpilda un parāda iesnieguma QR. Pieteikšanās nav vajadzīga.','Participant view: opens the task by QR or short code, fills it in and shows the submission QR. No sign-in.'),
+                `<div class="mod-figures">${figure(live.length, t('aktīvi uzdevumi dalībniekiem','live tasks for participants'), '#assignments')}${figure(m.works.length, t('iesniegti darbi','submitted works'), '#results')}</div>
+                <p class="muted small">${t('Dalībnieku melnraksti paliek viņu telefonos; RouteMaster tos neredz līdz iesniegšanai.','Participant drafts stay on their phones; RouteMaster sees them only after submission.')}</p>` +
+                links([[t('Atvērt RouteWrite','Open RouteWrite'),'routewrite/'],[t('Izmēģināt dalībnieka skatā','Try participant view'),'#simulations']])) +
+            dev('RouteGo', 'route', 'Orientēšanās aktivitātes laukā: trases, kontrolpunkti, ierašanās fiksēšana.', 'Outdoor orienteering: courses, controls, arrival logging.',
+                [['trases','courses'],['kontrolpunkti','controls'],['grupas trasē','groups on course'],['finišējuši','finished']], [['Trases','Courses'],['Grupas','Groups'],['Rezultāti','Results']]) +
+            dev('RouteMap', 'map', 'Kartes un maršrutu plānošana nodarbībām un trasēm.', 'Maps and route planning for lessons and courses.',
+                [['kartes','maps'],['maršruti','routes'],['izmantoti kartītēs','used in cards']], [['Kartes','Maps'],['Maršruti','Routes']]) +
+            dev('RouteLab', 'sliders', 'Digitāli vingrinājumi un treniņi (virtuālais kompass).', 'Digital exercises and training (virtual compass).',
+                [['vingrinājumi','exercises'],['dalībnieki','participants'],['vidējais','average']], [['Vingrinājumi','Exercises'],['Rezultāti','Results']]) +
+            '</div>');
     }
 
     function workPage(kind) {

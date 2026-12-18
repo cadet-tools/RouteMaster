@@ -20,3 +20,7 @@ Pirmajā posmā saņemšanas un simulācijas darbības kontekstā atver esošos 
 Sākot ar V5.0.0, versijas numurs ir kopīgs visai Route saimei (būvēšanas skripta `version` ir vienīgais avots). Publiskajā kājenē rāda V5.0.0. Skaitliski `MAJOR.MINOR.PATCH`: MAJOR — lielas arhitektūras pārmaiņas, MINOR — jaunas savietojamas funkcijas, PATCH — kļūdu un nelieli labojumi. Datu glabātuves vārdtelpas un QR shēmas nedrīkst mainīt tikai versijas numura dēļ.
 
 Vadītāja rīkos atgriešanās poga ved atpakaļ uz Master aktivitāti vai sākotnējo vadības sadaļu. Patstāvīgā režīmā tā ved uz pārskatu. Dalībnieka RouteWrite lapā vadības navigācijas nav. Atgriešanās sadaļu atļauj tikai no fiksēta saraksta; ārēja URL pāradresācija nav iespējama.
+
+## Moduļu pārskats (V5.7.4)
+
+Master pārskats ir kopskats: katram Route saimes modulim sava sadaļa ar galvenajiem rādītājiem un ceļiem uz tā lapām. Jauns modulis pievieno savu sadaļu ar saviem rādītājiem (piem., RouteGo: trases, kontrolpunkti, grupas trasē, finišējuši, rezultāti). Kamēr modulis ir izstrādē, sadaļa redzama ar plānotajiem rādītājiem «—» un norādi «Dati nav pieejami — modulis izstrādē».
