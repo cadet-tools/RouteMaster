@@ -115,3 +115,7 @@ Pieteikšanās panelis ir vienīgā konta izvēles vieta visiem vadītāja rīki
 
 - Kājenes `.foot-storage` atjauno `routeDrive.paint()`: «Sinhronizē ar Google Drive», «Bezsaistē · izmaiņas šajā ierīcē», «Google Drive · jāpieslēdzas» vai «Dati paliek tavā ierīcē». RouteWrite vienmēr rāda ierīces glabāšanu.
 - Master skeneris izmanto RouteCheck `.sc-ov` pilnekrāna skatu; elements `#scan-live` tiek pārvietots uz `body` un izņemts, aizverot skatu.
+
+## Vecās RouteCheck Drive kopijas imports (V5.6.1)
+
+RouteCards datu lapa var nolasīt `routecheck-workspace.rcsync` (formāts `routecheck-cloud` v1) no tā paša Google projekta lietotnes mapes, atšifrēt to ar lietotāja ievadīto veco paroli un nodot `migrateLegacyBackup` kā `routecheck-backup` v4. Tikai lasīšana; parole netiek saglabāta.
