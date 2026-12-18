@@ -50,7 +50,7 @@ const routeFamily = {
         const brand = learner ? '<span class="dev-logo">' + credit + '</span>'
             : '<a class="dev-logo" href="https://cadet.lv/" target="_blank" rel="noopener" aria-label="' + developer + '">' + credit + '</a>';
         return brand + '<span class="foot-meta"><span>' + name + '</span><span>' +
-            (!learner && localStorage.getItem('route-suite:drive:v1') ? 'Google Drive · RouteMaster' : en ? 'Data stays on your device' : 'Dati paliek tavā ierīcē') + '</span><span>' + browser + '</span>' + privacy + '</span>';
+            '<span class="foot-storage">' + (en ? 'Data stays on your device' : 'Dati paliek tavā ierīcē') + '</span>' + '</span><span>' + browser + '</span>' + privacy + '</span>';
     },
     usesPanels() {
         return matchMedia('(min-width:901px)').matches &&

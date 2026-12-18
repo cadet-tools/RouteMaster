@@ -49,6 +49,9 @@ module.exports = async ({browser,site,old,frames,qr}) => {
         await page.evaluate(() => window.showFrame(2));
         await page.locator('#scan-log').getByText('RouteCards',{exact:true}).waitFor();
         assert.equal(await page.locator('#scan-video video').count(),1);
+        // RouteCheck full-screen scanner stays open while receiving and counts the submission and the incident.
+        assert.equal(await page.locator('body > #scan-live.sc-ov').isVisible(),true);
+        assert.match(await page.locator('#sc-count').textContent(),/Saņemti: 2/);
         assert.equal(new URL(page.url()).hash,'#inbox');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1),true);
         await page.locator('#scan-stop').click();

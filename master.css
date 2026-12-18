@@ -3,8 +3,8 @@
 .route-master #nav .nav-item:hover { background:var(--surface-2); }
 .route-master #nav .nav-item.active { background:var(--accent-soft); color:var(--accent); }
 .route-master #nav .nav-item { white-space:nowrap; }
-.route-master main h1 { margin: 0 0 .75rem; overflow-wrap:anywhere; }
-.route-master main h2 { margin:0 0 .75rem; overflow-wrap:anywhere; }
+.route-master main h1 { margin: 0 0 .75rem; overflow-wrap:break-word; }
+.route-master main h2 { margin:0 0 .75rem; overflow-wrap:break-word; }
 .route-master p { margin: .45rem 0; }
 .route-master .card { margin-block: 1rem; }
 .route-master form, .route-master .tools { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
@@ -18,7 +18,7 @@
 .route-master .button:hover { background: var(--surface-2); }
 .route-master .button.selected { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 .route-master .rows { padding: 0; margin: 0; list-style: none; }
-.route-master .rows li { display: flex; gap: .75rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: .75rem 0; overflow-wrap: anywhere; }
+.route-master .rows li { display: flex; gap: .75rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: .75rem 0; overflow-wrap: break-word; }
 .route-master .rows li + li { border-top: 1px solid var(--line); }
 .route-master .rows small { display: block; color: var(--muted); }
 .master-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.75rem), 1fr)); gap: .75rem; }
@@ -66,7 +66,7 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master .profbtn { position:relative; }
 #master-back[hidden] { display:none; }
 .route-master #main :is(label,input,select,.button,.rows li > *) { max-width:100%; min-width:0; }
-.route-master #main { overflow-wrap:anywhere; }
+.route-master #main { overflow-wrap:break-word; hyphens:auto; }
 .route-master .master-guide li { padding:.3rem 0; }
 .route-master .about .cadet-mark { margin-inline:auto; }
 .route-master .master-menu .nav-item { display:flex; text-decoration:none; align-items:center; min-height:46px; }
@@ -93,10 +93,8 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 }
 
 #scan-live[hidden], #scan-start[hidden], #scan-video[hidden] { display:none; }
-#scan-start, #scan-stop { width:100%; min-height:48px; }
+#scan-start { width:100%; min-height:48px; }
 #scan-start svg { width:22px; height:22px; }
-#scan-video { max-width:42rem; margin:0 auto .65rem; background:#080b0f; border-radius:12px; overflow:hidden; }
-#scan-video video { display:block; width:100%; height:clamp(155px,36dvh,410px); object-fit:contain; }
 #camera-status, #intake-status { font-weight:600; }
 #intake-status[data-state=error] { color:var(--bad); }
 #scan-log li:first-child { border-top:1px solid var(--line); margin-top:.75rem; }
@@ -122,3 +120,22 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master .workspace-entry > .button{margin-top:10px}
 .route-cloud.cloud-ind{flex:none}
 .route-master .workspace-entry .check{display:flex;align-items:center;gap:12px;margin-top:14px}
+.route-master .sc-ov[hidden]{display:none}
+.route-master #scan-start{width:100%;justify-content:center;gap:8px}
+.route-master .sim-steps{margin:.25rem 0 0;padding-left:1.25rem;display:grid;gap:.4rem;color:var(--muted)}
+
+/* Phone layout: no mid-word breaks, full-width actions, two-column figures. */
+.master-stat span { overflow-wrap:normal; hyphens:none; line-height:1.25; }
+@media (max-width: 680px) {
+    .master-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+    .master-stat:last-child:nth-child(odd) { grid-column:1 / -1; }
+    .master-stat { grid-template-columns:auto 1fr; align-items:center; gap:.6rem; padding:.6rem .75rem; }
+    .master-stat b { font-size:1.4rem; }
+    .master-stat span { font-size:.95rem; }
+    .master-overview-head h1 { font-size:1.75rem; }
+    .master-overview-head .button { flex:1 1 auto; }
+    .route-master .tools { gap:.5rem; }
+    .route-master .tools > .button, .route-master .tools > button { flex:1 1 calc(50% - .5rem); }
+    .route-master .rows li > .tools { width:100%; }
+    .route-master .card { padding:16px; }
+}

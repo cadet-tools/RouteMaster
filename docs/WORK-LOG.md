@@ -121,3 +121,18 @@ Nākamais: reāls Google pieslēgums ar CADET projektu (sākumlapu un privātuma
 - Dalībnieki (RouteWrite, uzdevuma QR, īsais kods, rezultāta saite) pieteikšanos neredz; RouteWrite un iepriekšējā darba vide nesatur sinhronizācijas kodu.
 - Izvēle ir cilnei kā RouteCheck: jauna cilne bez «Atcerēties manu izvēli» jautā vēlreiz.
 - Tests workspace-entry.cjs papildināts: tiešs RouteCheck → pieteikšanās → atgriešanās, RouteCards bez atkārtota jautājuma, RouteWrite bez pieteikšanās, svešs `return` ignorēts. Citi scenāriji testā sāk ar lokālo izvēli cilnē. Lokāli viss module-flow Chromium sekmīgs.
+
+## 2026-12-18 · V5.6.0 · Master apraksti, skeneris, simulācijas, telefona dizains
+
+Sākumpunkts main a7782c7 (V5.5.0, PR #15 apvienots un publicēts; dzīvajā vietnē pārbaudīta RouteCheck → pieteikšanās → atgriešanās un RouteWrite bez pieteikšanās). Pēc lietotāja telefona pārbaudes:
+
+- Simulācijas: sadaļa paskaidro soļus un rāda visas RouteCards kartītes arī bez aktivitātes ar «Izmēģināt dalībnieka skatā» (atver esošo RouteCards simulatoru) un «Rediģēt»; ja kartīšu nav — «Izveidot kartīti».
+- Skeneris: Master «Saņemt» izmanto RouteCheck pilnekrāna skeneri (rāmis, stars, «Beigt», «Lukturis», stāvokļa josla, zibsnis, daļu progress, saņemto skaits, ekrāna nomoda bloķēšana, Escape).
+- Logo Master pārlādē lapu kā RouteCheck (rīkos jau bija).
+- «Par rīku» skaidro, kas ir RouteMaster, soļus, rīkus un datu glabāšanu; privātuma politika sadalīta: pārzinis, dati, glabāšana, trešās puses, dzēšana. Kājenē saites «Par rīku» un «Privātuma politika» un faktiskais stāvoklis: Google Drive sinhronizācija / bezsaiste / jāpieslēdzas / ierīcē.
+- Telefons: vārdi vairs netiek lauzti burta vidū, statistika divās kolonnās, darbību pogas pilnā platumā.
+- Licences: plāns [ACCOUNTS-LICENSING.md](ACCOUNTS-LICENSING.md) (Ed25519 žetons, organizācijas, lomas, posmi L0–L4, atvērtie jautājumi). Licences netiek pārbaudītas.
+
+Pārbaudes lokāli: 162 sākotnējās pārbaudes, tīra būve, pilns module-flow Chromium (Google Chrome) ar papildinātiem testiem: kājenes stāvoklis lokāli un ar Google, simulāciju sadaļa, Par rīku/privātums no kājenes, logo pārlāde, pilnekrāna skeneris redzams saņemšanas laikā un skaita 2 ierakstus. Ekrānuzņēmumi 390 px tumšajā un 1280 px gaišajā tēmā; simulators atvērts no Master ar izveidotu kartīti. CI jāapstiprina PR. Reāla kamera iPhone/Android ar jauno skeneri, īsts Google logs un lukturis nav pārbaudīti.
+
+Nākamais: lietotāja atbildes uz licenču jautājumiem (L1 posms), Master bezsaiste un rezultātu eksports.

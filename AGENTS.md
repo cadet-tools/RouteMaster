@@ -50,3 +50,8 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 
 - Master pamatsaite bez izvēles rāda RouteCheck pieteikšanās paneli (Google/lokāli); RouteCards un RouteCheck bez izvēles pāradresē uz to ar `?return=`. Dalībnieka saites un RouteWrite to nekad nerāda. module-flow kontekstiem pēc noklusējuma ieliek lokālo izvēli cilnē; `{entryGate:true}` saglabā īsto soli. Pārbaudi tests/workspace-entry.cjs caur tests/module-flow.cjs.
 - `data-drive-status` uz galvenes ir krāsainās līnijas stāvoklis; statusa teksta rindiņas atlasa ar `:not(.top)`.
+
+## Master saskarne no V5.6.0
+
+- Skenera skats ir `#scan-live.sc-ov` uz `body` (RouteCheck stils); saglabā ID `#scan-start`, `#scan-stop`, `#scan-video`, `#camera-status`, `#intake-status`, `#scan-log`.
+- Kājenes `.foot-storage` tekstu nosaka tikai `routeDrive.paint()`. Licenču plāns: docs/ACCOUNTS-LICENSING.md; neievies licenču ierobežojumus bez lietotāja lēmuma.

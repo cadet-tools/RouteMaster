@@ -56,6 +56,10 @@ const routeDrive = (() => {
             } else if (!pic) img?.remove();
         }
         indicator(m,google,label);
+        // Footer states where the instructor data is right now.
+        const where = google ? (state === 'offline' ? tr('Bezsaistē · izmaiņas šajā ierīcē','Offline · changes on this device') : tr('Sinhronizē ar Google Drive','Synced with Google Drive'))
+            : m ? tr('Google Drive · jāpieslēdzas','Google Drive · sign in needed') : tr('Dati paliek tavā ierīcē','Data stays on your device');
+        for (const el of document.querySelectorAll('.foot-storage')) if (el.textContent !== where) el.textContent = where;
         for (const el of document.querySelectorAll('[data-drive-status]:not(.top)')) {
             el.textContent = m ? 'Google Drive · ' + label : '';
             el.hidden = !m;
