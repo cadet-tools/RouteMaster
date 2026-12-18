@@ -111,8 +111,9 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 
 /* Workspace entry (RouteCheck pattern) */
 .route-master.choosing-workspace #nav-panel,.route-master.choosing-workspace #master-tabs,.route-master.choosing-workspace #family-menu,.route-master.choosing-workspace #profile{display:none}
-.route-master.choosing-workspace #layout.master-layout{display:grid!important;background:none;grid-template-columns:1fr;place-items:center}
-.route-master.choosing-workspace #main{display:grid;place-items:center;width:100%;padding:clamp(16px,4vw,40px)}
+.route-master.choosing-workspace #layout.master-layout{display:grid!important;background:none;grid-template-columns:1fr;place-items:stretch}
+.route-master.choosing-workspace #main{display:flex;flex-direction:column;align-items:center;width:100%;min-height:0;height:100%;padding:clamp(16px,4vw,40px);overflow:auto}
+.route-master.choosing-workspace .workspace-entry{margin-block:auto;flex:none}
 .route-master .workspace-entry .workspace-entry-actions button{justify-content:center;gap:8px}
 .route-master .workspace-entry .workspace-entry-actions button svg{width:20px;height:20px}
 .route-master .workspace-entry #drive{display:grid;gap:10px;margin-top:16px}

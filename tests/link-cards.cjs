@@ -1,0 +1,52 @@
+const assert = require('node:assert/strict');
+
+// Cards restored directly into RouteCards (not via the migration) have submissions but no Master link.
+// Synthetic data only: one published card and one card whose publication was later withdrawn.
+module.exports = async ({browser,site,record,work}) => {
+    const context = await browser.newContext();
+    context.setDefaultTimeout(15000);
+    const errors = [];
+    try {
+        const page = await context.newPage();
+        page.on('pageerror', e => errors.push(e.message));
+        const published = structuredClone(record);
+        published.subs = [work];
+        published.group = 'Testa grupa A';
+        delete published.routeContext; delete published.routeReviewRevision;
+        const withdrawn = {...structuredClone(published), id:'withdrawn-card-1', title:'Atsaukta kartīte', published:null, group:'Testa grupa B',
+            subs:[{...structuredClone(work), id:'withdrawn-work-1'}]};
+        await page.goto(site+'routecards/?view=data');
+        await page.locator('#legacy-file').waitFor();
+        // Simulate a plain RouteCards file restore: records land in the Cards workspace without routeContext.
+        await page.evaluate(([a,b]) => {
+            const key = 'routemaster:routecards:v1:v4:workspace', ws = JSON.parse(localStorage.getItem(key));
+            ws.tasks[a.id] = a; ws.tasks[b.id] = b;
+            localStorage.setItem(key, JSON.stringify(ws));
+        }, [published, withdrawn]);
+        await page.goto(site+'#results');
+        await page.locator('#results-link').getByText(/2 kartītes ar 2 darbiem/).waitFor();
+        await page.locator('#results-link a').click();
+        await page.locator('#link-cards-run').waitFor();
+        let question = '';
+        page.once('dialog', d => { question = d.message(); d.accept(); });
+        await page.locator('#link-cards-run').click();
+        await page.waitForURL(/#results$/);
+        assert.match(question,/sasaistīt 2 esošās kartītes ar 2 iesniegumiem/);
+        await page.locator('#main h1').getByText('Rezultāti').waitFor();
+        assert.equal(await page.locator('#results-link').count(),0);
+        assert.match(await page.locator('#main > p.muted').first().textContent(),/2 darbi 2 uzdevumos/);
+        const info = await page.evaluate(() => {
+            const m = routeSuite.read('master'), act = m.activities.at(-1);
+            const rows = act.groups.flatMap(g => routeSuite.assignments({activity:act.id,group:g}).map(a => ({a, d:routeSuite.read('results:'+act.id+':'+g+':'+a.task)})));
+            return {groups:act.groups.map(g => m.groups.find(x => x.id === g).name).sort(), pct:rows.map(r => r.d.results[0].percent),
+                inactive:rows.filter(r => r.a.inactive).length, learner:rows.filter(r => r.a.learner).length};
+        });
+        assert.deepEqual(info,{groups:['Testa grupa A','Testa grupa B'],pct:[100,100],inactive:1,learner:1});
+        // Running again links nothing twice.
+        await page.goto(site+'routecards/?view=data');
+        await page.locator('#legacy-file').waitFor();
+        assert.equal(await page.locator('#link-cards-run').count(),0);
+        assert.deepEqual(errors,[]);
+        console.log('Passed: cards restored into RouteCards linked to Master with groups, published and withdrawn cards, 100% results shown in Results, no duplicate link.');
+    } finally { await context.close(); }
+};

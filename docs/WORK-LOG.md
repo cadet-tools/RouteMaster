@@ -156,3 +156,17 @@ Sākumpunkts main 78a4cde (V5.6.1). Lietotāja īstā Google kopija atšifrējā
 - Testi: legacy-drive.cjs ar reālistisku Drive struktūru (bez v/activeId, tomb, vecs melnraksts, bojāts ieraksts, nederīga rinda); legacy-import.cjs gaida «bez derīgām atslēgām».
 
 Pārbaudes lokāli: 162 sākotnējās, tīra būve, pilns module-flow Chromium. Īstā lietotāja kopija pēc labojuma vēl jāizmēģina.
+
+## 2026-12-18 · V5.6.3 · esošo RouteCards kartīšu sasaiste ar Master rezultātiem
+
+Sākumpunkts main 77c580e (V5.6.2). Lietotāja kopijā: 12 RouteCards kartītes ar 63 darbiem, atjaunotas ar RouteCards failu atjaunošanu, bez `routeContext`; Master «Rezultāti» tukši; Drive pārcelšana tās izlaida kā esošas; daļai kartīšu publikācija atsaukta, bet darbi ir.
+
+- Kopīgs `linkToMaster` failam, Google Drive un esošajām kartītēm. Nesaistītas RouteCards kartītes tiek pieņemtas (darbi un incidenti apvienoti pēc ID); atsauktām kartītēm ar darbiem veido uzdevumu «Publicēšana apturēta» ar pārbaudi un rezultātiem; publicēta kartīte ar bojātām atslēgām joprojām netiek pārcelta. Grupas ar to pašu nosaukumu izmanto atkārtoti. Pēc pārcelšanas atver «Rezultāti».
+- RouteCards datu lapā «Sasaistīt kartītes ar RouteMaster»; Master «Rezultāti» rāda brīdinājumu ar šo saiti un darbu/uzdevumu skaitu.
+- Pieteikšanās lapa datorā ritināma (galvenā konteinera augstums ierobežots, karte centrēta tikai, ja ietilpst).
+- Failu izvēles lauki vienotā RouteCheck pogu stilā Master un rīkos.
+- Testi: link-cards.cjs (publicēta un atsaukta kartīte, 100 %, nav dubultas sasaistes), legacy-drive/legacy-import/master-camera pāradresācija uz #results.
+
+Pārbaudes: 162 sākotnējās, tīra būve, pilns module-flow Chromium. Lokāli izolētā profilā atjaunota lietotāja šifrētā kopija (netiek glabāta repozitorijā): 9 kartītes, 63 darbi sasaistīti, «Rezultāti» rāda 63 darbus 9 uzdevumos.
+
+Nākamais: RouteCheck funkciju paritātes audits un Master lapu pārveide (aktivitātes, grupas, dalībnieki, dati) ar pārejām uz visām RouteCheck funkcijām, prezentācijas režīmu un vienotu dizainu.

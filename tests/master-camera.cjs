@@ -12,7 +12,7 @@ module.exports = async ({browser,site,old,frames,qr}) => {
         await page.goto(site+'routecards/?view=data');
         page.once('dialog',d=>d.accept());
         await page.locator('#legacy-file').setInputFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(copy))});
-        await page.waitForURL(/#activities\//);
+        await page.waitForURL(/#results$/);
         await page.goto(site+'#inbox');
         await page.locator('#scan-start').waitFor();
         await page.evaluate(() => {
