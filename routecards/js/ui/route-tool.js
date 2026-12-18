@@ -492,4 +492,15 @@ async function receiveFromMaster(token,taskId,publication,revision,acceptOther) 
         }
     };
     new MutationObserver(enhance).observe(document.documentElement, {childList:true, subtree:true});
+    // Choosing another work (list, previous/next) shows it from its top: name, score, actions.
+    document.addEventListener('click', event => {
+        if (!event.target.closest?.('[data-a="pick"]')) return;
+        setTimeout(() => requestAnimationFrame(() => {
+            const detail = document.getElementById('subDetail');
+            if (!detail) return;
+            const head = (document.getElementById('top')?.getBoundingClientRect().bottom || 0) + 8;
+            const top = detail.getBoundingClientRect().top;
+            if (top < head || top > innerHeight * .6) detail.scrollIntoView({block:'start'});
+        }), 0);
+    });
 })();
