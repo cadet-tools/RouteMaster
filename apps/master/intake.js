@@ -1,18 +1,11 @@
 // The builder inserts the same packet decoder and image detector as RouteCheck.
 const masterIntake = (() => {
     /* ROUTE_DECODERS */
-    async function receive(form) {
-        const input = form.elements.code.value.trim();
-        const file = form.elements.photo.files[0];
-        if (!!input === !!file) throw Error();
-        let value = input;
-        if (file) {
-            const detect = await makeDetector();
-            const bitmap = await createImageBitmap(file);
-            try { value = await detect(bitmap); } finally { bitmap.close(); }
-        }
-        const token = value.match(/(?:^|#)submit=([\w-]+)$/)?.[1];
-        if (!token || token.length > 100000) throw Error();
+    let panel, camera, busy = false;
+    const uiText = text => document.documentElement.lang === 'lv' ? text :
+        'Camera unavailable. Check permissions and restart scanning.';
+
+    async function routeWrite(token) {
         const master = routeSuite.read('master');
         if (!master) throw Error();
         let match;
@@ -32,12 +25,212 @@ const masterIntake = (() => {
                 if (match) throw Error();
                 const request = ['incident','receipt_return'].includes(packet.kind);
                 if (!request && !Array.isArray(packet.a)) throw Error();
-                match = {target:request ? 'RouteCards' : 'RouteCheck', context, task:item.task};
+                match = {target:request ? 'RouteCards' : 'RouteCheck', context, task:item.task,
+                    title:item.title, activity:activity.name, group:master.groups.find(x => x.id === group)?.name,
+                    publication:item.publication, revision:item.reviewRevision};
             }
         }
-        if (!match || !form.isConnected) throw Error();
-        form.reset();
-        routeFamily.sendPacket(match.target,match.context,match.task,token,'inbox');
+        return match;
     }
-    return {receive};
+
+    // Only installed handlers can interpret codes. Never open a scanned URL.
+    const handlers = [{
+        parse: value => value.match(/(?:^|#)submit=([\w-]+)$/)?.[1],
+        match: routeWrite,
+        accept: acceptCard
+    }];
+
+    async function acceptCard(match,token,screen) {
+        const {target,context,task,publication,revision} = match;
+        const url = new URL(routeFamily.url(target,context,task),location.href);
+        url.searchParams.set('return','inbox');
+        url.searchParams.set('view','transfer');
+        const frame = document.createElement('iframe');
+        frame.hidden = true;
+        frame.title = target;
+        let timer;
+        try {
+            await new Promise((resolve,reject) => {
+                frame.onload = resolve;
+                frame.onerror = reject;
+                timer = setTimeout(reject,15000);
+                frame.src = url.href;
+                document.body.append(frame);
+            });
+            if (panel !== screen) throw Error();
+            const submit = allow => frame.contentWindow.receiveFromMaster(token,task,publication,revision,allow);
+            let result = await submit(false);
+            if (result.kind === 'otherIns') {
+                if (panel !== screen || !confirm(String(result.name) + ' · ' + String(result.ins) + '\n' +
+                    screen.t('Izvēlēts cits vadītājs. Pieņemt darbu?', 'Another instructor was selected. Accept this submission?'))) return null;
+                result = await submit(true);
+            }
+            url.searchParams.set('view',result.kind === 'incident' ? 'incidents' : result.kind === 'permission' ? 'permissions' : 'review');
+            return {...result,href:url.href};
+        } finally { clearTimeout(timer); frame.remove(); }
+    }
+
+    function report(screen,match,result) {
+        const {t,log,status} = screen;
+        const type = result.kind === 'incident' ? t('Incidents','Incident') :
+            result.kind === 'permission' ? t('Labošanas pieprasījums','Correction request') :
+            result.kind === 'update' ? t('Labots darbs','Updated work') : t('Darbs','Submission');
+        const message = result.duplicate ? t('Jau saņemts','Already received') : t('Saņemts','Received');
+        const label = [message,type,result.name,Number.isFinite(result.pct) ? result.pct+'%' : ''].filter(Boolean).join(' · ');
+        status.textContent = label;
+        status.dataset.state = result.duplicate ? 'duplicate' : 'saved';
+        const row = document.createElement('li');
+        const description = document.createElement('div');
+        const detail = document.createElement('small');
+        detail.textContent = [match.activity,match.group,match.title].filter(Boolean).join(' · ');
+        description.append(label,detail);
+        const link = document.createElement('a');
+        link.className = 'button';
+        link.href = result.href;
+        link.textContent = match.target;
+        row.append(description,link);
+        log.prepend(row);
+        if (log.children.length > 10) log.lastChild.remove();
+        screen.refresh();
+        if (!result.duplicate) {
+            try {
+                navigator.vibrate?.(60);
+                if (screen.audio?.state === 'running' && routeSuite.read('instructor-sound') !== false) {
+                    const audio = screen.audio, tone = audio.createOscillator(), gain = audio.createGain();
+                    tone.frequency.value = 1046;
+                    gain.gain.value = .07;
+                    tone.connect(gain); gain.connect(audio.destination);
+                    tone.start(); tone.stop(audio.currentTime+.12);
+                }
+            } catch { /* Optional feedback must not affect a saved receipt. */ }
+        }
+    }
+
+    async function process(screen,value,live) {
+        const {t,status} = screen;
+        value = value.trim();
+        const code = value.startsWith('RCS1:') ? value.split(':',2)[1] : qrSum(value);
+        // Keep the last receipt visible while the same phone remains in view.
+        if (live && screen.last === code && Date.now() - screen.lastAt < 5000) {
+            screen.lastAt = Date.now();
+            return;
+        }
+        if (value.startsWith('RCS1:')) {
+            if (value.length > 10000) throw Error();
+            if (qrSplitIn.size > 24) qrSplitIn.clear();
+            const part = takeSplitPart(value);
+            if (!part || part.bad) throw Error();
+            if (part.dup) return;
+            if (!part.done) {
+                status.dataset.state = 'reading';
+                status.textContent = t('Saņemtās QR daļas','QR parts received') + ' ' + part.got + '/' + part.n;
+                return;
+            }
+            value = part.value;
+            qrSplitDone.clear();
+        }
+        if (/(?:^|#)(?:task|result|receipt|unlock|share)=/.test(value)) {
+            status.dataset.state = 'error';
+            status.textContent = t('Šis kods nav iesniegums. Lūdz dalībniekam parādīt darba vai pieprasījuma QR.',
+                'This is not a submission. Ask the participant to show their submission or request QR.');
+            return;
+        }
+        status.dataset.state = 'reading';
+        status.textContent = t('Atpazīst kodu…','Reading code…');
+        for (const handler of handlers) {
+            const token = handler.parse(value);
+            if (!token || token.length > 100000) continue;
+            const match = await handler.match(token);
+            if (!match || panel !== screen) throw Error();
+            const result = await handler.accept(match,token,screen);
+            if (panel !== screen) return;
+            if (!result) { status.textContent = t('Darbs nav pieņemts.','Submission declined.'); return; }
+            screen.last = code;
+            screen.lastAt = Date.now();
+            report(screen,match,result);
+            return;
+        }
+        throw Error();
+    }
+
+    async function read(screen,source) {
+        if (busy || panel !== screen) return;
+        busy = true;
+        const {status,form,t} = screen;
+        const button = form.querySelector('button');
+        button.disabled = true;
+        try {
+            const value = await source();
+            if (panel !== screen) return;
+            await process(screen,value,source !== screen.manual);
+            if (source === screen.manual) form.reset();
+        } catch {
+            status.dataset.state = 'error';
+            status.textContent = t('Neizdevās atrast vai saglabāt darbu. Pārbaudi QR, publicēto uzdevumu un šīs ierīces datus.',
+                'Could not match or save this code. Check the QR, published assignment and data on this device.');
+        } finally { busy = false; button.disabled = false; }
+    }
+
+    function stop(message = '') {
+        camera?.abort();
+        camera = null;
+        qrSplitIn.clear();
+        qrSplitDone.clear();
+        if (!panel) return;
+        panel.audio?.close().catch(() => {});
+        panel.audio = null;
+        panel.last = '';
+        panel.start.hidden = false;
+        panel.live.hidden = true;
+        panel.hint.textContent = message;
+        if (panel.status.dataset.state === 'reading' && !busy) panel.status.textContent = '';
+    }
+    function close() { stop(); panel = null; }
+    async function start(screen) {
+        if (camera || panel !== screen) return;
+        const {t,start,live,hint,video} = screen;
+        const controller = camera = new AbortController();
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (Audio && routeSuite.read('instructor-sound') !== false) {
+            try { screen.audio = new Audio(); screen.audio.resume().catch(() => {}); } catch { }
+        }
+        const ready = t('Rādi QR kamerai','Show the QR to the camera');
+        start.hidden = true;
+        live.hidden = false;
+        hint.textContent = t('Ieslēdz kameru…','Starting camera…');
+        try {
+            await startScanner(video, async value => {
+                if (camera !== controller) return;
+                hint.textContent = ready;
+                await read(screen,() => value);
+            }, {
+                signal:controller.signal,
+                onEnd:() => { if (camera === controller) stop(t('Kamera apturēta. Ieslēdz to vēlreiz.','Camera stopped. Start it again.')); },
+                onUnread:() => { hint.textContent = t('Turi visu kodu kadrā un samazini atspīdumu.','Keep the entire code visible and reduce glare.'); }
+            });
+            if (camera === controller) hint.textContent = ready;
+        } catch (error) {
+            if (camera === controller) stop(error.message.replace('„Atsākt”','„Skenēt ar kameru”'));
+        }
+    }
+    function mount(t,refresh) {
+        const el = id => document.getElementById(id);
+        const form = el('intake');
+        const screen = panel = {t,refresh,form,status:el('intake-status'),log:el('scan-log'),
+            start:el('scan-start'),live:el('scan-live'),hint:el('camera-status'),video:el('scan-video')};
+        screen.start.onclick = () => start(screen);
+        el('scan-stop').onclick = () => stop();
+        screen.manual = async () => {
+            const input = form.elements.code.value.trim();
+            const file = form.elements.photo.files[0];
+            if (!!input === !!file) throw Error();
+            if (!file) return input;
+            const detect = await makeDetector();
+            const bitmap = await createImageBitmap(file);
+            try { return await detect(bitmap); } finally { bitmap.close(); }
+        };
+    }
+    addEventListener('pagehide',close);
+    document.addEventListener('visibilitychange',() => { if (document.hidden && camera) stop(); });
+    return {mount,close,receive:form => { if (panel?.form === form) return read(panel,panel.manual); }};
 })();

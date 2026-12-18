@@ -58,21 +58,40 @@ module.exports = async ({browser,site,record,work,submission,incident}) => {
             drawQR(value,canvas);
             return canvas.toDataURL().split(',')[1];
         },incident);
+        const frames = await page.evaluate(value => {
+            const middle = Math.floor(value.length/2);
+            return [value.slice(0,middle),value.slice(middle)].map((part,i) => {
+                const canvas = document.createElement('canvas');
+                drawQR('RCS1:'+qrSum(value)+':'+(i+1)+':2:'+part,canvas);
+                return canvas.toDataURL();
+            });
+        },submission);
+        const request = await page.evaluate(async () => {
+            const work = subs[0];
+            return (await prepareReceiptReturn(task(),{attempt:work.id,name:work.name,studentGroup:work.group,studentSchool:work.school},Date.now()+60000)).request;
+        });
+        await require('./master-camera.cjs')({browser,site,old,frames,qr});
         await page.goto(site+'#inbox');
+        await page.locator('details:has(#intake) summary').click();
         await page.locator('#intake [name=code]').fill('submit=bad');
         await page.locator('#intake button').click();
         await page.locator('#intake-status').getByText(/Neizdevās atrast/).waitFor();
         await page.locator('#intake [name=code]').fill('');
         await page.locator('#intake [name=photo]').setInputFiles({name:'qr.png',mimeType:'image/png',buffer:Buffer.from(qr,'base64')});
         await page.locator('#intake button').click();
-        await page.waitForURL(/routecards\//);
-        await page.waitForFunction(() => typeof page !== 'undefined' && page === 'incidents');
-        await page.locator('.family-back').click();
-        await page.waitForURL(/#inbox$/);
+        await page.locator('#scan-log').getByRole('link',{name:'RouteCards',exact:true}).waitFor();
         await page.locator('#intake [name=code]').fill(submission);
         await page.locator('#intake button').click();
-        await page.waitForURL(/routecheck\//);
-        await page.waitForFunction(() => typeof subs !== 'undefined' && subs.length === 1 && !!encPrivate && !location.search.includes('receive='));
+        await page.locator('#scan-log').getByRole('link',{name:'RouteCheck',exact:true}).waitFor();
+        assert.equal(await page.locator('#scan-log li').count(),2);
+        assert.equal(await page.locator('#scan-log li').filter({hasText:/Jau saņemts/}).count(),2);
+        assert.equal(new URL(page.url()).hash,'#inbox');
+        await page.locator('#intake [name=code]').fill(request);
+        await page.locator('#intake button').click();
+        await page.locator('#scan-log').getByText(/Labošanas pieprasījums/).waitFor();
+        await page.locator('#scan-log li').first().getByRole('link',{name:'RouteCards'}).click();
+        await page.waitForFunction(() => typeof page !== 'undefined' && page === 'permissions' && permissions.length === 1);
+        assert.equal(await page.evaluate(async () => !!(await makeReceiptGrant(permissions[0]))),true);
         console.log('Passed: Master rejected invalid input and matched an incident QR image and a pasted submission to their tools.');
         await page.goto(site+'routecards/?view=data');
         await upload(old);

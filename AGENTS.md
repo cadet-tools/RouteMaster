@@ -34,3 +34,8 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Līdz kartītes cikla pārbaudei reālā tālrunī RouteGo, RouteMap un RouteLab paliek reģistrā ar statusu “Izstrādē”. To izvēlnes neveido atsevišķi.
 - Kopīgo dizainu maini apps/family, vadības centru apps/master, lomu pārejas apps/tools. Sākotnējo RouteCheck un baseline neaiztiec. Pārliecinies, ka mobilajā izvēlnē ir līdz vienai bultai, visas cilnes aizpilda joslu un vadītāja izvēlne nekad neparādās dalībniekam.
 - Palaid tests/module-flow.cjs ar būvi. Tas ielādē arī tests/mobile-suite.cjs, tests/legacy-import.cjs, tests/full-backup.cjs un tests/audit-workflow.cjs. Nepievieno īstas rezerves kopijas, QR vai paroles. Uzskaiti arī neizmēģinātos scenārijus.
+
+## Master saņemšana no V5.3.0
+
+- Pārbaudi tests/master-camera.cjs caur tests/module-flow.cjs. Testā imitē tikai kameru, saglabā šifrētos koda paraugus izpildlaikā. Pārliecinies, ka skenera skats paliek atvērts saņemšanas laikā, bet video celiņš tiek apturēts pēc aizvēršanas.
+- Jaunam modulim vajadzīgs dokumentēts QR formāts, konteksta pārbaude, saglabāšanas apstiprinājums un tests. Saņemšanas apstrādātāji ir apps/master/intake.js. Neatver no QR nolasītu patvaļīgu URL. RouteGo vēl nav izstrādāts.

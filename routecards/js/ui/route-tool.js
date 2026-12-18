@@ -310,7 +310,7 @@ async function toolStart() {
             saveWorkspace();
             toolAfterSave();
         }
-        if (toolCards && ['retake', 'student', 'transfer', 'incidents','qr','editor','settings'].includes(url.searchParams.get('view'))) page = url.searchParams.get('view');
+        if (toolCards && ['retake', 'student', 'transfer', 'incidents','permissions','qr','editor','settings'].includes(url.searchParams.get('view'))) page = url.searchParams.get('view');
         else if (toolCards && toolContext) page = publicTask ? 'qr' : 'editor';
         if (!toolCards && url.searchParams.get('view') === 'review') page = 'review';
     }
@@ -420,4 +420,29 @@ function toolGuideLink(view, label) {
     const url = new URL(routeFamily.url(target,toolContext,workspace.activeId),location.href);
     url.searchParams.set('view',view);
     return `<a class="button" href="${E(url.href)}">${target} · ${E(label)}</a>`;
+}
+
+// Same-origin Master calls this only inside a dedicated, short-lived tool frame.
+// Keep the original importer responsible for validation, grading and persistence.
+async function receiveFromMaster(token,taskId,publication,revision,acceptOther) {
+    await appReady;
+    const suffix = routeSuite.suffix(toolContext) + ':' + taskId;
+    const assignment = routeSuite.read('assignment:' + suffix);
+    if (window.parent === window || !toolContext || toolContextInvalid || !routeSuite.isRegistered(toolContext) ||
+        standalone || previewMode || presentWin || storageError || workspace.activeId !== taskId ||
+        publicTask?.id !== publication || assignment?.publication !== publication || assignment.inactive ||
+        assignment.reviewRevision !== revision || (!toolCards && activeRecord().routeReviewRevision !== revision) ||
+        routeSuite.suffix(activeRecord().routeContext) !== routeSuite.suffix(toolContext) ||
+        localStorage.getItem(WS_KEY) !== lastSaved) throw Error();
+    const seen = new Set([...incidents,...permissions].map(item => item.incidentId));
+    const result = await importSubmission('submit=' + token, {quiet:true,forwardedTask:taskId,acceptOther});
+    if (storageError || !['incident','permission','submission','update','dup','otherIns'].includes(result?.kind)) throw Error();
+    if (result.kind === 'otherIns') return result;
+    if (result.taskId !== taskId) throw Error();
+    if (!toolCards) {
+        toolSendResults();
+        const value = routeSuite.read('results:' + suffix);
+        if (value?.reviewRevision !== revision || !value.results.some(row => row.id === result.submissionId)) throw Error();
+    }
+    return {...result, duplicate:result.kind === 'dup' || seen.has(result.incidentId || result.permissionId)};
 }

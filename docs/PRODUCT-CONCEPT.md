@@ -75,3 +75,7 @@ Vizuālais avots ir lietotāja esošais [RouteCheck](https://github.com/cadet-to
 Vadītājs sāk pārskatā vai izvēlas esošu aktivitāti. Ātrais sākums vienā solī nosaka aktivitāti un grupu un atver RouteCards. Viena redzama bulta, vienota rīku izvēle un lokāli kopīga valoda un palete saglabā saikni starp darba vietām. Vispārīgie iestatījumi pieder saimei. Pielaides, laiks un vērtēšanas kritēriji pieder kartītei. Darba QR un pieprasījuma QR apstrādā attiecīgā loma. Dalībnieks atver tiešo RouteWrite paneli un neredz vadības centru.
 
 Vispirms jāapstiprina praktiskā aizstājamība ar veco RouteCheck, tai skaitā vecas v4 kopijas, tālruņa kamera, atļaujas, pārkārtojums un atjaunošana citā ierīcē. Pēc tam var attīstīt pārējos paneļus. RouteMap būs karšu komponents, ko RouteCards izmantos kartītes sagatavošanai no punktiem un RouteGo maršrutam. RouteLab, RouteMap un RouteGo līdz tam ir neaktīvi. Sadarbība jāveido ar tipizētiem uzdevumiem un konkrētam saņēmējam paredzētu datu kopu. Dalībnieka saite nedrīkst saturēt vadītāja kontekstu vai privātās atslēgas.
+
+## 11. Viena saņemšanas vieta
+
+Vadītājs var ieslēgt kameru RouteMaster sadaļā “Iesniegumi” un skenēt dalībnieku kodus pēc kārtas, iepriekš neizvēloties kartīti. Saņēmējs atrod pareizo publicēto uzdevumu, apstrādā iesniegumu savā rīkā un Master parāda saņemšanas ierakstu. Saite no ieraksta atver detalizētu pārbaudi vai pieprasījumu. Dalībnieks paliek sava uzdevuma vidē. Nākotnē tā pati ieeja uzņems arī RouteGo distances rezultātus, kad būs definēta distances, dalībnieka, mēģinājuma un rezultāta pārbaude.
