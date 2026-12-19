@@ -112,7 +112,7 @@ async function migrateLegacyBackup(text) {
 
 // Cards already in RouteCards (restored from a RouteCheck file) but not linked to any Master activity.
 function unlinkedCards(tasks = workspace?.tasks || {}) {
-    return Object.values(tasks).filter(r => r && !r.routeContext && !(r.cardTemplate && !r.published) &&
+    return Object.values(tasks).filter(r => r && !r.routeContext && !r.routeDetached && !(r.cardTemplate && !r.published) &&
         ((Array.isArray(r.subs) && r.subs.length) || r.published));
 }
 async function linkExistingCards() {

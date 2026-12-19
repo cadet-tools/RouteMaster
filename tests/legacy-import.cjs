@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 module.exports = async ({browser,site,record,work,submission,incident}) => {
     await require('./legacy-drive.cjs')({browser,site,record,work});
     await require('./link-cards.cjs')({browser,site,record,work});
+    await require('./shortcode.cjs')({browser,site,record});
     const context = await browser.newContext();
     context.setDefaultTimeout(9000);
     const page = await context.newPage();
@@ -28,7 +29,7 @@ module.exports = async ({browser,site,record,work,submission,incident}) => {
         page.once('dialog', d => d.accept());
         await upload(old);
         await page.waitForURL(/#results$/);
-        await page.locator('#main section').first().getByText(/Testa|Apstiprināt|%/).first().waitFor();
+        await page.locator('#res-body tr.res-row').first().waitFor();
         const info = await page.evaluate(() => {
             const item = routeSuite.read('master').activities[0];
             const ctx = {activity:item.id,group:item.groups[0]};

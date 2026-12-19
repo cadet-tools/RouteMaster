@@ -154,3 +154,41 @@ html.route-warm body.starting{overflow:visible}
     :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) > .foot .foot-meta { gap:4px 16px; }
     :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) > .foot :is(button, .privacy-trigger, a) { min-height:0; padding-block:2px; }
 }
+
+/* V5.8.0: RouteCards "All tasks" as a tree — card, its group sessions, their retakes (old RouteCheck order). */
+html[data-tool] .task-family { display:grid; gap:8px; padding:0 0 6px; }
+html[data-tool] .task-family > .taskrow { border-left:4px solid var(--accent); }
+html[data-tool] .task-family > .tasklist.session-list,
+html[data-tool] .task-session > .retake-list,
+html[data-tool] .task-family > .retake-list { display:grid; gap:8px; margin:0 0 0 22px; padding:4px 0 0 18px; border-left:2px solid var(--line-strong); position:relative; }
+html[data-tool] .task-session > .retake-list, html[data-tool] .task-family > .retake-list { border-left-style:dashed; margin-top:8px; }
+html[data-tool] .task-family > .tasklist.session-list::before,
+html[data-tool] :is(.task-session, .task-family) > .retake-list::before { font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+html[data-tool] .task-family > .tasklist.session-list::before { content:'Grupu nodarbības'; }
+html[data-tool] :is(.task-session, .task-family) > .retake-list::before { content:'Pārkārtojumi'; }
+html[lang=en][data-tool] .task-family > .tasklist.session-list::before { content:'Group sessions'; }
+html[lang=en][data-tool] :is(.task-session, .task-family) > .retake-list::before { content:'Retakes'; }
+html[data-tool] .task-session { display:grid; gap:0; }
+html[data-tool] .task-session > .taskrow::before, html[data-tool] .retake-row::before { content:''; position:absolute; left:-18px; top:50%; width:14px; border-top:2px solid var(--line-strong); }
+html[data-tool] .task-session > .taskrow, html[data-tool] .retake-row { position:relative; }
+html[data-tool] .retake-row::before { border-top-style:dashed; }
+html[data-tool] .tasklist > .task-family + .task-family { border-top:1px solid var(--line); padding-top:14px; }
+@media (max-width:600px) {
+    html[data-tool] .task-family > .tasklist.session-list,
+    html[data-tool] :is(.task-session, .task-family) > .retake-list { margin-left:6px; padding-left:12px; }
+    html[data-tool] .task-session > .taskrow::before, html[data-tool] .retake-row::before { left:-12px; width:9px; }
+}
+/* V5.8.0: options for undecryptable codes — one row per choice, button on the right (full width on phones). */
+html[data-tool] .pend-options { display:grid; gap:10px; }
+html[data-tool] .pend-option { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface-2); }
+html[data-tool] .pend-option p { margin:2px 0 0; }
+html[data-tool] .pend-option > :last-child { flex:none; min-width:12rem; justify-content:center; }
+@media (max-width:700px) { html[data-tool] .pend-option { flex-direction:column; align-items:stretch; } html[data-tool] .pend-option > :last-child { min-width:0; width:100%; } }
+/* Stacked button rows: same width, one per line, text centred. */
+#main .btn-stack { display:flex !important; flex-direction:column; align-items:stretch !important; gap:8px; }
+#main .btn-stack > * { width:100%; max-width:none; margin:0; justify-content:center; text-align:center; white-space:normal; }
+#main .btn-stack > * { min-height:44px; }
+@media (max-width:600px) {
+    #main :is(a.button, button, .btn):not(.cell):not([data-a="detail"]) { white-space:normal; height:auto; text-align:center; overflow-wrap:anywhere; }
+}
+html[data-tool] #main .actions { align-items:stretch; }

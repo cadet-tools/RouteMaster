@@ -15,12 +15,12 @@ Statuss: ✅ salabots V5.7.5 · ⏳ nākamajā posmā · ❓ vajag lēmumu.
 | T5 | P1 | Visi moduļi | Pārejot no Master uz moduli un atpakaļ, katru reizi 3 s ielādes logo | ✅ tajā pašā cilnē logo nerāda; to rāda, kad rīku atver no jauna vai pārlādē |
 | T6 | P1 | Kājene datorā | Aizņem ~80 px, liels logo | ✅ 37 px, mazāks CADET.LV logo |
 | T7 | P1 | Master moduļu pārskats | Zili pasvītroti teksti darbojas kā pogas | ✅ vienotas mazās pogas; izstrādes ceļi pārtraukti |
-| T8 | P0 | Master «Rezultāti» | Garš saraksts pa uzdevumiem bez kolonnām; nevar salīdzināt, atlasīt vai redzēt dalībnieka datus (laiks, posmi, kļūdas) | ⏳ posms A |
-| T9 | P0 | Visas lielās sadaļas | Nav meklēšanas un filtru; meklēšanai jāatrod vārda daļa jebkurā vietā («kalns» → «Grīziņkalns», «ceklec» → «Čekļecovs», bez garumzīmēm) | ⏳ posms A |
-| T10 | P0 | RouteCards «Visi uzdevumi» | Kartīte → grupas → pārkārtojumi vairs nav ievilkti viens zem otra kā vecajā RouteCheck; visi izskatās vienā līmenī | ⏳ posms A |
-| T11 | P1 | RouteCards «Saņemt pieprasījumus» | «Gaida apstrādi: 2» — nav skaidrs, kas tas ir un ko darīt. Tie ir šifrēti QR, kas noskenēti ierīcē bez šī uzdevuma atslēgām; 5 vienlīdz svarīgas pogas | ⏳ posms A: skaidrojums un viena galvenā darbība |
-| T12 | P1 | Vairākas lapas (telefons) | Garas pogu etiķetes pārplūst («Izmēģināt dalībnieka skatā», «Pārcelt RouteCheck kopiju (fails)», «Darba vide un Google Drive») | ⏳ posms A |
-| T13 | P1 | RouteCards QR/dati telefonā | Darbību rindā viena poga 44 px, citas 92 px (teksts lūzt) | ⏳ posms A |
+| T8 | P0 | Master «Rezultāti» | Garš saraksts pa uzdevumiem bez kolonnām; nevar salīdzināt, atlasīt vai redzēt dalībnieka datus (laiks, posmi, kļūdas) | ✅ V5.8.0: rīku bloki, kopīgi filtri, «Tabula» / «Pa uzdevumiem», posmi rindā |
+| T9 | P0 | Visas lielās sadaļas | Nav meklēšanas un filtru; meklēšanai jāatrod vārda daļa jebkurā vietā («kalns» → «Grīziņkalns», «ceklec» → «Čekļecovs», bez garumzīmēm) | ✅ V5.8.0: Rezultāti, Dalībnieki, Aktivitātes, Grupas, Uzdevumi, Iesniegumi, Incidenti, Simulācijas, RouteCards «Visi uzdevumi» |
+| T10 | P0 | RouteCards «Visi uzdevumi» | Kartīte → grupas → pārkārtojumi vairs nav ievilkti viens zem otra kā vecajā RouteCheck; visi izskatās vienā līmenī | ✅ V5.8.0: koks ar līnijām un virsrakstiem |
+| T11 | P1 | RouteCards «Saņemt pieprasījumus» | «Gaida apstrādi: 2» — nav skaidrs, kas tas ir un ko darīt. Tie ir šifrēti QR, kas noskenēti ierīcē bez šī uzdevuma atslēgām; 5 vienlīdz svarīgas pogas | ✅ V5.8.0: «Darbi, ko šī ierīce nevar atvērt» ar 3 izvēlēm un paskaidrojumu |
+| T12 | P1 | Vairākas lapas (telefons) | Garas pogu etiķetes pārplūst («Izmēģināt dalībnieka skatā», «Pārcelt RouteCheck kopiju (fails)», «Darba vide un Google Drive») | ✅ V5.8.0: etiķetes telefonā lūzt rindās |
+| T13 | P1 | RouteCards QR/dati telefonā | Darbību rindā viena poga 44 px, citas 92 px (teksts lūzt) | ✅ V5.8.0: neietilpstošas pogu rindas → pilna platuma pogas viena zem otras, vienāds augstums |
 | T14 | P1 | Visas sadaļas | Nav atzīmēšanas vairākiem uzreiz (dzēst, pārkārtot, eksportēt), kas bija vecajā RouteCheck | ⏳ posms B |
 | T15 | P1 | Master | Vecā RouteCheck prezentācijas režīms, CSV, drukāšana un pārsūtīšana ir tikai moduļos, ne Master rindās | ⏳ posms B (paritātes saraksts) |
 | T16 | P1 | Vadītājs ar telefonu | Lai skenētu ar telefonu, vadītājam pašam jāpārnes uzdevums uz telefonu | ⏳ posms C |
@@ -28,17 +28,17 @@ Statuss: ✅ salabots V5.7.5 · ⏳ nākamajā posmā · ❓ vajag lēmumu.
 | T18 | P2 | Uzdevuma QR | Nav redzams, cik dalībnieku noskenēja uzdevuma QR | ❓ posms D (vajag serveri) |
 | T19 | P2 | Visi rīki | Nav izstrādātāja paneļa kļūdu lasīšanai | ✅ V5.7.5 |
 | T21 | P0 | RouteCards grupas nodarbība | «Sākt» prasa pareizās atbildes, bet nodarbības redaktorā posmi bloķēti un nav ceļa uz kartīti — strupceļš | ✅ norāde un poga «Atvērt kartīti un ievadīt atbildes» redaktorā un kļūdas paziņojumā |
-| T22 | P1 | RouteCards grupas, kartītes | Nav paziņojuma, ka uzdevums vai grupa izveidota vai dzēsta; dzēšanas apstiprinājums nerāda, ko tieši dzēš (nosaukums, grupa, darbu skaits) | ⏳ posms B |
+| T22 | P1 | RouteCards grupas, kartītes | Nav paziņojuma, ka uzdevums vai grupa izveidota vai dzēsta; dzēšanas apstiprinājums nerāda, ko tieši dzēš (nosaukums, grupa, darbu skaits) | ✅ Master V5.8.0 (paziņojumi; aktivitātes dzēšana rāda datus); RouteCards ⏳ posms B |
 | T23 | P1 | RouteCards «Uzdevuma QR» grupas, «Visi uzdevumi» | Nevar atzīmēt vairākas grupas vai kartītes dzēšanai | ⏳ posms B (T14) |
 | T24 | P1 | Dzēšanas apstiprinājums | Jaunā dzēšanas logā koda laukā paliek iepriekšējais kods | ✅ lauks sākas tukšs |
 | T25 | P1 | RouteCards, RouteCheck galvene | Google sinhronizācijas mākonītis tikai Master | ✅ visos vadītāja rīkos (arī lokāli; klikšķis ved uz iestatījumiem) |
 | T26 | P1 | Visa saime, platekrāns | Saturs saspiests 1176 px vidū | ✅ līdz 1560 px (RouteCheck pārskats līdz 2400 px); moduļi platekrānā 4 kolonnās |
 | T27 | P1 | Master moduļu pogas | Pogas nelīdzenās rindās | ✅ vienāda platuma režģis pa divām |
-| T28 | P0 | Master aktivitātes | Aktivitāti nevar dzēst; «Aktivitātes iestatījumi» (tikai nosaukums + «Saglabāts» lapas apakšā) nav saprotams; nav atkārtotas sākšanas (jauna nodarbība tai pašai grupai) | ⏳ posms A |
-| T29 | P1 | Visi paneļi | Daudz paneļu bez skaidrojuma, ko tie dara un kāds būs rezultāts; daļa lieki — jāsamazina un katram jādod viens teikums «ko tas dara» | ⏳ posms A (paneļu revīzija) |
-| T30 | P1 | Master aktivitāte «Pievienot grupu» | Izvēlnē redzams vārds (piem., «Jānis Eglis») kā grupa — grupas un dalībnieki jaucas | ⏳ posms A |
-| T31 | P0 | RouteCheck tiešā saite uz darbu | Lietotāja vietnē dažai kartītei «Pārbaudes dati nav pieejami. Vispirms publicē uzdevumu RouteCards», lai gan rezultāti ir. Lokāli ar kopiju neatkārtojas; jāpārbauda ar izstrādātāja paneli tieši tajā pārlūkā | ⏳ posms A |
-| T32 | P1 | Nodarbības sākšana | Vadītājam jāatrod, kur sākt atkārtotu nodarbību / pārkārtojumu; nav viena ceļa no Master | ⏳ posms B |
+| T28 | P0 | Master aktivitātes | Aktivitāti nevar dzēst; «Aktivitātes iestatījumi» (tikai nosaukums + «Saglabāts» lapas apakšā) nav saprotams; nav atkārtotas sākšanas (jauna nodarbība tai pašai grupai) | ✅ V5.8.0: arhivēt / atjaunot / dzēst no arhīva ar datu kopsavilkumu; skaidri iestatījumi; «Pārkārtot» no Master |
+| T29 | P1 | Visi paneļi | Daudz paneļu bez skaidrojuma, ko tie dara un kāds būs rezultāts; daļa lieki — jāsamazina un katram jādod viens teikums «ko tas dara» | 🔶 V5.8.0 daļēji (aktivitātes, grupas, nesaprotamie kodi); pilna revīzija kopā ar apvienošanu |
+| T30 | P1 | Master aktivitāte «Pievienot grupu» | Izvēlnē redzams vārds (piem., «Jānis Eglis») kā grupa — grupas un dalībnieki jaucas | ✅ V5.8.0: «Esoša grupa» vai «Jauna grupa» ar skaidrojumu |
+| T31 | P0 | RouteCheck tiešā saite uz darbu | Lietotāja vietnē dažai kartītei «Pārbaudes dati nav pieejami. Vispirms publicē uzdevumu RouteCards», lai gan rezultāti ir. Lokāli ar kopiju neatkārtojas; jāpārbauda ar izstrādātāja paneli tieši tajā pārlūkā | ✅ V5.8.0: saņemtie darbi atveras vienmēr (kopija citai grupai / trūkst RouteCheck kopijas / nav momentuzņēmuma); paziņojums ar iemeslu |
+| T32 | P1 | Nodarbības sākšana | Vadītājam jāatrod, kur sākt atkārtotu nodarbību / pārkārtojumu; nav viena ceļa no Master | ✅ V5.8.0: «Pārkārtot» Master rindās publicētiem uzdevumiem |
 | T20 | P1 | RouteCards uzdevuma QR prezentācija | Prezentācijā zīmols «RouteCheck», bet QR atver RouteWrite | ✅ rāda RouteWrite |
 
 Lapas «Par rīku» tukšs saturs (ekrānuzņēmums 01:47) netika atkārtots ne 864, ne 1000, ne 1280 px platumā. Ja tas atkārtojas, izstrādātāja paneļa žurnāls tagad parādīs kļūdu.
@@ -105,3 +105,12 @@ Lapas «Par rīku» tukšs saturs (ekrānuzņēmums 01:47) netika atkārtots ne 
 1. Vai vadītāja moduļus pakāpeniski apvienot Master (4. sadaļas ieteikums)?
 2. Vai drīkst lietot mazu serveri (piemēram, Supabase) QR skenējumu skaitam un attālinātai darbu atgriešanai, vai paliekam pilnībā bez servera?
 3. Licenču jautājumi no docs/ACCOUNTS-LICENSING.md (joprojām atvērti).
+
+## 7. Lēmumi (2026-12-19) un nākamie posmi
+
+- **Serveris:** Google Apps Script (neaizmieg, ikdienas tīrīšana). Kods un instrukcija: [APPS-SCRIPT.md](APPS-SCRIPT.md). Lieto īsajiem kodiem, nākotnē arī darbu nodošanai bez QR attālināti (iesūtne).
+- **Apvienošana:** vadītāja moduļi tiks sasaistīti vienā sistēmā (Master), jo dalījums nav vērtīgs, ja tas nedarbojas pareizi un vienoti. Dalībnieka lietotnes paliek atsevišķas.
+- **Aktivitātes** arhivē; dzēšana tikai no arhīva.
+- **Rezultāti** pa rīku blokiem; tabula vai pa uzdevumiem; filtri abiem.
+
+Nākamais: posms B (atzīmēšana vairākiem, RouteCards paziņojumi un dzēšanas logs ar datiem, paritātes saraksts) kopā ar vadītāja moduļu apvienošanas pirmo soli; pēc Apps Script URL — īsie kodi publicēti; posms C (telefons kā skeneris).

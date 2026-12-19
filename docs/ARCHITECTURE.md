@@ -119,3 +119,13 @@ Pieteikšanās panelis ir vienīgā konta izvēles vieta visiem vadītāja rīki
 ## Vecās RouteCheck Drive kopijas imports (V5.6.1)
 
 RouteCards datu lapa var nolasīt `routecheck-workspace.rcsync` (formāts `routecheck-cloud` v1) no tā paša Google projekta lietotnes mapes, atšifrēt to ar lietotāja ievadīto veco paroli un nodot `migrateLegacyBackup` kā `routecheck-backup` v4. Tikai lasīšana; parole netiek saglabāta.
+
+## Rezultāti, arhīvs un īsie kodi (V5.8.0)
+
+- **Rezultātu detaļas:** RouteCheck `results:<aktivitāte>:<grupa>:<uzdevums>` katram darbam pievieno `detail` (grupa, skola, vadītājs, iesniegts, `dur`, pārkāpumu skaits `viol`, `ok/near/bad`, posmi `legs[{l, c:[[lauks, vērtība, statuss, punkti, max]]}]`). `detail` neietekmē `revision`, tāpēc apstiprinājumi paliek derīgi. Esošiem darbiem Master piedāvā `routecheck/?refresh=results`: RouteCheck vienreiz pārrēķina visus piesaistītos uzdevumus un atgriežas `#results`.
+- **Master «Rezultāti»:** rīku bloki (RouteCards · RouteCheck; RouteGo/RouteLab — izstrādē). Kopīgi filtri ir sesijā (`route-suite:results-filter`), skati «Tabula» un «Pa uzdevumiem». Vārds atver darbu RouteCheck pārskatā, «Posmi» parāda detaļas rindā. Ja pēc kritēriju maiņas piegāde ir novecojusi, redzams brīdinājums ar «Pārbaudīt».
+- **Meklēšana:** `routeSearch.match()` (family.js) meklē katru vārdu jebkurā teksta vietā, bez reģistra un garumzīmēm. Saraksti izmanto `data-search` / `data-f-<atslēga>` un vienu filtru joslu. RouteCards uzdevumu meklēšana izmanto to pašu funkciju.
+- **Arhīvs:** `activity.archived = <laiks>` paslēpj aktivitāti visos skatos (`liveActivities()`). Dzēšana iespējama tikai no arhīva. Tā dzēš Master atslēgas (`assignment/results/managed-review/incidents/handoff/retake`), apstiprinājumus un RouteCheck kopijas. RouteCards ierakstiem noņem `routeContext` un uzliek `routeDetached`, lai tie neparādās kā nesaistīti un netiek sasaistīti no jauna.
+- **Pārbaudes atvēršana:** ja Master uzdevums pieder grupai, bet RouteCheck kopija ir citai grupai, trūkst vai nav momentuzņēmuma, `toolRecoverReview()` atver saglabāto kopiju vai paņem to no RouteCards. Iemesls tiek ierakstīts izstrādātāja žurnālā.
+- **Pārkārtojums no Master:** `routecheck/?…&view=review&do=retake` izmanto esošo RouteCheck → RouteCards nodošanu (`retake:`). Pieejams tikai publicētiem uzdevumiem.
+- **Īsie kodi:** serveris `server/apps-script/Code.gs` ([APPS-SCRIPT.md](APPS-SCRIPT.md)). Klients `routeShortcode` aizpilda RouteCheck līgumu `SHORT_CODE.provider` (`put(text,{kind})`, `get(code)`). Adrese tiek iebūvēta kā `ROUTE_SHORTCODE_URL`. Izstrādātāja režīmā var lietot testa adresi `route-suite:dev:shortcode-url` (tikai `script.google.com/macros/s/…/exec`).
