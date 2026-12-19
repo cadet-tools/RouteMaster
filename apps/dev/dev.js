@@ -250,6 +250,15 @@
                 await step('Ne-Route teksts → noraidīts', async () => { const r = await raw({action:'put', kind:'task', text:'https://example.com/phish'}); if (r.error !== 'bad-text') throw Error(JSON.stringify(r)); });
                 await step('Nezināms veids → noraidīts', async () => { const r = await raw({action:'put', kind:'note', text:'task=x'}); if (r.error !== 'bad-kind') throw Error(JSON.stringify(r)); });
                 await step('RouteCheck līgums (put/get caur rīku)', async () => { const code = await routeShortcode.provider.put('unlock=' + tag + 'C', {kind:'unlock'}); const text = await routeShortcode.provider.get(code); if (text !== 'unlock=' + tag + 'C') throw Error('neatbilst'); return code; });
+                // V5.9.6 remote submission inbox (V2): a throw-away test inbox, never the workspace inbox; no keys are logged.
+                let IB = null, IT = '';
+                await step('Iesūtne izveidota (V2)', async () => { const r = await raw({action:'inbox.create'}); if (!r.ok) throw Error(r.error || 'nav atbildes'); IB = r; return 'derīga ' + Math.round((r.expires - Date.now()) / 864e5) + ' d'; });
+                await step('Darbs nosūtīts ar kvīti', async () => { IT = (tag + 'itemidentifier0000000000').slice(0, 32).replace(/[^\w-]/g, 'x'); const r = await raw({action:'inbox.put', inbox:IB.inbox, id:IT, text:'submit=' + tag + 'D'}); if (!r.ok || !r.receipt) throw Error(r.error || 'nav kvīts'); return 'kvīts ' + String(r.receipt.sha || '').slice(0, 8); });
+                await step('Atkārtota sūtīšana → tā pati kvīts', async () => { const r = await raw({action:'inbox.put', inbox:IB.inbox, id:IT, text:'submit=' + tag + 'D'}); if (!r.ok || !r.repeated) throw Error(JSON.stringify(r)); });
+                await step('Vadītājs nolasa darbu ar atslēgu', async () => { const r = await raw({action:'inbox.take', inbox:IB.inbox, key:IB.key}); if (!r.ok) throw Error(r.error); if (!r.items.some(x => x.id === IT && x.text === 'submit=' + tag + 'D')) throw Error('darbs nav sarakstā'); return r.items.length + ' darbi'; });
+                await step('Nepareiza atslēga → noraidīts', async () => { const r = await raw({action:'inbox.take', inbox:IB.inbox, key:'0'.repeat(32)}); if (r.ok) throw Error('atdeva datus'); return r.error; });
+                await step('Apstiprināšana → darbs pazūd no servera', async () => { const r = await raw({action:'inbox.ack', inbox:IB.inbox, key:IB.key, ids:[IT]}); if (!r.ok) throw Error(r.error); const t = await raw({action:'inbox.take', inbox:IB.inbox, key:IB.key}); if (t.items?.some(x => x.id === IT)) throw Error('vēl ir serverī'); });
+                await step('Dalībnieks redz «saņemts»', async () => { const r = await raw({action:'inbox.status', inbox:IB.inbox, id:IT}); if (!r.ok || !r.delivered) throw Error(JSON.stringify(r)); });
                 out.textContent = failed ? `Neizdevās ${failed} no ${passed + failed}.` : `Viss kārtībā: ${passed} pārbaudes.`;
                 routeDev.log(failed ? 'E' : 'I', 'Apps Script pilnā pārbaude: ' + out.textContent);
                 return;

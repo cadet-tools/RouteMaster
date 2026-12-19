@@ -279,3 +279,8 @@ button, .button, a.button, label, th, td, h1, h2, h3, .nav-item { hyphens: manua
 .pv-code-k { font-size:clamp(14px, 1.6vw, 20px); color:#555; }
 .pv-code-url { font-size:clamp(16px, 2vw, 26px); font-weight:700; word-break:break-all; margin:2px 0 8px !important; }
 .pv-code-v { font-size:clamp(34px, 5vw, 72px); font-weight:800; letter-spacing:.14em; line-height:1.1; margin-top:4px !important; }
+/* V5.9.6: tool menu — labels left-aligned like Master (button default centred long labels such as «Skenēt pieprasījumus»)
+   and a slightly wider menu so most labels fit on one line; collapsing the menu still works. */
+html[data-tool] #layout:not(.nav-collapsed), .route-master #layout:not(.nav-collapsed) { --nav-width:264px; }
+html[data-tool] .nav-item, html[data-tool] .nav-item span { text-align:left; }
+html[data-tool] .nav-item span { flex:1 1 auto; min-width:0; }
