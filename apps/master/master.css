@@ -108,6 +108,8 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 #drive button { margin: .4rem .4rem .4rem 0; max-width:100%; white-space:normal; }
 #drive label { display:grid; gap:.3rem; margin-block:.7rem; }
 #drive input { min-width:0; width:100%; font-size:1rem; }
+#drive label#drive-remember-row { display:flex; align-items:flex-start; gap:.6rem; cursor:pointer; line-height:1.35; }
+#drive #drive-remember { width:1.25rem; height:1.25rem; flex:none; margin:.05rem 0 0; accent-color:var(--accent); }
 
 /* Workspace entry (RouteCheck pattern) */
 .route-master.choosing-workspace #nav-panel,.route-master.choosing-workspace #master-tabs,.route-master.choosing-workspace #family-menu,.route-master.choosing-workspace #profile{display:none}

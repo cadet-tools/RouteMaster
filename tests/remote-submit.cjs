@@ -66,6 +66,23 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('#main [data-a=present]').first().click();
         await teacher.locator('.pv-code-v').filter({hasText: /^[A-Z2-9]{3} [A-Z2-9]{2}$/}).waitFor();
         assert.match(await teacher.locator('.pv-code-url').textContent(), /\/RouteMaster\/routewrite$/);
+        // V5.9.7: the presentation with the code box fits one screen (no scrolling) on common projector/laptop sizes.
+        // A planned group session adds the countdown panel (as in the user's report, start/end times shown).
+        await teacher.evaluate(() => { const n = Date.now(); window.__plan = {limit: publicTask.limit, start: publicTask.start, end: publicTask.end}; Object.assign(publicTask, {limit: 40, start: n + 160000, end: n + 2560000}); render(); });
+        await teacher.locator('.pv-session .session-clock').waitFor();
+        const presentSize = teacher.viewportSize();
+        for (const [width, height] of [[1920, 1075], [1920, 940], [1536, 864], [1536, 750], [1366, 657], [1280, 720], [1024, 700]]) {
+            await teacher.setViewportSize({width, height});
+            await teacher.waitForTimeout(150);
+            const fit = await teacher.evaluate(() => {
+                const pv = document.querySelector('.pv'), r = pv.getBoundingClientRect(), page = document.scrollingElement;
+                const out = [...pv.querySelectorAll('.pv-info > *, .pv-qr .qr')].filter(el => el.getBoundingClientRect().bottom > innerHeight + 1).map(el => el.className);
+                return {scroll: page.scrollHeight - innerHeight, bottom: Math.round(r.bottom - innerHeight), out};
+            });
+            assert.deepEqual(fit, {scroll: 0, bottom: 0, out: []}, `presentation fits ${width}×${height}`);
+        }
+        await teacher.setViewportSize(presentSize);
+        await teacher.evaluate(() => { for (const [k, v] of Object.entries(window.__plan)) { if (v === undefined) delete publicTask[k]; else publicTask[k] = v; } render(); });
         await teacher.locator('.pv [data-a=present]').click();
         // Participant on the phone.
         const learner = await learnerCtx.newPage(); learner.on('pageerror', e => errors.push(e.message));

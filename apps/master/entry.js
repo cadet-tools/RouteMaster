@@ -802,6 +802,7 @@ function startMaster() {
     }
     function exitWorkspace() {
         routeDrive.clearEntry();
+        routeDrive.forget();
         if (routeDrive.account().live) routeDrive.run('off');
         location.hash = '#account';
     }
