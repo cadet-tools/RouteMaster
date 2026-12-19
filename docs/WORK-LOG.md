@@ -253,3 +253,14 @@ Sākumpunkts main (V5.7.3, PR #23 apvienots). Lietotājs: Master pārskatam jāa
 - Pārskatā uzreiz pēc kopējās statistikas «Moduļu pārskats»: RouteMaster (aktivitātes, grupas, dalībnieki, gaida apstiprinājumu), RouteCards (kartītes, publicētas nodarbības, pārkāpumi, gaida atļauju), RouteCheck (darbi, vidējais, gaida atšifrēšanu, nesaistītas kartītes, AP/DA/NA), RouteWrite (aktīvi uzdevumi, iesniegti darbi) — katram skaitļi kā saites un ceļi uz lapām.
 - RouteGo (trases, kontrolpunkti, grupas trasē, finišējuši), RouteMap (kartes, maršruti, izmantoti kartītēs), RouteLab (vingrinājumi, dalībnieki, vidējais) ar «—», norādi «Dati nav pieejami — modulis izstrādē» un plānotajiem ceļiem bez saitēm; `aria-disabled`.
 - module-flow pārbauda 7 moduļu kartītes, 3 izstrādē bez saitēm. Pārbaudes: 162 sākotnējās, pilns module-flow Chromium; lietotāja kopija lokāli 1600 px un 390 px bez pārplūdes.
+
+## V5.9.0 — 2026-12-19
+
+- Īso kodu serveris (Apps Script) iebūvēts kā `ROUTE_SHORTCODE_URL`; klientam 12 s taimauts, bezsaistes atpazīšana un skaidrs paziņojums, ka QR un saite darbojas bez interneta.
+- Izstrādātāja panelī «Pilna servera pārbaude» (12 pārbaudes pret īsto serveri).
+- Serveris V2 (`server/apps-script/Code.gs`): iesūtne ar kvīti, idempotentu atkārtošanu, `status`, `take` bez dzēšanas, `ack`; ierobežojumi minēšanai un ietilpībai. Izvietots joprojām V1 — jāpārizvieto (APPS-SCRIPT.md).
+- Posms B: dzēšanas logs vispirms rāda datus; atzīmēšana vairākiem RouteCards sarakstos/QR lapā; Master rezultātos (apstiprināt, CSV) un aktivitātēs (arhivēt).
+- Vienota izvēlne: rīkos sadaļa «RouteMaster» un otrs modulis ar kontekstu; Master izvēlnē moduļu saites.
+- Rīku paziņojumi atkārtojas kā īslaicīgs uznirstošs paziņojums.
+- Dokumenti: SECURITY-APPS-SCRIPT.md, MODULE-MERGE.md, PARITY-ROUTECHECK.md, PRODUCT-CONCEPT.md (platformas vīzija).
+- Pārbaudes: baseline 162, module-flow 14/14 (t.sk. servera nepieejamība un bezsaiste), 102 skati.

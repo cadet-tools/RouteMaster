@@ -62,3 +62,10 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Meklēšanai lieto `routeSearch.match()`; sarakstiem `data-search` un `filterBar()`. Nekad nemeklē tikai vārda sākumā vai ar garumzīmēm.
 - Saņemtie darbi vienmēr jāatver: neprasi publicēt, ja Master uzdevums pieder grupai (`toolRecoverReview`). Aktivitāti dzēš tikai no arhīva.
 - Apps Script: `server/apps-script/Code.gs`, tests `tests/apps-script.cjs`, klienta tests `tests/shortcode.cjs` ar imitētu serveri. Repozitorijā neliec izvietošanas atslēgas; tīmekļa lietotnes URL ir publisks un nonāk būvē kā `ROUTE_SHORTCODE_URL`.
+
+## V5.9.0 noteikumi
+
+- Īso kodu URL ir publisks un tiek iebūvēts; izvietošanas atslēgas repozitorijā neliek.
+- Jebkurai servera funkcijai jāstrādā arī bez servera (QR/saite) — testā `tests/shortcode.cjs` ir nepieejamības un bezsaistes gadījumi.
+- Servera izmaiņas: atjaunot `tests/apps-script.cjs` un `docs/SECURITY-APPS-SCRIPT.md`, palielināt `VERSION`.
+- Licenču vai maksas ierobežojumus neievieš bez lietotāja lēmuma.

@@ -1,0 +1,41 @@
+# Apps Script servera drošības pārskats (2026-12-19)
+
+Serveris: `server/apps-script/Code.gs` (V2), izvietots kā publiska tīmekļa lietotne («Izpildīt kā: Es», «Piekļuve: Ikvienam»). Izvietošana: [APPS-SCRIPT.md](APPS-SCRIPT.md).
+
+## Ko serveris redz un glabā (datu minimizācija)
+
+| Dati | Glabā | Kāpēc droši |
+|---|---|---|
+| Kods, veids, izveides un beigu laiks, nolasījumu skaits | jā, līdz termiņam (≤ 12 h kodiem, ≤ 14 d iesūtnei) | nepieciešams kodu darbībai |
+| QR teksts (uzdevuma saite vai iesniegums) | jā, līdz nolasīšanai vai termiņam | iesniegumi, incidenti un atbloķēšana ir šifrēti vadītāja atslēgai, serveris tos nevar izlasīt. Uzdevuma saite satur kartītes jautājumus, nevis atbildes. |
+| Iesūtnes atslēga | tikai SHA-256 jaucējvērtība | ar zagtu tabulu iesūtni nevar atvērt |
+| Vārdi, e-pasti, konti, IP adreses, pārlūka dati | **nē** | Apps Script tos nedod, un kods tos nepieprasa |
+
+Tabula «Route īsie kodi (automātiski)» atrodas izvietotāja Google Drive un ir pieejama tikai viņam. Ikdienas `cleanup()` dzēš beigušos ierakstus.
+
+## Pārbaudītie riski un aizsardzība
+
+| Risks | Aizsardzība | Atlikušais risks |
+|---|---|---|
+| Koda uzminēšana (32⁵ ≈ 33,5 milj.) | ne vairāk kā 60 neveiksmīgu nolasījumu minūtē visiem kopā. Vienreizējs kods derīgs 30 min, uzdevuma kods 12 h. | Pie 60/min uzminēšanas iespēja ir ~0,05 % stundā uz katriem 1000 aktīviem kodiem. Iegūtais teksts ir šifrēts vai ir tikai uzdevuma saite. |
+| Iesūtnes atslēgas minēšana | 128 bitu atslēga; pēc 20 kļūdām minūtē visi mēģinājumi tiek atteikti | nav praktiska |
+| Servera piepildīšana | līdz 120 ierakstiem minūtē, 5000 dienā, 2000 aktīviem kodiem, 60 000 rakstzīmēm tekstā, 500 darbiem iesūtnē | uzbrukuma laikā kodi var atbildēt «aizņemts» vai «pilns» |
+| Patvaļīga satura glabāšana | pieņem tikai drukājamas ASCII rakstzīmes un tekstu ar Route saites formu (`task=`, `submit=` …); nezināmi veidi tiek noraidīti | var noglabāt base64 datus līdz 60 KB uz ≤ 12 h. Tas nav izmantojams kā publiska failu glabātuve. |
+| Formulu vai skaitļu ievadīšana tabulā | tabulām ir teksta formāts, un katra teksta daļa sākas ar `~` | nav |
+| Pikšķerēšana caur uzdevuma kodu | RouteWrite no teksta ņem tikai `#task=…` daļu un nepāriet uz svešu adresi. Kods ir nejaušs, uzbrucējs to izvēlēties nevar. | tāds pats kā viltota QR iedošana klātienē |
+| Atteikums (DoS) | serveris tikai papildina QR. QR, saite un darbs strādā bez tā; klientam ir 12 s taimauts un skaidrs paziņojums. | īsie kodi uz laiku nepieejami |
+| Darba pazaudēšana attālināti (iesūtne V2) | kvīts ar satura kontrolsummu. Atkārtota sūtīšana ar to pašu ID nerada dublikātu, cits saturs ar to pašu ID dod `conflict`. Vadītājs darbu nolasa un apstiprina tikai pēc saglabāšanas, līdz tam darbs paliek serverī. Dalībnieks var pārbaudīt stāvokli. | nav (klienta puse vēl jāpieslēdz) |
+| Izvietotāja konta kompromitācija | serverim ir tikai savas tabulas piekļuve (`SpreadsheetApp`, `CacheService`, `LockService`) | sargā Google konta 2FA |
+| Google kvotas | Apps Script dienas kvotas ar lielu rezervi vienai organizācijai | daudzu organizāciju gadījumā vajadzēs savu serveri vai vairākus izvietojumus |
+
+## Ieteikumi lietotājam
+
+1. Izvietotāja Google kontam ieslēdz divpakāpju verifikāciju.
+2. Tabulu «Route īsie kodi (automātiski)» nekopīgo ar citiem.
+3. Pēc koda atjaunināšanas izvietošanu tikai rediģē, «Jauna versija», lai URL nemainās.
+4. Ja redzi neparastu slodzi, Apps Script «Izpildes» sadaļā vari izvietošanu uz laiku apturēt. QR turpinās darboties.
+
+## Pārbaudes
+
+- `tests/apps-script.cjs` (palaiž `tests/module-flow.cjs`): visi iepriekš minētie gadījumi ar Google servisu imitācijām.
+- Reālais serveris: izstrādātāja panelis → «Lietotne» → «Pilna servera pārbaude». Rezultāts tiek ierakstīts žurnālā.

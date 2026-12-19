@@ -19,7 +19,7 @@ function services(clock) {
             getDataRange() { return { getValues: () => rows.map(r => r.slice()) }; },
             deleteRow(i) { rows.splice(i - 1, 1); },
             getRange(r, c, nr, nc) { return { setValue: v => { rows[r - 1][c - 1] = v; }, setNumberFormat: f => { sheet.format = f; } }; },
-            getMaxRows: () => 1000, getMaxColumns: () => 26
+            getMaxRows: () => 1000, getMaxColumns: () => 26, getLastRow: () => rows.length
         };
         return sheet;
     };
@@ -96,19 +96,44 @@ module.exports = async () => {
     assert.ok(busy, 'miss limit');
     clock.now += 61e3;
 
-    // Inbox for remote work: put by participants, take with the secret key, empty afterwards.
+    // Inbox for remote work (V2): receipt with checksum, idempotent resend, status, take without deleting, ack.
     const inbox = post({ action: 'inbox.create' });
     assert.ok(inbox.ok && inbox.key);
-    assert.ok(post({ action: 'inbox.put', inbox: inbox.inbox, text: 'submit=one' }).ok);
-    assert.ok(post({ action: 'inbox.put', inbox: inbox.inbox, text: 'submit=two' }).ok);
-    assert.equal(post({ action: 'inbox.put', inbox: inbox.inbox, text: 'task=nope' }).error, 'bad-text');
+    const p1 = post({ action: 'inbox.put', inbox: inbox.inbox, id: 'work-000001', text: 'submit=one' });
+    assert.ok(p1.ok && p1.receipt.sha && p1.receipt.id === 'work-000001', 'receipt');
+    const again = post({ action: 'inbox.put', inbox: inbox.inbox, id: 'work-000001', text: 'submit=one' });
+    assert.ok(again.ok && again.repeated && again.receipt.sha === p1.receipt.sha, 'resend gives the same receipt');
+    assert.equal(post({ action: 'inbox.put', inbox: inbox.inbox, id: 'work-000001', text: 'submit=changed' }).error, 'conflict');
+    assert.ok(post({ action: 'inbox.put', inbox: inbox.inbox, id: 'work-000002', text: 'submit=two' }).ok);
+    assert.equal(post({ action: 'inbox.put', inbox: inbox.inbox, id: 'x', text: 'submit=bad' }).error, 'bad-id');
+    assert.equal(post({ action: 'inbox.put', inbox: inbox.inbox, id: 'work-000003', text: 'task=nope' }).error, 'bad-text');
+    assert.deepEqual(post({ action: 'inbox.status', inbox: inbox.inbox, id: 'work-000001' }), { ok: true, stored: true, delivered: false, sha: p1.receipt.sha });
     assert.equal(post({ action: 'inbox.take', inbox: inbox.inbox, key: 'wrong' }).error, 'not-found');
-    assert.deepEqual(post({ action: 'inbox.take', inbox: inbox.inbox, key: inbox.key }).texts, ['submit=one', 'submit=two']);
-    assert.deepEqual(post({ action: 'inbox.take', inbox: inbox.inbox, key: inbox.key }).texts, []);
+    const taken = post({ action: 'inbox.take', inbox: inbox.inbox, key: inbox.key });
+    assert.deepEqual(taken.items.map(x => [x.id, x.text]), [['work-000001', 'submit=one'], ['work-000002', 'submit=two']]);
+    assert.equal(post({ action: 'inbox.take', inbox: inbox.inbox, key: inbox.key }).items.length, 2, 'take does not delete');
+    assert.equal(post({ action: 'inbox.ack', inbox: inbox.inbox, key: inbox.key, ids: ['work-000001'] }).removed, 1);
+    assert.deepEqual(post({ action: 'inbox.take', inbox: inbox.inbox, key: inbox.key }).items.map(x => x.id), ['work-000002']);
+    assert.deepEqual(post({ action: 'inbox.status', inbox: inbox.inbox, id: 'work-000001' }), { ok: true, stored: true, delivered: true, sha: p1.receipt.sha });
+    const late = post({ action: 'inbox.put', inbox: inbox.inbox, id: 'work-000001', text: 'submit=one' });
+    assert.ok(late.ok && late.delivered, 'resend after delivery is recognised, not stored twice');
+    assert.equal(post({ action: 'inbox.take', inbox: inbox.inbox, key: inbox.key }).items.length, 1);
+    assert.deepEqual(post({ action: 'inbox.status', inbox: inbox.inbox, id: 'work-999999' }), { ok: true, stored: false, delivered: false });
+    // Guessing the inbox key: after 20 wrong keys in a minute even the right key is refused until the minute passes.
+    for (let i = 0; i < 25; i++) post({ action: 'inbox.take', inbox: inbox.inbox, key: 'guess' + i });
+    assert.equal(post({ action: 'inbox.take', inbox: inbox.inbox, key: inbox.key }).error, 'not-found', 'key guessing locked');
+    clock.now += 61e3;
+    assert.equal(post({ action: 'inbox.take', inbox: inbox.inbox, key: inbox.key }).ok, true);
+    // Capacity: at most 2000 live codes; the server answers "full" instead of growing without limit.
+    const codes = env.books.book0.codes;
+    while (codes.rows.length < 2000) codes.rows.push(['X' + codes.rows.length, 'unlock', clock.now, clock.now + 600e3, 0, 1, '~unlock=x']);
+    assert.equal(post({ action: 'put', kind: 'unlock', text: 'unlock=more' }).error, 'full');
+    codes.rows.splice(1);
+    assert.equal(JSON.parse(box.doGet().text).version, 2);
 
     // Stored rows contain no names or accounts: code, kind, times, counters and the QR text only.
     assert.equal(env.books.book0.codes.rows[0].length >= 7, true);
-    console.log('Passed: Apps Script short codes (task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, inbox).');
+    console.log('Passed: Apps Script V2 (task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing).');
 };
 
 if (require.main === module) module.exports().catch(error => { console.error(error); process.exit(1); });

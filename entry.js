@@ -385,9 +385,10 @@ function startMaster() {
             looseNote(m) +
             section(t('Aktivitāšu saraksts', 'Activity list'), filterBar('activity-list', liveActivities().length, t('Aktivitāte vai grupa','Activity or group')) + list(liveActivities().slice().reverse().map(activity => {
                 const rows = m.rows.filter(r => r.activity.id === activity.id), works = rows.flatMap(r => r.results), avg = avgOf(works);
-                return {search:activity.name + ' ' + activity.groups.map(groupName).join(' '), html:`<div><strong>${escape(activity.name)}</strong><small>${activity.groups.length} ${t('grupas', 'groups')} · ${rows.length} ${t('uzdevumi','assignments')} · ${works.length} ${t('darbi','works')}${avg === null ? '' : ' · ' + t('vidēji','avg') + ' ' + avg + '%'}</small>
+                return {search:activity.name + ' ' + activity.groups.map(groupName).join(' '), html:`<label class="act-pick"><input type="checkbox" data-act-pick="${activity.id}" aria-label="${t('Atzīmēt','Select')} ${escape(activity.name)}"></label><div class="act-main"><strong>${escape(activity.name)}</strong><small>${activity.groups.length} ${t('grupas', 'groups')} · ${rows.length} ${t('uzdevumi','assignments')} · ${works.length} ${t('darbi','works')}${avg === null ? '' : ' · ' + t('vidēji','avg') + ' ' + avg + '%'}</small>
                     <small>${activity.groups.map(g => escape(groupName(g))).join(', ')}</small></div>${actions(activityPath(activity.id), t('Atvērt', 'Open'))}`};
-            }), t('Aktivitāšu vēl nav. Izveido pirmo zemāk.', 'No activities yet. Create the first one below.'), 'activity-list')) +
+            }), t('Aktivitāšu vēl nav. Izveido pirmo zemāk.', 'No activities yet. Create the first one below.'), 'activity-list') +
+                (liveActivities().length ? `<div class="tools mt"><button type="button" id="act-archive-picked" disabled>${t('Arhivēt atzīmētās','Archive selected')}</button></div>` : '')) +
             section(t('Jauna aktivitāte', 'New activity'), `<p class="muted">${t('Pēc saglabāšanas atver aktivitāti, pievieno grupas un sagatavo kartīti.','After saving, open the activity, add groups and prepare a card.')}</p><form id="activity">${field('name', t('Nosaukums', 'Name'))}
                 <label>${t('Rīks', 'Tool')}<select name="tool"><option value="RouteCards">RouteCards</option><option disabled>RouteGo · ${t('izstrādē', 'in development')}</option><option disabled>RouteMap · ${t('izstrādē', 'in development')}</option><option disabled>RouteLab · ${t('izstrādē', 'in development')}</option></select></label>
                 <label class="master-check"><input name="finalApproval" type="checkbox" checked>${t('Apstiprināt gala vērtējumu', 'Require final approval')}</label>${saveButton()}</form>`) +
@@ -492,6 +493,8 @@ function startMaster() {
 
     // ---------- Results (V5.8.0): tool blocks, shared filters, table or per-assignment view, per-leg details ----------
     let resFilter = (() => { try { return {q:'',activity:'',group:'',task:'',level:'',status:'',sort:'new',view:'table',...JSON.parse(sessionStorage.getItem('route-suite:results-filter') || '{}')}; } catch { return {q:'',activity:'',group:'',task:'',level:'',status:'',sort:'new',view:'table'}; } })();
+    const resPicked = new Set();
+    const workKey = w => w.row.suffix + '|' + w.id;
     const saveResFilter = () => { try { sessionStorage.setItem('route-suite:results-filter', JSON.stringify(resFilter)); } catch { } };
     const durFmt = sec => { if (sec === null || sec === undefined || !Number.isFinite(+sec)) return '–'; sec = Math.max(0, Math.round(+sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = String(sec % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2,'0')}:${x}` : `${m}:${x}`; };
     function workStatus(work) {
@@ -527,19 +530,20 @@ function startMaster() {
     function workTable(list, showTask) {
         if (!list.length) return `<p class="muted filter-empty">${t('Neviens darbs neatbilst filtriem.','No work matches the filters.')}</p>`;
         const head = [t('Vārds','Name'), showTask ? t('Uzdevums','Assignment') : '', t('Punkti','Points'), '%', t('Līmenis','Level'), t('Laiks','Time'), t('Iesniegts','Submitted'), t('Pārkāpumi','Incidents'), t('Statuss','Status'), ''].filter((h, i) => h !== '' || i === 9);
-        return `<div class="res-table-wrap"><table class="results res-table"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${list.map(w => {
+        const allPicked = list.length && list.every(w => resPicked.has(workKey(w)));
+        return `<div class="res-table-wrap"><table class="results res-table"><thead><tr><th class="res-pick"><input type="checkbox" data-res-pick-all="${escape(list.map(workKey).join(','))}" ${allPicked ? 'checked' : ''} aria-label="${t('Atzīmēt visus redzamos','Select all shown')}"></th>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${list.map(w => {
             const href = workHref(w.row.activity, w.row.group, w.row.assignment.task, w.id, 'results');
             const st = w.status, d = w.detail || {};
             const approve = st.id === 'pending' ? `<button type="button" class="sm" data-approve="${escape(st.key)}" data-activity="${w.row.activity.id}" data-group="${w.row.group}" data-task="${w.row.assignment.task}">${t('Apstiprināt','Approve')}</button>` : `<span class="chip ${st.id === 'approved' ? 'ok' : ''}">${st.label}</span>`;
             const rid = 'r' + routeSearch.fold(w.row.suffix + w.id).replace(/[^a-z0-9]/g, '').slice(-40);
-            return `<tr class="res-row"><td data-label="${t('Vārds','Name')}"><a class="row-link" href="${escape(href)}">${escape(w.name)}</a><div class="muted small">${escape([w.groupLabel, d.school].filter(Boolean).join(' · '))}</div></td>` +
+            return `<tr class="res-row"><td class="res-pick" data-label="${t('Atzīmēt','Select')}"><input type="checkbox" data-res-pick="${escape(workKey(w))}" ${resPicked.has(workKey(w)) ? 'checked' : ''} aria-label="${t('Atzīmēt','Select')} ${escape(w.name)}"></td><td data-label="${t('Vārds','Name')}"><a class="row-link" href="${escape(href)}">${escape(w.name)}</a><div class="muted small">${escape([w.groupLabel, d.school].filter(Boolean).join(' · '))}</div></td>` +
                 (showTask ? `<td data-label="${t('Uzdevums','Assignment')}">${escape(w.row.assignment.title)}<div class="muted small">${escape(w.row.activity.name)}</div></td>` : '') +
                 `<td data-label="${t('Punkti','Points')}">${escape(w.points)} / ${escape(w.maximum)}</td><td class="pct" data-label="%">${escape(w.percent)}%</td>
                 <td data-label="${t('Līmenis','Level')}"><span class="lvl lvl-${w.level}">${w.level}</span></td><td data-label="${t('Laiks','Time')}">${durFmt(d.dur)}</td>
                 <td data-label="${t('Iesniegts','Submitted')}">${escape(d.sent || (w.updated ? new Date(w.updated).toLocaleString(en ? 'en-GB' : 'lv-LV') : '–'))}</td>
                 <td data-label="${t('Pārkāpumi','Incidents')}">${d.viol ? `<span class="chip bad">${d.viol}</span>` : '0'}</td><td data-label="${t('Statuss','Status')}">${approve}</td>
                 <td class="res-open-cell"><button type="button" class="sm ghost res-open" data-res-open="${rid}" aria-expanded="false" aria-controls="${rid}">${t('Posmi','Legs')} ▾</button></td></tr>
-                <tr class="res-detail" id="${rid}" hidden><td colspan="${head.length}">${d.legs ? `<div class="res-detail-meta muted small">${[d.ins ? t('Vadītājs','Instructor') + ': ' + escape(d.ins) : '', d.ok !== undefined ? `${d.ok} ${t('precīzi','exact')} · ${d.near} ${t('pielaidē','within tolerance')} · ${d.bad} ${t('kļūdas','wrong')}` : ''].filter(Boolean).join(' · ')}</div>` : ''}${legTable(w)}
+                <tr class="res-detail" id="${rid}" hidden><td colspan="${head.length + 1}">${d.legs ? `<div class="res-detail-meta muted small">${[d.ins ? t('Vadītājs','Instructor') + ': ' + escape(d.ins) : '', d.ok !== undefined ? `${d.ok} ${t('precīzi','exact')} · ${d.near} ${t('pielaidē','within tolerance')} · ${d.bad} ${t('kļūdas','wrong')}` : ''].filter(Boolean).join(' · ')}</div>` : ''}${legTable(w)}
                 <div class="tools mt-s"><a class="button sm primary" href="${escape(href)}">${t('Atvērt RouteCheck pārskatā','Open in RouteCheck review')}</a></div></td></tr>`;
         }).join('')}</tbody></table></div>`;
     }
@@ -563,7 +567,10 @@ function startMaster() {
                     <div class="tools">${actions(check + '&view=review', t('RouteCheck rezultāti','RouteCheck results'))}${row.live ? actions(toolPath('routecards', row.activity, row.group, row.assignment.task, 'results') + '&view=qr', t('QR un prezentācija','QR and presentation')) : ''}</div></div>${workTable(ws, false)}</section>`;
             }).join('') : `<p class="muted filter-empty">${t('Neviens darbs neatbilst filtriem.','No work matches the filters.')}</p>`;
         } else body = workTable(list, true);
-        return staleNote + missingNote + head + body;
+        const picked = all.filter(w => resPicked.has(workKey(w))), pendingPicked = picked.filter(w => w.status.id === 'pending');
+        const bar = picked.length ? `<div class="res-pickbar"><b>${t('Atzīmēti','Selected')}: ${picked.length}</b>${pendingPicked.length ? `<button type="button" class="primary sm" id="res-approve-picked">${t('Apstiprināt atzīmētos','Approve selected')} (${pendingPicked.length})</button>` : ''}<button type="button" class="sm" id="res-csv-picked">${t('Lejupielādēt CSV','Download CSV')}</button><button type="button" class="ghost sm" id="res-pick-clear">${t('Notīrīt atlasi','Clear selection')}</button></div>`
+            : list.length ? `<div class="res-pickbar quiet"><span class="muted">${t('Atzīmē darbus, lai tos apstiprinātu vai lejupielādētu kopā.','Select works to approve or download them together.')}</span><button type="button" class="sm" id="res-csv-all">${t('CSV visiem rādītajiem','CSV of all shown')} (${list.length})</button></div>` : '';
+        return staleNote + missingNote + head + bar + body;
     }
     function resultFilters(m) {
         const all = resultWorks(m), f = resFilter;
@@ -873,7 +880,7 @@ function startMaster() {
         const groupLabels = {overview:'RouteMaster',groups:t('Lietotāju pārvaldība','User management'),tools:t('Vispārīgi','General')};
         // Counters as in RouteCheck navigation (V5.7.5): incidents are highlighted.
         const navCounts = (() => {
-            const out = {activities:(routeSuite.read('master')?.activities || []).length, assignments:0, results:0, incidents:0};
+            const out = {activities:(routeSuite.read('master')?.activities || []).filter(a => !a.archived).length, assignments:0, results:0, incidents:0};
             for (let k = 0; k < localStorage.length; k++) {
                 const key = localStorage.key(k) || '';
                 if (key.startsWith('route-suite:v1:assignment:')) out.assignments++;
@@ -882,8 +889,14 @@ function startMaster() {
             }
             return out;
         })();
+        // V5.9.0: one menu for the whole instructor workspace — module pages sit next to Master sections.
+        const moduleLinks = `<div class="nav-title">${t('Moduļi','Modules')}</div>` + [
+            ['routecards/?view=tasks&return=overview', 'route', 'RouteCards · ' + t('Visi uzdevumi','All tasks')],
+            ['routecards/?view=editor&return=overview', 'route', 'RouteCards · ' + t('Jauna kartīte','New card')],
+            ['routecheck/?view=review&return=overview', 'results', 'RouteCheck · ' + t('Rezultātu pārskats','Results review')]
+        ].map(([href, icon, label]) => `<a class="btn nav-item nav-module" href="${href}" title="${label}" data-tooltip="${label}">${routeFamily.icon(icon)}<span>${label}</span></a>`).join('');
         document.querySelector('#nav').innerHTML = routes.filter(([url]) => url !== 'privacy').map(([url, label, , icon]) =>
-            (groupLabels[url] ? `<div class="nav-title">${groupLabels[url]}</div>` : '') +
+            (url === 'groups' ? moduleLinks : '') + (groupLabels[url] ? `<div class="nav-title">${groupLabels[url]}</div>` : '') +
             `<a class="btn nav-item ${url === current[0] ? 'active' : ''}" href="#${url}" ${url === current[0] ? 'aria-current="page"' : ''} title="${label}" data-tooltip="${label}">${routeFamily.icon(icon)}<span>${label}</span>${navCounts[url] !== undefined ? `<span class="count${url === 'incidents' && navCounts[url] ? ' alert' : ''}" aria-hidden="true">${navCounts[url]}</span>` : ''}</a>`
         ).join('');
         document.querySelector('#navControls .nav-heading').textContent = t('Izvēlne','Menu');
@@ -1167,11 +1180,52 @@ function startMaster() {
     addEventListener('hashchange', () => { render(); routeFamily.scrollTo(0,0); });
     const refreshResults = () => { saveResFilter(); const box = main.querySelector('#res-body'); if (box) box.innerHTML = resultsBody(); };
     main.addEventListener('input', event => { const key = event.target.dataset?.res; if (key === 'q') { resFilter.q = event.target.value; refreshResults(); } });
-    main.addEventListener('change', event => { const key = event.target.dataset?.res; if (key && key !== 'q') { resFilter[key] = event.target.value; refreshResults(); } });
+    main.addEventListener('change', event => {
+        if (event.target.matches?.('[data-act-pick]')) {
+            const n = main.querySelectorAll('[data-act-pick]:checked').length, button = main.querySelector('#act-archive-picked');
+            if (button) { button.disabled = !n; button.textContent = t('Arhivēt atzīmētās','Archive selected') + (n ? ` (${n})` : ''); }
+            return;
+        }
+        const box = event.target.closest?.('[data-res-pick],[data-res-pick-all]');
+        if (box) {
+            const keys = box.dataset.resPickAll !== undefined ? box.dataset.resPickAll.split(',').filter(Boolean) : [box.dataset.resPick];
+            for (const key of keys) box.checked ? resPicked.add(key) : resPicked.delete(key);
+            refreshResults(); return;
+        }
+        const key = event.target.dataset?.res; if (key && key !== 'q') { resFilter[key] = event.target.value; refreshResults(); }
+    });
+    // CSV for Excel (semicolon, UTF-8 with BOM): one row per work with the same columns as the table.
+    function downloadCsv(works) {
+        const cell = v => { const x = String(v ?? ''); return /[;"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+        const rows = [[t('Vārds','Name'), t('Grupa','Group'), t('Skola','School'), t('Aktivitāte','Activity'), t('Uzdevums','Assignment'), t('Punkti','Points'), t('Maksimums','Maximum'), '%', t('Līmenis','Level'), t('Laiks','Time'), t('Iesniegts','Submitted'), t('Pārkāpumi','Incidents'), t('Statuss','Status')]]
+            .concat(works.map(w => [w.name, w.groupLabel, w.detail?.school, w.row.activity.name, w.row.assignment.title, w.points, w.maximum, w.percent, w.level, durFmt(w.detail?.dur), w.detail?.sent || (w.updated ? new Date(w.updated).toLocaleString('lv-LV') : ''), w.detail?.viol ?? '', w.status.label]));
+        const blob = new Blob(['\ufeff' + rows.map(r => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+        const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'RouteMaster-rezultati-' + new Date().toISOString().slice(0, 10) + '.csv' });
+        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        status.textContent = t(`CSV: ${works.length} darbi.`, `CSV: ${works.length} works.`);
+    }
     main.addEventListener('click', event => {
         const view = event.target.closest('[data-res-view]');
         if (view) { resFilter.view = view.dataset.resView; main.querySelectorAll('[data-res-view]').forEach(b => b.setAttribute('aria-pressed', String(b === view))); refreshResults(); return; }
         if (event.target.closest('#res-clear')) { resFilter = {q:'',activity:'',group:'',task:'',level:'',status:'',sort:'new',view:resFilter.view}; saveResFilter(); render(); return; }
+        if (event.target.closest('#act-archive-picked')) {
+            const ids = [...main.querySelectorAll('[data-act-pick]:checked')].map(b => b.dataset.actPick);
+            if (!ids.length) return;
+            editData(next => { for (const a of next.activities) if (ids.includes(a.id)) a.archived = Date.now(); });
+            status.textContent = t(`Arhivētas: ${ids.length}. Tās var atjaunot sadaļā «Arhīvs».`, `Archived: ${ids.length}. Restore them in Archive.`);
+            render(); return;
+        }
+        if (event.target.closest('#res-pick-clear')) { resPicked.clear(); refreshResults(); return; }
+        if (event.target.closest('#res-approve-picked')) {
+            const works = resultWorks(model()).filter(w => resPicked.has(workKey(w)) && w.status.id === 'pending');
+            editData(next => { for (const w of works) next.final[w.status.key] = { percent: w.percent, time: Date.now() }; });
+            status.textContent = t(`Apstiprināti: ${works.length}.`, `Approved: ${works.length}.`);
+            refreshResults(); return;
+        }
+        if (event.target.closest('#res-csv-picked, #res-csv-all')) {
+            const m = model(), works = event.target.closest('#res-csv-all') ? filterWorks(resultWorks(m)) : resultWorks(m).filter(w => resPicked.has(workKey(w)));
+            downloadCsv(works); return;
+        }
         const open = event.target.closest('[data-res-open]');
         if (open) { const row = main.querySelector('#' + CSS.escape(open.dataset.resOpen)); if (row) { row.hidden = !row.hidden; open.setAttribute('aria-expanded', String(!row.hidden)); open.textContent = t('Posmi','Legs') + (row.hidden ? ' ▾' : ' ▴'); } }
     });

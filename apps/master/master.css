@@ -288,3 +288,12 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master #assign { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
 .route-master #assign label { flex:1 1 220px; }
 .route-master #assign .or { align-self:center; padding-bottom:12px; }
+.route-master .res-pick { width:36px; }
+.route-master .res-pick input { width:20px; height:20px; margin:0; }
+.route-master .res-pickbar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:10px 14px; margin:0 0 12px; border:1px solid var(--accent); border-radius:12px; background:var(--surface-2); position:sticky; top:0; z-index:4; }
+.route-master .res-pickbar.quiet { border-color:var(--line); position:static; justify-content:space-between; }
+@media (max-width:680px) { .route-master table.results td.res-pick { justify-content:flex-start; } }
+.route-master #activity-list > li { align-items:center; }
+.route-master .act-pick { display:flex; align-items:center; flex:none; }
+.route-master .act-pick input { width:22px; height:22px; margin:0; }
+.route-master .act-main { flex:1 1 auto; min-width:0; display:grid; gap:2px; }
