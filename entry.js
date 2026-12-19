@@ -977,6 +977,9 @@ function startMaster() {
                 status.textContent = t('Grupa pievienota aktivitātei.', 'Group added to the activity.');
                 location.hash = activityPath(activity.id, id);
                 return;
+            } else if (form.id === 'assign') {
+                status.textContent = t('Izvēlies esošu grupu vai ieraksti jaunas grupas nosaukumu.', 'Choose an existing group or type a new group name.');
+                return;
             } else if (form.id === 'activity' && name) {
                 const id = crypto.randomUUID();
                 editData(next => { next.activities.push({ id, name, groups: [], tool: 'RouteCards', finalApproval: values.has('finalApproval') }); });
