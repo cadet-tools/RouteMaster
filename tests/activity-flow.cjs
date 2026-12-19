@@ -1,0 +1,69 @@
+const assert = require('node:assert/strict');
+
+// V5.9.2 instructor path in RouteMaster (synthetic data only):
+// activity → group → new card → publish → the same library card for a second group → archive,
+// the reusable card stays in the library and each group keeps its own session.
+module.exports = async ({browser, site}) => {
+    const context = await browser.newContext({viewport: {width: 1280, height: 900}});
+    context.setDefaultTimeout(15000);
+    const errors = [];
+    try {
+        const page = await context.newPage();
+        page.on('pageerror', e => errors.push(e.message));
+        const toolReady = () => page.waitForFunction(() => typeof render === 'function' && typeof workspace === 'object' && !document.querySelector('#startup:not([hidden])')?.checkVisibility?.());
+        await page.goto(site + '#activities');
+        await page.locator('#activity [name=name]').fill('Plūsmas tests: orientēšanās apvidū');
+        await page.locator('#activity button[type=submit]').click();
+        await page.waitForURL(/#activities\//);
+        const activityId = page.url().split('#activities/')[1];
+        await page.locator('#assign [name=newGroup]').fill('Plūsmas grupa A');
+        await page.locator('#assign button[type=submit]').click();
+        // Step list: group done, card is the current step.
+        await page.locator('.flow-steps li.done').first().waitFor();
+        assert.match(await page.locator('.flow-steps li.now').textContent(), /Kartīte/);
+        // New card from the activity: RouteCards opens the editor bound to the group.
+        await Promise.all([page.waitForURL(/routecards\/.*new=1|routecards\/.*task=/), page.locator('#give-card a.button').click()]);
+        await toolReady();
+        await page.waitForFunction(() => page === 'editor' && !!workspace.activeId);
+        const cardTask = await page.evaluate(() => { title = 'Plūsmas kartīte'; refs = sampleRefs(coordinateDigits(cfg.coordDigits)); saveWorkspace(); return workspace.activeId; });
+        // Publish for group A (“Sākt” in the group list).
+        await page.locator('[data-a=showQr]').first().click();
+        await page.waitForFunction(id => !!publicTask && !!assignmentLink && workspace.activeId === id, cardTask);
+        // The tool registers the published assignment for the activity group; leave only after that.
+        await page.waitForFunction(() => routeSuite.assignments(toolContext).some(a => /^#task=/.test(a.learner || '')));
+        await page.goto(site + '#activities/' + activityId);
+        await page.locator('.flow-steps li.done', {hasText: 'Publicēts'}).waitFor();
+        // Second group gets the same card from the library: its own session, no new library card.
+        await page.locator('#assign [name=newGroup]').fill('Plūsmas grupa B');
+        await page.locator('#assign button[type=submit]').click();
+        await page.locator('.flow-steps li.now', {hasText: 'Kartīte'}).waitFor();
+        const option = page.locator('#give-card select option', {hasText: 'Plūsmas kartīte'});
+        assert.equal(await option.count(), 1, 'the card is in the library once');
+        await page.locator('#give-card select').selectOption(await option.getAttribute('value'));
+        await Promise.all([page.waitForURL(/routecards\/.*view=qr/), page.locator('#give-card button[type=submit]').click()]);
+        await toolReady();
+        const sessions = await page.evaluate(() => Object.values(workspace.tasks).filter(r => r.title === 'Plūsmas kartīte' && !r.retake).map(r => ({id: r.id, group: r.group, template: !!r.cardTemplate, card: r.cardId || '', ctx: r.routeContext?.group || ''})));
+        const templates = sessions.filter(r => r.template), groupB = sessions.filter(r => r.group === 'Plūsmas grupa B');
+        assert.equal(templates.length, 1, 'one reusable card definition: ' + JSON.stringify(sessions));
+        assert.equal(groupB.length, 1);
+        assert.equal(groupB[0].card, templates[0].id, 'group B session comes from the library card');
+        // Same choice again: reuse, never a duplicate session.
+        await page.goto(site + '#activities/' + activityId);
+        const groupBId = await page.evaluate(id => routeSuite.read('master').activities.find(a => a.id === id).groups[1], activityId);
+        await page.goto(site + '#activities/' + activityId + '/' + groupBId);
+        await page.locator('#give-card select').selectOption(await page.locator('#give-card select option', {hasText: 'Plūsmas kartīte'}).getAttribute('value'));
+        await Promise.all([page.waitForURL(/routecards\/.*view=qr/), page.locator('#give-card button[type=submit]').click()]);
+        await toolReady();
+        assert.equal(await page.evaluate(() => Object.values(workspace.tasks).filter(r => r.group === 'Plūsmas grupa B' && r.title === 'Plūsmas kartīte').length), 1, 'no duplicate session');
+        // Archive the activity: the reusable card definition stays in the library.
+        await page.goto(site + '#activities/' + activityId);
+        await page.locator(`[data-archive-activity="${activityId}"]`).click();
+        await page.waitForFunction(id => routeSuite.read('master').activities.find(a => a.id === id)?.archived, activityId);
+        const ws = await page.evaluate(() => JSON.parse(localStorage.getItem('routemaster:routecards:v1:v4:workspace')));
+        assert.ok(Object.values(ws.tasks).some(r => r.cardTemplate && r.title === 'Plūsmas kartīte'), 'card definition kept after archiving');
+        await page.goto(site + '#activities');
+        await page.locator('#give-card').count();
+        assert.deepEqual(errors, []);
+        console.log('Passed: activity flow — group, new card, publish, same library card for a second group (own session, no duplicate), archive keeps the card.');
+    } finally { await context.close(); }
+};

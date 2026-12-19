@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.9.1";
+const ROUTE_FAMILY_VERSION = "5.9.2";
 const ROUTE_SHORTCODE_URL = "https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
@@ -406,6 +406,19 @@ const routeShortcode = (() => {
         last = text;
     };
     addEventListener('DOMContentLoaded', () => { const main = document.querySelector('#main'); if (main) new MutationObserver(() => requestAnimationFrame(check)).observe(main, { childList: true }); });
+})();
+
+// A full data wipe in one tab reloads every other open instructor tab (Master, RouteCards, RouteCheck),
+// so none of them can write its old in-memory state back. Participant pages (RouteWrite) are left alone.
+(() => {
+    if (/\/routewrite\//.test(location.pathname)) return;
+    addEventListener('storage', event => {
+        if (event.key !== 'route-suite:wiped' || !event.newValue) return;
+        // Until the reload completes this tab must not write its old state back.
+        const set = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) { if (/^(route-suite:|routemaster:)/.test(key)) return; return set.call(this, key, value); };
+        location.reload();
+    });
 })();
 
 // Password protected instructor archive. Never copy participant drafts, temporary
@@ -919,7 +932,25 @@ const routeDrive = (() => {
         setInterval(()=>{ if (!document.hidden && live(session()) && capture() !== lastCapture && state !== 'conflict') tick(); },4000);
         tick();
     }
-    return {start,panel,paint,run,account,preload,entryChoice,chooseEntry,clearEntry,entered,returnTarget};
+    // Local wipe support: what Drive holds for this browser, and an explicit erase of the cloud copies.
+    function cloudState() {
+        const m = meta(), s = session();
+        return {connected:!!m, live:!!(m && live(s)), email:m?.email || ''};
+    }
+    // Deletes every RouteMaster copy in this account's app folder (all devices). Only after an explicit choice.
+    async function eraseCloud() {
+        const s = session();
+        if (!live(s)) fail('login');
+        if (!navigator.onLine) fail('offline');
+        const run = async () => {
+            const files = await list(s);
+            for (const f of files) await request(s,'/drive/v3/files/'+encodeURIComponent(f.id),{method:'DELETE'});
+            if ((await list(s)).length) fail('error');
+            return files.length;
+        };
+        return navigator.locks ? navigator.locks.request(metaKey,run) : run();
+    }
+    return {start,panel,paint,run,account,preload,entryChoice,chooseEntry,clearEntry,entered,returnTarget,cloudState,eraseCloud};
 })();
 
 addEventListener('DOMContentLoaded',()=>routeDrive.start());

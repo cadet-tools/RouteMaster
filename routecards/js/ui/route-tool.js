@@ -334,6 +334,40 @@ async function toolStart() {
         return;
     }
     let taskId = routeSuite.id(url.searchParams.get('task'));
+    // V5.9.2 activity flow: Master gives a group a card from the library (card=<id>) or a new card (new=1).
+    // The library card stays reusable; the group gets its own session with its own publication and results.
+    const libraryCard = routeSuite.id(url.searchParams.get('card'));
+    if (toolCards && toolContext && !taskId && (libraryCard || url.searchParams.get('new') === '1')) {
+        const groupName = routeSuite.read('master')?.groups?.find(item => item.id === toolContext.group)?.name;
+        if (!groupName) throw Error(uiLanguage === 'en' ? 'Group unavailable.' : 'Grupa nav pieejama.');
+        if (libraryCard) {
+            const source = workspace.tasks[libraryCard];
+            if (!source || source.retake) throw Error(uiLanguage === 'en' ? 'Card not found in RouteCards.' : 'Kartīte nav atrasta RouteCards.');
+            // Already given to this group? Reuse that session instead of creating a duplicate.
+            const template = source.cardTemplate ? source.id : source.cardId || '';
+            const here = r => r && !r.retake && routeSuite.suffix(r.routeContext) === routeSuite.suffix(toolContext);
+            const existing = here(source) ? source : Object.values(workspace.tasks).find(r => here(r) && template && r.cardId === template);
+            if (existing) taskId = existing.id;
+            else {
+                const record = await createGroupSession(source.id, groupName.slice(0, 60), source.school || '');
+                toolPrepareManagedPublication();
+                saveWorkspace();
+                taskId = record.id;
+            }
+            page = 'qr';
+        } else {
+            await createTask();
+            toolPrepareManagedPublication();
+            saveWorkspace();
+            taskId = workspace.activeId;
+            page = 'editor';
+        }
+        routeSuite.write('managed-draft:' + routeSuite.suffix(toolContext), taskId);
+        url.searchParams.delete('card'); url.searchParams.delete('new');
+        url.searchParams.set('task', taskId);
+        if (!url.searchParams.get('view')) url.searchParams.set('view', page);
+        history.replaceState(null, '', url.href);
+    }
     if (toolContext && !taskId) {
         taskId = toolCards
             ? routeSuite.read('managed-draft:' + routeSuite.suffix(toolContext))

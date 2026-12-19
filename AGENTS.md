@@ -69,3 +69,10 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Jebkurai servera funkcijai jāstrādā arī bez servera (QR/saite) — testā `tests/shortcode.cjs` ir nepieejamības un bezsaistes gadījumi.
 - Servera izmaiņas: atjaunot `tests/apps-script.cjs` un `docs/SECURITY-APPS-SCRIPT.md`, palielināt `VERSION`.
 - Licenču vai maksas ierobežojumus neievieš bez lietotāja lēmuma.
+
+## V5.9.2 noteikumi
+
+- Lokālā dzēšana un Google Drive kopijas dzēšana ir atsevišķas darbības; mākoņa kopiju dzēš tikai ar skaidru atsevišķu izvēli. Neveiksmīga mākoņa dzēšana neko nedzēš lokāli.
+- Jaunām glabātuves vārdtelpām pievieno tās `wipePrefixes` (apps/master/entry.js) un `tests/wipe-all.cjs`.
+- Vizuālās izmaiņas pārbauda ar `tests/visual-quality.cjs` un ekrānuzņēmumiem; horizontālās pārplūšanas neesamība nav pietiekama. Testos gaida, līdz ielādes ekrāns pazudis un lapa vairs nemainās.
+- Kartīte ir atkārtoti izmantojama bibliotēkā; grupai to dod ar `routecards/?activity=&group=&card=<id>` (vai `new=1`). Arhivēšana vai grupas nodarbības dzēšana nedrīkst dzēst kartītes definīciju.

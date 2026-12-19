@@ -360,3 +360,16 @@ const routeShortcode = (() => {
     };
     addEventListener('DOMContentLoaded', () => { const main = document.querySelector('#main'); if (main) new MutationObserver(() => requestAnimationFrame(check)).observe(main, { childList: true }); });
 })();
+
+// A full data wipe in one tab reloads every other open instructor tab (Master, RouteCards, RouteCheck),
+// so none of them can write its old in-memory state back. Participant pages (RouteWrite) are left alone.
+(() => {
+    if (/\/routewrite\//.test(location.pathname)) return;
+    addEventListener('storage', event => {
+        if (event.key !== 'route-suite:wiped' || !event.newValue) return;
+        // Until the reload completes this tab must not write its old state back.
+        const set = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) { if (/^(route-suite:|routemaster:)/.test(key)) return; return set.call(this, key, value); };
+        location.reload();
+    });
+})();

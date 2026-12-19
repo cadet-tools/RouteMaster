@@ -137,3 +137,9 @@ RouteCards datu lapa var nolasīt `routecheck-workspace.rcsync` (formāts `route
 - Atlase: `routeSelected` + `routeMultiPlan` (rīki, dzēšana no dziļākā), `resPicked` (Master rezultāti), `[data-act-pick]` (aktivitātes).
 - Vienotā izvēlne: `toolNavigation` grupa ar `href:` vienumiem, `navButton` pārraksta tos par `a.nav-item`.
 - Moduļu apvienošanas secība — MODULE-MERGE.md.
+
+## V5.9.2
+
+- **Datu dzēšana** (`apps/master/entry.js` `wipeLocal`): dzēš `route-suite:`, `routemaster:`, `rc32-lock-` atslēgas localStorage un sessionStorage (saglabā tikai saskarnes valodu), tad ieraksta signālu `route-suite:wiped`. `apps/family/family.js` šo signālu uztver citās vadītāja cilnēs: bloķē Route atslēgu rakstīšanu un pārlādē (RouteWrite izņemts). Oriģinālā RouteCheck atslēgas (`routecheck:*`) netiek aiztiktas.
+- **Drive** (`apps/master/sync.js`): `cloudState()` → `{connected, live, email}`; `eraseCloud()` dzēš visas `RouteMaster-v1-*` datnes lietotnes mapē (visas ierīces), pārbauda, ka saraksts tukšs; izsauc tikai pēc atsevišķas izvēles dzēšanas logā. Lokālā dzēšana noņem `route-suite:drive:v1`, tāpēc sinhronizācija šajā pārlūkā tiek atvienota; atkārtota pieslēgšanās atjauno datus no Drive (tas logā pateikts).
+- **Kartīte grupai** (`apps/tools/workspace.js` `toolStart`): `card=<id>` → esoša grupas nodarbība šai kartītei šajā kontekstā vai jauna ar `createGroupSession` (kartītes definīcija `cardTemplate` paliek); `new=1` → jauna kartīte grupai. Pēc tam adrese tiek aizstāta ar `task=` un `view=`.

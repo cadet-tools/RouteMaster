@@ -417,5 +417,23 @@ const routeDrive = (() => {
         setInterval(()=>{ if (!document.hidden && live(session()) && capture() !== lastCapture && state !== 'conflict') tick(); },4000);
         tick();
     }
-    return {start,panel,paint,run,account,preload,entryChoice,chooseEntry,clearEntry,entered,returnTarget};
+    // Local wipe support: what Drive holds for this browser, and an explicit erase of the cloud copies.
+    function cloudState() {
+        const m = meta(), s = session();
+        return {connected:!!m, live:!!(m && live(s)), email:m?.email || ''};
+    }
+    // Deletes every RouteMaster copy in this account's app folder (all devices). Only after an explicit choice.
+    async function eraseCloud() {
+        const s = session();
+        if (!live(s)) fail('login');
+        if (!navigator.onLine) fail('offline');
+        const run = async () => {
+            const files = await list(s);
+            for (const f of files) await request(s,'/drive/v3/files/'+encodeURIComponent(f.id),{method:'DELETE'});
+            if ((await list(s)).length) fail('error');
+            return files.length;
+        };
+        return navigator.locks ? navigator.locks.request(metaKey,run) : run();
+    }
+    return {start,panel,paint,run,account,preload,entryChoice,chooseEntry,clearEntry,entered,returnTarget,cloudState,eraseCloud};
 })();
