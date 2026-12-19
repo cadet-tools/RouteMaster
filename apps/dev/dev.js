@@ -1,0 +1,230 @@
+/* Route family developer panel (V5.7.5). Reads only this browser's own data; sends nothing anywhere. */
+(() => {
+    const $ = id => document.getElementById(id);
+    const E = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const main = $('dv-main');
+    const state = { tab: 'log', levels: { E: true, W: true, I: true, D: false }, src: '', q: '', live: true };
+    const time = at => { const d = new Date(at); return d.toLocaleDateString('lv-LV', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('lv-LV', { hour12: false }); };
+    const size = bytes => bytes < 1024 ? bytes + ' B' : bytes < 1048576 ? (bytes / 1024).toFixed(1) + ' KB' : (bytes / 1048576).toFixed(2) + ' MB';
+    const kv = rows => '<dl class="dv-kv">' + rows.map(([k, v]) => '<dt>' + E(k) + '</dt><dd>' + v + '</dd>').join('') + '</dl>';
+    const card = (title, body) => '<section class="dv-card"><h2>' + E(title) + '</h2>' + body + '</section>';
+    const yes = (ok, a = 'jā', b = 'nē') => ok ? '<span class="dv-ok">' + a + '</span>' : '<span class="dv-bad">' + b + '</span>';
+    const download = (name, text) => {
+        const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+        const a = Object.assign(document.createElement('a'), { href: url, download: name });
+        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    const today = () => new Date().toISOString().slice(0, 10);
+
+    /* ---------- Log ---------- */
+    function diagnostics() {
+        const out = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (!/routecheck:diagnostics:v1/.test(key)) continue;
+            try {
+                for (const x of JSON.parse(localStorage.getItem(key)) || []) {
+                    if (!x || !Number.isFinite(x.at)) continue;
+                    const level = /error|invalid|failed|blocked|unavailable|expired/.test(x.outcome) ? 'W' : 'I';
+                    const extra = ['cardId', 'taskId', 'mode', 'keys'].filter(k => x[k]).map(k => k + '=' + x[k]).join(' ');
+                    out.push({ at: x.at, level, src: 'RouteCheck/Cards', msg: x.event + ' · ' + x.outcome, where: extra });
+                }
+            } catch { }
+        }
+        return out;
+    }
+    const entries = () => [...routeDev.read(), ...diagnostics()].sort((a, b) => b.at - a.at);
+    function filtered() {
+        const q = state.q.toLowerCase();
+        return entries().filter(x => state.levels[x.level] && (!state.src || x.src === state.src) &&
+            (!q || (x.msg + ' ' + (x.where || '') + ' ' + x.src).toLowerCase().includes(q)));
+    }
+    function logRows() {
+        const list = filtered();
+        return list.length ? list.slice(0, 800).map(x => '<div class="dv-row ' + x.level + '"><span class="t">' + time(x.at) + '</span><span class="lv">' + x.level +
+            '</span><span class="s">' + E(x.src) + '</span><span class="m">' + E(x.msg) + (x.n > 1 ? ' <small>×' + x.n + '</small>' : '') +
+            (x.where ? ' <small>' + E(x.where) + '</small>' : '') + '</span></div>').join('')
+            : '<div class="dv-empty">Žurnālā nav ierakstu ar šiem filtriem.</div>';
+    }
+    function logPage() {
+        const all = entries(), day = Date.now() - 864e5;
+        const errors = all.filter(x => x.level === 'E' && x.at > day).length, warns = all.filter(x => x.level === 'W' && x.at > day).length;
+        const sources = [...new Set(all.map(x => x.src))].sort();
+        const chip = (level, label) => '<button type="button" class="dv-chip" data-level="' + level + '" aria-pressed="' + state.levels[level] + '">' + label + '</button>';
+        return '<div class="dv-bar"><strong>' + all.length + ' ieraksti</strong><span class="dv-note" style="margin:0">Pēdējās 24 h: ' +
+            (errors ? '<span class="dv-bad">' + errors + ' kļūdas</span>' : '0 kļūdu') + ' · ' + warns + ' brīdinājumi</span></div>' +
+            '<div class="dv-bar">' + chip('E', 'Kļūdas') + chip('W', 'Brīdinājumi') + chip('I', 'Informācija') + chip('D', 'Navigācija') +
+            '<select id="dv-src" aria-label="Avots"><option value="">Visi avoti</option>' + sources.map(s => '<option' + (s === state.src ? ' selected' : '') + '>' + E(s) + '</option>').join('') + '</select>' +
+            '<input type="search" id="dv-q" placeholder="Meklēt žurnālā" value="' + E(state.q) + '" aria-label="Meklēt žurnālā">' +
+            '<label class="dv-chip" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="dv-live"' + (state.live ? ' checked' : '') + '> Tiešraide</label></div>' +
+            '<div class="dv-bar"><button type="button" class="primary" id="dv-export">Lejupielādēt žurnālu</button><button type="button" id="dv-copy">Kopēt tekstu</button>' +
+            '<button type="button" id="dv-test">Testa ieraksts</button><button type="button" class="danger" id="dv-clear">Notīrīt žurnālu</button></div>' +
+            '<div class="dv-log" id="dv-log" role="log" aria-live="off">' + logRows() + '</div>' +
+            '<p class="dv-note">Žurnālā ir līdz ' + routeDev.limit + ' pēdējiem ierakstiem no visiem Route rīkiem šajā pārlūkā un RouteCheck/RouteCards darbību diagnostika. E-pasti un garas atslēgas tiek aizstātas; failu saturs un paroles netiek ierakstītas.</p>';
+    }
+
+    /* ---------- Device ---------- */
+    async function devicePage() {
+        const n = navigator, mm = q => matchMedia(q).matches;
+        let cameras = '—';
+        try { cameras = String((await n.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput').length); } catch { }
+        let est = null; try { est = await n.storage?.estimate(); } catch { }
+        const ua = n.userAgentData;
+        return '<div class="dv-grid">' +
+            card('Pārlūks un sistēma', kv([
+                ['Pārlūks', E(ua?.brands?.filter(b => !/Not/.test(b.brand)).map(b => b.brand + ' ' + b.version).join(', ') || n.userAgent.split(') ').pop())],
+                ['Platforma', E(ua?.platform || n.platform || '—') + (ua?.mobile ? ' · mobilā' : '')],
+                ['Valoda', E(n.language)], ['Laika josla', E(Intl.DateTimeFormat().resolvedOptions().timeZone)],
+                ['Tīkls', yes(n.onLine, 'tiešsaistē', 'bezsaistē') + (n.connection?.effectiveType ? ' · ' + E(n.connection.effectiveType) : '')],
+                ['Atmiņa / kodoli', (n.deviceMemory ? n.deviceMemory + ' GB' : '—') + ' / ' + (n.hardwareConcurrency || '—')],
+                ['User agent', '<small>' + E(n.userAgent) + '</small>']])) +
+            card('Ekrāns', kv([
+                ['Skats', innerWidth + ' × ' + innerHeight], ['Ekrāns', screen.width + ' × ' + screen.height], ['Pikseļu blīvums', String(devicePixelRatio)],
+                ['Izkārtojums', innerWidth <= 600 ? 'telefons' : innerWidth <= 900 ? 'planšete' : innerWidth < 1800 ? 'dators' : 'platekrāns'],
+                ['Skārienpunkti', String(n.maxTouchPoints || 0)], ['Tēma', mm('(prefers-color-scheme: dark)') ? 'tumša' : 'gaiša'],
+                ['Mazāk kustību', yes(mm('(prefers-reduced-motion: reduce)'))], ['Instalēta lietotne', yes(mm('(display-mode: standalone)'))]])) +
+            card('Iespējas', kv([
+                ['Droša vide (HTTPS)', yes(isSecureContext)], ['Kameras', E(cameras)], ['QR atpazīšana pārlūkā', yes('BarcodeDetector' in window, 'BarcodeDetector', 'jsQR rezerve')],
+                ['Ekrāna nomodā turēšana', yes('wakeLock' in n)], ['Šifrēšana (WebCrypto)', yes(!!crypto?.subtle)], ['Kompresija', yes('CompressionStream' in window)],
+                ['Servisa darbinieks', yes('serviceWorker' in n)], ['Vibrācija', yes('vibrate' in n)], ['Ģeolokācija', yes('geolocation' in n)],
+                ['Kompass (orientācija)', yes('DeviceOrientationEvent' in window)], ['Kopīgošana', yes('share' in n)],
+                ['Krātuve', est ? size(est.usage || 0) + ' no ' + size(est.quota || 0) : '—']])) + '</div>';
+    }
+
+    /* ---------- Storage ---------- */
+    const groupOf = key => key.startsWith('route-suite:devlog') || key.startsWith('route-suite:dev:') ? 'Izstrāde'
+        : key.startsWith('route-suite:') ? 'RouteMaster' : key.startsWith('routemaster:routecards') ? 'RouteCards'
+        : key.startsWith('routemaster:routecheck') ? 'RouteCheck' : key.startsWith('routemaster:routewrite') ? 'RouteWrite'
+        : key.startsWith('routecheck') ? 'Vecais RouteCheck' : 'Cits';
+    function shape(raw) {
+        try {
+            const v = JSON.parse(raw);
+            if (Array.isArray(v)) return 'saraksts · ' + v.length;
+            if (v && typeof v === 'object') return 'objekts · ' + Object.keys(v).length + ' lauki';
+            return typeof v;
+        } catch { return raw.length > 40 ? 'teksts / šifrēts' : 'teksts'; }
+    }
+    function check() {
+        const issues = [], keys = Object.keys(localStorage);
+        let assignments = 0, results = 0, works = 0;
+        for (const key of keys) {
+            const raw = localStorage.getItem(key);
+            if (/^(route-suite:v1:|routemaster:)/.test(key) && /^[[{]/.test(raw)) { try { JSON.parse(raw); } catch { issues.push(['Bojāts JSON', key]); } }
+            const m = key.match(/^route-suite:v1:(assignment|results):(.+)$/);
+            if (!m) continue;
+            if (m[1] === 'assignment') assignments++;
+            else {
+                results++;
+                try { works += Object.keys(JSON.parse(raw)?.subs || JSON.parse(raw) || {}).length; } catch { }
+                if (!keys.includes('route-suite:v1:assignment:' + m[2])) issues.push(['Rezultāti bez uzdevuma', key]);
+            }
+        }
+        return { issues, assignments, results, works };
+    }
+    async function storagePage() {
+        const rows = Object.keys(localStorage).map(key => ({ key, group: groupOf(key), bytes: (key.length + (localStorage.getItem(key) || '').length) * 2, shape: shape(localStorage.getItem(key) || '') }));
+        const groups = {};
+        for (const r of rows) (groups[r.group] ||= []).push(r);
+        const total = rows.reduce((s, r) => s + r.bytes, 0);
+        let est = null, persisted = false;
+        try { est = await navigator.storage?.estimate(); persisted = await navigator.storage?.persisted?.(); } catch { }
+        const c = check();
+        const session = Object.keys(sessionStorage).map(k => '<tr><td><code>' + E(k) + '</code></td><td>' + (/drive|token|session/.test(k) ? 'slēpts' : E(shape(sessionStorage.getItem(k) || ''))) + '</td></tr>').join('');
+        return '<div class="dv-grid">' +
+            card('Kopsavilkums', kv([['localStorage', size(total) + ' · ' + rows.length + ' atslēgas'], ['Pārlūka krātuve', est ? size(est.usage || 0) + ' no ' + size(est.quota || 0) : '—'],
+                ['Pastāvīga krātuve', yes(persisted, 'jā', 'nē — pārlūks var dzēst, ja trūkst vietas')],
+                ['Uzdevumi / rezultātu kopas', c.assignments + ' / ' + c.results], ['Saglabātie darbi', String(c.works)]]) +
+                '<div class="dv-bar" style="margin-top:12px">' + (persisted ? '' : '<button type="button" id="dv-persist">Lūgt pastāvīgu krātuvi</button>') +
+                '<button type="button" id="dv-structure">Lejupielādēt struktūras atskaiti</button></div><p class="dv-note">Atskaitē ir tikai atslēgu nosaukumi, izmēri un struktūra — bez dalībnieku datiem.</p>') +
+            card('Datu pārbaude', c.issues.length ? '<table class="dv-table"><tr><th>Problēma</th><th>Atslēga</th></tr>' + c.issues.map(([a, b]) => '<tr><td class="dv-bad">' + E(a) + '</td><td><code>' + E(b) + '</code></td></tr>').join('') + '</table>'
+                : '<p class="dv-ok">Bojātu ierakstu vai rezultātu bez uzdevuma nav.</p>') +
+            card('Sesijas krātuve (šī cilne)', session ? '<table class="dv-table">' + session + '</table>' : '<p class="dv-note">Tukša.</p>') + '</div>' +
+            Object.entries(groups).sort((a, b) => b[1].reduce((s, r) => s + r.bytes, 0) - a[1].reduce((s, r) => s + r.bytes, 0)).map(([group, list]) =>
+                '<section class="dv-card" style="margin-top:16px"><h2>' + E(group) + ' · ' + size(list.reduce((s, r) => s + r.bytes, 0)) + '</h2><div style="overflow:auto"><table class="dv-table"><tr><th>Atslēga</th><th>Struktūra</th><th class="n">Izmērs</th></tr>' +
+                list.sort((a, b) => b.bytes - a.bytes).map(r => '<tr><td><code>' + E(r.key) + '</code></td><td>' + E(r.shape) + '</td><td class="n">' + size(r.bytes) + '</td></tr>').join('') + '</table></div></section>').join('');
+    }
+
+    /* ---------- Display aids (Android developer options) ---------- */
+    function displayPage() {
+        const f = routeDev.flags();
+        const toggle = (id, title, text) => '<label class="dv-toggle"><span><b>' + title + '</b><small>' + text + '</small></span><input type="checkbox" data-flag="' + id + '"' + (f[id] ? ' checked' : '') + '></label>';
+        return '<div class="dv-grid">' + card('Rādīšanas palīgi visos Route rīkos',
+            toggle('bounds', 'Rādīt izkārtojuma robežas', 'Katram elementam sarkana kontūra — redzams, kas iziet ārpus ekrāna vai nav vienā līnijā.') +
+            toggle('taps', 'Rādīt pieskārienus', 'Aplis vietā, kur pieskaras vai noklikšķina — noder ekrāna ierakstam un demonstrācijai.') +
+            toggle('size', 'Rādīt ekrāna izmēru', 'Stūrī redzams skata izmērs, izkārtojums (telefons–platekrāns) un pikseļu blīvums.') +
+            toggle('noanim', 'Izslēgt animācijas', 'Pārejas un animācijas notiek uzreiz — vieglāk pārbaudīt un ņemt ekrānuzņēmumus.') +
+            '<p class="dv-note">Iestatījumi uzreiz darbojas visās atvērtajās RouteMaster, RouteCards, RouteCheck un RouteWrite cilnēs šajā pārlūkā. Izslēdzot izstrādātāja režīmu, tie tiek noņemti.</p>') +
+            card('Ātra pārbaude ekrāna izmēros', '<p class="dv-note" style="margin-top:0">Atver rīku jaunā logā noteiktā izmērā (darbojas datorā).</p><div class="dv-bar">' +
+                [['Telefons', 390, 844], ['Planšete', 820, 1180], ['Dators', 1366, 820], ['Platekrāns', 2560, 1300]].map(([l, w, h]) => '<button type="button" data-size="' + w + 'x' + h + '">' + l + ' ' + w + '×' + h + '</button>').join('') + '</div>' +
+                '<div class="dv-bar"><select id="dv-size-tool" aria-label="Rīks"><option value="./#overview">RouteMaster</option><option value="routecards/">RouteCards</option><option value="routecheck/">RouteCheck</option><option value="routewrite/">RouteWrite</option></select></div>') + '</div>';
+    }
+
+    /* ---------- App ---------- */
+    async function appPage() {
+        let meta = {}, entry = null;
+        try { meta = JSON.parse(localStorage.getItem('route-suite:drive:v1') || '{}') || {}; } catch { }
+        try { entry = JSON.parse(sessionStorage.getItem('route-suite:entry') || localStorage.getItem('route-suite:entry') || 'null'); } catch { }
+        let regs = [], caches_ = [];
+        try { regs = await navigator.serviceWorker?.getRegistrations() || []; } catch { }
+        try { caches_ = await caches.keys(); } catch { }
+        const mask = email => email ? email.replace(/^(.).*(@.*)$/, '$1•••$2') : '—';
+        return '<div class="dv-grid">' +
+            card('Route saime', kv([['Versija', 'V' + E(ROUTE_FAMILY_VERSION)], ['Darba vide', entry?.mode === 'google' ? 'Google' : entry?.mode === 'local' ? 'Lokāli' : 'nav izvēlēta'],
+                ['Google Drive', meta.file || meta.fileId ? 'pieslēgts · ' + E(mask(meta.email)) : 'nav pieslēgts'],
+                ['Pēdējā sinhronizācija', meta.synced || meta.at ? time(meta.synced || meta.at) : '—'], ['Adrese', '<small>' + E(new URL('../', location.href).href) + '</small>']]) +
+                '<div class="dv-bar" style="margin-top:12px">' + ['./#overview', 'routecards/', 'routecheck/', 'routewrite/'].map((p, i) => '<a class="button sm" target="_blank" rel="noopener" href="../' + p + '">' + ['RouteMaster', 'RouteCards', 'RouteCheck', 'RouteWrite'][i] + '</a>').join('') + '</div>') +
+            card('Kešatmiņa un servisa darbinieki', kv([['Servisa darbinieki', regs.length ? regs.map(r => E(new URL(r.scope).pathname) + ' · ' + E(r.active?.state || 'gaida')).join('<br>') : 'nav'],
+                ['Kešatmiņas', caches_.length ? caches_.map(E).join('<br>') : 'nav']]) +
+                '<div class="dv-bar" style="margin-top:12px"><button type="button" id="dv-cache">Notīrīt kešatmiņu</button></div><p class="dv-note">Noder, ja pēc jaunas versijas publicēšanas ielādējas vecā. Dati netiek dzēsti; pēc tam pārlādē rīku cilnes.</p>') +
+            card('Izstrādātāja režīms', '<p>Panelis un rādīšanas palīgi ir pieejami, kamēr režīms ir ieslēgts. Atkārtoti atvērt: sadaļa «Par rīku» vai 5 ātri pieskārieni navigācijas pogai «Par rīku».</p><div class="dv-bar"><button type="button" class="danger" id="dv-off">Izslēgt izstrādātāja režīmu</button></div>') + '</div>';
+    }
+
+    async function render() {
+        document.querySelectorAll('.dv-tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === state.tab)));
+        const pages = { log: logPage, device: devicePage, storage: storagePage, display: displayPage, app: appPage };
+        main.innerHTML = await pages[state.tab]();
+    }
+    const refreshLog = () => { const box = $('dv-log'); if (box && state.tab === 'log' && state.live && !document.hidden) box.innerHTML = logRows(); };
+
+    document.addEventListener('click', async event => {
+        const t = event.target.closest('button, [data-tab]');
+        if (!t) return;
+        if (t.dataset.tab) { state.tab = t.dataset.tab; render(); return; }
+        if (t.dataset.level) { state.levels[t.dataset.level] = !state.levels[t.dataset.level]; render(); return; }
+        if (t.dataset.size) {
+            const [w, h] = t.dataset.size.split('x');
+            window.open(new URL('../' + $('dv-size-tool').value, location.href).href, 'route-size-' + w, 'popup=yes,width=' + w + ',height=' + h); return;
+        }
+        switch (t.id) {
+            case 'dv-close': window.close(); if (!window.closed) location.assign('../#about'); return;
+            case 'dv-export': download('route-izstrade-' + today() + '.json', JSON.stringify({ format: 'route-devlog', v: 1, version: ROUTE_FAMILY_VERSION, exportedAt: new Date().toISOString(),
+                device: { ua: navigator.userAgent, viewport: innerWidth + 'x' + innerHeight, dpr: devicePixelRatio, lang: navigator.language, online: navigator.onLine },
+                entries: entries().map(({ at, ...x }) => ({ time: new Date(at).toISOString(), ...x })) }, null, 2)); return;
+            case 'dv-copy': try { await navigator.clipboard.writeText(filtered().map(x => new Date(x.at).toISOString() + ' ' + x.level + ' ' + x.src + ': ' + x.msg + (x.where ? ' (' + x.where + ')' : '')).join('\n')); t.textContent = 'Nokopēts'; } catch { t.textContent = 'Neizdevās nokopēt'; } return;
+            case 'dv-test': routeDev.log('E', 'Testa kļūda no izstrādātāja paneļa'); render(); return;
+            case 'dv-clear': if (confirm('Notīrīt visu Route izstrādātāja žurnālu šajā pārlūkā? RouteCheck darbību diagnostika paliek.')) { routeDev.clear(); render(); } return;
+            case 'dv-persist': try { await navigator.storage.persist(); } catch { } render(); return;
+            case 'dv-structure': download('route-kratuve-' + today() + '.json', JSON.stringify({ format: 'route-storage-structure', v: 1, version: ROUTE_FAMILY_VERSION, exportedAt: new Date().toISOString(),
+                keys: Object.keys(localStorage).sort().map(key => ({ key: key.replace(/:google:[^:]+$/, ':google:…'), group: groupOf(key), bytes: (key.length + localStorage.getItem(key).length) * 2, shape: shape(localStorage.getItem(key)) })), check: check().issues }, null, 2)); return;
+            case 'dv-cache': try { for (const k of await caches.keys()) await caches.delete(k); for (const r of await navigator.serviceWorker.getRegistrations()) await r.update(); } catch { } routeDev.log('I', 'Kešatmiņa notīrīta'); render(); return;
+            case 'dv-off': routeDev.setOn(false); routeDev.log('I', 'Izstrādātāja režīms izslēgts'); window.close(); if (!window.closed) location.assign('../#about'); return;
+        }
+    });
+    document.addEventListener('change', event => {
+        const t = event.target;
+        if (t.dataset.flag) routeDev.setFlag(t.dataset.flag, t.checked);
+        else if (t.id === 'dv-src') { state.src = t.value; refreshLogFull(); }
+        else if (t.id === 'dv-live') state.live = t.checked;
+    });
+    const refreshLogFull = () => { const box = $('dv-log'); if (box) box.innerHTML = logRows(); };
+    document.addEventListener('input', event => { if (event.target.id === 'dv-q') { state.q = event.target.value; refreshLogFull(); } });
+    addEventListener('storage', event => { if (event.key === routeDev.logKey || /diagnostics/.test(event.key || '')) refreshLog(); });
+    setInterval(refreshLog, 3000);
+
+    addEventListener('DOMContentLoaded', () => {
+        if (!routeDev.on()) routeDev.setOn(true);
+        $('dv-brand').innerHTML = routeFamily.logo;
+        $('dv-ver').textContent = 'Route V' + ROUTE_FAMILY_VERSION;
+        render();
+    });
+})();

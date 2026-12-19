@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '5.7.4';
+const version = '5.7.5';
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
 const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
 const instructorCode = '\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
@@ -131,6 +131,8 @@ function familyTheme(code, legacyKey) {
         .replace("stu ? ['auto', 'light', 'oled'] : ", "")
         .replace("const stu = studentTheme();", "")
         .replace("Izglītojamajam: tikai pēc ierīces (noklusējums), gaišs un OLED.", "Visai saimei kopīga palete.");
+    // V5.7.5: moving between Route modules in the same tab skips the start logo; a fresh open or reload shows it.
+    code += "\ntry { const w = +sessionStorage.getItem('route-suite:warm'), nav = performance.getEntriesByType('navigation')[0]; if (w && Date.now() - w < 36e5 && nav?.type !== 'reload' && document.referrer && new URL(document.referrer).origin === location.origin) document.documentElement.classList.add('route-warm'); } catch { }\naddEventListener('pagehide', () => { try { sessionStorage.setItem('route-suite:warm', String(Date.now())); } catch { } });";
     code += "\naddEventListener('pageshow', applyTheme);\naddEventListener('storage', e => { if (e.key?.startsWith('route-suite:v1:appearance')) applyTheme(); });\n";
     return replace(code, "p === 'auto' || (stu && p === 'light')", "['auto', 'light', 'dark'].includes(p)")
         .replace("p === 'auto' ? sysDark : false", "p === 'auto' ? sysDark : p === 'dark'");
@@ -232,8 +234,14 @@ async function specialize(dir, tool, brand) {
         return replace(code, ' + tools +\n        uiText`<section class="card about">', ' + tools + toolGuideIntro() +\n        uiText`<section class="card about">');
     });
     await edit(dir, 'js/core/state.js', code => replace(code, "name: 'RouteCheck'", "name: '" + brand + "'"));
-    await edit(dir, 'js/ui/common.js', code => replace(code,
-        "student ? 'Write' : 'Check'", "student ? 'Write' : '" + brand.slice(5) + "'"));
+    // V5.7.5: a new delete confirmation starts with an empty code field (the old dialog kept the previous code).
+    await edit(dir, 'js/ui/danger.js', code => replace(replace(code,
+        "typed = $('dangerCode')?.value || ''", "typed = ($('dangerCode')?.dataset.code === d.code && $('dangerCode')?.value) || ''"),
+        '<input id="dangerCode" class="danger-input"', '<input id="dangerCode" data-code="${d.code}" class="danger-input"'));
+    await edit(dir, 'js/ui/common.js', code => replace(replace(code,
+        "student ? 'Write' : 'Check'", "student ? 'Write' : '" + brand.slice(5) + "'"),
+        // V5.7.5: the task QR presentation is for participants and opens RouteWrite.
+        '<b>Route<span>Check</span></b></span></div>`; }', '<b>Route<span>' + (tool === 'cards' ? 'Write' : 'Check') + '</span></b></span></div>`; }'));
     await edit(dir, 'js/ui/startup.js', code => {
         code = replace(code, "const label = student ? 'Write' : 'Check';", "const label = student ? 'Write' : '" + brand.slice(5) + "';");
         return replace(code, "document.title = 'RouteCheck — route cards';", "document.title = '" + brand + "';");
@@ -333,6 +341,8 @@ await mkdir(target, { recursive: true });
 if ((await readdir(target)).length) throw Error('Izvades mapei jābūt tukšai: ' + target);
 await cp(new URL('apps/master/', root), target, { recursive: true });
 await writeFile(join(target,'sync.js'),syncCode);
+await cp(new URL('apps/dev/', root), join(target, 'dev'), { recursive: true });
+await edit(join(target, 'dev'), 'index.html', html => html.replace(/((?:src|href)="(?:\.\.\/theme\.js|\.\.\/family\.js|dev\.js|dev\.css|\.\.\/css\/main\.css|\.\.\/css\/route-family\.css))"/g, '$1?v=' + version + '"'));
 await edit(target, 'index.html', html => html
     .replace('<title>RouteMaster</title>', '<meta name="routecheck-version" content="' + version + '"><title>RouteMaster</title>')
     .replace(/((?:src|href)="(?:theme\.js|family\.js|context\.js|intake\.js|backup\.js|sync\.js|entry\.js|master\.css|css\/main\.css|css\/route-family\.css))"/g, '$1?v=' + version + '"'));

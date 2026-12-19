@@ -63,8 +63,8 @@
     }
     :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) #main {
         min-height:0; max-width:none; margin:0; overflow:auto; overscroll-behavior:contain;
-        /* The scrollport fills the workspace; keep RouteCheck's centered 1176px content width. */
-        padding-inline:max(32px, calc((100% - 1176px) / 2));
+        /* The scrollport fills the workspace; content grows to 1560px on wide screens (V5.7.5, was 1176px). */
+        padding-inline:max(32px, calc((100% - 1560px) / 2));
     }
 }
 
@@ -107,7 +107,7 @@ html[data-tool] .session-list li:first-child { border-top:0; }
 
 /* RouteCheck review in the family layout (V5.7.0): use the width, keep the work list beside the detail. */
 @media screen and (min-width:901px) {
-    html[data-tool=check] body.instructor:not(.present,.preview,.standalone) #main:has(.rs-grid) { padding-inline:max(24px, calc((100% - 1640px) / 2)); }
+    html[data-tool=check] body.instructor:not(.present,.preview,.standalone) #main:has(.rs-grid) { padding-inline:max(24px, calc((100% - 2400px) / 2)); }
     html[data-tool=check] .rs-grid { grid-template-columns:clamp(280px, 26cqi, 400px) minmax(0,1fr); }
     html[data-tool=check] body.instructor:not(.present,.preview,.standalone) .rs-list { top:0; max-height:calc(100dvh - 220px); }
 }
@@ -126,3 +126,31 @@ html[data-tool] .session-link small { color:var(--muted); }
 html[data-tool] .session-score { display:grid; justify-items:end; gap:2px; flex:none; }
 html[data-tool] .session-score b { font-size:18px; }
 html[data-tool] .session-link::after { content:'›'; font-size:22px; color:var(--muted); margin-left:4px; }
+
+/* V5.7.5: family links styled as RouteCheck buttons; icons never grow to the container. */
+a.button{font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 16px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);text-decoration:none;touch-action:manipulation;white-space:nowrap}
+a.button:hover{background:var(--surface-2)}
+a.button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+a.button.sm{min-height:36px;padding:5px 12px;font-size:14px;border-radius:8px}
+a.button svg,.btn svg{width:20px;height:20px;flex-shrink:0}
+a.button.sm svg{width:18px;height:18px}
+
+/* Hidden developer aids (toggled from the developer panel). */
+html.dev-bounds body *{outline:1px solid rgba(255,80,80,.45)!important;outline-offset:-1px}
+html.dev-noanim *,html.dev-noanim *::before,html.dev-noanim *::after{animation:none!important;transition:none!important}
+.dev-tap{position:fixed;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(0,0,0,.35);pointer-events:none;z-index:2147483647;animation:dev-tap .5s ease-out forwards}
+@keyframes dev-tap{to{transform:scale(1.8);opacity:0}}
+.dev-size{position:fixed;left:8px;bottom:8px;z-index:2147483646;font:600 12px/1.2 ui-monospace,monospace;background:rgba(0,0,0,.78);color:#9ef5b4;padding:4px 7px;border-radius:6px;pointer-events:none}
+/* Same-tab moves between Route modules: no start logo (V5.7.5). */
+html.route-warm #startup,html.route-warm .startup{display:none!important}
+html.route-warm body.starting>:not(.startup):not(noscript){visibility:visible!important}
+html.route-warm body.starting{overflow:visible}
+/* V5.7.5: compact desktop footer — smaller CADET.LV mark, one thin line. */
+@media screen and (min-width:901px) {
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) > .foot {
+        padding:6px 22px; font-size:13px; gap:4px 16px;
+    }
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) > .foot .cadet-mark { width:72px; height:17px; }
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) > .foot .foot-meta { gap:4px 16px; }
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) > .foot :is(button, .privacy-trigger, a) { min-height:0; padding-block:2px; }
+}

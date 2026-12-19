@@ -63,5 +63,7 @@ function cycleTheme() {
 }
 applyTheme();
 
+try { const w = +sessionStorage.getItem('route-suite:warm'), nav = performance.getEntriesByType('navigation')[0]; if (w && Date.now() - w < 36e5 && nav?.type !== 'reload' && document.referrer && new URL(document.referrer).origin === location.origin) document.documentElement.classList.add('route-warm'); } catch { }
+addEventListener('pagehide', () => { try { sessionStorage.setItem('route-suite:warm', String(Date.now())); } catch { } });
 addEventListener('pageshow', applyTheme);
 addEventListener('storage', e => { if (e.key?.startsWith('route-suite:v1:appearance')) applyTheme(); });
