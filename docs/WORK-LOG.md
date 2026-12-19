@@ -264,3 +264,10 @@ Sākumpunkts main (V5.7.3, PR #23 apvienots). Lietotājs: Master pārskatam jāa
 - Rīku paziņojumi atkārtojas kā īslaicīgs uznirstošs paziņojums.
 - Dokumenti: SECURITY-APPS-SCRIPT.md, MODULE-MERGE.md, PARITY-ROUTECHECK.md, PRODUCT-CONCEPT.md (platformas vīzija).
 - Pārbaudes: baseline 162, module-flow 14/14 (t.sk. servera nepieejamība un bezsaiste), 102 skati.
+
+## V5.9.1 — 2026-12-19
+
+- Telefonā Master sarakstu filtru josla (Uzdevumi, Dalībnieki, Grupas, Incidenti, Simulācijas u.c.) izgāja ārpus kartītes, un lapu varēja ritināt uz sāniem. Režģis aizstāts ar pārnesošu joslu; līdz 560 px katrs lauks aizņem pilnu platumu.
+- Tests `tests/mobile-suite.cjs`: filtru josla ietilpst kartītē pie 320/360/390 px (ar veco CSS tests krīt).
+- `tests/shortcode.cjs` bezsaistes daļa tagad darbojas tīrā profilā (novērsta nestabilitāte CI).
+- Pārbaudīts ar lietotāja kopiju: 19 Master lapas + 5 rīku skati pie 360/375/390 px bez pārplūšanas; module-flow 14/14 divreiz; baseline 162; 102 skati.
