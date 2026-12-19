@@ -82,7 +82,7 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Saņemtos rezultātus nekad neslēpj. Ja uzdevums pēc iesniegšanas mainīts, Master rāda brīdinājumu virs rezultātiem («Rezultāti ir redzami; atver RouteCheck…»), nevis paslēpj rindas.
 - Pārbaudes versija (`reviewRevision`) pieaug tikai tad, ja mainās vērtēšanas lauki (`refs`, `given`, `graded`, `cfg` bez `limit/prep/plan`). Nodarbības beigšana, pārdēvēšana un laiks versiju nemaina (`toolGradingContent`).
 - Master un rīki darbus un rezultātus lasa caur `routeData` (apps/family/family.js): `delivery`, `deliveries`, `workCount`, `cards`, `assignment`. Jaunas skaitīšanas vietas raksta caur to, nevis lasa `localStorage` tieši.
-- Attālinātās iesniegšanas iesūtni (`route-suite:v1:inbox`, līdz 6 iesūtnēm) veido tikai RouteCards fonā, kad tas tiek atvērts. Publicēšana nekad negaida tīklu. Bez servera viss strādā kā iepriekš (QR, saite, īsais kods). Iesūtnes atslēgu nekad nežurnalē un neliek QR vai uzdevumā; uzdevumā ir tikai `ib` (iesūtnes ID).
+- Attālinātās iesniegšanas iesūtni (`route-suite:v1:inbox`, līdz 6 iesūtnēm) veido tikai RouteCards fonā, kad tas atvērts RouteMaster aktivitātes grupai. Testi nekad nesazinās ar īsto Apps Script (module-flow to bloķē; vajadzīgos gadījumos tests imitē serveri). Publicēšana nekad negaida tīklu. Bez servera viss strādā kā iepriekš (QR, saite, īsais kods). Iesūtnes atslēgu nekad nežurnalē un neliek QR vai uzdevumā; uzdevumā ir tikai `ib` (iesūtnes ID).
 - Master «Iesniegumi» ievadē pieņem 5 simbolu īso kodu, saiti vai attēlu. Incidents un atļaujas pieprasījums ved uzreiz uz izskatīšanu.
 - Globālais meklētājs (`routeFind`, Ctrl+K vai «/») ir visās vadītāja vidēs, bet nekad nav RouteWrite (dalībnieka vidē).
 

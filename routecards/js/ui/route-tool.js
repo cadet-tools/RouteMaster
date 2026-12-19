@@ -825,7 +825,12 @@ addEventListener('DOMContentLoaded', () => {
     let publishing = false;   // only real publications carry `ib` (not simulations or previews)
     // Publishing never waits for the network (the instructor may leave the page right after it, e.g. after a retake):
     // the inbox is prepared in the background when RouteCards opens and a publication uses it if it is ready.
-    const prepare = () => { if (!previewMode && !standalone && navigator.onLine !== false && !routeInbox.current()) routeInbox.ensure().catch(() => {}); };
+    // Only for a RouteMaster activity group (Master receives the work); a plain or freshly wiped RouteCards creates nothing.
+    const prepare = () => {
+        if (previewMode || standalone || navigator.onLine === false || routeInbox.current()) return;
+        if (!toolContext || !routeSuite.isRegistered(toolContext)) return;
+        routeInbox.ensure().catch(() => {});
+    };
     prepare();
     addEventListener('online', prepare);
     publish = async (...args) => {

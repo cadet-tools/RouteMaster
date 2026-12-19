@@ -12,6 +12,9 @@ let stage = 'starting Chromium';
     browser.newContext = async (options = {}) => {
         const { entryGate, ...rest } = options;
         const context = await newContext(rest);
+        // Tests never reach the real Apps Script server (CI has internet): scenarios that need it register
+        // their own simulated route afterwards, which takes precedence over this one.
+        await context.route(/^https:\/\/script\.google(usercontent)?\.com\//, route => route.abort());
         if (!entryGate) await context.addInitScript(() => {
             try { if (!sessionStorage.getItem('route-suite:entry')) sessionStorage.setItem('route-suite:entry','{"mode":"local","remember":false}'); } catch {}
         });
