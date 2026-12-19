@@ -30,7 +30,7 @@ module.exports = async ({browser,site}) => {
         await page.goto(site+'#data'); await page.locator('#wipe-all').click(); await page.locator('#wipe-ok').check();
         await page.locator('#wipe-code').fill(await page.locator('dialog .danger-code').textContent());
         await page.bringToFront();
-        // Layout: icon, title, list, steps, code and buttons stacked and aligned (V5.9.3: Master form rules broke it).
+        // Layout: icon, title, list, steps, code and buttons stacked and aligned (V5.9.4: Master form rules broke it).
         const box = await page.locator('dialog .danger-box').evaluate(el => {
             const r = s => el.querySelector(s).getBoundingClientRect();
             return {display:getComputedStyle(el).display, ico:r('.danger-ico'), title:r('h2'), step:r('.danger-step'), input:r('.danger-input'), actions:r('.danger-actions'), box:el.getBoundingClientRect()};

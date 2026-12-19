@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 
-// V5.9.3 instructor path in RouteMaster (synthetic data only):
+// V5.9.4 instructor path in RouteMaster (synthetic data only):
 // activity → group → new card → publish → the same library card for a second group → archive,
 // the reusable card stays in the library and each group keeps its own session.
 module.exports = async ({browser, site}) => {
@@ -31,9 +31,15 @@ module.exports = async ({browser, site}) => {
         await page.waitForFunction(id => !!publicTask && !!assignmentLink && workspace.activeId === id, cardTask);
         // The tool registers the published assignment for the activity group; leave only after that.
         await page.waitForFunction(() => routeSuite.assignments(toolContext).some(a => /^#task=/.test(a.learner || '')));
-        // The single-card QR view offers the short code too (it was missing there before V5.9.3).
+        // The single-card QR view offers the short code too (it was missing there before V5.9.4).
         await page.waitForFunction(() => page === 'qr');
         await page.locator('#main .short-give [data-a=shortGive]').waitFor();
+        // Synthetic server answer: the code appears with the task rule (whole group, ~12 h), not "30 min, once".
+        await context.route('https://script.google.com/**', route => route.fulfill({contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify({ok: true, code: 'K7M2Q'})}));
+        await page.locator('#main .short-give [data-a=shortGive]').click();
+        await page.locator('#main .short-code').getByText('K7M2Q').waitFor();
+        assert.match(await page.locator('#main .short-code').textContent(), /12 h visai grupai/);
+        await context.unroute('https://script.google.com/**');
         await page.goto(site + '#activities/' + activityId);
         await page.locator('.flow-steps li.done', {hasText: 'Publicēts'}).waitFor();
         // Second group gets the same card from the library: its own session, no new library card.
