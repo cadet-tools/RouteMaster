@@ -41,6 +41,9 @@ module.exports = async ({browser, site}) => {
         const teacher = await teacherCtx.newPage(); teacher.on('pageerror', e => errors.push(e.message));
         await teacher.goto(site + '#activities');
         await teacher.locator('#activity [name=name]').fill('Attālinātā iesniegšana');
+        // V5.9.6: remote submission is the instructor's choice per activity (off by default).
+        assert.equal(await teacher.locator('#activity [name=remote]').isChecked(), false);
+        await teacher.locator('#activity [name=remote]').check();
         await teacher.locator('#activity button[type=submit]').click();
         await teacher.waitForURL(/#activities\//);
         await teacher.locator('#assign [name=newGroup]').fill('Attālinātā grupa');
@@ -56,6 +59,14 @@ module.exports = async ({browser, site}) => {
             answers: refs.map(record => Object.fromEntries(fields.map(([key]) => [key, String(record[key] || '')])))}));
         assert.equal(lesson.ib, 'ab'.repeat(10), 'published task carries the inbox id');
         assert.equal(lesson.inbox.boxes[0].key, 'cd'.repeat(16));
+        // V5.9.6: the short code button shows progress at once (no repeated taps) …
+        assert.equal(await teacher.evaluate(() => { const b = document.querySelector('#main [data-a=shortGive]'); b.click(); return b.getAttribute('aria-busy'); }), 'true');
+        await teacher.locator('#main .short-code b').waitFor();
+        // … and the presentation shows the short code and the RouteWrite address (participants without a camera).
+        await teacher.locator('#main [data-a=present]').first().click();
+        await teacher.locator('.pv-code-v').filter({hasText: /^[A-Z2-9]{3} [A-Z2-9]{2}$/}).waitFor();
+        assert.match(await teacher.locator('.pv-code-url').textContent(), /\/RouteMaster\/routewrite$/);
+        await teacher.locator('.pv [data-a=present]').click();
         // Participant on the phone.
         const learner = await learnerCtx.newPage(); learner.on('pageerror', e => errors.push(e.message));
         await learner.goto(lesson.url);
@@ -91,9 +102,13 @@ module.exports = async ({browser, site}) => {
         assert.equal(server.items.size, 1);
         const again = await learner.evaluate(async () => routeInbox.put(localStorage.getItem('routemaster:routewrite:v1:inbox:' + completionView.id), packetLink));
         assert.equal(again.repeated, true); assert.equal(server.items.size, 1);
-        // Master receives it from "Iesniegumi" without any QR.
-        await teacher.goto(site + '#inbox');
-        await teacher.locator('#remote-status').getByText(/Attālināti saņemti: 1/).waitFor({timeout: 20000});
+        // Master receives it on any page (here the overview), without any QR, and the bell says so.
+        await teacher.goto(site + '#overview');
+        await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => x.kind === 'remote' && /Attālināti saņemti darbi: 1/.test(x.title)), null, {timeout: 20000});
+        await teacher.locator('.route-bell-btn .route-bell-n').getByText('1').waitFor();
+        await teacher.locator('.route-bell-btn').click();
+        await teacher.locator('.route-bell-item', {hasText: 'Attālināti saņemti darbi: 1'}).waitFor();
+        await teacher.keyboard.press('Escape');
         assert.equal(server.items.size, 0, 'acknowledged items leave the server');
         assert.equal(server.receipts.size, 1);
         const received = await teacher.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('route-suite:v1:results:')).map(k => JSON.parse(localStorage.getItem(k)).results.length).reduce((a, b) => a + b, 0));
@@ -113,12 +128,27 @@ module.exports = async ({browser, site}) => {
         await teacher.goto(site + '#results');
         await teacher.locator('#main').getByText(/Rezultāti ir redzami/).waitFor();
         await teacher.locator('#main').getByText('Attālināts Dalībnieks').first().waitFor();
+        // V5.9.6: «Šis uzdevums ir pabeigts» from a finished task is not carried over when a new task opens.
+        const carried = await learner.evaluate(async url => {
+            const hash = new URL(url).hash, keep = {...localStorage}, receipt = completionView?.id;
+            showEndedStudentTask();
+            const before = notice;
+            for (const k of Object.keys(localStorage)) if (k.startsWith(COMPLETION_PREFIX)) localStorage.removeItem(k);
+            await openStudentTask(hash);
+            const after = notice;
+            localStorage.clear(); for (const [k, v] of Object.entries(keep)) localStorage.setItem(k, v);
+            return {before, after, page, receipt};
+        }, lesson.url);
+        assert.match(carried.before, /pabeigts/);
+        assert.equal(carried.after, '', 'new task opens without the ended notice: ' + JSON.stringify(carried));
+        await learner.goto(lesson.url.split('#')[0] + '#receipt=' + carried.receipt);
+        await learner.reload();
+        await learner.locator('#remote-send').waitFor();
         // Participant sees that the instructor received it.
         await learner.locator('#remote-send [data-remote-check]').click();
         await learner.locator('#remote-send').getByText(/saņēma un saglabāja/).waitFor();
         await teacher.goto(site + '#inbox');
         // The submission short code typed in Master is resolved (and recognised as already received).
-        await teacher.locator('#main details summary').first().click();
         await teacher.locator('#intake [name=code]').fill(shortCode.toLowerCase());
         await teacher.locator('#intake button[type=submit], #intake button').last().click();
         await teacher.locator('#intake-status').getByText(/Jau saņemts/).waitFor();

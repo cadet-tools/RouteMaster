@@ -248,6 +248,11 @@ function startMaster() {
             {key:'group', label:t('Grupa','Group'), first:t('Visas','All'), options:optionsOf(data.groups)}]);
         const receive = kind !== 'inbox' ? '' : section(t('QR skeneris','QR scanner'), `
             <button type="button" class="primary lg" id="scan-start">${routeFamily.icon('scan')}${t('Sākt skenēšanu','Start scanning')}</button>
+            <form id="intake" class="intake-code mt-s">
+                <label>${t('Īsais kods vai saite','Short code or link')}<input name="code" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="go" placeholder="${t('piem., LSTT9','e.g. LSTT9')}"></label>
+                <button class="primary">${t('Saņemt','Receive')}</button>
+                <label class="intake-photo">${t('vai QR attēls','or QR image')}<input name="photo" type="file" accept="image/*"></label>
+            </form>
             <div id="scan-live" class="sc-ov" role="dialog" aria-modal="true" aria-label="${t('Saņemt dalībnieka QR','Receive participant QR')}" hidden>
                 <header class="sc-top"><div class="sc-ttl">${routeFamily.logo}<div class="sc-heading"><b>Route<span>Master</span></b>
                     <div class="sc-context"><small>${t('Saņemt dalībnieka QR','Receive participant QR')}</small><span class="sc-count" id="sc-count" hidden></span></div></div></div>
@@ -262,13 +267,6 @@ function startMaster() {
             <p id="intake-status" role="status"></p>
             <p class="muted">${t('Parādi iesnieguma, incidenta vai labošanas pieprasījuma QR. Ja kods mainās, turi telefonu kameras priekšā līdz visu daļu saņemšanai.',
                 'Show a submission, incident or correction request QR. Keep animated codes in view until all parts are received.')}</p>
-            <details class="mt"><summary>${t('Ievadīt īso kodu, ielīmēt saiti vai izvēlēties attēlu','Enter a short code, paste a link or choose an image')}</summary>
-                <form id="intake" class="mt">
-                    <label>${t('Kods vai saite','Code or link')}<input name="code" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="${t('Īsais kods (5 simboli) vai saite','Short code (5 characters) or link')}"></label>
-                    <label>${t('QR attēls','QR image')}<input name="photo" type="file" accept="image/*"></label>
-                    <button class="primary">${t('Saņemt','Receive')}</button>
-                </form>
-            </details>
             <ol id="scan-log" class="rows" aria-label="${t('Pēdējie skenējumi','Recent scans')}"></ol>`);
         if (kind === 'simulations') return heading(...config[kind]) + simulations(items, itemFilter('sim-items'));
         return heading(...config[kind]) + receive + '<div id="assignment-list">' +
@@ -394,7 +392,8 @@ function startMaster() {
                 (liveActivities().length ? `<div class="tools mt"><button type="button" id="act-archive-picked" disabled>${t('Arhivēt atzīmētās','Archive selected')}</button></div>` : '')) +
             section(t('Jauna aktivitāte', 'New activity'), `<p class="muted">${t('Pēc saglabāšanas atver aktivitāti, pievieno grupas un sagatavo kartīti.','After saving, open the activity, add groups and prepare a card.')}</p><form id="activity">${field('name', t('Nosaukums', 'Name'))}
                 <label>${t('Rīks', 'Tool')}<select name="tool"><option value="RouteCards">RouteCards</option><option disabled>RouteGo · ${t('izstrādē', 'in development')}</option><option disabled>RouteMap · ${t('izstrādē', 'in development')}</option><option disabled>RouteLab · ${t('izstrādē', 'in development')}</option></select></label>
-                <label class="master-check"><input name="finalApproval" type="checkbox" checked>${t('Apstiprināt gala vērtējumu', 'Require final approval')}</label>${saveButton()}</form>`) +
+                <label class="master-check"><input name="finalApproval" type="checkbox" checked>${t('Apstiprināt gala vērtējumu', 'Require final approval')}</label>
+                <label class="master-check"><input name="remote" type="checkbox">${t('Atļaut attālināto iesniegšanu (caur serveri)','Allow remote submission (via server)')}</label><small class="muted master-check-hint">${t('Dalībnieks pēc iesniegšanas var nosūtīt darbu bez QR; RouteMaster to saņem pats. Attiecas uz uzdevumiem, ko publicē pēc ieslēgšanas; vajag internetu.','After submitting, a participant can send the work without a QR; RouteMaster receives it by itself. Applies to assignments published after turning it on; needs internet.')}</small>${saveButton()}</form>`) +
             archiveSection();
     }
     function archiveSection() {
@@ -433,7 +432,8 @@ function startMaster() {
             section(t('Aktivitātes nosaukums un arhivēšana','Activity name and archive'),
                 `<p class="muted">${t('Maini nosaukumu vai vērtējuma apstiprināšanu. Kad aktivitāte beigusies, arhivē to — tā pazūd no sarakstiem un rezultātiem, bet to var atjaunot.','Change the name or approval. When the activity is over, archive it — it disappears from lists and results but can be restored.')}</p>
                 <form data-activity="${activity.id}" class="mt"><label>${t('Nosaukums', 'Name')}<input required maxlength="120" name="name" value="${escape(activity.name)}"></label>
-                <label class="master-check"><input name="finalApproval" type="checkbox" ${activity.finalApproval === false ? '' : 'checked'}>${t('Gala vērtējumu apstiprina vadītājs','Instructor approves final grade')}</label>${saveButton()}</form>
+                <label class="master-check"><input name="finalApproval" type="checkbox" ${activity.finalApproval === false ? '' : 'checked'}>${t('Gala vērtējumu apstiprina vadītājs','Instructor approves final grade')}</label>
+                <label class="master-check"><input name="remote" type="checkbox" ${activity.remote === true ? 'checked' : ''}>${t('Atļaut attālināto iesniegšanu (caur serveri)','Allow remote submission (via server)')}</label><small class="muted master-check-hint">${t('Dalībnieks pēc iesniegšanas var nosūtīt darbu bez QR; RouteMaster to saņem pats. Attiecas uz uzdevumiem, ko publicē pēc ieslēgšanas; vajag internetu.','After submitting, a participant can send the work without a QR; RouteMaster receives it by itself. Applies to assignments published after turning it on; needs internet.')}</small>${saveButton()}</form>
                 <div class="tools mt"><button type="button" data-archive-activity="${activity.id}">${t('Arhivēt aktivitāti','Archive activity')}</button></div>`);
     }
 
@@ -1074,14 +1074,14 @@ function startMaster() {
                 return;
             } else if (form.id === 'activity' && name) {
                 const id = crypto.randomUUID();
-                editData(next => { next.activities.push({ id, name, groups: [], tool: 'RouteCards', finalApproval: values.has('finalApproval') }); });
+                editData(next => { next.activities.push({ id, name, groups: [], tool: 'RouteCards', finalApproval: values.has('finalApproval'), remote: values.has('remote') }); });
                 status.textContent = t('Aktivitāte izveidota. Pievieno grupu.', 'Activity created. Add a group.');
                 location.hash = activityPath(id);
                 return;
             } else if (name && ['activity', 'group', 'person'].includes(form.id)) {
                 const entry = { id: crypto.randomUUID(), name };
                 editData(next => {
-                    if (form.id === 'activity') next.activities.push({ ...entry, groups: [], tool: 'RouteCards', finalApproval: values.has('finalApproval') });
+                    if (form.id === 'activity') next.activities.push({ ...entry, groups: [], tool: 'RouteCards', finalApproval: values.has('finalApproval'), remote: values.has('remote') });
                     if (form.id === 'group') next.groups.push(entry);
                     if (form.id === 'person') next.people.push({ ...entry, group: groupExists ? group : '' });
                 });
@@ -1090,7 +1090,7 @@ function startMaster() {
             } else if (name && form.dataset.group) {
                 editData(next => { next.groups.find(item => item.id === form.dataset.group).name = name; });
             } else if (name && form.dataset.activity) {
-                editData(next => { const target = next.activities.find(item => item.id === form.dataset.activity); target.name = name; target.finalApproval = values.has('finalApproval'); });
+                editData(next => { const target = next.activities.find(item => item.id === form.dataset.activity); target.name = name; target.finalApproval = values.has('finalApproval'); target.remote = values.has('remote'); });
             }
             status.textContent = t('Saglabāts.', 'Saved.');
             render();
@@ -1180,6 +1180,7 @@ function startMaster() {
                             item.groups = Array.isArray(raw.groups) ? [...new Set(raw.groups.filter(id => next.groups.some(group => group.id === id)))] : [];
                             item.tool = 'RouteCards';
                             item.finalApproval = raw.finalApproval !== false;
+                            item.remote = raw.remote === true;
                         }
                         if (kind === 'people') item.group = next.groups.some(group => group.id === raw.group) ? raw.group : '';
                         next[kind].push(item);

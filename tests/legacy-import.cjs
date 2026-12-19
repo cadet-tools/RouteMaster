@@ -77,7 +77,6 @@ module.exports = async ({browser,site,record,work,submission,incident}) => {
         });
         await require('./master-camera.cjs')({browser,site,old,frames,qr});
         await page.goto(site+'#inbox');
-        await page.locator('details:has(#intake) summary').click();
         await page.locator('#intake [name=code]').fill('submit=bad');
         await page.locator('#intake button').click();
         await page.locator('#intake-status').getByText(/Neizdevās atrast/).waitFor();

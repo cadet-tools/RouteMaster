@@ -160,6 +160,17 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
 }
 
     let panel, camera, busy = false;
+    // V5.9.6: remote work is also received in the background on every RouteMaster page (not only «Iesniegumi»).
+    let bg = null;
+    function backgroundScreen() {
+        if (!bg) {
+            const make = tag => document.createElement(tag);
+            bg = {background:true, t:(lv,en) => document.documentElement.lang === 'en' ? en : lv,
+                status:make('p'), hint:make('p'), live:make('div'), log:make('ol'), refresh() {}};
+        }
+        return bg;
+    }
+    const alive = screen => !!screen && (screen.background || panel === screen);
     const uiText = text => document.documentElement.lang === 'lv' ? text :
         'Camera unavailable. Check permissions and restart scanning.';
 
@@ -248,11 +259,11 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
                 frame.src = url.href;
                 document.body.append(frame);
             });
-            if (panel !== screen) throw Error();
+            if (!alive(screen)) throw Error();
             const submit = allow => frame.contentWindow.receiveFromMaster(token,task,publication,revision,allow);
             let result = await submit(false);
             if (result.kind === 'otherIns') {
-                if (panel !== screen || !confirm(String(result.name) + ' · ' + String(result.ins) + '\n' +
+                if (!alive(screen) || screen.background || !confirm(String(result.name) + ' · ' + String(result.ins) + '\n' +
                     screen.t('Izvēlēts cits vadītājs. Pieņemt darbu?', 'Another instructor was selected. Accept this submission?'))) return null;
                 result = await submit(true);
             }
@@ -367,9 +378,9 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
             const token = handler.parse(value);
             if (!token || token.length > 100000) continue;
             const match = await handler.match(token);
-            if (!match || panel !== screen) throw Error();
+            if (!match || !alive(screen)) throw Error();
             const result = await handler.accept(match,token,screen);
-            if (panel !== screen) return;
+            if (!alive(screen)) return;
             if (!result) { status.textContent = t('Darbs nav pieņemts.','Submission declined.'); return; }
             screen.last = code;
             screen.lastAt = Date.now();
@@ -420,23 +431,29 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
         hint(panel,message);
         if (panel.status.dataset.state === 'reading' && !busy) panel.status.textContent = '';
     }
-    function close() { stop(); clearInterval(remoteTimer); panel?.live.remove(); panel = null; }
+    function close() { stop(); panel?.live.remove(); panel = null; }
 
     // V5.9.5 remote submissions: while "Iesniegumi" is open, items in the workspace inboxes are processed exactly
     // like a scanned QR and acknowledged only after they were saved (or were already saved before).
     let remoteTimer = 0, remoteBusy = false;
     const remoteFailed = new Set();
-    async function remoteRound(screen) {
-        if (remoteBusy || busy || panel !== screen || camera || typeof routeInbox === 'undefined' || !routeInbox.live().length || navigator.onLine === false) return;
+    async function remoteRound(screen = panel || backgroundScreen()) {
+        if (remoteBusy || busy || !alive(screen) || camera || typeof routeInbox === 'undefined' || !routeInbox.live().length || navigator.onLine === false) return;
         remoteBusy = true;
         const {t} = screen;
         try {
-            const items = (await routeInbox.take()).filter(item => !remoteFailed.has(item.box.id + item.id));
-            if (!items.length) { if (screen.remote) screen.remote.textContent = t('Attālinātie darbi: jaunu nav.', 'Remote work: nothing new.'); return; }
+            const all = await routeInbox.take(), items = all.filter(item => !remoteFailed.has(item.box.id + item.id));
+            const clock = new Date().toLocaleTimeString(document.documentElement.lang === 'en' ? 'en-GB' : 'lv-LV', {hour:'2-digit', minute:'2-digit'});
+            if (!items.length) {
+                if (screen.remote) screen.remote.textContent = all.errors?.length && all.errors.length >= routeInbox.live().length
+                    ? t('Attālinātos darbus neizdevās pārbaudīt', 'Remote work could not be checked') + ' (' + clock + '). ' + t('QR un īsie kodi darbojas.', 'QR and short codes still work.')
+                    : t('Attālinātie darbi: jaunu nav · pārbaudīts', 'Remote work: nothing new · checked') + ' ' + clock + t(' (ik pēc 30 s visās RouteMaster lapās).', ' (every 30 s on all RouteMaster pages).');
+                return;
+            }
             const done = new Map();
             let saved = 0, failed = 0;
             for (const item of items) {
-                if (panel !== screen) return;
+                if (!alive(screen)) return;
                 busy = true;
                 try {
                     screen.manualRun = false;
@@ -448,6 +465,10 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
                 finally { busy = false; }
             }
             for (const [box, ids] of done) await routeInbox.ack(box, ids);
+            if (saved && typeof routeNotices !== 'undefined') routeNotices.add({kind:'remote', title:t('Attālināti saņemti darbi', 'Work received remotely') + ': ' + saved,
+                detail:t('Rezultāti ir saglabāti RouteMaster.', 'Results are saved in RouteMaster.'), href:'#results'});
+            if (failed && typeof routeNotices !== 'undefined') routeNotices.add({kind:'error', id:'remote-failed', title:t('Attālinātu darbu neizdevās saglabāt', 'Remote work could not be saved') + ': ' + failed,
+                detail:t('Darbi paliek serverī. Pārbaudi, vai uzdevums ir šajā ierīcē.', 'They stay on the server. Check that the assignment is on this device.'), href:'#inbox'});
             if (screen.remote) screen.remote.textContent = t('Attālināti saņemti', 'Received remotely') + ': ' + saved +
                 (failed ? ' · ' + t('neizdevās saglabāt', 'could not be saved') + ': ' + failed + ' — ' + t('tie paliek serverī; pārbaudi, vai uzdevums ir šajā ierīcē.', 'they stay on the server; check that the assignment is on this device.') : '');
             if (saved) routeDev.log('I', 'Attālināti saņemti darbi: ' + saved);
@@ -507,9 +528,7 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
             screen.remote.id = 'remote-status';
             screen.remote.textContent = t('Pārbauda attālināti iesūtītos darbus…', 'Checking remotely submitted work…');
             screen.status.after(screen.remote);
-            clearInterval(remoteTimer);
-            remoteTimer = setInterval(() => remoteRound(screen), 30000);
-            setTimeout(() => remoteRound(screen), 500);
+            setTimeout(remoteTick, 300);
         }
         el('scan-stop').onclick = () => stop();
         screen.manual = async () => {
@@ -522,8 +541,15 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
             try { return await detect(bitmap); } finally { bitmap.close(); }
         };
     }
+    // One timer for the whole page: every 30 s (and when the tab returns or goes online) take remote work.
+    // Several RouteMaster tabs: only one takes remote work at a time (Web Locks), the others skip that round.
+    const remoteTick = () => navigator.locks?.request ? navigator.locks.request('route-remote-round', {ifAvailable:true}, lock => lock ? remoteRound() : null).catch(() => {}) : remoteRound();
+    remoteTimer = setInterval(remoteTick, 30000);
+    addEventListener('online', remoteTick);
+    document.addEventListener('visibilitychange', remoteTick);
+    setTimeout(remoteTick, 2500);
     addEventListener('pagehide',close);
     addEventListener('keydown',e => { if (e.key === 'Escape' && camera) stop(); });
     document.addEventListener('visibilitychange',() => { if (document.hidden && camera) stop(); });
-    return {mount,close,remote:() => panel && remoteRound(panel),active:()=>!!camera || busy,receive:form => { if (panel?.form === form) return read(panel,panel.manual); }};
+    return {mount,close,remote:() => remoteRound(),active:()=>!!camera || busy,receive:form => { if (panel?.form === form) return read(panel,panel.manual); }};
 })();

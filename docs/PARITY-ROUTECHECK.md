@@ -32,4 +32,4 @@ Katra vecā RouteCheck funkcija un ceļš uz to jaunajā saimē. Statuss: ✅ ir
 | Kalkulators | rīku galvenē | — | ✅ |
 | Instrukcija, Par rīku, privātums | Master un rīki | izvēlne «Vispārīgi» | ✅ |
 | Izstrādātāja režīms (5× «Par rīku») | visi rīki → kopīgs panelis jaunā logā | 5× «Par rīku» | ✅ V5.7.5 |
-| Attālināta iesniegšana bez QR | — | — | ⏳ posms D (serveris V2 gatavs) |
+| Attālināta iesniegšana bez QR | — | — | ✅ V5.9.5–V5.9.6 (aktivitātes izvēle; saņemšana visās Master lapās; jāpārbauda reālā nodarbībā) |
