@@ -104,11 +104,16 @@ module.exports = async ({browser, site}) => {
         assert.equal(again.repeated, true); assert.equal(server.items.size, 1);
         // Master receives it on any page (here the overview), without any QR, and the bell says so.
         await teacher.goto(site + '#overview');
-        await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => x.kind === 'remote' && /Attālināti saņemti darbi: 1/.test(x.title)), null, {timeout: 20000});
+        await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => x.kind === 'remote' && /Jauns darbs: Attālināts Dalībnieks · \d+%/.test(x.title)), null, {timeout: 20000});
         await teacher.locator('.route-bell-btn .route-bell-n').getByText('1').waitFor();
         await teacher.locator('.route-bell-btn').click();
-        await teacher.locator('.route-bell-item', {hasText: 'Attālināti saņemti darbi: 1'}).waitFor();
-        await teacher.keyboard.press('Escape');
+        const note = teacher.locator('.route-bell-item', {hasText: 'Jauns darbs: Attālināts Dalībnieks'});
+        await note.waitFor();
+        // Says where it comes from (card · group · activity) and opens exactly that participant's work.
+        assert.match(await note.textContent(), /Attālinātā kartīte · Attālinātā grupa · Attālinātā iesniegšana · attālināti/);
+        assert.match(await note.getAttribute('href'), /routecheck\/.*view=review.*work=/);
+        await Promise.all([teacher.waitForURL(/routecheck\/.*work=/), note.click()]);
+        await teacher.waitForFunction(() => typeof page === 'string' && page === 'review' && subs?.[active]?.name === 'Attālināts Dalībnieks');
         assert.equal(server.items.size, 0, 'acknowledged items leave the server');
         assert.equal(server.receipts.size, 1);
         const received = await teacher.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('route-suite:v1:results:')).map(k => JSON.parse(localStorage.getItem(k)).results.length).reduce((a, b) => a + b, 0));
