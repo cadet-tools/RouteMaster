@@ -36,8 +36,19 @@ module.exports = async ({browser,site,record,work}) => {
         assert.equal(await page.locator('#main .notice.warn').count(),0);
         assert.match(await page.locator('.res-summary').textContent(),/2 darbi/);
         assert.equal(await page.locator('tr.res-row').count(), 2);
-        // Results table (V5.8.0): search finds a part of a name without diacritics; legs open in place.
+        // Results table (V5.9.0): search finds a part of a name without diacritics; legs open in place.
         await page.locator('[data-res-view=table]').click();
+        // Stage B: select all shown, approve the selection, download CSV.
+        await page.locator('[data-res-pick-all]').check();
+        await page.locator('.res-pickbar').getByText('Atzīmēti: 2').waitFor();
+        await page.locator('#res-approve-picked').click();
+        await page.locator('tr.res-row .chip.ok').nth(1).waitFor();
+        const download = page.waitForEvent('download');
+        await page.locator('#res-csv-picked').click();
+        const csv = require('node:fs').readFileSync(await (await download).path(), 'utf8');
+        assert.match(csv, /^\ufeffVārds;Grupa;Skola;Aktivitāte;Uzdevums;Punkti;Maksimums;%;Līmenis;Laiks;Iesniegts;Pārkāpumi;Statuss/);
+        assert.equal(csv.trim().split(/\r\n/).length, 3);
+        await page.locator('#res-pick-clear').click();
         const firstName = (await page.locator('tr.res-row a.row-link').first().textContent()).trim();
         await page.locator('[data-res=q]').fill(firstName.slice(1, 4).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase());
         assert.ok(await page.locator('tr.res-row').count() >= 1);

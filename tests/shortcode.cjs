@@ -55,7 +55,30 @@ module.exports = async ({browser, site, record}) => {
         assert.notEqual(opened.page, 'studentStart');
         console.log('  short code opened RouteWrite page:', opened.page);
         assert.deepEqual(calls, ['put:task', 'get:', 'get:']);
+        // Server unreachable: a clear message within the time limit; nothing hangs.
+        await context.unroute(url);
+        await context.route(url, route => route.abort('connectionrefused'));
+        const failed = await page.evaluate(async text => { const t0 = Date.now(); try { await shortCodePut(text, 'task'); return 'no error'; } catch (e) { return e.message + ' @' + (Date.now() - t0); } }, taskLink);
+        assert.match(failed, /QR un saite darbojas arī bez interneta/);
+        assert.ok(+failed.split('@')[1] < 13000, 'within the time limit');
+        // No internet at all: the code field explains it; the full link still opens the task without any server.
+        // Close the learner tab first: it would write its open task back into storage after the clear.
+        await learner.close();
+        const offline = await context.newPage();
+        offline.on('pageerror', e => errors.push(e.message));
+        await offline.goto(site + 'routewrite/');
+        await offline.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+        await offline.goto(site + 'routewrite/');
+        await offline.locator('#assignmentEntryValue').waitFor({timeout: 30000});
+        await context.setOffline(true);
+        await offline.locator('#assignmentEntryValue').fill('ABCDE');
+        await offline.locator('#assignmentEntry button[type=submit]').click();
+        await offline.locator('#assignmentEntryError').getByText(/QR un saite darbojas arī bez interneta/).waitFor();
+        await offline.locator('#assignmentEntryValue').fill(taskLink);
+        await offline.locator('#assignmentEntry button[type=submit]').click();
+        await offline.waitForFunction(() => typeof page !== 'undefined' && page !== 'studentStart', null, {timeout: 15000});
+        await context.setOffline(false);
         assert.deepEqual(errors, []);
-        console.log('Passed: short codes via Apps Script provider — task code from RouteCards opens the task in RouteWrite; unknown code is explained.');
+        console.log('Passed: short codes via Apps Script provider — task code opens the task; unknown code explained; unreachable server and offline keep QR/link working.');
     } finally { await context.close(); }
 };

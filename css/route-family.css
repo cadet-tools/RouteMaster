@@ -192,3 +192,23 @@ html[data-tool] .pend-option > :last-child { flex:none; min-width:12rem; justify
     #main :is(a.button, button, .btn):not(.cell):not([data-a="detail"]) { white-space:normal; height:auto; text-align:center; overflow-wrap:anywhere; }
 }
 html[data-tool] #main .actions { align-items:stretch; }
+
+/* V5.9.0 selection in RouteCards lists */
+html[data-tool] .taskrow.has-pick { grid-template-columns:auto minmax(0,1fr) auto; }
+html[data-tool] .route-pick { display:flex; align-items:center; padding-right:4px; cursor:pointer; }
+html[data-tool] .route-pick input { width:22px; height:22px; margin:0; }
+html[data-tool] .route-pickbar { position:sticky; top:0; z-index:6; display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:10px 14px; margin-bottom:12px; border:1px solid var(--accent); border-radius:12px; background:var(--surface); box-shadow:0 8px 24px rgba(0,0,0,.25); }
+/* Tool notices also appear as a short toast (they are often above the visible area). */
+.route-toast { position:fixed; left:50%; bottom:calc(var(--route-foot-height, 44px) + 18px); transform:translateX(-50%); z-index:2147483000; max-width:min(92vw,560px); background:var(--surface); color:var(--ink); border:1px solid var(--accent); border-radius:12px; padding:12px 18px; box-shadow:0 10px 30px rgba(0,0,0,.35); font-weight:600; animation:route-toast .25s ease-out; pointer-events:none; }
+.route-toast.bad { border-color:var(--bad); }
+@keyframes route-toast { from { opacity:0; transform:translate(-50%, 8px); } }
+@media (max-width:900px) { .route-toast { bottom:88px; } }
+html[data-tool] .grp-row.has-pick { position:relative; padding-left:46px; }
+html[data-tool] .grp-row.has-pick > .route-pick { position:absolute; left:14px; top:50%; transform:translateY(-50%); }
+/* V5.9.0: menu links to other Route pages look exactly like RouteCheck menu buttons. */
+html[data-tool] a.nav-item { display:flex; align-items:center; width:100%; justify-content:flex-start; border:1px solid transparent; border-radius:10px; background:transparent; font-weight:600; color:var(--ink); min-height:42px; padding:8px 12px; gap:10px; text-decoration:none; box-sizing:border-box; }
+html[data-tool] a.nav-item:hover { background:var(--surface-2); }
+html[data-tool] a.nav-item svg { width:20px; height:20px; flex-shrink:0; opacity:.75; }
+html[data-tool] .nav-collapsed a.nav-item { justify-content:center; padding-inline:0; }
+html[data-tool] .nav-collapsed a.nav-item span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.route-toast::before { content:attr(data-text); }

@@ -309,12 +309,21 @@ const routeShortcode = (() => {
     let override = '';
     try { override = routeDev.on() ? localStorage.getItem('route-suite:dev:shortcode-url') || '' : ''; } catch { }
     const url = rule.test(override) ? override : typeof ROUTE_SHORTCODE_URL === 'string' && rule.test(ROUTE_SHORTCODE_URL) ? ROUTE_SHORTCODE_URL : '';
+    const offline = 'Nav savienojuma ar īso kodu serveri. QR un saite darbojas arī bez interneta — izmanto tos.';
+    // Every call has a time limit: a missing network must never block the QR, the link or the work.
     const call = async body => {
-        const response = await fetch(url, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(body), cache:'no-store', redirect:'follow' });
-        if (!response.ok) throw Error('HTTP ' + response.status);
-        return response.json();
+        if (navigator.onLine === false) throw Error(offline);
+        const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 12000);
+        try {
+            const response = await fetch(url, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(body), cache:'no-store', redirect:'follow', signal:controller.signal });
+            if (!response.ok) throw Error('HTTP ' + response.status);
+            return await response.json();
+        } catch (error) {
+            routeDev.log('W', 'Īso kodu serveris nav sasniedzams: ' + (error?.name === 'AbortError' ? 'taimauts 12 s' : error?.message || error));
+            throw Error(offline);
+        } finally { clearTimeout(timer); }
     };
-    const message = error => ({ busy:'Īsā koda serveris pašlaik aizņemts. Mēģini pēc minūtes vai izmanto QR.', 'bad-text':'Šo saturu nevar nodot ar īso kodu. Izmanto QR vai saiti.' })[error] || 'Īsā koda serveris neatbild. Izmanto QR vai saiti.';
+    const message = error => ({ busy:'Īsā koda serveris pašlaik aizņemts. Mēģini pēc minūtes vai izmanto QR.', 'bad-text':'Šo saturu nevar nodot ar īso kodu. Izmanto QR vai saiti.', full:'Īsā koda serveris ir pilns. Izmanto QR vai saiti.' })[error] || 'Īsā koda serveris neatbild. Izmanto QR vai saiti.';
     const provider = {
         async put(text, { kind } = {}) {
             const out = await call({ action:'put', kind, text });
@@ -331,4 +340,23 @@ const routeShortcode = (() => {
     };
     if (url) addEventListener('DOMContentLoaded', () => { if (typeof SHORT_CODE !== 'undefined') SHORT_CODE.provider = provider; });
     return { url, provider, call, rule };
+})();
+
+/* V5.9.0: a new tool notice is repeated as a short toast at the bottom (instructor tools only). */
+(() => {
+    if (/\/(dev|routewrite)\//.test(location.pathname) || !document.documentElement.dataset.tool) return;
+    let last = '', timer = 0;
+    const show = (text, bad) => {
+        document.querySelector('.route-toast')?.remove();
+        // Text comes from an attribute (CSS) so the page has one copy of the message; the original notice keeps its role.
+        const el = document.createElement('div'); el.className = 'route-toast' + (bad ? ' bad' : ''); el.setAttribute('aria-hidden', 'true'); el.dataset.text = text;
+        document.body.append(el); clearTimeout(timer); timer = setTimeout(() => el.remove(), 4500);
+    };
+    const check = () => {
+        const note = document.querySelector('#main > .notice:not(.route-card-hint), #main > div > .notice:not(.route-card-hint)');
+        const text = note?.textContent.trim() || '';
+        if (text && text !== last && !document.body.classList.contains('standalone')) show(text.slice(0, 240), note.matches('.bad, [role=alert]'));
+        last = text;
+    };
+    addEventListener('DOMContentLoaded', () => { const main = document.querySelector('#main'); if (main) new MutationObserver(() => requestAnimationFrame(check)).observe(main, { childList: true }); });
 })();

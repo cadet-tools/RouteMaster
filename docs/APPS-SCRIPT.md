@@ -14,7 +14,16 @@ Kods: [`server/apps-script/Code.gs`](../server/apps-script/Code.gs). Tests ar Go
 - Neveiksmīgi meklējumi ir ierobežoti līdz 60 minūtē, ieraksti līdz 300 minūtē. Tā 5 simbolu kodu (32⁵ ≈ 33 milj.) nevar uzminēt.
 - Katru dienu plkst. 3:00 darbojas `cleanup()`, kas dzēš beigušos kodus. Šī regulārā darbība arī uztur projektu aktīvu.
 
-**Iesūtne attālinātiem darbiem** (`inbox.create`, `inbox.put`, `inbox.take`) ir sagatavota serverī un pārbaudīta testā. Klienta puse vēl nav pieslēgta, to darīs posmā D.
+**Iesūtne attālinātiem darbiem (V2):**
+- `inbox.create` → `{inbox, key}`.
+- `inbox.put {inbox, id, text}` → kvīts `{id, at, sha}`. Atkārtota sūtīšana ar to pašu `id` dod to pašu kvīti, cits saturs ar to pašu `id` dod `conflict`.
+- `inbox.status {inbox, id}` → `{stored, delivered}`.
+- `inbox.take {inbox, key}` darbus nolasa, bet nedzēš.
+- `inbox.ack {inbox, key, ids}` dzēš tikai tos darbus, ko vadītājs jau saglabājis.
+
+Klienta puse vēl nav pieslēgta, to darīs posmā D.
+
+**Izvietotā versija:** 2026-12-19 izvietota V1 (`…/AKfycbxg7Xjq…/exec`). V1 un V2 īsie kodi darbojas vienādi, tāpēc rīki strādā ar abām. Iesūtnes apstiprinājumam vajadzīga V2 (skat. «Atjaunināšana»). Drošība: [SECURITY-APPS-SCRIPT.md](SECURITY-APPS-SCRIPT.md).
 
 ## Izvietošana (vienreiz, ~10 min)
 
@@ -24,11 +33,11 @@ Kods: [`server/apps-script/Code.gs`](../server/apps-script/Code.gs). Tests ar Go
 4. **Izvietot → Jauna izvietošana** → veids **Tīmekļa lietotne**:
    - Izpildīt kā: **Es**
    - Kam ir piekļuve: **Ikvienam** (dalībniekiem nav jāpiesakās)
-5. Nokopē **Tīmekļa lietotnes URL** (`https://script.google.com/macros/s/…/exec`) un iedod to man. Es to ielikšu būvē (`ROUTE_SHORTCODE_URL`), un pēc publicēšanas īsie kodi darbosies visos rīkos.
+5. Nokopē **Tīmekļa lietotnes URL** (`https://script.google.com/macros/s/…/exec`). Tas ir iebūvēts kā `ROUTE_SHORTCODE_URL` (V5.9.0).
 
-**Pārbaude pirms publicēšanas:** RouteMaster izstrādātāja panelis (5× «Par rīku») → «Lietotne» → «Īsā koda serveris» → ielīmē URL → «Saglabāt» → «Pārbaudīt savienojumu». Jābūt «Darbojas: kods … · … ms». Testa adrese darbojas tikai tavā pārlūkā un tikai izstrādātāja režīmā.
+**Pārbaude:** izstrādātāja panelis (5× «Par rīku») → «Lietotne» → «Pilna servera pārbaude» (12 pārbaudes pret īsto serveri: izveide, atkārtota izmantošana, vienreizējība, termiņi, kļūdas). Jaunas izvietošanas pārbaudei ievadi tās URL laukā «Testa adrese». Tas darbojas tikai tavā pārlūkā un izstrādātāja režīmā.
 
-**Atjaunināšana:** ielīmē jauno kodu → **Izvietot → Pārvaldīt izvietošanas** → rediģē esošo → versija «Jauna». URL paliek tas pats.
+**Atjaunināšana uz V2:** ielīmē visu jauno `Code.gs` saturu un saglabā. Palaid **install** vēlreiz: tas izveidos tabulu `inbox_receipts`, un esošie kodi paliek. Tad **Izvietot → Pārvaldīt izvietošanas** → rediģē esošo izvietošanu → versija «Jauna versija» → «Izvietot». URL paliek tas pats. Pārbaudi: atverot URL, jābūt `"version":2`.
 
 ## Ierobežojumi
 

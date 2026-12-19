@@ -129,3 +129,11 @@ RouteCards datu lapa var nolasīt `routecheck-workspace.rcsync` (formāts `route
 - **Pārbaudes atvēršana:** ja Master uzdevums pieder grupai, bet RouteCheck kopija ir citai grupai, trūkst vai nav momentuzņēmuma, `toolRecoverReview()` atver saglabāto kopiju vai paņem to no RouteCards. Iemesls tiek ierakstīts izstrādātāja žurnālā.
 - **Pārkārtojums no Master:** `routecheck/?…&view=review&do=retake` izmanto esošo RouteCheck → RouteCards nodošanu (`retake:`). Pieejams tikai publicētiem uzdevumiem.
 - **Īsie kodi:** serveris `server/apps-script/Code.gs` ([APPS-SCRIPT.md](APPS-SCRIPT.md)). Klients `routeShortcode` aizpilda RouteCheck līgumu `SHORT_CODE.provider` (`put(text,{kind})`, `get(code)`). Adrese tiek iebūvēta kā `ROUTE_SHORTCODE_URL`. Izstrādātāja režīmā var lietot testa adresi `route-suite:dev:shortcode-url` (tikai `script.google.com/macros/s/…/exec`).
+
+## V5.9.0
+
+- `routeShortcode` (`apps/family/family.js`): URL no būves (`ROUTE_SHORTCODE_URL`); dev testa adrese tikai izstrādātāja režīmā; `call()` ar 12 s `AbortController` un bezsaistes pārbaudi. Kļūda nekad nebloķē QR/saites ceļu.
+- Serveris V2: tabulas `codes`, `inboxes`, `inbox_items`, `inbox_receipts`; ikdienas `cleanup`. Iesūtnes līgums — APPS-SCRIPT.md.
+- Atlase: `routeSelected` + `routeMultiPlan` (rīki, dzēšana no dziļākā), `resPicked` (Master rezultāti), `[data-act-pick]` (aktivitātes).
+- Vienotā izvēlne: `toolNavigation` grupa ar `href:` vienumiem, `navButton` pārraksta tos par `a.nav-item`.
+- Moduļu apvienošanas secība — MODULE-MERGE.md.

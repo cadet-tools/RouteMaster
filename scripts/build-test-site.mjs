@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '5.8.0';
+const version = '5.9.0';
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
 const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
 const instructorCode = '\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
@@ -13,7 +13,8 @@ const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];
 const logo = commonCode.match(/^const LOGO = (`[^\n]+`);/m)?.[1];
 if (!icons || !logo) throw Error('RouteCheck icon definitions changed');
 // Apps Script short code server (docs/APPS-SCRIPT.md). Empty = short codes off (the tools say so clearly).
-const shortcodeUrl = process.env.ROUTE_SHORTCODE_URL || '';
+// Deployed by the owner on 2026-12-19 (public web app URL, not a secret). ROUTE_SHORTCODE_URL='' builds without it.
+const shortcodeUrl = process.env.ROUTE_SHORTCODE_URL ?? 'https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec';
 const familyCode = 'const ROUTE_FAMILY_VERSION = ' + JSON.stringify(version) + ';\nconst ROUTE_SHORTCODE_URL = ' + JSON.stringify(shortcodeUrl) + ';\n' + 'const ROUTE_FAMILY_ICONS = ' + icons + ';\nconst ROUTE_FAMILY_LOGO = ' + logo + ';\n' +
     await readFile(new URL('apps/family/family.js', root), 'utf8');
 

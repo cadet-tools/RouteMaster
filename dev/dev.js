@@ -178,7 +178,7 @@
                 '<div class="dv-bar" style="margin-top:12px"><button type="button" id="dv-cache">Notīrīt kešatmiņu</button></div><p class="dv-note">Noder, ja pēc jaunas versijas publicēšanas ielādējas vecā. Dati netiek dzēsti; pēc tam pārlādē rīku cilnes.</p>') +
             card('Īsā koda serveris (Apps Script)', kv([['Darbojas ar', routeShortcode.url ? '<small>' + E(routeShortcode.url) + '</small>' : 'nav pieslēgts']]) +
                 '<label class="mt" style="display:block">Testa adrese (tikai izstrādātāja režīmā)<input id="dv-sc-url" placeholder="https://script.google.com/macros/s/…/exec" value="' + E(localStorage.getItem('route-suite:dev:shortcode-url') || '') + '"></label>' +
-                '<div class="dv-bar" style="margin-top:8px"><button type="button" id="dv-sc-save">Saglabāt</button><button type="button" id="dv-sc-test">Pārbaudīt savienojumu</button></div><p class="dv-note" id="dv-sc-out">Pārbaude izveido un uzreiz nolasa vienreizēju testa kodu.</p>') +
+                '<div class="dv-bar" style="margin-top:8px"><button type="button" id="dv-sc-save">Saglabāt</button><button type="button" id="dv-sc-test">Pārbaudīt savienojumu</button><button type="button" class="primary" id="dv-sc-suite">Pilna servera pārbaude</button></div><p class="dv-note" id="dv-sc-out">Pārbaude izveido un uzreiz nolasa vienreizēju testa kodu.</p><ol class="dv-suite" id="dv-sc-list"></ol>') +
             card('Izstrādātāja režīms', '<p>Panelis un rādīšanas palīgi ir pieejami, kamēr režīms ir ieslēgts. Atkārtoti atvērt: sadaļa «Par rīku» vai 5 ātri pieskārieni navigācijas pogai «Par rīku».</p><div class="dv-bar"><button type="button" class="danger" id="dv-off">Izslēgt izstrādātāja režīmu</button></div>') + '</div>';
     }
 
@@ -221,6 +221,37 @@
                     out.textContent = back === text ? 'Darbojas: kods ' + code + ' · ' + Math.round(performance.now() - t0) + ' ms' : 'Atbilde neatbilst nosūtītajam.';
                     routeDev.log(back === text ? 'I' : 'W', 'Apps Script pārbaude: ' + out.textContent);
                 } catch (error) { out.textContent = 'Neizdevās: ' + error.message; routeDev.log('E', 'Apps Script pārbaude: ' + error.message); }
+                return;
+            }
+            case 'dv-sc-suite': {
+                // Real checks against the deployed Apps Script (test texts only, no personal data).
+                const list = $('dv-sc-list'), out = $('dv-sc-out'), raw = routeShortcode.call, tag = 'devsuite-' + Date.now().toString(36);
+                list.innerHTML = ''; out.textContent = 'Pārbauda pret ' + (routeShortcode.url ? 'īsto serveri' : '—') + '…';
+                let passed = 0, failed = 0;
+                const step = async (name, run) => {
+                    const li = document.createElement('li'); li.textContent = '… ' + name; list.append(li);
+                    const t0 = performance.now();
+                    try { const note = await run(); li.innerHTML = '<span class="dv-ok">✓</span> ' + E(name) + (note ? ' — ' + E(note) : '') + ' <small>' + Math.round(performance.now() - t0) + ' ms</small>'; passed++; }
+                    catch (error) { li.innerHTML = '<span class="dv-bad">✗</span> ' + E(name) + ' — ' + E(error.message) + ' <small>' + Math.round(performance.now() - t0) + ' ms</small>'; failed++; }
+                };
+                const near = (value, ms) => Math.abs(value - Date.now() - ms) < 10 * 60e3;
+                if (!routeShortcode.url) { out.textContent = 'Adrese nav iestatīta.'; return; }
+                let A, B;
+                const task = 'task=' + tag + 'A';
+                await step('Serveris atbild (GET)', async () => { const r = await fetch(routeShortcode.url, {cache:'no-store'}); const j = await r.json(); if (!j.ok) throw Error('nav ok'); return j.service + ' v' + j.version; });
+                await step('Uzdevuma kods izveidots, derīgs ~12 h', async () => { const r = await raw({action:'put', kind:'task', text:task}); if (!r.ok) throw Error(r.error); A = r.code; if (!near(r.expires, 12 * 3600e3)) throw Error('termiņš ' + new Date(r.expires).toISOString()); return A; });
+                await step('Tas pats uzdevums → tas pats kods', async () => { const r = await raw({action:'put', kind:'task', text:task}); if (r.code !== A) throw Error(r.code + ' ≠ ' + A); });
+                await step('Uzdevuma kodu var nolasīt vairākas reizes', async () => { for (let i = 0; i < 3; i++) { const r = await raw({action:'get', code:A}); if (r.text !== task) throw Error('nolasījums ' + (i + 1)); } return '3×'; });
+                await step('Kods pieņem mazos burtus un atstarpes', async () => { const r = await raw({action:'get', code:A.slice(0, 2).toLowerCase() + ' ' + A.slice(2)}); if (r.text !== task) throw Error('nav atrasts'); });
+                await step('Iesnieguma kods izveidots, derīgs ~30 min', async () => { const r = await raw({action:'put', kind:'submission', text:'submit=' + tag + 'B'}); if (!r.ok) throw Error(r.error); B = r.code; if (!near(r.expires, 30 * 60e3)) throw Error('termiņš'); return B; });
+                await step('Iesnieguma kods nolasāms vienu reizi', async () => { const a = await raw({action:'get', code:B}); const b = await raw({action:'get', code:B}); if (a.text !== 'submit=' + tag + 'B') throw Error('1. nolasījums'); if (b.ok || b.error !== 'not-found') throw Error('2. nolasījums atdeva datus'); });
+                await step('Nezināms kods → «nav atrasts»', async () => { const r = await raw({action:'get', code:'ZZZZ2'}); if (r.ok || r.error !== 'not-found') throw Error(JSON.stringify(r)); });
+                await step('Nederīgs kods → noraidīts', async () => { const r = await raw({action:'get', code:'O0O0O'}); if (r.error !== 'bad-code') throw Error(JSON.stringify(r)); });
+                await step('Ne-Route teksts → noraidīts', async () => { const r = await raw({action:'put', kind:'task', text:'https://example.com/phish'}); if (r.error !== 'bad-text') throw Error(JSON.stringify(r)); });
+                await step('Nezināms veids → noraidīts', async () => { const r = await raw({action:'put', kind:'note', text:'task=x'}); if (r.error !== 'bad-kind') throw Error(JSON.stringify(r)); });
+                await step('RouteCheck līgums (put/get caur rīku)', async () => { const code = await routeShortcode.provider.put('unlock=' + tag + 'C', {kind:'unlock'}); const text = await routeShortcode.provider.get(code); if (text !== 'unlock=' + tag + 'C') throw Error('neatbilst'); return code; });
+                out.textContent = failed ? `Neizdevās ${failed} no ${passed + failed}.` : `Viss kārtībā: ${passed} pārbaudes.`;
+                routeDev.log(failed ? 'E' : 'I', 'Apps Script pilnā pārbaude: ' + out.textContent);
                 return;
             }
             case 'dv-off': routeDev.setOn(false); routeDev.log('I', 'Izstrādātāja režīms izslēgts'); window.close(); if (!window.closed) location.assign('../#about'); return;

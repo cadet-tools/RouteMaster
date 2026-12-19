@@ -29,7 +29,17 @@ function toolNavigation(groups) {
     const items = ids => ids.map(id => id === 'transfer' && toolCards
         ? ['transfer', 'scan', uiLanguage === 'en' ? 'Scan requests' : 'Skenēt pieprasījumus']
         : labels.get(id)).filter(Boolean);
+    // V5.9.0: one menu for the instructor workspace — RouteMaster sections and the companion module are always one click away.
+    const ctx = new URLSearchParams(location.search), keep = new URLSearchParams();
+    for (const key of ['activity', 'group', 'task']) if (ctx.get(key)) keep.set(key, ctx.get(key));
+    if (workspace?.activeId && !keep.get('task') && keep.get('activity')) keep.set('task', workspace.activeId);
+    const en = uiLanguage === 'en', q = keep.toString();
+    const master = [['href:../#overview', 'home', en ? 'Overview' : 'Pārskats'], ['href:../#activities', 'list', en ? 'Activities' : 'Aktivitātes'],
+        ['href:../#results', 'results', en ? 'Results' : 'Rezultāti'], ['href:../#people', 'user', en ? 'Participants' : 'Dalībnieki'],
+        toolCards ? ['href:../routecheck/?' + (q ? q + '&' : '') + 'view=review&return=overview', 'results', 'RouteCheck · ' + (en ? 'Results review' : 'Rezultātu pārskats')]
+            : ['href:../routecards/?' + (q ? q + '&' : '') + 'view=' + (q ? 'qr' : 'tasks') + '&return=overview', 'route', 'RouteCards · ' + (en ? 'Card and QR' : 'Kartīte un QR')]];
     return [
+        ...(standalone || previewMode ? [] : [['RouteMaster', master]]),
         [APP.name, items(toolCards ? ['home', 'tasks', 'editor', 'settings', 'qr', 'student', 'transfer', 'incidents', 'permissions'] : ['home', 'transfer', 'review'])],
         [uiText('Vispārīgi'), items(['data', 'move', 'prefs', 'help', 'about'])]
     ];
@@ -631,3 +641,108 @@ function routePendingCard() {
         <details class="mt"><summary>${en ? 'Other ways and cleanup' : 'Citi veidi un notīrīšana'}</summary><div class="row mt">${btn(en ? 'Send file' : 'Sūtīt failu', 'pendShare', '')}${btn(en ? 'Copy all codes' : 'Kopēt visus kodus', 'pendCopy', '')}${confirmBtn(en ? 'Clear transferred' : 'Notīrīt pārsūtītos', 'pendClear', '', en ? 'Yes, the computer has them' : 'Jā, dators tos jau saņēma')}</div></details></details>`;
 }
 addEventListener('DOMContentLoaded', () => { if (typeof pendingCard === 'function') pendingCard = routePendingCard; });
+
+// ---------- V5.9.0 (stage B) ----------
+// 1) The delete dialog first says exactly what is deleted (card, group, school, dates, results in RouteMaster).
+function routeDeleteFacts(r) {
+    const en = uiLanguage === 'en', card = r.cardId ? workspace.tasks[r.cardId] : null, works = r.id === workspace.activeId ? subs : (r.subs || []);
+    const last = works.reduce((t, s) => Math.max(t, +s.updated || 0), 0), date = t => t ? new Date(t).toLocaleString(en ? 'en-GB' : 'lv-LV') : '–';
+    let delivered = 0;
+    try { if (r.routeContext) delivered = routeSuite.read('results:' + routeSuite.suffix(r.routeContext) + ':' + r.id)?.results?.length || 0; } catch { }
+    return [
+        (en ? 'Card: ' : 'Kartīte: ') + (card?.title || r.title || '–'),
+        r.retake ? (en ? 'Retake of group: ' : 'Grupas pārkārtojums: ') + (r.group || '–') : r.cardId || !r.cardTemplate ? (en ? 'Group: ' : 'Grupa: ') + (r.group || '–') + (r.school || r.published?.school ? ' · ' + (r.school || r.published.school) : '') : '',
+        (en ? 'Created: ' : 'Izveidots: ') + date(r.created) + (last ? ' · ' + (en ? 'last work: ' : 'pēdējais darbs: ') + date(last) : ''),
+        delivered ? (en ? `Results in RouteMaster: ${delivered} (also removed from RouteMaster)` : `Rezultāti RouteMaster: ${delivered} (tiks dzēsti arī RouteMaster)`) : ''
+    ].filter(Boolean);
+}
+// 2) Several groups, retakes or cards can be selected and deleted with one confirmation (old RouteCheck had it).
+const routeSelected = new Set();
+function routeDependents(r) { return r.cardTemplate ? groupSessions(r.id) : groupRetakes(r); }
+function routeMultiPlan(ids) {
+    const ok = [], skipped = [], chosen = new Set(ids);
+    for (const id of ids) {
+        const r = workspace.tasks[id]; if (!r) continue;
+        try { routeBaseDanger(id); ok.push(r); }
+        catch (error) {
+            const deps = routeDependents(r), allDeps = list => list.every(d => chosen.has(d.id) && !groupActive(d) && routeDependents(d).every(x => chosen.has(x.id)));
+            if (/Vispirms dzēs|first delete/i.test(error.message) && !groupActive(r) && allDeps(deps)) ok.push(r);
+            else skipped.push([r, error.message]);
+        }
+    }
+    const depth = r => r.retake ? 0 : r.cardId ? 1 : 2;
+    return { ok: ok.sort((a, b) => depth(a) - depth(b)), skipped };
+}
+let routeBaseDanger = null;
+addEventListener('DOMContentLoaded', () => {
+    if (!toolCards || typeof dangerFor !== 'function') return;
+    routeBaseDanger = dangerFor;
+    dangerFor = v => {
+        if (String(v).startsWith('multi:')) {
+            const en = uiLanguage === 'en', plan = routeMultiPlan(String(v).slice(6).split(',').filter(Boolean));
+            if (!plan.ok.length) throw Error((en ? 'Nothing can be deleted: ' : 'Neko nevar dzēst: ') + plan.skipped.map(([r, m]) => (r.group || r.title) + ' — ' + m).join('; '));
+            const works = plan.ok.reduce((n, r) => n + ((r.id === workspace.activeId ? subs : r.subs || []).length), 0);
+            return { action: 'delMany', v: plan.ok.map(r => r.id).join(','), title: en ? `Delete ${plan.ok.length} selected?` : `Dzēst ${plan.ok.length} atzīmētos?`,
+                items: [...plan.ok.map(r => (r.retake ? (en ? 'Retake: ' : 'Pārkārtojums: ') : r.cardTemplate ? (en ? 'Card: ' : 'Kartīte: ') : (en ? 'Group: ' : 'Grupa: ')) + (r.cardTemplate ? r.title : (r.group || r.title)) + ' · ' + ((r.id === workspace.activeId ? subs : r.subs || []).length) + (en ? ' works' : ' darbi')),
+                    (en ? 'Works in total: ' : 'Darbi kopā: ') + works, en ? 'Keys of these groups — their submissions can no longer be received or decrypted' : 'Šo grupu atslēgas — to iesniegumus vairs nevarēs saņemt vai atšifrēt',
+                    ...plan.skipped.map(([r, m]) => (en ? 'Not deleted: ' : 'Netiks dzēsts: ') + (r.group || r.title) + ' — ' + m)] };
+        }
+        const d = routeBaseDanger(v);
+        const r = workspace.tasks[v];
+        if (r && d.action === 'delTask') d.items = [...routeDeleteFacts(r), ...d.items];
+        return d;
+    };
+    // The multi delete runs on the same confirmation button, after the slider and the code.
+    document.addEventListener('click', async event => {
+        const go = event.target.closest('#dangerDialog [data-a="dangerGo"]');
+        if (!go || dangerReq?.action !== 'delMany' || !dangerReady()) return;
+        event.preventDefault(); event.stopImmediatePropagation();
+        const ids = dangerReq.v.split(','); closeDanger();
+        let done = 0;
+        try { for (const id of ids) { if (workspace.tasks[id]) { await deleteTask(id); done++; } } notice = uiLanguage === 'en' ? `Deleted: ${done}.` : `Dzēsti: ${done}.`; }
+        catch (error) { notice = (uiLanguage === 'en' ? `Deleted ${done}; stopped: ` : `Dzēsti ${done}; apturēts: `) + error.message; }
+        routeSelected.clear(); render();
+    }, true);
+    // Selection boxes on every card, group session and retake row (tasks list and QR page).
+    const idOf = row => row.dataset.retakeRow || [...row.querySelectorAll(':scope > .row [data-v], :scope > div > [data-v], :scope [data-a="askDelete"]')].map(b => b.dataset.v).find(v => workspace.tasks[v]) || '';
+    const decorate = () => {
+        if (!['tasks', 'qr'].includes(page)) return;
+        const rows = [...document.querySelectorAll('#main .taskrow, #main .session-row, #main .retake-row, #main .grp-row')];
+        let any = false;
+        for (const row of rows) {
+            const id = idOf(row); if (!id || !workspace.tasks[id]) continue;
+            any = true;
+            const existing = row.querySelector(':scope > .route-pick input');
+            if (existing) { if (existing.checked !== routeSelected.has(id)) existing.checked = routeSelected.has(id); continue; }
+            const label = document.createElement('label'); label.className = 'route-pick';
+            label.innerHTML = `<input type="checkbox" data-route-pick="${E(id)}" ${routeSelected.has(id) ? 'checked' : ''} aria-label="${uiLanguage === 'en' ? 'Select' : 'Atzīmēt'}">`;
+            row.prepend(label); row.classList.add('has-pick');
+        }
+        let bar = document.querySelector('#main .route-pickbar');
+        if (!any || !routeSelected.size) { if (bar) bar.remove(); return; }
+        if (!bar) { bar = document.createElement('div'); bar.className = 'route-pickbar'; document.querySelector('#main')?.prepend(bar); }
+        const en = uiLanguage === 'en';
+        const html = `<b>${en ? 'Selected' : 'Atzīmēti'}: ${routeSelected.size}</b><button type="button" class="danger sm" data-route-pick-delete>${en ? 'Delete selected…' : 'Dzēst atzīmētos…'}</button><button type="button" class="ghost sm" data-route-pick-clear>${en ? 'Clear' : 'Notīrīt atlasi'}</button>`;
+        if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
+    };
+    new MutationObserver(() => requestAnimationFrame(decorate)).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('change', event => {
+        const box = event.target.closest('[data-route-pick]'); if (!box) return;
+        box.checked ? routeSelected.add(box.dataset.routePick) : routeSelected.delete(box.dataset.routePick);
+        decorate();
+    });
+    document.addEventListener('click', event => {
+        if (event.target.closest('[data-route-pick-clear]')) { routeSelected.clear(); document.querySelectorAll('[data-route-pick]').forEach(b => { b.checked = false; }); decorate(); }
+        else if (event.target.closest('[data-route-pick-delete]')) { try { openDanger('multi:' + [...routeSelected].join(',')); } catch (error) { notice = error.message; render(); } }
+    });
+});
+
+// Menu items that lead to another Route page are links (RouteMaster sections, companion module).
+addEventListener('DOMContentLoaded', () => {
+    if (typeof navButton !== 'function') return;
+    const base = navButton;
+    navButton = item => String(item[0]).startsWith('href:')
+        ? `<a class="nav-item nav-link" href="${E(item[0].slice(5))}" data-tooltip="${E(item[2])}">${routeFamily.icon(item[1])}<span>${E(item[2])}</span></a>`
+        : base(item);
+    if (typeof renderNav === 'function' && document.getElementById('nav')) try { renderNav(); } catch { }
+});
