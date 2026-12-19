@@ -1,5 +1,28 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-19 · V5.8.0 — posms A: rezultāti, meklēšana, kartīšu koks, arhīvs, Apps Script
+
+**Lēmumi (lietotājs):** serveris ir Google Apps Script; vadītāja moduļi tiks sasaistīti vienā sistēmā; aktivitātes arhivē; rezultāti pa rīku blokiem ar tabulu vai pa uzdevumiem, filtri abiem; Apps Script kodu sagatavoju es, lietotājs izvieto.
+
+**Paveikts**
+- Master «Rezultāti»: rīku bloki, kopīgi filtri (meklēšana pēc vārda daļas, aktivitāte, grupa, uzdevums, līmenis, statuss, kārtošana), «Tabula» un «Pa uzdevumiem», rindā «Posmi» ar katra posma vērtību un punktiem, laiks, pārkāpumi, apstiprināšana; detaļu ielāde no RouteCheck vienā klikšķī; brīdinājums par mainītiem kritērijiem saglabāts. Aktivitātes lapā grupas rezultāti tajā pašā tabulā.
+- Meklēšana un filtri: Dalībnieki, Aktivitātes, Grupas, Uzdevumi, Iesniegumi, Incidenti, Simulācijas, RouteCards «Visi uzdevumi».
+- RouteCards «Visi uzdevumi» kā koks: kartīte → grupu nodarbības → pārkārtojumi.
+- Aktivitātes: izveide uzreiz atver aktivitāti; esoša vai jauna grupa turpat; arhivēt / atjaunot / dzēst no arhīva ar datu kopsavilkumu un koda apstiprinājumu; nosaukums un apstiprināšana vienā skaidrā sadaļā; «Pārkārtot» no Master; paziņojumi kā īslaicīgs ziņojums ekrānā.
+- Saņemtie darbi vienmēr atveras RouteCheck (arī tavā vietnē redzētā `ikU6ymeEqKQa` situācija): kopija citai grupai, trūkst RouteCheck kopijas, nav momentuzņēmuma — pārbaudīts ar kopiju lokāli; paziņojums ar iemeslu, nevis «publicē».
+- «Gaida apstrādi» → «Darbi, ko šī ierīce nevar atvērt» ar trim izvēlēm un paskaidrojumu.
+- Pogu rindas, kas neietilpst, kļūst par pilna platuma pogām viena zem otras visos rīkos; telefonā etiķetes lūzt.
+- Apps Script serveris (`server/apps-script/Code.gs`) ar īsajiem kodiem un sagatavotu iesūtni; klienta pieslēgums `routeShortcode`; izstrādātāja panelī testa adrese un savienojuma pārbaude; instrukcija [APPS-SCRIPT.md](APPS-SCRIPT.md).
+
+**Testi**
+- `node baseline/routecheck/tests/run.cjs`: 162 sekmīgi. Būve un `node --check`: bez kļūdām. `tests/module-flow.cjs` ar Chromium: sekmīgs (jauni: `tests/apps-script.cjs`, `tests/shortcode.cjs`; atjaunināti `link-cards`, `legacy-import`, `module-flow`).
+- 102 skatu audits (telefons, dators gaišā tēmā, platekrāns): nav pārplūdes, JS kļūdu, lielu ikonu; vienīgais apzināti liels — RouteWrite sākuma logo.
+- Ar lietotāja kopiju lokāli (nav repozitorijā): 63 darbi tabulā, detaļas ielādētas visiem, meklēšana «ceklec» → Čekļecovs, pārkārtojums atver RouteCards «Pārkārtot darbu», aktivitātes dzēšana (9 uzdevumi, 63 rezultāti) atstāj kartītes RouteCards bez brīdinājumiem, trīs pārbaudes atvēršanas stāvokļi.
+
+**Neatrisināts / nākamais**
+- Apps Script jāizvieto lietotājam; pēc URL saņemšanas — iebūvēt un publicēt.
+- Posms B: atzīmēšana vairākiem, RouteCards paziņojumi un dzēšanas logs ar datiem, paritātes saraksts; vadītāja moduļu apvienošanas pirmais solis.
+
 ## 2026-12-19 · V5.7.5 — pilns audits, izstrādātāja panelis, labojumi
 
 **Paveikts**

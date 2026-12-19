@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '5.7.5';
+const version = '5.8.0';
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
 const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
 const instructorCode = '\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
@@ -12,7 +12,9 @@ const commonCode = await readFile(new URL('js/ui/common.js', source), 'utf8');
 const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];
 const logo = commonCode.match(/^const LOGO = (`[^\n]+`);/m)?.[1];
 if (!icons || !logo) throw Error('RouteCheck icon definitions changed');
-const familyCode = 'const ROUTE_FAMILY_VERSION = ' + JSON.stringify(version) + ';\n' + 'const ROUTE_FAMILY_ICONS = ' + icons + ';\nconst ROUTE_FAMILY_LOGO = ' + logo + ';\n' +
+// Apps Script short code server (docs/APPS-SCRIPT.md). Empty = short codes off (the tools say so clearly).
+const shortcodeUrl = process.env.ROUTE_SHORTCODE_URL || '';
+const familyCode = 'const ROUTE_FAMILY_VERSION = ' + JSON.stringify(version) + ';\nconst ROUTE_SHORTCODE_URL = ' + JSON.stringify(shortcodeUrl) + ';\n' + 'const ROUTE_FAMILY_ICONS = ' + icons + ';\nconst ROUTE_FAMILY_LOGO = ' + logo + ';\n' +
     await readFile(new URL('apps/family/family.js', root), 'utf8');
 
 // Build from the frozen source. Fail when a future source update changes an integration point.
@@ -234,6 +236,10 @@ async function specialize(dir, tool, brand) {
         return replace(code, ' + tools +\n        uiText`<section class="card about">', ' + tools + toolGuideIntro() +\n        uiText`<section class="card about">');
     });
     await edit(dir, 'js/core/state.js', code => replace(code, "name: 'RouteCheck'", "name: '" + brand + "'"));
+    // V5.8.0: task search finds a word part anywhere in card title, session, group or school, without diacritics.
+    await edit(dir, 'js/ui/instructor.js', code => replace(code,
+        "if (tf.q && !(workspace.tasks[cardRootId(r)]?.title || r.title || '').toLocaleLowerCase('lv').includes(tf.q.toLocaleLowerCase('lv'))) return false;",
+        "if (tf.q && !routeSearch.match([workspace.tasks[cardRootId(r)]?.title, r.title, r.group, r.school, r.published?.school].join(' '), tf.q)) return false;"));
     // V5.7.5: a new delete confirmation starts with an empty code field (the old dialog kept the previous code).
     await edit(dir, 'js/ui/danger.js', code => replace(replace(code,
         "typed = $('dangerCode')?.value || ''", "typed = ($('dangerCode')?.dataset.code === d.code && $('dangerCode')?.value) || ''"),

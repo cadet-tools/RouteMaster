@@ -176,6 +176,9 @@
             card('Kešatmiņa un servisa darbinieki', kv([['Servisa darbinieki', regs.length ? regs.map(r => E(new URL(r.scope).pathname) + ' · ' + E(r.active?.state || 'gaida')).join('<br>') : 'nav'],
                 ['Kešatmiņas', caches_.length ? caches_.map(E).join('<br>') : 'nav']]) +
                 '<div class="dv-bar" style="margin-top:12px"><button type="button" id="dv-cache">Notīrīt kešatmiņu</button></div><p class="dv-note">Noder, ja pēc jaunas versijas publicēšanas ielādējas vecā. Dati netiek dzēsti; pēc tam pārlādē rīku cilnes.</p>') +
+            card('Īsā koda serveris (Apps Script)', kv([['Darbojas ar', routeShortcode.url ? '<small>' + E(routeShortcode.url) + '</small>' : 'nav pieslēgts']]) +
+                '<label class="mt" style="display:block">Testa adrese (tikai izstrādātāja režīmā)<input id="dv-sc-url" placeholder="https://script.google.com/macros/s/…/exec" value="' + E(localStorage.getItem('route-suite:dev:shortcode-url') || '') + '"></label>' +
+                '<div class="dv-bar" style="margin-top:8px"><button type="button" id="dv-sc-save">Saglabāt</button><button type="button" id="dv-sc-test">Pārbaudīt savienojumu</button></div><p class="dv-note" id="dv-sc-out">Pārbaude izveido un uzreiz nolasa vienreizēju testa kodu.</p>') +
             card('Izstrādātāja režīms', '<p>Panelis un rādīšanas palīgi ir pieejami, kamēr režīms ir ieslēgts. Atkārtoti atvērt: sadaļa «Par rīku» vai 5 ātri pieskārieni navigācijas pogai «Par rīku».</p><div class="dv-bar"><button type="button" class="danger" id="dv-off">Izslēgt izstrādātāja režīmu</button></div>') + '</div>';
     }
 
@@ -207,6 +210,19 @@
             case 'dv-structure': download('route-kratuve-' + today() + '.json', JSON.stringify({ format: 'route-storage-structure', v: 1, version: ROUTE_FAMILY_VERSION, exportedAt: new Date().toISOString(),
                 keys: Object.keys(localStorage).sort().map(key => ({ key: key.replace(/:google:[^:]+$/, ':google:…'), group: groupOf(key), bytes: (key.length + localStorage.getItem(key).length) * 2, shape: shape(localStorage.getItem(key)) })), check: check().issues }, null, 2)); return;
             case 'dv-cache': try { for (const k of await caches.keys()) await caches.delete(k); for (const r of await navigator.serviceWorker.getRegistrations()) await r.update(); } catch { } routeDev.log('I', 'Kešatmiņa notīrīta'); render(); return;
+            case 'dv-sc-save': { const v = $('dv-sc-url').value.trim(); if (v && !routeShortcode.rule.test(v)) { $('dv-sc-out').textContent = 'Adresei jābūt https://script.google.com/macros/s/…/exec'; return; } v ? localStorage.setItem('route-suite:dev:shortcode-url', v) : localStorage.removeItem('route-suite:dev:shortcode-url'); location.reload(); return; }
+            case 'dv-sc-test': {
+                const out = $('dv-sc-out'); out.textContent = 'Pārbauda…';
+                try {
+                    if (!routeShortcode.url) throw Error('adrese nav iestatīta');
+                    const t0 = performance.now(), text = 'unlock=dev-test-' + Date.now();
+                    const code = await routeShortcode.provider.put(text, { kind:'unlock' });
+                    const back = await routeShortcode.provider.get(code);
+                    out.textContent = back === text ? 'Darbojas: kods ' + code + ' · ' + Math.round(performance.now() - t0) + ' ms' : 'Atbilde neatbilst nosūtītajam.';
+                    routeDev.log(back === text ? 'I' : 'W', 'Apps Script pārbaude: ' + out.textContent);
+                } catch (error) { out.textContent = 'Neizdevās: ' + error.message; routeDev.log('E', 'Apps Script pārbaude: ' + error.message); }
+                return;
+            }
             case 'dv-off': routeDev.setOn(false); routeDev.log('I', 'Izstrādātāja režīms izslēgts'); window.close(); if (!window.closed) location.assign('../#about'); return;
         }
     });

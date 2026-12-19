@@ -55,3 +55,10 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 
 - Skenera skats ir `#scan-live.sc-ov` uz `body` (RouteCheck stils); saglabā ID `#scan-start`, `#scan-stop`, `#scan-video`, `#camera-status`, `#intake-status`, `#scan-log`.
 - Kājenes `.foot-storage` tekstu nosaka tikai `routeDrive.paint()`. Licenču plāns: docs/ACCOUNTS-LICENSING.md; neievies licenču ierobežojumus bez lietotāja lēmuma.
+
+## Rezultāti, meklēšana un īsie kodi no V5.8.0
+
+- Master rezultātu lapa lasa `results:` piegādes un to `detail`; `detail` nedrīkst ietekmēt `revision` (apstiprinājumi). Jauniem moduļiem pievieno savu bloku rezultātu lapā ar tiem pašiem filtriem.
+- Meklēšanai lieto `routeSearch.match()`; sarakstiem `data-search` un `filterBar()`. Nekad nemeklē tikai vārda sākumā vai ar garumzīmēm.
+- Saņemtie darbi vienmēr jāatver: neprasi publicēt, ja Master uzdevums pieder grupai (`toolRecoverReview`). Aktivitāti dzēš tikai no arhīva.
+- Apps Script: `server/apps-script/Code.gs`, tests `tests/apps-script.cjs`, klienta tests `tests/shortcode.cjs` ar imitētu serveri. Repozitorijā neliec izvietošanas atslēgas; tīmekļa lietotnes URL ir publisks un nonāk būvē kā `ROUTE_SHORTCODE_URL`.

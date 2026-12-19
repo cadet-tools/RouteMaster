@@ -24,8 +24,8 @@ module.exports = async ({browser,site,record,work}) => {
             localStorage.setItem(key, JSON.stringify(ws));
         }, [published, withdrawn]);
         await page.goto(site+'#results');
-        await page.locator('#results-link').getByText(/2 kartītes ar 2 darbiem/).waitFor();
-        await page.locator('#results-link a').click();
+        await page.locator('#main .notice.warn').getByText(/2 kartītes ar 2 darbiem/).waitFor();
+        await page.locator('#main .notice.warn a').click();
         await page.locator('#link-cards-run').waitFor();
         let question = '';
         page.once('dialog', d => { question = d.message(); d.accept(); });
@@ -33,8 +33,18 @@ module.exports = async ({browser,site,record,work}) => {
         await page.waitForURL(/#results$/);
         assert.match(question,/sasaistīt 2 esošās kartītes ar 2 iesniegumiem/);
         await page.locator('#main h1').getByText('Rezultāti').waitFor();
-        assert.equal(await page.locator('#results-link').count(),0);
-        assert.match(await page.locator('#main > p.muted').first().textContent(),/2 darbi 2 uzdevumos/);
+        assert.equal(await page.locator('#main .notice.warn').count(),0);
+        assert.match(await page.locator('.res-summary').textContent(),/2 darbi/);
+        assert.equal(await page.locator('tr.res-row').count(), 2);
+        // Results table (V5.8.0): search finds a part of a name without diacritics; legs open in place.
+        await page.locator('[data-res-view=table]').click();
+        const firstName = (await page.locator('tr.res-row a.row-link').first().textContent()).trim();
+        await page.locator('[data-res=q]').fill(firstName.slice(1, 4).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase());
+        assert.ok(await page.locator('tr.res-row').count() >= 1);
+        await page.locator('[data-res=q]').fill('');
+        await page.locator('[data-res-view=tasks]').click();
+        assert.equal(await page.locator('.res-task').count(), 2);
+        await page.locator('[data-res-view=table]').click();
         const info = await page.evaluate(() => {
             const m = routeSuite.read('master'), act = m.activities.at(-1);
             const rows = act.groups.flatMap(g => routeSuite.assignments({activity:act.id,group:g}).map(a => ({a, d:routeSuite.read('results:'+act.id+':'+g+':'+a.task)})));

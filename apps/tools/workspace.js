@@ -205,15 +205,27 @@ async function toolLoadManagedReview(taskId) {
     const assignment = routeSuite.read('assignment:' + context + ':' + taskId);
     // A withdrawn card keeps its received work: review is read-only from the saved review copy.
     const archived = !!(assignment?.inactive && !assignment.publication && assignment.reviewRevision);
-    if (assignment?.task !== taskId || (!archived && (!assignment.publication || assignment.inactive))) return false;
+    // V5.8.0: received work must always open. When the normal check fails but Master links this task to this group,
+    // open the saved RouteCheck copy (or take it from RouteCards) instead of asking to publish.
+    const fail = async reason => {
+        if (assignment?.task === taskId && await toolRecoverReview(taskId)) { routeDev.log('I', 'RouteCheck pārskats atvērts no saglabātās kopijas (' + reason + ')'); return true; }
+        window.toolReviewReason = reason; routeDev.log('W', 'RouteCheck pārskats nav atvērts: ' + reason + ' (' + taskId + ')'); return false;
+    };
+    if (assignment?.task !== taskId) return await fail('nav uzdevuma šajā aktivitātes grupā');
+    if (!archived && (!assignment.publication || assignment.inactive)) return await fail('uzdevums nav publicēts');
     if (localStorage.getItem(WS_KEY) !== lastSaved) await loadWorkspace();
     const saved = workspace.tasks[taskId];
-    if (archived) return !!(saved && routeSuite.suffix(saved.routeContext) === context && Array.isArray(saved.subs) && !!saved.keys?.encPriv);
+    if (archived) {
+        if (!saved) return await fail('arhivētās kartītes pārbaudes kopija nav šajā pārlūkā');
+        if (routeSuite.suffix(saved.routeContext) !== context) return await fail('arhivētā kartīte piesaistīta citai grupai');
+        if (!Array.isArray(saved.subs) || !saved.keys?.encPriv) return await fail('arhivētajai kartītei nav darbu vai atšifrēšanas atslēgas');
+        return true;
+    }
     const record = routeSuite.read('managed-review:' + context + ':' + taskId);
     // Backward compatibility: previously consumed snapshot, saved copy can still be opened.
-    if (!record) return !!(saved?.published?.id === assignment.publication && (await encKeyFor(saved))?.enc && !assignment.reviewRevision);
+    if (!record) return !!(saved?.published?.id === assignment.publication && (await encKeyFor(saved))?.enc && !assignment.reviewRevision) || await fail('nav pārbaudes momentuzņēmuma');
     if (record.id !== taskId || record.published?.id !== assignment.publication ||
-        routeSuite.suffix(record.routeContext) !== context || !(await importTaskKeys(record.keys, record.published))?.enc) return false;
+        routeSuite.suffix(record.routeContext) !== context || !(await importTaskKeys(record.keys, record.published))?.enc) return await fail('pārbaudes momentuzņēmums neatbilst');
     if (saved?.published && (saved.published.id !== record.published.id || saved.published.ek !== record.published.ek)) {
         throw Error(uiLanguage === 'en' ? 'The task key differs from the saved copy.' : 'Uzdevuma atslēga atšķiras no saglabātās kopijas.');
     }
@@ -233,6 +245,24 @@ async function toolLoadManagedReview(taskId) {
         } else saveWorkspace();
     }
     if (storageError) throw Error(storageError);
+    return true;
+}
+
+async function toolRecoverReview(taskId) {
+    let saved = workspace.tasks[taskId];
+    if (!saved || !Array.isArray(saved.subs) || !saved.keys?.encPriv) {
+        let card = null;
+        try { card = JSON.parse(localStorage.getItem('routemaster:routecards:v1:v4:workspace') || 'null')?.tasks?.[taskId]; } catch { }
+        if (!card?.keys?.encPriv || !Array.isArray(card.subs) || !card.subs.length) return false;
+        const copy = {...card, keys:{encPriv:card.keys.encPriv, encPub:card.keys.encPub}, incidents:[], permissions:[], routeReviewRevision:1, routeContext:{activity:toolContext.activity, group:toolContext.group}};
+        if (saved) { captureActive(); workspace.tasks[taskId] = {...saved, ...copy, subs: saved.subs?.length ? saved.subs : copy.subs}; keyCache.delete(taskId); saveWorkspace(); }
+        else await mergeTasks({ [taskId]: copy });
+        saved = workspace.tasks[taskId];
+    }
+    if (!saved?.keys?.encPriv || !Array.isArray(saved.subs)) return false;
+    // A copy linked to a group without an assignment (old relink) is moved to this group.
+    const own = saved.routeContext && routeSuite.read('assignment:' + routeSuite.suffix(saved.routeContext) + ':' + taskId);
+    if (!own) { saved.routeContext = {activity:toolContext.activity, group:toolContext.group}; saveWorkspace(); }
     return true;
 }
 
@@ -314,7 +344,12 @@ async function toolStart() {
         page = 'editor';
     }
     if (taskId && !toolCards && toolContext) {
-        if (!await toolLoadManagedReview(taskId)) throw Error(uiLanguage === 'en' ? 'Review data unavailable. Publish the assignment in RouteCards first.' : 'Pārbaudes dati nav pieejami. Vispirms publicē uzdevumu RouteCards.');
+        if (!await toolLoadManagedReview(taskId)) {
+            const reason = window.toolReviewReason || '';
+            throw Error(uiLanguage === 'en' ? 'Review data unavailable (' + reason + '). Publish the assignment in RouteCards, or link cards in RouteCards → Data.'
+                : /arhivēt/.test(reason) ? 'Pārbaudes dati nav pieejami: ' + reason + '. Atver RouteCards → «Dati un kopija» → «Sasaistīt», lai atjaunotu saiti.'
+                : 'Pārbaudes dati nav pieejami: ' + reason + '. Vispirms publicē uzdevumu RouteCards.');
+        }
         page = 'transfer';
     }
     if (taskId && toolCards && toolContext && (!workspace.tasks[taskId] ||
@@ -338,6 +373,8 @@ async function toolStart() {
             const work = url.searchParams.get('work');
             const index = work ? subs.findIndex(sub => sub.id === work) : -1;
             if (index >= 0) { rf = { g: '', s: '', i: '', l: '', q: '' }; active = index; window.toolFocusWork = true; }
+            // V5.8.0: “Retake” from RouteMaster opens the old RouteCheck retake setup directly.
+            if (url.searchParams.get('do') === 'retake' && subs.length && publicTask) { toolOfferRetake(); return; }
         }
     }
 }
@@ -370,7 +407,7 @@ function toolSendResults() {
     if (!routeSuite.isRegistered(context)) return;
     const suffix = routeSuite.suffix(context);
     const assignment = routeSuite.read('assignment:' + suffix + ':' + workspace.activeId);
-    if (!assignment || assignment.task !== workspace.activeId || assignment.publication !== publicTask?.id ||
+    if (!assignment || assignment.task !== workspace.activeId || (assignment.publication || null) !== (publicTask?.id || null) ||
         (assignment.reviewRevision && activeRecord().routeReviewRevision !== assignment.reviewRevision)) return;
     const key = 'results:' + suffix + ':' + assignment.task;
     const previous = routeSuite.read(key);
@@ -381,7 +418,9 @@ function toolSendResults() {
             reviewRevision: assignment.reviewRevision || 0 };
         const old = previous?.results?.find(item => item.id === candidate.id);
         const unchanged = old && Object.keys(candidate).every(field => candidate[field] === old[field]);
-        return { ...candidate, revision: unchanged ? old.revision : Math.max(old?.revision ?? -1, candidate.submissionRevision - 1) + 1 };
+        // V5.8.0: details for the Master results table. They never change the revision (approvals stay valid).
+        return { ...candidate, revision: unchanged ? old.revision : Math.max(old?.revision ?? -1, candidate.submissionRevision - 1) + 1,
+            detail: toolResultDetail(submission, value) };
     });
     const delivery = { task: assignment.task, reviewRevision: assignment.reviewRevision || 0, results };
     if (!subs.length && previous?.results?.length && !toolResultsWritten.has(key)) return;
@@ -390,6 +429,34 @@ function toolSendResults() {
 }
 
 const toolResultsWritten = new Set();
+
+// Compact per-work summary for RouteMaster: who, when, how long, fair-play incidents and every graded field per leg.
+function toolResultDetail(submission, value) {
+    const info = typeof isInfo === 'function' ? isInfo : () => false;
+    const legs = value.rows.map((row, i) => ({
+        l: typeof seg === 'function' ? seg(i) : String(i + 1),
+        c: fields.filter(([k]) => row[k] && row[k].score !== null).map(([k, label]) => [label, String(row[k].v ?? '').slice(0, 40), row[k].s, row[k].pts, row[k].max])
+    }));
+    return { group: String(submission.group || '').slice(0, 80), school: String(submission.school || '').slice(0, 100), ins: String(submission.ins || '').slice(0, 80),
+        sent: String(submission.sent || '').slice(0, 40), dur: Number.isFinite(+submission.dur) && submission.dur !== null ? +submission.dur : null,
+        viol: (submission.events || []).filter(e => !info(e)).length, ok: value.ok, near: value.near, bad: value.bad, legs };
+}
+
+// V5.8.0: RouteMaster asks RouteCheck to refresh result details of every linked task once (?refresh=results).
+if (!toolCards && new URLSearchParams(location.search).get('refresh') === 'results') addEventListener('load', async () => {
+    try {
+        await appReady;
+        const start = workspace.activeId;
+        for (const [id, record] of Object.entries(workspace.tasks)) {
+            if (!routeSuite.isRegistered(record?.routeContext) || !record.subs?.length) continue;
+            await activate(id);
+            toolSendResults();
+        }
+        if (workspace.tasks[start]) await activate(start);
+        routeDev.log('I', 'RouteCheck rezultātu detaļas atjaunotas RouteMaster');
+    } catch (error) { routeDev.log('E', 'Rezultātu detaļu atjaunošana: ' + (error?.message || error)); }
+    location.replace('../#results');
+});
 
 // An individual scan may belong to the companion tool. Never interrupt a bulk
 // import or retry loop. Only the encrypted packet travels in the current tab.
@@ -547,3 +614,20 @@ async function receiveFromMaster(token,taskId,publication,revision,acceptOther) 
         routeFamily.scrollTo(0, 0);
     });
 })();
+
+// V5.8.0: clearer card for codes this device cannot decrypt (old title “Gaida apstrādi”): what they are, and which one action to take.
+function routePendingCard() {
+    const n = pendingList().length; if (!n) return '';
+    const en = uiLanguage === 'en';
+    const option = (title, text, control) => `<div class="pend-option"><div><b>${title}</b><p class="muted small">${text}</p></div>${control}</div>`;
+    return `<details class="card pend" open><summary>${en ? 'Works this device cannot open' : 'Darbi, ko šī ierīce nevar atvērt'}: <span id="pendCount">${n}</span></summary>
+        <p class="mt-s">${en ? 'These participant QR codes were scanned, but this device does not have the task key (the task was created on another device or browser). The works are safe — they are stored encrypted. Choose one:'
+            : 'Šie dalībnieku QR ir noskenēti, bet šai ierīcei nav uzdevuma atslēgas (uzdevums izveidots citā ierīcē vai pārlūkā). Darbi nav pazuduši — tie glabājas šifrēti. Izvēlies vienu:'}</p>
+        <div class="pend-options mt">
+        ${option(en ? '1. Send to the computer with the task' : '1. Pārsūtīt uz datoru, kurā ir uzdevums', en ? 'Most common: the task was made on the computer. On the computer open “Receive work” → “Start scanning” and point this screen at the camera.' : 'Biežākais gadījums: uzdevums izveidots datorā. Datorā atver «Saņemt darbus» → «Sākt skenēšanu» un pavērs šo ekrānu pret kameru.', btn(icon('qr') + (en ? 'Show as QR' : 'Rādīt kā QR'), 'relayStart', '', 'primary'))}
+        ${option(en ? '2. Load the task backup here' : '2. Ielādēt uzdevuma kopiju šeit', en ? 'If you have the task backup file (with keys), load it — the works open here.' : 'Ja tev ir uzdevuma kopijas fails (ar atslēgām), ielādē to — darbi atvērsies šeit.', fileDrop('backupFile', '.json,application/json', en ? 'Load backup' : 'Ielādēt kopiju', 'restore', ''))}
+        ${option(en ? '3. Try again here' : '3. Mēģināt vēlreiz šeit', en ? 'If you just loaded the key or the task in another way.' : 'Ja atslēgu vai uzdevumu tikko ielādēji citā veidā.', btn(en ? 'Try again' : 'Mēģināt vēlreiz', 'pendRetry', ''))}
+        </div>
+        <details class="mt"><summary>${en ? 'Other ways and cleanup' : 'Citi veidi un notīrīšana'}</summary><div class="row mt">${btn(en ? 'Send file' : 'Sūtīt failu', 'pendShare', '')}${btn(en ? 'Copy all codes' : 'Kopēt visus kodus', 'pendCopy', '')}${confirmBtn(en ? 'Clear transferred' : 'Notīrīt pārsūtītos', 'pendClear', '', en ? 'Yes, the computer has them' : 'Jā, dators tos jau saņēma')}</div></details></details>`;
+}
+addEventListener('DOMContentLoaded', () => { if (typeof pendingCard === 'function') pendingCard = routePendingCard; });

@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 
-// Developer panel (V5.7.5): five taps on About open one family panel; log scrubs e-mails; display aids reach other tabs.
+// Developer panel (V5.8.0): five taps on About open one family panel; log scrubs e-mails; display aids reach other tabs.
 module.exports = async ({browser,site}) => {
     const context = await browser.newContext({viewport:{width:1400,height:900}});
     context.setDefaultTimeout(15000);
@@ -23,7 +23,8 @@ module.exports = async ({browser,site}) => {
         await page.locator('.dev-size').waitFor();
         await page.locator('#dev-open').waitFor();
         await panel.locator('[data-tab=app]').click();
-        await panel.locator('#dv-off').click();
+        // The panel closes its own window on this click.
+        await panel.locator('#dv-off').click({noWaitAfter:true}).catch(error => { if (!/closed/.test(error.message)) throw error; });
         await page.waitForFunction(() => !document.querySelector('.dev-size') && !localStorage.getItem('route-suite:dev:on'));
         console.log('Passed: developer panel opens from five About taps, scrubs the log, applies and removes display aids.');
     } finally { await context.close(); }

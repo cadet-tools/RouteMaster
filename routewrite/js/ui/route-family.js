@@ -1,4 +1,5 @@
-const ROUTE_FAMILY_VERSION = "5.7.5";
+const ROUTE_FAMILY_VERSION = "5.8.0";
+const ROUTE_SHORTCODE_URL = "";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
     key: 'M15 14a5 5 0 1 0-5-5 5 5 0 0 0 5 5ZM11.5 12.5 3 21v-4h3v-3h3',
@@ -284,4 +285,97 @@ const routeDev = {
         taps = [...taps.filter(time => now - time < 4000), now];
         if (taps.length >= 5) { taps = []; routeDev.open(); }
     }, true);
+})();
+
+/* Search for the whole family (V5.8.0): every word of the query must appear anywhere in the text,
+   without case or diacritics ("kalns" finds "Grīziņkalns", "ceklec" finds "Čekļecovs"). */
+const routeSearch = {
+    fold: text => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(),
+    match(text, query) {
+        const words = routeSearch.fold(query).split(/\s+/).filter(Boolean);
+        if (!words.length) return true;
+        const hay = routeSearch.fold(text);
+        return words.every(word => hay.includes(word));
+    }
+};
+// Generic list filter: <input data-filter="#target"> and optional <select data-filter="#target" data-filter-key="group">;
+// rows inside the target carry data-search="…" and data-f-<key>="value". Rows that do not match are hidden.
+(() => {
+    const apply = target => {
+        const box = document.querySelector(target);
+        if (!box) return;
+        const controls = [...document.querySelectorAll(`[data-filter="${CSS.escape(target)}"]`)];
+        const query = controls.filter(c => !c.dataset.filterKey).map(c => c.value).join(' ');
+        const selects = controls.filter(c => c.dataset.filterKey && c.value);
+        let shown = 0;
+        for (const row of box.querySelectorAll('[data-search]')) {
+            const ok = routeSearch.match(row.dataset.search, query) && selects.every(s => (row.dataset['f' + s.dataset.filterKey[0].toUpperCase() + s.dataset.filterKey.slice(1)] || '') === s.value);
+            row.hidden = !ok;
+            if (ok) shown++;
+        }
+        const count = document.querySelector(`[data-filter-count="${CSS.escape(target)}"]`);
+        if (count) count.textContent = String(shown);
+        const empty = box.querySelector('.filter-empty');
+        if (empty) empty.hidden = shown > 0;
+    };
+    const handle = event => { const target = event.target.closest?.('[data-filter]')?.dataset.filter; if (target) apply(target); };
+    document.addEventListener('input', handle);
+    document.addEventListener('change', handle);
+    window.routeFilterApply = apply;
+})();
+
+/* V5.8.0: a row of buttons that does not fit on one line becomes a stack of full-width buttons (all tools). */
+(() => {
+    if (/\/dev\//.test(location.pathname)) return;
+    const isButton = el => el.matches('button, a.button, a.btn, .btn, label.btn, label.button, .file-drop');
+    let queued = false;
+    const check = () => {
+        queued = false;
+        for (const box of document.querySelectorAll('#main :is(.tools, .row, .actions, .danger-actions, .rs-top-actions, .mod-links)')) {
+            if (box.closest('.mark, .chips, .segmented, table') || box.matches('.mod-links')) continue;
+            const items = [...box.children].filter(el => el.offsetParent !== null && !el.hidden);
+            if (items.length < 2 || !items.every(isButton)) { box.classList.remove('btn-stack'); continue; }
+            box.classList.remove('btn-stack');
+            const tops = new Set(items.map(el => Math.round(el.getBoundingClientRect().top)));
+            if (tops.size > 1) box.classList.add('btn-stack');
+        }
+    };
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(check); } };
+    addEventListener('resize', queue);
+    addEventListener('DOMContentLoaded', () => {
+        const main = document.querySelector('#main') || document.body;
+        new MutationObserver(queue).observe(main, {childList:true, subtree:true});
+        queue();
+    });
+})();
+
+/* V5.8.0: short codes through the Route Apps Script server (docs/APPS-SCRIPT.md). It fills RouteCheck's own
+   SHORT_CODE.provider contract: put(text, {kind}) → code, get(code) → text. Only the QR text travels. */
+const routeShortcode = (() => {
+    const rule = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]{10,}\/exec$/;
+    let override = '';
+    try { override = routeDev.on() ? localStorage.getItem('route-suite:dev:shortcode-url') || '' : ''; } catch { }
+    const url = rule.test(override) ? override : typeof ROUTE_SHORTCODE_URL === 'string' && rule.test(ROUTE_SHORTCODE_URL) ? ROUTE_SHORTCODE_URL : '';
+    const call = async body => {
+        const response = await fetch(url, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(body), cache:'no-store', redirect:'follow' });
+        if (!response.ok) throw Error('HTTP ' + response.status);
+        return response.json();
+    };
+    const message = error => ({ busy:'Īsā koda serveris pašlaik aizņemts. Mēģini pēc minūtes vai izmanto QR.', 'bad-text':'Šo saturu nevar nodot ar īso kodu. Izmanto QR vai saiti.' })[error] || 'Īsā koda serveris neatbild. Izmanto QR vai saiti.';
+    const provider = {
+        async put(text, { kind } = {}) {
+            const out = await call({ action:'put', kind, text });
+            if (!out?.ok) { routeDev.log('W', 'Īsais kods netika izveidots: ' + (out?.error || 'nav atbildes')); throw Error(message(out?.error)); }
+            return out.code;
+        },
+        async get(code) {
+            const out = await call({ action:'get', code });
+            if (out?.ok) return out.text;
+            if (out?.error === 'not-found') return '';
+            routeDev.log('W', 'Īsais kods netika nolasīts: ' + (out?.error || 'nav atbildes'));
+            throw Error(message(out?.error));
+        }
+    };
+    if (url) addEventListener('DOMContentLoaded', () => { if (typeof SHORT_CODE !== 'undefined') SHORT_CODE.provider = provider; });
+    return { url, provider, call, rule };
 })();

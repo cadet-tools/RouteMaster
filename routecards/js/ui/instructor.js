@@ -160,7 +160,7 @@ function taskMatch(r) {
     if (tf.g && (r.group || '').trim() !== tf.g) return false;
     if (tf.s && !taskSchools(r).has(tf.s)) return false;
     if (tf.i && !taskIns(r).has(tf.i)) return false;
-    if (tf.q && !(workspace.tasks[cardRootId(r)]?.title || r.title || '').toLocaleLowerCase('lv').includes(tf.q.toLocaleLowerCase('lv'))) return false;
+    if (tf.q && !routeSearch.match([workspace.tasks[cardRootId(r)]?.title, r.title, r.group, r.school, r.published?.school].join(' '), tf.q)) return false;
     return true;
 }
 function groupTaskMatch(record) {
