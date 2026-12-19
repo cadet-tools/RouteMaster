@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 
-// Developer panel (V5.9.1): five taps on About open one family panel; log scrubs e-mails; display aids reach other tabs.
+// Developer panel (V5.9.2): five taps on About open one family panel; log scrubs e-mails; display aids reach other tabs.
 module.exports = async ({browser,site}) => {
     const context = await browser.newContext({viewport:{width:1400,height:900}});
     context.setDefaultTimeout(15000);

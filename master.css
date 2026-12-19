@@ -184,7 +184,7 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .danger-dialog .danger-step input { width:20px; height:20px; }
 
 /* Result tables: links into the detailed RouteCheck review; on phones each row becomes a card (no sideways overflow). */
-.route-master table.results td .row-link { display:inline-block; padding:2px 0; }
+.route-master table.results td .row-link { display:inline-block; padding:6px 0; }
 @media (max-width: 680px) {
     .route-master table.results, .route-master table.results tbody, .route-master table.results tr, .route-master table.results td { display:block; width:100%; }
     .route-master table.results thead { display:none; }
@@ -301,3 +301,56 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master .act-pick { display:flex; align-items:center; flex:none; }
 .route-master .act-pick input { width:22px; height:22px; margin:0; }
 .route-master .act-main { flex:1 1 auto; min-width:0; display:grid; gap:2px; }
+
+/* Danger dialog: the RouteCheck layout, protected from the generic Master form/label rules. */
+.danger-dialog .danger-box { display:grid; align-items:stretch; gap:12px; text-align:left; }
+.danger-dialog .danger-ico { margin:0 auto; }
+.danger-dialog .danger-box h2 { text-align:center; margin:0; }
+.danger-dialog .danger-box .hint { margin:0; }
+.danger-dialog label.danger-check { display:flex; align-items:center; gap:10px; min-height:44px; margin:0; font-weight:600; font-size:1rem; color:var(--ink); cursor:pointer; }
+.danger-dialog label.danger-check input { width:22px; height:22px; min-height:0; flex:0 0 auto; margin:0; accent-color:var(--bad); }
+.danger-dialog .danger-step { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0; }
+.danger-dialog label.danger-step { justify-content:flex-start; }
+.danger-dialog .danger-input { width:100%; height:52px; min-height:52px; }
+.danger-dialog .danger-actions { display:grid; grid-template-columns:minmax(0,auto) minmax(0,1fr); gap:8px; margin-top:4px; }
+.danger-dialog .danger-actions .ghost { padding-inline:20px; }
+.danger-dialog .danger-actions button { width:100%; min-height:48px; height:auto; }
+.danger-dialog .danger-cloud { display:grid; gap:6px; padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line); }
+.danger-dialog .danger-cloud p { margin:0; }
+.danger-dialog .danger-cloud-warn, .danger-dialog .danger-err { color:var(--bad); font-weight:600; margin:0; }
+.danger-dialog .danger-backup { font-weight:600; }
+/* V5.9.2: names and links in results/participant tables are comfortable to tap; in stacked phone rows the
+   value uses the whole remaining width instead of a narrow right column. */
+.route-master .row-link { display:inline-block; padding:6px 0; }
+@media (max-width: 680px) {
+    .route-master table.results td { flex-wrap:wrap; }
+    .route-master table.results td > .row-link, .route-master table.results td > span { flex:1 1 60%; min-width:0; text-align:right; }
+    .route-master table.results td:first-child > .row-link { text-align:left; }
+    .route-master #master-brand { min-height:40px; display:flex; align-items:center; }
+}
+
+/* V5.9.2: one group's path in an activity, and giving it a card from the library. */
+.route-master .flow-steps { list-style:none; margin:0 0 14px; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap:8px; }
+.route-master .flow-steps li { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface-2); min-width:0; }
+.route-master .flow-steps li > span:last-child { display:grid; gap:2px; min-width:0; }
+.route-master .flow-steps small { color:var(--muted); overflow-wrap:break-word; }
+.route-master .flow-n { flex:0 0 28px; height:28px; border-radius:50%; display:grid; place-items:center; font-weight:700; border:1px solid var(--line-strong); }
+.route-master .flow-steps li.done .flow-n { background:var(--ok); border-color:var(--ok); color:#fff; }
+.route-master .flow-steps li.now { border-color:var(--accent); }
+.route-master .flow-steps li.now .flow-n { background:var(--accent); border-color:var(--accent); color:#fff; }
+.route-master .give-card { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px; padding:12px; border:1px dashed var(--line-strong); border-radius:12px; margin-bottom:14px; }
+.route-master .give-card .give-card-title { flex:1 1 100%; margin:0; display:grid; gap:2px; }
+.route-master .give-card > label { flex:1 1 260px; min-width:0; }
+.route-master .give-card select { width:100%; min-width:0; }
+@media (max-width:560px) { .route-master .give-card > * { flex-basis:100%; } .route-master .give-card .button, .route-master .give-card button { width:100%; justify-content:center; } }
+/* V5.9.2: long names wrap in result tables (RouteCheck sets nowrap on th/links); numbers and levels stay on one line.
+   Tables in narrow cards (overview half-width, tablets) then fit instead of scrolling the page sideways. */
+.route-master table.results th, .route-master table.results td, .route-master table.results td a { white-space:normal; overflow-wrap:break-word; }
+.route-master table.results td.pct, .route-master table.results .lvl, .route-master table.results .chip { white-space:nowrap; }
+.route-master .card:has(> table.results), .route-master .card:has(table.results) { overflow-x:auto; }
+/* No automatic hyphenation inside tables: it let the wide results table squeeze names into syllables.
+   The wide results table keeps headers and names on one line and scrolls inside its own frame. */
+.route-master table.results, .route-master table.results * { hyphens:manual; -webkit-hyphens:manual; }
+.route-master .res-table th, .route-master .res-table td .row-link { white-space:nowrap; }
+.route-master .res-table td { min-width:7ch; }
+.route-master dd a { display:inline-block; padding:8px 0; }

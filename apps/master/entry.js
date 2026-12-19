@@ -381,7 +381,7 @@ function startMaster() {
 
     function activities() {
         const m = model();
-        return heading(t('Aktivitātes', 'Activities'), t('Aktivitāte ir nodarbība vai pasākums. Tai piesaista grupas, katrai grupai dod kartīti, saņem darbus un apstiprina rezultātus.', 'An activity is a lesson or event. Assign groups, give each group a card, receive work and approve results.')) +
+        return heading(t('Aktivitātes', 'Activities'), t('Aktivitāte ir apmācību pasākums: tajā apvieno grupas, uzdevumus un rezultātus. Kartīte ir atkārtoti izmantojams uzdevums RouteCards bibliotēkā. Kad kartīti dod grupai un publicē, grupa saņem savu QR, saiti un īso kodu, un tās darbi kļūst par rezultātiem.', 'An activity is a training event that brings together groups, assignments and results. A card is a reusable assignment in the RouteCards library. When you give a card to a group and publish it, the group gets its own QR, link and short code, and its work becomes results.')) +
             looseNote(m) +
             section(t('Aktivitāšu saraksts', 'Activity list'), filterBar('activity-list', liveActivities().length, t('Aktivitāte vai grupa','Activity or group')) + list(liveActivities().slice().reverse().map(activity => {
                 const rows = m.rows.filter(r => r.activity.id === activity.id), works = rows.flatMap(r => r.results), avg = avgOf(works);
@@ -417,20 +417,47 @@ function startMaster() {
         return actions('#activities', t('Visas aktivitātes', 'All activities')) +
             `<section class="hero"><div class="row"><span class="chip">${activity.groups.length} ${t('grupas','groups')}</span><span class="chip">${rows.length} ${t('uzdevumi','assignments')}</span>${activity.finalApproval === false ? '' : `<span class="chip">${t('Gala vērtējumu apstiprina vadītājs','Instructor approves final grade')}</span>`}</div>
                 <h1 class="mt-s">${escape(activity.name)}</h1><p class="meta">${works.length} ${t('saņemti darbi','works received')}${avg === null ? '' : ' · ' + t('vidējais rezultāts','average') + ' ' + avg + '%'}</p>
-                <div class="actions">${validGroup ? `<a class="button primary lg" href="${escape(toolPath('routecards', activity, validGroup))}">${routeFamily.icon('route')}${t('Atvērt kartītes','Open cards')}</a>` : ''}<a class="button lg" href="#inbox">${routeFamily.icon('scan')}${t('Saņemt darbus','Receive work')}</a><a class="button lg" href="#results">${routeFamily.icon('results')}${t('Visi rezultāti','All results')}</a></div></section>` +
+                <div class="actions">${validGroup && groupRows.length ? `<a class="button primary lg" href="${escape(toolPath('routecards', activity, validGroup, groupRows.at(-1).assignment.task) + '&view=qr')}">${routeFamily.icon('qr')}${t('Grupas kartīte un QR','Group card and QR')}</a>` : ''}<a class="button lg" href="#inbox">${routeFamily.icon('scan')}${t('Saņemt darbus','Receive work')}</a><a class="button lg" href="#results">${routeFamily.icon('results')}${t('Visi rezultāti','All results')}</a></div></section>` +
             section(t('Grupas', 'Groups'), (links ? `<div class="tools">${links}</div>` : `<p class="muted">${t('Aktivitātei vēl nav grupu. Pievieno grupu, lai tai dotu kartīti.','No groups yet. Add a group to give it a card.')}</p>`) + (candidates.length
                 ? `<form id="assign" class="mt"><label>${t('Esoša grupa', 'Existing group')}<select name="group"><option value="">${t('— izvēlies —','— choose —')}</option>${selections(candidates)}</select></label><span class="or muted">${t('vai','or')}</span><label>${t('Jauna grupa', 'New group')}<input name="newGroup" maxlength="120" placeholder="${t('piem., 9.c vai E24-3/4','e.g. 9c or E24-3/4')}"></label><button class="primary" type="submit">${t('Pievienot grupu','Add group')}</button></form>`
                 : `<form id="assign" class="mt"><label>${t('Jauna grupa', 'New group')}<input name="newGroup" maxlength="120" required placeholder="${t('piem., 9.c vai E24-3/4','e.g. 9c or E24-3/4')}"></label><button class="primary" type="submit">${t('Pievienot grupu','Add group')}</button></form>`) +
-                `<p class="hint">${t('Grupa ir klase vai vienība, kas pilda uzdevumu. Pēc pievienošanas spied «Atvērt kartītes», lai grupai dotu kartīti.','A group is the class or unit doing the task. After adding it, press “Open cards” to give the group a card.')}</p>`) +
+                `<p class="hint">${t('Grupa ir klase vai vienība, kas pilda uzdevumu. Pēc pievienošanas zemāk izvēlies «Dot grupai kartīti».','A group is the class or unit doing the task. After adding it, choose “Give the group a card” below.')}</p>`) +
             (validGroup ? section(groupName(validGroup) + ' · ' + t('kartītes un rezultāti','cards and results'),
+                groupFlow(activity, validGroup, groupRows, m) +
                 (groupRows.length ? '<div class="dash-list">' + groupRows.map(row => rowLine(row, origin, false)).join('') + '</div>'
-                    : `<p class="muted">${t('Šai grupai vēl nav kartītes. Atver kartītes, izveido vai izvēlies kartīti un publicē to grupai.','This group has no card yet. Open cards, create or choose one and publish it to the group.')}</p>`) +
+                    : `<p class="muted">${t('Šai grupai vēl nav kartītes. Izvēlies kartīti no bibliotēkas vai izveido jaunu, tad RouteCards spied «Sākt», lai publicētu.','This group has no card yet. Choose a library card or create a new one, then press “Start” in RouteCards to publish.')}</p>`) +
                 (() => { const ws = resultWorks(m).filter(w => w.row.activity.id === activity.id && w.row.group === validGroup); return ws.length ? `<h3 class="mt">${t('Grupas rezultāti','Group results')} · ${ws.length}</h3>` + workTable(ws, true) : ''; })()) : '') +
             section(t('Aktivitātes nosaukums un arhivēšana','Activity name and archive'),
                 `<p class="muted">${t('Maini nosaukumu vai vērtējuma apstiprināšanu. Kad aktivitāte beigusies, arhivē to — tā pazūd no sarakstiem un rezultātiem, bet to var atjaunot.','Change the name or approval. When the activity is over, archive it — it disappears from lists and results but can be restored.')}</p>
                 <form data-activity="${activity.id}" class="mt"><label>${t('Nosaukums', 'Name')}<input required maxlength="120" name="name" value="${escape(activity.name)}"></label>
                 <label class="master-check"><input name="finalApproval" type="checkbox" ${activity.finalApproval === false ? '' : 'checked'}>${t('Gala vērtējumu apstiprina vadītājs','Instructor approves final grade')}</label>${saveButton()}</form>
                 <div class="tools mt"><button type="button" data-archive-activity="${activity.id}">${t('Arhivēt aktivitāti','Archive activity')}</button></div>`);
+    }
+
+    // V5.9.2: the path of one group in an activity, step by step, and giving the group a card
+    // from the RouteCards library (reusable) or a new one. Terms: activity → group → card → published assignment → results.
+    function groupFlow(activity, group, groupRows, m) {
+        const live = groupRows.filter(r => r.live), received = groupRows.reduce((n, r) => n + r.results.length, 0);
+        const pending = groupRows.reduce((n, r) => n + r.pending, 0);
+        const steps = [
+            [true, t('Grupa','Group'), escape(groupName(group))],
+            [groupRows.length > 0, t('Kartīte','Card'), groupRows.length ? escape(groupRows.map(r => r.assignment.title || r.card?.title || '').filter(Boolean).join(', ')) : t('vēl nav','not yet')],
+            [live.length > 0, t('Publicēts','Published'), live.length ? t('QR, saite un īsais kods gatavi','QR, link and short code ready') : t('vēl nav','not yet')],
+            [received > 0, t('Darbi saņemti','Work received'), String(received)],
+            [received > 0 && pending === 0, t('Rezultāti','Results'), received ? (pending ? pending + ' ' + t('gaida apstiprinājumu','awaiting approval') : t('apstiprināti','approved')) : '—']
+        ];
+        const current = steps.findIndex(([done]) => !done);
+        const used = new Set(groupRows.map(r => r.card?.cardId || r.card?.id));
+        const library = m.cards.filter(r => !r.retake && String(r.title || '').trim())
+            .sort((a, b) => String(a.title).localeCompare(String(b.title), 'lv'));
+        const options = library.map(r => `<option value="${escape(r.id)}">${escape(r.title)} · ${(r.refs || []).length} ${t('posmi','stages')}${used.has(r.id) ? ' · ' + t('jau šai grupai','already for this group') : ''}</option>`).join('');
+        return `<ol class="flow-steps" aria-label="${t('Grupas darba gaita','Group progress')}">${steps.map(([done, label, value], i) =>
+                `<li class="${done ? 'done' : i === current ? 'now' : ''}"><span class="flow-n">${done ? '✓' : i + 1}</span><span><b>${label}</b><small>${value}</small></span></li>`).join('')}</ol>
+            <form id="give-card" class="give-card" data-activity="${escape(activity.id)}" data-group="${escape(group)}">
+                <p class="give-card-title"><b>${t('Dot grupai kartīti','Give the group a card')}</b> <span class="muted">${t('Kartīte paliek bibliotēkā un to var izmantot citām grupām un aktivitātēm; katrai grupai ir sava publicēšana un rezultāti.','The card stays in the library for other groups and activities; each group has its own publication and results.')}</span></p>
+                ${library.length ? `<label>${t('Esoša kartīte no bibliotēkas','Existing card from the library')}<select name="card">${options}</select></label><button class="primary" type="submit">${t('Izmantot šo kartīti','Use this card')}</button>` : `<p class="muted">${t('Bibliotēkā vēl nav kartīšu.','No cards in the library yet.')}</p>`}
+                <a class="button" href="${escape(toolPath('routecards', activity, group) + '&new=1')}">${routeFamily.icon('plus')}${t('Jauna kartīte','New card')}</a>
+            </form>`;
     }
 
     function groups() {
@@ -684,33 +711,70 @@ function startMaster() {
     }
 
     // Danger dialog as in RouteCheck: what is deleted, a confirmation step and a random 5-character code.
+    // Local data and the Google Drive copy are separate: the local wipe also disconnects Drive in this
+    // browser, the cloud copy is erased only with its own explicit choice (it would otherwise come back
+    // the next time the same account is connected).
+    const wipePrefixes = ['route-suite:','routemaster:','rc32-lock-'];
+    const keepOnWipe = new Set(['route-suite:v1:ui-language']);
+    const wipeKeys = store => Object.keys(store).filter(k => wipePrefixes.some(p => k.startsWith(p)) && !keepOnWipe.has(k));
+    function wipeLocal() {
+        for (const key of wipeKeys(localStorage)) localStorage.removeItem(key);
+        for (const key of wipeKeys(sessionStorage)) sessionStorage.removeItem(key);
+        // Other open Route tabs reload so they cannot write their old in-memory state back.
+        try { localStorage.setItem('route-suite:wiped', String(Date.now())); localStorage.removeItem('route-suite:wiped'); } catch { }
+        return wipeKeys(localStorage).length === 0;
+    }
     function wipeDialog() {
-        const prefix = ['route-suite:','routemaster:'], keys = Object.keys(localStorage).filter(k => prefix.some(p => k.startsWith(p)));
-        const m = model();
+        const m = model(), cloud = routeDrive.cloudState();
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', code = Array.from(crypto.getRandomValues(new Uint32Array(5)), n => chars[n % chars.length]).join('');
+        const works = m.works.length + m.loose.reduce((n, r) => n + (r.subs?.length || 0), 0);
+        const cloudBlock = !cloud.connected ? '' : `<div class="danger-cloud">
+                <p><b>${t('Google Drive','Google Drive')}${cloud.email ? ' · ' + escape(cloud.email) : ''}</b></p>
+                <p class="hint">${t('Šajā pārlūkā sinhronizācija tiks atvienota. Šifrētā kopija Google Drive paliek: ja atkal pieslēgsies ar šo kontu, dati atgriezīsies.','Sync is disconnected in this browser. The encrypted Google Drive copy stays: connecting this account again brings the data back.')}</p>
+                ${cloud.live ? `<label class="danger-check"><input type="checkbox" id="wipe-cloud"><span>${t('Dzēst arī Google Drive kopiju (visām ierīcēm)','Also delete the Google Drive copy (all devices)')}</span></label>
+                <p class="danger-cloud-warn" id="wipe-cloud-warn" hidden>${t('Arī citas ierīces ar šo kontu vairs nevarēs atjaunot datus no Drive. Lokālie dati citās ierīcēs paliek.','Other devices with this account can no longer restore from Drive. Local data on other devices stays.')}</p>`
+                : `<p class="hint">${t('Lai dzēstu arī Drive kopiju, vispirms pieslēdzies Google (mākonītis galvenē).','To delete the Drive copy too, sign in to Google first (cloud in the header).')}</p>`}
+            </div>`;
         const dialog = document.createElement('dialog');
         dialog.className = 'danger-dialog';
-        dialog.innerHTML = `<form method="dialog" class="danger-box"><div class="danger-ico" aria-hidden="true">!</div><h2>${t('Notīrīt visus datus šajā pārlūkā?','Clear all data in this browser?')}</h2>
+        dialog.setAttribute('aria-labelledby', 'wipe-title');
+        dialog.innerHTML = `<form method="dialog" class="danger-box"><div class="danger-ico" aria-hidden="true">!</div><h2 id="wipe-title">${t('Notīrīt visus datus šajā pārlūkā?','Clear all data in this browser?')}</h2>
             <p class="muted">${t('Tiks neatgriezeniski dzēsts:','Permanently deleted:')}</p><ul class="danger-list">
             <li>${t('Aktivitātes','Activities')}: ${data.activities.length} · ${t('grupas','groups')}: ${data.groups.length}</li>
-            <li>${t('Kartītes','Cards')}: ${m.cards.length} · ${t('saņemtie darbi','received works')}: ${m.works.length + m.loose.reduce((n, r) => n + (r.subs?.length || 0), 0)}</li>
+            <li>${t('Kartītes','Cards')}: ${m.cards.length} · ${t('saņemtie darbi','received works')}: ${works}</li>
             <li>${t('Visas atslēgas — saņemtos iesniegumus vairs nevarēs atšifrēt','All keys — received submissions can no longer be decrypted')}</li></ul>
-            <p class="hint">${t('Atjaunot varēs tikai no pilnās kopijas.','Restore is possible only from the full backup.')}</p>
-            <label class="danger-step"><input type="checkbox" id="wipe-ok"> <span>${t('1. Saprotu, ka dati tiks dzēsti','1. I understand the data will be deleted')}</span></label>
-            <div class="danger-step off" id="wipe-step2"><b>2.</b> <span>${t('Ieraksti kodu','Type the code')}</span> <code class="danger-code">${code}</code></div>
+            <p class="hint">${t('Atjaunot varēs tikai no pilnās kopijas.','Restore is possible only from the full backup.')} <a href="#data" class="danger-backup">${t('Lejupielādēt kopiju','Download backup')}</a></p>
+            ${cloudBlock}
+            <label class="danger-step danger-check"><input type="checkbox" id="wipe-ok"><span><b>1.</b> ${t('Saprotu, ka dati tiks dzēsti','I understand the data will be deleted')}</span></label>
+            <div class="danger-step off" id="wipe-step2"><span><b>2.</b> ${t('Ieraksti kodu','Type the code')}</span><code class="danger-code" aria-label="${code.split('').join(' ')}">${code}</code></div>
             <input id="wipe-code" class="danger-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" disabled aria-label="${t('Apstiprinājuma kods','Confirmation code')}">
+            <p class="danger-err" id="wipe-err" role="alert" hidden></p>
             <div class="danger-actions"><button type="button" class="ghost" value="cancel">${t('Atcelt','Cancel')}</button><button type="button" class="danger" id="wipe-go" disabled>${t('Dzēst neatgriezeniski','Delete permanently')}</button></div></form>`;
         document.body.append(dialog);
-        const ok = dialog.querySelector('#wipe-ok'), input = dialog.querySelector('#wipe-code'), go = dialog.querySelector('#wipe-go');
-        const update = () => { input.disabled = !ok.checked; dialog.querySelector('#wipe-step2').classList.toggle('off', !ok.checked); go.disabled = !(ok.checked && input.value.trim().toUpperCase() === code); };
-        ok.addEventListener('change', update); input.addEventListener('input', update);
+        const ok = dialog.querySelector('#wipe-ok'), input = dialog.querySelector('#wipe-code'), go = dialog.querySelector('#wipe-go'), alsoCloud = dialog.querySelector('#wipe-cloud'), err = dialog.querySelector('#wipe-err');
+        const update = () => {
+            input.disabled = !ok.checked; dialog.querySelector('#wipe-step2').classList.toggle('off', !ok.checked);
+            go.disabled = !(ok.checked && input.value.trim().toUpperCase() === code);
+            go.textContent = alsoCloud?.checked ? t('Dzēst šeit un Google Drive','Delete here and on Google Drive') : t('Dzēst neatgriezeniski','Delete permanently');
+            const warn = dialog.querySelector('#wipe-cloud-warn'); if (warn) warn.hidden = !alsoCloud?.checked;
+        };
+        ok.addEventListener('change', update); input.addEventListener('input', update); alsoCloud?.addEventListener('change', update);
         dialog.querySelector('button[value=cancel]').addEventListener('click', () => dialog.close());
+        dialog.querySelector('.danger-backup').addEventListener('click', () => dialog.close());
         dialog.addEventListener('close', () => dialog.remove());
-        go.addEventListener('click', () => {
+        go.addEventListener('click', async () => {
             if (go.disabled) return;
-            try { sessionStorage.removeItem('route-suite:drive:v1:session'); } catch { }
-            for (const key of keys) localStorage.removeItem(key);
-            for (const key of Object.keys(localStorage).filter(k => prefix.some(p => k.startsWith(p)))) localStorage.removeItem(key);
+            go.disabled = true; err.hidden = true;
+            if (alsoCloud?.checked) {
+                try { await routeDrive.eraseCloud(); }
+                catch (e) {
+                    // Nothing is deleted locally when the cloud step fails: the user decides again.
+                    err.textContent = t('Google Drive kopiju neizdevās dzēst. Lokālie dati nav dzēsti. Pārbaudi savienojumu vai pieslēdzies vēlreiz.','The Google Drive copy could not be deleted. Local data was not deleted. Check the connection or sign in again.');
+                    err.hidden = false; routeDev.log('W', 'wipe: drive erase failed ' + e.message); update(); return;
+                }
+            }
+            wipeLocal();
+            routeDev.log('I', 'wipe: local data cleared' + (alsoCloud?.checked ? ' + drive copy' : ''));
             dialog.close();
             location.replace(location.pathname + '#overview');
             location.reload();
@@ -972,6 +1036,12 @@ function startMaster() {
                     next.activities.push(activity);
                 });
                 location.assign(toolPath('routecards', activity, id));
+                return;
+            }
+            if (form.id === 'give-card') {
+                const activity = data.activities.find(a => a.id === form.dataset.activity), card = values.get('card');
+                if (!activity || !card) throw Error();
+                location.assign(toolPath('routecards', activity, form.dataset.group) + '&card=' + encodeURIComponent(card));
                 return;
             }
             if (form.id === 'master-profile') {

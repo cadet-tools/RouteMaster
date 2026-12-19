@@ -8,7 +8,7 @@ module.exports = async ({browser,site,storageState,submission}) => {
     const desktop = await browser.newContext({storageState});
     const mobile = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const pwd = 'synthetic-only-password';
-    const headers = {'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS','access-control-allow-headers':'*'};
+    const headers = {'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS','access-control-allow-headers':'*'};
     async function device(ctx) {
         ctx.setDefaultTimeout(11000);
         await ctx.route('https://accounts.google.com/gsi/client',route=>route.fulfill({
@@ -33,6 +33,7 @@ module.exports = async ({browser,site,storageState,submission}) => {
                 files.set(key,{name:metadata.name,id:key,version:1,body});
                 return json({id:key});
             }
+            if (method === 'DELETE') { files.delete(id); return route.fulfill({headers,status:204}); }
             if (method === 'PATCH') {
                 const f = files.get(id);
                 f.body = req.postDataBuffer();
@@ -116,7 +117,36 @@ module.exports = async ({browser,site,storageState,submission}) => {
         await phone.locator('#drive-connect').click();
         await wait(phone,/citam kontam/);
         assert.equal(await phone.evaluate(()=>routeSuite.read('master-profile')),'Test phone');
+        // Clearing data (V5.9.2): the local wipe disconnects Drive but leaves the cloud copy, and the dialog says so;
+        // the cloud copy is deleted only with its own checkbox, then nothing comes back.
+        account = 'test-id';
+        const wipe = async (p, cloud) => {
+            await p.goto(site+'#data');
+            await p.locator('#wipe-all').click();
+            await p.locator('.danger-cloud').getByText(/kopija Google Drive paliek/).waitFor();
+            if (cloud) { await p.locator('#wipe-cloud').check(); await p.locator('#wipe-cloud-warn').waitFor(); }
+            await p.locator('#wipe-ok').check();
+            await p.locator('#wipe-code').fill(await p.locator('.danger-code').textContent());
+            await Promise.all([p.waitForEvent('load'), p.locator('#wipe-go').click()]);
+            await p.waitForTimeout(800);
+        };
+        const localKeys = p => p.evaluate(() => Object.keys(localStorage).filter(k => /^(route-suite:|routemaster:)/.test(k) && !/devlog|ui-language|drive:v1$/.test(k)));
+        await wipe(pc, false);
+        assert.deepEqual(await localKeys(pc), [], 'one wipe clears everything locally');
+        assert.equal(await pc.evaluate(()=>localStorage.getItem('route-suite:drive:v1')), null, 'Drive is disconnected in this browser');
+        assert.equal(files.size, 2, 'local wipe keeps the Drive copy');
+        await pc.goto(site+'#settings');
+        await login(pc, false);
+        assert.notEqual(await pc.evaluate(()=>routeSuite.read('master')), null, 'connecting again restores from Drive (as the dialog warns)');
+        await wipe(pc, true);
+        assert.equal(files.size, 0, 'cloud copies deleted for all devices');
+        assert.deepEqual(await localKeys(pc), []);
+        await pc.goto(site+'#settings');
+        await pc.locator('#drive-connect').click(); await wait(pc,/Turpini/); await pc.locator('#drive-connect').click();
+        await pc.locator('#drive-confirm').waitFor();
+        assert.equal(await pc.evaluate(()=>routeSuite.read('master')), null, 'nothing comes back after deleting the Drive copy');
         assert.deepEqual(errors,[]);
+        console.log('Passed: Drive data wipe — one local wipe clears all, Drive copy kept and restorable, explicit Drive deletion removes all copies.');
         console.log('Passed: Drive transport fixture, two devices, encrypted sync, password, mobile receipt, desktop result, PATCH, offline recovery, conflict, disconnect, account mismatch.');
     } catch (e) {
         for (const p of [pc,phone]) if (p) console.log('Sync UI', new URL(p.url()).hash, await p.locator('#drive output,#intake-status').allTextContents());

@@ -271,3 +271,16 @@ Sākumpunkts main (V5.7.3, PR #23 apvienots). Lietotājs: Master pārskatam jāa
 - Tests `tests/mobile-suite.cjs`: filtru josla ietilpst kartītē pie 320/360/390 px (ar veco CSS tests krīt).
 - `tests/shortcode.cjs` bezsaistes daļa tagad darbojas tīrā profilā (novērsta nestabilitāte CI).
 - Pārbaudīts ar lietotāja kopiju: 19 Master lapas + 5 rīku skati pie 360/375/390 px bez pārplūšanas; module-flow 14/14 divreiz; baseline 162; 102 skati.
+
+## V5.9.2 — 2026-12-19 (stabilizācija)
+
+Pilns pārskats: [STABILIZATION-V5.9.2.md](STABILIZATION-V5.9.2.md).
+
+- **Visu datu dzēšana.** Cēlonis: lokālā dzēšana atvienoja Google Drive, bet šifrētā kopija palika Drive, un, atkal pieslēdzoties, jaunā (tukšā) ierīce to klusi lejupielādēja. Labots: dzēšanas logs skaidri pasaka, ka Drive kopija paliek; atsevišķa izvēle «Dzēst arī Google Drive kopiju (visām ierīcēm)» (`routeDrive.eraseCloud`, neveiksmes gadījumā lokāli nekas netiek dzēsts); notīra arī sessionStorage; atvērtās Master/RouteCards/RouteCheck cilnes pārlādējas un līdz pārlādei nevar ierakstīt vecos datus.
+- **Dzēšanas logs Master** bija izjaukts (Master formu/etiķešu noteikumi pārrakstīja RouteCheck režģi) — sakārtots.
+- **RouteCards saraksts telefonā**: nosaukums saspiests pa burtam — cēlonis V5.9.0 atzīmēšanas rūtiņa mainīja rindas režģi; tagad rūtiņa ir rindas kreisajā atkāpē.
+- **Telefona galvenes pogas** rīkos (redaktorā) sadalījās pa burtiem 320 px — tagad saglabā dabisko platumu un pārnesas.
+- **Rezultātu tabulas** planšetē un šaurās kartītēs pārplūda (RouteCheck `nowrap`) — gari nosaukumi pārnesas.
+- **Pieskāriena laukumi** telefonā: posmu pogas, vērtēšanas birkas, vārdu saites tabulās, Master logo.
+- **Darba plūsma**: aktivitātes grupai redzami soļi (Grupa → Kartīte → Publicēts → Darbi → Rezultāti) un «Dot grupai kartīti» — esoša kartīte no RouteCards bibliotēkas (`card=`) vai jauna (`new=1`). Bibliotēkas kartīte paliek atkārtoti izmantojama; grupai tiek izveidota sava nodarbība (RouteCheck `createGroupSession`), atkārtota izvēle dublikātu neveido.
+- Testi: `tests/wipe-all.cjs` (viena darbība, atvērtās cilnes, pārlāde, loga izkārtojums), `tests/drive-sync.cjs` (dzēšana ar Drive), `tests/activity-flow.cjs`, `tests/visual-quality.cjs` (saspiests teksts, pārklāšanās, mazi vadības elementi, sānu ritināšana ar gariem nosaukumiem 320/390/1440). Katrs pārbaudīts arī pret iepriekšējo versiju — tur krīt.
