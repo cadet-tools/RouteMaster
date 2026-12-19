@@ -332,3 +332,4 @@ Aprobācija starp ierīcēm (lietotājs, dators + iPhone) un labojumi:
 - Izstrādātāja panelī «Pilna servera pārbaude» tagad pārbauda arī iesūtni ar atsevišķu testa iesūtni: izveide, kvīts, atkārtojums, nolasīšana, nepareiza atslēga, apstiprināšana, statuss «saņemts».
 
 Testi: `remote-submit.cjs` (aktivitātes izvēle, pogas ielāde, prezentācijas kods, saņemšana pārskata lapā + zvaniņš, RouteWrite paziņojums), `activity-flow.cjs` (bez izvēles nav `ib`), īsā koda lauks bez `details`. Regresija: baseline 162, module-flow 18/18.
+- Papildus: rīku izvēlnē garie nosaukumi (piem., «Skenēt pieprasījumus») vairs nav centrēti. Izvēlne Master un rīkos ir platāka (264 px, abos vienāda), un sakļaušana darbojas kā iepriekš. Izstrādātāja paneļa iesūtnes pārbaude pārnesta uz avotu `apps/dev/dev.js` (iepriekšējā PR tā bija tikai ģenerētajā kopijā un pazuda).
