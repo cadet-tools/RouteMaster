@@ -38,6 +38,8 @@ function startMaster() {
     const groupName = id => data.groups.find(group => group.id === id)?.name || '';
     const activityPath = (id, group) => '#activities/' + id + (group ? '/' + group : '');
     const keyOf = (activity, group, task) => routeSuite.suffix({ activity, group }) + ':' + task;
+    // V5.9.5: results of the assignment are always shown; a newer review revision only marks them for refresh.
+    const ownDelivery = (assignment, delivery) => !!delivery && delivery.task === assignment?.task;
     const currentDelivery = (assignment, delivery) => !!delivery && delivery.task === assignment?.task &&
         (!assignment.reviewRevision || delivery.reviewRevision === assignment.reviewRevision);
     const selections = (items, selected = '') => items.map(item =>
@@ -65,14 +67,15 @@ function startMaster() {
         const records = ws?.tasks && typeof ws.tasks === 'object' ? ws.tasks : {};
         const level = (pct, card) => { const l = card?.cfg?.levels || {ap:80,da:50}; return pct >= +l.ap ? 'AP' : pct >= +l.da ? 'DA' : 'NA'; };
         const rows = liveActivities().flatMap(activity => activity.groups.flatMap(group => routeSuite.assignments({activity:activity.id,group}).map(assignment => {
-            const suffix = keyOf(activity.id, group, assignment.task), delivery = routeSuite.read('results:' + suffix);
+            // Shared data layer: the same results every other view counts.
+            const suffix = keyOf(activity.id, group, assignment.task), shared = routeData.delivery(activity.id, group, assignment.task);
             const card = records[assignment.task] || null;
-            const results = currentDelivery(assignment, delivery) && Array.isArray(delivery.results) ? delivery.results : [];
+            const results = shared.results, delivery = shared.raw;
             const pending = activity.finalApproval !== false ? results.filter(r => !data.final[[suffix, r.id, r.revision].join(':')]).length : 0;
             const incidents = routeSuite.read('incidents:' + suffix)?.count || 0;
             const avg = results.length ? Math.round(results.reduce((n, r) => n + (+r.percent || 0), 0) / results.length) : null;
             const live = !assignment.inactive && /^#task=[\w-]+$/.test(assignment.learner || '');
-            return {activity, group, assignment, suffix, card, results, pending, incidents, avg, live, stale: !!delivery && !currentDelivery(assignment, delivery),
+            return {activity, group, assignment, suffix, card, results, pending, incidents, avg, live, stale: shared.exists && !shared.current,
                 levels: results.map(r => level(+r.percent || 0, card))};
         })));
         const works = rows.flatMap(row => row.results.map((work, index) => ({...work, row, level: row.levels[index]})));
@@ -219,8 +222,8 @@ function startMaster() {
             const suffix = keyOf(activity.id,group,assignment.task);
             const cards = toolPath('routecards',activity,group,assignment.task,kind);
             const check = toolPath('routecheck',activity,group,assignment.task,kind);
-            const delivery = routeSuite.read('results:'+suffix);
-            const results = currentDelivery(assignment, delivery) && Array.isArray(delivery.results) ? delivery.results : [];
+            const shared = routeData.delivery(activity.id, group, assignment.task), delivery = shared.raw;
+            const results = shared.results;
             const pending = activity.finalApproval !== false ? results.filter(result => !data.final[[suffix,result.id,result.revision].join(':')]).length : 0;
             const learner = !assignment.inactive && /^#task=[\w-]+$/.test(assignment.learner || '') ? 'routewrite/' + assignment.learner : '';
             let detail = assignment.draft ? t('Melnraksts','Draft') : assignment.inactive ? t('Publicēšana apturēta','Unpublished') : t('Publicēts','Published');
@@ -259,9 +262,9 @@ function startMaster() {
             <p id="intake-status" role="status"></p>
             <p class="muted">${t('Parādi iesnieguma, incidenta vai labošanas pieprasījuma QR. Ja kods mainās, turi telefonu kameras priekšā līdz visu daļu saņemšanai.',
                 'Show a submission, incident or correction request QR. Keep animated codes in view until all parts are received.')}</p>
-            <details class="mt"><summary>${t('Ielīmēt kodu vai izvēlēties attēlu','Paste code or choose image')}</summary>
+            <details class="mt"><summary>${t('Ievadīt īso kodu, ielīmēt saiti vai izvēlēties attēlu','Enter a short code, paste a link or choose an image')}</summary>
                 <form id="intake" class="mt">
-                    <label>${t('Kods vai saite','Code or link')}<input name="code" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="submit=…"></label>
+                    <label>${t('Kods vai saite','Code or link')}<input name="code" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="${t('Īsais kods (5 simboli) vai saite','Short code (5 characters) or link')}"></label>
                     <label>${t('QR attēls','QR image')}<input name="photo" type="file" accept="image/*"></label>
                     <button class="primary">${t('Saņemt','Receive')}</button>
                 </form>
@@ -507,14 +510,14 @@ function startMaster() {
         const suffix = keyOf(activity.id, group, task);
         const delivery = routeSuite.read('results:' + suffix);
         const assignment = routeSuite.read('assignment:' + suffix);
-        if (delivery && !currentDelivery(assignment, delivery)) return `<p class="muted">${t('Vērtēšanas nosacījumi mainīti. Atver RouteCheck, lai atjaunotu rezultātus.','Review settings changed. Open RouteCheck to update results.')}</p>` + actions(toolPath('routecheck',activity,group,task,'results')+'&view=review',t('Pārbaudīt','Review'));
+        const staleRows = delivery && !currentDelivery(assignment, delivery) ? `<p class="muted">${t('Vērtēšanas nosacījumi mainīti. Atver RouteCheck, lai atjaunotu rezultātus.','Review settings changed. Open RouteCheck to update results.')}</p>` + actions(toolPath('routecheck',activity,group,task,'results')+'&view=review',t('Pārbaudīt','Review')) : '';
         if (!delivery || delivery.task !== assignment?.task || !Array.isArray(delivery.results)) return `<p class="muted">${t('Rezultāti vēl nav saņemti.', 'No results received yet.')}</p>`;
-        return list(delivery.results.map(work => {
+        return staleRows + list(delivery.results.map(work => {
             const key = [suffix, work.id, work.revision].join(':');
             const final = data.final[key];
             return `<div><a class="row-link" href="${escape(workHref(activity, group, task, work.id))}">${escape(work.name)}</a><small>${escape(work.points)} / ${escape(work.maximum)} · ${escape(work.percent)}%</small></div>
                 ${activity.finalApproval === false ? `<span>${t('Saņemts', 'Received')}</span>` : final ? `<span>${t('Apstiprināts', 'Approved')} · ${escape(final.percent)}%</span>`
-                    : `<button type="button" data-approve="${escape(key)}" data-activity="${activity.id}" data-group="${group}" data-task="${task}">${t('Apstiprināt', 'Approve')}</button>`}`;
+                    : `<button type="button" title="${escape(t('Fiksēt šo automātisko rezultātu kā gala vērtējumu. Ja nav vajadzīgs, izslēdz aktivitātes iestatījumā «Gala vērtējumu apstiprina vadītājs».','Lock this automatic result as the final grade. Turn off «Instructor approves final grade» in the activity if not needed.'))}" data-approve="${escape(key)}" data-activity="${activity.id}" data-group="${group}" data-task="${task}">${t('Apstiprināt', 'Approve')}</button>`}`;
         }), t('Rezultāti vēl nav saņemti.', 'No results received yet.'));
     }
 
@@ -561,7 +564,7 @@ function startMaster() {
         return `<div class="res-table-wrap"><table class="results res-table"><thead><tr><th class="res-pick"><input type="checkbox" data-res-pick-all="${escape(list.map(workKey).join(','))}" ${allPicked ? 'checked' : ''} aria-label="${t('Atzīmēt visus redzamos','Select all shown')}"></th>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${list.map(w => {
             const href = workHref(w.row.activity, w.row.group, w.row.assignment.task, w.id, 'results');
             const st = w.status, d = w.detail || {};
-            const approve = st.id === 'pending' ? `<button type="button" class="sm" data-approve="${escape(st.key)}" data-activity="${w.row.activity.id}" data-group="${w.row.group}" data-task="${w.row.assignment.task}">${t('Apstiprināt','Approve')}</button>` : `<span class="chip ${st.id === 'approved' ? 'ok' : ''}">${st.label}</span>`;
+            const approve = st.id === 'pending' ? `<button type="button" class="sm" title="${escape(t('Fiksēt šo automātisko rezultātu kā gala vērtējumu. Ja nav vajadzīgs, izslēdz aktivitātes iestatījumā «Gala vērtējumu apstiprina vadītājs».','Lock this automatic result as the final grade. Turn off «Instructor approves final grade» in the activity if not needed.'))}" data-approve="${escape(st.key)}" data-activity="${w.row.activity.id}" data-group="${w.row.group}" data-task="${w.row.assignment.task}">${t('Apstiprināt','Approve')}</button>` : `<span class="chip ${st.id === 'approved' ? 'ok' : ''}">${st.label}</span>`;
             const rid = 'r' + routeSearch.fold(w.row.suffix + w.id).replace(/[^a-z0-9]/g, '').slice(-40);
             return `<tr class="res-row"><td class="res-pick" data-label="${t('Atzīmēt','Select')}"><input type="checkbox" data-res-pick="${escape(workKey(w))}" ${resPicked.has(workKey(w)) ? 'checked' : ''} aria-label="${t('Atzīmēt','Select')} ${escape(w.name)}"></td><td data-label="${t('Vārds','Name')}"><a class="row-link" href="${escape(href)}">${escape(w.name)}</a><div class="muted small">${escape([w.groupLabel, d.school].filter(Boolean).join(' · '))}</div></td>` +
                 (showTask ? `<td data-label="${t('Uzdevums','Assignment')}">${escape(w.row.assignment.title)}<div class="muted small">${escape(w.row.activity.name)}</div></td>` : '') +
@@ -579,9 +582,9 @@ function startMaster() {
         const missing = all.filter(w => !w.detail).length;
         const avg = avgOf(list);
         const head = `<div class="res-summary"><span><b>${list.length}</b> ${t('darbi','works')}${list.length !== all.length ? ` ${t('no','of')} ${all.length}` : ''}</span>${avg === null ? '' : `<span>${t('vidēji','avg')} <b>${avg}%</b></span>`}${list.length ? `<span class="mark">${levelChips(list.map(w => w.level))}</span>` : ''}</div>`;
-        // Grading changed after delivery: these assignments show no results until RouteCheck refreshes them.
+        // Grading changed after delivery: results stay visible and are marked until RouteCheck recalculates them.
         const stale = m.rows.filter(r => r.stale && (!resFilter.activity || r.activity.id === resFilter.activity) && (!resFilter.group || r.group === resFilter.group));
-        const staleNote = stale.map(r => `<div class="notice warn"><span>${t('Vērtēšanas nosacījumi mainīti','Review settings changed')}: ${escape(r.assignment.title)} · ${escape(groupName(r.group))}. ${t('Atver RouteCheck, lai atjaunotu rezultātus.','Open RouteCheck to update results.')}</span>${actions(toolPath('routecheck', r.activity, r.group, r.assignment.task, 'results') + '&view=review', t('Pārbaudīt','Review'))}</div>`).join('');
+        const staleNote = stale.map(r => `<div class="notice warn"><span>${t('Vērtēšanas nosacījumi mainīti','Review settings changed')}: ${escape(r.assignment.title)} · ${escape(groupName(r.group))}. ${t('Rezultāti ir redzami; atver RouteCheck, lai tos pārrēķinātu pēc jaunajiem nosacījumiem.','Results are shown; open RouteCheck to recalculate them with the new settings.')}</span>${actions(toolPath('routecheck', r.activity, r.group, r.assignment.task, 'results') + '&view=review', t('Pārbaudīt','Review'))}</div>`).join('');
         const missingNote = missing ? `<div class="notice"><span>${t(`${missing} darbiem vēl nav ielādētas detaļas (laiks, pārkāpumi, posmi).`,`${missing} works have no details yet (time, incidents, legs).`)}</span><a class="button sm" href="routecheck/?refresh=results">${t('Ielādēt detaļas no RouteCheck','Load details from RouteCheck')}</a></div>` : '';
         let body;
         if (!all.length) body = `<p class="muted">${t('Rezultātu vēl nav. Tie parādās, kad RouteCheck saņem darbus.','No results yet. They appear when RouteCheck receives work.')}</p>`;
@@ -1142,7 +1145,7 @@ function startMaster() {
             const suffix = keyOf(activity, group, task);
             const delivery = routeSuite.read('results:' + suffix);
             const assignment = routeSuite.read('assignment:' + suffix);
-            if (!currentDelivery(assignment, delivery)) return;
+            if (!ownDelivery(assignment, delivery)) return;
             const work = delivery.results.find(item => [suffix, item.id, item.revision].join(':') === approve);
             if (!work) return;
             try { editData(next => { next.final[approve] = { percent: work.percent, time: Date.now() }; }); render(); }

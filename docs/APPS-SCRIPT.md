@@ -23,7 +23,7 @@ Kods: [`server/apps-script/Code.gs`](../server/apps-script/Code.gs). Tests ar Go
 
 Klienta puse vēl nav pieslēgta, to darīs posmā D.
 
-**Izvietotā versija:** 2026-12-19 izvietota V1 (`…/AKfycbxg7Xjq…/exec`). V1 un V2 īsie kodi darbojas vienādi, tāpēc rīki strādā ar abām. Iesūtnes apstiprinājumam vajadzīga V2 (skat. «Atjaunināšana»). Drošība: [SECURITY-APPS-SCRIPT.md](SECURITY-APPS-SCRIPT.md).
+**Izvietotā versija:** 2026-12-19 izvietota V2 (`…/AKfycbxg7Xjq…/exec`, GET atbild `"version":2`). No V5.9.5 klients izmanto iesūtni: RouteCards to veido, RouteWrite sūta darbu ar kvīti, Master paņem un apstiprina. Bez iesūtnes viss strādā ar īsajiem kodiem kā V1. Drošība: [SECURITY-APPS-SCRIPT.md](SECURITY-APPS-SCRIPT.md).
 
 ## Izvietošana (vienreiz, ~10 min)
 

@@ -170,6 +170,13 @@ function toolPrepareManagedPublication() {
 
 // The latest private review snapshot stays available for reopening/recovery in the
 // same browser. Only Cards writes it; Check never gets the signing key.
+// V5.9.5: only grading inputs change the review revision. Ending a session, renaming, group/school or timing
+// changes update the review copy but never hide results already received in RouteMaster.
+function toolGradingContent(record) {
+    const { refs, given, graded, cfg } = record;
+    const { limit, prep, plan, ...grading } = cfg || {};
+    return JSON.stringify({ refs, given, graded, cfg: grading });
+}
 function toolReviewContent(record) {
     const { title, group, school, refs, cfg, given, graded, published, retake, cardId, closed } = record;
     return JSON.stringify({ title, group, school, refs, cfg, given, graded, published, retake, cardId, closed });
@@ -200,8 +207,9 @@ function toolAfterSave() {
     const reviewKey = 'managed-review:' + suffix;
     const snapshot = toolReviewRecord(), oldSnapshot = routeSuite.read(reviewKey);
     const changed = !oldSnapshot || toolReviewContent(oldSnapshot) !== toolReviewContent(snapshot);
-    const revision = changed ? Math.max(previous?.reviewRevision || 0, oldSnapshot?.routeReviewRevision || 0) + 1
-        : oldSnapshot.routeReviewRevision || 1;
+    const gradingChanged = !oldSnapshot || toolGradingContent(oldSnapshot) !== toolGradingContent(snapshot);
+    const revision = gradingChanged ? Math.max(previous?.reviewRevision || 0, oldSnapshot?.routeReviewRevision || 0) + 1
+        : oldSnapshot.routeReviewRevision || previous?.reviewRevision || 1;
     snapshot.routeReviewRevision = revision;
     if (changed || !oldSnapshot.routeReviewRevision) routeSuite.write(reviewKey, snapshot);
     const assignment = { task: record.id, title: record.title, publication: publicTask.id, reviewRevision: revision,
@@ -806,3 +814,34 @@ addEventListener('DOMContentLoaded', () => {
             .replace('Enter it on the other device. Valid for 30 min, once.', 'Participants enter it in RouteWrite. Valid ~12 h for the whole group.');
     };
 });
+
+// V5.9.5 remote submission: a new publication in RouteCards gets the workspace inbox id (`ib`). The inbox is created
+// only by RouteCards (in the background when it opens, never by Master or RouteCheck) and synced like other instructor data;
+// several devices may each create one — Master reads all of them (up to 6).
+// Without server or internet nothing changes: the task is published without `ib` and works by QR, link and code.
+addEventListener('DOMContentLoaded', () => {
+    if (!toolCards || typeof publish !== 'function' || typeof draftTask !== 'function' || typeof routeInbox === 'undefined') return;
+    const basePublish = publish, baseDraft = draftTask;
+    let publishing = false;   // only real publications carry `ib` (not simulations or previews)
+    // Publishing never waits for the network (the instructor may leave the page right after it, e.g. after a retake):
+    // the inbox is prepared in the background when RouteCards opens and a publication uses it if it is ready.
+    const prepare = () => { if (!previewMode && !standalone && navigator.onLine !== false && !routeInbox.current()) routeInbox.ensure().catch(() => {}); };
+    prepare();
+    addEventListener('online', prepare);
+    publish = async (...args) => {
+        publishing = true;
+        try { return await basePublish(...args); } finally { publishing = false; }
+    };
+    draftTask = (...args) => {
+        const task = baseDraft(...args), box = publishing ? routeInbox.current() : null;
+        return box ? { ...task, ib: box.id } : task;
+    };
+});
+
+// V5.9.5: works received for a group session = the larger of this tool's own copy and the results saved in
+// RouteMaster for that activity group and assignment (submissions are saved by RouteCheck / Master, not RouteCards).
+function routeWorkCount(r) {
+    const own = r?.subs?.length || 0;
+    if (!r?.routeContext || typeof routeSuite === 'undefined') return own;
+    return Math.max(own, typeof routeData !== 'undefined' ? routeData.workCount(r.routeContext, r.id) : 0);
+}

@@ -123,10 +123,21 @@ const masterIntake = (() => {
         detail.textContent = [match.activity,match.group,match.title].filter(Boolean).join(' · ');
         description.append(label,detail);
         const link = document.createElement('a');
-        link.className = 'button';
+        const request = result.kind === 'incident' || result.kind === 'permission';
+        link.className = 'button' + (request ? ' primary' : '');
         link.href = result.href;
-        link.textContent = match.target;
+        link.textContent = result.kind === 'incident' ? t('Izskatīt incidentu','Review incident') :
+            result.kind === 'permission' ? t('Izskatīt pieprasījumu','Review request') : t('Atvērt darbu','Open work');
         row.append(description,link);
+        // Incidents and correction requests need the instructor now: a primary action right under the status.
+        document.querySelector('#intake-action')?.remove();
+        if (request) {
+            const action = link.cloneNode(true);
+            action.id = 'intake-action';
+            action.classList.add('lg', 'mt-s');
+            status.after(action);
+            if (screen.manualRun && !result.duplicate) location.assign(result.href);
+        }
         log.prepend(row);
         if (log.children.length > 10) log.lastChild.remove();
         screen.refresh();
@@ -170,6 +181,21 @@ const masterIntake = (() => {
             value = part.value;
             qrSplitDone.clear();
         }
+        // V5.9.5: a 5-character short code from RouteWrite (submission, incident, request) is resolved via the
+        // Apps Script server. Submission codes are one-time: the resolved text is kept until it has been saved.
+        const short = value.toUpperCase().replace(/[\s-]/g, '');
+        if (/^[A-HJ-NP-Z2-9]{5}$/.test(short)) {
+            if (!(typeof routeShortcode !== 'undefined' && routeShortcode.url)) throw Object.assign(Error(), {userText: t('Īso kodu serveris nav pieejams. Skenē QR vai ielīmē saiti.', 'The short code server is unavailable. Scan the QR or paste the link.')});
+            status.dataset.state = 'reading';
+            status.textContent = t('Saņem kodu no servera…', 'Fetching the code from the server…');
+            let text;
+            try { text = await routeShortcode.provider.get(short); }
+            catch (e) { throw Object.assign(Error(), {userText: e.message}); }
+            if (!text) throw Object.assign(Error(), {userText: t('Kods nav atrasts vai tā derīgums beidzies. Iesnieguma kods derīgs 30 min un tikai vienu reizi — lūdz dalībniekam jaunu kodu vai parādīt QR.', 'Code not found or expired. A submission code is valid 30 min and only once — ask for a new code or the QR.')});
+            screen.resolved = text;
+            routeDev.log('I', 'Īsais kods atrisināts Master saņemšanā');
+            value = text.trim();
+        }
         if (/(?:^|#)(?:task|result|receipt|unlock|share)=/.test(value)) {
             status.dataset.state = 'error';
             status.textContent = t('Šis kods nav iesniegums. Lūdz dalībniekam parādīt darba vai pieprasījuma QR.',
@@ -201,15 +227,19 @@ const masterIntake = (() => {
         const {status,form,t} = screen;
         const button = form.querySelector('button');
         button.disabled = true;
+        screen.resolved = '';
         try {
             const value = await source();
             if (panel !== screen) return;
+            screen.manualRun = source === screen.manual;
             await process(screen,value,source !== screen.manual);
             if (source === screen.manual) form.reset();
-        } catch {
+        } catch (error) {
             status.dataset.state = 'error';
-            status.textContent = t('Neizdevās atrast vai saglabāt darbu. Pārbaudi QR, publicēto uzdevumu un šīs ierīces datus.',
+            status.textContent = error?.userText || t('Neizdevās atrast vai saglabāt darbu. Pārbaudi QR, publicēto uzdevumu un šīs ierīces datus.',
                 'Could not match or save this code. Check the QR, published assignment and data on this device.');
+            // A one-time code is already used: keep its content in the field so nothing is lost.
+            if (screen.resolved && form.elements.code) { form.elements.code.value = screen.resolved; status.textContent += ' ' + t('Koda saturs ir ielikts laukā — vari mēģināt vēlreiz.', 'The code content is in the field — you can try again.'); }
             flash('bad',t('Neizdevās saņemt','Not received'),status.textContent);
         } finally { busy = false; button.disabled = false; }
     }
@@ -232,7 +262,41 @@ const masterIntake = (() => {
         hint(panel,message);
         if (panel.status.dataset.state === 'reading' && !busy) panel.status.textContent = '';
     }
-    function close() { stop(); panel?.live.remove(); panel = null; }
+    function close() { stop(); clearInterval(remoteTimer); panel?.live.remove(); panel = null; }
+
+    // V5.9.5 remote submissions: while "Iesniegumi" is open, items in the workspace inboxes are processed exactly
+    // like a scanned QR and acknowledged only after they were saved (or were already saved before).
+    let remoteTimer = 0, remoteBusy = false;
+    const remoteFailed = new Set();
+    async function remoteRound(screen) {
+        if (remoteBusy || busy || panel !== screen || camera || typeof routeInbox === 'undefined' || !routeInbox.live().length || navigator.onLine === false) return;
+        remoteBusy = true;
+        const {t} = screen;
+        try {
+            const items = (await routeInbox.take()).filter(item => !remoteFailed.has(item.box.id + item.id));
+            if (!items.length) { if (screen.remote) screen.remote.textContent = t('Attālinātie darbi: jaunu nav.', 'Remote work: nothing new.'); return; }
+            const done = new Map();
+            let saved = 0, failed = 0;
+            for (const item of items) {
+                if (panel !== screen) return;
+                busy = true;
+                try {
+                    screen.manualRun = false;
+                    await process(screen, item.text, false);
+                    if (screen.status.dataset.state === 'error') throw Error();
+                    (done.get(item.box) || done.set(item.box, []).get(item.box)).push(item.id);
+                    saved++;
+                } catch { remoteFailed.add(item.box.id + item.id); failed++; }
+                finally { busy = false; }
+            }
+            for (const [box, ids] of done) await routeInbox.ack(box, ids);
+            if (screen.remote) screen.remote.textContent = t('Attālināti saņemti', 'Received remotely') + ': ' + saved +
+                (failed ? ' · ' + t('neizdevās saglabāt', 'could not be saved') + ': ' + failed + ' — ' + t('tie paliek serverī; pārbaudi, vai uzdevums ir šajā ierīcē.', 'they stay on the server; check that the assignment is on this device.') : '');
+            if (saved) routeDev.log('I', 'Attālināti saņemti darbi: ' + saved);
+        } catch (error) {
+            if (screen.remote) screen.remote.textContent = t('Attālinātos darbus šobrīd nevar pārbaudīt. QR un īsie kodi darbojas.', 'Remote work cannot be checked right now. QR and short codes still work.');
+        } finally { remoteBusy = false; }
+    }
     async function start(screen) {
         if (camera || panel !== screen) return;
         const {t,start,live,video} = screen;
@@ -279,6 +343,16 @@ const masterIntake = (() => {
         const screen = panel = {t,refresh,form,status:el('intake-status'),log:el('scan-log'),
             start:el('scan-start'),live:el('scan-live'),hint:el('camera-status'),video:el('scan-video')};
         screen.start.onclick = () => start(screen);
+        if (typeof routeInbox !== 'undefined' && routeInbox.live().length) {
+            screen.remote = document.createElement('p');
+            screen.remote.className = 'hint';
+            screen.remote.id = 'remote-status';
+            screen.remote.textContent = t('Pārbauda attālināti iesūtītos darbus…', 'Checking remotely submitted work…');
+            screen.status.after(screen.remote);
+            clearInterval(remoteTimer);
+            remoteTimer = setInterval(() => remoteRound(screen), 30000);
+            setTimeout(() => remoteRound(screen), 500);
+        }
         el('scan-stop').onclick = () => stop();
         screen.manual = async () => {
             const input = form.elements.code.value.trim();
@@ -293,5 +367,5 @@ const masterIntake = (() => {
     addEventListener('pagehide',close);
     addEventListener('keydown',e => { if (e.key === 'Escape' && camera) stop(); });
     document.addEventListener('visibilitychange',() => { if (document.hidden && camera) stop(); });
-    return {mount,close,active:()=>!!camera || busy,receive:form => { if (panel?.form === form) return read(panel,panel.manual); }};
+    return {mount,close,remote:() => panel && remoteRound(panel),active:()=>!!camera || busy,receive:form => { if (panel?.form === form) return read(panel,panel.manual); }};
 })();

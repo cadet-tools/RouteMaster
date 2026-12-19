@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 
-// V5.9.4 instructor path in RouteMaster (synthetic data only):
+// V5.9.5 instructor path in RouteMaster (synthetic data only):
 // activity → group → new card → publish → the same library card for a second group → archive,
 // the reusable card stays in the library and each group keeps its own session.
 module.exports = async ({browser, site}) => {
@@ -31,7 +31,7 @@ module.exports = async ({browser, site}) => {
         await page.waitForFunction(id => !!publicTask && !!assignmentLink && workspace.activeId === id, cardTask);
         // The tool registers the published assignment for the activity group; leave only after that.
         await page.waitForFunction(() => routeSuite.assignments(toolContext).some(a => /^#task=/.test(a.learner || '')));
-        // The single-card QR view offers the short code too (it was missing there before V5.9.4).
+        // The single-card QR view offers the short code too (it was missing there before V5.9.5).
         await page.waitForFunction(() => page === 'qr');
         await page.locator('#main .short-give [data-a=shortGive]').waitFor();
         // Synthetic server answer: the code appears with the task rule (whole group, ~12 h), not "30 min, once".
