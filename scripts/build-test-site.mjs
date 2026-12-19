@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '5.9.0';
+const version = '5.9.1';
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
 const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
 const instructorCode = '\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";

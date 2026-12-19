@@ -62,22 +62,22 @@ module.exports = async ({browser, site, record}) => {
         assert.match(failed, /QR un saite darbojas arī bez interneta/);
         assert.ok(+failed.split('@')[1] < 13000, 'within the time limit');
         // No internet at all: the code field explains it; the full link still opens the task without any server.
-        // Close the learner tab first: it would write its open task back into storage after the clear.
-        await learner.close();
-        const offline = await context.newPage();
+        // A separate clean profile: the learner's open task lives in this profile's storage (incl. IndexedDB/service worker).
+        const clean = await browser.newContext({viewport: {width: 390, height: 844}});
+        try {
+        const offline = await clean.newPage();
         offline.on('pageerror', e => errors.push(e.message));
         await offline.goto(site + 'routewrite/');
-        await offline.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
-        await offline.goto(site + 'routewrite/');
         await offline.locator('#assignmentEntryValue').waitFor({timeout: 30000});
-        await context.setOffline(true);
+        await clean.setOffline(true);
         await offline.locator('#assignmentEntryValue').fill('ABCDE');
         await offline.locator('#assignmentEntry button[type=submit]').click();
         await offline.locator('#assignmentEntryError').getByText(/QR un saite darbojas arī bez interneta/).waitFor();
         await offline.locator('#assignmentEntryValue').fill(taskLink);
         await offline.locator('#assignmentEntry button[type=submit]').click();
         await offline.waitForFunction(() => typeof page !== 'undefined' && page !== 'studentStart', null, {timeout: 15000});
-        await context.setOffline(false);
+        await clean.setOffline(false);
+        } finally { await clean.close(); }
         assert.deepEqual(errors, []);
         console.log('Passed: short codes via Apps Script provider — task code opens the task; unknown code explained; unreachable server and offline keep QR/link working.');
     } finally { await context.close(); }

@@ -32,6 +32,20 @@ module.exports = async (browser, site) => {
                 await fits();
             }
         }
+        // Filter bars (search + selects + count) must stay inside their card on phones (V5.9.1 regression).
+        await page.goto(site+'#activities');
+        for (const width of [320,360,390]) {
+            await page.setViewportSize({width,height:844});
+            const out = await page.evaluate(() => {
+                const card = document.createElement('section'); card.className = 'card'; card.id = 'lf-probe';
+                card.innerHTML = '<div class="list-filter"><label class="lf-q">Meklēt<input type="search" placeholder="Uzdevums, aktivitāte vai grupa"></label><label>Aktivitāte<select><option>Visas</option><option>Ļoti gara aktivitātes nosaukuma opcija ar daudz vārdiem</option></select></label><label>Grupa<select><option>Visas</option></select></label><span class="lf-count muted"><b>10</b> rādīti</span></div>';
+                document.querySelector('#main').prepend(card);
+                const box = card.getBoundingClientRect(); const over = [...card.querySelectorAll('*')].filter(el => el.getBoundingClientRect().right > box.right + 1).length;
+                const sw = document.documentElement.scrollWidth; card.remove(); return {over, sw, w: innerWidth};
+            });
+            assert.equal(out.over, 0, 'filter bar fits its card at ' + width);
+            assert.ok(out.sw <= out.w + 1, 'no sideways scroll at ' + width);
+        }
         await page.setViewportSize({width:390,height:844});
         await page.locator('#master-tabs a').first().click();
         await page.locator('details:has(#quick-card)').evaluate(d => { d.open = true; });
