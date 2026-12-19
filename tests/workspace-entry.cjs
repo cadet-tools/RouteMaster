@@ -151,6 +151,19 @@ module.exports = async ({browser,site,submission}) => {
         assert.equal(await fresh.locator('header.top').getAttribute('data-drive-status'),'auth');
         await fresh.close();
         assert.deepEqual(errors,[]);
+        // V5.9.3: a bookmarked instructor page also asks first (like the tools), then opens that page.
+        const bookmarkCtx = await browser.newContext({entryGate:true});
+        try {
+            const bm = await bookmarkCtx.newPage();
+            await bm.goto(site + '#activities');
+            await bm.locator('#entry-local').waitFor();
+            await bm.locator('#entry-local').click();
+            await bm.locator('#main h1', {hasText: 'Aktivitātes'}).waitFor();
+            assert.equal(new URL(bm.url()).hash, '#activities');
+            await bm.goto(site + '#privacy');
+            await bm.locator('#main h1').first().waitFor();
+            assert.equal(await bm.locator('#entry-local').count(), 0, 'public pages never ask');
+        } finally { await bookmarkCtx.close(); }
         console.log('Passed: workspace entry (Google / local / last Google / remember / exit), participant bypass, header cloud states, connection line, offline line, Google badge and name, cloud in RouteCards.');
     } catch (e) {
         console.log('Entry UI', page.url(), await page.locator('#drive output').allTextContents().catch(()=>[]), errors);

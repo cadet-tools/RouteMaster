@@ -36,7 +36,7 @@ module.exports = async ({browser,site,record,work}) => {
         assert.equal(await page.locator('#main .notice.warn').count(),0);
         assert.match(await page.locator('.res-summary').textContent(),/2 darbi/);
         assert.equal(await page.locator('tr.res-row').count(), 2);
-        // Results table (V5.9.2): search finds a part of a name without diacritics; legs open in place.
+        // Results table (V5.9.3): search finds a part of a name without diacritics; legs open in place.
         await page.locator('[data-res-view=table]').click();
         // Stage B: select all shown, approve the selection, download CSV.
         await page.locator('[data-res-pick-all]').check();
