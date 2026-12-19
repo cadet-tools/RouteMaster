@@ -791,15 +791,21 @@ function startMaster() {
     function leaveEntry() {
         const target = routeDrive.returnTarget();
         if (target) return location.replace(target);
-        if (location.search) history.replaceState(null,'',location.pathname + '#overview');
-        location.hash = '#overview';
+        const asked = location.hash.slice(1);
+        const next = asked && asked !== 'account' ? '#' + asked : '#overview';
+        if (location.search) history.replaceState(null,'',location.pathname + next);
+        location.hash = next;
+        if (location.hash === next) render();
     }
     function exitWorkspace() {
         routeDrive.clearEntry();
         if (routeDrive.account().live) routeDrive.run('off');
         location.hash = '#account';
     }
-    const showingEntry = view => view === 'account' || (!view && !routeDrive.entered());
+    // V5.9.2: a bookmarked instructor page (e.g. #activities) also asks for the workspace first, as the tools do;
+    // after the choice the page that was asked for opens. Public pages (privacy, help, about) never ask.
+    const publicViews = new Set(['privacy', 'help', 'about']);
+    const showingEntry = view => view === 'account' || (!routeDrive.entered() && !publicViews.has((view || '').split('/')[0]));
     function entryPage() {
         const acc = routeDrive.account(), chosen = entryChoice();
         routeDrive.preload();

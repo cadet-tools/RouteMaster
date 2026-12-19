@@ -355,7 +355,10 @@ const routeShortcode = (() => {
     const check = () => {
         const note = document.querySelector('#main > .notice:not(.route-card-hint), #main > div > .notice:not(.route-card-hint)');
         const text = note?.textContent.trim() || '';
-        if (text && text !== last && !document.body.classList.contains('standalone')) show(text.slice(0, 240), note.matches('.bad, [role=alert]'));
+        // Only when the notice itself is not visible (scrolled away); a visible notice is not repeated.
+        const r = note?.getBoundingClientRect(), header = document.querySelector('.top')?.getBoundingClientRect().bottom || 0;
+        const visible = r && r.bottom > header && r.top < innerHeight;
+        if (text && text !== last && !visible && !document.body.classList.contains('standalone')) show(text.slice(0, 240), note.matches('.bad, [role=alert]'));
         last = text;
     };
     addEventListener('DOMContentLoaded', () => { const main = document.querySelector('#main'); if (main) new MutationObserver(() => requestAnimationFrame(check)).observe(main, { childList: true }); });
