@@ -110,6 +110,8 @@ const masterIntake = (() => {
                 result = await submit(true);
             }
             url.searchParams.set('view',result.kind === 'incident' ? 'incidents' : result.kind === 'permission' ? 'permissions' : 'review');
+            // V5.9.6: open exactly this participant's work (also used by notifications).
+            if (!['incident','permission'].includes(result.kind) && result.submissionId) url.searchParams.set('work',result.submissionId);
             return {...result,href:url.href};
         } finally { clearTimeout(timer); frame.remove(); }
     }
@@ -227,7 +229,7 @@ const masterIntake = (() => {
             screen.last = code;
             screen.lastAt = Date.now();
             report(screen,match,result);
-            return;
+            return {match,result};
         }
         throw Error();
     }
@@ -292,23 +294,32 @@ const masterIntake = (() => {
                     : t('Attālinātie darbi: jaunu nav · pārbaudīts', 'Remote work: nothing new · checked') + ' ' + clock + t(' (ik pēc 30 s visās RouteMaster lapās).', ' (every 30 s on all RouteMaster pages).');
                 return;
             }
-            const done = new Map();
+            const done = new Map(), arrived = [];
             let saved = 0, failed = 0;
             for (const item of items) {
                 if (!alive(screen)) return;
                 busy = true;
                 try {
                     screen.manualRun = false;
-                    await process(screen, item.text, false);
+                    const got = await process(screen, item.text, false);
                     if (screen.status.dataset.state === 'error') throw Error();
+                    if (got?.result && !got.result.duplicate) arrived.push({...got, at:item.at});
                     (done.get(item.box) || done.set(item.box, []).get(item.box)).push(item.id);
                     saved++;
                 } catch { remoteFailed.add(item.box.id + item.id); failed++; }
                 finally { busy = false; }
             }
             for (const [box, ids] of done) await routeInbox.ack(box, ids);
-            if (saved && typeof routeNotices !== 'undefined') routeNotices.add({kind:'remote', title:t('Attālināti saņemti darbi', 'Work received remotely') + ': ' + saved,
-                detail:t('Rezultāti ir saglabāti RouteMaster.', 'Results are saved in RouteMaster.'), href:'#results'});
+            // One notification per participant: who, what result, which card / group / activity — and a link to that work.
+            if (typeof routeNotices !== 'undefined') for (const {match, result, at} of arrived) {
+                const who = result.name || t('Bez vārda', 'No name'), pct = Number.isFinite(result.pct) ? ' · ' + result.pct + '%' : '';
+                const sent = at ? ' · ' + t('nosūtīts', 'sent') + ' ' + new Date(at).toLocaleTimeString(document.documentElement.lang === 'en' ? 'en-GB' : 'lv-LV', {hour:'2-digit', minute:'2-digit'}) : '';
+                const head = result.kind === 'incident' ? t('Incidents', 'Incident') + ': ' + who
+                    : result.kind === 'permission' ? t('Labošanas pieprasījums', 'Correction request') + ': ' + who
+                    : (result.kind === 'update' ? t('Labots darbs', 'Updated work') : t('Jauns darbs', 'New work')) + ': ' + who + pct;
+                routeNotices.add({kind: result.kind === 'incident' || result.kind === 'permission' ? 'incident' : 'remote',
+                    title: head, detail: [match.title, match.group, match.activity].filter(Boolean).join(' · ') + ' · ' + t('attālināti', 'remotely') + sent, href: result.href});
+            }
             if (failed && typeof routeNotices !== 'undefined') routeNotices.add({kind:'error', id:'remote-failed', title:t('Attālinātu darbu neizdevās saglabāt', 'Remote work could not be saved') + ': ' + failed,
                 detail:t('Darbi paliek serverī. Pārbaudi, vai uzdevums ir šajā ierīcē.', 'They stay on the server. Check that the assignment is on this device.'), href:'#inbox'});
             if (screen.remote) screen.remote.textContent = t('Attālināti saņemti', 'Received remotely') + ': ' + saved +
