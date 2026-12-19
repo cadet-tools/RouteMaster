@@ -86,3 +86,9 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Master «Iesniegumi» ievadē pieņem 5 simbolu īso kodu, saiti vai attēlu. Incidents un atļaujas pieprasījums ved uzreiz uz izskatīšanu.
 - Globālais meklētājs (`routeFind`, Ctrl+K vai «/») ir visās vadītāja vidēs, bet nekad nav RouteWrite (dalībnieka vidē).
 
+## V5.9.6 noteikumi
+
+- Attālināto darbu Master saņem jebkurā lapā (`masterIntake` fona ekrāns, viena cilne ar Web Locks). Jaunas saņemšanas vietas nedrīkst būt piesaistītas tikai lapai «Iesniegumi».
+- Attālinātā iesniegšana ir aktivitātes izvēle (`activity.remote === true`). Bez tās iesūtni neveido un `ib` nepievieno.
+- Paziņojumi tiek veidoti caur `routeNotices.add({kind,id,title,detail,href})`; `href` ir Master relatīvs (`#…`) vai pilns rīka URL. Paziņojumi nekad nav RouteWrite un neietver dalībnieku darba saturu.
+

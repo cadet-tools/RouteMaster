@@ -248,3 +248,34 @@ button, .button, a.button, label, th, td, h1, h2, h3, .nav-item { hyphens: manua
 #route-find-list small { color:var(--muted); overflow-wrap:anywhere; }
 .route-find-hint { margin:0; color:var(--muted); font-size:13px; }
 .route-find-btn svg { width:22px; height:22px; }
+/* V5.9.6 notifications */
+.route-bell-btn { position:relative; }
+.route-bell-n { position:absolute; top:4px; right:3px; min-width:17px; height:17px; padding:0 4px; border-radius:9px; background:var(--bad, #d64545); color:#fff; font-size:11px; font-weight:700; line-height:17px; text-align:center; pointer-events:none; }
+.route-bell { border:0; padding:0; background:transparent; width:min(440px, calc(100vw - 20px)); margin:64px 12px auto auto; max-height:min(78vh, 680px); }
+.route-bell::backdrop { background:rgba(0,0,0,.35); }
+.route-bell-box { background:var(--surface); color:var(--ink); border:1px solid var(--line-strong); border-radius:16px; padding:12px; display:grid; gap:8px; max-height:min(78vh, 680px); grid-template-rows:auto 1fr; }
+.route-bell-head { display:flex; align-items:center; gap:6px; }
+.route-bell-head h2 { margin:0 auto 0 4px; font-size:18px; }
+.route-bell-list { overflow:auto; display:grid; gap:6px; align-content:start; }
+.route-bell-item { display:grid; gap:2px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); color:var(--ink); text-decoration:none; }
+.route-bell-item.new { border-color:var(--accent); background:var(--surface-2); }
+.route-bell-item:hover, .route-bell-item:focus { border-color:var(--accent); outline:none; }
+.route-bell-item small { color:var(--muted); }
+.route-bell-item time { font-size:12px; color:var(--muted); }
+.route-bell-item.k-incident b, .route-bell-item.k-error b { color:var(--bad, #d64545); }
+.route-bell-toast { position:fixed; right:16px; bottom:56px; z-index:60; display:flex; gap:10px; align-items:flex-start; max-width:min(380px, calc(100vw - 32px)); padding:12px 14px; border-radius:12px; background:var(--surface); color:var(--ink); border:1px solid var(--accent); box-shadow:0 10px 30px rgba(0,0,0,.25); text-decoration:none; transform:translateY(20px); opacity:0; pointer-events:none; transition:.25s; }
+.route-bell-toast.on { transform:none; opacity:1; pointer-events:auto; }
+.route-bell-toast svg { width:22px; height:22px; flex:none; color:var(--accent); }
+.route-bell-toast span { display:grid; gap:2px; }
+.route-bell-toast small { color:var(--muted); }
+@media (max-width:600px) { .route-bell { margin:56px auto auto; } }
+/* V5.9.6 short code progress and presentation code */
+.sc-spin { display:inline-block; width:1em; height:1em; margin-right:.45em; vertical-align:-.15em; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:sc-spin .8s linear infinite; }
+@keyframes sc-spin { to { transform:rotate(360deg); } }
+[data-a=shortGive].sc-busy { opacity:.85; cursor:progress; }
+.pv-code, .pv-code * { text-shadow:none !important; }
+.pv-code { margin-top:18px; padding:14px 18px; border-radius:16px; background:#fff; color:#111; text-align:center; }
+.pv-code p { margin:0; }
+.pv-code-k { font-size:clamp(14px, 1.6vw, 20px); color:#555; }
+.pv-code-url { font-size:clamp(16px, 2vw, 26px); font-weight:700; word-break:break-all; margin:2px 0 8px !important; }
+.pv-code-v { font-size:clamp(34px, 5vw, 72px); font-weight:800; letter-spacing:.14em; line-height:1.1; margin-top:4px !important; }

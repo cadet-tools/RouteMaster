@@ -826,11 +826,14 @@ addEventListener('DOMContentLoaded', () => {
     // Publishing never waits for the network (the instructor may leave the page right after it, e.g. after a retake):
     // the inbox is prepared in the background when RouteCards opens and a publication uses it if it is ready.
     // Only for a RouteMaster activity group (Master receives the work); a plain or freshly wiped RouteCards creates nothing.
+    // V5.9.6: remote submission is the instructor's choice per activity («Atļaut attālināto iesniegšanu»).
+    const remoteAllowed = () => !!toolContext && routeSuite.isRegistered(toolContext)
+        && routeSuite.read('master')?.activities?.find(a => a.id === toolContext.activity)?.remote === true;
     const prepare = () => {
-        if (previewMode || standalone || navigator.onLine === false || routeInbox.current()) return;
-        if (!toolContext || !routeSuite.isRegistered(toolContext)) return;
+        if (previewMode || standalone || navigator.onLine === false || routeInbox.current() || !remoteAllowed()) return;
         routeInbox.ensure().catch(() => {});
     };
+    addEventListener('storage', e => { if (e.key === 'route-suite:v1:master') prepare(); });
     prepare();
     addEventListener('online', prepare);
     publish = async (...args) => {
@@ -838,7 +841,7 @@ addEventListener('DOMContentLoaded', () => {
         try { return await basePublish(...args); } finally { publishing = false; }
     };
     draftTask = (...args) => {
-        const task = baseDraft(...args), box = publishing ? routeInbox.current() : null;
+        const task = baseDraft(...args), box = publishing && remoteAllowed() ? routeInbox.current() : null;
         return box ? { ...task, ib: box.id } : task;
     };
 });

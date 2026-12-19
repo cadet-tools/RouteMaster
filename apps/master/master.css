@@ -360,3 +360,14 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master .nav-item.nav-module span { white-space:normal; text-align:left; line-height:1.25; overflow-wrap:break-word; min-width:0; }
 /* V5.9.5: form rows — checkbox labels sit on the same line as the inputs and the save button. */
 .route-master form > label.master-check { align-self:flex-end; height:46px; margin:0; }
+/* V5.9.6: short code entry always visible under the scan button. */
+#intake.intake-code { display:flex; flex-wrap:wrap; gap:.6rem; align-items:flex-end; }
+#intake.intake-code > label:first-child { flex:1 1 12rem; }
+#intake.intake-code input[name=code] { font-size:1.15rem; letter-spacing:.12em; text-transform:uppercase; min-height:46px; }
+#intake.intake-code input[name=code]::placeholder { letter-spacing:normal; text-transform:none; }
+#intake.intake-code > button { min-height:46px; }
+#intake.intake-code .intake-photo { flex:1 1 100%; font-size:.85rem; color:var(--muted); font-weight:500; }
+#intake.intake-code .intake-photo input { font-size:.85rem; }
+.route-master form > .master-check-hint { flex:1 1 100%; margin-top:-4px; }
+/* V5.9.6: room for the notification bell on narrow phones — theme stays in Settings → Appearance. */
+@media (max-width:480px) { .route-master header #theme { display:none; } }

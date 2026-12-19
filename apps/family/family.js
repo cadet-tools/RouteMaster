@@ -471,11 +471,17 @@ const routeInbox = (() => {
     }
     const status = (inbox, id) => routeShortcode.call({ action: 'inbox.status', inbox, id });
     async function take() {
-        const items = [];
+        const items = [], errors = [];
         for (const box of live()) {
-            const out = await routeShortcode.call({ action: 'inbox.take', inbox: box.id, key: box.key });
+            let out;
+            try { out = await routeShortcode.call({ action: 'inbox.take', inbox: box.id, key: box.key }); }
+            catch (e) { out = { ok: false, error: 'network' }; }
             if (out?.ok && Array.isArray(out.items)) items.push(...out.items.map(item => ({ ...item, box })));
+            else errors.push(out?.error || 'no-response');
         }
+        // Never log ids or keys — only the error kind.
+        if (errors.length) routeDev.log('W', 'Iesūtnes nolasīšana neizdevās: ' + [...new Set(errors)].join(', '));
+        items.errors = errors;
         return items;
     }
     const ack = (box, ids) => routeShortcode.call({ action: 'inbox.ack', inbox: box.id, key: box.key, ids });
@@ -679,4 +685,199 @@ const routeFind = (() => {
         if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) { e.preventDefault(); open(); }
     });
     return {open, collect};
+})();
+
+// V5.9.6 notifications for instructors (bell in the header of RouteMaster, RouteCards and RouteCheck — never RouteWrite):
+// work received remotely, remote work waiting on the server, new incidents and work that arrived from another device.
+// Kept only on this device (`route-suite:v1:notices`, not in backups or Drive); max 40 entries.
+const routeNotices = (() => {
+    if (/\/(routewrite|dev)\//.test(location.pathname) || document.documentElement.dataset.familyRoot === undefined) return null;
+    const key = 'route-suite:v1:notices', root = document.documentElement.dataset.familyRoot || './';
+    const en = () => document.documentElement.lang === 'en';
+    const tr = (lv, english) => en() ? english : lv;
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    const isMaster = () => typeof masterIntake !== 'undefined';
+    const read = () => {
+        try { const v = JSON.parse(localStorage.getItem(key) || 'null'); if (v && Array.isArray(v.items)) return {seen: {}, ...v}; } catch { }
+        return {items: [], seen: {}};
+    };
+    const write = v => { try { localStorage.setItem(key, JSON.stringify({...v, items: v.items.slice(0, 40)})); } catch { } paint(); };
+    function add({kind = 'info', id = '', title, detail = '', href = ''}) {
+        const v = read(), at = Date.now();
+        const item = {id: id || kind + ':' + at + ':' + Math.random().toString(36).slice(2, 7), kind, title, detail, href, at, read: false};
+        v.items = [item, ...v.items.filter(x => !id || x.id !== id)];
+        write(v);
+        toast(item);
+        return item;
+    }
+    const remove = id => { const v = read(); const n = v.items.filter(x => x.id !== id); if (n.length !== v.items.length) { v.items = n; write(v); } };
+    const unread = () => read().items.filter(x => !x.read).length;
+    const resolve = href => !href ? '' : /^#/.test(href) ? root + href : href;
+    const when = at => { const d = new Date(at), today = new Date().toDateString() === d.toDateString();
+        return (today ? '' : d.toLocaleDateString(en() ? 'en-GB' : 'lv-LV') + ' ') + d.toLocaleTimeString(en() ? 'en-GB' : 'lv-LV', {hour: '2-digit', minute: '2-digit'}); };
+    const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>';
+    function paint() {
+        const n = unread();
+        for (const b of document.querySelectorAll('.route-bell-btn')) {
+            const label = tr('Paziņojumi', 'Notifications') + (n ? ' · ' + n + ' ' + tr('jauni', 'new') : '');
+            b.setAttribute('aria-label', label); b.title = label;
+            let badge = b.querySelector('.route-bell-n');
+            if (n && !badge) { badge = document.createElement('span'); badge.className = 'route-bell-n'; b.append(badge); }
+            if (badge) { if (n) badge.textContent = n > 9 ? '9+' : n; else badge.remove(); }
+        }
+        if (dialog?.open) list();
+    }
+    let dialog;
+    function list() {
+        const items = read().items, box = dialog.querySelector('.route-bell-list');
+        box.innerHTML = items.length ? items.map(x => `<a class="route-bell-item ${x.read ? '' : 'new'} k-${esc(x.kind)}" href="${esc(resolve(x.href) || '#')}" data-id="${esc(x.id)}">
+            <b>${esc(x.title)}</b>${x.detail ? `<small>${esc(x.detail)}</small>` : ''}<time>${esc(when(x.at))}</time></a>`).join('')
+            : `<p class="muted">${tr('Jaunu paziņojumu nav. Šeit parādīsies attālināti saņemti darbi, incidenti un darbi no citām ierīcēm.', 'No notifications. Remote work, incidents and work from other devices appear here.')}</p>`;
+    }
+    function open() {
+        if (!dialog) {
+            dialog = document.createElement('dialog');
+            dialog.className = 'route-bell';
+            dialog.innerHTML = `<div class="route-bell-box"><div class="route-bell-head"><h2></h2><button type="button" class="ghost sm" data-bell="clear"></button><button type="button" class="ghost sm" data-bell="close"></button></div><div class="route-bell-list"></div></div>`;
+            document.body.append(dialog);
+            dialog.addEventListener('click', e => {
+                if (e.target === dialog || e.target.closest('[data-bell=close]')) return dialog.close();
+                if (e.target.closest('[data-bell=clear]')) { write({...read(), items: []}); return; }
+                const a = e.target.closest('.route-bell-item');
+                if (a && (a.getAttribute('href') || '#') === '#') e.preventDefault();
+                if (a) dialog.close();
+            });
+        }
+        dialog.querySelector('h2').textContent = tr('Paziņojumi', 'Notifications');
+        dialog.querySelector('[data-bell=clear]').textContent = tr('Notīrīt', 'Clear');
+        dialog.querySelector('[data-bell=close]').textContent = tr('Aizvērt', 'Close');
+        list();
+        dialog.showModal();
+        const v = read();
+        if (v.items.some(x => !x.read)) { v.items = v.items.map(x => ({...x, read: true})); setTimeout(() => write(v), 1200); }
+    }
+    let toastTimer = 0;
+    function toast(item) {
+        if (document.hidden) return;
+        let el = document.querySelector('.route-bell-toast');
+        if (!el) { el = document.createElement('a'); el.className = 'route-bell-toast'; el.setAttribute('role', 'status'); document.body.append(el); }
+        el.href = resolve(item.href) || '#';
+        el.innerHTML = BELL + `<span><b>${esc(item.title)}</b>${item.detail ? `<small>${esc(item.detail)}</small>` : ''}</span>`;
+        el.classList.add('on');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('on'), 6000);
+    }
+    function button() {
+        const search = document.querySelector('.route-find-btn');
+        if (!search || document.querySelector('.route-bell-btn')) return;
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'iconbtn ghost route-bell-btn';
+        b.innerHTML = BELL;
+        b.addEventListener('click', open);
+        search.after(b);
+        paint();
+    }
+    // New incidents and work that arrived from another device (Drive sync) — compared with what this device saw.
+    function scan({announce = true} = {}) {
+        if (typeof routeData === 'undefined' || !routeData.master()) return;
+        const v = read(), seen = v.seen || {}, fresh = [];
+        let changed = false;
+        for (const d of routeData.deliveries()) {
+            const suffix = [d.activity, d.group, d.task].join(':');
+            const inc = (typeof routeSuite !== 'undefined' && routeSuite.read('incidents:' + suffix)?.count) || 0;
+            const res = d.results.length;
+            const old = seen[suffix];
+            if (old && announce) {
+                if (inc > old.i) fresh.push({kind: 'incident', id: 'incident:' + suffix, title: tr('Jauns incidents', 'New incident') + (inc - old.i > 1 ? ' · ' + (inc - old.i) : ''),
+                    detail: [d.assignment?.title, routeData.groupName(d.group), routeData.activityName(d.activity)].filter(Boolean).join(' · '),
+                    href: routeFamily.url('RouteCards', {activity: d.activity, group: d.group}, d.task) + '&view=incidents'});
+                if (res > old.r && drivePulled) fresh.push({kind: 'work', id: 'work:' + suffix, title: tr('Jauni darbi no citas ierīces', 'New work from another device') + ': ' + (res - old.r),
+                    detail: [d.assignment?.title, routeData.groupName(d.group)].filter(Boolean).join(' · '), href: '#results'});
+            }
+            if (!old || old.i !== inc || old.r !== res) { seen[suffix] = {i: inc, r: res}; changed = true; }
+        }
+        if (changed) { v.seen = seen; try { localStorage.setItem(key, JSON.stringify(v)); } catch { } }
+        drivePulled = false;
+        for (const item of fresh) add(item);
+    }
+    let drivePulled = false;
+    addEventListener('route-drive-change', () => { drivePulled = true; setTimeout(scan, 300); });
+    // Tools without the Master receiver: tell the instructor that remote work is waiting (Master saves it).
+    async function pending() {
+        if (isMaster() || document.hidden || typeof routeInbox === 'undefined' || !routeInbox.live().length || navigator.onLine === false || !routeInbox.ready()) return;
+        try {
+            const n = (await routeInbox.take()).length;
+            if (n) add({kind: 'remote', id: 'remote-pending', title: tr('Attālināti darbi gaida', 'Remote work waiting') + ': ' + n,
+                detail: tr('Atver RouteMaster — darbi tiks saglabāti automātiski.', 'Open RouteMaster — the work is saved automatically.'), href: '#inbox'});
+            else remove('remote-pending');
+        } catch { }
+    }
+    addEventListener('DOMContentLoaded', () => {
+        button();
+        new MutationObserver(button).observe(document.body, {childList: true, subtree: true});
+        setTimeout(() => scan({announce: false}), 800);
+        setInterval(scan, 15000);
+        setInterval(pending, 60000);
+        setTimeout(pending, 5000);
+    });
+    addEventListener('storage', e => {
+        if (e.key === key) paint();
+        else if (/^route-suite:v1:(incidents|results):/.test(e.key || '')) setTimeout(scan, 200);
+    });
+    return {add, remove, open, unread, scan, read};
+})();
+
+// V5.9.6 short code: visible progress while the server makes the code (no repeated taps), and in RouteCards /
+// RouteCheck presentation the short code + RouteWrite address for participants whose camera does not work.
+(() => {
+    const en = () => document.documentElement.lang === 'en';
+    const tr = (lv, english) => en() ? english : lv;
+    document.addEventListener('click', e => {
+        const b = e.target.closest?.('[data-a=shortGive]');
+        if (!b) return;
+        if (b.dataset.busy) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+        b.dataset.busy = '1';
+        b.setAttribute('aria-busy', 'true');
+        b.classList.add('sc-busy');
+        b.innerHTML = '<span class="sc-spin" aria-hidden="true"></span>' + tr('Veido īso kodu…', 'Creating short code…');
+        // The tool re-renders when the code arrives; if the server never answers, allow another try.
+        setTimeout(() => { if (b.isConnected && b.dataset.busy) { delete b.dataset.busy; b.removeAttribute('aria-busy'); b.classList.remove('sc-busy'); b.textContent = tr('Mēģināt vēlreiz', 'Try again'); } }, 20000);
+    }, true);
+    addEventListener('DOMContentLoaded', () => {
+        if (typeof presentView !== 'function' || typeof currentQrText !== 'function' || /\/routewrite\//.test(location.pathname)) return;
+        const codes = new Map(), asking = new Set();
+        const address = () => { try { const u = new URL((document.documentElement.dataset.familyRoot || '../') + 'routewrite/', location.href); return (u.host + u.pathname).replace(/\/$/, ''); } catch { return ''; } };
+        const base = presentView;
+        presentView = st => {
+            const html = base(st), text = currentQrText();
+            if (!text || (st && st.k === 'ended')) return html;
+            let code = codes.get(text) || (typeof shortShown !== 'undefined' && shortShown?.kind === 'task' && shortShown.text === text ? shortShown.code : '');
+            if (code) codes.set(text, code);
+            if (!code && !asking.has(text) && navigator.onLine !== false && typeof shortCodeReady === 'function' && shortCodeReady()) {
+                asking.add(text);
+                shortCodePut(text, 'task').then(c => { codes.set(text, c); if (typeof presentMode !== 'undefined' && presentMode && typeof render === 'function') render(); }).catch(() => {});
+            }
+            const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+            const box = `<div class="pv-code"><p class="pv-code-k">${tr('Nedarbojas kamera? Atver', 'Camera not working? Open')}</p><p class="pv-code-url">${esc(address())}</p>` +
+                `<p class="pv-code-k">${tr('un ievadi kodu', 'and enter the code')}</p><p class="pv-code-v">${code ? esc(code.replace(/^(.{3})/, '$1 ')) : `<span class="sc-spin" aria-hidden="true"></span>`}</p></div>`;
+            // Under the three steps on the left, so the QR keeps its full size.
+            return html.includes('</ol>') ? html.replace('</ol>', '</ol>' + box) : html + box;
+        };
+    });
+})();
+
+// V5.9.6 RouteWrite: the notice «Šis uzdevums ir pabeigts» belongs to the finished task only — opening a new
+// task (QR, link or short code) must not carry it over.
+(() => {
+    if (!/\/routewrite\//.test(location.pathname)) return;
+    addEventListener('DOMContentLoaded', () => {
+        if (typeof openStudentTask !== 'function') return;
+        const base = openStudentTask;
+        openStudentTask = async (...args) => {
+            const ended = [uiText('Šis uzdevums ir pabeigts. Atver jaunu uzdevumu.'), 'Šis uzdevums ir pabeigts. Atver jaunu uzdevumu.'];
+            const result = await base(...args);
+            if (ended.includes(notice) && publicTask && page === 'student') { notice = ''; noticeTone = ''; }
+            return result;
+        };
+    });
 })();

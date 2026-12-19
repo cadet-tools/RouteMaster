@@ -319,3 +319,16 @@ Nepārbaudīts: Safari/iOS (WebKit nav pieejams) un reāls Google konts ar Drive
 
 Nākamais: MODULE-MERGE 6. solis (RouteCards/RouteCheck skati Master iekšienē) — tikai pēc lietotāja lēmuma.
 
+
+## V5.9.6 — 2026-12-20
+
+Aprobācija starp ierīcēm (lietotājs, dators + iPhone) un labojumi:
+- **Attālinātais darbs «nepienāca».** Darbs serverī bija saglabāts (kvīts), bet Master darbus ņēma tikai tad, kad bija atvērta lapa «Iesniegumi». Tagad tos ņem ik pēc 30 s jebkurā RouteMaster lapā (arī fonā, viena cilne vienlaikus — Web Locks), kā arī atgriežoties cilnē vai pēc interneta atjaunošanās. Lapā «Iesniegumi» redzams pēdējās pārbaudes laiks. Nolasīšanas kļūdas tagad tiek parādītas un ierakstītas izstrādātāja žurnālā (bez ID un atslēgām).
+- **Paziņojumu zvaniņš** galvenē Master, RouteCards un RouteCheck (nekad RouteWrite). Tas rāda attālināti saņemtos darbus, darbus, kas gaida serverī (rīku lapās), jaunus incidentus un darbus no citas ierīces (pēc Drive sinhronizācijas). Paziņojumam ir arī uznirstošs logs. Dati glabājas tikai ierīcē (`route-suite:v1:notices`, nav kopijās un Drive). Šaurā telefonā tēmas poga paslēpta galvenē (tā ir Iestatījumos).
+- **Attālinātā iesniegšana ir vadītāja izvēle** aktivitātē («Atļaut attālināto iesniegšanu (caur serveri)», pēc noklusējuma izslēgta). Bez tās RouteCards neveido iesūtni un uzdevumā nav `ib`.
+- **Īsais kods:** poga uzreiz rāda «Veido īso kodu…» un neļauj spiest atkārtoti; ja serveris neatbild 20 s, piedāvā «Mēģināt vēlreiz». Prezentācijas ekrānā redzams īsais kods un RouteWrite adrese («Nedarbojas kamera? Atver … un ievadi kodu»).
+- **Master «Iesniegumi»:** īsā koda lauks vienmēr redzams zem skenēšanas pogas (lieli burti, Enter = saņemt).
+- **RouteWrite:** paziņojums «Šis uzdevums ir pabeigts» no iepriekšējā uzdevuma vairs nepāriet uz jaunu uzdevumu (tests pārbaudīts arī bez labojuma — krīt).
+- Izstrādātāja panelī «Pilna servera pārbaude» tagad pārbauda arī iesūtni ar atsevišķu testa iesūtni: izveide, kvīts, atkārtojums, nolasīšana, nepareiza atslēga, apstiprināšana, statuss «saņemts».
+
+Testi: `remote-submit.cjs` (aktivitātes izvēle, pogas ielāde, prezentācijas kods, saņemšana pārskata lapā + zvaniņš, RouteWrite paziņojums), `activity-flow.cjs` (bez izvēles nav `ib`), īsā koda lauks bez `details`. Regresija: baseline 162, module-flow 18/18.

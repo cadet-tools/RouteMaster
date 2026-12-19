@@ -64,6 +64,8 @@ module.exports = async ({browser, site}) => {
         await Promise.all([page.waitForURL(/routecards\/.*view=qr/), page.locator('#give-card button[type=submit]').click()]);
         await toolReady();
         assert.equal(await page.evaluate(() => Object.values(workspace.tasks).filter(r => r.group === 'Plūsmas grupa B' && r.title === 'Plūsmas kartīte').length), 1, 'no duplicate session');
+        // V5.9.6: remote submission is off unless the instructor allows it for the activity: no inbox id in the task.
+        assert.equal(await page.evaluate(() => publicTask?.ib ?? null), null, 'no inbox id without the activity option');
         // Archive the activity: the reusable card definition stays in the library.
         await page.goto(site + '#activities/' + activityId);
         await page.locator(`[data-archive-activity="${activityId}"]`).click();

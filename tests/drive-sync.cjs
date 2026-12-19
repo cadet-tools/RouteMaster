@@ -76,7 +76,6 @@ module.exports = async ({browser,site,storageState,submission}) => {
         await login(phone,false);
         assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),true);
         await phone.locator('#master-tabs a[href="#inbox"]').click();
-        await phone.locator('#main details summary').click();
         await phone.locator('#intake [name=code]').fill(submission);
         await phone.locator('#intake button').click();
         await phone.locator('#scan-log').getByText(/100%/).waitFor();
