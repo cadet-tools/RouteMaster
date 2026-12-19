@@ -67,7 +67,8 @@ module.exports = async ({browser, site}) => {
         await page.waitForFunction(() => typeof page === 'string' && page === 'editor');
         await page.evaluate(long => { title = long; refs = sampleRefs(coordinateDigits(cfg.coordDigits)); saveWorkspace(); }, LONG);
         await page.locator('[data-a=showQr]').first().click();
-        await page.waitForFunction(() => !!publicTask);
+        await page.waitForFunction(() => !!publicTask && !!assignmentLink);
+        await page.waitForFunction(() => routeSuite.assignments(toolContext).some(a => /^#task=/.test(a.learner || '')));
         const pages = ['#overview', '#activities', '#activities/' + activity, '#assignments', '#results', '#groups', '#data',
             'routecards/?view=tasks', 'routecards/?view=editor', 'routecards/?view=qr', 'routecheck/?view=review', 'routewrite/'];
         const found = [];

@@ -28,7 +28,9 @@ module.exports = async ({browser, site}) => {
         const cardTask = await page.evaluate(() => { title = 'Plūsmas kartīte'; refs = sampleRefs(coordinateDigits(cfg.coordDigits)); saveWorkspace(); return workspace.activeId; });
         // Publish for group A (“Sākt” in the group list).
         await page.locator('[data-a=showQr]').first().click();
-        await page.waitForFunction(id => !!publicTask && workspace.activeId === id, cardTask);
+        await page.waitForFunction(id => !!publicTask && !!assignmentLink && workspace.activeId === id, cardTask);
+        // The tool registers the published assignment for the activity group; leave only after that.
+        await page.waitForFunction(() => routeSuite.assignments(toolContext).some(a => /^#task=/.test(a.learner || '')));
         await page.goto(site + '#activities/' + activityId);
         await page.locator('.flow-steps li.done', {hasText: 'Publicēts'}).waitFor();
         // Second group gets the same card from the library: its own session, no new library card.
