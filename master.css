@@ -354,3 +354,7 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master .res-table th, .route-master .res-table td .row-link { white-space:nowrap; }
 .route-master .res-table td { min-width:7ch; }
 .route-master dd a { display:inline-block; padding:8px 0; }
+/* V5.9.2: long module names in the side menu wrap like in the tools instead of being cut with a sideways scrollbar. */
+.route-master #nav, .route-master .nav-panel nav { overflow-x:hidden; }
+.route-master .nav-item.nav-module { height:auto; min-height:42px; }
+.route-master .nav-item.nav-module span { white-space:normal; text-align:left; line-height:1.25; overflow-wrap:break-word; min-width:0; }

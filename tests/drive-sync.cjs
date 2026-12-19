@@ -117,7 +117,7 @@ module.exports = async ({browser,site,storageState,submission}) => {
         await phone.locator('#drive-connect').click();
         await wait(phone,/citam kontam/);
         assert.equal(await phone.evaluate(()=>routeSuite.read('master-profile')),'Test phone');
-        // Clearing data (V5.9.2): the local wipe disconnects Drive but leaves the cloud copy, and the dialog says so;
+        // Clearing data (V5.9.3): the local wipe disconnects Drive but leaves the cloud copy, and the dialog says so;
         // the cloud copy is deleted only with its own checkbox, then nothing comes back.
         account = 'test-id';
         const wipe = async (p, cloud) => {

@@ -780,3 +780,17 @@ addEventListener('DOMContentLoaded', () => {
         : base(item);
     if (typeof renderNav === 'function' && document.getElementById('nav')) try { renderNav(); } catch { }
 });
+
+// V5.9.2: the single-card QR view (a card given to a Master group) had no short-code button, unlike group QR panels.
+// Add RouteCheck's own shortCodeGive('task') under that QR; the baseline click handler (shortGive) does the rest.
+addEventListener('DOMContentLoaded', () => {
+    if (typeof shortCodeGive !== 'function') return;
+    const add = () => {
+        if (typeof page === 'undefined' || page !== 'qr' || typeof publicTask === 'undefined' || !publicTask) return;
+        for (const qr of document.querySelectorAll('#main section.card > .qr')) {
+            if (qr.closest('.grp-qr') || qr.parentElement.querySelector('.short-give, .short-code')) continue;
+            qr.insertAdjacentHTML('afterend', shortCodeGive('task'));
+        }
+    };
+    new MutationObserver(add).observe(document.documentElement, {childList: true, subtree: true});
+});

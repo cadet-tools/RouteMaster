@@ -284,3 +284,11 @@ Pilns pārskats: [STABILIZATION-V5.9.2.md](STABILIZATION-V5.9.2.md).
 - **Pieskāriena laukumi** telefonā: posmu pogas, vērtēšanas birkas, vārdu saites tabulās, Master logo.
 - **Darba plūsma**: aktivitātes grupai redzami soļi (Grupa → Kartīte → Publicēts → Darbi → Rezultāti) un «Dot grupai kartīti» — esoša kartīte no RouteCards bibliotēkas (`card=`) vai jauna (`new=1`). Bibliotēkas kartīte paliek atkārtoti izmantojama; grupai tiek izveidota sava nodarbība (RouteCheck `createGroupSession`), atkārtota izvēle dublikātu neveido.
 - Testi: `tests/wipe-all.cjs` (viena darbība, atvērtās cilnes, pārlāde, loga izkārtojums), `tests/drive-sync.cjs` (dzēšana ar Drive), `tests/activity-flow.cjs`, `tests/visual-quality.cjs` (saspiests teksts, pārklāšanās, mazi vadības elementi, sānu ritināšana ar gariem nosaukumiem 320/390/1440). Katrs pārbaudīts arī pret iepriekšējo versiju — tur krīt.
+
+## V5.9.3 — 2026-12-19 (atrasts, pārbaudot publisko vietni kā lietotājam)
+
+- Atsevišķas kartītes QR skatā (kartīte, kas dota Master grupai) nebija pogas «Rādīt īso kodu» — RouteCheck to rādīja tikai grupu QR rindās. Pievienota rīku slānī (`shortCodeGive('task')`).
+- Saglabāta Master saite (piem., `#activities`) bez darba vides izvēles atvēra Master, bet RouteCards tad prasīja izvēli — tagad Master prasa uzreiz un pēc izvēles atver pieprasīto lapu (publiskās lapas neprasa).
+- Master sānu izvēlnē moduļu nosaukumi bija nogriezti ar horizontālu ritjoslu — tagad pārnesas.
+- Rīku paziņojums vairs netiek dublēts uznirstošajā logā, ja pats paziņojums ir redzams.
+- Testi: `tests/workspace-entry.cjs` (saglabātā saite), `tests/activity-flow.cjs` (īsā koda poga). Regresija: baseline 162, module-flow 17/17, vizuālais audits 0.
