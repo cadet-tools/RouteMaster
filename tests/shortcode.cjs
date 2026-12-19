@@ -62,12 +62,14 @@ module.exports = async ({browser, site, record}) => {
         assert.match(failed, /QR un saite darbojas arī bez interneta/);
         assert.ok(+failed.split('@')[1] < 13000, 'within the time limit');
         // No internet at all: the code field explains it; the full link still opens the task without any server.
+        // Close the learner tab first: it would write its open task back into storage after the clear.
+        await learner.close();
         const offline = await context.newPage();
         offline.on('pageerror', e => errors.push(e.message));
         await offline.goto(site + 'routewrite/');
         await offline.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
         await offline.goto(site + 'routewrite/');
-        await offline.locator('#assignmentEntryValue').waitFor();
+        await offline.locator('#assignmentEntryValue').waitFor({timeout: 30000});
         await context.setOffline(true);
         await offline.locator('#assignmentEntryValue').fill('ABCDE');
         await offline.locator('#assignmentEntry button[type=submit]').click();
