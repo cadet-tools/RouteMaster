@@ -292,3 +292,8 @@ Pilns pārskats: [STABILIZATION-V5.9.2.md](STABILIZATION-V5.9.2.md).
 - Master sānu izvēlnē moduļu nosaukumi bija nogriezti ar horizontālu ritjoslu — tagad pārnesas.
 - Rīku paziņojums vairs netiek dublēts uznirstošajā logā, ja pats paziņojums ir redzams.
 - Testi: `tests/workspace-entry.cjs` (saglabātā saite), `tests/activity-flow.cjs` (īsā koda poga). Regresija: baseline 162, module-flow 17/17, vizuālais audits 0.
+
+## V5.9.4 — 2026-12-19
+
+- Pārbaudīts publiskajā vietnē (mākoņa pārlūks, tīrs profils): aktivitāte → grupa → «Dot grupai kartīti» → jauna kartīte → parauga maršruts → «Rādīt uzdevuma QR» → «Rādīt īso kodu» (īstais Apps Script izsniedza kodu) → RouteWrite telefona izmērā ar kodu «5gx 94» atvēra pareizo uzdevumu (11 posmi).
+- Uzdevuma īsā koda paskaidrojums: bija RouteCheck vispārīgais «Derīgs 30 min, vienu reizi», bet uzdevuma kods serverī ir ~12 h visai grupai — teksts izlabots (tests `activity-flow.cjs`).

@@ -44,3 +44,11 @@ Instruktora ceļš: Aktivitātes → jauna vai esoša → grupa → «Dot grupai
 5. Telefonā izmaini grupas nosaukumu → datorā pēc brīža redzams; ja abos maini vienlaikus bez interneta → jābūt paziņojumam par atšķirīgām versijām, nevis klusai pārrakstīšanai.
 6. Datorā «Notīrīt visus datus» **bez** Drive izvēles → pēc pārlādes tukšs; pieslēdzies Google → dati atgriežas (tā tam jābūt).
 7. Tikai ja vēlies: atkārto ar «Dzēst arī Google Drive kopiju» → pēc pieslēgšanās jāprasa izveidot jaunu sinhronizācijas paroli. Pēc tam atjauno no 1. soļa kopijas.
+
+## Papildinājumi V5.9.3–V5.9.4 (publiskās vietnes pārbaude kā lietotājam)
+
+- Atsevišķas kartītes QR skatā trūka «Rādīt īso kodu» → pievienots.
+- Saglabāta Master saite bez darba vides izvēles → Master tagad prasa uzreiz.
+- Master izvēlnē nogriezti moduļu nosaukumi ar horizontālu ritjoslu → pārnesas.
+- Uzdevuma koda paskaidrojums «30 min, vienu reizi» → «~12 h visai grupai».
+- Pilna ķēde ar īstu kartīti un īsto serveri publiskajā vietnē: publicēšana → īsais kods → RouteWrite atver pareizo uzdevumu. Dalībnieka iesniegšana un Master saņemšana pārbaudīta automātiski (module-flow), ne publiskajā vietnē.

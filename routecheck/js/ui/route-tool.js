@@ -794,3 +794,15 @@ addEventListener('DOMContentLoaded', () => {
     };
     new MutationObserver(add).observe(document.documentElement, {childList: true, subtree: true});
 });
+
+// V5.9.3: task short codes are valid ~12 h for the whole group (server rule); RouteCheck's generic text said 30 min, once.
+addEventListener('DOMContentLoaded', () => {
+    if (typeof shortCodeGive !== 'function') return;
+    const base = shortCodeGive;
+    shortCodeGive = kind => {
+        const html = base(kind);
+        if (kind !== 'task') return html;
+        return html.replace('Ievadi to otrā ierīcē. Derīgs 30 min, vienu reizi.', 'Dalībnieki to ievada RouteWrite. Derīgs ~12 h visai grupai.')
+            .replace('Enter it on the other device. Valid for 30 min, once.', 'Participants enter it in RouteWrite. Valid ~12 h for the whole group.');
+    };
+});

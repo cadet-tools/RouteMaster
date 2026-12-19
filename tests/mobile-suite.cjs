@@ -32,7 +32,7 @@ module.exports = async (browser, site) => {
                 await fits();
             }
         }
-        // Filter bars (search + selects + count) must stay inside their card on phones (V5.9.3 regression).
+        // Filter bars (search + selects + count) must stay inside their card on phones (V5.9.4 regression).
         await page.goto(site+'#activities');
         for (const width of [320,360,390]) {
             await page.setViewportSize({width,height:844});
