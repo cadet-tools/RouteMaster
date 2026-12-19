@@ -292,7 +292,10 @@ function startMaster() {
 
     function about() {
         const tool = (name, lv, en2) => `<li><strong>${name}</strong> — ${t(lv,en2)}</li>`;
-        return heading(t('Par rīku','About'),t('Route pārvaldības centrs','Route management center')) +
+        const dev = routeDev.on() ? `<section class="card dev-card"><h2 id="dev-title" tabindex="-1">${t('Izstrādātāja režīms ieslēgts','Developer mode is on')}</h2>
+                <p class="muted">${t('Darbību žurnāls, kļūdas, ierīce, krātuve un rādīšanas palīgi visai Route saimei. Panelis atveras jaunā logā.','Activity log, errors, device, storage and display aids for the whole Route family. The panel opens in a new window.')}</p>
+                <div class="tools mt"><button type="button" class="primary" id="dev-open">${t('Atvērt izstrādātāja paneli','Open developer panel')}</button><button type="button" id="dev-off">${t('Izslēgt izstrādātāja režīmu','Turn off developer mode')}</button></div></section>` : '';
+        return heading(t('Par rīku','About'),t('Route pārvaldības centrs','Route management center')) + dev +
             '<section class="card about"><a class="about-logo" href="https://cadet.lv/" target="_blank" rel="noopener" aria-label="cadet.lv"><i class="cadet-mark lg" aria-hidden="true"></i></a><p class="lead">'+
             t('RouteMaster ir vadītāja darba vieta topogrāfijas un orientēšanās nodarbībām. Tajā sagatavo aktivitāti un grupu, izveido uzdevumu, saņem dalībnieku darbus un apstiprina rezultātus. Dalībniekiem RouteMaster nav jāatver — viņi saņem uzdevuma QR vai īso kodu un strādā savā telefonā.',
               'RouteMaster is the instructor workspace for topography and orienteering sessions. Prepare an activity and group, create a task, receive participant work and approve results. Participants never open RouteMaster; they receive a task QR or short code and work on their own phone.')+
@@ -705,9 +708,20 @@ function startMaster() {
         profileLink.setAttribute('data-tooltip', profileLabel);
         language.setAttribute('aria-label', t('Mainīt valodu', 'Change language'));
         const groupLabels = {overview:'RouteMaster',groups:t('Lietotāju pārvaldība','User management'),tools:t('Vispārīgi','General')};
+        // Counters as in RouteCheck navigation (V5.7.5): incidents are highlighted.
+        const navCounts = (() => {
+            const out = {activities:(routeSuite.read('master')?.activities || []).length, assignments:0, results:0, incidents:0};
+            for (let k = 0; k < localStorage.length; k++) {
+                const key = localStorage.key(k) || '';
+                if (key.startsWith('route-suite:v1:assignment:')) out.assignments++;
+                else if (key.startsWith('route-suite:v1:results:')) { try { out.results += (JSON.parse(localStorage.getItem(key))?.results || []).length; } catch { } }
+                else if (key.startsWith('route-suite:v1:incidents:')) { try { out.incidents += +JSON.parse(localStorage.getItem(key))?.count || 0; } catch { } }
+            }
+            return out;
+        })();
         document.querySelector('#nav').innerHTML = routes.filter(([url]) => url !== 'privacy').map(([url, label, , icon]) =>
             (groupLabels[url] ? `<div class="nav-title">${groupLabels[url]}</div>` : '') +
-            `<a class="btn nav-item ${url === current[0] ? 'active' : ''}" href="#${url}" ${url === current[0] ? 'aria-current="page"' : ''} title="${label}" data-tooltip="${label}">${routeFamily.icon(icon)}<span>${label}</span></a>`
+            `<a class="btn nav-item ${url === current[0] ? 'active' : ''}" href="#${url}" ${url === current[0] ? 'aria-current="page"' : ''} title="${label}" data-tooltip="${label}">${routeFamily.icon(icon)}<span>${label}</span>${navCounts[url] !== undefined ? `<span class="count${url === 'incidents' && navCounts[url] ? ' alert' : ''}" aria-hidden="true">${navCounts[url]}</span>` : ''}</a>`
         ).join('');
         document.querySelector('#navControls .nav-heading').textContent = t('Izvēlne','Menu');
         const tabs = [routes[0], routes[1], routes[3], routes[4], menu];
@@ -958,6 +972,12 @@ function startMaster() {
         location.reload();
     });
     addEventListener('hashchange', () => { status.textContent = ''; render(); routeFamily.scrollTo(0,0); });
+    document.addEventListener('click', event => {
+        if (event.target.closest('#dev-open')) routeDev.open();
+        else if (event.target.closest('#dev-off')) { routeDev.setOn(false); routeDev.log('I', 'Izstrādātāja režīms izslēgts'); render(); }
+    });
+    addEventListener('storage', event => { if (event.key === routeDev.onKey && location.hash === '#about') render(); });
+    addEventListener('route-dev', () => { if (location.hash === '#about') render(); });
     function refreshPreferences() {
         en = (localStorage.getItem('route-suite:v1:ui-language') || routeSuite.read('language')) === 'en';
         data = routeSuite.read('master') || data;

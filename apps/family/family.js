@@ -139,3 +139,103 @@ document.addEventListener('keydown', event => {
         menu.querySelector('summary').focus();
     }
 });
+
+/* Developer mode (V5.7.5): one log and one panel for the whole Route family.
+   The log keeps only short technical messages: no file contents, tokens or e-mails. */
+const routeDev = {
+    logKey: 'route-suite:devlog:v1', onKey: 'route-suite:dev:on', flagsKey: 'route-suite:dev:flags', limit: 600,
+    source() {
+        const tool = document.documentElement.dataset.tool;
+        if (tool === 'cards') return 'RouteCards';
+        if (tool === 'check') return 'RouteCheck';
+        if (/\/routewrite\//.test(location.pathname)) return 'RouteWrite';
+        if (/\/dev\//.test(location.pathname)) return 'DevPanel';
+        return 'RouteMaster';
+    },
+    scrub(text) {
+        return String(text ?? '').replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[e-pasts]')
+            .replace(/[A-Za-z0-9_\-+/=]{28,}/g, '[…]').replace(/\s+/g, ' ').trim().slice(0, 300);
+    },
+    read() {
+        try { const list = JSON.parse(localStorage.getItem(this.logKey) || '[]'); return Array.isArray(list) ? list : []; } catch { return []; }
+    },
+    log(level, message, detail) {
+        if (!['E','W','I','D'].includes(level)) level = 'I';
+        const entry = { at: Date.now(), level, src: this.source(), msg: this.scrub(message) };
+        if (detail) entry.where = this.scrub(detail).slice(0, 160);
+        try {
+            const list = this.read(), last = list.at(-1);
+            if (last && last.msg === entry.msg && last.level === level && entry.at - last.at < 2000) { last.n = (last.n || 1) + 1; }
+            else list.push(entry);
+            localStorage.setItem(this.logKey, JSON.stringify(list.slice(-this.limit)));
+        } catch { }
+    },
+    clear() { try { localStorage.removeItem(this.logKey); } catch { } },
+    on() { try { return localStorage.getItem(this.onKey) === '1'; } catch { return false; } },
+    setOn(value) {
+        try {
+            if (value) { localStorage.setItem(this.onKey, '1'); localStorage.setItem('routecheck:developer-mode', '1'); }
+            else { localStorage.removeItem(this.onKey); localStorage.removeItem('routecheck:developer-mode'); localStorage.removeItem(this.flagsKey); }
+        } catch { }
+        this.applyFlags();
+    },
+    flags() { try { return JSON.parse(localStorage.getItem(this.flagsKey) || '{}') || {}; } catch { return {}; } },
+    setFlag(name, value) {
+        const flags = this.flags(); flags[name] = !!value;
+        try { localStorage.setItem(this.flagsKey, JSON.stringify(flags)); } catch { }
+        this.applyFlags();
+    },
+    panelUrl() { return new URL('dev/', new URL(document.documentElement.dataset.familyRoot || './', location.href)).href; },
+    open() {
+        this.setOn(true);
+        this.log('I', 'Izstrādātāja panelis atvērts');
+        dispatchEvent(new Event('route-dev'));
+        const win = window.open(this.panelUrl(), 'route-dev-panel', 'popup=yes,width=1280,height=860');
+        if (!win) location.assign(this.panelUrl()); else try { win.focus(); } catch { }
+    },
+    applyFlags() {
+        const flags = this.on() ? this.flags() : {}, root = document.documentElement;
+        root.classList.toggle('dev-bounds', !!flags.bounds);
+        root.classList.toggle('dev-noanim', !!flags.noanim);
+        root.classList.toggle('dev-taps', !!flags.taps);
+        let badge = document.querySelector('.dev-size');
+        if (flags.size && document.body) {
+            if (!badge) { badge = document.createElement('div'); badge.className = 'dev-size'; document.body.append(badge); }
+            badge.textContent = innerWidth + '×' + innerHeight + ' · ' + (innerWidth <= 600 ? 'telefons' : innerWidth <= 900 ? 'planšete' : innerWidth < 1800 ? 'dators' : 'platekrāns') + ' · DPR ' + devicePixelRatio;
+        } else badge?.remove();
+    }
+};
+(() => {
+    if (/\/dev\//.test(location.pathname)) return;
+    addEventListener('error', event => routeDev.log('E', event.message || 'Resursa kļūda: ' + (event.target?.tagName || ''),
+        event.filename ? event.filename.split('/').slice(-2).join('/') + ':' + event.lineno : ''), true);
+    addEventListener('unhandledrejection', event => routeDev.log('E', 'Neapstrādāts solījums: ' + (event.reason?.message || event.reason)));
+    for (const [method, level] of [['error','E'], ['warn','W']]) {
+        const original = console[method].bind(console);
+        console[method] = (...args) => { try { routeDev.log(level, args.map(a => a?.message || (typeof a === 'string' ? a : '')).join(' ')); } catch { } original(...args); };
+    }
+    const view = () => location.pathname.split('/').filter(Boolean).slice(-1)[0] + (new URLSearchParams(location.search).get('view') ? '?view=' + new URLSearchParams(location.search).get('view') : '') + (location.hash.split('/')[0] || '');
+    routeDev.log('D', 'Atvērts: ' + view());
+    addEventListener('hashchange', () => routeDev.log('D', 'Skats: ' + view()));
+    addEventListener('online', () => routeDev.log('I', 'Tīkls: tiešsaistē'));
+    addEventListener('offline', () => routeDev.log('W', 'Tīkls: bezsaistē'));
+    addEventListener('storage', event => { if ([routeDev.onKey, routeDev.flagsKey].includes(event.key)) routeDev.applyFlags(); });
+    addEventListener('resize', () => routeDev.flags().size && routeDev.applyFlags());
+    addEventListener('DOMContentLoaded', () => routeDev.applyFlags());
+    let taps = [];
+    document.addEventListener('pointerdown', event => {
+        if (!document.documentElement.classList.contains('dev-taps')) return;
+        const dot = document.createElement('i'); dot.className = 'dev-tap';
+        dot.style.left = event.clientX + 'px'; dot.style.top = event.clientY + 'px';
+        document.body.append(dot); setTimeout(() => dot.remove(), 600);
+    }, true);
+    // Hidden: five quick taps on the "About" navigation item or the About page title open the panel.
+    document.addEventListener('click', event => {
+        const about = event.target.closest('#nav a[href="#about"], .nav-item[data-v="about"], [data-a="page"][data-v="about"], #aboutTrigger, .about-trigger') ||
+            (location.hash === '#about' && event.target.closest('#main h1'));
+        if (!about || document.body.classList.contains('standalone')) return;
+        const now = Date.now();
+        taps = [...taps.filter(time => now - time < 4000), now];
+        if (taps.length >= 5) { taps = []; routeDev.open(); }
+    }, true);
+})();

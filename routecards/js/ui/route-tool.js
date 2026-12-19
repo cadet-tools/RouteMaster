@@ -513,3 +513,37 @@ async function receiveFromMaster(token,taskId,publication,revision,acceptOther) 
         }), 0);
     });
 })();
+
+// RouteCards (V5.7.5): a group session is a locked copy of its card. When answers are missing, lead to the card.
+(() => {
+    if (!toolCards) return;
+    const en = () => uiLanguage === 'en';
+    const parentOf = () => { const r = activeRecord(); return r?.cardId && workspace.tasks?.[r.cardId] ? r.cardId : ''; };
+    const button = () => `<button type="button" class="primary sm" data-route-open-card="1">${en() ? 'Open the card and enter answers' : 'Atvērt kartīti un ievadīt atbildes'}</button>`;
+    const enhance = () => {
+        const parent = parentOf();
+        if (!parent) return;
+        const title = E(workspace.tasks[parent].title || '');
+        const legs = [...document.querySelectorAll('#main .section-title h2')].find(h => /^(Posmi|Route legs)/.test(h.textContent));
+        if (page === 'editor' && legs && !document.querySelector('#main .route-card-hint')) {
+            const note = document.createElement('div');
+            note.className = 'notice route-card-hint';
+            note.innerHTML = `<span>${en() ? `Correct answers are entered in the card «${title}». This group session uses them.` : `Pareizās atbildes ievada kartītē «${title}». Šī grupas nodarbība tās izmanto.`}</span>${button()}`;
+            legs.closest('section')?.before(note);
+        }
+        for (const notice of document.querySelectorAll('#main .notice')) {
+            if (notice.querySelector('[data-route-open-card]') || !/pareizo atbildi|correct answer/i.test(notice.textContent)) continue;
+            notice.insertAdjacentHTML('beforeend', button());
+        }
+    };
+    new MutationObserver(enhance).observe(document.documentElement, {childList:true, subtree:true});
+    document.addEventListener('click', async event => {
+        if (!event.target.closest('[data-route-open-card]')) return;
+        const parent = parentOf();
+        if (!parent) return;
+        await activate(parent);
+        page = 'editor';
+        render();
+        routeFamily.scrollTo(0, 0);
+    });
+})();

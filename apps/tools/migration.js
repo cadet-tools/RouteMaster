@@ -156,14 +156,24 @@ async function linkToMaster(old, fromCards) {
     const activity = {id:crypto.randomUUID(),name:en ? 'RouteCheck import' : 'Pārcelts no RouteCheck',groups:[],tool:'RouteCards',finalApproval:true};
     const groups = new Map();
     const union = (a, b, key) => { const out = [...(a || [])], seen = new Set(out.map(x => x?.[key])); for (const x of b || []) if (x && !seen.has(x[key])) { out.push(x); seen.add(x[key]); } return out; };
-    let count = 0, works = 0, skipped = 0, linked = 0;
+    let count = 0, works = 0, skipped = 0, linked = 0, repaired = 0;
     for (const [id,incoming] of Object.entries(source)) {
         if (!routeSuite.id(id) || id in Object.prototype || id !== incoming?.id || !usable(incoming)) { skip.damaged++; continue; }
         if (tomb[id] && +tomb[id] >= (+incoming.mt || 0)) { skip.deleted++; continue; }
         if (cards.tomb?.[id] || check.tomb?.[id]) { skipped++; continue; }
         const existing = cards.tasks[id];
         // Already linked to Master: nothing to do. An unlinked copy in RouteCards is adopted and merged.
-        if ((existing && existing.routeContext) || check.tasks[id]) { skipped++; continue; }
+        if (existing && existing.routeContext) { skipped++; continue; }
+        const reviewed = check.tasks[id];
+        if (reviewed) {
+            const ctx = reviewed.routeContext;
+            const assigned = ctx && routeSuite.id(ctx.activity) && routeSuite.id(ctx.group) &&
+                read(shared('assignment:' + routeSuite.suffix(ctx) + ':' + id), null);
+            // RouteCheck already holds the Master link: restore it on the RouteCards side (V5.7.5).
+            if (assigned && existing) { existing.routeContext = {activity:ctx.activity,group:ctx.group}; repaired++; continue; }
+            if (assigned || !existing) { skipped++; continue; }
+            incoming.subs = union(incoming.subs, reviewed.subs, 'id');
+        }
         let r = incoming;
         if (existing && existing !== incoming) {
             r = existing;
@@ -229,11 +239,11 @@ async function linkToMaster(old, fromCards) {
     const notes = (en ? [['deleted in RouteCheck',skip.deleted],['without valid keys',skip.keys],['damaged',skip.damaged],['damaged submissions',skip.works]]
         : [['RouteCheck dzēsti',skip.deleted],['bez derīgām atslēgām',skip.keys],['bojāti',skip.damaged],['bojāti iesniegumi',skip.works]])
         .filter(([,n]) => n).map(([label,n]) => label + ': ' + n).join(', ');
-    const total = count + linked;
+    const total = count + linked + repaired;
     if (!total) return (fromCards ? (en ? 'All RouteCards cards are already linked to RouteMaster.' : 'Visas RouteCards kartītes jau ir sasaistītas ar RouteMaster.')
         : (en ? 'Nothing new to import. Already imported or deleted: ' : 'Nav jaunu ierakstu. Jau pārcelti vai dzēsti: ') + skipped) + (notes ? ' ' + notes + '.' : fromCards ? '' : '.');
-    const what = en ? [count && `import ${count} new records`, linked && `link ${linked} existing cards`].filter(Boolean).join(' and ')
-        : [count && `pārcelt ${count} jaunus ierakstus`, linked && `sasaistīt ${linked} esošās kartītes`].filter(Boolean).join(' un ');
+    const what = en ? [count && `import ${count} new records`, linked && `link ${linked} existing cards`, repaired && `restore the link of ${repaired} cards`].filter(Boolean).join(' and ')
+        : [count && `pārcelt ${count} jaunus ierakstus`, linked && `sasaistīt ${linked} esošās kartītes`, repaired && `atjaunot saiti ${repaired} kartītēm`].filter(Boolean).join(' un ');
     if (!confirm(en ? `RouteMaster will ${what} with ${works} submissions and results. Already linked: ${skipped}.${notes ? ' Skipped: ' + notes + '.' : ''}` :
         `RouteMaster ${what} ar ${works} iesniegumiem un rezultātiem. Jau sasaistīti — ${skipped}.${notes ? ' Izlaisti: ' + notes + '.' : ''}`)) return '';
     if (activity.groups.length) master.activities.push(activity);
@@ -264,7 +274,7 @@ async function linkToMaster(old, fromCards) {
         }
         throw error;
     }
-    location.replace('../' + (activity.groups.length ? '#results' : 'routecards/'));
+    location.replace('../' + (activity.groups.length || repaired ? '#results' : 'routecards/'));
     return '';
 }
 

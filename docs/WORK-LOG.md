@@ -1,5 +1,20 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-19 · V5.7.5 — pilns audits, izstrādātāja panelis, labojumi
+
+**Paveikts**
+- Pilns lietotāja audits (102 skati: telefons, dators, platekrāns) un trūkumu žurnāls, novērtējums, dalījuma rentabilitāte un plāns: [AUDIT-V5.7.5.md](AUDIT-V5.7.5.md).
+- Izstrādātāja panelis visai saimei (`apps/dev/`, publicēts kā `dev/`). Atvēršana: 5 ātri pieskārieni navigācijas pogai «Par rīku» vai lapas «Par rīku» virsrakstam jebkurā vadītāja rīkā; atveras jaunā logā. Sadaļas: žurnāls (kļūdas, brīdinājumi, informācija, navigācija; filtri, meklēšana, tiešraide, lejupielāde, kopēšana; apvienots ar RouteCheck darbību diagnostiku), ierīce, krātuve (struktūra, izmēri, datu pārbaude, pastāvīga krātuve), rādīšana (izkārtojuma robežas, pieskārieni, ekrāna izmērs, bez animācijām; logi telefona–platekrāna izmērā), lietotne (versija, Drive stāvoklis bez e-pasta, kešatmiņa, servisa darbinieki). Žurnāls `route-suite:devlog:v1` (līdz 600 ierakstiem) aizstāj e-pastus un garas atslēgas, neglabā failu saturu un paroles. Ieslēdzot režīmu, ieslēdzas arī vecā RouteCheck izstrādātāja kartīte.
+- Labojumi: `a.button` stils un ikonu izmērs (milzīgās ikonas RouteCards); vienāda platuma «Nodarbības gaitas» pogas; nesaistītas kartītes saite tiek atjaunota no RouteCheck puses; Master navigācijā skaitītāji (incidenti sarkanā krāsā); tajā pašā cilnē starp moduļiem nav ielādes logo; kājene datorā 37 px; moduļu pārskata saites kā pogas; uzdevuma QR prezentācijā zīmols RouteWrite; grupas nodarbības redaktorā ceļš uz kartīti pareizo atbilžu ievadei (bija strupceļš pie «Sākt»); dzēšanas loga kods sākas tukšs; mākonītis visos vadītāja rīkos; platekrānā saturs līdz 1560 px (RouteCheck pārskats līdz 2400 px); moduļu pogas režģī.
+
+**Testi**
+- `node baseline/routecheck/tests/run.cjs`: 162 sekmīgi. Būve un `node --check`: bez kļūdām. `tests/module-flow.cjs` ar Chromium: sekmīgs.
+- Papildu lokālas pārbaudes: paneļa atvēršana no Master un RouteCards, visas cilnes bez kļūdām, palīgi darbojas citās cilnēs un pazūd pēc izslēgšanas; ielādes logo (svaiga atvēršana — ir, pāreja — nav, pārlāde — ir); saites atjaunošana ar lietotāja kopiju (lokāli, nav repozitorijā).
+
+**Neatrisināts / nākamais**
+- Nākamais posms A no audita: rezultātu tabula, meklēšana un filtri visur, RouteCards kartīšu struktūra, «Gaida apstrādi» skaidrojums.
+- Lēmumi: vadītāja moduļu apvienošana Master, serveris QR skaitītājam un attālinātai atgriešanai, licences.
+
 ## 2026-12-18 · V5.0.0 · vadības centra sākotnējais posms
 Izstrādes zars: `feature/master-control-center`. [PR #6](https://github.com/cadet-tools/RouteMaster/pull/6).
 

@@ -29,14 +29,14 @@ function dangerFor(v) {
         items: [uiText`Saņemtie darbi: ${nSubs}`, uiText`Pārkāpumi: ${nInc}`, uiText('Atslēga — šīs grupas iesniegumus vairs nevarēs saņemt vai atšifrēt')] };
 }
 function dangerHtml() {
-    const d = dangerReq, typed = $('dangerCode')?.value || '', ok = d.slid && typed.trim().toUpperCase() === d.code;
+    const d = dangerReq, typed = ($('dangerCode')?.dataset.code === d.code && $('dangerCode')?.value) || '', ok = d.slid && typed.trim().toUpperCase() === d.code;
     return uiText`<form method="dialog" class="danger-box" data-danger-form><div class="danger-ico" aria-hidden="true">!</div><h2 id="dangerTitle">${E(d.title)}</h2>
         <p class="muted">Tiks neatgriezeniski dzēsts:</p><ul class="danger-list">${d.items.map(x => `<li>${E(x)}</li>`).join('')}</ul>
         <p class="hint">Atjaunot varēs tikai no rezerves kopijas. ${btn(uiText('Lejupielādēt kopiju'), 'backup', '', 'sm')}</p>
         <div class="danger-step ${d.slid ? 'done' : ''}"><b>1.</b> <span>Pavelc slīdni, lai apstiprinātu.</span></div>
         ${d.slid ? uiText('<p class="danger-ok">✓ Apstiprināts</p>') : slideConfirm(uiText('Velc līdz galam'), 'dangerSlid')}
         <div class="danger-step ${d.slid ? '' : 'off'}"><b>2.</b> <span>Ieraksti kodu</span> <code class="danger-code" aria-label="${E(d.code.split('').join(' '))}">${d.code}</code></div>
-        <input id="dangerCode" class="danger-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" value="${E(typed)}" aria-label="${E(uiText('Apstiprinājuma kods'))}" ${d.slid ? '' : 'disabled'}>
+        <input id="dangerCode" data-code="${d.code}" class="danger-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" value="${E(typed)}" aria-label="${E(uiText('Apstiprinājuma kods'))}" ${d.slid ? '' : 'disabled'}>
         <div class="danger-actions">${btn(uiText('Atcelt'), 'dangerCancel', '', 'ghost')}<button type="button" class="danger" data-a="dangerGo" ${ok ? '' : 'disabled'}>${uiText('Dzēst neatgriezeniski')}</button></div></form>`;
 }
 function dangerPaint(focusCode = false) {

@@ -92,7 +92,8 @@ const routeDrive = (() => {
         let button = top.querySelector('.route-cloud');
         const level = !m ? '' : (Object.hasOwn(tone,state) ? tone[state] : 'error');
         gate(instructor);
-        if (!instructor || (!m && !master)) {
+        // V5.7.5: every instructor tool shows the cloud state, also when working locally.
+        if (!instructor) {
             button?.remove();
             if (!master && !m) return;
         } else {
