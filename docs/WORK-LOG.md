@@ -297,3 +297,25 @@ Pilns pārskats: [STABILIZATION-V5.9.2.md](STABILIZATION-V5.9.2.md).
 
 - Pārbaudīts publiskajā vietnē (mākoņa pārlūks, tīrs profils): aktivitāte → grupa → «Dot grupai kartīti» → jauna kartīte → parauga maršruts → «Rādīt uzdevuma QR» → «Rādīt īso kodu» (īstais Apps Script izsniedza kodu) → RouteWrite telefona izmērā ar kodu «5gx 94» atvēra pareizo uzdevumu (11 posmi).
 - Uzdevuma īsā koda paskaidrojums: bija RouteCheck vispārīgais «Derīgs 30 min, vienu reizi», bet uzdevuma kods serverī ir ~12 h visai grupai — teksts izlabots (tests `activity-flow.cjs`).
+
+## V5.9.5 — 2026-12-19
+
+Lietotāja ziņotās kļūdas un to cēloņi:
+- **«0 darbi» RouteCards grupas rindā, lai gan darbs iesniegts.** RouteCards skaitīja tikai savu kopiju (`subs`), bet darbu saņem RouteCheck vai Master. Tagad tiek ņemts lielākais skaitlis no savas kopijas un Master rezultātiem (`routeWorkCount` → `routeData.workCount`). Kartīšu sarakstā redzams arī «· N darbi».
+- **Pēc «Beigt nodarbību» rezultāti un dalībnieki pazuda, bet citur bija redzami.** Nodarbības beigšana (`closed`) palielināja pārbaudes versiju, un Master novecojušas versijas rezultātus slēpa. Tagad versija mainās tikai līdz ar vērtēšanas laukiem (`toolGradingContent`). Master rezultātus vienmēr rāda, ja tie pieder uzdevumam (`ownDelivery`), un brīdinājums paliek virs tiem.
+- **Master nepazina īso kodu (GZXH7).** «Iesniegumi» ievadē tagad var ievadīt 5 simbolu kodu. Saturs tiek ielādēts no Apps Script, un vienreizējs kods ir saprotami paskaidrots, ja tas jau izlietots.
+- **Incidents no Master skenera nevirzīja uz izskatīšanu.** Tagad redzama galvenā poga «Izskatīt incidentu» / «Izskatīt pieprasījumu», un pēc manuālas ievades lapa atveras automātiski.
+- RouteWrite: milzīgās «Nākamais posms» pogas un lauztais «Iepriekšēja is» izlaboti (52 px, bez automātiskas pārneses). Pēc iesniegšanas īsais kods parādās pats, ja ir internets. Pamācībā tagad rakstīts «pievieno RouteWrite sākuma ekrānam».
+- Rezultātu pogai «Apstiprināt» pievienots paskaidrojums. Gala vērtējuma apstiprināšana ir aktivitātes izvēle, un to var izslēgt.
+
+Jaunas iespējas:
+- **Attālinātā iesniegšana ar kvīti (Apps Script V2).** RouteCards fonā sagatavo iesūtni, un publicētais uzdevums nes `ib`. Dalībnieks pēc iesniegšanas spiež «Nosūtīt attālināti», saņem kvīti un vēlāk statusu «Vadītājs saņēma un saglabāja». Master, kamēr atvērta lapa «Iesniegumi», ik pēc 30 s paņem darbus, saglabā tos un apstiprina saņemšanu.
+- **Kopīgs datu slānis `routeData`.** To lieto Master tabulas un iesūtne, RouteCards/RouteCheck darbu skaits un meklētājs (MODULE-MERGE 5. solis).
+- **Globālais meklētājs** (poga ar lupu, Ctrl+K, «/») visās vadītāja vidēs. Tas atrod dalībnieku darbus, uzdevumus, kartītes, grupas nodarbības, aktivitātes, grupas, iestatījumus un lapas. RouteWrite tā nav.
+
+Testi: jauns `tests/remote-submit.cjs`, kas imitē V2 serveri: publicēšanu ar `ib`, dalībnieka iesniegšanu telefonā, pogu izmēru, automātisku īso kodu, attālinātu nosūtīšanu (idempotentu), Master saņemšanu un apstiprināšanu, «saņēma», pārdēvēšanu, beigšanu un līmeņu maiņu bez rezultātu pazušanas, Master īsā koda ievadi un meklētāju. Atjauninātas gaidas `master-camera.cjs` un `legacy-import.cjs` (jaunais saites teksts un pāreja), kā arī `shortcode.cjs` (fona iesūtnes izsaukumi). Regresija: baseline 162, module-flow 18/18.
+
+Nepārbaudīts: Safari/iOS (WebKit nav pieejams) un reāls Google konts ar Drive sinhronizāciju. Attālināto iesniegšanu ar īsto V2 serveri pārbauda publiskajā vietnē.
+
+Nākamais: MODULE-MERGE 6. solis (RouteCards/RouteCheck skati Master iekšienē) — tikai pēc lietotāja lēmuma.
+

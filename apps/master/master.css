@@ -66,7 +66,7 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master .profbtn { position:relative; }
 #master-back[hidden] { display:none; }
 .route-master #main :is(label,input,select,.button,.rows li > *) { max-width:100%; min-width:0; }
-.route-master #main { overflow-wrap:break-word; hyphens:auto; }
+.route-master #main { overflow-wrap:break-word; hyphens:manual; }
 .route-master .master-guide li { padding:.3rem 0; }
 .route-master .about .cadet-mark { margin-inline:auto; }
 .route-master .master-menu .nav-item { display:flex; text-decoration:none; align-items:center; min-height:46px; }
@@ -358,3 +358,5 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master #nav, .route-master .nav-panel nav { overflow-x:hidden; }
 .route-master .nav-item.nav-module { height:auto; min-height:42px; }
 .route-master .nav-item.nav-module span { white-space:normal; text-align:left; line-height:1.25; overflow-wrap:break-word; min-width:0; }
+/* V5.9.5: form rows — checkbox labels sit on the same line as the inputs and the save button. */
+.route-master form > label.master-check { align-self:flex-end; height:46px; margin:0; }

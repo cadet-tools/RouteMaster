@@ -11,10 +11,10 @@ const instructorBackup = (() => {
         if (workspace.test(key)) return true;
         if (!key.startsWith(prefix)) return false;
         const id = key.slice(prefix.length);
-        return id === 'master' || preferences.test(id) || records.test(id) || /^managed-draft:[\w-]{1,100}:[\w-]{1,100}$/.test(id);
+        return id === 'master' || id === 'inbox' || preferences.test(id) || records.test(id) || /^managed-draft:[\w-]{1,100}:[\w-]{1,100}$/.test(id);
     };
     const keys = () => Object.keys(localStorage).filter(permitted);
-    const hasWork = () => keys().some(key => !preferences.test(key.slice(prefix.length)));
+    const hasWork = () => keys().some(key => { const id = key.slice(prefix.length); return !preferences.test(id) && id !== 'inbox'; });
     function validate(key,raw) {
         if (!permitted(key) || typeof raw !== 'string') throw Error();
         const id = key.slice(prefix.length);
@@ -35,6 +35,9 @@ const instructorBackup = (() => {
                 if (!Array.isArray(list) || list.some(x => !routeSuite.id(x?.id) || typeof x.name !== 'string')) throw Error();
             }
             if (!item.final || item.activities.some(x => !Array.isArray(x.groups) || x.groups.some(g => !routeSuite.id(g)))) throw Error();
+        } else if (id === 'inbox') {
+            // Remote submission inboxes: ids and keys only (no participant data).
+            if (!Array.isArray(item.boxes) || item.boxes.length > 6 || item.boxes.some(b => !/^[a-f0-9]{20}$/.test(b?.id) || !/^[a-f0-9]{32}$/.test(b?.key) || !Number.isSafeInteger(b?.expires))) throw Error();
         } else if (records.test(id)) {
             const [type,,,task] = id.split(':');
             if (type === 'incidents') { if (!Number.isSafeInteger(item.count)) throw Error(); }

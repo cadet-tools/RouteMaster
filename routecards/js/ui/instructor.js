@@ -229,7 +229,7 @@ function retakeRows(record, match = () => true) {
         const on = r.id === workspace.activeId, label = uiText`Pārkārtojums ${i + 1}`;
         return uiText`<div class="taskrow retake-row ${on ? 'on' : ''}" data-retake-row="${E(r.id)}">
             <div><div class="card-sync-title"><h4>${label}</h4>${cardSyncButton(r)}</div>
-                <div class="meta">${E(sessionStatus(r))} · ${r.subs?.length || 0} darbi · ${r.incidents?.length || 0} pārkāpumi</div></div>
+                <div class="meta">${E(sessionStatus(r))} · ${routeWorkCount(r)} darbi · ${r.incidents?.length || 0} pārkāpumi</div></div>
             <div class="row">${btn(uiText('Uzdevuma QR'), 'grpQr', r.id, 'sm')}${btn(uiText('Rezultāti'), 'grpResults', r.id, 'sm primary')}
                 ${groupActive(r) ? confirmBtn(uiText('Beigt nodarbību'), 'grpEnd', r.id, uiText('Jā, beigt'), 'sm') :
                     !hasRetakes(r) ? btn(uiText('Dzēst'), 'askDelete', r.id, 'sm ghost') : ''}</div>
@@ -241,7 +241,7 @@ function sessionRows(records, filtering = false) {
     return records.map(record => {
         const on = record.id === workspace.activeId;
         return uiText`<section class="task-session"><div class="taskrow session-row ${on ? 'on' : ''}"><div><div class="card-sync-title"><h3>${E(sessionLabel(record))}</h3>${cardSyncButton(record)}</div>
-            <div class="meta">${E(sessionStatus(record))} · ${record.subs?.length || 0} darbi · ${record.incidents?.length || 0} pārkāpumi</div></div>
+            <div class="meta">${E(sessionStatus(record))} · ${routeWorkCount(record)} darbi · ${record.incidents?.length || 0} pārkāpumi</div></div>
             ${taskRecordActions(record)}</div>
             ${retakeRows(record, filtering && !taskMatch(record) ? taskMatch : undefined)}</section>`;
     }).join('');
@@ -262,7 +262,7 @@ function tasksPage() {
         const count = sessions.length ? uiText` · Nodarbības: ${sessions.length}` : '';
         const actions = card.cardId ? '' : taskRecordActions(card, true, !sessions.length);
         return uiText`<section class="task-family"><div class="taskrow ${on ? 'on' : ''}"><div><div class="card-sync-title"><h3>${E(card.title)}</h3>${cardSyncButton(card, !card.cardId)}</div>
-            <div class="meta">${schools ? schools + ' · ' : ''}${card.refs.length} posmi${count}</div></div>${actions}</div>
+            <div class="meta">${schools ? schools + ' · ' : ''}${card.refs.length} posmi${count}${card.routeContext && card.published ? ' · ' + routeWorkCount(card) + ' ' + uiText('darbi') : ''}</div></div>${actions}</div>
             ${matching.length ? `<div class="tasklist session-list">${sessionRows(matching, filtering)}</div>` : ''}${retakeRows(card, filtering && !taskMatch(card) ? taskMatch : undefined)}</section>`;
     }).join('');
     return header(uiText('Visi uzdevumi'), uiText('Maršruta kartītes un to grupu nodarbības'), btn(icon('plus') + uiText('Jauna kartīte'), 'newTask', '', 'primary')) +

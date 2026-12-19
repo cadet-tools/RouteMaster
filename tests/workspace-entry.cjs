@@ -151,7 +151,7 @@ module.exports = async ({browser,site,submission}) => {
         assert.equal(await fresh.locator('header.top').getAttribute('data-drive-status'),'auth');
         await fresh.close();
         assert.deepEqual(errors,[]);
-        // V5.9.4: a bookmarked instructor page also asks first (like the tools), then opens that page.
+        // V5.9.5: a bookmarked instructor page also asks first (like the tools), then opens that page.
         const bookmarkCtx = await browser.newContext({entryGate:true});
         try {
             const bm = await bookmarkCtx.newPage();

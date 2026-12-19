@@ -376,3 +376,307 @@ const routeShortcode = (() => {
         location.reload();
     });
 })();
+
+// V5.9.5: in RouteWrite the short code appears by itself next to a submission / incident / request QR when the
+// server is reachable (no extra tap), and the text says who it is for. Without internet the QR works as before.
+(() => {
+    if (!/\/routewrite\//.test(location.pathname)) return;
+    const asked = new Set();
+    addEventListener('DOMContentLoaded', () => {
+        if (typeof shortCodeGive === 'function') {
+            const base = shortCodeGive;
+            shortCodeGive = kind => base(kind)
+                .replace('Ievadi to otrā ierīcē. Derīgs 30 min, vienu reizi.', 'Nosauc vai parādi šo kodu nodarbību vadītājam — viņš to ievada RouteMaster. Derīgs 30 min, vienu reizi.')
+                .replace('Enter it on the other device. Valid for 30 min, once.', 'Tell or show this code to the instructor — they enter it in RouteMaster. Valid 30 min, once.');
+        }
+        const auto = () => {
+            const button = document.querySelector('#main .short-give [data-a=shortGive]');
+            if (!button || !navigator.onLine || !(typeof routeShortcode !== 'undefined' && routeShortcode.url) || typeof currentQrText !== 'function') return;
+            const key = button.dataset.v + '|' + currentQrText();
+            if (!currentQrText() || asked.has(key)) return;
+            asked.add(key);
+            button.click();
+        };
+        new MutationObserver(() => requestAnimationFrame(auto)).observe(document.body, {childList: true, subtree: true});
+    });
+})();
+
+// V5.9.5 shared data layer (MODULE-MERGE step 5): one read model over the existing storage keys for Master and the
+// instructor tools. Keys, formats and owners stay the same (Master: route-suite:v1:*, RouteCards/RouteCheck: their
+// workspaces); every view that counts works, participants or results reads them here, so the numbers agree.
+const routeData = (() => {
+    const prefix = 'route-suite:v1:';
+    const json = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
+    const master = () => json(prefix + 'master') || { activities: [], groups: [], people: [], final: {} };
+    const groupName = id => master().groups.find(g => g.id === id)?.name || '';
+    const activityName = id => master().activities.find(a => a.id === id)?.name || '';
+    const key = (activity, group, task) => [activity, group, task].join(':');
+    const assignment = (activity, group, task) => json(prefix + 'assignment:' + key(activity, group, task));
+    // Results of an assignment are always the delivery for that task; `current` is false when grading changed since.
+    function delivery(activity, group, task) {
+        const value = json(prefix + 'results:' + key(activity, group, task)), item = assignment(activity, group, task);
+        if (!value || value.task !== task || !Array.isArray(value.results)) return { results: [], current: true, exists: false };
+        return { results: value.results, current: !item?.reviewRevision || value.reviewRevision === item.reviewRevision, exists: true, raw: value };
+    }
+    function deliveries() {
+        const out = [];
+        for (const k of Object.keys(localStorage)) {
+            if (!k.startsWith(prefix + 'results:')) continue;
+            const [activity, group, task] = k.slice((prefix + 'results:').length).split(':');
+            const d = delivery(activity, group, task);
+            if (d.exists) out.push({ activity, group, task, assignment: assignment(activity, group, task), ...d });
+        }
+        return out;
+    }
+    const works = () => deliveries().flatMap(d => d.results.map(work => ({ ...work, activity: d.activity, group: d.group, task: d.task, title: d.assignment?.title || '', current: d.current })));
+    const workCount = (context, task) => context ? delivery(context.activity, context.group, task).results.length : 0;
+    const cards = () => Object.values((json('routemaster:routecards:v1:v4:workspace') || {}).tasks || {}).filter(r => r?.id);
+    return { master, groupName, activityName, assignment, delivery, deliveries, works, workCount, cards };
+})();
+
+// V5.9.5 remote submission (Apps Script V2 inbox). The instructor workspace owns inboxes {id,key,expires}
+// (key never leaves instructor devices; synced only inside the encrypted Drive copy and backup). A published task
+// carries only the inbox id (`ib`). The participant puts the same encrypted #submit= link that the QR holds, with a
+// content-derived id: resending is idempotent and returns the same receipt. The instructor takes (non-destructive),
+// saves, then acks — only then the item leaves the server and the participant sees "received by instructor".
+const routeInbox = (() => {
+    const storeKey = 'route-suite:v1:inbox', renewBefore = 3 * 864e5;
+    const read = () => {
+        try { const v = JSON.parse(localStorage.getItem(storeKey) || 'null'); return v && Array.isArray(v.boxes) ? v : { boxes: [] }; }
+        catch { return { boxes: [] }; }
+    };
+    const live = () => read().boxes.filter(b => b.expires > Date.now());
+    const current = () => live().filter(b => b.expires > Date.now() + renewBefore).at(-1) || null;
+    const ready = () => !!(typeof routeShortcode !== 'undefined' && routeShortcode.url);
+    async function ensure() {
+        const found = current();
+        if (found || !ready() || navigator.onLine === false) return found;
+        const out = await routeShortcode.call({ action: 'inbox.create' });
+        if (!out?.ok || !/^[a-f0-9]{20}$/.test(out.inbox)) { routeDev.log('W', 'Iesūtni neizdevās izveidot: ' + (out?.error || 'nav atbildes')); return null; }
+        const box = { id: out.inbox, key: out.key, expires: out.expires };
+        const data = read();
+        data.boxes = [...data.boxes.filter(b => b.expires > Date.now()), box].slice(-6);
+        localStorage.setItem(storeKey, JSON.stringify(data));
+        routeDev.log('I', 'Izveidota attālināto darbu iesūtne');
+        return box;
+    }
+    async function itemId(text) {
+        const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+        return btoa(String.fromCharCode(...digest)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, 32);
+    }
+    async function put(inbox, text) {
+        const id = await itemId(text);
+        const out = await routeShortcode.call({ action: 'inbox.put', inbox, id, text });
+        return { ...out, id };
+    }
+    const status = (inbox, id) => routeShortcode.call({ action: 'inbox.status', inbox, id });
+    async function take() {
+        const items = [];
+        for (const box of live()) {
+            const out = await routeShortcode.call({ action: 'inbox.take', inbox: box.id, key: box.key });
+            if (out?.ok && Array.isArray(out.items)) items.push(...out.items.map(item => ({ ...item, box })));
+        }
+        return items;
+    }
+    const ack = (box, ids) => routeShortcode.call({ action: 'inbox.ack', inbox: box.id, key: box.key, ids });
+    return { read, live, current, ensure, put, status, take, ack, itemId, ready };
+})();
+
+// V5.9.5 RouteWrite: "send remotely" next to the submission QR when the task has an inbox (`ib`) and the server is
+// reachable. A receipt is kept on the phone; the participant can see when the instructor has received and saved it.
+(() => {
+    if (!/\/routewrite\//.test(location.pathname)) return;
+    const en = () => document.documentElement.lang === 'en';
+    const tr = (lv, english) => en() ? english : lv;
+    const keyOf = id => 'routemaster:routewrite:v1:remote:' + id;
+    const load = id => { try { return JSON.parse(localStorage.getItem(keyOf(id)) || 'null'); } catch { return null; } };
+    const save = (id, value) => { try { localStorage.setItem(keyOf(id), JSON.stringify(value)); } catch { } };
+    let current = null, timer = 0;
+    const time = at => new Date(at).toLocaleTimeString(en() ? 'en-GB' : 'lv-LV', { hour: '2-digit', minute: '2-digit' });
+    function paint(box) {
+        const st = current?.state;
+        const head = `<h3>${tr('Iesniegt attālināti', 'Submit remotely')}</h3>`;
+        let body;
+        if (!st) body = `<p class="muted">${tr('Ja nevari parādīt QR, nosūti darbu nodarbību vadītājam caur serveri. Darbs ir šifrēts; to var atvērt tikai vadītājs.', 'If you cannot show the QR, send the work to the instructor through the server. It is encrypted; only the instructor can open it.')}</p>
+            <button type="button" class="primary" data-remote-send>${tr('Nosūtīt darbu attālināti', 'Send work remotely')}</button>`;
+        else if (st.delivered) body = `<p class="remote-ok">✓ ${tr('Nodarbību vadītājs darbu saņēma un saglabāja.', 'The instructor received and saved your work.')}</p>
+            <p class="muted">${tr('Kvīts', 'Receipt')} ${st.sha.slice(0, 8)} · ${tr('nosūtīts', 'sent')} ${time(st.at)}</p>`;
+        else body = `<p class="remote-ok">✓ ${tr('Darbs nosūtīts un saglabāts serverī', 'Work sent and stored on the server')} ${time(st.at)}.</p>
+            <p class="muted">${tr('Kvīts', 'Receipt')} ${st.sha.slice(0, 8)}. ${tr('Gaida, kad nodarbību vadītājs to saņems.', 'Waiting for the instructor to receive it.')}</p>
+            <button type="button" data-remote-check>${tr('Pārbaudīt saņemšanu', 'Check receipt')}</button>`;
+        box.innerHTML = head + body + (current?.error ? `<p class="remote-err" role="alert">${current.error}</p>` : '');
+    }
+    async function send(box) {
+        current.error = '';
+        try {
+            const out = await routeInbox.put(current.inbox, current.text);
+            if (out.ok) { current.state = { id: out.id, sha: out.receipt.sha, at: out.receipt.at, delivered: !!out.delivered }; save(current.key, current.state); }
+            else current.error = out.error === 'not-found' ? tr('Šim uzdevumam attālinātā iesniegšana vairs nav pieejama. Parādi QR vai īso kodu.', 'Remote submission is no longer available for this task. Show the QR or short code.')
+                : out.error === 'conflict' ? tr('Ar šo darbu jau nosūtīts cits saturs. Parādi QR nodarbību vadītājam.', 'Different content was already sent for this work. Show the QR to the instructor.')
+                : out.error === 'busy' ? tr('Serveris aizņemts. Mēģini pēc minūtes vai parādi QR.', 'Server busy. Try in a minute or show the QR.')
+                : tr('Neizdevās nosūtīt. Parādi QR vai īso kodu.', 'Could not send. Show the QR or short code.');
+        } catch (error) { current.error = error.message; }
+        paint(box);
+    }
+    async function check(box, quiet) {
+        if (!current?.state || current.state.delivered) return;
+        try {
+            const out = await routeInbox.status(current.inbox, current.state.id);
+            if (out?.ok && out.delivered) { current.state.delivered = true; save(current.key, current.state); }
+            else if (!quiet && out?.ok && !out.stored) current.error = tr('Serverī darbs vairs nav atrasts. Parādi QR vai īso kodu.', 'The work is no longer on the server. Show the QR or short code.');
+        } catch (error) { if (!quiet) current.error = error.message; }
+        paint(box);
+    }
+    addEventListener('DOMContentLoaded', () => {
+        const attach = async () => {
+            // The draft keeps only known task fields: remember the inbox id per task as soon as it is seen.
+            const task = typeof publicTask !== 'undefined' ? publicTask : null;
+            if (task?.id && /^[a-f0-9]{20}$/.test(task.ib || '')) { try { localStorage.setItem('routemaster:routewrite:v1:inbox:' + task.id, task.ib); } catch { } }
+            if (typeof subview === 'undefined' || subview !== 'sent' || typeof packetLink !== 'string' || !packetLink) return;
+            let inbox = task?.ib || '';
+            const taskId = task?.id || (typeof completionView !== 'undefined' ? completionView?.id : '') || '';
+            if (!inbox && taskId) { try { inbox = localStorage.getItem('routemaster:routewrite:v1:inbox:' + taskId) || ''; } catch { } }
+            if (!/^[a-f0-9]{20}$/.test(inbox)) return;
+            if (!inbox || typeof routeInbox === 'undefined' || !routeInbox.ready()) return;
+            const card = document.querySelector('#main .student section.card'); if (!card) return;
+            let box = card.querySelector('#remote-send');
+            if (current?.text !== packetLink) current = { text: packetLink, inbox, key: await routeInbox.itemId(packetLink), state: null, error: '' };
+            if (!current.state) current.state = load(current.key);
+            if (!box) {
+                box = document.createElement('div'); box.id = 'remote-send'; box.className = 'remote-send no-print';
+                const anchor = card.querySelector('.short-code, .short-give') || card.querySelector('.qr');
+                (anchor || card.lastElementChild).after(box);
+                box.addEventListener('click', e => {
+                    if (e.target.closest('[data-remote-send]')) { e.target.disabled = true; send(box); }
+                    if (e.target.closest('[data-remote-check]')) check(box, false);
+                });
+                paint(box);
+                clearInterval(timer);
+                timer = setInterval(() => { const b = document.querySelector('#remote-send'); if (b && !document.hidden) check(b, true); }, 30000);
+            }
+        };
+        new MutationObserver(() => requestAnimationFrame(attach)).observe(document.body, { childList: true, subtree: true });
+    });
+})();
+
+// V5.9.5 global search for instructors (Master, RouteCards, RouteCheck — never in RouteWrite): participants and
+// their works, cards and their settings, activities, groups, assignments and pages, each leading to its place.
+const routeFind = (() => {
+    if (/\/(routewrite|dev)\//.test(location.pathname) || document.documentElement.dataset.familyRoot === undefined) return null;
+    const root = document.documentElement.dataset.familyRoot || './';
+    const en = () => document.documentElement.lang === 'en';
+    const tr = (lv, english) => en() ? english : lv;
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    const json = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
+    const q = o => new URLSearchParams(o).toString();
+    function collect() {
+        const items = [];
+        const master = routeData.master(), groupName = routeData.groupName, activityName = routeData.activityName;
+        for (const d of routeData.deliveries()) {
+            const {activity, group, task, assignment} = d;
+            for (const work of d.results) {
+                const pct = Number.isFinite(+work.percent) ? Math.round(+work.percent) + '%' : '';
+                items.push({type: tr('Darbs', 'Work'), title: work.name || tr('Bez vārda', 'No name'),
+                    sub: [assignment?.title, groupName(group), activityName(activity), pct].filter(Boolean).join(' · '),
+                    search: [work.name, work.group, work.school, assignment?.title, groupName(group), activityName(activity)].join(' '),
+                    href: root + 'routecheck/?' + q({activity, group, task, return: 'results', view: 'review', work: work.id})});
+            }
+        }
+        for (const k of Object.keys(localStorage)) {
+            if (!k.startsWith('route-suite:v1:assignment:')) continue;
+            const [activity, group, task] = k.slice('route-suite:v1:assignment:'.length).split(':'), assignment = json(k);
+            if (assignment?.title) items.push({type: tr('Uzdevums', 'Assignment'), title: assignment.title, sub: [groupName(group), activityName(activity)].filter(Boolean).join(' · '),
+                search: [assignment.title, groupName(group), activityName(activity)].join(' '), href: root + '#activities/' + activity + '/' + group});
+        }
+        for (const r of routeData.cards()) {
+            if (r.retake) continue;
+            const kind = r.cardId ? tr('Grupas nodarbība', 'Group session') : tr('Kartīte', 'Card');
+            items.push({type: kind, title: r.title || tr('Bez nosaukuma', 'Untitled'), sub: [r.group, r.school, (r.refs || []).length + ' ' + tr('posmi', 'stages')].filter(Boolean).join(' · '),
+                search: [r.title, r.group, r.school].join(' '), href: root + 'routecards/?' + q({task: r.id, view: 'editor'})});
+            if (!r.cardId) items.push({type: tr('Iestatījumi', 'Settings'), title: (r.title || '') + ' — ' + tr('vērtēšana un laiks', 'grading and time'),
+                sub: tr('pielaides, AP/DA/NA līmeņi, darba laiks', 'tolerances, AP/DA/NA levels, time'),
+                search: [r.title, 'vērtēšana laiks pielaides līmeņi iestatījumi grading settings'].join(' '), href: root + 'routecards/?' + q({task: r.id, view: 'settings'})});
+        }
+        for (const a of master.activities || []) items.push({type: tr('Aktivitāte', 'Activity'), title: a.name, sub: (a.groups || []).map(groupName).join(', ') + (a.archived ? ' · ' + tr('arhivēta', 'archived') : ''),
+            search: [a.name, ...(a.groups || []).map(groupName)].join(' '), href: root + '#activities/' + a.id});
+        for (const g of master.groups || []) items.push({type: tr('Grupa', 'Group'), title: g.name, sub: master.activities.filter(a => a.groups.includes(g.id)).map(a => a.name).join(', '),
+            search: g.name, href: root + '#groups'});
+        const pages = [
+            ['#overview', 'Pārskats', 'Overview', 'sākums darba pārskats'], ['#activities', 'Aktivitātes', 'Activities', 'jauna aktivitāte arhīvs'],
+            ['#assignments', 'Uzdevumi', 'Assignments', 'publicētie saites'], ['#inbox', 'Iesniegumi', 'Submissions', 'saņemt skenēt īsais kods attālināti'],
+            ['#results', 'Rezultāti', 'Results', 'apstiprināt csv tabula posmi'], ['#incidents', 'Incidenti', 'Incidents', 'pārkāpumi atļaujas'],
+            ['#people', 'Dalībnieki', 'Participants', 'personas vārdi'], ['#groups', 'Grupas', 'Groups', 'klases'],
+            ['#data', 'Dati un kopija', 'Data and backup', 'rezerves kopija atjaunot notīrīt dzēst'], ['#settings', 'Iestatījumi', 'Settings', 'google drive sinhronizācija profils skaņa stils'],
+            ['routecards/?view=tasks', 'RouteCards · Visi uzdevumi', 'RouteCards · All tasks', 'kartītes bibliotēka'],
+            ['routecards/?view=editor', 'RouteCards · Maršruta kartīte', 'RouteCards · Route card', 'posmi atbildes redaktors'],
+            ['routecards/?view=settings', 'RouteCards · Vērtēšana un laiks', 'RouteCards · Grading and time', 'pielaides līmeņi laiks'],
+            ['routecards/?view=qr', 'RouteCards · Uzdevuma QR', 'RouteCards · Task QR', 'īsais kods prezentācija sākt'],
+            ['routecheck/?view=review', 'RouteCheck · Rezultātu pārskats', 'RouteCheck · Results review', 'pārbaude darbi'],
+            ['#help', 'Instrukcija', 'Help', 'palīdzība'], ['#about', 'Par rīku', 'About', 'versija izstrādātājs']];
+        for (const [href, lv, english, words] of pages) items.push({type: tr('Lapa', 'Page'), title: tr(lv, english), sub: '', search: [lv, english, words].join(' '), href: root + href});
+        return items;
+    }
+    let dialog;
+    function open() {
+        if (!dialog) {
+            dialog = document.createElement('dialog');
+            dialog.className = 'route-find';
+            dialog.innerHTML = `<form method="dialog" class="route-find-box"><div class="route-find-row"><input type="search" id="route-find-q" autocomplete="off" spellcheck="false"><button type="submit" class="ghost" value="close"></button></div><div id="route-find-list" role="listbox"></div><p class="route-find-hint"></p></form>`;
+            document.body.append(dialog);
+            const input = dialog.querySelector('#route-find-q');
+            input.addEventListener('input', () => paint(input.value));
+            input.addEventListener('keydown', e => {
+                const links = [...dialog.querySelectorAll('#route-find-list a')];
+                const i = links.indexOf(document.activeElement);
+                if (e.key === 'ArrowDown' && links.length) { e.preventDefault(); links[0].focus(); }
+                if (e.key === 'Enter' && links.length) { e.preventDefault(); location.href = links[0].href; }
+                if (i >= 0) e.stopPropagation();
+            });
+            dialog.addEventListener('keydown', e => {
+                const links = [...dialog.querySelectorAll('#route-find-list a')], i = links.indexOf(document.activeElement);
+                if (i < 0) return;
+                if (e.key === 'ArrowDown') { e.preventDefault(); (links[i + 1] || links[i]).focus(); }
+                if (e.key === 'ArrowUp') { e.preventDefault(); (links[i - 1] || input).focus(); }
+            });
+            dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); if (e.target.closest('#route-find-list a')) dialog.close(); });
+        }
+        const input = dialog.querySelector('#route-find-q');
+        input.placeholder = tr('Meklē personu, darbu, kartīti, iestatījumu…', 'Search a person, work, card, setting…');
+        input.setAttribute('aria-label', tr('Meklēt visā RouteMaster', 'Search all of RouteMaster'));
+        dialog.querySelector('button[value=close]').textContent = tr('Aizvērt', 'Close');
+        dialog.querySelector('.route-find-hint').textContent = tr('Var rakstīt vārda daļu, bez garumzīmēm. ↑↓ un Enter — atvērt.', 'Part of a word works, accents optional. ↑↓ and Enter to open.');
+        dialog.showModal();
+        input.value = '';
+        paint('');
+        input.focus();
+    }
+    function paint(query) {
+        const list = dialog.querySelector('#route-find-list');
+        if (!query.trim()) { list.innerHTML = `<p class="muted">${tr('Sāc rakstīt, piem., vārdu, kartītes nosaukumu vai «pielaides».', 'Start typing, e.g. a name, card title or “tolerances”.')}</p>`; return; }
+        const found = collect().filter(item => routeSearch.match(item.search + ' ' + item.title, query));
+        const groups = new Map();
+        for (const item of found) { if (!groups.has(item.type)) groups.set(item.type, []); groups.get(item.type).push(item); }
+        list.innerHTML = found.length ? [...groups].map(([type, rows]) => `<section><h3>${esc(type)} · ${rows.length}</h3>${rows.slice(0, 8).map(item =>
+            `<a href="${esc(item.href)}" role="option"><b>${esc(item.title)}</b>${item.sub ? `<small>${esc(item.sub)}</small>` : ''}</a>`).join('')}</section>`).join('')
+            : `<p class="muted">${tr('Nekas nav atrasts.', 'Nothing found.')}</p>`;
+    }
+    function button() {
+        const before = document.querySelector('#language, header [data-a="languageDialog"]');
+        if (!before || document.querySelector('.route-find-btn')) return;
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'iconbtn ghost route-find-btn';
+        b.setAttribute('aria-label', tr('Meklēt (Ctrl+K)', 'Search (Ctrl+K)')); b.title = b.getAttribute('aria-label');
+        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>';
+        b.addEventListener('click', open);
+        before.before(b);
+    }
+    addEventListener('DOMContentLoaded', () => {
+        button();
+        new MutationObserver(button).observe(document.body, {childList: true, subtree: true});
+    });
+    addEventListener('keydown', e => {
+        const typing = e.target.closest?.('input, textarea, select, [contenteditable]');
+        if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) { e.preventDefault(); open(); }
+    });
+    return {open, collect};
+})();

@@ -1867,7 +1867,7 @@ const EN_TEXT = Object.freeze({
     "· ārpus pielaides (X ±": "· outside tolerance (X ±",
     "Ārpus pielaides ±": "Outside the tolerance of ±",
     "Ātrāk": "Faster",
-    "Ērtākam darbam pievieno RouteCheck sākuma ekrānam": "Add RouteCheck to your home screen for easy access",
+    "Ērtākam darbam pievieno RouteWrite sākuma ekrānam": "Add RouteWrite to your home screen for easy access",
     "ģeodēziskajam punktam": "for the survey point",
     "Īsa praktiska pamācība pirms darba. Piemēri nav pārbaudes darba atbildes.": "A short practice tutorial. These are sample answers for practice.",
     "Īsu pamācību, tad vārdu, grupu, nodarbību vadītāju un „Sākt darbu”.": "A short tutorial, then name, group, session leader and Start task.",

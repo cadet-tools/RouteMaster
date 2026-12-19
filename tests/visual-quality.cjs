@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 
-// V5.9.4 visual quality regression (synthetic data, long realistic names): not only sideways scroll, but also
+// V5.9.5 visual quality regression (synthetic data, long realistic names): not only sideways scroll, but also
 // squeezed text (words broken per letter), overlapping controls and too small touch targets on phones.
 const LONG = 'Topogrāfijas un orientēšanās apvidū noslēguma pārbaude ar ļoti garu nosaukumu Grīziņkalna parkā';
 const check = () => {

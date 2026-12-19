@@ -54,7 +54,8 @@ module.exports = async ({browser, site, record}) => {
         assert.equal(opened.error, '', 'no entry error');
         assert.notEqual(opened.page, 'studentStart');
         console.log('  short code opened RouteWrite page:', opened.page);
-        assert.deepEqual(calls, ['put:task', 'get:', 'get:']);
+        // RouteCards may prepare the remote-submission inbox in the background (covered by remote-submit.cjs).
+        assert.deepEqual(calls.filter(call => !call.startsWith('inbox.')), ['put:task', 'get:', 'get:']);
         // Server unreachable: a clear message within the time limit; nothing hangs.
         await context.unroute(url);
         await context.route(url, route => route.abort('connectionrefused'));

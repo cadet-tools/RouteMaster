@@ -76,3 +76,13 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Jaunām glabātuves vārdtelpām pievieno tās `wipePrefixes` (apps/master/entry.js) un `tests/wipe-all.cjs`.
 - Vizuālās izmaiņas pārbauda ar `tests/visual-quality.cjs` un ekrānuzņēmumiem; horizontālās pārplūšanas neesamība nav pietiekama. Testos gaida, līdz ielādes ekrāns pazudis un lapa vairs nemainās.
 - Kartīte ir atkārtoti izmantojama bibliotēkā; grupai to dod ar `routecards/?activity=&group=&card=<id>` (vai `new=1`). Arhivēšana vai grupas nodarbības dzēšana nedrīkst dzēst kartītes definīciju.
+
+## V5.9.5 noteikumi
+
+- Saņemtos rezultātus nekad neslēpj. Ja uzdevums pēc iesniegšanas mainīts, Master rāda brīdinājumu virs rezultātiem («Rezultāti ir redzami; atver RouteCheck…»), nevis paslēpj rindas.
+- Pārbaudes versija (`reviewRevision`) pieaug tikai tad, ja mainās vērtēšanas lauki (`refs`, `given`, `graded`, `cfg` bez `limit/prep/plan`). Nodarbības beigšana, pārdēvēšana un laiks versiju nemaina (`toolGradingContent`).
+- Master un rīki darbus un rezultātus lasa caur `routeData` (apps/family/family.js): `delivery`, `deliveries`, `workCount`, `cards`, `assignment`. Jaunas skaitīšanas vietas raksta caur to, nevis lasa `localStorage` tieši.
+- Attālinātās iesniegšanas iesūtni (`route-suite:v1:inbox`, līdz 6 iesūtnēm) veido tikai RouteCards fonā, kad tas atvērts RouteMaster aktivitātes grupai. Testi nekad nesazinās ar īsto Apps Script (module-flow to bloķē; vajadzīgos gadījumos tests imitē serveri). Publicēšana nekad negaida tīklu. Bez servera viss strādā kā iepriekš (QR, saite, īsais kods). Iesūtnes atslēgu nekad nežurnalē un neliek QR vai uzdevumā; uzdevumā ir tikai `ib` (iesūtnes ID).
+- Master «Iesniegumi» ievadē pieņem 5 simbolu īso kodu, saiti vai attēlu. Incidents un atļaujas pieprasījums ved uzreiz uz izskatīšanu.
+- Globālais meklētājs (`routeFind`, Ctrl+K vai «/») ir visās vadītāja vidēs, bet nekad nav RouteWrite (dalībnieka vidē).
+

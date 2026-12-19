@@ -47,7 +47,8 @@ module.exports = async ({browser,site,old,frames,qr}) => {
         await page.locator('#scan-log li').getByText(/100%/).waitFor();
         await page.locator('#assignment-list').getByText(/1 saņemti rezultāti/).waitFor();
         await page.evaluate(() => window.showFrame(2));
-        await page.locator('#scan-log').getByText('RouteCards',{exact:true}).waitFor();
+        // V5.9.5: an incident gets a direct review action.
+        await page.locator('#scan-log').getByText('Izskatīt incidentu',{exact:true}).waitFor();
         assert.equal(await page.locator('#scan-video video').count(),1);
         // RouteCheck full-screen scanner stays open while receiving and counts the submission and the incident.
         assert.equal(await page.locator('body > #scan-live.sc-ov').isVisible(),true);

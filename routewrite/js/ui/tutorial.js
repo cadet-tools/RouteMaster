@@ -29,7 +29,7 @@ function tutorial() {
     const t = task(), keys = tutorialSteps(t), k = keys[tutorialStep], last = tutorialStep === keys.length - 1;
     let content = '';
     const installTip = standalone && !tutorialHelp && !installedApp() ? uiText`<details class="tutorial-example">
-        <summary>Ērtākam darbam pievieno RouteCheck sākuma ekrānam</summary>
+        <summary>Ērtākam darbam pievieno RouteWrite sākuma ekrānam</summary>
         <p class="mt-s">iPhone Safari izvēlnē „Kopīgot” izvēlies „Pievienot sākuma ekrānam”. Android Chrome izvēlnē izvēlies „Instalēt lietotni” vai „Pievienot sākuma ekrānam”. Atver uzdevumu tajā vidē, kurā pildīsi darbu un vēlāk skatīsi rezultātu.</p>
         <p class="mt-s">Dari to pirms darba sākuma. Iziešana no lapas pamācības laikā netiek skaitīta. Ja atver uzdevumu citā vidē, pamācība var sākties no jauna.</p>
     </details>` : '';

@@ -12,6 +12,9 @@ let stage = 'starting Chromium';
     browser.newContext = async (options = {}) => {
         const { entryGate, ...rest } = options;
         const context = await newContext(rest);
+        // Tests never reach the real Apps Script server (CI has internet): scenarios that need it register
+        // their own simulated route afterwards, which takes precedence over this one.
+        await context.route(/^https:\/\/script\.google(usercontent)?\.com\//, route => route.abort());
         if (!entryGate) await context.addInitScript(() => {
             try { if (!sessionStorage.getItem('route-suite:entry')) sessionStorage.setItem('route-suite:entry','{"mode":"local","remember":false}'); } catch {}
         });
@@ -29,7 +32,7 @@ let stage = 'starting Chromium';
         await teacher.goto(site);
         await teacher.locator('#entry-local').click();
         assert.equal(await teacher.title(), 'RouteMaster');
-        await teacher.locator('#foot').getByText('RouteMaster V5.9.4', {exact:true}).waitFor();
+        await teacher.locator('#foot').getByText('RouteMaster V5.9.5', {exact:true}).waitFor();
         await teacher.locator('#navControls .nav-toggle').click();
         assert.equal(await teacher.locator('#navControls .nav-toggle').getAttribute('aria-expanded'), 'false');
         assert.equal(await teacher.locator('#layout.nav-collapsed').count(), 1);
@@ -87,7 +90,7 @@ let stage = 'starting Chromium';
         await teacher.getByRole('link', { name: 'Aktivitātes', exact: true }).click();
         await teacher.locator('#activity input[name=name]').fill('Darbs ar karti');
         await teacher.locator('#activity button').click();
-        // V5.9.4: a new activity opens straight away, ready for its first group.
+        // V5.9.5: a new activity opens straight away, ready for its first group.
         await teacher.locator('#assign select').waitFor();
         await teacher.locator('#assign select').selectOption({ label: 'Testa grupa' });
         await teacher.locator('#assign button').click();
@@ -100,11 +103,11 @@ let stage = 'starting Chromium';
         const otherGroup = new URL(teacher.url()).hash.split('/')[2];
         await teacher.getByRole('link', { name: 'Testa grupa', exact: true }).click();
         const returnPath = new URL(teacher.url()).hash;
-        // V5.9.4: a group without a card offers “Give the group a card” (library card or a new one).
+        // V5.9.5: a group without a card offers “Give the group a card” (library card or a new one).
         await teacher.locator('#give-card a.button', { hasText: 'Jauna kartīte' }).click();
         await teacher.waitForURL(/routecards\//);
         assert.equal(await teacher.title(), 'RouteCards');
-        await teacher.locator('#foot').getByText('RouteCards V5.9.4', {exact:true}).waitFor();
+        await teacher.locator('#foot').getByText('RouteCards V5.9.5', {exact:true}).waitFor();
         assert.equal(await teacher.locator('#nav-panel').evaluate(el => el.getBoundingClientRect().width), masterNavWidth);
         assert.ok(Math.abs((await teacher.locator('.top').evaluate(el=>el.getBoundingClientRect().height))-masterHeaderHeight)<=2);
         assert.equal(await teacher.locator('#foot .foot-meta').count(),1);
@@ -157,7 +160,7 @@ let stage = 'starting Chromium';
         await learner.goto(lesson.url);
         assert.equal(await learner.locator('.family-switch').count(), 0);
         assert.equal(await learner.locator('.family-back').count(), 0);
-        await learner.locator('#foot').getByText('RouteWrite V5.9.4', {exact:true}).waitFor();
+        await learner.locator('#foot').getByText('RouteWrite V5.9.5', {exact:true}).waitFor();
         await learner.evaluate(async () => {
             await appReady;
             for (let step = 0; step < 20 && !tutorialDone; step++) { tutorialSolve(); tutorialNext(); }
@@ -197,6 +200,8 @@ let stage = 'starting Chromium';
         await require('./wipe-all.cjs')({browser,site});
         stage = 'activity flow with a reusable library card';
         await require('./activity-flow.cjs')({browser,site});
+        stage = 'remote submission and short codes';
+        await require('./remote-submit.cjs')({browser,site});
         stage = 'visual quality with long names';
         await require('./visual-quality.cjs')({browser,site});
         await require('./dev-panel.cjs')({browser,site});
@@ -224,7 +229,7 @@ let stage = 'starting Chromium';
             return page === 'transfer' && !!encPrivate;
         });
         assert.equal(await teacher.title(), 'RouteCheck');
-        await teacher.locator('#foot').getByText('RouteCheck V5.9.4', {exact:true}).waitFor();
+        await teacher.locator('#foot').getByText('RouteCheck V5.9.5', {exact:true}).waitFor();
         assert.equal(await teacher.evaluate(() => !!signPrivate), false);
         assert.equal(await teacher.locator('#nav [data-v=editor]').count(), 0);
         await teacher.locator('#importText').fill(submission);
@@ -320,7 +325,7 @@ let stage = 'starting Chromium';
         const separate = await (await browser.newContext()).newPage();
         await separate.setViewportSize({width:1440,height:1100});
         await separate.goto(site + 'routecards/');
-        await separate.locator('#foot').getByText('RouteCards V5.9.4',{exact:true}).waitFor();
+        await separate.locator('#foot').getByText('RouteCards V5.9.5',{exact:true}).waitFor();
         const layout = await separate.evaluate(() => {
             const main = document.querySelector('#main'), foot = document.querySelector('#foot');
             const before = foot.getBoundingClientRect().top;

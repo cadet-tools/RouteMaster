@@ -84,17 +84,17 @@ module.exports = async ({browser,site,record,work,submission,incident}) => {
         await page.locator('#intake [name=code]').fill('');
         await page.locator('#intake [name=photo]').setInputFiles({name:'qr.png',mimeType:'image/png',buffer:Buffer.from(qr,'base64')});
         await page.locator('#intake button').click();
-        await page.locator('#scan-log').getByRole('link',{name:'RouteCards',exact:true}).waitFor();
+        await page.locator('#scan-log').getByRole('link',{name:'Izskatīt incidentu',exact:true}).waitFor();
         await page.locator('#intake [name=code]').fill(submission);
         await page.locator('#intake button').click();
-        await page.locator('#scan-log').getByRole('link',{name:'RouteCheck',exact:true}).waitFor();
+        await page.locator('#scan-log').getByRole('link',{name:'Atvērt darbu',exact:true}).waitFor();
         assert.equal(await page.locator('#scan-log li').count(),2);
         assert.equal(await page.locator('#scan-log li').filter({hasText:/Jau saņemts/}).count(),2);
         assert.equal(new URL(page.url()).hash,'#inbox');
         await page.locator('#intake [name=code]').fill(request);
         await page.locator('#intake button').click();
-        await page.locator('#scan-log').getByText(/Labošanas pieprasījums/).waitFor();
-        await page.locator('#scan-log li').first().getByRole('link',{name:'RouteCards'}).click();
+        // V5.9.5: a new correction request entered by hand opens its review in RouteCards right away.
+        await page.waitForURL(/routecards\/.*view=permissions/);
         await page.waitForFunction(() => typeof page !== 'undefined' && page === 'permissions' && permissions.length === 1);
         assert.equal(await page.evaluate(async () => !!(await makeReceiptGrant(permissions[0]))),true);
         console.log('Passed: Master rejected invalid input and matched an incident QR image and a pasted submission to their tools.');

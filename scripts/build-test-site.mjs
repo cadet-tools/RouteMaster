@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '5.9.4';
+const version = '5.9.5';
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
 const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
 const instructorCode = '\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
@@ -90,6 +90,9 @@ async function buildRole(path, learner, tool) {
             'const studentBrand = true;'));
         await edit(dir, 'js/ui/startup.js', code => code
             .replace("document.title = 'RouteCheck — route cards';", "document.title = 'RouteWrite';"));
+        // The participant installs RouteWrite, not RouteCheck (tutorial home-screen hint, LV and EN).
+        await edit(dir, 'js/ui/tutorial.js', code => replace(code, 'Ērtākam darbam pievieno RouteCheck sākuma ekrānam', 'Ērtākam darbam pievieno RouteWrite sākuma ekrānam'));
+        await edit(dir, 'js/locales/en.js', code => replace(code, '"Ērtākam darbam pievieno RouteCheck sākuma ekrānam": "Add RouteCheck to your home screen for easy access"', '"Ērtākam darbam pievieno RouteWrite sākuma ekrānam": "Add RouteWrite to your home screen for easy access"'));
     } else if (tool) {
         await specialize(dir, tool, brand);
     } else {
@@ -216,6 +219,12 @@ async function specialize(dir, tool, brand) {
     if (tool === 'cards') await cp(new URL('apps/tools/migration.js', root), join(dir, 'js/ui/route-migration.js'));
     await cp(new URL('apps/tools/context.js', root), join(dir, 'js/core/route-context.js'));
     await cp(new URL('apps/tools/workspace.js', root), join(dir, 'js/ui/route-tool.js'));
+    // V5.9.5: group rows count the work received in RouteMaster for that group (not only this tool's own copy).
+    await edit(dir, 'js/ui/instructor.js', code => code
+        .replace('${r.subs?.length || 0} darbi', '${routeWorkCount(r)} darbi')
+        .replace('${record.subs?.length || 0} darbi', '${routeWorkCount(record)} darbi')
+        // A card published directly to a RouteMaster group shows its received works too.
+        .replace('${card.refs.length} posmi${count}</div>', '${card.refs.length} posmi${count}${card.routeContext && card.published ? \' · \' + routeWorkCount(card) + \' \' + uiText(\'darbi\') : \'\'}</div>'));
     await edit(dir, 'index.html', html => {
         html = replace(html, '<html lang="lv">', '<html lang="lv" data-tool="' + tool + '">');
         const nav = '<script src="js/ui/render.js?v=' + version + '"></script>';
