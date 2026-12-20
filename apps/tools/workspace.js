@@ -1030,7 +1030,7 @@ addEventListener('DOMContentLoaded', () => {
             box._codes = null; box.dataset.link = ''; box.dataset.text = '';
             const legacy = registration === 'legacy', error = registration === 'error';
             box.innerHTML = `<h2>${tr('Attālināta izpilde · ziņa dalībniekiem', 'Remote work · message for participants')}</h2>
-                <p class="notice ${legacy || error ? 'bad' : 'muted'}" role="status">${legacy ? tr('Šis ir vecas versijas uzdevums. Sāciet jaunu uzdevumu, lai reģistrētu piekļuvi V9 serverī.', 'This is an older publication. Start a new assignment to register access with V9.') : error ? tr('Serveris nav apstiprinājis piekļuvi. Saites vēl nevar izsniegt. Pārbaudiet Apps Script V9 un savienojumu; ja vajag, sāciet jaunu uzdevumu.', 'The server has not confirmed access. Links are unavailable. Check Apps Script V9 and the connection; start a new assignment if needed.') : tr('Reģistrē dalībnieku piekļuvi serverī…', 'Registering participant access on the server…')}</p>
+                <p class="notice ${legacy || error ? 'bad' : 'muted'}" role="status">${legacy ? tr('Šis ir vecas versijas uzdevums. Sāciet jaunu uzdevumu, lai reģistrētu piekļuvi V9 serverī.', 'This is an older publication. Start a new assignment to register access with V9.') : error ? tr('Serveris nav apstiprinājis piekļuvi. Saites vēl nevar izsniegt. Pārbaudiet Apps Script V9 un savienojumu; ja vajag, sāciet jaunu uzdevumu.', 'The server has not confirmed access. Links are unavailable. Check Apps Script V9 and the connection; start a new assignment if needed.') : tr('Notiek saišu reģistrēšana serverī… Lūdzu, uzgaidiet.', 'Registering participant access on the server… Please wait.')}</p>
                 ${error ? '<button type="button" class="sm" data-grade-retry>' + tr('Mēģināt vēlreiz', 'Retry') + '</button>' : ''}`;
             return;
         }
@@ -1048,7 +1048,10 @@ addEventListener('DOMContentLoaded', () => {
             : feedback === 'end' ? tr('Detalizētais kopsavilkums pa posmiem atvērsies, kad beigsiet nodarbību vai beigsies saites termiņš.', 'The detailed summary opens when you end the session or the link expires.')
             : tr('Detalizētais kopsavilkums pa posmiem atvērsies pēc Jūsu atļaujas.', 'The detailed summary opens after you allow it.')}</span>${isReleased ? '' : `<button type="button" class="sm" data-grade-release>${tr('Atvērt detalizēto kopsavilkumu', 'Open the detailed summary')}</button>`}</div>`;
 
+        const confirmation = codes ? tr(`${codes.length} no ${publicTask.as} individuālajām saitēm apstiprinātas.`, `${codes.length} of ${publicTask.as} individual links confirmed.`)
+            : tr(`Kopīgā saite apstiprināta (${publicTask.as} vietas).`, `Shared link confirmed (${publicTask.as} seats).`);
         box.innerHTML = `<h2>${tr('Attālināta izpilde · ziņa dalībniekiem', 'Remote work · message for participants')}</h2>
+            <p class="notice ok" role="status" data-access-confirmed><b>✓ ${E(confirmation)}</b> ${tr('Uzdevums gatavs nosūtīšanai dalībniekiem.', 'The assignment is ready to send to participants.')}</p>
             <p class="muted">${tr('Nosūtiet šo ziņu dalībniekiem (e-pastā, e-klasē, Mykoob vai tālrunī).', 'Send this message to participants (email, e-klase, Mykoob or phone).')}</p>
             <textarea readonly rows="12" aria-label="${tr('Ziņa dalībniekiem', 'Message for participants')}">${E(text)}</textarea>
             ${codes ? '' : `<div class="row mt"><button type="button" class="primary" data-remote-copy>${tr('Kopēt ziņu', 'Copy message')}</button><button type="button" data-remote-link>${tr('Kopēt tikai saiti', 'Copy link only')}</button></div>`}
@@ -1082,7 +1085,19 @@ addEventListener('DOMContentLoaded', () => {
                 .replace(new RegExp(`((?:Rezultāti|Results) \\()${own}(\\))`, 'g'), `$1${n}$2`);
         }
         if (routeGroupRemote(r)) {
-            const en = uiLanguage === 'en';
+            const en = uiLanguage === 'en', p = r.id === workspace.activeId ? publicTask : r.published;
+            const rc = r.id === workspace.activeId ? cfg : (r.cfg || {});
+            const prep = Math.max(0, +(rc.prep ?? 3) || 0), configured = Math.max(0, +rc.limit || 0);
+            const limit = p ? Math.max(0, +p.limit || 0) : configured;
+            const oldTiming = configured ? uiText`Sagatavošanās ${prep} min · darbs ${configured} min` : uiText('Bez laika limita');
+            const personalTiming = limit ? (en ? `Each participant: ${limit} min from start` : `Katram: ${limit} min no darba sākuma`)
+                : (en ? 'Individual work: no time limit' : 'Katram: darbs bez laika limita');
+            const deadline = +p?.dl || 0;
+            const deadlineLabel = deadline > 0 ? routeRemote.day(deadline) : '';
+            const groupLabel = deadlineLabel ? (en ? 'Open until ' : 'Atvērta līdz ') + deadlineLabel
+                : (en ? 'Open · end manually' : 'Atvērta · līdz nodarbības beigām');
+            html = html.replace(E(oldTiming), E(personalTiming))
+                .replace(/(<span class="grp-badge open">)[^<]*(<\/span>)/, (_, a, b) => a + E(groupLabel) + b);
             html = html.replace(/(<button class="[^"]*" data-a="grpQr" data-v="[^"]*">)[\s\S]*?<\/button>/, `$1${icon('qr').replace(/^/, '')}${en ? 'Show message' : 'Rādīt ziņu'}</button>`)
                 .replace(/(<button class="[^"]*" data-a="grpQrClose" data-v="[^"]*">)[\s\S]*?<\/button>/, `$1${en ? 'Hide message' : 'Paslēpt ziņu'}</button>`)
                 .replace(/<button class="[^"]*" data-a="grpPresent" data-v="[^"]*">[\s\S]*?<\/button>/, '')
@@ -1291,8 +1306,8 @@ addEventListener('DOMContentLoaded', () => {
     if (!toolCards || typeof uiText !== 'function') return;
     const remote = () => { try { return routeGroupRemote(activeRecord()); } catch { return false; } };
     const swaps = [
-        ['Grupas QR ir gatavs. Laika limita nav — beidz ar „Beigt nodarbību”.', 'Uzdevums sākts. Nosūtiet ziņu grupai (poga «Kopēt ziņu»). Laika limita nav — beidziet ar «Beigt nodarbību».',
-         'The group QR is ready. There is no time limit — end with End session.', 'The assignment has started. Send the message to the group (Copy message). There is no time limit — end with End session.'],
+        ['Grupas QR ir gatavs. Laika limita nav — beidz ar „Beigt nodarbību”.', 'Uzdevuma saites un piekļuves statuss redzams zemāk.',
+         'The group QR is ready. There is no time limit — end with End session.', 'Assignment links and access status are shown below.'],
         ['QR noņemts. Kartīti var labot un publicēt no jauna', 'Uzdevums apturēts. Kartīti var labot un sākt no jauna', 'QR removed. The card can be edited and published again', 'The assignment was stopped. The card can be edited and started again'],
         ['Noņemt šo QR', 'Apturēt uzdevumu', 'Remove this QR', 'Stop the assignment']
     ];
@@ -1391,11 +1406,8 @@ addEventListener('DOMContentLoaded', () => {
             if (b.dataset.v !== workspace.activeId) await activate(b.dataset.v);
             await publish(true);
             saveWorkspace(); page = 'qr'; presentMode = false; qrCollapsed = false;
-            const lim = +cfg.limit || 0;
-            notice = uiLanguage === 'en'
-                ? 'The assignment is prepared. Send the message only when the server confirms access.' + (lim ? ` Each participant has ${lim} min from “I am ready”.` : ' There is no time limit.')
-                : 'Uzdevums sagatavots. Nosūtiet ziņu tikai pēc servera piekļuves apstiprinājuma.' + (lim ? ` Katram dalībniekam ${lim} min no brīža, kad viņš spiež «Esmu gatavs».` : ' Laika limita nav.');
-            noticeTone = 'ok';
+            // The remote-give panel reports live registration state, without a stale toast.
+            notice = ''; noticeTone = '';
         } catch (err) { notice = String(err?.message || err); noticeTone = 'bad'; }
         render(); window.scrollTo(0, 0);
     }, true);

@@ -69,7 +69,7 @@ module.exports = async ({browser, site}) => {
         await teacher.waitForFunction(() => !!publicTask && publicTask.rm === 1 && !!assignmentLink);
         const [taskId, pubId] = await teacher.evaluate(() => [workspace.activeId, publicTask.id]);
         // 2. Message waits for the short link (loading bar, never the long link first); then two personal links.
-        await teacher.locator('#remote-give', {hasText: 'Reģistrē dalībnieku piekļuvi serverī'}).waitFor();
+        await teacher.locator('#remote-give', {hasText: 'Notiek saišu reģistrēšana serverī'}).waitFor();
         assert.equal(await teacher.locator('#remote-give [data-code-copy], #remote-give [data-codes-all], #remote-give [data-remote-link], #remote-give [data-remote-copy]').count(), 0, 'no links before V9 confirmation');
         assert.equal(await teacher.evaluate(() => publicTask.am), 'codes');
         const firstText = await teacher.locator('#remote-give').innerText();
@@ -77,6 +77,9 @@ module.exports = async ({browser, site}) => {
         assert.doesNotMatch(firstText, /#task=/, 'no long link shown first');
         await teacher.locator('#remote-give .remote-codes li').nth(1).waitFor({timeout: 20000});
         await teacher.waitForFunction(() => !!localStorage.getItem('route-suite:v1:grade-key:' + publicTask.id), null, {timeout: 20000});
+        assert.match(await teacher.locator('#remote-give [data-access-confirmed]').innerText(), /2 no 2 individuālajām saitēm apstiprinātas/);
+        assert.match(await teacher.locator('.grp-row.on .meta').innerText(), /Katram: 20 min/);
+        assert.doesNotMatch(await teacher.locator('.grp-row.on .grp-badge').innerText(), /bez laika limita/);
         const links = await teacher.locator('#remote-give .remote-codes code').allInnerTexts();
         assert.equal(links.length, 2);
         assert.match(links[0], /\/routewrite\/\?c=[A-Z0-9]{5}&k=[A-Z2-9]{8}$/);

@@ -27,3 +27,6 @@ Sk. APPS-SCRIPT.md V9. Atkārtoti palaist install, izvietot jaunu versiju ar to 
 - Attālinātās konfigurācijas saglabāšanai jāatzīmē iepazīšanās; izmaiņas atiestata ķeksīti. Nesaglabātas izmaiņas aiztur kartītes atvēršanu / grupas un kartītes piešķiršanu tajā pašā aktivitātes lapā. Iepriekš saglabātu konfigurāciju var lietot bez liekas atkārtotas apstiprināšanas, ja to nemaina. Klātiene nav bloķēta.
 - Apps Script V9 nav mainīts. Master entry.js/master.css cache-bust: 5.12.2-ui1. Avoti apps/master/ un publicētās saknes kopijas atjaunoti kopā.
 - Testi: node tests/activity-plan-unit.cjs — sekmīgs; tests/activity-plan.cjs paredzēts Chromium DOM/390px pārbaudei, šajā vidē Chromium binārais fails nebija pieejams. Attālināto browser-flow testos pievienots confirmPlan ķeksītis. Pilnais E2E jāpalaiž vidē ar Chromium.
+
+## RouteCards statusa precizējumi (UI revīzija 2)
+Pēc test11 vadītāja jautājuma noņemts novecojis toast. Piekļuves reģistrēšanas, kļūdas un apstiprināto saišu skaita paziņojumi redzami tieši remote-give blokā; tikai apstiprinātām saitēm ir kopēšanas pogas. Attālinātas grupas statusā norādīts termiņš (ja iestatīts) un katra dalībnieka darba ilgums, nevis klātienes kopējais pulkstenis. Servera V9 kods nav mainīts. Browser-flow testā pievienotas statusa pārbaudes; pilnais E2E jāpalaiž vidē ar Chromium.

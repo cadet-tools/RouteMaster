@@ -263,7 +263,7 @@ async function specialize(dir, tool, brand) {
         return replace(html, nav,
             '<script src="js/core/route-context.js?v=' + version + '"></script>\n' +
             (tool === 'cards' ? '<script src="js/ui/route-migration.js?v=' + version + '"></script>\n' : '') +
-            '<script src="js/ui/route-tool.js?v=' + version + '"></script>\n' + nav);
+            '<script src="js/ui/route-tool.js?v=' + version + '-ui2"></script>\n' + nav);
     });
     await edit(dir, 'js/ui/instructor.js', code => {
         const start = code.indexOf('        uiText`<section class="card"><h2>Sinhronizācija ar Google Drive');
