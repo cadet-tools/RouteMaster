@@ -89,6 +89,7 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 | 81 | Attālinātai aktivitātei incidentu un labošanas pieprasījumu ieslēgšana/izslēgšana | ✅ V5.11.7 aktivitātes iestatījumos (attiecas uz kartītēm, ko sāk pēc saglabāšanas) |
 | 82 | Vadītāja rīku privātuma politikā nav servera apraksta | ✅ V5.11.7 Master, RouteCards un RouteCheck privātuma politikā sadaļa «Serveris» |
 | 83 | Simulācijā dalībnieka teksti «tu» formā | ✅ V5.11.7 simulācijā tie paši «Jūs» teksti kā RouteWrite |
+| 84 | Planšetē kājene liela un aizņem daudz vietas | ✅ V5.11.8 planšetē (platums ≥ 901 px) tāda pati vienas rindas kājene kā datorā (37 px) |
 
 ## Agrāk / atvērts
 

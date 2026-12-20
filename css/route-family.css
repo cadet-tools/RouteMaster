@@ -153,6 +153,13 @@ html.route-warm body.starting{overflow:visible}
     :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) > .foot .cadet-mark { width:72px; height:17px; }
     :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) > .foot .foot-meta { gap:4px 16px; }
     :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) > .foot :is(button, .privacy-trigger, a) { min-height:0; padding-block:2px; }
+    /* V5.11.8: tablets (touch, wide screen) get the same one-line footer as a computer, not the tall phone footer. */
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) > .foot { flex-direction:row; justify-content:space-between; text-align:left; }
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) > .foot :is(.dev-logo, .foot-meta) { justify-content:flex-start; }
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) > .foot .dev-logo { flex-direction:row; gap:10px; }
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) > .foot .dev-logo .cadet-mark { order:0; }
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) > .foot .dev-full { display:inline; }
+    :is(body.route-master, html[data-tool] body.instructor:not(.present,.preview,.standalone,.choosing-workspace)) > .foot .dev-copy { display:none; }
 }
 
 /* V5.8.0: RouteCards "All tasks" as a tree — card, its group sessions, their retakes (old RouteCheck order). */
