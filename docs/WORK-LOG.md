@@ -520,3 +520,7 @@ Sākumpunkts `main` 63a511f (V5.11.6). Lietotājs: serveris V5 izvietots un darb
 - Simulācijā dalībnieka teksti ar «Jūs» (`routeFormal` arī `?preview=1`).
 - Testi (mērķēti): `tests/apps-script.cjs` (V6), `tests/server-grading.cjs`, jauns `tests/v5117-flow.cjs` — sekmīgi; būve, branding. Pilnā regresija nav palaista.
 - Nākamais: V6 izvietošana un aprobācija; V6.0 līgums pēc lēmuma.
+
+## V5.11.8 — 2026-12-20 (planšetes kājene)
+
+- Planšetē (skārienekrāns, platums ≥ 901 px) vadītāja rīkos tāda pati kompakta vienas rindas kājene kā datorā; agrāk RouteCheck tālruņa stils (`pointer:coarse`) to izstiepa trīs rindās (~157 px). Pārbaudīts Chromium ar skārienemulāciju 1280×800: Master un RouteCards 37 px, viena rinda. Šaurākā portreta skatā (< 901 px) paliek tālruņa izkārtojums lapas beigās.
