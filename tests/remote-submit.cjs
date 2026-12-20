@@ -134,6 +134,12 @@ module.exports = async ({browser, site}) => {
         // Leaving the page covers it completely (RouteCheck's cover had no style and was a line of text at the bottom).
         const cover = await learner.evaluate(() => { const b = document.getElementById('blackout'); b.hidden = false; const r = b.getBoundingClientRect(), cs = getComputedStyle(b); const out = {full: r.top <= 0 && r.left <= 0 && r.right >= innerWidth && r.bottom >= innerHeight, position: cs.position, text: b.textContent}; b.hidden = true; return out; });
         assert.deepEqual(cover, {full: true, position: 'fixed', text: 'Saturs paslēpts. Atgriezieties darbā.'});
+        // V5.10.2 privacy policy of a remote task: server section, remote section, no QR texts.
+        await learner.evaluate(() => showStudentPrivacy(true));
+        await learner.locator('#studentPrivacyBody [data-route-remote]').waitFor();
+        const privacy = await learner.locator('#studentPrivacyBody').innerText();
+        assert.ok(/Attālinātā izpilde/.test(privacy) && /Apps Script/.test(privacy) && !/QR kod[^i]/.test(privacy.replace(/QR kodi netiek izmantoti|citādi būtu QR kodā/g, '')), 'remote privacy policy: ' + privacy.slice(0, 400));
+        await learner.evaluate(() => document.getElementById('studentPrivacy').close());
         // «Par rīku» closes with a click outside the dialog, and it is in formal Latvian too.
         await learner.locator('[data-a=studentAbout]').first().click();
         await learner.locator('#studentAbout[open]').waitFor();
@@ -156,7 +162,9 @@ module.exports = async ({browser, site}) => {
         const angleCell = learner.locator('input[id="c-angle-0"]');
         await angleCell.fill('999'); await angleCell.press('Tab');
         await learner.locator('.cell-err-tip').waitFor();
-        assert.ok((await learner.locator('.cell-err-tip').textContent()).trim().length > 5, 'error message under the field');
+        assert.ok((await learner.locator('.cell-err-tip').textContent()).trim().length > 5, 'error message for the field');
+        const tipPos = await learner.locator('.cell-err-tip').evaluate(el => { const r = el.getBoundingClientRect(); return {centre: Math.abs((r.left + r.right) / 2 - innerWidth / 2) < 3, top: r.top < 60}; });
+        assert.deepEqual(tipPos, {centre: true, top: true}, 'error message centred in the header');
         const byStep = learner.getByRole('button', {name: 'Pa posmiem'});
         if (await byStep.count()) await byStep.first().click();
         await learner.locator('.student .actionbar button').first().waitFor();
@@ -192,8 +200,14 @@ module.exports = async ({browser, site}) => {
         await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => x.id.startsWith('held:') && /gaida tavu lēmumu: Attālināts Dalībnieks/.test(x.title) && /Testa Vadītājs/.test(x.detail)), null, {timeout: 20000});
         assert.equal(server.items.size, 1, 'held work is not acknowledged');
         assert.equal(server.receipts.size, 0);
-        teacher.once('dialog', dialog => dialog.accept());
         await teacher.goto(site + '#inbox');
+        // V5.10.2: the decision is asked in the family dialog, centred (not the browser's confirm).
+        const ask = teacher.locator('dialog.route-confirm[open]');
+        await ask.waitFor({timeout: 40000});
+        assert.match(await ask.textContent(), /Attālināts Dalībnieks izvēlējās vadītāju «Testa Vadītājs»/);
+        const askBox = await ask.evaluate(el => { const r = el.getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - innerWidth / 2) < 4 && Math.abs((r.top + r.bottom) / 2 - innerHeight / 2) < 40; });
+        assert.equal(askBox, true, 'decision dialog is centred');
+        await ask.getByRole('button', {name: 'Pieņemt darbu'}).click();
         await teacher.waitForFunction(() => !(routeNotices.read().items || []).some(x => x.id.startsWith('held:')), null, {timeout: 20000});
         // Master receives it on any page, without any QR, and the bell says so.
         await teacher.goto(site + '#overview');

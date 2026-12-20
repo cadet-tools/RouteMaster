@@ -111,3 +111,9 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Apturētā darbā RouteCheck ignorē lielāko daļu darbību — RouteWrite papildinājumiem, kas jāizmanto apturētā darbā, pārbaudi `lockedUntil`.
 - Meklēšana (`routeSearch.match`) pieļauj latviešu galotnes un izlaiž saikļus; jaunas lapas/sadaļas pievieno `routeFind` sarakstam.
 
+## V5.10.2 noteikumi
+
+- Aprobācijas novērojumus un to stāvokli uztur `docs/APROBACIJA.md` (katru posmu atjauno līdz ar WORK-LOG).
+- Apstiprinājumiem izmanto `routeConfirm()` (vienots, centrēts logs), nevis `confirm()`.
+- RouteWrite privātuma politika ir jāsaskaņo ar faktisko datu plūsmu (serveris, attālinātā izpilde); papildina `loadPrivacyBody` papildinājumā.
+

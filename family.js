@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.10.1";
+const ROUTE_FAMILY_VERSION = "5.10.2";
 const ROUTE_SHORTCODE_URL = "https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
@@ -1151,12 +1151,8 @@ const routeFormal = (() => {
         if (!m || el.getAttribute('aria-invalid') !== 'true' || typeof cellErr !== 'function') return '';
         try { return String(cellErr(m[1], +m[2]) || ''); } catch { return ''; }
     };
-    const place = () => {
-        if (!tip || !owner?.isConnected) return hide();
-        const r = owner.getBoundingClientRect();
-        tip.style.top = (r.bottom + 6) + 'px';
-        tip.style.left = Math.max(8, Math.min(r.left, innerWidth - tip.offsetWidth - 8)) + 'px';
-    };
+    // V5.10.2: centred in the header (it covered the logo in the top-left corner when the field had no position yet).
+    const place = () => { if (!tip || !owner?.isConnected) hide(); };
     function hide() { tip?.remove(); tip = null; owner = null; }
     function show(el) {
         const text = message(el);
@@ -1225,5 +1221,58 @@ addEventListener('click', e => {
                 msg.hidden = false;
             } finally { button.disabled = false; }
         });
+    });
+})();
+
+
+// V5.10.2 styled confirmation (same look as the danger dialog, centred) instead of the browser's confirm().
+const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) => new Promise(resolve => {
+    const d = document.createElement('dialog');
+    d.className = 'route-confirm';
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    const en = document.documentElement.lang === 'en';
+    d.innerHTML = `<form method="dialog" class="route-confirm-box"><h2>${esc(title)}</h2>${text ? `<p>${esc(text).replace(/\n/g, '<br>')}</p>` : ''}
+        <div class="route-confirm-actions"><button value="no" type="submit">${esc(cancel || (en ? 'Cancel' : 'Atcelt'))}</button><button value="yes" type="submit" class="primary" autofocus>${esc(ok)}</button></div></form>`;
+    document.body.append(d);
+    d.addEventListener('close', () => { resolve(d.returnValue === 'yes'); d.remove(); }, { once: true });
+    d.addEventListener('click', e => { if (e.target === d) d.close('no'); });
+    d.showModal();
+});
+
+// V5.10.2 RouteWrite privacy policy: the server used for short codes and remote submission is described, and a remote
+// task gets its own section instead of the QR / camera texts that do not apply to it.
+(() => {
+    if (!/\/routewrite\//.test(location.pathname)) return;
+    addEventListener('DOMContentLoaded', () => {
+        if (typeof loadPrivacyBody !== 'function') return;
+        const base = loadPrivacyBody;
+        loadPrivacyBody = async (container, ...rest) => {
+            await base(container, ...rest);
+            if (!container?.querySelector?.('h2, h3, p') || container.querySelector('[data-route-server]')) return;
+            const en = document.documentElement.lang === 'en';
+            const remote = typeof publicTask !== 'undefined' && publicTask?.rm === 1;
+            const server = document.createElement('section');
+            server.dataset.routeServer = '';
+            server.innerHTML = en
+                ? `<h2>Server: short codes and remote submission</h2><p>If you use a short code or remote submission, the tool sends the CADET.LV server (Google Apps Script) the same encrypted text that would otherwise be in a QR code. Only the instructor can decrypt work and incidents; the server cannot read them. The server keeps only the code, its type, times and the encrypted text — no accounts, readable names or IP addresses. Short codes are valid up to 30 minutes (a task code about 12 hours); remotely sent work is kept until the instructor receives it, at most 14 days, and is then deleted. Your receipt stays on this device.</p>`
+                : `<h2>Serveris: īsie kodi un attālinātā iesniegšana</h2><p>Ja izmantojat īso kodu vai attālināto iesniegšanu, rīks nosūta CADET.LV serverim (Google Apps Script) to pašu šifrēto tekstu, kas citādi būtu QR kodā. Darbu un incidentus var atšifrēt tikai nodarbību vadītājs; serveris tos nevar izlasīt. Serveris glabā tikai kodu, veidu, laikus un šifrēto tekstu — bez kontiem, atklātiem vārdiem un IP adresēm. Īsie kodi derīgi līdz 30 minūtēm (uzdevuma kods aptuveni 12 stundas); attālināti nosūtīts darbs glabājas, līdz vadītājs to saņem, ne ilgāk par 14 dienām, un tad tiek dzēsts. Jūsu kvīts glabājas šajā ierīcē.</p>`;
+            if (remote) {
+                // QR, camera and «show to the instructor» texts do not apply to a remote task.
+                for (const h of [...container.querySelectorAll('h2, h3')]) if (/QR|kamer|camera/i.test(h.textContent)) {
+                    let el = h.nextElementSibling; h.remove();
+                    while (el && !/^H[23]$/.test(el.tagName)) { const next = el.nextElementSibling; el.remove(); el = next; }
+                }
+                for (const el of [...container.querySelectorAll('p, li')]) if (/QR/.test(el.textContent)) el.remove();
+                const box = document.createElement('section');
+                box.dataset.routeRemote = '';
+                box.innerHTML = en
+                    ? `<h2>Remote work</h2><p>This task is done remotely: no QR codes are used. After you submit, the work is sent encrypted to the instructor through the server and received in RouteMaster. Your name, group, school and answers are inside the encrypted work. A message to the instructor is sent by you through the channel you choose (email, e-klase, Mykoob, phone); that service’s own privacy policy applies to it.</p>`
+                    : `<h2>Attālinātā izpilde</h2><p>Šis uzdevums tiek pildīts attālināti: QR kodi netiek izmantoti. Pēc iesniegšanas darbs šifrētā veidā tiek nosūtīts nodarbību vadītājam caur serveri, un vadītājs to saņem RouteMaster. Jūsu vārds, grupa, skola un atbildes ir šifrētajā darbā. Ziņu vadītājam Jūs nosūtāt paši izvēlētajā kanālā (e-pasts, e-klase, Mykoob, tālrunis); tās apstrādi nosaka attiecīgā pakalpojuma privātuma politika.</p>`;
+                container.prepend(box);
+            }
+            const first = container.querySelector('h2');
+            first ? first.before(server) : container.append(server);
+            if (remote) container.querySelector('[data-route-remote]').after(server);
+        };
     });
 })();
