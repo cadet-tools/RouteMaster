@@ -124,6 +124,13 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Apstiprinājumiem izmanto `routeConfirm()` (vienots, centrēts logs), nevis `confirm()`.
 - RouteWrite privātuma politika ir jāsaskaņo ar faktisko datu plūsmu (serveris, attālinātā izpilde); papildina `loadPrivacyBody` papildinājumā.
 
+## V5.12.0 noteikumi (drošība)
+- Attālinātā darba kopsavilkums tikai caur servera V7 sesiju: `session.open` («Esmu gatavs»), `work.submit` (atomāri darbs + atbildes + vērtējums), `work.result`. Atsevišķas vērtēšanas API nav (`grade.check` → `gone`); jaunu tādu neveido.
+- Dalībnieka ID ir tikai identifikators; autorizācija ir servera sesijas atslēga (ierīcē `routemaster:routewrite:v1:sess:<attempt>`). Dalībniekiem nav kontu, paroļu vai pieteikšanās.
+- Aktivitātes `access` (`codes` — individuālās vienreizējās saites `&k=`), `seats`, `feedback` (`now|end|approve`, noklusējums `end`) aiziet serverim `grade.key` meta.
+- Master pēc atšifrēšanas salīdzina `grade.ah/att/pid/task` ar darbu (`mismatch`) un rāda servera incidentus (`inbox.take` → `incidents`, `inbox.ack` → `incidents`).
+- Mērķētais tests: `tests/v5120-flow.cjs` (imitācija = īstais Code.gs atmiņā); servera drošības tabula — `tests/apps-script.cjs`. `tests/v5116-flow.cjs` un `v5117-flow.cjs` izmanto V5 `grade.check` imitāciju — vecā plūsma, jāpārraksta uz V7, pirms tos palaiž.
+
 ## V5.11.7 noteikumi
 - Attālinātas aktivitātes `noIncidents` / `noReturn` piemēro publicēšanā (`strict:false, alarm:0, leaves:0`; `nr:1`); RouteWrite `nr` glabā režīmā un slēpj «Lūgt labot» (`body.route-noreturn`).
 - `routeFormal` darbojas arī simulācijā (`?preview=1`).

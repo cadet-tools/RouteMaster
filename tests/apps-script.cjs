@@ -38,7 +38,7 @@ function services(clock) {
             CacheService: { getScriptCache: () => ({ get: k => cache[k] ?? null, put: (k, v) => { cache[k] = v; } }) },
             Utilities: {
                 getUuid: () => crypto.randomUUID(),
-                DigestAlgorithm: { SHA_256: 'sha256' },
+                DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
                 computeDigest: (alg, text) => [...crypto.createHash('sha256').update(String(text)).digest()].map(b => b > 127 ? b - 256 : b),
                 base64EncodeWebSafe: bytes => Buffer.from(bytes.map(b => (b + 256) % 256)).toString('base64url')
             },
@@ -130,7 +130,7 @@ module.exports = async () => {
     while (codes.rows.length < 2000) codes.rows.push(['X' + codes.rows.length, 'unlock', clock.now, clock.now + 600e3, 0, 1, '~unlock=x']);
     assert.equal(post({ action: 'put', kind: 'unlock', text: 'unlock=more' }).error, 'full');
     codes.rows.splice(1);
-    assert.equal(JSON.parse(box.doGet().text).version, 6);
+    assert.equal(JSON.parse(box.doGet().text).version, 7);
 
     // V3 remote task link (…/routewrite/#c=CODE): many reads, same text → same code, valid for 30 days, not 31.
     const rtaskText = 'https://cadet-tools.github.io/RouteMaster/routewrite/#task=' + 'R'.repeat(2500);
@@ -209,47 +209,110 @@ module.exports = async () => {
     assert.ok(post({ action: 'inbox.put', inbox: box3.inbox, id: 'work-v3-0013', text: 'submit=four' }).ok);
     assert.equal(env.mails.length, 2, 'no e-mail when turned off');
 
-    // V5: summary for a remote participant — key with the inbox key, check only after the work is in the inbox, once per work.
-    const box5 = post({ action: 'inbox.create' });
+    {
+    // V7 security (synthetic data): sessions, one authoritative grading per submission, no separate grading API.
+    const box7 = post({ action: 'inbox.create' }), other7 = post({ action: 'inbox.create' });
     const spec = { fields: ['from', 'to', 'angle', 'distance', 'legend', 'notes', 'mark'],
         refs: [{ from: '12345678', to: '12405690', angle: '45', distance: '1200', legend: '', notes: '', mark: '' }],
-        cfg: { coordDigits: 8, x: 2, y: 2, angle: 2, scale: 25000, mm: 1, dmode: 'scale', gradeMode: 'apguve', levels: { ap: 80, da: 50 }, nearCredit: 100 }, given: {} };
-    assert.equal(post({ action: 'grade.key', inbox: box5.inbox, key: 'wrong', task: 'T5task', spec }).error, 'not-found', 'key needs the inbox key');
-    assert.ok(post({ action: 'grade.key', inbox: box5.inbox, key: box5.key, task: 'T5task', spec }).ok);
+        cfg: { coordDigits: 8, x: 2, y: 2, angle: 2, scale: 25000, mm: 1, dmode: 'scale', gradeMode: 'apguve', levels: { ap: 80, da: 50 }, nearCredit: 100 }, given: {},
+        meta: { seats: 3, limit: 20, feedback: 'end' } };
     const answers = [['12345678', '12405691', '50', '1210', '', '', '']];
-    const check = extra => post({ action: 'grade.check', inbox: box5.inbox, id: 'work-v5-0001', task: 'T5task', pid: 'K7Q2M', a: answers, ...extra });
-    assert.equal(check().error, 'not-submitted', 'no summary before the work is submitted');
-    assert.ok(post({ action: 'inbox.put', inbox: box5.inbox, id: 'work-v5-0001', text: 'submit=enc5', hint: 'work' }).ok);
-    assert.equal(check({ pid: 'bad' }).error, 'bad-pid');
-    assert.equal(check({ a: [['1']] }).error, 'bad-answers');
-    const g1 = check();
-    assert.ok(g1.ok && g1.pid === 'K7Q2M', 'summary with the participant ID');
-    assert.equal(g1.summary.pct, 75, '3 of 4 graded fields (exact, near, bad angle, near)');
-    assert.equal(g1.summary.lv, 'DA');
-    assert.deepEqual(g1.summary.f, spec.fields);
-    assert.ok(!JSON.stringify(g1).includes('12405690') && !JSON.stringify(g1).includes('"45"'), 'no correct answers in the summary');
-    assert.ok(check().repeated, 'same work again → same summary');
-    assert.equal(check({ pid: 'ZZZZZ' }).error, 'conflict', 'another ID cannot take the summary');
-    assert.equal(post({ action: 'grade.check', inbox: box5.inbox, id: 'work-v5-0001', task: 'Other', pid: 'K7Q2M', a: answers }).repeated, true);
-    const taken5 = post({ action: 'inbox.take', inbox: box5.inbox, key: box5.key });
-    assert.equal(taken5.items[0].grade.pid, 'K7Q2M', 'instructor sees the summary that was issued');
-    assert.equal(taken5.items[0].grade.pct, 75);
-    assert.ok(!JSON.stringify(env.books.book0.grade_results.rows).match(/Jānis|name/), 'no names on the server');
-    assert.ok(post({ action: 'inbox.put', inbox: box5.inbox, id: 'work-v5-0002', text: 'submit=enc6', hint: 'work' }).ok);
-    assert.equal(post({ action: 'grade.check', inbox: box5.inbox, id: 'work-v5-0002', task: 'NoKey', pid: 'K7Q2M', a: answers }).error, 'no-key');
-    // V6: one participant ID gets at most 20 summaries a day (guessing with fake work is slowed down).
-    let refused = '';
-    for (let i = 0; i < 22 && !refused; i++) {
-        const item = 'work-v6-' + String(i).padStart(4, '0');
-        post({ action: 'inbox.put', inbox: box5.inbox, id: item, text: 'submit=g' + i, hint: 'work' });
-        const out = post({ action: 'grade.check', inbox: box5.inbox, id: item, task: 'T5task', pid: 'GUESS', a: answers });
-        if (!out.ok) refused = out.error + ':' + i;
+    assert.equal(post({ action: 'grade.key', inbox: box7.inbox, key: 'wrong', task: 'T7', spec }).error, 'not-found', 'grading data only with the inbox key');
+    assert.ok(post({ action: 'grade.key', inbox: box7.inbox, key: box7.key, task: 'T7', spec }).ok);
+    const open = (att, pid = 'K7Q2M', extra = {}) => post({ action: 'session.open', inbox: box7.inbox, task: 'T7', attempt: att, pid, ...extra });
+    const submit = (token, id, a = answers, text = 'submit=enc-' + id) => post({ action: 'work.submit', inbox: box7.inbox, token, id, text, a });
+    // 19: the old separate grading call no longer grades (and is recorded).
+    assert.equal(post({ action: 'grade.check', inbox: box7.inbox, id: 'x'.repeat(10), task: 'T7', pid: 'K7Q2M', a: answers }).error, 'gone');
+    // 3 / 5: no grading without a session; a made-up session is refused.
+    assert.equal(submit('f'.repeat(64), 'work-v7-0000').error, 'bad-session');
+    assert.equal(submit('nonsense', 'work-v7-0000').error, 'bad-session');
+    const s1 = open('attempt-0001');
+    assert.ok(s1.ok && /^[a-f0-9]{64}$/.test(s1.token) && s1.deadline === s1.startedAt + 20 * 60e3, 'server session with server time and limit');
+    assert.ok(!JSON.stringify(env.books.book0.sessions.rows).includes(s1.token), 'only a hash of the session key is stored');
+    assert.equal(open('attempt-0001').error, 'exists', 'one session per attempt');
+    // 2: an invalid encrypted submission / wrong shape is refused without a result.
+    assert.equal(submit(s1.token, 'work-v7-0001', answers, 'garbage').error, 'bad-text');
+    assert.equal(submit(s1.token, 'work-v7-0001', [['1']]).error, 'bad-answers');
+    // The real submission: work stored in the inbox, graded once, totals now, details only after release.
+    const r1 = submit(s1.token, 'work-v7-0001');
+    assert.ok(r1.ok && r1.receipt.sha && r1.pid === 'K7Q2M');
+    assert.deepEqual([r1.summary.pct, r1.summary.lv], [75, 'DA']);
+    assert.equal(r1.detail, undefined, 'detailed feedback waits for the end of the group');
+    assert.ok(!JSON.stringify(r1).includes('12405690') && !JSON.stringify(r1).includes('"45"'), 'no correct answers');
+    // 7: the same request again (network retry) returns the same result.
+    const r1b = submit(s1.token, 'work-v7-0001');
+    assert.ok(r1b.ok && r1b.repeated && r1b.summary.pct === 75);
+    // 6 / 9 / 12: changed answers or a second work in the same session are refused — no second grading.
+    assert.equal(submit(s1.token, 'work-v7-0001', [['12345678', '12405690', '45', '1200', '', '', '']]).error, 'already-submitted');
+    assert.equal(submit(s1.token, 'work-v7-0002').error, 'already-submitted');
+    // 4: another participant's ID cannot be used — the session carries the ID, not the request.
+    const s2 = open('attempt-0002', 'ZZZZZ');
+    const r2 = post({ action: 'work.submit', inbox: box7.inbox, token: s2.token, id: 'work-v7-0003', text: 'submit=b', a: answers, pid: 'K7Q2M' });
+    assert.equal(r2.pid, 'ZZZZZ', 'ID comes from the session');
+    // 20: new IDs and new browsers cannot get more graded attempts than the seats the instructor set.
+    assert.ok(open('attempt-0003', 'AAAAA').ok);
+    assert.equal(open('attempt-0004', 'BBBBB').error, 'seats-full');
+    // 10: a session belongs to its task; another task without grading data has no session.
+    assert.equal(post({ action: 'session.open', inbox: box7.inbox, task: 'OTHER', attempt: 'attempt-0009', pid: 'K7Q2M' }).error, 'no-key');
+    assert.equal(post({ action: 'session.open', inbox: other7.inbox, task: 'T7', attempt: 'attempt-0009', pid: 'K7Q2M' }).error, 'no-key');
+    // 11: after the work time (server clock) the work is kept, but there is no summary.
+    const s3 = (() => { assert.ok(post({ action: 'session.revoke', inbox: box7.inbox, key: box7.key, task: 'T7', attempt: 'attempt-0003' }).ok); return open('attempt-0005', 'CCCCC'); })();
+    assert.ok(s3.ok, 'a revoked session frees its seat');
+    clock.now += 25 * 60e3;
+    const late = submit(s3.token, 'work-v7-0005');
+    assert.ok(late.ok && late.late && !late.summary, 'late work stored, no summary');
+    // 17: the instructor allows a correction → exactly one new submission.
+    assert.ok(post({ action: 'session.allow', inbox: box7.inbox, key: box7.key, task: 'T7', attempt: 'attempt-0001' }).ok);
+    const fixed = submit(s1.token, 'work-v7-0011', [['12345678', '12405690', '45', '1200', '', '', '']]);
+    assert.ok(fixed.ok && fixed.summary.pct === 100, 'corrected work graded after permission');
+    assert.equal(submit(s1.token, 'work-v7-0012').error, 'already-submitted', 'only one correction');
+    // Revoked session cannot submit.
+    assert.equal(submit(post({ action: 'session.open', inbox: box7.inbox, task: 'T7', attempt: 'attempt-0003', pid: 'AAAAA' }).token || 'x', 'work-v7-0013').error, 'bad-session');
+    // Details after release; the participant asks with the session key.
+    assert.equal(post({ action: 'work.result', token: s1.token }).detail, undefined);
+    assert.ok(post({ action: 'grade.release', inbox: box7.inbox, key: box7.key, task: 'T7' }).ok);
+    const res = post({ action: 'work.result', token: s1.token });
+    assert.ok(res.detail && res.detail.f.length === 7 && res.summary.pct === 100, 'detailed summary after release');
+    // 13 / 15: the instructor gets works with the answers checksum and the server's incident records (also when Master was closed).
+    const taken7 = post({ action: 'inbox.take', inbox: box7.inbox, key: box7.key });
+    const graded = taken7.items.find(x => x.id === 'work-v7-0011').grade;
+    assert.equal(graded.ah, crypto.createHash('sha256').update(JSON.stringify([['12345678', '12405690', '45', '1200', '', '', '']])).digest('hex'), 'answers checksum for Master comparison');
+    assert.equal(graded.att, 'attempt-0001');
+    const types = taken7.incidents.map(x => x.type).sort();
+    for (const t of ['bad-answers', 'change-attempt', 'late', 'old-api', 'seats-full', 'session-repeat']) assert.ok(types.includes(t), 'incident ' + t + ' in ' + types);
+    const change = taken7.incidents.find(x => x.type === 'change-attempt');
+    assert.ok(change.count >= 2 && change.rejected && change.pid === 'K7Q2M', 'repeated incidents merged with a count');
+    assert.ok(post({ action: 'inbox.ack', inbox: box7.inbox, key: box7.key, ids: ['work-v7-0011'], incidents: taken7.incidents.map(x => x.id) }).ok);
+    assert.equal(post({ action: 'inbox.take', inbox: box7.inbox, key: box7.key }).incidents.length, 0, 'acknowledged incidents removed');
+    assert.equal(post({ action: 'work.result', token: s1.token }).delivered, true, 'participant sees the instructor received it');
+    // Individual one-time access codes (instructor option): code required, used once.
+    const hx = t => crypto.createHash('sha256').update(t).digest('hex');
+    assert.ok(post({ action: 'grade.key', inbox: box7.inbox, key: box7.key, task: 'T7C', spec: { ...spec, meta: { limit: 0, codes: [hx('code|ABCDEFGH'), hx('code|HJKLMNPQ')] } } }).ok);
+    const oc = (att, code) => post({ action: 'session.open', inbox: box7.inbox, task: 'T7C', attempt: att, pid: 'K7Q2M', ...(code ? { code } : {}) });
+    assert.equal(oc('attempt-c001').error, 'code-required');
+    assert.equal(oc('attempt-c001', 'ZZZZZZZZ').error, 'bad-code');
+    assert.ok(oc('attempt-c001', 'abcdefgh').ok);
+    assert.equal(oc('attempt-c002', 'ABCDEFGH').error, 'code-used');
+    // 12 (repeat of the earlier finding): five guesses of an unknown angle are no longer possible — one grading per session,
+    // the extra seats run out, and the per-field detail is not given before release.
+    assert.ok(post({ action: 'grade.key', inbox: box7.inbox, key: box7.key, task: 'TG', spec: { ...spec, meta: { seats: 1, limit: 0, feedback: 'end' } } }).ok);
+    const g1 = post({ action: 'session.open', inbox: box7.inbox, task: 'TG', attempt: 'attempt-g001', pid: 'GUESS' });
+    const first = post({ action: 'work.submit', inbox: box7.inbox, token: g1.token, id: 'work-g-0001', text: 'submit=g1', a: [['12345678', '12405690', '90', '1200', '', '', '']] });
+    assert.ok(first.ok && !first.detail);
+    let refusedAll = true;
+    for (const [i, angle] of ['180', '45', '270', '10'].entries()) {
+        const again = post({ action: 'work.submit', inbox: box7.inbox, token: g1.token, id: 'work-g-001' + (i + 2), text: 'submit=g' + i, a: [['12345678', '12405690', angle, '1200', '', '', '']] });
+        const fresh = post({ action: 'session.open', inbox: box7.inbox, task: 'TG', attempt: 'attempt-g00' + (i + 2), pid: 'GUESS' });
+        if (again.ok || fresh.ok) refusedAll = false;
     }
-    assert.equal(refused, 'busy:20', 'the 21st summary for one ID in a day is refused');
+    assert.ok(refusedAll, 'no further gradings for guessing');
+    assert.ok(!JSON.stringify(env.books.book0.results.rows).match(/Jānis|name/), 'no names on the server');
+    }
 
     // Stored rows contain no names or accounts: code, kind, times, counters and the QR text only.
     assert.equal(env.books.book0.codes.rows[0].length >= 7, true);
-    console.log('Passed: Apps Script V6 (limit per inbox and participant ID; summary for remote participant: key, check after submit, once per work, no answers, instructor sees it; e-mail confirmation code; task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing; remote task link 30 d, reply channel and hints, V2 rows, owner e-mail with key, no content, 10-min gap).');
+    console.log('Passed: Apps Script V7 (sessions, one grading per submission, retries, changed answers refused, seats, codes, task binding, late work, correction permission, release, incidents merged and acknowledged, old API closed, guessing scenario refused; e-mail confirmation code; task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing; remote task link 30 d, reply channel and hints, V2 rows, owner e-mail with key, no content, 10-min gap).');
 };
 
+module.exports.services = services;
 if (require.main === module) module.exports().catch(error => { console.error(error); process.exit(1); });

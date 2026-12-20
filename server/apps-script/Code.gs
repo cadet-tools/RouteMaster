@@ -35,12 +35,25 @@
  *
  * V6 (V5.11.7): kopsavilkumu skaits ierobežots arī katrai iesūtnei (60 / 10 min) un dalībnieka ID (20 / dienā).
  *
+ * V7 (V5.12.0, drošības nostiprināšana): vērtēšana tikai vienam konkrētam iesniegumam autorizētā sesijā.
+ *  - session.open: «Esmu gatavs» atver servera sesiju (nejauša 256 bitu atslēga, serverī tikai jaucējvērtība), piesaistītu
+ *    iesūtnei, uzdevumam, mēģinājumam un dalībnieka ID; laiks un termiņš pēc servera pulksteņa; vietu skaits uzdevumam
+ *    (kopīgā saite) vai vienreizējs individuālais kods; vienam mēģinājumam viena sesija.
+ *  - work.submit: atomāri saglabā šifrēto darbu iesūtnē, atbilžu kontrolsummu, novērtē un aizver sesiju. Atkārtots tas
+ *    pats pieprasījums atdod to pašu rezultātu; citas atbildes — noraida (un reģistrē incidentu). Labot drīkst tikai ar
+ *    vadītāja atļauju (session.allow). Pēc laika — darbs saglabājas, bet bez kopsavilkuma.
+ *  - Kopsavilkums uzreiz: punkti, procenti, līmenis; detalizēts pa posmiem — uzreiz, pēc grupas beigām vai pēc vadītāja
+ *    atļaujas (grade.release), kā vadītājs iestatījis.
+ *  - Servera incidenti (nederīga sesija, mainītas atbildes, termiņš, vietas beigušās, nederīgs kods, vecā API) glabājas
+ *    serverī un tiek atdoti vadītājam ar inbox.take; Master tos parāda arī tad, ja iesniegšanas brīdī tas nebija atvērts.
+ *  - Vecā grade.check vairs nevērtē.
+ *
  * Izvietošana: docs/APPS-SCRIPT.md. Pēc izvietošanas palaid install() vienreiz (V3 prasa arī e-pasta sūtīšanas atļauju).
  */
 
 var ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var CODE_LENGTH = 5;
-var VERSION = 6;
+var VERSION = 7;
 var MAX_TEXT = 60000;              // rakstzīmes; lieli iesniegumi ir vairāku QR daļu teksts
 var CHUNK = 40000;                 // šūnas robeža ir 50 000
 var KINDS = { task: { ttl: 12 * 3600e3, reads: 1000 }, submission: { ttl: 30 * 60e3, reads: 1 }, incident: { ttl: 30 * 60e3, reads: 1 },
@@ -80,7 +93,13 @@ function doPost(e) {
       case 'mail.start': return json(mailStart(body));
       case 'mail.verify': return json(mailVerify(body));
       case 'grade.key': return json(gradeKey(body));
-      case 'grade.check': return json(gradeCheck(body));
+      case 'grade.check': return json(gradeCheckGone(body));
+      case 'grade.release': return json(gradeRelease(body));
+      case 'session.open': return json(sessionOpen(body));
+      case 'session.allow': return json(sessionSet(body, 'edit'));
+      case 'session.revoke': return json(sessionSet(body, 'revoked'));
+      case 'work.submit': return json(workSubmit(body));
+      case 'work.result': return json(workResult(body));
       default: return json({ ok: false, error: 'unknown-action' });
     }
   } catch (err) {
@@ -200,13 +219,19 @@ function inboxTake(body) {
     out.push({ id: String(rows[r][1]), at: Number(rows[r][2]), sha: String(rows[r][3]), text: unchunk(rows[r].slice(v3 ? 6 : 4)),
       reply: v3 ? String(rows[r][4]).slice(3) : '', hint: v3 ? String(rows[r][5] || '') : '' });
   }
-  // V5: kopsavilkums, ko serveris jau izsniedza dalībniekam (tikai ID, procenti, līmenis — bez vārda).
+  // V7: what the server graded for each work (participant ID, attempt, answers checksum — Master compares it with the decrypted work)
+  // and the server's own incident records for this inbox.
   var graded = {};
-  table('grade_results').getDataRange().getValues().forEach(function (row) {
-    if (String(row[0]) === box.id) graded[String(row[1])] = { pid: String(row[2]), at: Number(row[3]), pct: Number(row[4]), lv: String(row[5] || ''), gr: String(row[6] || '') };
+  table('results').getDataRange().getValues().forEach(function (row) {
+    if (String(row[0]) === box.id) graded[String(row[1])] = { pid: String(row[2]), at: Number(row[3]), pct: Number(row[4]), lv: String(row[5] || ''), gr: String(row[6] || ''),
+      ah: String(row[9] || ''), task: String(row[10] || ''), att: String(row[11] || ''), late: Number(row[12]) === 1 };
   });
   out.forEach(function (item) { if (graded[item.id]) item.grade = graded[item.id]; });
-  return { ok: true, items: out };
+  var incidents = table('srv_incidents').getDataRange().getValues().filter(function (row) { return String(row[0]) === box.id; }).map(function (row) {
+    return { id: String(row[1]), at: Number(row[2]), type: String(row[3]), task: String(row[4] || ''), pid: String(row[5] || ''), att: String(row[6] || ''),
+      rejected: Number(row[7]) === 1, summary: Number(row[8]) === 1, count: Number(row[9]) || 1, last: Number(row[10]) || Number(row[2]) };
+  });
+  return { ok: true, items: out, incidents: incidents };
 }
 
 /** Vadītājs: apstiprina saglabātos darbus; tikai tad tie tiek dzēsti, un dalībnieks redz «vadītājs saņēma». */
@@ -226,6 +251,11 @@ function inboxAck(body) {
     }
     var boxes = table('inboxes');
     boxes.getRange(box.index, 5).setValue(Math.max(0, Number(box.values[4]) - removed));
+    // V7: the instructor saved these works — their sessions become «received»; acknowledged incidents are removed.
+    var sess = table('sessions'), srows = sess.getDataRange().getValues();
+    for (var q = 0; q < srows.length; q++) if (String(srows[q][1]) === box.id && ids.indexOf(String(srows[q][9])) >= 0 && String(srows[q][8]) === 'submitted') sess.getRange(q + 1, 9).setValue('received');
+    var inc = Array.isArray(body.incidents) ? body.incidents.map(String).slice(0, 500) : [];
+    if (inc.length) { var it = table('srv_incidents'), irows = it.getDataRange().getValues(); for (var k = irows.length - 1; k >= 0; k--) if (String(irows[k][0]) === box.id && inc.indexOf(String(irows[k][1])) >= 0) it.deleteRow(k + 1); }
     return { ok: true, removed: removed };
   } finally { lock.releaseLock(); }
 }
@@ -334,7 +364,10 @@ function gradeKey(body) {
   if (!TASK_RULE.test(task) || !spec || typeof spec !== 'object') return { ok: false, error: 'bad-spec' };
   if (!Array.isArray(spec.fields) || !spec.fields.length || !spec.fields.every(function (k) { return GRADE_FIELDS.indexOf(k) >= 0; })) return { ok: false, error: 'bad-spec' };
   if (!Array.isArray(spec.refs) || !spec.refs.length || spec.refs.length > 60) return { ok: false, error: 'bad-spec' };
-  var text = JSON.stringify({ fields: spec.fields, refs: spec.refs, cfg: spec.cfg || {}, given: spec.given || {}, pp: spec.pp || null });
+  var m = spec.meta || {}, meta = { seats: Math.max(1, Math.min(SEATS_MAX, Number(m.seats) || 30)), limit: Math.max(0, Math.min(600, Number(m.limit) || 0)),
+    dl: Number(m.dl) > 0 ? Number(m.dl) : 0, feedback: ['now', 'end', 'approve'].indexOf(m.feedback) >= 0 ? m.feedback : 'end',
+    codes: Array.isArray(m.codes) ? m.codes.filter(function (c) { return HEX_RULE.test(String(c)); }).slice(0, SEATS_MAX) : [] };
+  var text = JSON.stringify({ fields: spec.fields, refs: spec.refs, cfg: spec.cfg || {}, given: spec.given || {}, pp: spec.pp || null, meta: meta });
   if (text.length > MAX_TEXT) return { ok: false, error: 'bad-spec' };
   if (!allow('gradeKey', 60)) return { ok: false, error: 'busy' };
   var lock = LockService.getScriptLock();
@@ -348,35 +381,185 @@ function gradeKey(body) {
   } finally { lock.releaseLock(); }
 }
 
-/** Dalībnieks: novērtē jau iesūtītu darbu. Viens kopsavilkums katram darbam; atkārtots pieprasījums atdod to pašu. */
-function gradeCheck(body) {
-  var id = String(body.inbox || ''), item = String(body.id || ''), task = String(body.task || ''), pid = String(body.pid || '');
-  if (!/^[a-f0-9]{20}$/.test(id) || !ITEM_ID_RULE.test(item) || !TASK_RULE.test(task)) return { ok: false, error: 'bad-request' };
-  if (!PID_RULE.test(pid)) return { ok: false, error: 'bad-pid' };
-  var a = body.a;
-  if (!Array.isArray(a) || a.length > 60 || !a.every(function (row) { return Array.isArray(row) && row.length <= 10 && row.every(function (v) { return typeof v === 'string' && v.length <= 200; }); })) return { ok: false, error: 'bad-answers' };
-  if (!allow('gradeCheck', 120)) return { ok: false, error: 'busy' };
-  // V5.11.7: per inbox at most 60 summaries in 10 minutes and 20 per participant ID in a day (guessing with fake work is slowed down).
-  if (!allowSpan('gc:' + id, 60, 600) || !allowSpan('gp:' + id + ':' + pid, 20, 86400)) return { ok: false, error: 'busy' };
+var GRACE = 3 * 60e3;               // tīkla aizkave pēc darba laika beigām
+var SEATS_MAX = 300;
+var TOKEN_RULE = /^[a-f0-9]{64}$/;
+var CODE_RULE = /^[A-Z2-9]{8}$/;
+var HEX_RULE = /^[a-f0-9]{64}$/;
+
+function hex(text) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8)
+    .map(function (b) { return ('0' + ((b + 256) % 256).toString(16)).slice(-2); }).join('');
+}
+function newToken() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').toLowerCase(); }
+function specOf(inbox, task) {
+  var key = findRow(table('grade_keys'), function (row) { return String(row[0]) === inbox && String(row[1]) === task && Number(row[2]) > Date.now(); });
+  return key ? JSON.parse(unchunk(key.values.slice(3))) : null;
+}
+function released(inbox, task, spec) {
+  var meta = spec.meta || {};
+  if (meta.feedback === 'now') return true;
+  if (meta.feedback !== 'approve' && Number(meta.dl) > 0 && Date.now() > Number(meta.dl)) return true;   // «pēc grupas beigām»: arī saites termiņš
+  return !!findRow(table('releases'), function (row) { return String(row[0]) === inbox && String(row[1]) === task; });
+}
+/** Servera incidents: tas pats veids, uzdevums un ID 10 min laikā tiek apvienots (skaits un pēdējais laiks). */
+function incident(inbox, type, task, pid, att, rejected, summary) {
+  if (!/^[a-f0-9]{20}$/.test(String(inbox || ''))) return;
+  if (!allow('incident', 300)) return;
+  var sheet = table('srv_incidents'), now = Date.now();
+  var same = findRow(sheet, function (row) { return String(row[0]) === inbox && String(row[3]) === type && String(row[4]) === String(task || '') && String(row[5]) === String(pid || '') && now - Number(row[10] || row[2]) < 10 * 60e3; });
+  if (same) { sheet.getRange(same.index, 10).setValue(Number(same.values[9] || 1) + 1); sheet.getRange(same.index, 11).setValue(now); return; }
+  sheet.appendRow([inbox, Utilities.getUuid().replace(/-/g, '').slice(0, 16), now, type, String(task || '').slice(0, 100), String(pid || '').slice(0, 5), String(att || '').slice(0, 40), rejected ? 1 : 0, summary ? 1 : 0, 1, now]);
+}
+function sessionByToken(token) {
+  if (!TOKEN_RULE.test(String(token || ''))) return null;
+  var h = hex('session|' + token);
+  return findRow(table('sessions'), function (row) { return String(row[0]) === h; });
+}
+// sessions: 0 jaucējvērtība, 1 iesūtne, 2 uzdevums, 3 mēģinājums, 4 ID, 5 koda jaucējvērtība, 6 sākts, 7 termiņš, 8 statuss, 9 darba id, 10 atbilžu kontrolsumma, 11 labojumu skaits, 12 derīgs līdz
+
+/** Vecā vērtēšanas API (V5/V6) ir slēgta: vairs nevērtē atsevišķi nosūtītas atbildes. */
+function gradeCheckGone(body) {
+  incident(String(body.inbox || ''), 'old-api', String(body.task || ''), String(body.pid || ''), '', true, false);
+  return { ok: false, error: 'gone' };
+}
+
+/** Dalībnieks («Esmu gatavs»): atver vienu sesiju šim mēģinājumam. Kopīgā saite — līdz vietu skaitam; individuālais kods — vienreiz. */
+function sessionOpen(body) {
+  var id = String(body.inbox || ''), task = String(body.task || ''), att = String(body.attempt || ''), pid = String(body.pid || ''), code = String(body.code || '').toUpperCase();
+  if (!/^[a-f0-9]{20}$/.test(id) || !TASK_RULE.test(task) || !ITEM_ID_RULE.test(att) || !PID_RULE.test(pid)) return { ok: false, error: 'bad-request' };
+  if (code && !CODE_RULE.test(code)) code = '#';
+  if (!allow('sessionOpen', 240) || !allowSpan('so:' + id, 120, 600)) return { ok: false, error: 'busy' };
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    var results = table('grade_results');
-    var done = findRow(results, function (row) { return String(row[0]) === id && String(row[1]) === item; });
-    if (done) return String(done.values[2]) === pid ? { ok: true, pid: pid, summary: JSON.parse(unchunk(done.values.slice(8))), repeated: true } : { ok: false, error: 'conflict' };
-    // Pārbaude tikai pēc iesniegšanas: darbam jau jābūt šajā iesūtnē (vai vadītājs to jau saņēmis).
-    var stored = findRow(table('inbox_items'), function (row) { return String(row[0]) === id && String(row[1]) === item; })
-      || findRow(table('inbox_receipts'), function (row) { return String(row[0]) === id && String(row[1]) === item; });
-    if (!stored) return { ok: false, error: 'not-submitted' };
-    var key = findRow(table('grade_keys'), function (row) { return String(row[0]) === id && String(row[1]) === task && Number(row[2]) > Date.now(); });
-    if (!key) return { ok: false, error: 'no-key' };
-    var spec = JSON.parse(unchunk(key.values.slice(3)));
-    if (a.length !== spec.refs.length || !a.every(function (row) { return row.length === spec.fields.length; })) return { ok: false, error: 'bad-answers' };
-    if (results.getDataRange().getValues().filter(function (row) { return String(row[0]) === id; }).length >= INBOX_MAX) return { ok: false, error: 'full' };
-    var summary = routeGrade(spec, a), now = Date.now();
-    results.appendRow([id, item, pid, now, summary.pct, summary.lv || '', String(summary.gr === '' ? '' : summary.gr), now + GRADE_TTL].concat(chunks(JSON.stringify(summary))));
-    return { ok: true, pid: pid, summary: summary };
+    var spec = specOf(id, task);
+    if (!spec) return { ok: false, error: 'no-key' };
+    var meta = spec.meta || {}, now = Date.now(), sheet = table('sessions'), rows = sheet.getDataRange().getValues();
+    if (Number(meta.dl) > 0 && now > Number(meta.dl)) { incident(id, 'deadline-start', task, pid, att, true, false); return { ok: false, error: 'deadline' }; }
+    var mine = rows.filter(function (row) { return String(row[1]) === id && String(row[2]) === task; });
+    if (mine.some(function (row) { return String(row[3]) === att; })) { incident(id, 'session-repeat', task, pid, att, true, false); return { ok: false, error: 'exists' }; }
+    var codeHash = '';
+    if (Array.isArray(meta.codes) && meta.codes.length) {
+      if (!code) return { ok: false, error: 'code-required' };
+      codeHash = hex('code|' + code);
+      if (meta.codes.indexOf(codeHash) < 0) { incident(id, 'bad-code', task, pid, att, true, false); return { ok: false, error: 'bad-code' }; }
+      if (mine.some(function (row) { return String(row[5]) === codeHash; })) { incident(id, 'code-used', task, pid, att, true, false); return { ok: false, error: 'code-used' }; }
+    } else {
+      var seats = Math.max(1, Math.min(SEATS_MAX, Number(meta.seats) || 30));
+      if (mine.filter(function (row) { return String(row[8]) !== 'revoked'; }).length >= seats) { incident(id, 'seats-full', task, pid, att, true, false); return { ok: false, error: 'seats-full' }; }
+    }
+    var limit = Math.max(0, Math.min(600, Number(meta.limit) || 0)), deadline = 0;
+    if (limit) deadline = now + limit * 60e3;
+    if (Number(meta.dl) > 0) deadline = deadline ? Math.min(deadline, Number(meta.dl)) : Number(meta.dl);
+    var token = newToken();
+    sheet.appendRow([hex('session|' + token), id, task, att, pid, codeHash, now, deadline, 'started', '', '', 0, now + GRADE_TTL]);
+    return { ok: true, token: token, startedAt: now, deadline: deadline, limit: limit, now: now };
   } finally { lock.releaseLock(); }
+}
+
+/** Vadītājs: atļauj labot iesniegto darbu (vienu jaunu iesniegumu) vai anulē sesiju. */
+function sessionSet(body, status) {
+  var box = openInbox(body);
+  if (!box) return { ok: false, error: 'not-found' };
+  var task = String(body.task || ''), att = String(body.attempt || '');
+  if (!TASK_RULE.test(task) || !ITEM_ID_RULE.test(att)) return { ok: false, error: 'bad-request' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sheet = table('sessions'), hit = findRow(sheet, function (row) { return String(row[1]) === box.id && String(row[2]) === task && String(row[3]) === att; });
+    if (!hit) return { ok: false, error: 'no-session' };
+    if (status === 'edit' && ['submitted', 'received', 'edit'].indexOf(String(hit.values[8])) < 0) return { ok: false, error: 'state' };
+    sheet.getRange(hit.index, 9).setValue(status);
+    if (status === 'edit') sheet.getRange(hit.index, 8).setValue(Date.now() + 15 * 60e3);   // labošanai 15 min no atļaujas brīža
+    return { ok: true, status: status };
+  } finally { lock.releaseLock(); }
+}
+
+/** Vadītājs: atver detalizēto kopsavilkumu dalībniekiem (pēc grupas beigām vai pēc atļaujas). */
+function gradeRelease(body) {
+  var box = openInbox(body);
+  if (!box) return { ok: false, error: 'not-found' };
+  var task = String(body.task || '');
+  if (!TASK_RULE.test(task)) return { ok: false, error: 'bad-request' };
+  if (!findRow(table('releases'), function (row) { return String(row[0]) === box.id && String(row[1]) === task; })) table('releases').appendRow([box.id, task, Date.now(), Date.now() + GRADE_TTL]);
+  return { ok: true };
+}
+
+function brief(summary) { return { pct: summary.pct, lv: summary.lv, gr: summary.gr, pt: summary.pt }; }
+
+/** Dalībnieks: atomāri iesniedz šifrēto darbu un tā atbildes savā sesijā; serveris novērtē tieši šo iesniegumu vienreiz. */
+function workSubmit(body) {
+  var token = String(body.token || ''), item = String(body.id || ''), text = String(body.text || ''), a = body.a, inboxHint = String(body.inbox || '');
+  if (!TOKEN_RULE.test(token)) { incident(inboxHint, 'bad-session', '', '', '', true, false); return { ok: false, error: 'bad-session' }; }
+  if (!ITEM_ID_RULE.test(item) || !text || text.length > MAX_TEXT || !TEXT_RULE.test(text) || !/(^|[#?&\/])submit=/.test(text)) return { ok: false, error: 'bad-text' };
+  if (!Array.isArray(a) || a.length > 60 || !a.every(function (row) { return Array.isArray(row) && row.length <= 10 && row.every(function (v) { return typeof v === 'string' && v.length <= 200; }); })) return { ok: false, error: 'bad-answers' };
+  if (!allow('workSubmit', 240)) return { ok: false, error: 'busy' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var hit = sessionByToken(token);
+    if (!hit) { incident(inboxHint, 'bad-session', '', '', '', true, false); return { ok: false, error: 'bad-session' }; }
+    var s = hit.values, id = String(s[1]), task = String(s[2]), att = String(s[3]), pid = String(s[4]), status = String(s[8]), now = Date.now();
+    var ah = hex(JSON.stringify(a));
+    if (status === 'revoked') { incident(id, 'revoked-submit', task, pid, att, true, false); return { ok: false, error: 'revoked' }; }
+    if (['submitted', 'received', 'late'].indexOf(status) >= 0) {
+      var prev = findRow(table('results'), function (row) { return String(row[0]) === id && String(row[1]) === String(s[9]); });
+      if (String(s[9]) === item && String(s[10]) === ah) return resultOut(id, task, prev, item, true);   // tas pats iesniegums vēlreiz (tīkla atkārtojums)
+      incident(id, 'change-attempt', task, pid, att, true, false);
+      return { ok: false, error: 'already-submitted' };
+    }
+    var spec = specOf(id, task);
+    if (!spec) return { ok: false, error: 'no-key' };
+    if (a.length !== spec.refs.length || !a.every(function (row) { return row.length === spec.fields.length; })) { incident(id, 'bad-answers', task, pid, att, true, false); return { ok: false, error: 'bad-answers' }; }
+    // Šifrētais darbs iesūtnē (tas pats ieraksts, ko saņem Master).
+    var boxes = table('inboxes'), box = findRow(boxes, function (row) { return String(row[0]) === id && Number(row[3]) > now; });
+    if (!box) return { ok: false, error: 'not-found' };
+    var items = table('inbox_items'), sum = hash(text).slice(0, 22);
+    var same = findRow(items, function (row) { return String(row[0]) === id && String(row[1]) === item; });
+    if (same && String(same.values[3]) !== sum) return { ok: false, error: 'conflict' };
+    if (!same) {
+      if (Number(box.values[4]) >= INBOX_MAX) return { ok: false, error: 'full' };
+      boxes.getRange(box.index, 5).setValue(Number(box.values[4]) + 1);
+      items.appendRow([id, item, now, sum, 'v3:', 'work'].concat(chunks(text)));
+      notifyOwner(boxes, box, 'work');
+    }
+    var late = Number(s[7]) > 0 && now > Number(s[7]) + GRACE;
+    var summary = late ? null : routeGrade(spec, a);
+    var results = table('results'), old = findRow(results, function (row) { return String(row[0]) === id && String(row[1]) === item; });
+    if (old) results.deleteRow(old.index);
+    results.appendRow([id, item, pid, now, summary ? summary.pct : '', summary ? summary.lv || '' : '', summary ? String(summary.gr === '' ? '' : summary.gr) : '', now + GRADE_TTL,
+      String(s[0]), ah, task, att, late ? 1 : 0].concat(chunks(JSON.stringify(summary || {}))));
+    var sheet = table('sessions');
+    sheet.getRange(hit.index, 9).setValue(late ? 'late' : 'submitted');
+    sheet.getRange(hit.index, 10).setValue(item);
+    sheet.getRange(hit.index, 11).setValue(ah);
+    sheet.getRange(hit.index, 12).setValue(Number(s[11] || 0) + (status === 'edit' ? 1 : 0));
+    if (late) incident(id, 'late', task, pid, att, true, false);
+    var out = { ok: true, receipt: { id: item, at: now, sha: sum }, pid: pid, late: late };
+    if (summary) { out.summary = brief(summary); if (released(id, task, spec)) out.detail = summary; }
+    return out;
+  } finally { lock.releaseLock(); }
+}
+function resultOut(id, task, row, item, repeated) {
+  var spec = specOf(id, task) || { meta: {} };
+  var summary = row ? JSON.parse(unchunk(row.values.slice(13)) || '{}') : {}, late = row ? Number(row.values[12]) === 1 : false;
+  var delivered = !!findRow(table('inbox_receipts'), function (r) { return String(r[0]) === id && String(r[1]) === item; });
+  var out = { ok: true, pid: row ? String(row.values[2]) : '', late: late, delivered: delivered, repeated: !!repeated, receipt: row ? { id: item, at: Number(row.values[3]) } : null };
+  if (!late && summary && summary.f) { out.summary = brief(summary); if (released(id, task, spec)) out.detail = summary; }
+  return out;
+}
+/** Dalībnieks: sava darba rezultāts (kopsavilkums, vai vadītājs saņēmis, detalizētais — kad atvērts). */
+function workResult(body) {
+  if (!allow('workResult', 600)) return { ok: false, error: 'busy' };
+  var hit = sessionByToken(body.token);
+  if (!hit) { incident(String(body.inbox || ''), 'bad-session', '', '', '', true, false); return { ok: false, error: 'bad-session' }; }
+  var s = hit.values, id = String(s[1]);
+  if (!s[9]) return { ok: true, status: String(s[8]) };
+  var row = findRow(table('results'), function (r) { return String(r[0]) === id && String(r[1]) === String(s[9]); });
+  var out = resultOut(id, String(s[2]), row, String(s[9]), false);
+  out.status = String(s[8]);
+  return out;
 }
 
 /* ---------- V5 vērtēšana (ģenerēts no RouteCheck: scripts/server-grading.mjs; nelabot ar roku) ---------- */
@@ -527,7 +710,7 @@ function fbCode(c, k, digits = 8, row = null, t = null) {
 
 /** Palaid vienreiz pēc izvietošanas: izveido tabulu un ikdienas tīrīšanu (tā arī uztur projektu aktīvu). */
 function install() {
-  table('codes'); table('inboxes'); table('inbox_items'); table('inbox_receipts'); table('mail_codes'); table('mail_verified'); table('grade_keys'); table('grade_results');
+  table('codes'); table('inboxes'); table('inbox_items'); table('inbox_receipts'); table('mail_codes'); table('mail_verified'); table('grade_keys'); table('grade_results'); table('sessions'); table('results'); table('releases'); table('srv_incidents');
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'cleanup') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('cleanup').timeBased().everyDays(1).atHour(3).create();
   cleanup();
@@ -541,6 +724,11 @@ function cleanup() {
   cleanupSheet(table('mail_codes'), 2);
   cleanupSheet(table('grade_keys'), 2);
   cleanupSheet(table('grade_results'), 7);
+  cleanupSheet(table('sessions'), 12);
+  cleanupSheet(table('results'), 7);
+  cleanupSheet(table('releases'), 3);
+  var old = Date.now() - 30 * 864e5, inc = table('srv_incidents'), rows = inc.getDataRange().getValues();
+  for (var r = rows.length - 1; r >= 0; r--) if (rows[r][0] && Number(rows[r][2]) < old) inc.deleteRow(r + 1);
   var live = {};
   table('inboxes').getDataRange().getValues().forEach(function (row) { if (row[0]) live[String(row[0])] = true; });
   ['inbox_items', 'inbox_receipts'].forEach(function (name) {

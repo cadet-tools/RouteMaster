@@ -90,6 +90,11 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 | 82 | Vadītāja rīku privātuma politikā nav servera apraksta | ✅ V5.11.7 Master, RouteCards un RouteCheck privātuma politikā sadaļa «Serveris» |
 | 83 | Simulācijā dalībnieka teksti «tu» formā | ✅ V5.11.7 simulācijā tie paši «Jūs» teksti kā RouteWrite |
 | 84 | Planšetē kājene liela un aizņem daudz vietas | ✅ V5.11.8 planšetē (platums ≥ 901 px) tāda pati vienas rindas kājene kā datorā (37 px) |
+| 85 | Neatkarīga drošības pārbaude: vērtēšana nav sasaistīta ar iesniegumu, atbildes minamas | ✅ V5.12.0 serveris V7 (sesijas, atomāra iesniegšana un vērtēšana, vietas/individuālās saites, detalizētais pēc grupas beigām, Master salīdzināšana, servera incidenti). **Jāizvieto V7** |
+| 86 | Godīgas izpildes un labošanas atļauju izkārtojums nesakārtots | ✅ V5.12.0 atsevišķa sadaļa «Drošība un kopsavilkums dalībniekam» |
+| 87 | Attālinātās grupas laika blokā pogas nav līdzinātas; «Laiks vēl nav sākts» attālinātai grupai | ✅ V5.12.0 «Sākt/Dzēst» rindas pogu kolonnā; banera attālinātai grupai nav |
+| 88 | Ziņā vispirms garā saite, tad īsā | ✅ V5.12.0 ielādes josla, līdz īsā saite gatava |
+| 89 | Pildot laukus un parādoties jaunam blokam, lapa aizlec uz augšu | ❓ Neizdevās atkārtot (RouteWrite kartīte un posmi telefonā, RouteCards redaktors) — vajag precizēt, kurā lapā |
 
 ## Agrāk / atvērts
 
@@ -100,7 +105,7 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 
 ## Nākamo darbu saraksts
 
-1. **Izvietot Apps Script V6** (docs/APPS-SCRIPT.md, sadaļa V6; install nav jāpalaiž).
-2. **Jūsu aprobācija V5.11.6–V5.11.7** (dators + iPhone): attālināta aktivitāte ar/bez incidentiem un labošanas pieprasījumiem, kopsavilkums ar ID, žetoni sarakstos.
-3. **V6.0 «moduļa līgums»** — pēc lietotāja lēmuma (pagaidām atlikts). Lēmumi: RouteLab vai RouteGo secība, Virtual compass repozitorijs.
-4. Atlikts: MODULE-MERGE 6. solis, telefons kā vadītāja skeneris.
+1. **Izvietot Apps Script V7** (docs/APPS-SCRIPT.md, sadaļa V7; jāpalaiž install).
+2. Precizēt #89 (kurā lapā lapa aizlec uz augšu).
+3. **Jūsu aprobācija V5.12.0**: kopīgā saite ar vietām un individuālās saites, kopsavilkums uzreiz, detalizētais pēc «Beigt nodarbību», «Anulēt sesiju», labošanas atļauja, incidenti Master.
+4. V6.0 «moduļa līgums» — pēc lietotāja lēmuma.

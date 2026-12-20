@@ -1,0 +1,151 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+// V5.12.0 targeted check of the secured remote flow. The imitation server is the real server/apps-script/Code.gs (V7) in
+// memory, so sessions, the atomic submit, codes, incidents and release are the server's own logic. Synthetic data only.
+module.exports = async ({browser, site}) => {
+    const env = require('./apps-script.cjs').services({ get now() { return Date.now(); } });
+    const gs = vm.createContext(env.context);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'server', 'apps-script', 'Code.gs'), 'utf8'), gs);
+    gs.install();
+    const calls = [];
+    const mock = ctx => ctx.route('https://script.google.com/**', route => {
+        const req = route.request();
+        if (req.method() === 'OPTIONS') return route.fulfill({status: 204, headers: {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}});
+        const body = req.method() === 'POST' ? JSON.parse(req.postData() || '{}') : {};
+        if (body.action) calls.push(body.action);
+        const out = req.method() === 'GET' ? gs.doGet().text : gs.doPost({postData: {contents: JSON.stringify(body)}}).text;
+        return route.fulfill({contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: out});
+    });
+    const teacherCtx = await browser.newContext({viewport: {width: 1280, height: 900}});
+    const learnerCtx = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
+    teacherCtx.setDefaultTimeout(15000); learnerCtx.setDefaultTimeout(15000);
+    await mock(teacherCtx); await mock(learnerCtx);
+    const errors = [];
+    const shot = (pg, n) => process.env.ROUTE_SHOTS ? pg.screenshot({path: path.join(process.env.ROUTE_SHOTS, n + '.png')}) : null;
+    const settled = pg => pg.waitForFunction(() => typeof page === 'string' && !document.querySelector('#startup:not([hidden])')?.checkVisibility?.() && !document.body.classList.contains('starting'));
+    try {
+        const teacher = await teacherCtx.newPage(); teacher.on('pageerror', e => errors.push('teacher: ' + e.message));
+        await teacher.goto(site + '#activities');
+        await teacher.evaluate(() => routeSuite.write('master-profile', 'Ilze Ozola'));
+        // 1. Remote activity: individual one-time links (2), detailed summary after the group ends.
+        await teacher.locator('#activity [name=name]').fill('V512 drošā');
+        await teacher.locator('#activity [name=remote][value="1"]').check();
+        await teacher.locator('#activity [name=access]').selectOption('codes');
+        await teacher.locator('#activity [name=seats]').fill('2');
+        await teacher.locator('#activity .mode-secure').scrollIntoViewIfNeeded(); await shot(teacher, 'v512-settings');
+        await teacher.locator('#activity button[type=submit]').click();
+        await teacher.waitForURL(/#activities\//);
+        const activityId = teacher.url().split('#activities/')[1];
+        await teacher.locator('#assign [name=newGroup]').fill('Grupa A');
+        await teacher.locator('#assign button[type=submit]').click();
+        await Promise.all([teacher.waitForURL(/routecards\//), teacher.locator('#give-card a.button').click()]);
+        await teacher.waitForFunction(() => typeof page === 'string' && page === 'editor' && !!workspace.activeId);
+        await teacher.evaluate(() => { title = 'V512 kartīte'; refs = sampleRefs(coordinateDigits(cfg.coordDigits)).slice(0, 3); saveWorkspace(); });
+        const refsJson = await teacher.evaluate(() => JSON.stringify(refs));
+        await teacher.goto(site + '#activities/' + activityId);
+        await teacher.locator('#assign [name=newGroup]').fill('Grupa B');
+        await teacher.locator('#assign button[type=submit]').click();
+        await teacher.locator('h2', {hasText: 'Grupa B · kartītes un rezultāti'}).waitFor();
+        await teacher.locator('#give-card select option', {hasText: 'V512 kartīte'}).waitFor({state: 'attached'});
+        await teacher.locator('#give-card select').selectOption(await teacher.locator('#give-card select option', {hasText: 'V512 kartīte'}).getAttribute('value'));
+        await teacher.locator('#give-card button[type=submit]').click();
+        await teacher.locator('.chosen-card').filter({hasText: 'V512 kartīte'}).waitFor();
+        const groupId = await teacher.evaluate(id => routeSuite.read('master').activities.find(a => a.id === id).groups[1], activityId);
+        await Promise.all([teacher.waitForURL(/routecards\/.*view=qr/), teacher.locator('.chosen-card a.button', {hasText: 'Atvērt uzdevuma lapu'}).click()]);
+        await teacher.waitForFunction(() => typeof page === 'string' && page === 'qr' && !!activeRecord()?.cardId);
+        await settled(teacher);
+        await teacher.locator('.grp-row.on [data-route-time-form]').scrollIntoViewIfNeeded(); await shot(teacher, 'v512-time');
+        await teacher.locator('.grp-row.on [data-route-time-form] [name=limit]').fill('20');
+        await teacher.locator('.grp-row.on [data-route-time-form] button[type=submit]').click();
+        await teacher.locator('.grp-row.on [data-route-time-form].ok').waitFor();
+        await teacher.locator('.grp-row.on [data-a=grpStart]').click();
+        await teacher.waitForFunction(() => !!publicTask && publicTask.rm === 1 && !!assignmentLink);
+        const [taskId, pubId] = await teacher.evaluate(() => [workspace.activeId, publicTask.id]);
+        // 2. Message waits for the short link (loading bar, never the long link first); then two personal links.
+        const firstText = await teacher.locator('#remote-give').innerText();
+        assert.doesNotMatch(firstText, /#task=/, 'no long link shown first');
+        await teacher.locator('#remote-give .remote-codes li').nth(1).waitFor({timeout: 20000});
+        await teacher.waitForFunction(() => !!localStorage.getItem('route-suite:v1:grade-key:' + publicTask.id), null, {timeout: 20000});
+        const links = await teacher.locator('#remote-give .remote-codes code').allInnerTexts();
+        assert.equal(links.length, 2);
+        assert.match(links[0], /\/routewrite\/\?c=[A-Z0-9]{5}&k=[A-Z2-9]{8}$/);
+        assert.match(await teacher.locator('#remote-give textarea').inputValue(), /\[personīgā saite\]/);
+        await teacher.locator('#remote-give').scrollIntoViewIfNeeded(); await shot(teacher, 'v512-codes');
+        const shared = links[0].replace(/&k=.*/, '');
+        // 3. Shared link without the personal code cannot start the work (server refuses, Master sees it later).
+        const intruder = await learnerCtx.newPage(); intruder.on('pageerror', e => errors.push('intruder: ' + e.message));
+        const toReady = async pg => {
+            await pg.waitForFunction(() => /^#task=/.test(location.hash) && typeof page !== 'undefined' && page === 'student' && publicTask?.rm === 1, null, {timeout: 30000});
+            await pg.waitForFunction(() => !document.querySelector('#startup')?.checkVisibility?.() && !document.body.classList.contains('starting') && !!document.querySelector('#main .tutorial'), null, {timeout: 30000});
+            await pg.evaluate(() => { while (tutorialStep < tutorialSteps().length - 1) { tutorialSolve(); tutorialNext(); } tutorialAgree = true; tutorialCalcOpened = true; render(); });
+            await pg.locator('[data-a=tutorialNext]').click();
+            await pg.locator('dialog.route-confirm[open]').locator('button[value=yes]').click();
+        };
+        await intruder.goto(shared); await toReady(intruder);
+        await intruder.locator('#main .notice', {hasText: 'personīgo saiti'}).waitFor({timeout: 20000});
+        assert.equal(await intruder.evaluate(() => startedAt), 0, 'not started without the code');
+        await intruder.close();
+        // 4. The participant with a personal link: server session, then the summary right after submitting (totals only).
+        const mobile = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}); await mock(mobile);
+        const learner = await mobile.newPage(); learner.on('pageerror', e => errors.push('learner: ' + e.message));
+        await learner.goto(links[0]); await toReady(learner);
+        await learner.waitForFunction(() => startedAt > 0 && tutorialDone);
+        const sess = await learner.evaluate(() => JSON.parse(localStorage.getItem('routemaster:routewrite:v1:sess:' + attempt) || 'null'));
+        assert.ok(sess && /^[a-f0-9]{64}$/.test(sess.token), 'server session kept on the device');
+        await learner.locator('#main input#name').fill('Līga Ozoliņa');
+        await learner.evaluate(r => { const refs = JSON.parse(r); name = 'Līga Ozoliņa'; studentGroup = 'Grupa B'; studentSchool = 'Testa skola'; studentIns = 'Ilze Ozola';
+            answers[0] = { ...answers[0], from: refs[0].from, to: refs[0].to, angle: String(refs[0].angle), distance: String(refs[0].distance) }; saveDraft(true); }, refsJson);
+        await learner.evaluate(() => submit());
+        await learner.waitForFunction(() => subview === 'sent' && !!packetLink, null, {timeout: 20000});
+        await learner.locator('#remote-send .remote-summary-pct').waitFor({timeout: 20000});
+        assert.ok(calls.includes('work.submit') && !calls.includes('grade.check'), 'submitted in the session; the old grading call is not used');
+        const sumText = await learner.locator('#remote-send .remote-summary').innerText();
+        assert.match(sumText, /Līga Ozoliņa · ID [A-Z2-9]{5}/);
+        assert.match(sumText, /punkti/);
+        assert.match(sumText, /pieejams, kad vadītājs to atvērs/, 'detail waits for the end of the group');
+        assert.equal(await learner.locator('[data-remote-summary]').count(), 0);
+        await learner.locator('#remote-send').scrollIntoViewIfNeeded(); await shot(learner, 'v512-summary');
+        // The same personal link cannot be used again on another device.
+        const second = await learnerCtx.newPage(); await second.goto(links[0]); await toReady(second);
+        await second.locator('#main .notice', {hasText: 'jau izmantota'}).waitFor({timeout: 20000});
+        await second.close();
+        // 5. A tampered server record (graded answers ≠ the work) is caught by Master when it decrypts the work.
+        const res = env.books.book0.results.rows.find(r => r[10] === pubId);
+        res[9] = 'f'.repeat(64);
+        await teacher.goto(site + '#inbox');
+        await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => /Jauns darbs: Līga Ozoliņa/.test(x.title)), null, {timeout: 40000});
+        await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => /vērtētās atbildes neatbilst/.test(x.title)), null, {timeout: 20000});
+        await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => /Aizdomīgi attālināti ieraksti: Šim darbam vajag|Aizdomīgi attālināti ieraksti: Individuālā saite jau izmantota/.test(x.title)), null, {timeout: 20000}).catch(() => {});
+        const notices = await teacher.evaluate(() => (routeNotices.read().items || []).map(x => x.title).join('\n'));
+        assert.match(notices, /Individuālā saite jau izmantota/, 'server incident shown in Master: ' + notices);
+        // 6. Ending the group opens the detailed summary; the participant gets it with «Pārbaudīt».
+        await teacher.goto(site + 'routecards/?' + new URLSearchParams({activity: activityId, group: groupId, task: taskId, view: 'qr'}));
+        await teacher.waitForFunction(() => typeof page === 'string' && page === 'qr' && !!document.querySelector('#main .grp-row.on'));
+        await settled(teacher);
+        await teacher.locator('.grp-row.on button', {hasText: 'Beigt nodarbību'}).first().click();
+        await teacher.locator('.grp-row.on [data-a=grpEnd]', {hasText: 'Jā, beigt'}).click();
+        await teacher.waitForFunction(p => !!localStorage.getItem('route-suite:v1:released:' + p), pubId, {timeout: 20000});
+        await learner.locator('[data-remote-check]').first().click();
+        await learner.locator('[data-remote-summary]').waitFor({timeout: 20000});
+        await learner.locator('[data-remote-summary]').click();
+        await learner.waitForFunction(() => typeof page !== 'undefined' && page === 'result' && !!fbView, null, {timeout: 30000});
+        await learner.locator('.fbx-mode', {hasText: 'Izpildīts attālināti'}).waitFor();
+        await shot(learner, 'v512-result');
+        assert.equal(errors.length, 0, errors.join('\n'));
+        console.log('Passed: V5.12.0 — individual one-time links, server session at «Esmu gatavs», shared link without code refused, used code refused, atomic submit with immediate totals, detail after the group ends, Master compares graded answers with the decrypted work, server incidents in Master, no long link before the short one.');
+        await mobile.close();
+    } finally {
+        await teacherCtx.close(); await learnerCtx.close();
+    }
+};
+
+if (require.main === module) {
+    (async () => {
+        const { chromium } = require('playwright');
+        const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined });
+        try { await module.exports({ browser, site: process.argv[2] || 'http://127.0.0.1:3036/RouteMaster/' }); } finally { await browser.close(); }
+    })().catch(error => { console.error(error); process.exit(1); });
+}

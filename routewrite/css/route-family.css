@@ -401,3 +401,22 @@ body.route-noreturn [data-a=receiptReturn] { display:none !important; }
 .route-mode { display:flex; flex-wrap:wrap; gap:4px; margin:2px 0; }
 .route-mode .chip { font-size:12px; padding:1px 8px; min-height:0; margin:0; }
 .route-mode .remote-chip { background:var(--accent-soft); color:var(--accent); }
+
+/* V5.12.0 remote message box: loading until the short link is ready, personal links, detailed-summary release. */
+.remote-loading { display:grid; gap:8px; padding:18px 0 8px; }
+.remote-bar { height:6px; border-radius:99px; background:var(--surface-2); overflow:hidden; position:relative; }
+.remote-bar i { position:absolute; inset:0 auto 0 0; width:40%; border-radius:99px; background:var(--accent); animation:remote-bar 1.1s ease-in-out infinite; }
+@keyframes remote-bar { 0% { transform:translateX(-100%); } 100% { transform:translateX(250%); } }
+.remote-codes { margin-top:12px; }
+.remote-codes summary { cursor:pointer; font-weight:700; }
+.remote-codes ol { display:grid; gap:6px; margin:8px 0; padding-left:1.4rem; max-height:320px; overflow:auto; }
+.remote-codes li { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.remote-codes code { flex:1 1 16rem; min-width:0; overflow-wrap:anywhere; font-size:12px; }
+.remote-release { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; }
+body.route-remote .grp-wait { display:none; }
+/* RouteCards draft group (time to confirm): actions on the right like every other group row. */
+.grp-row > .grp-time { order:5; }   /* «Sākt» / «Dzēst» stay in the row's action column, the time block goes below */
+.grp-row .grp-time { align-items:flex-end; }
+.grp-row .grp-time .grp-time-h, .grp-row .grp-time small { flex:1 1 100%; margin:0; }
+.grp-row .grp-time label { flex:0 1 12rem; margin:0; }
+.grp-row .grp-time button { min-height:42px; }
