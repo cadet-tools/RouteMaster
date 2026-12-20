@@ -27,7 +27,7 @@ const names = ['RouteMaster','RouteCards','RouteWrite','RouteCheck','RouteGo','R
         for (const [name,dir] of [['RouteMaster',''],['RouteCards','routecards/'],['RouteCheck','routecheck/'],['RouteWrite','routewrite/']]) {
             await page.goto(site+dir);
             await page.locator('#foot').getByText(name+' V'+version,{exact:true}).waitFor();
-            await page.locator('.top [data-route-brand='+name+']').waitFor({state:'attached'});
+            await page.locator('.top .brand [data-route-brand='+name+']').waitFor({state:'attached'});
             for (const width of [1440,390,375,360]) {
                 await page.setViewportSize({width,height:844});
                 for (const theme of ['light','dark']) {
