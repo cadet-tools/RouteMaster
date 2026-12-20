@@ -117,6 +117,13 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Apstiprinājumiem izmanto `routeConfirm()` (vienots, centrēts logs), nevis `confirm()`.
 - RouteWrite privātuma politika ir jāsaskaņo ar faktisko datu plūsmu (serveris, attālinātā izpilde); papildina `loadPrivacyBody` papildinājumā.
 
+## V5.11.3 noteikumi
+- Attālinātā īsā saite ir `…/routewrite/?c=KODS`; RouteWrite pieņem arī `#c=` un kodētas formas. Nekad nepaļauties tikai uz `#` daļu ziņās.
+- Dalībnieka → vadītāja ziņas (darbs, incidents, pieprasījums, darba sākums) vienmēr šifrē kā `submit=` paketi ar `kind`; serveris redz tikai `hint`. Master `routeWrite()` atpazīst `kind:'start'` pirms rīka.
+- Master fona saņemšanā paziņojumus pievieno pirms `ack`.
+- «Izmantot šo kartīti» nemaina lapu; RouteCards atver tikai «Atvērt uzdevuma lapu». Grupai var būt vairākas kartītes sesijas; atver jaunāko nebeigto.
+- MutationObserver papildinājumos nekad nerakstīt DOM, ja vērtība nav mainījusies (citādi bezgalīgs cikls).
+
 ## V5.11.2 noteikumi
 - Baseline lapu funkcijas, ko maršrutētājs izsauc caur karti (piem., RouteCards `settings`), aizvietot nevar — tādas lapas labo pēc zīmēšanas (MutationObserver). `groupRow`, `devicePage`, `phoneSimulationLink`, `writeCompletion` aizvieto kā globālus (RouteWrite — DOMContentLoaded, jo family.js ielādējas pirms baseline).
 - Lietotāja teksti instruktora rīkos iet caur `routePlain` (family.js): tehniskais teksts → tikai izstrādātāja režīmā. Master `uiText` ir konstante — `routePlain` darbojas tikai lapās ar `data-tool`.

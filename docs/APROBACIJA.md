@@ -15,16 +15,16 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 | 7 | Attālināti: skaidra izvēle klātiene/attālināti | ✅ V5.10.0 (aktivitātes līmenī) |
 | 8 | Klātienē viss kā līdz šim | ✅ V5.10.0 |
 | 9 | Attālināti bez QR, īsā koda un skenēšanas | ✅ V5.10.0 |
-| 10 | Attālināti: «lūgt labot iesniegumu» → ziņa Master, dalībnieks gaida atļauju | ⏳ V5.11 |
-| 11 | Attālināti: incidenti un atļaujas, vadītājs ieslēdz/izslēdz pirms izdošanas | ⏳ V5.11 |
+| 10 | Attālināti: «lūgt labot iesniegumu» → ziņa Master, dalībnieks gaida atļauju | ✅ V5.11.3 pieprasījums aiziet Master automātiski; atļauja — vadītāja īsais kods, ko dalībnieks ieraksta |
+| 11 | Attālināti: incidenti un atļaujas, vadītājs ieslēdz/izslēdz pirms izdošanas | ✅ V5.11.3 daļēji: incidenti un atļaujas strādā attālināti ar īso kodu; ieslēgšana/izslēgšana pirms izdošanas — ⏳ |
 | 12 | Vadītāja ziņas šablons (sveiciens, saite, nosacījumi) | ✅ V5.10.0 |
-| 13 | Laiks sākas no «Esmu gatavs»; var izvēlēties «vēlāk» | ⏳ V5.11 |
+| 13 | Laiks sākas no «Esmu gatavs»; var izvēlēties «vēlāk» | ✅ V5.11.3 «Esmu gatavs / Sākšu vēlāk», personīgais laiks |
 | 14 | Kopsavilkums dalībniekam uzreiz pēc iesniegšanas, bez apstiprinājuma | ✅ V5.11.2 (Master vērtē un atsūta saiti) |
 | 15 | Dalībnieka ziņas šablons vadītājam | ✅ V5.10.0 |
 | 16 | Kanāls ziņām (tālrunis, e-pasts, e-klase, Mykoob, cits) | ✅ V5.10.0 |
 | 17 | Attālināti saņemtie darbi atzīmēti pie dalībnieka | ✅ V5.10.0 |
 | 18 | Rezultātu lapas saite attālinātajam darbam + ziņas šablons | ✅ V5.11.2 |
-| 19 | Paziņojums Master par darba uzsākšanu (laiks, atlikušais laiks) | ⏳ V5.11 |
+| 19 | Paziņojums Master par darba uzsākšanu (laiks, atlikušais laiks) | ✅ V5.11.3 paziņojums «Sāka darbu» (laiks, laiks līdz), saraksts aktivitātē |
 | 20 | Master paziņojumi uz vadītāja e-pastu | ✅ V5.11.0 (strādās pēc Apps Script V3 izvietošanas) |
 | 21 | Paziņojumi datorā (Windows/Chrome/lietotne) | ✅ V5.10.0 (reāli Windows — nav pārbaudīts) |
 | 22 | Jaunas aktivitātes blokā smalks, grūti lasāms teksts un tukšums | ✅ V5.10.1 |
@@ -33,8 +33,8 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 | 25 | Nederīga vērtība iekrāso lauku, bet nepasaka kāpēc | ✅ V5.10.1; paziņojums galvenes centrā V5.10.2 |
 | 26 | Īsais kods neveidojas 2× pēc kārtas | ✅ V5.10.1 (apturētā darbā RouteCheck ignorēja pogu) |
 | 27 | «Par rīku» un privātuma logs datorā mākslīgi šauri | ✅ V5.10.1 |
-| 28 | Incidents, darbu nevar turpināt → obligāti ziņa Master; darbs jāiesniedz jebkurā gadījumā | ✅ V5.11.0 incidents automātiski uz Master; ⏳ V5.11.1 apturēta darba iesniegšana |
-| 29 | Drošība: sāktu darbu otrreiz sākt nevar | ⏳ V5.11 |
+| 28 | Incidents, darbu nevar turpināt → obligāti ziņa Master; darbs jāiesniedz jebkurā gadījumā | ✅ V5.11.3 «Iesniegt darbu tādu, kāds tas ir» (incidents paliek darbā) |
+| 29 | Drošība: sāktu darbu otrreiz sākt nevar | ✅ V5.11.3 vienā ierīcē sākt otrreiz nevar; cita pārlūka/ierīces sākums ar to pašu vārdu — atzīme «Atkārtots darba sākums» |
 | 30 | Saite jāsaīsina līdz īsajam kodam pēc domēna un ceļa | ✅ V5.11.0 `…/routewrite/#c=KODS` (pēc V3 izvietošanas) |
 | 31 | Datoru uztver par telefonu («atjaunots šajā telefonā») | ✅ V5.10.1 («šajā ierīcē») |
 | 32 | RouteWrite nav īsā koda ievades, lai gan vadītājs to izsniedz | ✅ V5.10.1 |
@@ -65,6 +65,14 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 | 57 | Simulācija: «Simulācijas QR telefonam» un «Atvērt simulāciju» neskaidri | ✅ V5.11.2 «Izmēģināt telefonā» un «Atvērt šajā ierīcē» |
 | 58 | Simulatorā jāatšķir klātienes un attālinātā grupa | ✅ V5.11.2 simulators rāda, kuru veidu simulē; attālinātai grupai simulācija bez QR |
 | 59 | Pārskatā «2 kartītes», «Visos uzdevumos» viena | ✅ V5.11.2 (pārkārtojums vairs netiek skaitīts kā kartīte) |
+| 60 | E-pasta verifikācija pārbaudīta ar īsto serveri | ✅ (lietotājs) |
+| 61 | «Izmantot šo kartīti» ved uz RouteCards, uzdevums neaktivizējas, nav «Sākt» un laika iestatīšanas | ✅ V5.11.3 izvēle tikai saglabā; «Atvērt uzdevuma lapu»; grupai «Mainīt laiku» pirms «Sākt»; beigtai grupai «Sākt vēlreiz» |
+| 62 | Lapa «Uzdevuma QR» neatbilst abām vidēm | ✅ V5.11.3 «Uzdevumu sākšana» |
+| 63 | RouteWrite: «Šis QR neatver izglītojamā uzdevumu vai rezultātu» — uzdevumu nevar sākt | ✅ V5.11.3 cēlonis: ziņu sistēmas sabojāta/kodēta saite; jaunā forma `…/routewrite/?c=KODS`, vecā `#c=` un kodētā forma arī der; saprotams paziņojums |
+| 64 | Attālinātajā vidē vairākās vietās QR / klātienes teksti | ✅ V5.11.3 (sākšanas paziņojumi, «Atvērt uzdevuma lapu», solis «Sākts», pieprasījuma un incidenta skati, noteikumi, simulācija) |
+| 65 | «Simulācijas QR telefonam» → «Simulācija fiziskā ierīcē» ar izvēli QR telefonā / šajā ierīcē; brīdinājums telefonā | ✅ V5.11.3 |
+| 66 | Simulācijas scenāriju teksti atsevišķi attālināti un klātienē | ✅ V5.11.3 |
+| 67 | E-pasta koda formas dizains nesakārtots | ✅ V5.11.3 |
 
 ## Agrāk / atvērts
 
@@ -75,9 +83,8 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 
 ## Nākamo darbu saraksts
 
-1. **Apps Script V4 jāizvieto lietotājam** (docs/APPS-SCRIPT.md, sadaļa V4) — e-pasta apstiprināšana ar kodu.
-2. **V5.11.3 — attālinātā izpilde līdz galam:** «Esmu gatavs / Sākšu vēlāk», personīgais laiks, sākuma paziņojums Master (#13, #19); vienreizējs sākums (#29); apturēta darba iesniegšana (#28); «lūgt labot» un atļaujas attālināti (#10, #11).
+1. **Jūsu aprobācija V5.11.3** (dators + iPhone): attālinātā plūsma no «Izmantot šo kartīti» līdz rezultāta saitei, ar īsto serveri un e-klases/Mykoob ziņu.
+2. Attālināti: incidentu/atļauju ieslēgšana vai izslēgšana aktivitātē pirms izdošanas (#11 atlikusī daļa).
 3. Vadītāja rīku privātuma politikā — servera apraksts (iesūtne, e-pasts, īsās saites).
-4. Pārējo rīku teksti: turpināt pārnest tehniskos skaidrojumus uz izstrādātāja režīmu, kad aprobācijā tādus atrod.
-5. **V6.0 «moduļa līgums»** — pēc lietotāja lēmuma. Lēmumi: RouteLab vai RouteGo secība, Virtual compass repozitorijs.
-6. Atlikts: MODULE-MERGE 6. solis, telefons kā vadītāja skeneris.
+4. **V6.0 «moduļa līgums»** — pēc lietotāja lēmuma. Lēmumi: RouteLab vai RouteGo secība, Virtual compass repozitorijs.
+5. Atlikts: MODULE-MERGE 6. solis, telefons kā vadītāja skeneris.

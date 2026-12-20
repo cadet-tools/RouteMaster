@@ -101,7 +101,7 @@ module.exports = async ({browser, site}) => {
         }
         await teacher.setViewportSize({width: 1280, height: 900});
         const message = await give.locator('textarea').inputValue();
-        const shortUrl = (message.match(/https?:\S+\/routewrite\/#c=[A-Z0-9]{5}/) || [])[0];
+        const shortUrl = (message.match(/https?:\S+\/routewrite\/\?c=[A-Z0-9]{5}/) || [])[0];
         const untilLv = until.toLocaleDateString('lv-LV', {day: '2-digit', month: '2-digit', year: 'numeric'});
         assert.ok(shortUrl && !message.includes('#task=') && /Attālinātā kartīte/.test(message) && /e-klase: Testa Vadītājs/.test(message) && /Izmanto savu karti\./.test(message) && message.includes('saite derīga līdz ' + untilLv), 'instructor message: ' + message);
         assert.ok(server.rtask && server.rtask.ttl > 6 * 864e5 && server.rtask.ttl <= 8 * 864e5, 'short link valid until the chosen day');
@@ -209,7 +209,9 @@ module.exports = async ({browser, site}) => {
         // V5.10.0 remote task: the work is sent by itself (no button, no QR, no short code) → receipt, and the message
         // for the instructor (name, group, school, task, receipt) is ready to copy.
         await learner.locator('#remote-send').getByText(/nosūtīts un saglabāts serverī/).waitFor();
-        assert.equal([...server.items.values()][0].hint, 'work', 'the server knows only that it is work (for the e-mail)');
+        const hints = [...server.items.values()].map(x => x.hint);
+        assert.deepEqual(hints, ['start', 'work'], 'start notice, then the work; the server knows only the kind (for the e-mail): ' + hints);
+        assert.match([...server.items.values()][0].text, /(^|#)submit=/, 'the start notice is encrypted like a submission');
         assert.equal(await learner.locator('#main .student .qr').first().isVisible(), false, 'no submission QR in remote mode');
         assert.equal(await learner.locator('#main .short-code, #main .short-give').count() && await learner.locator('#main .short-code:visible, #main .short-give:visible').count(), 0, 'no short code in remote mode');
         assert.equal(await learner.locator('#remote-send [data-remote-send]').count(), 0);
@@ -221,15 +223,17 @@ module.exports = async ({browser, site}) => {
         assert.ok(fallback.includes('#submit=abc') && !/kvīts/.test(fallback));
         // For the Master short-code check below: a submission code made directly (remote mode shows none).
         const shortCode = await learner.evaluate(async () => shortCodePut(packetLink, 'submission'));
-        assert.equal(server.items.size, 1);
+        assert.equal(server.items.size, 2);
         const again = await learner.evaluate(async () => routeInbox.put(localStorage.getItem('routemaster:routewrite:v1:inbox:' + completionView.id), packetLink));
-        assert.equal(again.repeated, true); assert.equal(server.items.size, 1);
+        assert.equal(again.repeated, true); assert.equal(server.items.size, 2);
         // V5.10.1: the participant chose another instructor. In the background nobody can confirm, so the work stays on
         // the server (not acknowledged — before it was lost) and the bell asks for a decision; «Iesniegumi» asks and saves it.
         await teacher.goto(site + '#overview');
         await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => x.id.startsWith('held:') && /gaida tavu lēmumu: Attālināts Dalībnieks/.test(x.title) && /Testa Vadītājs/.test(x.detail)), null, {timeout: 20000});
         assert.equal(server.items.size, 1, 'held work is not acknowledged');
-        assert.equal(server.receipts.size, 0);
+        assert.equal(server.receipts.size, 1, 'only the start notice is acknowledged');
+        // V5.11.3: the start notice reached Master: the bell says who started and when; the activity lists it.
+        assert.ok((await teacher.evaluate(() => routeNotices.read().items || [])).some(x => /Sāka darbu: Attālināts Dalībnieks/.test(x.title) && /sāka \d\d:\d\d/.test(x.detail)), 'start notice in the bell');
         await teacher.goto(site + '#inbox');
         // V5.10.2: the decision is asked in the family dialog, centred (not the browser's confirm).
         const ask = teacher.locator('dialog.route-confirm[open]');
@@ -242,7 +246,7 @@ module.exports = async ({browser, site}) => {
         // Master receives it on any page, without any QR, and the bell says so.
         await teacher.goto(site + '#overview');
         await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => x.kind === 'remote' && /Jauns darbs: Attālināts Dalībnieks · \d+%/.test(x.title)), null, {timeout: 20000});
-        await teacher.locator('.route-bell-btn .route-bell-n').getByText('1').waitFor();
+        await teacher.locator('.route-bell-btn .route-bell-n').getByText(/^[12]$/).waitFor();
         await teacher.locator('.route-bell-btn').click();
         const note = teacher.locator('.route-bell-item', {hasText: 'Jauns darbs: Attālināts Dalībnieks'});
         await note.waitFor();
@@ -253,7 +257,7 @@ module.exports = async ({browser, site}) => {
         await teacher.waitForFunction(() => typeof page === 'string' && page === 'review' && subs?.[active]?.name === 'Attālināts Dalībnieks');
         assert.equal(await teacher.evaluate(() => subs[active].remote), 1, 'work received through the server is marked remote');
         assert.equal(server.items.size, 0, 'acknowledged items leave the server');
-        assert.equal(server.receipts.size, 1);
+        assert.equal(server.receipts.size, 2);
         const received = await teacher.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('route-suite:v1:results:')).map(k => JSON.parse(localStorage.getItem(k)).results.length).reduce((a, b) => a + b, 0));
         assert.equal(received, 1, 'saved in Master results');
         // Ending the session / renaming must not hide received results (user report V5.9.4); a grading change keeps
@@ -407,7 +411,7 @@ module.exports = async ({browser, site}) => {
         await shot(teacher, 'v5112-remote-result');
         assert.match(resultMsg, /ir novērtēts/);
         assert.match(resultMsg, /Kvīts: [A-Za-z0-9_-]{8}\./, 'receipt in the message');
-        const resultUrl = resultMsg.match(/https?:\S+\/routewrite\/#c=[A-Z0-9]{5}/)?.[0];
+        const resultUrl = resultMsg.match(/https?:\S+\/routewrite\/\?c=[A-Z0-9]{5}/)?.[0];
         assert.ok(resultUrl, 'short result link');
         assert.match(server.codes.get(resultUrl.slice(-5)) || '', /#result=/);
         const keep = await learner.evaluate(() => Object.keys(localStorage).filter(k => /^(routemaster:routewrite:v1:)?routecheck:completion:|^routemaster:routewrite:v1:completion:/.test(k)).map(k => JSON.parse(localStorage.getItem(k))).find(r => r.rm === 1)?.expiresAt || 0);
@@ -441,10 +445,14 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('.sim-mode').filter({hasText: /attālinātu/}).waitFor();
         await shot(teacher, 'v5112-sim');
         assert.ok(await teacher.locator('iframe[src*="rm=1"]').count() > 0, 'simulation iframe in remote mode');
-        await teacher.locator('[data-a=showPhoneSimulation]').filter({hasText: 'Izmēģināt telefonā'}).click();
-        await teacher.locator('#phoneSimulationQR a', {hasText: 'Atvērt šajā ierīcē'}).waitFor();
-        assert.match(await teacher.locator('#phoneSimulationQR a').getAttribute('href'), /[?&]rm=1/);
-        await teacher.keyboard.press('Escape');
+        // V5.11.3: «Simulācija fiziskā ierīcē» — choose the phone (QR) or this device (new window); remote scenes.
+        assert.equal(await teacher.evaluate(() => SCENES.sent[5].includes('automātiski')), true, 'remote scene: work arrives automatically');
+        await teacher.locator('[data-a=showPhoneSimulation]').filter({hasText: 'Simulācija fiziskā ierīcē'}).click();
+        await teacher.locator('#phoneSimulationQR [data-sim-pick=phone]').click();
+        await teacher.locator('#phoneSimulationQR [data-sim-pane=phone]:not([hidden]) canvas').waitFor();
+        const [popup] = await Promise.all([teacher.context().waitForEvent('page'), teacher.locator('#phoneSimulationQR [data-sim-pick=here]').click()]);
+        assert.match(popup.url(), /[?&]rm=1/, 'the new window simulates the remote group');
+        await popup.close();
         // V5.11.0 e-mail notices: the address is set on the workspace inboxes (server V3).
         await teacher.goto(site + '#settings');
         // V5.11.2 (server V4): the address is confirmed with a code from the e-mail; then RouteMaster says it is connected.

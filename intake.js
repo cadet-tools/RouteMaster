@@ -225,6 +225,12 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
                 } catch { continue; }
                 if (packet?.task !== item.publication) continue;
                 if (match) throw Error();
+                // V5.11.3 remote: «Esmu gatavs» — the participant started the work (encrypted like a submission).
+                if (packet.kind === 'start') {
+                    match = {target:'start', packet, context, task:item.task, title:item.title, activity:activity.name,
+                        group:master.groups.find(x => x.id === group)?.name, publication:item.publication};
+                    continue;
+                }
                 const request = ['incident','receipt_return'].includes(packet.kind);
                 if (!request && !Array.isArray(packet.a)) throw Error();
                 match = {target:request ? 'RouteCards' : 'RouteCheck', context, task:item.task,
@@ -239,8 +245,25 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
     const handlers = [{
         parse: value => value.match(/(?:^|#)submit=([\w-]+)$/)?.[1],
         match: routeWrite,
-        accept: acceptCard
+        accept: (match, token, screen) => match.target === 'start' ? acceptStart(match) : acceptCard(match, token, screen)
     }];
+
+    // V5.11.3: a start notice is kept with the assignment (who, when, personal deadline). The same attempt again is a
+    // duplicate; the same name with another attempt (another browser or device) is flagged as a repeated start.
+    function acceptStart(match) {
+        const p = match.packet, key = 'starts:' + routeSuite.suffix(match.context) + ':' + match.task;
+        const list = Array.isArray(routeSuite.read(key)) ? routeSuite.read(key) : [];
+        const id = String(p.id || '').slice(0, 40), name = String(p.name || '').trim().slice(0, 120);
+        const norm = value => String(value || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+        const duplicate = list.some(x => x.id === id);
+        const repeat = !duplicate && !!name && list.some(x => x.id !== id && norm(x.name) === norm(name));
+        if (!duplicate) {
+            list.push({id, name, group:String(p.group || '').slice(0, 60), at:+p.at || Date.now(), limit:Math.max(0, +p.limit || 0), dl:+p.dl || 0, repeat, received:Date.now()});
+            routeSuite.write(key, list.slice(-500));
+        }
+        const at = +p.at || Date.now(), until = +p.limit > 0 ? at + p.limit * 60000 : 0;
+        return {kind:'start', name, duplicate, repeat, at, until, href:'#activities/' + match.context.activity + '/' + match.context.group};
+    }
 
     async function acceptCard(match,token,screen) {
         const {target,context,task,publication,revision} = match;
@@ -281,7 +304,8 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
 
     function report(screen,match,result) {
         const {t,log,status} = screen;
-        const type = result.kind === 'incident' ? t('Incidents','Incident') :
+        const type = result.kind === 'start' ? (result.repeat ? t('Atkārtots darba sākums!','Repeated start!') : t('Darba sākums','Work started')) :
+            result.kind === 'incident' ? t('Incidents','Incident') :
             result.kind === 'permission' ? t('Labošanas pieprasījums','Correction request') :
             result.kind === 'update' ? t('Labots darbs','Updated work') : t('Darbs','Submission');
         const message = result.duplicate ? t('Jau saņemts','Already received') : t('Saņemts','Received');
@@ -505,17 +529,26 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
                 } catch { remoteFailed.add(item.box.id + item.id); failed++; }
                 finally { busy = false; }
             }
-            for (const [box, ids] of done) await routeInbox.ack(box, ids);
             // One notification per participant: who, what result, which card / group / activity — and a link to that work.
             if (typeof routeNotices !== 'undefined') for (const {match, result, at} of arrived) {
                 const who = result.name || t('Bez vārda', 'No name'), pct = Number.isFinite(result.pct) ? ' · ' + result.pct + '%' : '';
                 const sent = at ? ' · ' + t('nosūtīts', 'sent') + ' ' + new Date(at).toLocaleTimeString(document.documentElement.lang === 'en' ? 'en-GB' : 'lv-LV', {hour:'2-digit', minute:'2-digit'}) : '';
+                const hm = ms => new Date(ms).toLocaleTimeString(document.documentElement.lang === 'en' ? 'en-GB' : 'lv-LV', {hour:'2-digit', minute:'2-digit'});
+                if (result.kind === 'start') {
+                    routeNotices.add({kind: result.repeat ? 'incident' : 'remote', title: (result.repeat ? t('Atkārtots darba sākums', 'Repeated start') : t('Sāka darbu', 'Started')) + ': ' + who,
+                        detail: [match.title, match.group, match.activity].filter(Boolean).join(' · ') + ' · ' + t('sāka', 'started') + ' ' + hm(result.at) +
+                            (result.until ? ' · ' + t('laiks līdz', 'time until') + ' ' + hm(result.until) : ' · ' + t('bez laika limita', 'no time limit')) +
+                            (result.repeat ? ' · ' + t('šis vārds jau sāka darbu citā pārlūkā vai ierīcē', 'this name already started in another browser or device') : ''), href: result.href});
+                    continue;
+                }
                 const head = result.kind === 'incident' ? t('Incidents', 'Incident') + ': ' + who
                     : result.kind === 'permission' ? t('Labošanas pieprasījums', 'Correction request') + ': ' + who
                     : (result.kind === 'update' ? t('Labots darbs', 'Updated work') : t('Jauns darbs', 'New work')) + ': ' + who + pct;
                 routeNotices.add({kind: result.kind === 'incident' || result.kind === 'permission' ? 'incident' : 'remote',
                     title: head, detail: [match.title, match.group, match.activity].filter(Boolean).join(' · ') + ' · ' + t('attālināti', 'remotely') + sent, href: result.href});
             }
+            // V5.11.3: notices first, then acknowledgement — leaving the page while acknowledging must not lose a notice.
+            for (const [box, ids] of done) await routeInbox.ack(box, ids);
             if (failed && typeof routeNotices !== 'undefined') routeNotices.add({kind:'error', id:'remote-failed', title:t('Attālinātu darbu neizdevās saglabāt', 'Remote work could not be saved') + ': ' + failed,
                 detail:t('Darbi paliek serverī. Pārbaudi, vai uzdevums ir šajā ierīcē.', 'They stay on the server. Check that the assignment is on this device.'), href:'#inbox'});
             if (screen.remote) screen.remote.textContent = t('Attālināti saņemti', 'Received remotely') + ': ' + saved +
