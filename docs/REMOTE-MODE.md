@@ -1,6 +1,6 @@
 # Attālinātā izpilde (V5.10)
 
-Avots: lietotāja aprobācija 2026-12-20. Lēmumi: kopsavilkumu dalībniekam aprēķina un atsūta Master (pareizās atbildes nekad nenonāk pie dalībnieka); Apps Script netiek mainīts (V2 paliek); bez servera darbs nonāk pie vadītāja kā saite dalībnieka ziņā.
+Avots: lietotāja aprobācija 2026-12-20. Lēmumi: kopsavilkumu dalībniekam aprēķina un atsūta Master (pareizās atbildes nekad nenonāk pie dalībnieka); bez servera darbs nonāk pie vadītāja kā saite dalībnieka ziņā. **2026-12-20 (vēlāk): lietotājs piekrīt Apps Script papildināšanai (V3) un pats to izvietos.**
 
 ## Režīmi
 
@@ -20,3 +20,15 @@ Aktivitātē: `contact = {kind: phone|email|eklase|mykoob|other, to}` (kur dalī
 | vēlāk | Master paziņojumi uz vadītāja e-pastu — vajag Apps Script papildinājumu (MailApp) un lietotāja lēmumu par izvietošanu. Paziņojumi ar aizvērtu pārlūku — vajag push serveri | lēmums vajadzīgs |
 
 Bez interneta vai servera katrs solis paliek izpildāms: darba saite ziņā, ko vadītājs atver Master → Iesniegumi.
+
+## V5.11 — plāns pēc aprobācijas (Apps Script V3)
+
+Lietotāja prasības 2026-12-20:
+1. **Incidenti un nepabeigts darbs uz Master obligāti.** Ja darbs apturēts un to nevar turpināt, dalībnieks tik un tā iesniedz to, kas izdarīts, un vadītājs redz iemeslu. Serverī iesūtne pieņem arī `incident=` un `permission=` (V2 pieņem tikai `submit=`).
+2. **Vienreizējs sākums:** atvērtu un sāktu attālināto darbu nevar sākt otrreiz (atkārtota atvēršana turpina to pašu mēģinājumu, citā ierīcē — tikai ar vadītāja atļauju).
+3. **«Esmu gatavs sākt» / «Sākšu vēlāk»**, personīgais laiks un paziņojums Master par sākumu (sākuma laiks, atlikušais laiks).
+4. **Īsā saite** `…/routewrite/#c=ABCDE` attālinātajam uzdevumam (ilgāks derīgums nekā 12 h, piem., līdz aktivitātes beigām/14 d).
+5. **Atbildes kanāls** Master → dalībnieks: kopsavilkums uzreiz pēc Master vērtēšanas, rezultāta saite, atļaujas/atbloķēšana bez QR.
+6. **E-pasta paziņojumi** vadītājam (MailApp; vadītāja e-pasts un ieslēgšana iestatījumos; tikai virsraksts un īss apraksts, bez atbildēm).
+Visam jāstrādā arī bez servera (QR/saite ziņā).
+

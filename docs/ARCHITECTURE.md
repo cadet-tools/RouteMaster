@@ -161,3 +161,9 @@ Plāns un posmi: [REMOTE-MODE.md](REMOTE-MODE.md).
 - RouteCheck iesniegums no iesūtnes: `remote: 1` (`receiveFromMaster(..., remote)`), rezultāta `detail.remote = 1` — Master rāda «Attālināti» rezultātos un pie dalībnieka. `detail` neietekmē `revision`.
 - `route-suite:v1:desktop-notices` = '1' (ierīces izvēle, nav kopijā un Drive): `routeNotices.add` rāda arī sistēmas paziņojumu (`Notification`) ar virsrakstu un īso aprakstu, nekad ar darba saturu.
 
+## V5.10.1 papildinājumi
+
+- `masterIntake.remoteRound`: `acceptCard` fonā citam vadītājam atgriež `{held}`; `process` atgriež `{held}` vai `{declined}`; tādi darbi netiek `ack` un paliek serverī (`remoteHeld`), paziņojums `held:<itemId>` tiek noņemts pēc saglabāšanas.
+- RouteWrite: `routeFormal` aizstāj `uiText` (tikai `lv`, tikai veidnes autora daļas), formalizē uzrunu «Jūs», «šajā telefonā»→«šajā ierīcē» un attālinātās pamācības tekstus, ja `publicTask.rm === 1`.
+- RouteWrite apturētā darbā: `[data-a=shortGive]` apstrādā papildinājums (RouteCheck to bloķē); vadītāja īsā koda forma `[data-unlock-code]` → `shortCodeGet` → `extract(…,'unlock')` → `verifyUnlock` vai `reopenReceipt`.
+

@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.10.0";
+const ROUTE_FAMILY_VERSION = "5.10.1";
 const ROUTE_SHORTCODE_URL = "https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
@@ -291,11 +291,14 @@ const routeDev = {
    without case or diacritics ("kalns" finds "Grīziņkalns", "ceklec" finds "Čekļecovs"). */
 const routeSearch = {
     fold: text => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(),
+    // V5.10.1: Latvian endings are tolerated («kopijas» finds «kopija») and small linking words are skipped.
+    stop: new Set(['un', 'ar', 'par', 'no', 'uz', 'pie', 'vai', 'the', 'and', 'of']),
+    stem: word => word.length >= 5 ? word.replace(/(iem|am|em|im|um|os|as|es|is|us|ai|ei|a|e|i|u|s|o)$/, '') : word,
     match(text, query) {
-        const words = routeSearch.fold(query).split(/\s+/).filter(Boolean);
+        const words = routeSearch.fold(query).split(/[\s,.;:]+/).filter(w => w && !routeSearch.stop.has(w));
         if (!words.length) return true;
         const hay = routeSearch.fold(text);
-        return words.every(word => hay.includes(word));
+        return words.every(word => hay.includes(word) || hay.includes(routeSearch.stem(word)));
     }
 };
 // Generic list filter: <input data-filter="#target"> and optional <select data-filter="#target" data-filter-key="group">;
@@ -433,7 +436,7 @@ const routeShortcode = (() => {
         if (typeof shortCodeGive === 'function') {
             const base = shortCodeGive;
             shortCodeGive = kind => base(kind)
-                .replace('Ievadi to otrā ierīcē. Derīgs 30 min, vienu reizi.', 'Nosauc vai parādi šo kodu nodarbību vadītājam — viņš to ievada RouteMaster. Derīgs 30 min, vienu reizi.')
+                .replace('Ievadi to otrā ierīcē. Derīgs 30 min, vienu reizi.', 'Nosauciet vai parādiet šo kodu nodarbību vadītājam — viņš to ievada RouteMaster. Derīgs 30 min, vienu reizi.')
                 .replace('Enter it on the other device. Valid for 30 min, once.', 'Tell or show this code to the instructor — they enter it in RouteMaster. Valid 30 min, once.');
         }
         const auto = () => {
@@ -558,8 +561,8 @@ const routeInbox = (() => {
         const text = routeRemote.participantMessage({ ...(current.who || participant()), receipt: st ? st.sha.slice(0, 8) : '', link: failed ? current.text : '' });
         const where = routeRemote.label(current.ch);
         return `<div class="remote-msg"><h3>${tr('Ziņa vadītājam', 'Message to the instructor')}</h3>
-            <p class="muted">${failed ? tr('Darbu neizdevās nosūtīt caur serveri. Nokopē šo ziņu ar darba saiti un nosūti to vadītājam', 'The work could not be sent through the server. Copy this message with the work link and send it to the instructor')
-                : tr('Ja vadītājs to lūdzis, nosūti arī šo ziņu', 'If the instructor asked for it, also send this message')}${where ? ' — ' + esc(where) : ''}.</p>
+            <p class="muted">${failed ? tr('Darbu neizdevās nosūtīt caur serveri. Nokopējiet šo ziņu ar darba saiti un nosūtiet to vadītājam', 'The work could not be sent through the server. Copy this message with the work link and send it to the instructor')
+                : tr('Ja vadītājs to lūdzis, nosūtiet arī šo ziņu', 'If the instructor asked for it, also send this message')}${where ? ' — ' + esc(where) : ''}.</p>
             <textarea readonly rows="${failed ? 9 : 7}" aria-label="${tr('Ziņa vadītājam', 'Message to the instructor')}">${esc(text)}</textarea>
             <button type="button" class="${failed ? 'primary' : ''}" data-remote-copy>${tr('Kopēt ziņu', 'Copy message')}</button></div>`;
     }
@@ -571,7 +574,7 @@ const routeInbox = (() => {
         let body;
         if (!st && current?.remote && current.inbox && !current.error) body = `<p class="muted"><span class="sc-spin" aria-hidden="true"></span> ${tr('Darbs tiek nosūtīts vadītājam…', 'Sending the work to the instructor…')}</p>`;
         else if (!st && current?.remote && !current.inbox) body = '';
-        else if (!st) body = `<p class="muted">${tr('Ja nevari parādīt QR, nosūti darbu nodarbību vadītājam caur serveri. Darbs ir šifrēts; to var atvērt tikai vadītājs.', 'If you cannot show the QR, send the work to the instructor through the server. It is encrypted; only the instructor can open it.')}</p>
+        else if (!st) body = `<p class="muted">${tr('Ja nevarat parādīt QR, nosūtiet darbu nodarbību vadītājam caur serveri. Darbs ir šifrēts; to var atvērt tikai vadītājs.', 'If you cannot show the QR, send the work to the instructor through the server. It is encrypted; only the instructor can open it.')}</p>
             <button type="button" class="primary" data-remote-send>${tr('Nosūtīt darbu attālināti', 'Send work remotely')}</button>`;
         else if (st.delivered) body = `<p class="remote-ok">✓ ${tr('Nodarbību vadītājs darbu saņēma un saglabāja.', 'The instructor received and saved your work.')}</p>
             <p class="muted">${tr('Kvīts', 'Receipt')} ${st.sha.slice(0, 8)} · ${tr('nosūtīts', 'sent')} ${time(st.at)}</p>`;
@@ -585,12 +588,12 @@ const routeInbox = (() => {
         try {
             const out = await routeInbox.put(current.inbox, current.text);
             if (out.ok) { current.state = { id: out.id, sha: out.receipt.sha, at: out.receipt.at, delivered: !!out.delivered }; save(current.key, current.state); }
-            else current.error = out.error === 'not-found' ? tr('Šim uzdevumam attālinātā iesniegšana vairs nav pieejama. Parādi QR vai īso kodu.', 'Remote submission is no longer available for this task. Show the QR or short code.')
-                : out.error === 'conflict' ? tr('Ar šo darbu jau nosūtīts cits saturs. Parādi QR nodarbību vadītājam.', 'Different content was already sent for this work. Show the QR to the instructor.')
-                : out.error === 'busy' ? tr('Serveris aizņemts. Mēģini pēc minūtes vai parādi QR.', 'Server busy. Try in a minute or show the QR.')
-                : tr('Neizdevās nosūtīt. Parādi QR vai īso kodu.', 'Could not send. Show the QR or short code.');
+            else current.error = out.error === 'not-found' ? tr('Šim uzdevumam attālinātā iesniegšana vairs nav pieejama. Parādiet QR vai īso kodu.', 'Remote submission is no longer available for this task. Show the QR or short code.')
+                : out.error === 'conflict' ? tr('Ar šo darbu jau nosūtīts cits saturs. Parādiet QR nodarbību vadītājam.', 'Different content was already sent for this work. Show the QR to the instructor.')
+                : out.error === 'busy' ? tr('Serveris aizņemts. Mēģiniet pēc minūtes vai parādiet QR.', 'Server busy. Try in a minute or show the QR.')
+                : tr('Neizdevās nosūtīt. Parādiet QR vai īso kodu.', 'Could not send. Show the QR or short code.');
         } catch (error) { current.error = error.message; }
-        if (current.remote && current.error) current.error = current.error.replace(/\s*(Parādi|Show) (QR|the QR)[^.]*\./, '');
+        if (current.remote && current.error) current.error = current.error.replace(/\s*(Parādiet|Show) (QR|the QR)[^.]*\./, '');
         paint(box);
     }
     async function check(box, quiet) {
@@ -598,7 +601,7 @@ const routeInbox = (() => {
         try {
             const out = await routeInbox.status(current.inbox, current.state.id);
             if (out?.ok && out.delivered) { current.state.delivered = true; save(current.key, current.state); }
-            else if (!quiet && out?.ok && !out.stored) current.error = tr('Serverī darbs vairs nav atrasts. Parādi QR vai īso kodu.', 'The work is no longer on the server. Show the QR or short code.');
+            else if (!quiet && out?.ok && !out.stored) current.error = tr('Serverī darbs vairs nav atrasts. Parādiet QR vai īso kodu.', 'The work is no longer on the server. Show the QR or short code.');
         } catch (error) { if (!quiet) current.error = error.message; }
         paint(box);
     }
@@ -702,8 +705,26 @@ const routeFind = (() => {
             ['routecards/?view=settings', 'RouteCards · Vērtēšana un laiks', 'RouteCards · Grading and time', 'pielaides līmeņi laiks'],
             ['routecards/?view=qr', 'RouteCards · Uzdevuma QR', 'RouteCards · Task QR', 'īsais kods prezentācija sākt'],
             ['routecheck/?view=review', 'RouteCheck · Rezultātu pārskats', 'RouteCheck · Results review', 'pārbaude darbi'],
-            ['#help', 'Instrukcija', 'Help', 'palīdzība'], ['#about', 'Par rīku', 'About', 'versija izstrādātājs']];
+            ['routecards/?view=incidents', 'RouteCards · Pārkāpumi', 'RouteCards · Incidents', 'incidenti atbloķēt atļaut turpināt'],
+            ['routecards/?view=permissions', 'RouteCards · Atļaujas', 'RouteCards · Permissions', 'labošanas pieprasījums lauka atļauja'],
+            ['routecards/?view=data', 'RouteCards · Dati', 'RouteCards · Data', 'pārcelt routecheck kopija imports google drive'],
+            ['routecheck/?view=transfer', 'RouteCheck · Saņemt darbus', 'RouteCheck · Receive work', 'skenēt iesniegumi kamera'],
+            ['#help', 'Instrukcija', 'Help', 'palīdzība'], ['#about', 'Par rīku', 'About', 'versija izstrādātājs'], ['#privacy', 'Privātuma politika', 'Privacy policy', 'dati privātums']];
         for (const [href, lv, english, words] of pages) items.push({type: tr('Lapa', 'Page'), title: tr(lv, english), sub: '', search: [lv, english, words].join(' '), href: root + href});
+        // Sections inside pages (settings, data and backup) — the instructor looks for them by their own names.
+        const sections = [
+            ['#settings', 'Iestatījumi', 'Google Drive sinhronizācija', 'Google Drive sync', 'parole atcerēties ierīce mākonis savienot atvienot'],
+            ['#settings', 'Iestatījumi', 'Vadītāja profils', 'Instructor profile', 'vārds uzvārds'],
+            ['#settings', 'Iestatījumi', 'Paziņojumi datorā', 'Notifications on this computer', 'windows chrome sistēmas paziņojumi zvaniņš'],
+            ['#settings', 'Iestatījumi', 'Izskats un valoda', 'Appearance and language', 'tēma tumšā gaišā stils krāsa latviešu english'],
+            ['#settings', 'Iestatījumi', 'RouteCards un RouteCheck', 'RouteCards and RouteCheck', 'skaņa vadītāja pārbaude'],
+            ['#data', 'Dati un kopija', 'Pilnā šifrētā kopija', 'Full encrypted backup', 'rezerves kopija lejupielādēt atjaunot parole'],
+            ['#data', 'Dati un kopija', 'Pārcelšana no RouteCheck', 'Move from RouteCheck', 'imports vecā kopija'],
+            ['#data', 'Dati un kopija', 'RouteMaster kopsavilkums (JSON)', 'RouteMaster summary (JSON)', 'apvienot kopija lejupielādēt'],
+            ['#data', 'Dati un kopija', 'Notīrīt visus datus', 'Clear all data', 'dzēst izdzēst viss'],
+            ['#activities', 'Aktivitātes', 'Izpildes veids: klātienē / attālināti', 'Mode: in person / remote', 'attālināta izpilde kanāls e-klase mykoob e-pasts tālrunis nosacījumi']];
+        for (const [href, page, lv, english, words] of sections) items.push({type: tr('Sadaļa', 'Section'), title: tr(lv, english), sub: page,
+            search: [lv, english, page, words].join(' '), href: root + href});
         return items;
     }
     let dialog;
@@ -743,7 +764,9 @@ const routeFind = (() => {
     function paint(query) {
         const list = dialog.querySelector('#route-find-list');
         if (!query.trim()) { list.innerHTML = `<p class="muted">${tr('Sāc rakstīt, piem., vārdu, kartītes nosaukumu vai «pielaides».', 'Start typing, e.g. a name, card title or “tolerances”.')}</p>`; return; }
-        const found = collect().filter(item => routeSearch.match(item.search + ' ' + item.title, query));
+        const order = [tr('Lapa', 'Page'), tr('Sadaļa', 'Section')];
+        const found = collect().filter(item => routeSearch.match(item.search + ' ' + item.title, query))
+            .sort((a, b) => (order.includes(b.type) - order.includes(a.type)));
         const groups = new Map();
         for (const item of found) { if (!groups.has(item.type)) groups.set(item.type, []); groups.get(item.type).push(item); }
         list.innerHTML = found.length ? [...groups].map(([type, rows]) => `<section><h3>${esc(type)} · ${rows.length}</h3>${rows.slice(0, 8).map(item =>
@@ -1031,13 +1054,13 @@ const routeRemote = (() => {
     function instructorMessage({ title, group, link, limit, terms, ch, ins }) {
         const lines = [tr('Sveicināti!', 'Hello!'), '',
             tr('Jums ir aktivizēts uzdevums izpildei', 'A task has been activated for you') + ': «' + clean(title, 120) + '»' + (clean(group, 60) ? ' (' + clean(group, 60) + ')' : '') + '.',
-            tr('Atver saiti telefonā vai datorā', 'Open the link on a phone or computer') + ':', link, '',
+            tr('Atveriet saiti telefonā vai datorā', 'Open the link on a phone or computer') + ':', link, '',
             tr('Nosacījumi', 'Conditions') + ':',
             '• ' + (+limit > 0 ? tr('darba laiks', 'time for the work') + ' ' + (+limit) + ' min' : tr('laika ierobežojuma nav', 'no time limit')) + ';',
-            '• ' + tr('darbs jāizpilda patstāvīgi; atbildes saglabājas tavā ierīcē', 'work on your own; answers are saved on your device') + ';',
+            '• ' + tr('darbs jāizpilda patstāvīgi; atbildes saglabājas Jūsu ierīcē', 'work on your own; answers are saved on your device') + ';',
             '• ' + tr('pēc iesniegšanas darbs tiek nosūtīts vadītājam automātiski', 'after submitting, the work is sent to the instructor automatically') + '.'];
         if (clean(terms, 300)) lines.push('• ' + clean(terms, 300));
-        if (label(ch)) lines.push('', tr('Ziņu vadītājam sūti', 'Send your message to the instructor via') + ' — ' + label(ch) + '.');
+        if (label(ch)) lines.push('', tr('Ziņu vadītājam sūtiet', 'Send your message to the instructor via') + ' — ' + label(ch) + '.');
         lines.push('', tr('Veiksmi!', 'Good luck!') + (clean(ins, 80) ? '\n' + clean(ins, 80) : ''));
         return lines.join('\n');
     }
@@ -1059,4 +1082,148 @@ const routeRemote = (() => {
         return ok;
     }
     return { kinds, channel, fromTask, label, instructorMessage, participantMessage, copy, clean };
+})();
+
+// V5.10.1 RouteWrite (participants): formal address «Jūs» in Latvian, device-neutral wording, remote-mode tutorial
+// texts. Only the author text of uiText templates is changed — participant values (names, titles) are untouched.
+const routeFormal = (() => {
+    if (!/\/routewrite\//.test(location.pathname) || typeof uiText !== 'function') return null;
+    const L = '\\p{L}';
+    const word = (from, to) => [new RegExp(`(?<![${L}])${from}(?![${L}])`, 'gu'), to];
+    // Imperatives (2nd person singular → plural). Lowercase too where the form is unambiguous in RouteWrite.
+    const both = { Atver: 'Atveriet', Noskenē: 'Noskenējiet', Parādi: 'Parādiet', Ievadi: 'Ievadiet', Ieraksti: 'Ierakstiet', Pieskaries: 'Pieskarieties',
+        Izvēlies: 'Izvēlieties', Spied: 'Spiediet', Nospied: 'Nospiediet', Pārskati: 'Pārskatiet', Iesniedz: 'Iesniedziet', Turpini: 'Turpiniet', Atgriezies: 'Atgriezieties',
+        Sagaidi: 'Sagaidiet', Aizver: 'Aizveriet', Nokopē: 'Nokopējiet', Nosūti: 'Nosūtiet', Nosauc: 'Nosauciet', Palielini: 'Palieliniet', Mēģini: 'Mēģiniet',
+        Izej: 'Izejiet', Izpildi: 'Izpildiet', Aizpildi: 'Aizpildiet', Pārbaudi: 'Pārbaudiet', Turi: 'Turiet', Sāc: 'Sāciet', Velc: 'Velciet', Ritini: 'Ritiniet',
+        Neizej: 'Neizejiet', Neaizver: 'Neaizveriet', Izmēģini: 'Izmēģiniet', Iepazīsties: 'Iepazīstieties', Nolasi: 'Nolasiet', Mēri: 'Mēriet', Aprēķini: 'Aprēķiniet',
+        Salīdzini: 'Salīdziniet', Skaties: 'Skatieties', Vērsies: 'Vērsieties', Rādi: 'Rādiet', Izlem: 'Izlemiet', Uzgaidi: 'Uzgaidiet', Pagaidi: 'Pagaidiet',
+        Norādi: 'Norādiet', Ielīmē: 'Ielīmējiet', Redzēsi: 'Redzēsiet', Varēsi: 'Varēsiet', Saņemsi: 'Saņemsiet', Būsi: 'Būsiet', Nokļūsi: 'Nokļūsiet' };
+    const capOnly = { Skenē: 'Skenējiet', Saglabā: 'Saglabājiet', Lieto: 'Lietojiet', Izmanto: 'Izmantojiet', Pievieno: 'Pievienojiet', Lūdz: 'Lūdziet', 
+        Raksti: 'Rakstiet', Ieslēdz: 'Ieslēdziet', Atzīmē: 'Atzīmējiet', Iestati: 'Iestatiet', Labo: 'Labojiet', Gaidi: 'Gaidiet' };
+    const rules = [];
+    for (const [a, b] of Object.entries(both)) { rules.push(word(a, b)); rules.push(word(a.toLowerCase(), b.toLowerCase())); }
+    for (const [a, b] of Object.entries(capOnly)) rules.push(word(a, b));
+    // Verbs used with «tu», then pronouns.
+    for (const [a, b] of Object.entries({ esi: 'esat', neesi: 'neesat', vari: 'varat', nevari: 'nevarat', izgāji: 'izgājāt', paliki: 'palikāt', aizpildīji: 'aizpildījāt',
+        iesniedzi: 'iesniedzāt', noskenēji: 'noskenējāt', atvēri: 'atvērāt', redzi: 'redzat', zini: 'zināt', gribi: 'gribat', vēlies: 'vēlaties' })) {
+        rules.push(word(a, b)); rules.push(word(a[0].toUpperCase() + a.slice(1), b[0].toUpperCase() + b.slice(1)));
+    }
+    for (const [a, b] of Object.entries({ tu: 'Jūs', Tu: 'Jūs', tev: 'Jums', Tev: 'Jums', tevi: 'Jūs', Tevi: 'Jūs' })) rules.push(word(a, b));
+    for (const w of ['tavs', 'tava', 'tavu', 'tavas', 'tavi', 'tavā', 'tavām', 'tavos', 'tavai', 'tavam', 'tavējais', 'tavējo'])
+        { rules.push(word(w, 'Jūsu')); rules.push(word(w[0].toUpperCase() + w.slice(1), 'Jūsu')); }
+    rules.push(word('Esmu iepazinies', 'Esmu iepazinies(-usies)'));
+    rules.push(word('šajā telefonā', 'šajā ierīcē'), word('Šajā telefonā', 'Šajā ierīcē'));
+    const remote = () => typeof publicTask !== 'undefined' && publicTask?.rm === 1;
+    const remoteText = [
+        ['Pēc tam rīks sagatavos iesnieguma QR, ja esi aizpildījis savus datus.', 'Pēc iesniegšanas darbs automātiski tiks nosūtīts vadītājam, ja esi aizpildījis savus datus.'],
+        ['Parādu iesnieguma QR kodu nodarbību vadītājam', 'Iesniedzu darbu — tas automātiski aiziet vadītājam'],
+        ['Sagaidi nodarbību vadītāja apstiprinājumu, ka darbs ir saņemts.', 'Pēc iesniegšanas redzēsi apstiprinājumu, kad vadītājs darbu saņēmis.'],
+        ['Izvēlies, kā nodarbību vadītājs saņem darbu. Mēģini vēlreiz.', 'Izvēlies, kā darbs nonāk pie vadītāja. Mēģini vēlreiz.']];
+    const formal = text => {
+        let out = String(text);
+        if (remote()) for (const [a, b] of remoteText) out = out.split(a).join(b);
+        for (const [re, to] of rules) out = out.replace(re, to);
+        return out;
+    };
+    const base = uiText;
+    uiText = (value, ...parts) => {
+        if (uiLanguage === 'en') return base(value, ...parts);
+        if (typeof value === 'string') return formal(value);
+        return value.reduce((out, piece, i) => out + formal(piece) + (i < parts.length ? String(parts[i]) : ''), '');
+    };
+    addEventListener('DOMContentLoaded', () => {
+        const black = document.getElementById('blackout');
+        if (black && uiLanguage !== 'en') black.textContent = 'Saturs paslēpts. Atgriezieties darbā.';
+        // Notices set without uiText (plain strings) are formalised when shown.
+        new MutationObserver(() => {
+            for (const el of document.querySelectorAll('#main .notice, .notice')) { if (el.dataset.formal === el.textContent) continue; const t = formal(el.textContent); if (t !== el.textContent && !el.children.length) el.textContent = t; el.dataset.formal = el.textContent; }
+        }).observe(document.body, { childList: true, subtree: true });
+    });
+    return { formal };
+})();
+
+// V5.10.1 RouteWrite: why a field is red — the message under the invalid cell (it was only coloured).
+(() => {
+    if (!/\/routewrite\//.test(location.pathname)) return;
+    let tip = null, owner = null;
+    const message = el => {
+        const m = el?.id?.match(/^c-(\w+)-(\d+)$/);
+        if (!m || el.getAttribute('aria-invalid') !== 'true' || typeof cellErr !== 'function') return '';
+        try { return String(cellErr(m[1], +m[2]) || ''); } catch { return ''; }
+    };
+    const place = () => {
+        if (!tip || !owner?.isConnected) return hide();
+        const r = owner.getBoundingClientRect();
+        tip.style.top = (r.bottom + 6) + 'px';
+        tip.style.left = Math.max(8, Math.min(r.left, innerWidth - tip.offsetWidth - 8)) + 'px';
+    };
+    function hide() { tip?.remove(); tip = null; owner = null; }
+    function show(el) {
+        const text = message(el);
+        if (!text) { if (!el || el === owner) hide(); return; }
+        if (!tip) { tip = document.createElement('div'); tip.className = 'cell-err-tip'; tip.setAttribute('role', 'alert'); document.body.append(tip); }
+        owner = el; tip.textContent = routeFormal ? routeFormal.formal(text) : text; place();
+    }
+    addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('focusin', e => show(e.target));
+        document.addEventListener('input', e => requestAnimationFrame(() => show(e.target)));
+        document.addEventListener('mouseover', e => { if (e.target?.getAttribute?.('aria-invalid') === 'true') show(e.target); });
+        addEventListener('scroll', place, true); addEventListener('resize', place);
+        new MutationObserver(list => { for (const m of list) if (m.target.getAttribute('aria-invalid') === 'true') show(m.target); else if (m.target === owner) hide(); })
+            .observe(document.body, { attributes: true, attributeFilter: ['aria-invalid'], subtree: true });
+    });
+})();
+
+// V5.10.1 all tools: «Par rīku», «Privātuma politika» and the language dialog close with a click outside them.
+addEventListener('click', e => {
+    const d = e.target;
+    if (!(d instanceof HTMLDialogElement) || !d.open || !['studentAbout', 'studentPrivacy', 'languageDialog'].includes(d.id)) return;
+    const r = d.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+});
+
+// V5.10.1 RouteWrite, stopped work (incident): RouteCheck ignores most actions while the work is locked, also «Rādīt
+// īso kodu» — the code was never made («Mēģināt vēlreiz»). Here it is made directly. And the instructor's unlock / permission
+// short code can be typed in (before, only scanning the instructor's QR worked).
+(() => {
+    if (!/\/routewrite\//.test(location.pathname)) return;
+    const en = () => document.documentElement.lang === 'en';
+    const tr = (lv, english) => en() ? english : lv;
+    document.addEventListener('click', async e => {
+        const b = e.target.closest?.('[data-a=shortGive]');
+        if (!b || typeof lockedUntil === 'undefined' || !(lockedUntil > Date.now()) || typeof currentQrText !== 'function') return;
+        const text = currentQrText(), kind = b.dataset.v || 'incident';
+        if (!text) return;
+        try { shortShown = { kind, text, code: shortCodeReady() ? await shortCodePut(text, kind) : '' }; render(); }
+        catch (error) { b.removeAttribute('data-busy'); delete b.dataset.busy; b.classList.remove('sc-busy'); b.textContent = tr('Mēģināt vēlreiz', 'Try again'); b.title = error.message; }
+    });
+    const form = () => `<form class="unlock-code no-print" data-unlock-code><label>${tr('Vai ievadiet vadītāja īso kodu', 'Or enter the instructor’s short code')}
+        <span class="unlock-code-row"><input name="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC 12" inputmode="text"><button type="submit">${tr('Ievadīt', 'Enter')}</button></span></label>
+        <p class="unlock-code-msg" role="alert" hidden></p></form>`;
+    addEventListener('DOMContentLoaded', () => {
+        new MutationObserver(() => {
+            if (typeof shortCodeReady !== 'function' || !shortCodeReady()) return;
+            for (const scan of document.querySelectorAll('#main [data-a=scanUnlock]')) {
+                const holder = scan.closest('.unlock-actions') || scan.parentElement;
+                if (!holder.nextElementSibling?.matches?.('[data-unlock-code]')) holder.insertAdjacentHTML('afterend', form());
+            }
+        }).observe(document.body, { childList: true, subtree: true });
+        document.addEventListener('submit', async e => {
+            const f = e.target.closest?.('[data-unlock-code]');
+            if (!f) return;
+            e.preventDefault();
+            const msg = f.querySelector('.unlock-code-msg'), button = f.querySelector('button');
+            msg.hidden = true; button.disabled = true;
+            try {
+                const text = await shortCodeGet(f.elements.code.value);
+                const receipt = typeof receiptReturnOpen !== 'undefined' && receiptReturnOpen && subview === 'sent' ? completionView : null;
+                const code = extract(text, 'unlock');
+                if (receipt) await reopenReceipt(code, receipt); else await verifyUnlock(code);
+                render();
+            } catch (error) {
+                msg.textContent = error?.message || tr('Kodu neizdevās izmantot.', 'The code could not be used.');
+                msg.hidden = false;
+            } finally { button.disabled = false; }
+        });
+    });
 })();

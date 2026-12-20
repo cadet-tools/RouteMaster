@@ -104,3 +104,10 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Pareizās atbildes nekad neliek uzdevumā; kopsavilkumu dalībniekam aprēķina Master (V5.10.2). Apps Script netiek mainīts bez lietotāja lēmuma (e-pasta paziņojumi gaida lēmumu).
 - Sistēmas paziņojumos un ziņu šablonos nav dalībnieku atbilžu.
 
+## V5.10.1 noteikumi
+
+- Fona saņemšana nekad neapstiprina serverim darbu, kas nav saglabāts (cits vadītājs, noraidīts): tas paliek serverī, un vadītājs to izlemj «Iesniegumi» (`remoteHeld`, paziņojums `held:`).
+- RouteWrite latviski uzrunā dalībnieku ar «Jūs» (`routeFormal` formalizē `uiText` autora tekstu; dalībnieku vērtības netiek mainītas). Jaunus RouteWrite tekstus raksti ar «Jūs»; testā `remote-submit.cjs` pārbauda neformālas formas.
+- Apturētā darbā RouteCheck ignorē lielāko daļu darbību — RouteWrite papildinājumiem, kas jāizmanto apturētā darbā, pārbaudi `lockedUntil`.
+- Meklēšana (`routeSearch.match`) pieļauj latviešu galotnes un izlaiž saikļus; jaunas lapas/sadaļas pievieno `routeFind` sarakstam.
+
