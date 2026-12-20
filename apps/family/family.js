@@ -559,10 +559,18 @@ const routeInbox = (() => {
     return { read, live, current, ensure, put, status, take, ack, itemId, ready, mail, setMail, mailStart, mailVerify, pending, secret, session, boxOf };
 })();
 
-// V5.12.0 individual one-time link: …/routewrite/?c=CODE&k=XXXXXXXX — the k code is kept before the address changes.
-if (/\/routewrite\//.test(location.pathname)) {
-    try { const k = new URLSearchParams(location.search).get('k'); if (/^[A-Za-z2-9]{8}$/.test(k || '')) { sessionStorage.setItem('routemaster:routewrite:v1:k', k.toUpperCase()); localStorage.setItem('routemaster:routewrite:v1:k', k.toUpperCase()); } } catch { }
-}
+// V9: bind a personal code to this exact task-link hash in this tab, never use a global cached code.
+const routePersonalCode = (() => {
+    const prefix = 'routemaster:routewrite:v2:k:';
+    const from = search => {
+        const k = new URLSearchParams(search).get('k') || '';
+        return /^[A-Za-z2-9]{8}$/.test(k) ? k.toUpperCase() : '';
+    };
+    const remember = (hash, code) => { try { sessionStorage.setItem(prefix + hash, code || ''); } catch { } };
+    const get = () => { try { return sessionStorage.getItem(prefix + location.hash) || ''; } catch { return ''; } };
+    if (/\/routewrite\//.test(location.pathname) && /^#task=/.test(location.hash) && new URLSearchParams(location.search).has('k')) remember(location.hash, from(location.search));
+    return { from, remember, get };
+})();
 
 // V5.11.6 participant ID: made when the participant enters a name (5 characters, per attempt, only on this phone).
 // It goes into the encrypted work (`pid`) and to the server with the answers (no name), and is shown next to the name.
@@ -1480,7 +1488,7 @@ const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) =>
             try { text = await routeShortcode.provider.get(code.toUpperCase()); } catch { }
             // V5.11.2: the short link also carries a remote result (#result=…) the instructor sent back.
             const target = text && /#(task|result)=[\w.-]+/.test(text) ? new URL(text, location.href) : null;
-            if (target && target.origin === location.origin && target.pathname === location.pathname) { history.replaceState(null, "", target.pathname + target.hash); location.reload(); return; }
+            if (target && target.origin === location.origin && target.pathname === location.pathname) { if (/^#task=/.test(target.hash)) routePersonalCode.remember(target.hash, routePersonalCode.from(location.search)); history.replaceState(null, "", target.pathname + target.hash); location.reload(); return; }
             document.getElementById('route-boot')?.remove();
             history.replaceState(null, '', location.pathname);
             setTimeout(() => { try { notice = text ? tr('Šī saite nav RouteWrite uzdevums.', 'This link is not a RouteWrite task.') : tr('Saite vairs nav derīga (beidzies termiņš) vai serveris nav sasniedzams. Lūdziet vadītājam jaunu saiti.', 'The link is no longer valid (expired) or the server cannot be reached. Ask the instructor for a new link.'); noticeTone = 'bad'; render(); } catch { } }, 300);
@@ -1553,7 +1561,7 @@ document.addEventListener('submit', e => {
     if (e.target?.id !== 'assignmentEntry' || !/\/routewrite\//.test(location.pathname)) return;
     const input = e.target.querySelector('#assignmentEntryValue'), m = String(input?.value || '').match(/(?:#|%23|[?&])c(?:=|%3D)([A-Za-z0-9]{5})(?![A-Za-z0-9])/i);
     // Same path as opening the short link itself: boot logo, server lookup, task (or a clear notice).
-    if (m) { e.preventDefault(); e.stopImmediatePropagation(); history.replaceState(null, '', location.pathname + '?c=' + m[1].toUpperCase()); location.reload(); }
+    if (m) { e.preventDefault(); e.stopImmediatePropagation(); const k = String(input?.value || '').match(/[?&]k=([A-Za-z2-9]{8})(?![A-Za-z0-9])/i)?.[1]; history.replaceState(null, '', location.pathname + '?c=' + m[1].toUpperCase() + (k ? '&k=' + k.toUpperCase() : '')); location.reload(); }
 }, true);
 
 // V5.11.3 RouteWrite remote work, to the end:
@@ -1592,23 +1600,25 @@ document.addEventListener('submit', e => {
     }, true);
     async function openSession(t) {
         const ib = inboxOf(t.id), att = typeof attempt === 'string' ? attempt : '';
-        if (!ib || !att || typeof routeShortcode === 'undefined' || !routeShortcode.url) return true;
+        const fail = text => { notice = text; noticeTone = 'bad'; render(); return false; };
+        if (typeof previewMode !== 'undefined' && previewMode) return true;
+        if (!ib || !att || typeof routeShortcode === 'undefined' || !routeShortcode.url) return fail(tr('Uzdevuma servera piekļuve nav sagatavota. Lūdziet vadītājam jaunu saiti.', 'Server access for this assignment is not ready. Ask the instructor for a new link.'));
         if (routePid.session(att)?.token) return true;
         const pid = routePid.of(att, true);
-        let code = '';
-        try { code = localStorage.getItem('routemaster:routewrite:v1:k:' + t.id) || sessionStorage.getItem('routemaster:routewrite:v1:k') || localStorage.getItem('routemaster:routewrite:v1:k') || ''; } catch { }
-        const fail = text => { notice = text; noticeTone = 'bad'; render(); return false; };
+        const code = routePersonalCode.get();
         if (navigator.onLine === false) return fail(tr('Lai sāktu attālināto darbu, vajag interneta savienojumu. Pārbaudiet savienojumu un mēģiniet vēlreiz — pēc sākšanas darbs saglabājas arī bez interneta.', 'Starting remote work needs an internet connection. Check it and try again — after the start the work is kept also without internet.'));
         let out;
         try { out = await routeShortcode.call({ action: 'session.open', inbox: ib, task: t.id, attempt: att, pid, ...(code ? { code } : {}) }); }
         catch { out = { ok: false, error: 'network' }; }
-        if (out?.ok && /^[a-f0-9]{64}$/.test(out.token || '')) {
+        if (out?.ok && out.version === 9 && out.access === (code ? 'codes' : 'shared') && /^[a-f0-9]{64}$/.test(out.token || '')) {
             routePid.keepSession(att, { token: out.token, startedAt: out.startedAt, deadline: out.deadline, task: t.id });
-            if (code) try { localStorage.setItem('routemaster:routewrite:v1:k:' + t.id, code); } catch { }
             return true;
         }
-        if (['unknown-action', 'no-key'].includes(out?.error)) return true;
-        return fail({ 'seats-full': tr('Šim uzdevumam visas vietas jau aizņemtas. Sazinieties ar vadītāju.', 'All seats for this task are taken. Contact the instructor.'),
+        return fail({ 'no-key': tr('Uzdevums vēl nav reģistrēts serverī. Sazinieties ar vadītāju.', 'The assignment is not registered on the server yet. Contact the instructor.'),
+            'access-not-ready': tr('Uzdevuma piekļuve nav reģistrēta jaunajā serverī. Lūdziet vadītājam jaunu saiti.', 'Assignment access is not registered on the new server. Ask the instructor for a new link.'),
+            'access-mode': tr('Šī personīgā saite neatbilst uzdevuma piekļuves veidam. Lūdziet vadītājam pareizo saiti.', 'This personal link does not match the assignment access mode. Ask the instructor for the correct link.'),
+            'unknown-action': tr('Vadītājam jāatjaunina uzdevuma serveris.', 'The instructor needs to update the assignment server.'),
+            'seats-full': tr('Šim uzdevumam visas vietas jau aizņemtas. Sazinieties ar vadītāju.', 'All seats for this task are taken. Contact the instructor.'),
             'pid-used': tr('Šis dalībnieka ID jau aizņemts. Sazinieties ar vadītāju.', 'This participant ID is already in use. Contact the instructor.'),
             'code-required': tr('Šim darbam vajag Jūsu personīgo saiti. Atveriet saiti, ko vadītājs nosūtīja tieši Jums.', 'This work needs your personal link. Open the link the instructor sent to you.'),
             'bad-code': tr('Personīgā saite nav derīga. Atveriet saiti vēlreiz no vadītāja ziņas.', 'The personal link is not valid. Open it again from the instructor’s message.'),

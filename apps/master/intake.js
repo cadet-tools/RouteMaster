@@ -344,6 +344,7 @@ const masterIntake = (() => {
                     'bad-answers': t('Bojāts vai viltots iesniegums', 'Damaged or forged submission'), 'late': t('Iesniegts pēc darba laika (bez kopsavilkuma)', 'Submitted after the work time (no summary)'),
                     'deadline-start': t('Mēģinājums sākt pēc saites termiņa', 'Attempt to start after the link expired'), 'session-repeat': t('Atkārtota darba sākšana tam pašam mēģinājumam', 'Repeated start of the same attempt'),
                     'seats-full': t('Mēģinājums sākt, kad visas vietas aizņemtas', 'Attempt to start when all seats are taken'), 'bad-code': t('Nederīgs individuālās saites kods', 'Invalid individual link code'),
+                    'access-not-ready': t('Uzdevuma piekļuve nav reģistrēta V9', 'Assignment access is not registered on V9'), 'access-mode': t('Saite neatbilst piekļuves veidam', 'Link does not match access mode'), 'code-required': t('Trūkst individuālās saites koda', 'Missing individual link code'),
                     'code-used': t('Individuālā saite jau izmantota', 'Individual link already used'), 'revoked-submit': t('Iesniegums anulētā sesijā', 'Submission in a revoked session'),
                     'old-api': t('Vecās vērtēšanas pieprasījums (vairs netiek vērtēts)', 'Old grading request (no longer graded)')
                 };

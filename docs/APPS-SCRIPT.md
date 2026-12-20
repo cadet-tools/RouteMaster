@@ -115,3 +115,14 @@ V8 neievieš dalībnieku kontus. Skat. [V8 audita nodošanu](SECURITY-V8-HANDOFF
 - Apps Script dienas kvotas (bezmaksas kontam) ir ap 20 000 izsaukumu dienā, ar lielu rezervi vienai skolai. Ja ar vienu serveri strādās daudzi vadītāji, kvotas jāpārskata.
 - Pirmais izsaukums pēc pauzes var aizņemt 1–3 s.
 - Serveris nedod klienta IP, tāpēc ierobežojumi ir kopīgi visiem. Uzbrukuma laikā kodi uz minūti var atbildēt «aizņemts», un tad var izmantot QR.
+
+## V9 (RouteMaster V5.12.2) — obligāta piekļuves reģistrācija
+
+1. Aizstāj visu esošo Apps Script `Code.gs` ar [V9 kodu](../server/apps-script/Code.gs); saglabā.
+2. Palaid `install` (droša atkārtota palaišana, jaunas tabulas nav vajadzīgas; esošās nedzēs).
+3. Izvietot → Pārvaldīt izvietošanas → esošais izvietojums → Jauna versija → Izvietot. Saglabā esošo exec URL.
+4. GET jāatgriež `"version":9`. Pārlādē Master, RouteCards un RouteWrite tiešsaistē (V5.12.2).
+5. Veco V7/V8 uzdevumu saites nav derīgas jauna darba sākšanai V9. Izveido jaunu publikāciju; iepriekš saņemtos darbus un kvītis nedzēs.
+6. RouteCards saites kopēšanas pogas parādās tikai pēc V9 apstiprinājuma. Ja tas nav saņemts, redzams kļūdas paziņojums un atkārtošanas poga.
+
+Dalībniekam nav konta/paroles. Individuālais kods vienreizējs, īsais kopsavilkums uzreiz; kopīgās saites kopsavilkums pēc grupas beigām vai saites termiņa (+3 min) ar taimeri. Klātienes plūsma nemainīta. Detalizēti: [SECURITY-V9-HANDOFF.md](SECURITY-V9-HANDOFF.md).

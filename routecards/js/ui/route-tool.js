@@ -886,35 +886,53 @@ addEventListener('DOMContentLoaded', () => {
     // V5.12.0 (server V7): with the grading data go the rules of this remote group — seats (shared link) or one-time codes,
     // the work time, the link deadline and when the detailed summary opens. The codes stay in this record; the server gets hashes.
     const hex256 = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
-    const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', registrations = new Map();
     function routeAccessCodes() {
-        const act = activityOf(), r = activeRecord();
-        if (act?.access !== 'codes' || !r || !publicTask?.id) return null;
-        const n = Math.max(1, Math.min(300, +act.seats || 30));
-        if (r.accessCodes?.pub !== publicTask.id || !Array.isArray(r.accessCodes.list)) r.accessCodes = { pub: publicTask.id, list: [] };
+        const r = activeRecord(), t = publicTask;
+        if (t?.am !== 'codes' || !r || !t.id) return null;
+        const n = t.as;
+        if (!Number.isInteger(n) || n < 1 || n > 300) return null;
+        if (r.accessCodes?.pub !== t.id || !Array.isArray(r.accessCodes.list)) r.accessCodes = { pub: t.id, list: [] };
         let added = false;
-        while (r.accessCodes.list.length < n) { r.accessCodes.list.push(Array.from(crypto.getRandomValues(new Uint8Array(8)), x => CODE_ABC[x % 32]).join('')); added = true; }
-        if (added) try { saveWorkspace(); } catch { }
-        return r.accessCodes.list;
+        while (r.accessCodes.list.length < n) {
+            const c = Array.from(crypto.getRandomValues(new Uint8Array(8)), x => CODE_ABC[x % CODE_ABC.length]).join('');
+            if (!r.accessCodes.list.includes(c)) { r.accessCodes.list.push(c); added = true; }
+        }
+        if (added) saveWorkspace();
+        return r.accessCodes.list.length === n ? r.accessCodes.list.slice() : null;
     }
     window.routeAccessCodes = routeAccessCodes;
+    window.routeGradeRegistration = id => registrations.get(id)?.status || '';
     async function routeGradeKeyUpload() {
+        const t = publicTask;
+        if (previewMode || standalone || !t?.id || t.rm !== 1 || !['shared', 'codes'].includes(t.am)) return;
+        const id = t.id, before = registrations.get(id);
+        if (before?.status === 'pending') return;
+        const changed = () => window.dispatchEvent(new Event('route-grade-key'));
+        const fail = err => { registrations.set(id, { status: 'error' }); routeDev.log('W', 'Attālinātā uzdevuma piekļuves reģistrācija: ' + err); changed(); };
         try {
-            if (previewMode || standalone || !publicTask?.id || publicTask.rm !== 1 || !/^[a-f0-9]{20}$/.test(publicTask.ib || '') || navigator.onLine === false || !routeInbox.ready()) return;
-            const box = routeInbox.live().find(b => b.id === publicTask.ib); if (!box) return;
+            if (!/^[a-f0-9]{20}$/.test(t.ib || '') || navigator.onLine === false || !routeInbox.ready()) return fail('no-inbox');
+            const box = routeInbox.live().find(b => b.id === t.ib); if (!box) return fail('no-inbox');
             const pick = ['coordDigits', 'x', 'y', 'angle', 'scale', 'mm', 'dmode', 'meters', 'gradeOff', 'grades', 'gradeMode', 'levels', 'points', 'nearCredit'];
-            const act = activityOf(), codes = routeAccessCodes();
-            const meta = { seats: Math.max(1, Math.min(300, +act?.seats || 30)), limit: Math.max(0, +publicTask.limit || +cfg.limit || 0), dl: +publicTask.dl || 0,
-                feedback: ['now', 'approve'].includes(act?.feedback) ? act.feedback : 'end', ...(codes ? { codes: await Promise.all(codes.map(c => hex256('code|' + c))) } : {}) };
-            const spec = { fields: fields.map(([k]) => k), refs: JSON.parse(JSON.stringify(refs)), cfg: Object.fromEntries(pick.filter(k => cfg[k] !== undefined).map(k => [k, cfg[k]])), given: { ...given }, ...(publicTask.pts ? { pp: publicTask.pts } : {}), meta };
-            const text = JSON.stringify(spec), mark = 'route-suite:v1:grade-key:' + publicTask.id;
-            let sum = 0; for (let i = 0; i < text.length; i++) sum = (sum * 31 + text.charCodeAt(i)) >>> 0;
-            const sig = box.id + ':' + sum;
-            if (localStorage.getItem(mark) === sig) return;
-            const out = await routeShortcode.call({ action: 'grade.key', inbox: box.id, key: box.key, task: publicTask.id, spec });
-            if (out?.ok) { localStorage.setItem(mark, sig); window.dispatchEvent(new Event('route-grade-key')); }
-            else if (out?.error !== 'unknown-action') routeDev.log('W', 'Vērtēšanas datus serverim neizdevās nosūtīt: ' + (out?.error || 'nav atbildes'));
-        } catch { }
+            const codes = t.am === 'codes' ? routeAccessCodes() : [];
+            if (!codes || !Number.isInteger(t.as) || t.as < 1 || t.as > 300 || (t.am === 'codes' && codes.length !== t.as)) return fail('bad-access');
+            // Capture the complete publication before any await. The active group can change while hashing or uploading.
+            const meta = { access: t.am, seats: t.as, limit: Math.max(0, +t.limit || 0), dl: +t.dl || 0,
+                feedback: ['now', 'approve'].includes(t.af) ? t.af : 'end' };
+            const spec = { fields: fields.map(([k]) => k), refs: JSON.parse(JSON.stringify(refs)), cfg: Object.fromEntries(pick.filter(k => cfg[k] !== undefined).map(k => [k, cfg[k]])), given: { ...given }, ...(t.pts ? { pp: t.pts } : {}), meta };
+            const snapshot = JSON.stringify([spec, codes]);
+            const captured = JSON.parse(snapshot)[0];
+            if (before?.status === 'ready' && before.snapshot === snapshot) return;
+            registrations.set(id, { status: 'pending' }); changed();
+            captured.meta.codes = await Promise.all(codes.map(c => hex256('code|' + c)));
+            const out = await routeShortcode.call({ action: 'grade.key', inbox: box.id, key: box.key, task: id, spec: captured });
+            if (out?.ok && out.version === 9 && out.access === meta.access && out.codeCount === codes.length && out.seats === meta.seats) {
+                registrations.set(id, { status: 'ready', snapshot });
+                // Keep the historical marker for diagnostics/tests, never trust it as a server acknowledgement.
+                try { localStorage.setItem('route-suite:v1:grade-key:' + id, 'v9:' + meta.access + ':' + meta.seats); } catch { }
+                changed();
+            } else fail(out?.error || 'v9-required');
+        } catch { fail('network'); }
     }
     window.routeGradeKeyUpload = routeGradeKeyUpload;
     appReady?.then?.(() => setTimeout(routeGradeKeyUpload, 500));
@@ -929,7 +947,7 @@ addEventListener('DOMContentLoaded', () => {
         // V5.11.0 `dl` — the deadline the instructor chose (end of that day); RouteWrite warns after it.
         // V5.11.7: the activity may switch off fair-play incidents and correction requests for remote work.
         const act = activityOf(), off = act?.noIncidents === true ? { strict: false, alarm: 0, leaves: 0 } : {};
-        return { ...task, ...off, rm: 1, ...(act?.noReturn === true ? { nr: 1 } : {}), ...(ch ? { ch } : {}), ...(dl ? { dl } : {}), ...(box ? { ib: box.id } : {}) };
+        return { ...task, ...off, rm: 1, am: act?.access === 'codes' ? 'codes' : 'shared', as: Math.max(1, Math.min(300, Math.trunc(+act?.seats || 30))), af: ['now', 'approve'].includes(act?.feedback) ? act.feedback : 'end', ...(act?.noReturn === true ? { nr: 1 } : {}), ...(ch ? { ch } : {}), ...(dl ? { dl } : {}), ...(box ? { ib: box.id } : {}) };
     };
 });
 
@@ -965,19 +983,23 @@ addEventListener('DOMContentLoaded', () => {
         }
         const link = short.get(key)?.url || assignmentLink;
         // V5.12.0: individual one-time links — the message gets a placeholder; each participant gets the message with own link.
-        const codes = activity?.access === 'codes' && typeof window.routeAccessCodes === 'function' ? window.routeAccessCodes() : null;
+        const codes = publicTask.am === 'codes' && typeof window.routeAccessCodes === 'function' ? window.routeAccessCodes() : null;
+        const policy = ['codes', 'shared'].includes(publicTask.am);
+        const registration = policy ? window.routeGradeRegistration?.(publicTask.id) || '' : 'legacy';
+        if (policy && !registration) window.routeGradeKeyUpload?.();
+        const ready = registration === 'ready' && (publicTask.am === 'shared' || codes?.length === publicTask.as);
         const personal = code => { try { const u = new URL(link); u.searchParams.set('k', code); return u.href; } catch { return link; } };
         const message = l => routeRemote.instructorMessage({ title: publicTask.title || title, group: publicTask.group || group, link: l,
             limit: publicTask.limit, terms: activity?.terms, ch: publicTask.ch, ins: routeSuite.read('master-profile'), until });
         const text = message(codes ? tr('[personīgā saite]', '[personal link]') : link);
         const state = short.get(key) || {};
-        const feedback = ['now', 'approve'].includes(activity?.feedback) ? activity.feedback : 'end';
+        const feedback = ['now', 'approve'].includes(publicTask.af) ? publicTask.af : 'end';
         const releasedKey = 'route-suite:v1:released:' + publicTask.id, isReleased = feedback === 'now' || !!localStorage.getItem(releasedKey);
         const linkNote = state.url ? tr('Īsā saite derīga līdz', 'Short link valid until') + ' ' + routeRemote.day(state.expires) + '.'
             : state.pending ? tr('Veido īso saiti…', 'Creating the short link…')
             : state.error ? (/bad-kind/.test(state.error) && routeDev.on() ? tr('Īsā saite būs pieejama, kad serveris būs atjaunots uz V3 — pagaidām ziņā ir pilnā saite.', 'The short link will be available after the server update to V3 — the full link is used for now.')
                 : tr('Īso saiti neizdevās izveidot — ziņā ir pilnā saite.', 'The short link could not be made — the full link is used.')) : '';
-        const sig = text + '|' + linkNote + '|' + (codes ? codes.length + link : '') + '|' + isReleased + '|' + !!state.pending;
+        const sig = text + '|' + linkNote + '|' + (codes ? codes.length + link : '') + '|' + isReleased + '|' + !!state.pending + '|' + registration + '|' + ready;
         if (box && box.dataset.sig === sig) return;
         const holder = main.querySelector('.grp-qr') || main.querySelector('section.card > .qr')?.parentElement;
         if (!holder) { box?.remove(); return; }
@@ -987,6 +1009,7 @@ addEventListener('DOMContentLoaded', () => {
             box = document.createElement('section');
             box.id = 'remote-give'; box.className = 'remote-give';
             box.addEventListener('click', e => {
+                if (e.target.closest('[data-grade-retry]')) { window.routeGradeKeyUpload?.(); return; }
                 if (e.target.closest('[data-remote-copy]')) routeRemote.copy(box.querySelector('textarea').value, e.target.closest('button'));
                 if (e.target.closest('[data-remote-link]')) routeRemote.copy(box.dataset.link || assignmentLink, e.target.closest('button'));
                 const one = e.target.closest('[data-code-copy]');
@@ -1002,6 +1025,15 @@ addEventListener('DOMContentLoaded', () => {
         box.dataset.link = link;
         box.dataset.sig = sig;
         box._codes = codes; box._personal = personal; box._message = message;
+        if (!ready) {
+            // No copy buttons, personal codes or full/shared link until this exact publication is acknowledged by V9.
+            box._codes = null; box.dataset.link = ''; box.dataset.text = '';
+            const legacy = registration === 'legacy', error = registration === 'error';
+            box.innerHTML = `<h2>${tr('Attālināta izpilde · ziņa dalībniekiem', 'Remote work · message for participants')}</h2>
+                <p class="notice ${legacy || error ? 'bad' : 'muted'}" role="status">${legacy ? tr('Šis ir vecas versijas uzdevums. Sāciet jaunu uzdevumu, lai reģistrētu piekļuvi V9 serverī.', 'This is an older publication. Start a new assignment to register access with V9.') : error ? tr('Serveris nav apstiprinājis piekļuvi. Saites vēl nevar izsniegt. Pārbaudiet Apps Script V9 un savienojumu; ja vajag, sāciet jaunu uzdevumu.', 'The server has not confirmed access. Links are unavailable. Check Apps Script V9 and the connection; start a new assignment if needed.') : tr('Reģistrē dalībnieku piekļuvi serverī…', 'Registering participant access on the server…')}</p>
+                ${error ? '<button type="button" class="sm" data-grade-retry>' + tr('Mēģināt vēlreiz', 'Retry') + '</button>' : ''}`;
+            return;
+        }
         if (state.pending) {
             // The message is shown only when its short link is ready (no long link first, then a jump).
             box.innerHTML = `<h2>${tr('Attālināta izpilde · ziņa dalībniekiem', 'Remote work · message for participants')}</h2>
@@ -1025,6 +1057,7 @@ addEventListener('DOMContentLoaded', () => {
             <p class="muted small">${publicTask.ib ? tr('Iesniegtie darbi nonāks RouteMaster automātiski.', 'Submitted work reaches RouteMaster automatically.')
                 : tr('Serveris publicēšanas brīdī nebija pieejams: dalībnieki darba saiti atsūtīs ziņā; atver to RouteMaster → Iesniegumi.', 'The server was not available when publishing: participants will send the work link in their message; open it in RouteMaster → Submissions.')}</p>`;
     };
+    addEventListener('route-grade-key', () => requestAnimationFrame(paint));
     new MutationObserver(() => requestAnimationFrame(paint)).observe(document.body, { childList: true, subtree: true });
 });
 
@@ -1360,8 +1393,8 @@ addEventListener('DOMContentLoaded', () => {
             saveWorkspace(); page = 'qr'; presentMode = false; qrCollapsed = false;
             const lim = +cfg.limit || 0;
             notice = uiLanguage === 'en'
-                ? 'The assignment has started. Send the message to the group (Copy message).' + (lim ? ` Each participant has ${lim} min from “I am ready”.` : ' There is no time limit.')
-                : 'Uzdevums sākts. Nosūtiet ziņu grupai (poga «Kopēt ziņu»).' + (lim ? ` Katram dalībniekam ${lim} min no brīža, kad viņš spiež «Esmu gatavs».` : ' Laika limita nav.');
+                ? 'The assignment is prepared. Send the message only when the server confirms access.' + (lim ? ` Each participant has ${lim} min from “I am ready”.` : ' There is no time limit.')
+                : 'Uzdevums sagatavots. Nosūtiet ziņu tikai pēc servera piekļuves apstiprinājuma.' + (lim ? ` Katram dalībniekam ${lim} min no brīža, kad viņš spiež «Esmu gatavs».` : ' Laika limita nav.');
             noticeTone = 'ok';
         } catch (err) { notice = String(err?.message || err); noticeTone = 'bad'; }
         render(); window.scrollTo(0, 0);

@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-// V5.12.0 targeted check of the secured remote flow. The imitation server is the real server/apps-script/Code.gs (V7) in
+// V5.12.0 targeted check of the secured remote flow. The imitation server is the real server/apps-script/Code.gs (V9) in
 // memory, so sessions, the atomic submit, codes, incidents and release are the server's own logic. Synthetic data only.
 module.exports = async ({browser, site}) => {
     const env = require('./apps-script.cjs').services({ get now() { return Date.now(); } });
@@ -11,11 +11,14 @@ module.exports = async ({browser, site}) => {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'server', 'apps-script', 'Code.gs'), 'utf8'), gs);
     gs.install();
     const calls = [];
-    const mock = ctx => ctx.route('https://script.google.com/**', route => {
+    let releaseRegistration;
+    const registrationGate = new Promise(resolve => { releaseRegistration = resolve; });
+    const mock = ctx => ctx.route('https://script.google.com/**', async route => {
         const req = route.request();
         if (req.method() === 'OPTIONS') return route.fulfill({status: 204, headers: {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}});
         const body = req.method() === 'POST' ? JSON.parse(req.postData() || '{}') : {};
         if (body.action) calls.push(body.action);
+        if (body.action === 'grade.key') await registrationGate;
         const out = req.method() === 'GET' ? gs.doGet().text : gs.doPost({postData: {contents: JSON.stringify(body)}}).text;
         return route.fulfill({contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: out});
     });
@@ -65,7 +68,11 @@ module.exports = async ({browser, site}) => {
         await teacher.waitForFunction(() => !!publicTask && publicTask.rm === 1 && !!assignmentLink);
         const [taskId, pubId] = await teacher.evaluate(() => [workspace.activeId, publicTask.id]);
         // 2. Message waits for the short link (loading bar, never the long link first); then two personal links.
+        await teacher.locator('#remote-give', {hasText: 'Reģistrē dalībnieku piekļuvi serverī'}).waitFor();
+        assert.equal(await teacher.locator('#remote-give [data-code-copy], #remote-give [data-codes-all], #remote-give [data-remote-link], #remote-give [data-remote-copy]').count(), 0, 'no links before V9 confirmation');
+        assert.equal(await teacher.evaluate(() => publicTask.am), 'codes');
         const firstText = await teacher.locator('#remote-give').innerText();
+        releaseRegistration();
         assert.doesNotMatch(firstText, /#task=/, 'no long link shown first');
         await teacher.locator('#remote-give .remote-codes li').nth(1).waitFor({timeout: 20000});
         await teacher.waitForFunction(() => !!localStorage.getItem('route-suite:v1:grade-key:' + publicTask.id), null, {timeout: 20000});
@@ -95,6 +102,7 @@ module.exports = async ({browser, site}) => {
         await learner.waitForFunction(() => startedAt > 0 && tutorialDone);
         const sess = await learner.evaluate(() => JSON.parse(localStorage.getItem('routemaster:routewrite:v1:sess:' + attempt) || 'null'));
         assert.ok(sess && /^[a-f0-9]{64}$/.test(sess.token), 'server session kept on the device');
+        assert.match(env.books.book0.sessions.rows.find(r => r[2] === pubId)[5], /^[a-f0-9]{64}$/, 'personal session has a code hash');
         await learner.locator('#main input#name').fill('Līga Ozoliņa');
         await learner.evaluate(r => { const refs = JSON.parse(r); name = 'Līga Ozoliņa'; studentGroup = 'Grupa B'; studentSchool = 'Testa skola'; studentIns = 'Ilze Ozola';
             answers[0] = { ...answers[0], from: refs[0].from, to: refs[0].to, angle: String(refs[0].angle), distance: String(refs[0].distance) }; saveDraft(true); }, refsJson);
@@ -138,6 +146,7 @@ module.exports = async ({browser, site}) => {
         console.log('Passed: V5.12.0 — individual one-time links, server session at «Esmu gatavs», shared link without code refused, used code refused, atomic submit with immediate totals, detail after the group ends, Master compares graded answers with the decrypted work, server incidents in Master, no long link before the short one.');
         await mobile.close();
     } finally {
+        releaseRegistration();
         await teacherCtx.close(); await learnerCtx.close();
     }
 };

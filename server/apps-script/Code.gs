@@ -55,7 +55,7 @@
 
 var ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var CODE_LENGTH = 5;
-var VERSION = 8;
+var VERSION = 9;
 var MAX_TEXT = 60000;              // rakstzīmes; lieli iesniegumi ir vairāku QR daļu teksts
 var CHUNK = 40000;                 // šūnas robeža ir 50 000
 var KINDS = { task: { ttl: 12 * 3600e3, reads: 1000 }, submission: { ttl: 30 * 60e3, reads: 1 }, incident: { ttl: 30 * 60e3, reads: 1 },
@@ -367,9 +367,16 @@ function gradeKey(body) {
   if (!TASK_RULE.test(task) || !spec || typeof spec !== 'object') return { ok: false, error: 'bad-spec' };
   if (!Array.isArray(spec.fields) || !spec.fields.length || !spec.fields.every(function (k) { return GRADE_FIELDS.indexOf(k) >= 0; })) return { ok: false, error: 'bad-spec' };
   if (!Array.isArray(spec.refs) || !spec.refs.length || spec.refs.length > 60) return { ok: false, error: 'bad-spec' };
-  var m = spec.meta || {}, meta = { seats: Math.max(1, Math.min(SEATS_MAX, Number(m.seats) || 30)), limit: Math.max(0, Math.min(600, Number(m.limit) || 0)),
+  var m = spec.meta || {}, access = String(m.access || ''), codes = m.codes === undefined ? [] : m.codes;
+  // V9: no implicit shared fallback. The owner's explicit policy and complete, unique code list are mandatory.
+  var seats = Number(m.seats);
+  if (['shared', 'codes'].indexOf(access) < 0 || !Number.isInteger(seats) || seats < 1 || seats > SEATS_MAX ||
+      !Array.isArray(codes) || !codes.every(function (c) { return typeof c === 'string' && HEX_RULE.test(c); }) ||
+      codes.some(function (c, i) { return codes.indexOf(c) !== i; }) ||
+      (access === 'codes' ? codes.length !== seats : codes.length !== 0)) return { ok: false, error: 'bad-access' };
+  var meta = { access: access, seats: seats, limit: Math.max(0, Math.min(600, Number(m.limit) || 0)),
     dl: Number(m.dl) > 0 ? Number(m.dl) : 0, feedback: ['now', 'end', 'approve'].indexOf(m.feedback) >= 0 ? m.feedback : 'end',
-    codes: Array.isArray(m.codes) ? m.codes.filter(function (c) { return HEX_RULE.test(String(c)); }).slice(0, SEATS_MAX) : [] };
+    codes: codes };
   var text = JSON.stringify({ fields: spec.fields, refs: spec.refs, cfg: spec.cfg || {}, given: spec.given || {}, pp: spec.pp || null, meta: meta });
   if (text.length > MAX_TEXT) return { ok: false, error: 'bad-spec' };
   if (!allow('gradeKey', 60)) return { ok: false, error: 'busy' };
@@ -378,9 +385,15 @@ function gradeKey(body) {
   try {
     var sheet = table('grade_keys');
     var old = findRow(sheet, function (row) { return String(row[0]) === box.id && String(row[1]) === task; });
-    if (old) sheet.deleteRow(old.index);
+    if (old) {
+      var prior = JSON.parse(unchunk(old.values.slice(3)) || '{}').meta || {};
+      // A publication's access policy is immutable. V8 publications must be reissued; do not reinterpret existing sessions.
+      if (prior.access !== access || Number(prior.seats) !== seats ||
+          JSON.stringify(prior.codes || []) !== JSON.stringify(codes)) return { ok: false, error: 'access-locked' };
+      sheet.deleteRow(old.index);
+    }
     sheet.appendRow([box.id, task, Date.now() + GRADE_TTL].concat(chunks(text)));
-    return { ok: true };
+    return { ok: true, version: VERSION, access: access, codeCount: codes.length, seats: seats };
   } finally { lock.releaseLock(); }
 }
 
@@ -437,28 +450,33 @@ function sessionOpen(body) {
   lock.waitLock(10000);
   try {
     var spec = specOf(id, task);
-    if (!spec) return { ok: false, error: 'no-key' };
+    if (!spec) { incident(id, 'access-not-ready', task, pid, att, true, false); return { ok: false, error: 'no-key' }; }
     var meta = spec.meta || {}, now = Date.now(), sheet = table('sessions'), rows = sheet.getDataRange().getValues();
     if (groupEnded(id, task, spec) || (Number(meta.dl) > 0 && now > Number(meta.dl))) { incident(id, 'deadline-start', task, pid, att, true, false); return { ok: false, error: 'deadline' }; }
     var mine = rows.filter(function (row) { return String(row[1]) === id && String(row[2]) === task; });
     if (mine.some(function (row) { return String(row[3]) === att; })) { incident(id, 'session-repeat', task, pid, att, true, false); return { ok: false, error: 'exists' }; }
-    var codeHash = '';
-    if (Array.isArray(meta.codes) && meta.codes.length) {
-      if (!code) return { ok: false, error: 'code-required' };
+    var codeHash = '', access = meta.access;
+    // Refuse unregistered/legacy policy even if a participant omits the personal code.
+    if (['shared', 'codes'].indexOf(access) < 0 ||
+        (access === 'codes' && (!Array.isArray(meta.codes) || meta.codes.length !== Number(meta.seats) || !meta.codes.length))) {
+      incident(id, 'access-not-ready', task, pid, att, true, false); return { ok: false, error: 'access-not-ready' };
+    }
+    if (access === 'codes') {
+      if (!code) { incident(id, 'code-required', task, pid, att, true, false); return { ok: false, error: 'code-required' }; }
       codeHash = hex('code|' + code);
       if (meta.codes.indexOf(codeHash) < 0) { incident(id, 'bad-code', task, pid, att, true, false); return { ok: false, error: 'bad-code' }; }
       if (mine.some(function (row) { return String(row[5]) === codeHash; })) { incident(id, 'code-used', task, pid, att, true, false); return { ok: false, error: 'code-used' }; }
     } else {
+      if (code) { incident(id, 'access-mode', task, pid, att, true, false); return { ok: false, error: 'access-mode' }; }
       if (mine.some(function (row) { return String(row[4]) === pid && String(row[8]) !== 'revoked'; })) { incident(id, 'pid-used', task, pid, att, true, false); return { ok: false, error: 'pid-used' }; }
-      var seats = Math.max(1, Math.min(SEATS_MAX, Number(meta.seats) || 30));
-      if (mine.filter(function (row) { return String(row[8]) !== 'revoked'; }).length >= seats) { incident(id, 'seats-full', task, pid, att, true, false); return { ok: false, error: 'seats-full' }; }
+      if (mine.filter(function (row) { return String(row[8]) !== 'revoked'; }).length >= Number(meta.seats)) { incident(id, 'seats-full', task, pid, att, true, false); return { ok: false, error: 'seats-full' }; }
     }
     var limit = Math.max(0, Math.min(600, Number(meta.limit) || 0)), deadline = 0;
     if (limit) deadline = now + limit * 60e3;
     if (Number(meta.dl) > 0) deadline = deadline ? Math.min(deadline, Number(meta.dl)) : Number(meta.dl);
     var token = newToken();
     sheet.appendRow([hex('session|' + token), id, task, att, pid, codeHash, now, deadline, 'started', '', '', 0, now + GRADE_TTL]);
-    return { ok: true, token: token, startedAt: now, deadline: deadline, limit: limit, now: now };
+    return { ok: true, version: VERSION, access: access, token: token, startedAt: now, deadline: deadline, limit: limit, now: now };
   } finally { lock.releaseLock(); }
 }
 

@@ -130,7 +130,7 @@ module.exports = async () => {
     while (codes.rows.length < 2000) codes.rows.push(['X' + codes.rows.length, 'unlock', clock.now, clock.now + 600e3, 0, 1, '~unlock=x']);
     assert.equal(post({ action: 'put', kind: 'unlock', text: 'unlock=more' }).error, 'full');
     codes.rows.splice(1);
-    assert.equal(JSON.parse(box.doGet().text).version, 8);
+    assert.equal(JSON.parse(box.doGet().text).version, 9);
 
     // V3 remote task link (…/routewrite/#c=CODE): many reads, same text → same code, valid for 30 days, not 31.
     const rtaskText = 'https://cadet-tools.github.io/RouteMaster/routewrite/#task=' + 'R'.repeat(2500);
@@ -215,7 +215,7 @@ module.exports = async () => {
     const spec = { fields: ['from', 'to', 'angle', 'distance', 'legend', 'notes', 'mark'],
         refs: [{ from: '12345678', to: '12405690', angle: '45', distance: '1200', legend: '', notes: '', mark: '' }],
         cfg: { coordDigits: 8, x: 2, y: 2, angle: 2, scale: 25000, mm: 1, dmode: 'scale', gradeMode: 'apguve', levels: { ap: 80, da: 50 }, nearCredit: 100 }, given: {},
-        meta: { seats: 3, limit: 20, feedback: 'end' } };
+        meta: { access: 'shared', seats: 3, limit: 20, feedback: 'end' } };
     const answers = [['12345678', '12405691', '50', '1210', '', '', '']];
     assert.equal(post({ action: 'grade.key', inbox: box7.inbox, key: 'wrong', task: 'T7', spec }).error, 'not-found', 'grading data only with the inbox key');
     assert.ok(post({ action: 'grade.key', inbox: box7.inbox, key: box7.key, task: 'T7', spec }).ok);
@@ -296,11 +296,38 @@ module.exports = async () => {
     assert.equal(post({ action: 'work.result', token: s1.token }).delivered, true, 'participant sees the instructor received it');
     // Individual one-time access codes (instructor option): code required, used once.
     const hx = t => crypto.createHash('sha256').update(t).digest('hex');
-    assert.ok(post({ action: 'grade.key', inbox: box7.inbox, key: box7.key, task: 'T7C', spec: { ...spec, meta: { limit: 0, codes: [hx('code|ABCDEFGH'), hx('code|HJKLMNPQ')] } } }).ok);
+    assert.ok(post({ action: 'grade.key', inbox: box7.inbox, key: box7.key, task: 'T7C', spec: { ...spec, meta: { access: 'codes', seats: 2, limit: 0, codes: [hx('code|ABCDEFGH'), hx('code|HJKLMNPQ')] } } }).ok);
+    // V9 regression: explicit mode, exact number of unique hashes and a versioned acknowledgement.
+    const register = (task, meta) => post({ action: 'grade.key', inbox: box7.inbox, key: box7.key, task, spec: { ...spec, meta } });
+    const h1 = hx('code|ABCDEFGH'), h2 = hx('code|HJKLMNPQ');
+    assert.equal(register('V9BAD', {seats:2, codes:[]}).error, 'bad-access');
+    assert.equal(register('V9BAD', {access:'codes',seats:2,codes:[]}).error, 'bad-access');
+    assert.equal(register('V9BAD', {access:'codes',seats:2,codes:[h1,h1]}).error, 'bad-access');
+    assert.equal(register('V9BAD', {access:'codes',seats:2,codes:[h1,'bad']}).error, 'bad-access');
+    assert.equal(register('V9BAD', {access:'shared',seats:2,codes:[h1,h2]}).error, 'bad-access');
+    const confirmed = register('V9OK', {access:'codes',seats:2,codes:[h1,h2]});
+    assert.deepEqual([confirmed.ok,confirmed.version,confirmed.access,confirmed.codeCount,confirmed.seats],[true,9,'codes',2,2]);
+    assert.equal(register('V9OK', {access:'shared',seats:2,codes:[]}).error,'access-locked');
+    assert.equal(register('V9OK', {access:'codes',seats:1,codes:[h1]}).error,'access-locked');
+    const openV9 = (task, extra={}) => post({action:'session.open',inbox:box7.inbox,task,attempt:'v9-attempt-01',pid:'V9ABC',...extra});
+    assert.equal(openV9('V9BAD',{code:'ABCDEFGH'}).error,'no-key');
+    assert.ok(register('V9SHARED',{access:'shared',seats:2}).ok);
+    assert.equal(openV9('V9SHARED',{code:'ABCDEFGH'}).error,'access-mode','personal link must never acquire shared session');
+    // Simulate an existing V8 grade key with implicit mode. V9 refuses all new starts.
+    assert.ok(register('V9OLD',{access:'shared',seats:2}).ok);
+    const legacy = env.books.book0.grade_keys.rows.find(r => r[1] === 'V9OLD');
+    const oldSpec = JSON.parse(legacy.slice(3).map(c=>String(c).slice(1)).join(''));
+    delete oldSpec.meta.access;
+    legacy.splice(3,legacy.length-3,'~'+JSON.stringify(oldSpec));
+    assert.equal(openV9('V9OLD',{code:'ABCDEFGH'}).error,'access-not-ready');
+    assert.equal(openV9('V9OLD').error,'access-not-ready');
+    assert.equal(register('V9OLD',{access:'codes',seats:2,codes:[h1,h2]}).error,'access-locked');
+    assert.equal(env.books.book0.sessions.rows.filter(r=>r[2]==='V9BAD'||r[2]==='V9OLD').length,0);
     const oc = (att, code) => post({ action: 'session.open', inbox: box7.inbox, task: 'T7C', attempt: att, pid: 'K7Q2M', ...(code ? { code } : {}) });
     assert.equal(oc('attempt-c001').error, 'code-required');
     assert.equal(oc('attempt-c001', 'ZZZZZZZZ').error, 'bad-code');
-    const c1 = oc('attempt-c001', 'abcdefgh'); assert.ok(c1.ok);
+    const c1 = oc('attempt-c001', 'abcdefgh'); assert.ok(c1.ok); assert.equal(c1.access,'codes'); assert.equal(c1.version,9);
+    assert.equal(env.books.book0.sessions.rows.find(r=>r[3]==='attempt-c001')[5],h1,'F column holds personal code hash');
     assert.ok(post({action:'inbox.put',inbox:box7.inbox,id:'legacy-0001',text:packet('legacy-0001'),hint:'work'}).ok);
     assert.equal(submit(c1.token,'legacy-0001',answers,packet('legacy-0001')).error,'conflict','legacy pre-seeded item cannot receive a grade');
     const cr = submit(c1.token, 'work-c-0001'); assert.equal(cr.summary.pct, 75, 'individual summary immediately');
@@ -313,7 +340,7 @@ module.exports = async () => {
     assert.equal(oc('attempt-c002', 'ABCDEFGH').error, 'code-used');
     // 12 (repeat of the earlier finding): five guesses of an unknown angle are no longer possible — one grading per session,
     // the extra seats run out, and the per-field detail is not given before release.
-    assert.ok(post({ action: 'grade.key', inbox: box7.inbox, key: box7.key, task: 'TG', spec: { ...spec, meta: { seats: 1, limit: 0, feedback: 'end' } } }).ok);
+    assert.ok(post({ action: 'grade.key', inbox: box7.inbox, key: box7.key, task: 'TG', spec: { ...spec, meta: { access: 'shared', seats: 1, limit: 0, feedback: 'end' } } }).ok);
     const g1 = post({ action: 'session.open', inbox: box7.inbox, task: 'TG', attempt: 'attempt-g001', pid: 'GUESS' });
     const first = post({ action: 'work.submit', inbox: box7.inbox, token: g1.token, id: 'work-g-0001', text: packet('g1'), a: [['12345678', '12405690', '90', '1200', '', '', '']] });
     assert.ok(first.ok && first.pending && !first.summary && !first.detail);
@@ -325,7 +352,7 @@ module.exports = async () => {
     }
     assert.ok(refusedAll, 'no further gradings for guessing');
     const deadline = clock.now + 60000;
-    assert.ok(post({action:'grade.key',inbox:box7.inbox,key:box7.key,task:'TIMED',spec:{...spec,meta:{seats:3,dl:deadline,feedback:'now'}}}).ok);
+    assert.ok(post({action:'grade.key',inbox:box7.inbox,key:box7.key,task:'TIMED',spec:{...spec,meta:{access:'shared',seats:3,dl:deadline,feedback:'now'}}}).ok);
     const timed = post({action:'session.open',inbox:box7.inbox,task:'TIMED',attempt:'timed-0001',pid:'TIMED'});
     const waiting = submit(timed.token,'work-timed-01');
     assert.ok(waiting.pending && waiting.availableAt === deadline + 180001 && !waiting.summary && !waiting.detail);
@@ -345,7 +372,7 @@ module.exports = async () => {
 
     // Stored rows contain no names or accounts: code, kind, times, counters and the QR text only.
     assert.equal(env.books.book0.codes.rows[0].length >= 7, true);
-    console.log('Passed: Apps Script V8 (ownership, collision protection before/after acknowledgement, packet shape, shared summary embargo, server deadline, sessions, one grading per submission, retries, changed answers refused, seats, codes, task binding, late work, correction permission, release, incidents merged and acknowledged, old API closed, guessing scenario refused; e-mail confirmation code; task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing; remote task link 30 d, reply channel and hints, V2 rows, owner e-mail with key, no content, 10-min gap).');
+    console.log('Passed: Apps Script V9 (explicit access, complete code registration, legacy refusal, immutable policy, ownership, collision protection before/after acknowledgement, packet shape, shared summary embargo, server deadline, sessions, one grading per submission, retries, changed answers refused, seats, codes, task binding, late work, correction permission, release, incidents merged and acknowledged, old API closed, guessing scenario refused; e-mail confirmation code; task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing; remote task link 30 d, reply channel and hints, V2 rows, owner e-mail with key, no content, 10-min gap).');
 };
 
 module.exports.services = services;
