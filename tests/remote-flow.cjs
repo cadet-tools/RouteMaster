@@ -76,7 +76,8 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('#main h1', {hasText: 'Uzdevumu sākšana'}).waitFor();
         const row = teacher.locator('.grp-row.on');
         await row.locator('.remote-chip', {hasText: 'Attālināti'}).waitFor();
-        await row.locator('[data-route-time]').click();
+        // V5.11.6: the time block is always visible; «Sākt» waits until the time is confirmed.
+        assert.equal(await row.locator('[data-a=grpStart]').isDisabled(), true, 'Sākt waits for the confirmed time');
         await teacher.locator('[data-route-time-form] [name=limit]').fill('30');
         await shot(teacher, 'v5113-time');
         await teacher.locator('[data-route-time-form] button[type=submit]').click();

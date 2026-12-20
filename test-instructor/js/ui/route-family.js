@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.11.5";
+const ROUTE_FAMILY_VERSION = "5.11.6";
 const ROUTE_SHORTCODE_URL = "https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
@@ -598,6 +598,22 @@ const routeInbox = (() => {
     return { read, live, current, ensure, put, status, take, ack, itemId, ready, mail, setMail, mailStart, mailVerify, pending, secret };
 })();
 
+// V5.11.6 participant ID: made when the participant enters a name (5 characters, per attempt, only on this phone).
+// It goes into the encrypted work (`pid`) and to the server with the answers (no name), and is shown next to the name.
+const routePid = (() => {
+    const P = 'routemaster:routewrite:v1:', A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const get = k => { try { return JSON.parse(localStorage.getItem(P + k) || 'null'); } catch { return null; } };
+    const set = (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)); } catch { } };
+    function of(att, create) {
+        if (!/^[\w-]{4,40}$/.test(att || '')) return '';
+        let v = get('pid:' + att);
+        if (!/^[A-Z2-9]{5}$/.test(v || '') && create) { v = Array.from(crypto.getRandomValues(new Uint8Array(5)), n => A[n % A.length]).join(''); set('pid:' + att, v); }
+        return /^[A-Z2-9]{5}$/.test(v || '') ? v : '';
+    }
+    return { of, source: att => att ? get('gsrc:' + att) : null, remember: (att, v) => set('gsrc:' + att, v),
+        summary: att => att ? get('summary:' + att) : null, keep: (att, v) => set('summary:' + att, v) };
+})();
+
 // V5.9.5 RouteWrite: "send remotely" next to the submission QR when the task has an inbox (`ib`) and the server is
 // reachable. A receipt is kept on the phone; the participant can see when the instructor has received and saved it.
 (() => {
@@ -639,13 +655,51 @@ const routeInbox = (() => {
         else body = `<p class="remote-ok">✓ ${tr('Darbs nosūtīts un saglabāts serverī', 'Work sent and stored on the server')} ${time(st.at)}.</p>
             <p class="muted">${tr('Kvīts', 'Receipt')} ${st.sha.slice(0, 8)}. ${tr('Gaida, kad nodarbību vadītājs to saņems.', 'Waiting for the instructor to receive it.')}</p>
             <button type="button" data-remote-check>${tr('Pārbaudīt saņemšanu', 'Check receipt')}</button>`;
-        box.innerHTML = head + body + (current?.error ? `<p class="remote-err" role="alert">${current.error}</p>` : '') + messageBox();
+        box.innerHTML = head + body + (current?.error ? `<p class="remote-err" role="alert">${current.error}</p>` : '') + summaryBox() + messageBox();
+    }
+    // V5.11.6 (server V5): the summary the server gives right after the work is in the inbox — codes and numbers only,
+    // shown with the participant's name (kept on this phone) and ID. The instructor's message stays only as a fallback.
+    const attemptNow = () => (typeof completionView !== 'undefined' && completionView?.attempt) || (typeof attempt === 'string' ? attempt : '');
+    const taskNow = () => (typeof completionView !== 'undefined' && completionView?.id) || (typeof publicTask !== 'undefined' && publicTask?.id) || '';
+    function summaryBox() {
+        if (!current?.remote || !current.state) return '';
+        const att = attemptNow(), sum = routePid.summary(att), src = routePid.source(att);
+        if (!sum) return current.grading === 'off' || !src ? '' : `<div class="remote-summary"><h3>${tr('Kopsavilkums', 'Summary')}</h3><p class="muted">${current.grading === 'wait'
+            ? tr('Kopsavilkums vēl nav gatavs. Tas parādīsies šeit, tiklīdz vadītājs būs sagatavojis uzdevumu serverim; varat arī spiest «Pārbaudīt saņemšanu».', 'The summary is not ready yet. It appears here as soon as the instructor’s task is ready on the server; you can also press “Check receipt”.')
+            : '<span class="sc-spin" aria-hidden="true"></span> ' + tr('Gatavo kopsavilkumu…', 'Preparing the summary…')}</p></div>`;
+        const who = (current.who?.name || src.name || '') + ' · ID ' + (src.pid || sum.pid || '');
+        const lv = sum.lv ? ` <span class="lvl lvl-${esc(sum.lv)}">${esc(sum.lv)}</span>` : '', gr = sum.gr !== '' && sum.gr != null ? ` <span class="grade">${esc(sum.gr)}</span>` : '';
+        return `<div class="remote-summary"><h3>${tr('Kopsavilkums', 'Summary')}</h3><p><b>${esc(who)}</b></p>
+            <p class="remote-summary-pct"><b>${esc(sum.pct)}%</b>${lv}${gr}</p>
+            <p class="muted">${esc(sum.pt?.[0])} / ${esc(sum.pt?.[1])} ${tr('punkti', 'points')} · ${esc(sum.c?.[0])} ${tr('precīzi', 'exact')} · ${esc(sum.c?.[1])} ${tr('pielaidē', 'within tolerance')} · ${esc(sum.c?.[2] || 0)} ${tr('kļūdas', 'errors')}${sum.c?.[3] ? ' · ' + esc(sum.c[3]) + ' ' + tr('tukši', 'empty') : ''}</p>
+            <button type="button" class="primary" data-remote-summary>${tr('Skatīt kopsavilkumu pa posmiem', 'View the summary by stage')}</button>
+            <p class="muted small">${tr('Kopsavilkumu sagatavoja serveris pēc iesniegšanas; pareizās atbildes tajā nav. Gala vērtējumu apstiprina vadītājs.', 'The server prepared the summary after submission; it contains no correct answers. The instructor confirms the final mark.')}</p></div>`;
+    }
+    async function grade(box) {
+        const att = attemptNow(), src = routePid.source(att);
+        if (!current?.remote || !current.state || !src || routePid.summary(att) || current.grading === 'busy' || current.grading === 'off') return;
+        current.grading = 'busy';
+        let out;
+        try { out = await routeShortcode.call({ action: 'grade.check', inbox: current.inbox, id: current.state.id, task: src.task, pid: src.pid, a: src.a }); }
+        catch { out = { ok: false, error: 'network' }; }
+        if (out?.ok && out.summary) { routePid.keep(att, { ...out.summary, pid: out.pid }); current.grading = ''; }
+        else current.grading = out?.error === 'unknown-action' ? 'off' : 'wait';   // V4 server: no summary (instructor sends the result)
+        paint(box);
+    }
+    async function openSummary() {
+        const att = attemptNow(), sum = routePid.summary(att), src = routePid.source(att), id = taskNow();
+        if (!sum || !id || typeof encodeFeedback !== 'function') return;
+        const name = ((current?.who?.name || src?.name || '') + ' · ID ' + (src?.pid || sum.pid || '')).slice(0, 60);
+        const { pid, ...data } = sum;
+        const url = new URL(await encodeFeedback(id, att, { ...data, name, rm: 1, exp: Date.now() + 30 * 864e5 }), location.href);
+        history.replaceState(null, '', url.pathname + url.search.replace(/[?&]c=[^&]*/, '') + url.hash);
+        location.reload();
     }
     async function send(box) {
         current.error = '';
         try {
             const out = await routeInbox.put(current.inbox, current.text, { hint: 'work' });
-            if (out.ok) { current.state = { id: out.id, sha: out.receipt.sha, at: out.receipt.at, delivered: !!out.delivered }; save(current.key, current.state); }
+            if (out.ok) { current.state = { id: out.id, sha: out.receipt.sha, at: out.receipt.at, delivered: !!out.delivered }; save(current.key, current.state); setTimeout(() => grade(box), 0); }
             else current.error = out.error === 'not-found' ? tr('Šim uzdevumam attālinātā iesniegšana vairs nav pieejama. Parādiet QR vai īso kodu.', 'Remote submission is no longer available for this task. Show the QR or short code.')
                 : out.error === 'conflict' ? tr('Ar šo darbu jau nosūtīts cits saturs. Parādiet QR nodarbību vadītājam.', 'Different content was already sent for this work. Show the QR to the instructor.')
                 : out.error === 'busy' ? tr('Serveris aizņemts. Mēģiniet pēc minūtes vai parādiet QR.', 'Server busy. Try in a minute or show the QR.')
@@ -655,6 +709,7 @@ const routeInbox = (() => {
         paint(box);
     }
     async function check(box, quiet) {
+        if (current?.grading === 'wait') { current.grading = ''; grade(box); }
         if (!current?.state || current.state.delivered) return;
         try {
             const out = await routeInbox.status(current.inbox, current.state.id);
@@ -698,10 +753,12 @@ const routeInbox = (() => {
                     if (e.target.closest('[data-remote-copy]')) routeRemote.copy(box.querySelector('.remote-msg textarea').value, e.target.closest('button'));
                     if (e.target.closest('[data-remote-send]')) { e.target.disabled = true; send(box); }
                     if (e.target.closest('[data-remote-check]')) check(box, false);
+                    if (e.target.closest('[data-remote-summary]')) openSummary();
                 });
                 paint(box);
                 // Remote mode: the work is sent by itself right after submitting (no button, no QR).
                 if (current.remote && current.inbox && !current.state && !current.auto) { current.auto = true; send(box); }
+                else if (current.remote && current.state) grade(box);
                 clearInterval(timer);
                 timer = setInterval(() => { const b = document.querySelector('#remote-send'); if (b && !document.hidden) check(b, true); }, 30000);
             }
@@ -729,7 +786,7 @@ const routeFind = (() => {
                 const pct = Number.isFinite(+work.percent) ? Math.round(+work.percent) + '%' : '';
                 items.push({type: tr('Darbs', 'Work'), title: work.name || tr('Bez vārda', 'No name'),
                     sub: [assignment?.title, groupName(group), activityName(activity), pct].filter(Boolean).join(' · '),
-                    search: [work.name, work.group, work.school, assignment?.title, groupName(group), activityName(activity), work.detail?.receipt ? 'kvīts receipt ' + work.detail.receipt : '', work.id ? 'darbs kods work code ' + String(work.id) + ' ' + String(work.id).slice(0, 6) : ''].join(' '),
+                    search: [work.name, work.group, work.school, assignment?.title, groupName(group), activityName(activity), work.detail?.receipt ? 'kvīts receipt ' + work.detail.receipt : '', work.detail?.pid ? 'ID ' + work.detail.pid : '', work.id ? 'darbs kods work code ' + String(work.id) + ' ' + String(work.id).slice(0, 6) : ''].join(' '),
                     href: root + 'routecheck/?' + q({activity, group, task, return: 'results', view: 'review', work: work.id})});
             }
         }
@@ -1379,8 +1436,8 @@ const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) =>
                 const box = document.createElement('section');
                 box.dataset.routeRemote = '';
                 box.innerHTML = en
-                    ? `<h2>Remote work</h2><p>This task is done remotely: no QR codes are used. After you submit, the work is sent encrypted to the instructor through the server and received in RouteMaster. Your name, group, school and answers are inside the encrypted work. A message to the instructor is sent by you through the channel you choose (email, e-klase, Mykoob, phone); that service’s own privacy policy applies to it.</p>`
-                    : `<h2>Attālinātā izpilde</h2><p>Šis uzdevums tiek pildīts attālināti: QR kodi netiek izmantoti. Pēc iesniegšanas darbs šifrētā veidā tiek nosūtīts nodarbību vadītājam caur serveri, un vadītājs to saņem RouteMaster. Jūsu vārds, grupa, skola un atbildes ir šifrētajā darbā. Ziņu vadītājam Jūs nosūtāt paši izvēlētajā kanālā (e-pasts, e-klase, Mykoob, tālrunis); tās apstrādi nosaka attiecīgā pakalpojuma privātuma politika.</p>`;
+                    ? `<h2>Remote work</h2><p>This task is done remotely: no QR codes are used. After you submit, the work is sent encrypted to the instructor through the server and received in RouteMaster. Your name, group, school and answers are inside the encrypted work. A message to the instructor is sent by you through the channel you choose (email, e-klase, Mykoob, phone); that service’s own privacy policy applies to it.</p><p>Summary: right after the work is in the server inbox, this device also sends the server your answers with your participant ID (5 characters, no name, group or school). The server checks them against the card the instructor gave it and returns the summary (percent, level and a code per field, no correct answers) only for this work; the instructor sees the same summary. These records are deleted after 30 days.</p>`
+                    : `<h2>Attālinātā izpilde</h2><p>Šis uzdevums tiek pildīts attālināti: QR kodi netiek izmantoti. Pēc iesniegšanas darbs šifrētā veidā tiek nosūtīts nodarbību vadītājam caur serveri, un vadītājs to saņem RouteMaster. Jūsu vārds, grupa, skola un atbildes ir šifrētajā darbā. Ziņu vadītājam Jūs nosūtāt paši izvēlētajā kanālā (e-pasts, e-klase, Mykoob, tālrunis); tās apstrādi nosaka attiecīgā pakalpojuma privātuma politika.</p><p>Kopsavilkums: tiklīdz darbs ir servera iesūtnē, šī ierīce nosūta serverim arī Jūsu atbildes ar Jūsu dalībnieka ID (5 zīmes, bez vārda, grupas un skolas). Serveris tās salīdzina ar vadītāja serverim nodoto kartīti un atdod kopsavilkumu (procenti, līmenis un katra lauka kods, bez pareizajām atbildēm) tikai šim darbam; to pašu kopsavilkumu redz vadītājs. Šie ieraksti tiek dzēsti pēc 30 dienām.</p>`;
                 container.prepend(box);
             }
             const first = container.querySelector('h2');
@@ -1584,3 +1641,57 @@ document.addEventListener('submit', e => {
         setInterval(() => { sendStart(); }, 15000);
     });
 })();
+
+// V5.11.6 RouteWrite: participant ID next to the name; the work carries it (`pid`) and, in remote mode, the answers are kept
+// on this phone (with the ID, without the name for the server) until the server summary arrives.
+(() => {
+    if (!/\/routewrite\//.test(location.pathname)) return;
+    const tr = (lv, english) => document.documentElement.lang === 'en' ? english : lv;
+    addEventListener('DOMContentLoaded', () => {
+        if (typeof encryptPacket === 'function') {
+            const base = encryptPacket;
+            encryptPacket = async data => {
+                if (data && !data.kind && typeof data.id === 'string' && Array.isArray(data.a) && data.task) {
+                    const pid = routePid.of(data.id, true);
+                    if (pid) {
+                        data = { ...data, pid };
+                        let rm = false; try { rm = !!JSON.parse(localStorage.getItem('routemaster:routewrite:v1:mode:' + data.task) || 'null')?.rm; } catch { }
+                        if (rm) routePid.remember(data.id, { task: data.task, a: data.a, pid, name: String(data.name || '').slice(0, 120), at: Date.now() });
+                    }
+                }
+                return base(data);
+            };
+        }
+        // The ID appears as soon as a name is entered (and stays the same for this attempt).
+        const paint = () => {
+            const input = document.querySelector('#main input#name');
+            const att = typeof attempt === 'string' ? attempt : '';
+            const old = document.querySelector('#route-pid');
+            if (!input || !att || String(input.value || '').trim().length < 3) { if (old) old.remove(); return; }
+            const pid = routePid.of(att, true); if (!pid) return;
+            const html = `${tr('Jūsu ID', 'Your ID')}: <b>${pid}</b> · ${tr('tas būs redzams pie Jūsu vārda kopsavilkumā un vadītājam', 'it is shown next to your name in the summary and to the instructor')}`;
+            let p = old;
+            if (!p) { p = document.createElement('p'); p.id = 'route-pid'; p.className = 'route-pid'; (input.parentElement.querySelector('.field-err') || input).after(p); }
+            if (p.innerHTML !== html) p.innerHTML = html;
+        };
+        document.addEventListener('input', e => { if (e.target?.id === 'name') paint(); });
+        new MutationObserver(() => requestAnimationFrame(paint)).observe(document.body, { childList: true, subtree: true });
+    });
+})();
+
+// V5.11.6: the participant's summary says how the work was done (remotely / in person). `rm` comes with the result;
+// older results in RouteWrite fall back to the mode kept on this phone for the task.
+addEventListener('DOMContentLoaded', () => {
+    if (typeof feedbackBody !== 'function') return;
+    const base = feedbackBody, write = /\/routewrite\//.test(location.pathname);
+    feedbackBody = o => {
+        let rm = o?.rm;
+        if (rm === undefined && write) {
+            const id = (typeof completionView !== 'undefined' && completionView?.id) || (typeof publicTask !== 'undefined' && publicTask?.id) || '';
+            try { rm = JSON.parse(localStorage.getItem('routemaster:routewrite:v1:mode:' + id) || 'null')?.rm ? 1 : 0; } catch { rm = 0; }
+        }
+        const en = document.documentElement.lang === 'en';
+        const line = rm === undefined ? '' : `<p class="fbx-mode"><span class="chip ${rm ? 'remote-chip' : ''}">${rm ? (en ? 'Done remotely' : 'Izpildīts attālināti') : (en ? 'Done in person' : 'Izpildīts klātienē')}</span></p>`;
+        return line + base(o);
+    };
+});

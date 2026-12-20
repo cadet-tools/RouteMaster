@@ -495,8 +495,28 @@ function toolResultDetail(submission, value) {
     return { group: String(submission.group || '').slice(0, 80), school: String(submission.school || '').slice(0, 100), ins: String(submission.ins || '').slice(0, 80),
         sent: String(submission.sent || '').slice(0, 40), dur: Number.isFinite(+submission.dur) && submission.dur !== null ? +submission.dur : null,
         viol: (submission.events || []).filter(e => !info(e)).length, ok: value.ok, near: value.near, bad: value.bad, legs,
-        ...(submission.remote ? { remote: 1 } : {}), ...(submission.receipt ? { receipt: String(submission.receipt).slice(0, 12) } : {}) };
+        ...(submission.remote ? { remote: 1 } : {}), ...(submission.receipt ? { receipt: String(submission.receipt).slice(0, 12) } : {}),
+        ...(/^[A-Z2-9]{5}$/.test(submission.pid || '') ? { pid: submission.pid } : {}), ...(submission.issued ? { issued: submission.issued } : {}) };
 }
+
+// V5.11.6 participant ID (`pid`, made in RouteWrite when the name is entered): RouteCheck's importer keeps only known fields,
+// so the ID seen in a valid decrypted work is attached to that work when it is saved.
+const routePidSeen = new Map();
+addEventListener('DOMContentLoaded', () => {
+    // V5.11.6: the result for the participant says whether the work was done remotely or in person.
+    if (typeof feedbackData === 'function') { const base = feedbackData; feedbackData = (s, ...rest) => ({ ...base(s, ...rest), rm: s?.remote || publicTask?.rm === 1 ? 1 : 0 }); }
+    if (typeof validSubmissionShape === 'function') {
+        const base = validSubmissionShape;
+        validSubmissionShape = (payload, legs) => { const ok = base(payload, legs); if (ok && /^[A-Z2-9]{5}$/.test(payload?.pid || '')) routePidSeen.set(String(payload.id), payload.pid); return ok; };
+    }
+    if (typeof saveWorkspace === 'function') {
+        const base = saveWorkspace;
+        saveWorkspace = (...args) => {
+            if (routePidSeen.size && Array.isArray(subs)) for (const sub of subs) { const pid = routePidSeen.get(sub.id); if (pid && sub.pid !== pid) sub.pid = pid; }
+            return base(...args);
+        };
+    }
+});
 
 // V5.8.0: RouteMaster asks RouteCheck to refresh result details of every linked task once (?refresh=results).
 if (!toolCards && new URLSearchParams(location.search).get('refresh') === 'results') addEventListener('load', async () => {
@@ -593,7 +613,9 @@ async function receiveFromMaster(token,taskId,publication,revision,acceptOther,r
         if (remote && result.submissionId) {
             const sub = subs.find(item => item.id === result.submissionId);
             const receipt = typeof remote === 'object' && /^[A-Za-z0-9_-]{8,}$/.test(remote.sha || '') ? remote.sha.slice(0, 8) : '';
-            if (sub && (!sub.remote || (receipt && sub.receipt !== receipt))) { sub.remote = 1; if (receipt) sub.receipt = receipt; saveWorkspace(); }
+            // V5.11.6: the summary the server already gave the participant (percent and level only) is kept with the work.
+            const g = typeof remote === 'object' && remote.grade && Number.isFinite(+remote.grade.pct) ? { pct: +remote.grade.pct, lv: String(remote.grade.lv || '').slice(0, 2), gr: String(remote.grade.gr ?? '').slice(0, 2) } : null;
+            if (sub && (!sub.remote || (receipt && sub.receipt !== receipt) || (g && JSON.stringify(sub.issued) !== JSON.stringify(g)))) { sub.remote = 1; if (receipt) sub.receipt = receipt; if (g) sub.issued = g; saveWorkspace(); }
         }
         toolSendResults();
         const value = routeSuite.read('results:' + suffix);
@@ -848,8 +870,30 @@ addEventListener('DOMContentLoaded', () => {
     addEventListener('online', prepare);
     publish = async (...args) => {
         publishing = true;
-        try { return await basePublish(...args); } finally { publishing = false; }
+        try { return await basePublish(...args); } finally { publishing = false; setTimeout(routeGradeKeyUpload, 0); }
     };
+    // V5.11.6 (server V5): the card's grading data go to the server for this group's inbox, so the server can give a remote
+    // participant the summary right after submitting (codes and numbers only, never the answers). Sent again when the criteria change.
+    function routeGradeKeyUpload() {
+        try {
+            if (previewMode || standalone || !publicTask?.id || publicTask.rm !== 1 || !/^[a-f0-9]{20}$/.test(publicTask.ib || '') || navigator.onLine === false || !routeInbox.ready()) return;
+            const box = routeInbox.live().find(b => b.id === publicTask.ib); if (!box) return;
+            const pick = ['coordDigits', 'x', 'y', 'angle', 'scale', 'mm', 'dmode', 'meters', 'gradeOff', 'grades', 'gradeMode', 'levels', 'points', 'nearCredit'];
+            const spec = { fields: fields.map(([k]) => k), refs: JSON.parse(JSON.stringify(refs)), cfg: Object.fromEntries(pick.filter(k => cfg[k] !== undefined).map(k => [k, cfg[k]])), given: { ...given }, ...(publicTask.pts ? { pp: publicTask.pts } : {}) };
+            const text = JSON.stringify(spec), mark = 'route-suite:v1:grade-key:' + publicTask.id;
+            let sum = 0; for (let i = 0; i < text.length; i++) sum = (sum * 31 + text.charCodeAt(i)) >>> 0;
+            const sig = box.id + ':' + sum;
+            if (localStorage.getItem(mark) === sig) return;
+            routeShortcode.call({ action: 'grade.key', inbox: box.id, key: box.key, task: publicTask.id, spec }).then(out => {
+                if (out?.ok) localStorage.setItem(mark, sig);
+                else if (out?.error !== 'unknown-action') routeDev.log('W', 'Vērtēšanas datus serverim neizdevās nosūtīt: ' + (out?.error || 'nav atbildes'));
+            }).catch(() => {});
+        } catch { }
+    }
+    window.routeGradeKeyUpload = routeGradeKeyUpload;
+    appReady?.then?.(() => setTimeout(routeGradeKeyUpload, 500));
+    addEventListener('online', () => routeGradeKeyUpload());
+    if (typeof saveWorkspace === 'function') { const baseSave = saveWorkspace; let t = 0; saveWorkspace = (...a) => { const r = baseSave(...a); clearTimeout(t); t = setTimeout(routeGradeKeyUpload, 1500); return r; }; }
     draftTask = (...args) => {
         const task = baseDraft(...args), remote = publishing && remoteAllowed(), box = remote ? routeInbox.current() : null;
         // V5.10.0 remote mode: `rm` marks the task as done remotely (no QR / short code for the participant);
@@ -1092,9 +1136,15 @@ addEventListener('DOMContentLoaded', () => {
         let html = baseRow(r);
         const ph = groupPhase(r);
         if (ph === 'draft') {
-            const t = timeOf(r);
-            html = html.replace(/(<button class="[^"]*" data-a="askDelete" data-v="[^"]*")/, `<button class="" data-route-time="${E(r.id)}">${tr('Mainīt laiku', 'Change time')}</button>$1`);
-            if (editing === r.id) html = html.replace(/(<div class="grp-actions">[\s\S]*?<\/div>)/, `$1<form class="grp-time" data-route-time-form="${E(r.id)}"><label>${tr('Sagatavošanās, min', 'Preparation, min')}<input name="prep" type="number" min="0" max="60" value="${t.prep}"></label><label>${tr('Darba laiks, min', 'Work time, min')}<input name="limit" type="number" min="0" max="600" value="${t.limit || ''}" placeholder="${tr('bez limita', 'no limit')}"></label><button class="primary" type="submit">${tr('Saglabāt laiku', 'Save time')}</button></form>`);
+            // V5.11.6: the time is shown right in the row (not behind a button); «Sākt» works only after the time is confirmed.
+            const t = timeOf(r), remote = typeof routeGroupRemote === 'function' && routeGroupRemote(r), ok = !!r.timeChecked;
+            const form = `<form class="grp-time${ok ? ' ok' : ''}" data-route-time-form="${E(r.id)}"><b class="grp-time-h">${ok ? '✓ ' : ''}${tr('Laiks', 'Time')}</b>` +
+                (remote ? '' : `<label>${tr('Sagatavošanās, min', 'Preparation, min')}<input name="prep" type="number" min="0" max="60" value="${t.prep}"></label>`) +
+                `<label>${remote ? tr('Darba laiks katram, min', 'Work time for each, min') : tr('Darba laiks, min', 'Work time, min')}<input name="limit" type="number" min="0" max="600" value="${t.limit || ''}" placeholder="${tr('bez limita', 'no limit')}"></label>` +
+                `<button class="${ok ? '' : 'primary'}" type="submit">${ok ? tr('Saglabāt izmaiņas', 'Save changes') : tr('Apstiprināt laiku', 'Confirm time')}</button>` +
+                `<small class="muted">${ok ? (remote ? tr('Laiks katram sākas, kad dalībnieks spiež «Esmu gatavs».', 'Each person’s time starts when they press “I am ready”.') : tr('Laiks apstiprināts — var spiest «Sākt».', 'Time confirmed — you can press Start.')) : tr('Pārbaudiet laiku un apstipriniet to — tikai tad var sākt.', 'Check the time and confirm it — only then can you start.')}</small></form>`;
+            html = html.replace(/(<div class="grp-actions">[\s\S]*?<\/div>)/, `${form}$1`);
+            if (!ok) html = html.replace(/(<button class="[^"]*")( data-a="grpStart")/, `$1 disabled aria-disabled="true" title="${tr('Vispirms apstipriniet laiku', 'Confirm the time first')}"$2`);
         }
         if (ph === 'ended' && r.cardId && workspace.tasks[r.cardId]) {
             html = html.replace(/(<div class="grp-actions">)/, `$1<button class="primary" data-route-rerun="${E(r.id)}">${icon('play')}${tr('Sākt vēlreiz', 'Start again')}</button>`);
@@ -1102,8 +1152,18 @@ addEventListener('DOMContentLoaded', () => {
         return html;
     };
     document.addEventListener('click', async e => {
-        const time = e.target.closest('[data-route-time]'), rerun = e.target.closest('[data-route-rerun]');
-        if (time) { e.preventDefault(); editing = editing === time.dataset.routeTime ? '' : time.dataset.routeTime; render(); document.querySelector('[data-route-time-form] input')?.focus(); return; }
+        const rerun = e.target.closest('[data-route-rerun]'), start = e.target.closest('[data-a=grpStart]');
+        // «Sākt» before the time is confirmed: nothing starts; the time block of that group is shown instead.
+        if (start && !standalone && !previewMode) {
+            const r = workspace.tasks[start.dataset.v];
+            if (r && groupPhase(r) === 'draft' && !r.timeChecked) {
+                e.preventDefault(); e.stopImmediatePropagation();
+                notice = tr('Vispirms pārbaudiet un apstipriniet grupas laiku (poga «Apstiprināt laiku»), tad spiediet «Sākt».', 'First check and confirm the group time (Confirm time), then press Start.'); noticeTone = 'warn';
+                page = 'qr'; render();
+                const f = document.querySelector(`[data-route-time-form="${CSS.escape(r.id)}"]`); f?.scrollIntoView({ block: 'center' }); f?.querySelector('input')?.focus();
+                return;
+            }
+        }
         if (!rerun) return;
         e.preventDefault(); e.stopPropagation();
         try {
@@ -1117,7 +1177,7 @@ addEventListener('DOMContentLoaded', () => {
             }
             saveWorkspace();
             const url = new URL(location.href); url.searchParams.set('task', record.id); url.searchParams.set('view', 'qr'); history.replaceState(null, '', url.href);
-            page = 'qr'; notice = tr('Jauna grupas nodarbība izveidota. Pārbaudiet laiku un spiediet «Sākt».', 'A new group session was created. Check the time and press Start.'); noticeTone = 'ok';
+            page = 'qr'; notice = tr('Jauna grupas nodarbība izveidota. Pārbaudiet un apstipriniet laiku, tad spiediet «Sākt».', 'A new group session was created. Check and confirm the time, then press Start.'); noticeTone = 'ok';
             editing = record.id; render(); window.scrollTo(0, 0);
         } catch (err) { notice = String(err?.message || err); noticeTone = 'bad'; render(); }
     }, true);
@@ -1125,9 +1185,9 @@ addEventListener('DOMContentLoaded', () => {
         const form = e.target.closest('[data-route-time-form]'); if (!form) return;
         e.preventDefault();
         const id = form.dataset.routeTimeForm, r = workspace.tasks[id]; if (!r) return;
-        const prep = Math.max(0, Math.min(60, Math.round(+form.prep.value || 0))), limit = Math.max(0, Math.min(600, Math.round(+form.limit.value || 0)));
+        const prep = form.prep ? Math.max(0, Math.min(60, Math.round(+form.prep.value || 0))) : timeOf(r).prep, limit = Math.max(0, Math.min(600, Math.round(+form.limit.value || 0)));
         if (id === workspace.activeId) { cfg.prep = prep; cfg.limit = limit; }
-        r.cfg = { ...(r.cfg || {}), prep, limit };
+        r.cfg = { ...(r.cfg || {}), prep, limit }; r.timeChecked = Date.now();
         saveWorkspace(); editing = '';
         notice = limit ? tr(`Laiks saglabāts: sagatavošanās ${prep} min, darbs ${limit} min.`, `Time saved: preparation ${prep} min, work ${limit} min.`) : tr('Laiks saglabāts: bez laika limita.', 'Time saved: no time limit.');
         noticeTone = 'ok'; render();
@@ -1266,4 +1326,90 @@ addEventListener('DOMContentLoaded', () => {
             ? 'Remote work: after allowing, press “Short code” and send the code to the participant in a message — they type it in RouteWrite (no QR is needed).'
             : 'Attālināts darbs: pēc atļaušanas spiediet «Īsais kods» un nosūtiet kodu dalībniekam ziņā — viņš to ieraksta RouteWrite (QR nav vajadzīgs).'}</p>`);
     }).observe(document.body, { childList: true, subtree: true });
+});
+
+// V5.11.6 RouteCards «Pārkāpumi» and «Atļaujas»: several records can be selected; every deletion (one or many) goes
+// through the danger dialog with the slider and the code, instead of a one-click confirmation.
+addEventListener('DOMContentLoaded', () => {
+    if (typeof incidentsPage !== 'function' || typeof dangerFor !== 'function' || typeof openDanger !== 'function') return;
+    const en = () => uiLanguage === 'en', tr = (lv, english) => en() ? english : lv;
+    const sel = { inc: new Set(), perm: new Set() };
+    const kindOfPage = () => page === 'incidents' ? 'inc' : page === 'permissions' ? 'perm' : '';
+    const listOf = kind => kind === 'inc' ? incidents : permissions;
+    const swap = (html, action, kind) => html.replace(new RegExp(`data-a="ask" data-v="${action}:([^"]+)"`, 'g'), `data-a="askDelete" data-v="${kind}:$1"`);
+    const baseInc = incidentsPage; incidentsPage = () => swap(baseInc(), 'delIncident', 'inc');
+    if (typeof permissionsPage === 'function') { const basePerm = permissionsPage; permissionsPage = () => swap(basePerm(), 'delPermission', 'perm'); }
+    const baseDanger = dangerFor;
+    dangerFor = v => {
+        const m = /^(inc|perm):(.+)$/.exec(String(v));
+        if (!m) return baseDanger(v);
+        if (standalone || previewMode) throw Error(tr('Šeit dzēst nevar.', 'Cannot delete here.'));
+        const ids = m[2].split(','), list = listOf(m[1]).filter(x => ids.includes(x.incidentId));
+        if (!list.length) throw Error(tr('Ieraksts nav atrasts.', 'Record not found.'));
+        const what = m[1] === 'inc' ? tr('Pārkāpums', 'Incident') : tr('Atļaujas ieraksts', 'Permission record');
+        return { action: m[1] === 'inc' ? 'delInc' : 'delPerm', v: list.map(x => x.incidentId).join(','),
+            title: list.length === 1 ? (m[1] === 'inc' ? tr('Dzēst pārkāpumu?', 'Delete the incident?') : tr('Dzēst atļaujas ierakstu?', 'Delete the permission record?')) : (m[1] === 'inc' ? tr(`Dzēst ${list.length} pārkāpumus?`, `Delete ${list.length} incidents?`) : tr(`Dzēst ${list.length} atļauju ierakstus?`, `Delete ${list.length} permission records?`)),
+            items: [...list.slice(0, 10).map(x => `${what}: ${x.name || tr('vārds nav ievadīts', 'no name')}${x.type ? ' · ' + x.type : ''}${x.time || x.received ? ' · ' + (x.time || x.received) : ''}`),
+                ...(list.length > 10 ? [tr(`un vēl ${list.length - 10}`, `and ${list.length - 10} more`)] : []), tr('Dalībnieka darbs un rezultāts paliek', 'The participant’s work and result stay')] };
+    };
+    document.addEventListener('click', event => {
+        const go = event.target.closest('#dangerDialog [data-a="dangerGo"]');
+        if (!go || !['delInc', 'delPerm'].includes(dangerReq?.action) || !dangerReady()) return;
+        event.preventDefault(); event.stopImmediatePropagation();
+        const d = dangerReq, ids = new Set(d.v.split(',')); closeDanger();
+        if (d.action === 'delInc') {
+            const before = incidents.length;
+            for (let i = incidents.length - 1; i >= 0; i--) if (ids.has(incidents[i].incidentId)) { logCardDiagnostic('submission', 'incident_deleted', activeRecord(), { taskId: incidents[i].task || publicTask?.id }); incidents.splice(i, 1); }
+            if (selectedIncident && ids.has(selectedIncident.incidentId)) { selectedIncident = null; unlockToken = unlockCode = ''; }
+            notice = tr(`Dzēsti pārkāpumi: ${before - incidents.length}.`, `Incidents deleted: ${before - incidents.length}.`);
+            ids.forEach(id => sel.inc.delete(id));
+        } else {
+            const before = permissions.length;
+            permissions = permissions.filter(item => !ids.has(item.incidentId));
+            if (selectedPermission && ids.has(selectedPermission.incidentId)) { selectedPermission = null; permissionToken = ''; }
+            logCardDiagnostic('permission', 'deleted', activeRecord(), {});
+            notice = tr(`Dzēsti atļauju ieraksti: ${before - permissions.length}.`, `Permission records deleted: ${before - permissions.length}.`);
+            ids.forEach(id => sel.perm.delete(id));
+        }
+        noticeTone = 'ok'; saveWorkspace(); render();
+    }, true);
+    const decorate = () => {
+        const kind = kindOfPage(); if (!kind) return;
+        const rows = [...document.querySelectorAll('#main .taskrow')];
+        const present = new Set(listOf(kind).map(x => x.incidentId));
+        for (const id of [...sel[kind]]) if (!present.has(id)) sel[kind].delete(id);
+        let any = 0;
+        for (const row of rows) {
+            const id = row.querySelector(`[data-a="askDelete"][data-v^="${kind}:"]`)?.dataset.v.slice(kind.length + 1);
+            if (!id || id.includes(',')) continue;
+            any++;
+            const existing = row.querySelector(':scope > .route-pick input');
+            if (existing) { if (existing.checked !== sel[kind].has(id)) existing.checked = sel[kind].has(id); continue; }
+            const label = document.createElement('label'); label.className = 'route-pick';
+            label.innerHTML = `<input type="checkbox" data-inc-pick="${E(id)}" ${sel[kind].has(id) ? 'checked' : ''} aria-label="${tr('Atzīmēt', 'Select')}">`;
+            row.prepend(label); row.classList.add('has-pick');
+        }
+        let bar = document.querySelector('#main .inc-bar');
+        if (any < 1) { if (bar) bar.remove(); return; }
+        if (!bar) { bar = document.createElement('div'); bar.className = 'route-pickbar inc-bar'; document.querySelector('#main .taskrow')?.closest('section')?.before(bar); }
+        const n = sel[kind].size, all = n && n === any;
+        const html = `<label class="route-pick-all"><input type="checkbox" data-inc-all ${all ? 'checked' : ''}> ${tr('Atzīmēt visus', 'Select all')}</label><b>${tr('Atzīmēti', 'Selected')}: ${n}</b><button type="button" class="danger sm" data-inc-delete ${n ? '' : 'disabled'}>${tr('Dzēst atzīmētos…', 'Delete selected…')}</button>`;
+        if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
+    };
+    new MutationObserver(() => requestAnimationFrame(decorate)).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('change', event => {
+        const kind = kindOfPage(); if (!kind) return;
+        const box = event.target.closest('[data-inc-pick]');
+        if (box) { box.checked ? sel[kind].add(box.dataset.incPick) : sel[kind].delete(box.dataset.incPick); decorate(); return; }
+        if (event.target.closest('[data-inc-all]')) {
+            const on = event.target.checked;
+            document.querySelectorAll('#main [data-inc-pick]').forEach(b => { b.checked = on; on ? sel[kind].add(b.dataset.incPick) : sel[kind].delete(b.dataset.incPick); });
+            decorate();
+        }
+    });
+    document.addEventListener('click', event => {
+        const kind = kindOfPage();
+        if (!kind || !event.target.closest('[data-inc-delete]') || !sel[kind].size) return;
+        try { openDanger(kind + ':' + [...sel[kind]].join(',')); } catch (error) { notice = error.message; noticeTone = 'bad'; render(); }
+    });
 });
