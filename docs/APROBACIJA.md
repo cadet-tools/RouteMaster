@@ -25,7 +25,7 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 | 17 | Attālināti saņemtie darbi atzīmēti pie dalībnieka | ✅ V5.10.0 |
 | 18 | Rezultātu lapas saite attālinātajam darbam + ziņas šablons | ⏳ V5.11 |
 | 19 | Paziņojums Master par darba uzsākšanu (laiks, atlikušais laiks) | ⏳ V5.11 |
-| 20 | Master paziņojumi uz vadītāja e-pastu | ⏳ V5.11 (Apps Script V3) |
+| 20 | Master paziņojumi uz vadītāja e-pastu | ✅ V5.11.0 (strādās pēc Apps Script V3 izvietošanas) |
 | 21 | Paziņojumi datorā (Windows/Chrome/lietotne) | ✅ V5.10.0 (reāli Windows — nav pārbaudīts) |
 | 22 | Jaunas aktivitātes blokā smalks, grūti lasāms teksts un tukšums | ✅ V5.10.1 |
 | 23 | Uzruna dalībniekam «Jūs» | ✅ V5.10.1 (RouteWrite; vadītāja rīki — vadītājam) |
@@ -33,9 +33,9 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 | 25 | Nederīga vērtība iekrāso lauku, bet nepasaka kāpēc | ✅ V5.10.1; paziņojums galvenes centrā V5.10.2 |
 | 26 | Īsais kods neveidojas 2× pēc kārtas | ✅ V5.10.1 (apturētā darbā RouteCheck ignorēja pogu) |
 | 27 | «Par rīku» un privātuma logs datorā mākslīgi šauri | ✅ V5.10.1 |
-| 28 | Incidents, darbu nevar turpināt → obligāti ziņa Master; darbs jāiesniedz jebkurā gadījumā | ⏳ V5.11 |
+| 28 | Incidents, darbu nevar turpināt → obligāti ziņa Master; darbs jāiesniedz jebkurā gadījumā | ✅ V5.11.0 incidents automātiski uz Master; ⏳ V5.11.1 apturēta darba iesniegšana |
 | 29 | Drošība: sāktu darbu otrreiz sākt nevar | ⏳ V5.11 |
-| 30 | Saite jāsaīsina līdz īsajam kodam pēc domēna un ceļa | ⏳ V5.11 (Apps Script V3) |
+| 30 | Saite jāsaīsina līdz īsajam kodam pēc domēna un ceļa | ✅ V5.11.0 `…/routewrite/#c=KODS` (pēc V3 izvietošanas) |
 | 31 | Datoru uztver par telefonu («atjaunots šajā telefonā») | ✅ V5.10.1 («šajā ierīcē») |
 | 32 | RouteWrite nav īsā koda ievades, lai gan vadītājs to izsniedz | ✅ V5.10.1 |
 | 33 | «Info» logs neaizveras ar klikšķi ārpus tā | ✅ V5.10.1 |
@@ -46,6 +46,8 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 | 38 | Vadītājs nevar nosūtīt kopsavilkumu, saite gara | ⏳ V5.11 |
 | 39 | Attālinātā RouteWrite privātuma politika runā par QR | ✅ V5.10.2 (+ servera sadaļa visiem) |
 | 40 | Apstiprinājuma logs nav vienots ar dizainu un nav centrā | ✅ V5.10.2 |
+| 41 | Vai ir dzinējs, kas pārbauda kvīts numuru no dalībnieka ziņas? | ✅ V5.11.0 (Master «Iesniegumi» un meklētājs) |
+| 42 | Saites derīguma termiņu norāda vadītājs, tas ir ziņā | ✅ V5.11.0 |
 
 ## Agrāk / atvērts
 
@@ -56,7 +58,7 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 
 ## Nākamo darbu saraksts
 
-1. **V5.11 — Apps Script V3** (izvieto lietotājs): iesūtne pieņem arī incidentus, atļauju pieprasījumus un sākuma paziņojumus; ilgi derīgi uzdevuma īsie kodi (īsā saite `…/routewrite/#c=ABCDE`); atbildes kanāls Master → dalībnieks; e-pasta paziņojumi (MailApp). Testi `tests/apps-script.cjs`, `docs/SECURITY-APPS-SCRIPT.md`.
+1. **V5.11.0 — Apps Script V3 uzrakstīts un testēts (✅); jāizvieto lietotājam (docs/APPS-SCRIPT.md).** Plāns bija: iesūtne pieņem arī incidentus, atļauju pieprasījumus un sākuma paziņojumus; ilgi derīgi uzdevuma īsie kodi (īsā saite `…/routewrite/#c=ABCDE`); atbildes kanāls Master → dalībnieks; e-pasta paziņojumi (MailApp). Testi `tests/apps-script.cjs`, `docs/SECURITY-APPS-SCRIPT.md`.
 2. **V5.11 — attālinātā izpilde līdz galam:** «Esmu gatavs / vēlāk», personīgais laiks, sākuma paziņojums (#13, #19); vienreizējs sākums (#29); incidenti un nepabeigts darbs uz Master (#28, #11); labošanas pieprasījums un atļaujas (#10); kopsavilkums uzreiz un rezultāta saite ar ziņu (#14, #18, #38); īsā saite (#30); e-pasts (#20).
 3. Vadītāja rīku (Master, RouteCards, RouteCheck) privātuma politikā — servera apraksts.
 4. **V6.0 «moduļa līgums»** — vienots rezultāta formāts, moduļa reģistrācija Master, simulāciju līgums (pēc lietotāja apstiprinājuma). Lēmumi: RouteLab vai RouteGo pirmais; Virtuālā kompasa repozitorijs.

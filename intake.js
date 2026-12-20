@@ -260,7 +260,7 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
                 document.body.append(frame);
             });
             if (!alive(screen)) throw Error();
-            const submit = allow => frame.contentWindow.receiveFromMaster(token,task,publication,revision,allow,!!screen.remoteItem);
+            const submit = allow => frame.contentWindow.receiveFromMaster(token,task,publication,revision,allow,screen.remoteItem ? {sha:String(screen.remoteItem.sha || '')} : false);
             let result = await submit(false);
             if (result.kind === 'otherIns') {
                 // V5.10.1: in the background nobody can answer — the work stays on the server (not acknowledged) until
@@ -332,7 +332,25 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
         }
     }
 
+    // V5.11.0: an 8-character receipt from a participant's message is checked against the works received remotely.
+    function receiptLookup(screen,value) {
+        const code = String(value || '').trim().replace(/^kv[īi]ts\s*/i, '');
+        if (!/^[A-Za-z0-9_-]{8}$/.test(code) || typeof routeData === 'undefined') return false;
+        const {t,status} = screen;
+        for (const d of routeData.deliveries()) for (const w of d.results) if (String(w.detail?.receipt || '').toLowerCase() === code.toLowerCase()) {
+            const href = routeFamily.url('RouteCheck', {activity:d.activity, group:d.group}, d.task) + '&view=review&work=' + encodeURIComponent(w.id);
+            status.dataset.state = 'saved';
+            status.innerHTML = '';
+            status.append(t('Kvīts derīga: darbs saņemts', 'Receipt valid: work received') + ' — ' + (w.name || '') + ' · ' + [d.assignment?.title, routeData.groupName(d.group)].filter(Boolean).join(' · ') + (Number.isFinite(+w.percent) ? ' · ' + w.percent + '%' : '') + ' ');
+            const a = document.createElement('a'); a.href = href; a.className = 'button'; a.textContent = t('Atvērt darbu', 'Open work'); status.append(a);
+            return true;
+        }
+        status.dataset.state = 'error';
+        status.textContent = t('Ar šo kvīti darbs šajā RouteMaster nav saņemts. Ja dalībnieks to tikko nosūtīja, pagaidi līdz 30 s; citādi lūdz nosūtīt darba saiti.', 'No work with this receipt has been received in this RouteMaster. If it was just sent, wait up to 30 s; otherwise ask for the work link.');
+        return true;
+    }
     async function process(screen,value,live) {
+        if (!live && receiptLookup(screen,value)) return;
         const {t,status} = screen;
         value = value.trim();
         const code = value.startsWith('RCS1:') ? value.split(':',2)[1] : qrSum(value);
@@ -465,7 +483,7 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
                 busy = true;
                 try {
                     screen.manualRun = false;
-                    screen.remoteItem = true;
+                    screen.remoteItem = item;
                     let got;
                     try { got = await process(screen, item.text, false); } finally { screen.remoteItem = false; }
                     if (screen.status.dataset.state === 'error') throw Error();

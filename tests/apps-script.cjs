@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const crypto = require('node:crypto');
 
 function services(clock) {
-    const books = {}, props = {}, cache = {}, triggers = [];
+    const books = {}, props = {}, cache = {}, triggers = [], mails = [];
     const makeSheet = () => {
         const rows = [];
         const sheet = {
@@ -29,8 +29,9 @@ function services(clock) {
     };
     const book = id => ({ getId: () => id, getSheetByName: n => books[id][n] || null, insertSheet: n => (books[id][n] = makeSheet()) });
     return {
-        books,
+        books, mails,
         context: {
+            MailApp: { getRemainingDailyQuota: () => 100, sendEmail: m => { mails.push({ ...m, at: clock.now }); } },
             SpreadsheetApp,
             PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v; } }) },
             LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
@@ -129,11 +130,57 @@ module.exports = async () => {
     while (codes.rows.length < 2000) codes.rows.push(['X' + codes.rows.length, 'unlock', clock.now, clock.now + 600e3, 0, 1, '~unlock=x']);
     assert.equal(post({ action: 'put', kind: 'unlock', text: 'unlock=more' }).error, 'full');
     codes.rows.splice(1);
-    assert.equal(JSON.parse(box.doGet().text).version, 2);
+    assert.equal(JSON.parse(box.doGet().text).version, 3);
+
+    // V3 remote task link (…/routewrite/#c=CODE): many reads, same text → same code, valid for 30 days, not 31.
+    const rtaskText = 'https://cadet-tools.github.io/RouteMaster/routewrite/#task=' + 'R'.repeat(2500);
+    const r1 = post({ action: 'put', kind: 'rtask', text: rtaskText });
+    assert.ok(r1.ok && r1.expires - clock.now === 30 * 24 * 3600e3, 'rtask 30 days');
+    assert.equal(post({ action: 'put', kind: 'rtask', text: rtaskText }).code, r1.code, 'same remote task → same code');
+    clock.now += 20 * 24 * 3600e3;
+    for (let i = 0; i < 5; i++) assert.equal(post({ action: 'get', code: r1.code }).text, rtaskText, 'rtask read after 20 days');
+    clock.now += 11 * 24 * 3600e3;
+    assert.equal(post({ action: 'get', code: r1.code }).error, 'not-found', 'rtask expires after 30 days');
+
+    // V3 inbox: reply channel id and hint travel with the item; result/unlock may be put (instructor → participant).
+    const box3 = post({ action: 'inbox.create' }), reply = post({ action: 'inbox.create' });
+    assert.ok(post({ action: 'inbox.put', inbox: box3.inbox, id: 'work-v3-0001', text: 'submit=three', reply: reply.inbox, hint: 'work' }).ok);
+    assert.equal(post({ action: 'inbox.put', inbox: box3.inbox, id: 'work-v3-0002', text: 'submit=x', reply: 'not-an-id' }).error, 'bad-reply');
+    assert.ok(post({ action: 'inbox.put', inbox: box3.inbox, id: 'work-v3-0003', text: 'submit=inc', hint: 'nonsense' }).ok, 'unknown hint ignored');
+    // A V2 row (no reply/hint columns) is still read correctly after the upgrade.
+    env.books.book0.inbox_items.rows.push([box3.inbox, 'work-v2-0001', clock.now, 'oldsha', '~submit=old']);
+    const take3 = post({ action: 'inbox.take', inbox: box3.inbox, key: box3.key }).items;
+    assert.deepEqual(take3.map(x => [x.id, x.text, x.reply, x.hint]), [['work-v3-0001', 'submit=three', reply.inbox, 'work'], ['work-v3-0003', 'submit=inc', '', ''], ['work-v2-0001', 'submit=old', '', '']]);
+    assert.ok(post({ action: 'inbox.put', inbox: reply.inbox, id: 'result-0001', text: 'https://x.invalid/routewrite/#result=abc.def' }).ok, 'result into the reply inbox');
+    assert.ok(post({ action: 'inbox.put', inbox: reply.inbox, id: 'unlock-0001', text: 'unlock=abc' }).ok, 'unlock into the reply inbox');
+    assert.equal(post({ action: 'inbox.put', inbox: reply.inbox, id: 'task-00001', text: 'task=abc' }).error, 'bad-text');
+    assert.deepEqual(post({ action: 'inbox.take', inbox: reply.inbox, key: reply.key }).items.map(x => x.id), ['result-0001', 'unlock-0001']);
+    assert.equal(post({ action: 'inbox.ack', inbox: box3.inbox, key: box3.key, ids: ['work-v3-0001', 'work-v2-0001'] }).removed, 2);
+
+    // V3 e-mail notice to the inbox owner: only with the key, valid address, no content, at most once per 10 minutes.
+    assert.equal(post({ action: 'inbox.mail', inbox: box3.inbox, key: 'wrong', email: 'a@b.lv' }).error, 'not-found');
+    assert.equal(post({ action: 'inbox.mail', inbox: box3.inbox, key: box3.key, email: 'not an email' }).error, 'bad-email');
+    assert.equal(post({ action: 'inbox.mail', inbox: box3.inbox, key: box3.key, email: 'vaditajs@example.invalid' }).email, 'vaditajs@example.invalid');
+    assert.ok(post({ action: 'inbox.put', inbox: box3.inbox, id: 'work-v3-0010', text: 'submit=secret-content', hint: 'incident' }).ok);
+    assert.equal(env.mails.length, 1, 'one e-mail');
+    assert.equal(env.mails[0].to, 'vaditajs@example.invalid');
+    assert.match(env.mails[0].subject, /incidents/);
+    assert.ok(!JSON.stringify(env.mails[0]).includes('secret-content'), 'no content in the e-mail');
+    assert.ok(post({ action: 'inbox.put', inbox: box3.inbox, id: 'work-v3-0011', text: 'submit=two', hint: 'work' }).ok);
+    assert.equal(env.mails.length, 1, 'no second e-mail within 10 minutes');
+    assert.ok(post({ action: 'inbox.put', inbox: box3.inbox, id: 'work-v3-0011', text: 'submit=two', hint: 'work' }).repeated, 'repeat');
+    clock.now += 11 * 60e3;
+    assert.ok(post({ action: 'inbox.put', inbox: box3.inbox, id: 'work-v3-0012', text: 'submit=three', hint: 'start' }).ok);
+    assert.equal(env.mails.length, 2, 'next e-mail after 10 minutes');
+    assert.match(env.mails[1].subject, /darba sākums/);
+    assert.equal(post({ action: 'inbox.mail', inbox: box3.inbox, key: box3.key, email: '' }).email, '', 'e-mail off');
+    clock.now += 11 * 60e3;
+    assert.ok(post({ action: 'inbox.put', inbox: box3.inbox, id: 'work-v3-0013', text: 'submit=four' }).ok);
+    assert.equal(env.mails.length, 2, 'no e-mail when turned off');
 
     // Stored rows contain no names or accounts: code, kind, times, counters and the QR text only.
     assert.equal(env.books.book0.codes.rows[0].length >= 7, true);
-    console.log('Passed: Apps Script V2 (task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing).');
+    console.log('Passed: Apps Script V3 (task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing; remote task link 30 d, reply channel and hints, V2 rows, owner e-mail with key, no content, 10-min gap).');
 };
 
 if (require.main === module) module.exports().catch(error => { console.error(error); process.exit(1); });

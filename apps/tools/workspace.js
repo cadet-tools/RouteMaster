@@ -492,7 +492,7 @@ function toolResultDetail(submission, value) {
     return { group: String(submission.group || '').slice(0, 80), school: String(submission.school || '').slice(0, 100), ins: String(submission.ins || '').slice(0, 80),
         sent: String(submission.sent || '').slice(0, 40), dur: Number.isFinite(+submission.dur) && submission.dur !== null ? +submission.dur : null,
         viol: (submission.events || []).filter(e => !info(e)).length, ok: value.ok, near: value.near, bad: value.bad, legs,
-        ...(submission.remote ? { remote: 1 } : {}) };
+        ...(submission.remote ? { remote: 1 } : {}), ...(submission.receipt ? { receipt: String(submission.receipt).slice(0, 12) } : {}) };
 }
 
 // V5.8.0: RouteMaster asks RouteCheck to refresh result details of every linked task once (?refresh=results).
@@ -589,7 +589,8 @@ async function receiveFromMaster(token,taskId,publication,revision,acceptOther,r
         // V5.10.0: work that arrived through the server inbox is marked «remote» for Master (participant and results).
         if (remote && result.submissionId) {
             const sub = subs.find(item => item.id === result.submissionId);
-            if (sub && !sub.remote) { sub.remote = 1; saveWorkspace(); }
+            const receipt = typeof remote === 'object' && /^[A-Za-z0-9_-]{8,}$/.test(remote.sha || '') ? remote.sha.slice(0, 8) : '';
+            if (sub && (!sub.remote || (receipt && sub.receipt !== receipt))) { sub.remote = 1; if (receipt) sub.receipt = receipt; saveWorkspace(); }
         }
         toolSendResults();
         const value = routeSuite.read('results:' + suffix);
@@ -851,8 +852,9 @@ addEventListener('DOMContentLoaded', () => {
         // V5.10.0 remote mode: `rm` marks the task as done remotely (no QR / short code for the participant);
         // `ch` says where the participant sends the message to the instructor. Without the server inbox the work goes by link in that message.
         if (!remote) return task;
-        const ch = routeRemote.channel(activityOf());
-        return { ...task, rm: 1, ...(ch ? { ch } : {}), ...(box ? { ib: box.id } : {}) };
+        const ch = routeRemote.channel(activityOf()), dl = routeRemote.untilOf(activityOf());
+        // V5.11.0 `dl` — the deadline the instructor chose (end of that day); RouteWrite warns after it.
+        return { ...task, rm: 1, ...(ch ? { ch } : {}), ...(dl ? { dl } : {}), ...(box ? { ib: box.id } : {}) };
     };
 });
 
@@ -870,6 +872,7 @@ addEventListener('DOMContentLoaded', () => {
     if (!toolCards || typeof routeRemote === 'undefined') return;
     const en = () => uiLanguage === 'en';
     const tr = (lv, english) => en() ? english : lv;
+    const short = new Map();
     const paint = () => {
         const main = document.querySelector('#main');
         const on = !!main && typeof page !== 'undefined' && page === 'qr' && !presentMode && !!publicTask?.rm && !!assignmentLink;
@@ -877,9 +880,23 @@ addEventListener('DOMContentLoaded', () => {
         let box = document.querySelector('#remote-give');
         if (!on) { box?.remove(); return; }
         const activity = toolContext && routeSuite.isRegistered(toolContext) ? routeSuite.read('master')?.activities?.find(a => a.id === toolContext.activity) : null;
-        const text = routeRemote.instructorMessage({ title: publicTask.title || title, group: publicTask.group || group, link: assignmentLink,
-            limit: publicTask.limit, terms: activity?.terms, ch: publicTask.ch, ins: routeSuite.read('master-profile') });
-        if (box && box.dataset.text === text) return;
+        const until = publicTask.dl || routeRemote.untilOf(activity) || 0;
+        // V5.11.0 short link …/routewrite/#c=CODE (server V3), valid until the chosen date; without V3 the long link is used.
+        const key = assignmentLink + '|' + until;
+        if (!short.has(key) && routeShortcode.url && navigator.onLine !== false) {
+            short.set(key, { pending: true });
+            routeShortcode.remoteLink(assignmentLink, until || 0).then(r => { short.set(key, { url: new URL('../routewrite/#c=' + r.code, location.href).href, expires: r.expires }); paint(); })
+                .catch(error => { short.set(key, { error: String(error.message || error) }); paint(); });
+        }
+        const link = short.get(key)?.url || assignmentLink;
+        const text = routeRemote.instructorMessage({ title: publicTask.title || title, group: publicTask.group || group, link,
+            limit: publicTask.limit, terms: activity?.terms, ch: publicTask.ch, ins: routeSuite.read('master-profile'), until });
+        const state = short.get(key) || {};
+        const linkNote = state.url ? tr('Īsā saite derīga līdz', 'Short link valid until') + ' ' + routeRemote.day(state.expires) + '.'
+            : state.pending ? tr('Veido īso saiti…', 'Creating the short link…')
+            : state.error ? (/bad-kind/.test(state.error) ? tr('Īsā saite būs pieejama, kad serveris būs atjaunots uz V3 — pagaidām ziņā ir pilnā saite.', 'The short link will be available after the server update to V3 — the full link is used for now.')
+                : tr('Īso saiti neizdevās izveidot — ziņā ir pilnā saite.', 'The short link could not be made — the full link is used.')) : '';
+        if (box && box.dataset.text === text && box.dataset.note === linkNote) return;
         const holder = main.querySelector('.grp-qr') || main.querySelector('section.card > .qr')?.parentElement;
         if (!holder) { box?.remove(); return; }
         const anchor = holder.firstElementChild;
@@ -889,16 +906,20 @@ addEventListener('DOMContentLoaded', () => {
             box.id = 'remote-give'; box.className = 'remote-give';
             box.addEventListener('click', e => {
                 if (e.target.closest('[data-remote-copy]')) routeRemote.copy(box.querySelector('textarea').value, e.target.closest('button'));
-                if (e.target.closest('[data-remote-link]')) routeRemote.copy(assignmentLink, e.target.closest('button'));
+                if (e.target.closest('[data-remote-link]')) routeRemote.copy(box.dataset.link || assignmentLink, e.target.closest('button'));
             });
             anchor ? anchor.before(box) : holder.prepend(box);
         }
         box.dataset.text = text;
+        box.dataset.note = linkNote;
+        box.dataset.link = link;
+
         box.innerHTML = `<h2>${tr('Attālināta izpilde · ziņa dalībniekiem', 'Remote work · message for participants')}</h2>
             <p class="muted">${tr('QR un īsais kods netiek rādīti. Nosūti šo ziņu dalībniekiem (e-pastā, e-klasē, Mykoob, tālrunī).', 'The QR and short code are not shown. Send this message to participants (email, e-klase, Mykoob, phone).')}</p>
             <textarea readonly rows="12" aria-label="${tr('Ziņa dalībniekiem', 'Message for participants')}">${E(text)}</textarea>
             <div class="row mt"><button type="button" class="primary" data-remote-copy>${tr('Kopēt ziņu', 'Copy message')}</button><button type="button" data-remote-link>${tr('Kopēt tikai saiti', 'Copy link only')}</button></div>
-            <p class="muted small mt">${publicTask.ib ? tr('Iesniegtie darbi nonāks RouteMaster automātiski.', 'Submitted work reaches RouteMaster automatically.')
+            <p class="muted small mt" data-link-note>${E(linkNote)}</p>
+            <p class="muted small">${publicTask.ib ? tr('Iesniegtie darbi nonāks RouteMaster automātiski.', 'Submitted work reaches RouteMaster automatically.')
                 : tr('Serveris publicēšanas brīdī nebija pieejams: dalībnieki darba saiti atsūtīs ziņā; atver to RouteMaster → Iesniegumi.', 'The server was not available when publishing: participants will send the work link in their message; open it in RouteMaster → Submissions.')}</p>`;
     };
     new MutationObserver(() => requestAnimationFrame(paint)).observe(document.body, { childList: true, subtree: true });

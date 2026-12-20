@@ -16,16 +16,24 @@
  * nerada dublikātu. Vadītājs darbus nolasa (inbox.take) un tikai pēc saglabāšanas apstiprina (inbox.ack) — līdz tam
  * darbi paliek serverī. Dalībnieks var pārbaudīt (inbox.status), vai darbs saglabāts un vai vadītājs to saņēmis.
  *
- * Izvietošana: docs/APPS-SCRIPT.md. Pēc izvietošanas palaid install() vienreiz.
+ * V3 (attālinātā izpilde):
+ *  - 'rtask' — attālināta uzdevuma īsā saite (…/routewrite/#c=KODS): daudzreizējs, derīgs līdz 30 dienām;
+ *  - iesūtnē var nodot arī atbildes kanālu: dalībnieks pievieno savas atbildes iesūtnes id (`reply`), vadītājs tajā ieliek
+ *    šifrētu rezultātu vai atbloķēšanu (`result=`, `unlock=`); `hint` (work|incident|request|start) — tikai paziņojuma tekstam;
+ *  - e-pasta paziņojums iesūtnes īpašniekam (inbox.mail): tikai «ir jauns ieraksts» un skaits, bez satura; ne biežāk kā
+ *    reizi 10 minūtēs vienai iesūtnei. Adresi iestata un dzēš tikai ar iesūtnes atslēgu.
+ *
+ * Izvietošana: docs/APPS-SCRIPT.md. Pēc izvietošanas palaid install() vienreiz (V3 prasa arī e-pasta sūtīšanas atļauju).
  */
 
 var ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var CODE_LENGTH = 5;
-var VERSION = 2;
+var VERSION = 3;
 var MAX_TEXT = 60000;              // rakstzīmes; lieli iesniegumi ir vairāku QR daļu teksts
 var CHUNK = 40000;                 // šūnas robeža ir 50 000
 var KINDS = { task: { ttl: 12 * 3600e3, reads: 1000 }, submission: { ttl: 30 * 60e3, reads: 1 }, incident: { ttl: 30 * 60e3, reads: 1 },
-              unlock: { ttl: 30 * 60e3, reads: 1 }, permission: { ttl: 30 * 60e3, reads: 1 }, result: { ttl: 30 * 60e3, reads: 1 } };
+              unlock: { ttl: 30 * 60e3, reads: 1 }, permission: { ttl: 30 * 60e3, reads: 1 }, result: { ttl: 30 * 60e3, reads: 1 },
+              rtask: { ttl: 30 * 24 * 3600e3, reads: 100000 } };
 var TEXT_RULE = /^[\x21-\x7e]+$/;
 var LINK_RULE = /(^|[#?&\/])(task|submit|incident|unlock|permission|result|receipt)=[A-Za-z0-9_\-.~%]+/;
 var LIMITS = { putPerMinute: 120, putPerDay: 5000, missPerMinute: 60, inboxPutPerMinute: 120, keyMissPerMinute: 20 };
@@ -33,6 +41,10 @@ var MAX_ACTIVE_CODES = 2000;       // vienlaikus derīgi kodi; lielāku skaitu a
 var INBOX_TTL = 14 * 24 * 3600e3;  // iesūtne derīga 14 dienas
 var INBOX_MAX = 500;               // darbi vienā iesūtnē
 var ITEM_ID_RULE = /^[A-Za-z0-9_-]{8,40}$/;
+var INBOX_TEXT_RULE = /(^|[#?&\/])(submit|result|unlock)=/;   // dalībnieka darbi (submit) un vadītāja atbildes (result, unlock)
+var HINTS = { work: 'darbs', incident: 'incidents', request: 'pieprasījums', start: 'darba sākums' };
+var MAIL_GAP = 10 * 60e3;          // ne biežāk kā reizi 10 min vienai iesūtnei
+var EMAIL_RULE = /^[^\s@<>()",;:]{1,64}@[A-Za-z0-9.-]{1,180}\.[A-Za-z]{2,24}$/;
 
 function doGet() {
   return json({ ok: true, service: 'route-shortcode', version: VERSION, maxText: MAX_TEXT });
@@ -50,6 +62,7 @@ function doPost(e) {
       case 'inbox.take': return json(inboxTake(body));
       case 'inbox.ack': return json(inboxAck(body));
       case 'inbox.status': return json(inboxStatus(body));
+      case 'inbox.mail': return json(inboxMail(body));
       default: return json({ ok: false, error: 'unknown-action' });
     }
   } catch (err) {
@@ -73,7 +86,7 @@ function put(body) {
     var sheet = table('codes');
     var now = Date.now();
     // Tas pats uzdevuma teksts atkārtoti dod to pašu kodu, kamēr tas derīgs (vadītājs var nospiest pogu vairākas reizes).
-    if (kind === 'task') {
+    if (kind === 'task' || kind === 'rtask') {
       var same = findRow(sheet, function (row) { return row[1] === kind && Number(row[3]) > now && joinText(row) === text; });
       if (same) return { ok: true, code: String(same.values[0]), expires: Number(same.values[3]) };
     }
@@ -113,7 +126,7 @@ function get(body) {
 function inboxCreate() {
   if (!allow('inbox', 60)) return { ok: false, error: 'busy' };
   var id = Utilities.getUuid().replace(/-/g, '').slice(0, 20), key = Utilities.getUuid().replace(/-/g, '');
-  table('inboxes').appendRow([id, hash(key), Date.now(), Date.now() + INBOX_TTL, 0]);
+  table('inboxes').appendRow([id, hash(key), Date.now(), Date.now() + INBOX_TTL, 0, '', 0]);   // …, skaits, e-pasts, pēdējais e-pasts
   return { ok: true, inbox: id, key: key, expires: Date.now() + INBOX_TTL };
 }
 
@@ -122,7 +135,10 @@ function inboxPut(body) {
   var id = String(body.inbox || ''), item = String(body.id || ''), text = String(body.text || '');
   if (!/^[a-f0-9]{20}$/.test(id)) return { ok: false, error: 'bad-inbox' };
   if (!ITEM_ID_RULE.test(item)) return { ok: false, error: 'bad-id' };
-  if (!text || text.length > MAX_TEXT || !TEXT_RULE.test(text) || !/(^|[#?&\/])submit=/.test(text)) return { ok: false, error: 'bad-text' };
+  if (!text || text.length > MAX_TEXT || !TEXT_RULE.test(text) || !INBOX_TEXT_RULE.test(text)) return { ok: false, error: 'bad-text' };
+  var reply = String(body.reply || ''), hint = String(body.hint || '');
+  if (reply && !/^[a-f0-9]{20}$/.test(reply)) return { ok: false, error: 'bad-reply' };
+  if (hint && !HINTS[hint]) hint = '';
   if (!allow('inboxPut', LIMITS.inboxPutPerMinute)) return { ok: false, error: 'busy' };
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -138,7 +154,9 @@ function inboxPut(body) {
     if (done) return { ok: true, receipt: { id: item, at: Number(done.values[3]), sha: String(done.values[2]) }, repeated: true, delivered: true };
     if (Number(box.values[4]) >= INBOX_MAX) return { ok: false, error: 'full' };
     boxes.getRange(box.index, 5).setValue(Number(box.values[4]) + 1);
-    items.appendRow([id, item, now, sum].concat(chunks(text)));
+    // Kolonnas: iesūtne, id, laiks, kontrolsumma, atbildes iesūtne, norāde, teksts… (V2 rindām 5. kolonnā jau ir teksts.)
+    items.appendRow([id, item, now, sum, 'v3:' + reply, hint].concat(chunks(text)));
+    notifyOwner(boxes, box, hint);
     return { ok: true, receipt: { id: item, at: now, sha: sum } };
   } finally { lock.releaseLock(); }
 }
@@ -159,7 +177,11 @@ function inboxTake(body) {
   var box = openInbox(body);
   if (!box) return { ok: false, error: 'not-found' };
   var rows = table('inbox_items').getDataRange().getValues(), out = [];
-  for (var r = 0; r < rows.length; r++) if (String(rows[r][0]) === box.id) out.push({ id: String(rows[r][1]), at: Number(rows[r][2]), sha: String(rows[r][3]), text: unchunk(rows[r].slice(4)) });
+  for (var r = 0; r < rows.length; r++) if (String(rows[r][0]) === box.id) {
+    var v3 = String(rows[r][4]).indexOf('v3:') === 0;
+    out.push({ id: String(rows[r][1]), at: Number(rows[r][2]), sha: String(rows[r][3]), text: unchunk(rows[r].slice(v3 ? 6 : 4)),
+      reply: v3 ? String(rows[r][4]).slice(3) : '', hint: v3 ? String(rows[r][5] || '') : '' });
+  }
   return { ok: true, items: out };
 }
 
@@ -182,6 +204,31 @@ function inboxAck(body) {
     boxes.getRange(box.index, 5).setValue(Math.max(0, Number(box.values[4]) - removed));
     return { ok: true, removed: removed };
   } finally { lock.releaseLock(); }
+}
+
+/** Vadītājs (ar iesūtnes atslēgu): iestata vai dzēš e-pastu paziņojumiem. Tukša adrese — paziņojumi izslēgti. */
+function inboxMail(body) {
+  var box = openInbox(body);
+  if (!box) return { ok: false, error: 'not-found' };
+  var email = String(body.email || '').trim();
+  if (email && (email.length > 254 || !EMAIL_RULE.test(email))) return { ok: false, error: 'bad-email' };
+  if (!allow('mailSet', 30)) return { ok: false, error: 'busy' };
+  table('inboxes').getRange(box.index, 6).setValue(email);
+  return { ok: true, email: email };
+}
+
+/** Īss e-pasts iesūtnes īpašniekam: bez dalībnieku datiem (darbi ir šifrēti), ne biežāk kā reizi 10 min. */
+function notifyOwner(boxes, box, hint) {
+  var email = String(box.values[5] || ''), last = Number(box.values[6] || 0), now = Date.now();
+  if (!email || now - last < MAIL_GAP || typeof MailApp === 'undefined') return;
+  try {
+    if (MailApp.getRemainingDailyQuota() < 5) return;
+    boxes.getRange(box.index, 7).setValue(now);
+    var what = HINTS[hint] || 'darbs vai pieprasījums';
+    MailApp.sendEmail({ to: email, subject: 'RouteMaster: jauns attālināts ieraksts (' + what + ')',
+      body: 'RouteMaster iesūtnē ir jauns attālināti nosūtīts ieraksts (' + what + ').\n\nAtver RouteMaster — tas tiks saņemts un saglabāts automātiski. ' +
+        'Saturs ir šifrēts, tāpēc šajā vēstulē tā nav.\n\nNākamais paziņojums ne ātrāk kā pēc 10 minūtēm.\n— RouteMaster (CADET.LV)', name: 'RouteMaster' });
+  } catch (err) { /* E-pasts nedrīkst traucēt darba saglabāšanu. */ }
 }
 
 function openInbox(body) {

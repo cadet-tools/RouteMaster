@@ -8,8 +8,10 @@ module.exports = async ({browser, site}) => {
     const server = {codes: new Map(), boxes: new Map(), items: new Map(), receipts: new Map(), n: 0};
     const handle = body => {
         const a = body.action;
-        if (a === 'put') { const code = 'K' + String(++server.n).padStart(4, '2').replace(/[01]/g, '2'); server.codes.set(code, body.text); return {ok: true, code}; }
-        if (a === 'get') { const text = server.codes.get(body.code); if (!text) return {ok: false, error: 'not-found'}; server.codes.delete(body.code); return {ok: true, text}; }
+        if (a === 'put' && body.kind === 'rtask' && server.v2) return {ok: false, error: 'bad-kind'};
+        if (a === 'put') { const code = 'K' + String(++server.n).padStart(4, '2').replace(/[01]/g, '2'); server.codes.set(code, body.text); if (body.kind === 'rtask') server.rtask = {code, ttl: body.ttlMs}; return {ok: true, code, expires: Date.now() + (body.ttlMs || 600e3)}; }
+        if (a === 'inbox.mail') { if (server.boxes.get(body.inbox) !== body.key) return {ok: false, error: 'not-found'}; server.mail = body.email; return {ok: true, email: body.email}; }
+        if (a === 'get') { const text = server.codes.get(body.code); if (!text) return {ok: false, error: 'not-found'}; if (server.rtask?.code !== body.code) server.codes.delete(body.code); return {ok: true, text}; }
         if (a === 'inbox.create') { const id = 'ab'.repeat(10), key = 'cd'.repeat(16); server.boxes.set(id, key); return {ok: true, inbox: id, key, expires: Date.now() + 14 * 864e5}; }
         if (a === 'inbox.put') {
             if (!server.boxes.has(body.inbox)) return {ok: false, error: 'not-found'};
@@ -17,7 +19,7 @@ module.exports = async ({browser, site}) => {
             if (server.receipts.has(k)) return {ok: true, receipt: server.receipts.get(k), repeated: true, delivered: true};
             if (server.items.has(k)) return server.items.get(k).text === body.text ? {ok: true, receipt: server.items.get(k).receipt, repeated: true} : {ok: false, error: 'conflict'};
             const receipt = {id: body.id, at: Date.now(), sha: sha.padStart(8, '0')};
-            server.items.set(k, {inbox: body.inbox, id: body.id, text: body.text, receipt});
+            server.items.set(k, {inbox: body.inbox, id: body.id, text: body.text, receipt, hint: body.hint || ''});
             return {ok: true, receipt};
         }
         if (a === 'inbox.status') { const k = body.inbox + body.id; return {ok: true, stored: server.items.has(k) || server.receipts.has(k), delivered: server.receipts.has(k)}; }
@@ -57,6 +59,9 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('#activity [name=contactKind]').selectOption('eklase');
         await teacher.locator('#activity [name=contactTo]').fill('Testa Vadītājs');
         await teacher.locator('#activity [name=terms]').fill('Izmanto savu karti.');
+        // V5.11.0: the instructor sets how long the link is valid; it goes into the message and the task.
+        const until = new Date(Date.now() + 7 * 864e5), untilIso = until.toISOString().slice(0, 10);
+        await teacher.locator('#activity [name=until]').fill(untilIso);
         await teacher.locator('#activity button[type=submit]').click();
         await teacher.waitForURL(/#activities\//);
         await teacher.locator('#assign [name=newGroup]').fill('Attālinātā grupa');
@@ -73,11 +78,18 @@ module.exports = async ({browser, site}) => {
         assert.equal(lesson.ib, 'ab'.repeat(10), 'published task carries the inbox id');
         assert.equal(lesson.inbox.boxes[0].key, 'cd'.repeat(16));
         assert.deepEqual(await teacher.evaluate(() => ({rm: publicTask.rm, ch: publicTask.ch})), {rm: 1, ch: {k: 'eklase', to: 'Testa Vadītājs'}});
+        const dl = await teacher.evaluate(() => publicTask.dl);
+        assert.equal(new Date(dl).getDate(), new Date(untilIso + 'T12:00').getDate(), 'task carries the deadline');
         // Remote group page: the message for participants instead of the QR, short code and presentation.
         const give = teacher.locator('#remote-give');
         await give.waitFor();
+        await give.locator('[data-link-note]').filter({hasText: /Īsā saite derīga līdz/}).waitFor();
         const message = await give.locator('textarea').inputValue();
-        assert.ok(message.includes(lesson.url) && /Attālinātā kartīte/.test(message) && /e-klase: Testa Vadītājs/.test(message) && /Izmanto savu karti\./.test(message), 'instructor message: ' + message);
+        const shortUrl = (message.match(/https?:\S+\/routewrite\/#c=[A-Z0-9]{5}/) || [])[0];
+        const untilLv = until.toLocaleDateString('lv-LV', {day: '2-digit', month: '2-digit', year: 'numeric'});
+        assert.ok(shortUrl && !message.includes('#task=') && /Attālinātā kartīte/.test(message) && /e-klase: Testa Vadītājs/.test(message) && /Izmanto savu karti\./.test(message) && message.includes('saite derīga līdz ' + untilLv), 'instructor message: ' + message);
+        assert.ok(server.rtask && server.rtask.ttl > 6 * 864e5 && server.rtask.ttl <= 8 * 864e5, 'short link valid until the chosen day');
+        assert.equal(server.codes.get(server.rtask.code), lesson.url, 'short code holds the task link');
         assert.equal(await teacher.locator('#main .grp-qr > .qr, #main section.card > .qr').first().isVisible(), false, 'no QR in remote mode');
         assert.equal(await teacher.locator('#main [data-a=shortGive]:visible').count(), 0, 'no short code in remote mode');
         assert.equal(await teacher.locator('#main [data-a=present]:visible').count(), 0, 'no presentation in remote mode');
@@ -180,6 +192,7 @@ module.exports = async ({browser, site}) => {
         // V5.10.0 remote task: the work is sent by itself (no button, no QR, no short code) → receipt, and the message
         // for the instructor (name, group, school, task, receipt) is ready to copy.
         await learner.locator('#remote-send').getByText(/nosūtīts un saglabāts serverī/).waitFor();
+        assert.equal([...server.items.values()][0].hint, 'work', 'the server knows only that it is work (for the e-mail)');
         assert.equal(await learner.locator('#main .student .qr').first().isVisible(), false, 'no submission QR in remote mode');
         assert.equal(await learner.locator('#main .short-code, #main .short-give').count() && await learner.locator('#main .short-code:visible, #main .short-give:visible').count(), 0, 'no short code in remote mode');
         assert.equal(await learner.locator('#remote-send [data-remote-send]').count(), 0);
@@ -267,6 +280,15 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('#intake [name=code]').fill(shortCode.toLowerCase());
         await teacher.locator('#intake button[type=submit], #intake button').last().click();
         await teacher.locator('#intake-status').getByText(/Jau saņemts/).waitFor();
+        // V5.11.0: the receipt from the participant's message is checked in Master («Iesniegumi»), in any letter case.
+        const receipt = (reply.match(/kvīts ([A-Za-z0-9_-]{8})/) || [])[1];
+        assert.ok(receipt, 'receipt in the message');
+        await teacher.locator('#intake [name=code]').fill(receipt.toUpperCase());
+        await teacher.locator('#intake button[type=submit], #intake button').last().click();
+        await teacher.locator('#intake-status').getByText(/Kvīts derīga: darbs saņemts — Attālināts Dalībnieks/).waitFor();
+        await teacher.locator('#intake [name=code]').fill('zzzz9999');
+        await teacher.locator('#intake button[type=submit], #intake button').last().click();
+        await teacher.locator('#intake-status').getByText(/Ar šo kvīti darbs šajā RouteMaster nav saņemts/).waitFor();
         // Unknown code: clear message, not the generic error.
         await teacher.locator('#intake [name=code]').fill('ZZZZZ');
         await teacher.locator('#intake button[type=submit], #intake button').last().click();
@@ -301,20 +323,39 @@ module.exports = async ({browser, site}) => {
         const stoppedCtx = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
         stoppedCtx.setDefaultTimeout(15000); await mock(stoppedCtx);
         const stopped = await stoppedCtx.newPage(); stopped.on('pageerror', e => errors.push(e.message));
-        await stopped.goto(lesson.url);
+        // V5.11.0: opened through the short link …/routewrite/#c=CODE.
+        await stopped.goto(shortUrl);
+        await stopped.waitForFunction(url => location.href === url && typeof publicTask !== 'undefined' && publicTask?.rm === 1, lesson.url, {timeout: 20000});
         await stopped.evaluate(async () => { await appReady; for (let step = 0; step < 20 && !tutorialDone; step++) { tutorialSolve(); tutorialNext(); } name = 'Apturēts Dalībnieks'; saveDraft(true); render(); });
         await stopped.waitForFunction(() => page === 'student', null, {timeout: 30000});
         if (await stopped.getByRole('button', {name: 'Sākt darbu'}).count()) await stopped.getByRole('button', {name: 'Sākt darbu'}).click();
         await stopped.evaluate(async () => { await violation('Testa incidents', {forced: true}); render(); });
         await stopped.locator('#main [data-a=scanUnlock]').waitFor();
+        // Remote: the incident goes to the instructor by itself; the QR is not needed then.
+        await stopped.locator('#route-incident-sent.ok').getByText(/Incidents automātiski nosūtīts vadītājam/).waitFor();
+        assert.ok([...server.items.values()].some(x => x.hint === 'incident' && /submit=/.test(x.text)), 'incident in the inbox');
+        assert.equal(await stopped.locator('#main .student .qr').first().isVisible(), false, 'no incident QR when it was sent');
         await stopped.locator('#main [data-unlock-code] input[name=code]').waitFor();
-        await stopped.locator('#main [data-a=shortGive]').first().click();
-        await stopped.locator('#main .short-code b').filter({hasText: /^[A-Z2-9]{5}$/}).waitFor();
+        // (The incident short code itself is covered by the locked-state fix: made directly while RouteCheck blocks actions.)
+        await stopped.evaluate(() => document.querySelector('#main [data-a=shortGive]')?.click());
+        await stopped.waitForFunction(() => typeof shortShown !== 'undefined' && /^[A-Z2-9]{5}$/.test(shortShown?.code || ''));
         await stopped.locator('#main [data-unlock-code] input[name=code]').fill('ZZZZZ');
         await stopped.locator('#main [data-unlock-code] button').click();
         await stopped.locator('#main .unlock-code-msg').filter({hasText: /nav atrasts|derīgum/}).waitFor();
         assert.equal(await informal(stopped), '', 'stopped page in formal Latvian');
         await stoppedCtx.close();
+        // Server still V2 (as right after this release): the message carries the full link and says why.
+        server.v2 = true;
+        await teacher.goto(site + 'routecards/?' + new URLSearchParams({activity: lesson.ctx.activity, group: lesson.ctx.group, task: lesson.task, view: 'qr'}));
+        await teacher.locator('#remote-give [data-link-note]').filter({hasText: /atjaunots uz V3/}).waitFor();
+        assert.ok((await teacher.locator('#remote-give textarea').inputValue()).includes('#task='), 'full link with a V2 server');
+        server.v2 = false;
+        // V5.11.0 e-mail notices: the address is set on the workspace inboxes (server V3).
+        await teacher.goto(site + '#settings');
+        await teacher.locator('#mail-form [name=email]').fill('vaditajs@example.invalid');
+        await teacher.locator('#mail-form button[type=submit]').click();
+        await teacher.locator('#mail-status').getByText(/Ieslēgts: vaditajs@example\.invalid/).waitFor();
+        assert.equal(server.mail, 'vaditajs@example.invalid');
         // V5.10.0 desktop notifications: off by default; once allowed, a new notice also becomes a system notification.
         await teacher.goto(site + '#settings');
         await teacher.locator('#desktop-state[data-state="off"]').waitFor();

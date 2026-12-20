@@ -408,3 +408,19 @@ Testi (`remote-submit.cjs`): kļūdas paziņojums centrā augšā; attālinātā
 
 Nākamais: V5.11 (Apps Script V3 un attālinātā izpilde līdz galam) — APROBACIJA.md «Nākamo darbu saraksts».
 
+
+## V5.11.0 — 2026-12-20 (Apps Script V3 un attālinātā izpilde, 1. daļa)
+
+- **Apps Script V3** (`server/apps-script/Code.gs`, jāizvieto lietotājam — docs/APPS-SCRIPT.md): attālinātā uzdevuma īsā saite `rtask` (≤ 30 d), atbildes kanāla atzīmes (`reply`, `hint`; iesūtne pieņem arī `result=`/`unlock=`), e-pasta paziņojums iesūtnes īpašniekam bez satura, ne biežāk kā reizi 10 min. V2 rindas saderīgas.
+- **Saites derīguma termiņš** (lietotāja prasība): aktivitātē «Saite derīga līdz»; ierakstīts ziņā («saite derīga līdz …»), uzdevumā (`dl`) un īsās saites derīgumā; RouteWrite pēc termiņa brīdina.
+- **Īsā saite** ziņā `…/routewrite/#c=KODS` (ar V3); ar V2 — pilnā saite un paskaidrojums.
+- **Kvīts pārbaude** (lietotāja jautājums): Master saglabā kvīti pie attālināti saņemtā darba; «Iesniegumi» laukā «Īsais kods, kvīts vai saite» 8 zīmju kvīts atver darbu vai pasaka, ka tāds nav saņemts; meklētājs atrod pēc kvīts.
+- **Incidents attālināti** automātiski aiziet uz Master (strādā jau ar V2); dalībnieks redz «Incidents automātiski nosūtīts vadītājam (kvīts …)», QR tad netiek rādīts.
+- **E-pasta paziņojumi**: Master → Iestatījumi → «E-pasta paziņojumi» (ar V3).
+
+Testi: `apps-script.cjs` (rtask 30 d, atbildes kanāls, V2 rindas, e-pasts ar atslēgu, bez satura, 10 min intervāls); `remote-submit.cjs` (termiņš ziņā un uzdevumā, īsā saite un tās derīgums, `#c=` atvēršana, V2 rezerve ar pilno saiti, darba un incidenta norāde serverim, automātisks incidents bez QR, kvīts pārbaude, e-pasta iestatījums). Regresija: baseline 162, module-flow 18/18.
+
+Nepārbaudīts: reāls V3 serveris (gaida izvietošanu), reāls e-pasts, iPhone.
+
+Nākamais: V5.11.1 — «Esmu gatavs / vēlāk», personīgais laiks, sākuma paziņojums Master, vienreizējs sākums, apturēta darba iesniegšana; V5.11.2 — kopsavilkums un rezultāta saite atpakaļ, atļaujas attālināti.
+
