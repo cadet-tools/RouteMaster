@@ -45,6 +45,7 @@ module.exports = async ({browser, site}) => {
         // Second group gets the same card from the library: its own session, no new library card.
         await page.locator('#assign [name=newGroup]').fill('Plūsmas grupa B');
         await page.locator('#assign button[type=submit]').click();
+        await page.locator('h2', {hasText: 'Plūsmas grupa B · kartītes un rezultāti'}).waitFor();
         await page.locator('.flow-steps li.now', {hasText: 'Kartīte'}).waitFor();
         const option = page.locator('#give-card select option', {hasText: 'Plūsmas kartīte'});
         assert.equal(await option.count(), 1, 'the card is in the library once');
