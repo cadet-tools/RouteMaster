@@ -409,6 +409,16 @@ Testi (`remote-submit.cjs`): kļūdas paziņojums centrā augšā; attālinātā
 Nākamais: V5.11 (Apps Script V3 un attālinātā izpilde līdz galam) — APROBACIJA.md «Nākamo darbu saraksts».
 
 
+## V5.11.4 — 2026-12-20 (publiskās vietnes pārbaudes labojums)
+
+**Paveikts**
+- RouteCards «Pievienot grupu» rinda vairs nav platāka par karti: ar klasiskām ritjoslām (Windows Chrome, mākoņa pārlūks) ~1040 px platumā radās horizontāla ritjosla visai lapai (iespējams, tas pats, kas agrāk novērotā «RouteCards nobīde pa labi»).
+- `tests/remote-flow.cjs` pārbauda pārplūšanu 1040/1280 px atvērtai attālinātai grupai; reproducēts ar klasiskām ritjoslām (Chromium bez `--hide-scrollbars`).
+
+**Publiskās vietnes pārbaude (V5.11.3, īstais V4 serveris):** «Uzdevumu sākšana», «Atvērt uzdevuma lapu», ziņā `…/routewrite/?c=…`, «darbu var sākt tikai vienreiz».
+
+**Testi** — baseline 162; module-flow 19.
+
 ## V5.11.3 — 2026-12-20 (attālinātā izpilde līdz galam, aprobācija #60–#67)
 
 **Paveikts**

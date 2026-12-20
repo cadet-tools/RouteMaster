@@ -94,6 +94,13 @@ module.exports = async ({browser, site}) => {
         assert.match(message, /darba laiks 30 min no brīža, kad spiežat «Esmu gatavs»/);
         assert.match(message, /darbu var sākt tikai vienreiz/);
         const code = shortUrl.slice(-5);
+        // No sideways scrolling on the open remote group (seen on the public site at 1040 px).
+        for (const width of [1040, 1280]) {
+            await teacher.setViewportSize({width, height: 900}); await teacher.waitForTimeout(250);
+            const wide = await teacher.evaluate(() => { const s = [...document.querySelectorAll('*')].find(el => el.scrollWidth > el.clientWidth + 1 && ['auto', 'scroll'].includes(getComputedStyle(el).overflowX)); if (!s) return ''; const lim = s.getBoundingClientRect().right - parseFloat(getComputedStyle(s).paddingRight); const kids = [...s.querySelectorAll('*')].filter(el => el.getBoundingClientRect().right > lim + 1).sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right).slice(0, 6).map(el => el.tagName + '.' + el.className + ' ' + Math.round(el.getBoundingClientRect().right)); return s.tagName + '.' + s.className + ' ' + s.scrollWidth + '/' + s.clientWidth + ' ' + kids.join(' | '); });
+            assert.equal(wide, '', 'no horizontal overflow at ' + width);
+        }
+        await teacher.setViewportSize({width: 1280, height: 900});
         const taskId = await teacher.evaluate(() => workspace.activeId);
         // 4. Participant: a message system that encoded the «#» form still opens the task (before: «Šis QR neatver…»).
         const learner = await learnerCtx.newPage(); learner.on('pageerror', e => errors.push('learner: ' + e.message));
