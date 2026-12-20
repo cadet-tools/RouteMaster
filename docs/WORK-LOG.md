@@ -334,3 +334,17 @@ Aprobācija starp ierīcēm (lietotājs, dators + iPhone) un labojumi:
 Testi: `remote-submit.cjs` (aktivitātes izvēle, pogas ielāde, prezentācijas kods, saņemšana pārskata lapā + zvaniņš, RouteWrite paziņojums), `activity-flow.cjs` (bez izvēles nav `ib`), īsā koda lauks bez `details`. Regresija: baseline 162, module-flow 18/18.
 - Papildus: rīku izvēlnē garie nosaukumi (piem., «Skenēt pieprasījumus») vairs nav centrēti. Izvēlne Master un rīkos ir platāka (264 px, abos vienāda), un sakļaušana darbojas kā iepriekš. Izstrādātāja paneļa iesūtnes pārbaude pārnesta uz avotu `apps/dev/dev.js` (iepriekšējā PR tā bija tikai ģenerētajā kopijā un pazuda).
 - Paziņojumi par attālinātiem darbiem tagad ir katram dalībniekam atsevišķi: «Jauns darbs: Vārds · 85%» (vai «Incidents: Vārds», «Labošanas pieprasījums: Vārds»). Paziņojumā redzama kartīte, grupa, aktivitāte un nosūtīšanas laiks, un tas atver tieši šī dalībnieka darbu RouteCheck pārskatā (`work=`). Saņemšanas saite Master lapā «Iesniegumi» arī atver konkrēto darbu.
+
+
+## V5.9.7 — 2026-12-20
+
+Lietotāja ziņotais:
+- **Sinhronizācija un parole tika prasītas visu laiku.** Cēlonis: Google marķieris un atvasinātā atslēga glabājās tikai cilnes `sessionStorage`, tāpēc jaunā cilnē, pēc pārlūka aizvēršanas un pēc marķiera beigām (~1 h) bija jāpieslēdzas un jāievada parole no jauna. Pievienota izvēle **«Atcerēties mani šajā ierīcē»** (pēc noklusējuma izslēgta, tikai personīgai ierīcei): atvasinātā atslēga (ne parole) paliek šajā pārlūka profilā, piesaistīta kontam un Drive sālim. Tad jaunā cilnē pietiek ar vienu klikšķi uz mākonīša (vai «Turpināt ar Google»), paroli neprasa, un ieejas solis (Google/lokāli) arī tiek atcerēts. «Atvienot», cits konts, nepareiza atslēga un datu dzēšana to aizmirst. Pilnīgi bez klikšķa nevar: Google ļauj atjaunot piekļuvi tikai ar lietotāja darbību (uznirstošais logs).
+- **Prezentācija neietilpa ekrānā** (ar ieplānotu laiku un V5.9.6 īsā koda bloku bija jāritina). Īsā koda bloks tagad ir vienā rindā (teksts pa kreisi, kods pa labi), izmēri pielāgoti ekrāna augstumam, un, ja ir koda bloks, soļu atstarpes ir mazākas. Telefonā bloks paliek vertikāls.
+
+Testi: `drive-sync.cjs` — bez izvēles jaunā cilnē parole tiek prasīta; ar izvēli jaunā cilnē viens klikšķis uz mākonīša sinhronizē bez paroles; parole netiek glabāta; «Atvienot» aizmirst. `remote-submit.cjs` — prezentācija ar ieplānotu laiku un īso kodu ietilpst 1920×1075, 1920×940, 1536×864, 1536×750, 1366×657, 1280×720, 1024×700 (ar veco CSS tests krīt pie 1920×940). Regresija: baseline 162, module-flow 18/18 (t.sk. vizuālais audits).
+
+Nepārbaudīts: reāls Google konts (uznirstošā loga uzvedība, kad piekļuve jau dota) un Safari/iOS. RouteCards nobīde pa labi datorā — vēl nav atkārtota (gaida lapu un palielinājumu).
+
+Nākamais: lietotāja aprobācija (V5.9.6/V5.9.7 starp ierīcēm), tad V6.0 «moduļa līgums» pēc lēmuma.
+

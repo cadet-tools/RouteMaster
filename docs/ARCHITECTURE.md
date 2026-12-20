@@ -104,6 +104,7 @@ Vienlaicīgu izmaiņu gadījumā nav automātiskas sapludināšanas. Darbs apst�
 
 - `route-suite:entry` (sessionStorage; ar «Atcerēties» arī localStorage): `{mode:'google'|'local',remember}`. Nosaka tikai, vai Master pamatsaitē rāda pieteikšanās paneli; nav autorizācija.
 - `route-suite:drive:v1` papildus `email` pēdējās Google darba vides pogai. Nav iekļauts sinhronizētajā kopijā.
+- **Atcerēta ierīce (V5.9.7)** `route-suite:drive:v1:remember` (localStorage) = `{owner,salt,key,email}`: atvasinātā sinhronizācijas atslēga (nevis parole), tikai pēc atzīmētas izvēles «Atcerēties mani šajā ierīcē». Derīga tikai tam pašam kontam (`owner` = sub kontrolsumma) un Drive sālim. Jaunā cilnē vai pēc marķiera beigām `connect` ar to atver kopiju bez paroles (viens Google klikšķis, arī uz mākonīša galvenē; GIS tiek ielādēts iepriekš). Nepareiza atslēga, citāds konts, «Atvienot», «Iziet no darba vides» un datu dzēšana (`route-suite:` prefikss) to aizmirst. Atceroties ierīci, ieejas izvēle `route-suite:entry` tiek saglabāta kā `google` + `remember`. Nav ne kopijā, ne Drive. Drošības robeža tāda pati kā lokālajiem vadītāja datiem tajā pašā pārlūka profilā — tāpēc tikai personīgai ierīcei.
 - Cilnes sesija (`route-suite:drive:v1:session`) satur Google vārdu un bildes URL tikai rādīšanai; vārds tiek ierakstīts `master-profile` tikai, ja tas tukšs vai lietotājs izvēlas «Izmantot vārdu no Google».
 - Galvenes `data-drive-status` vērtības: busy, auth, pass, offline, error (kā RouteCheck); bez atribūta — sinhronizēts vai lokāli.
 

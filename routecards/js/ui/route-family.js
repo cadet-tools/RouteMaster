@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.9.6";
+const ROUTE_FAMILY_VERSION = "5.9.7";
 const ROUTE_SHORTCODE_URL = "https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
@@ -1028,7 +1028,7 @@ const ROUTE_GOOGLE_ID = "675664221954-jcgt3djpgr5v559ubkd5i60sm7mm516h.apps.goog
 // Vector clocks make concurrent offline changes distinguishable from stale copies.
 const routeDrive = (() => {
     const master = document.documentElement.dataset.familyRoot === './';
-    const metaKey = 'route-suite:drive:v1', sessionKey = metaKey + ':session';
+    const metaKey = 'route-suite:drive:v1', sessionKey = metaKey + ':session', rememberKey = metaKey + ':remember';
     const api = 'https://www.googleapis.com', prefix = 'RouteMaster-v1-';
     const bytes = s => new TextEncoder().encode(s);
     const encode = a => btoa(String.fromCharCode(...new Uint8Array(a)));
@@ -1037,6 +1037,16 @@ const routeDrive = (() => {
     const meta = () => JSON.parse(localStorage.getItem(metaKey) || 'null');
     const capture = () => JSON.stringify(instructorBackup.keys().sort().map(k => [k,localStorage.getItem(k)]));
     const session = () => JSON.parse(sessionStorage.getItem(sessionKey) || 'null');
+    // V5.9.7 «Remember me on this device»: the derived sync key stays in this browser profile (like the local
+    // instructor data itself), so a new tab or an expired Google token needs one Google click, not the password.
+    // It is bound to the linked account and the Drive salt; disconnect, wipe or a wrong key forget it.
+    const remembered = () => {
+        try {
+            const r = JSON.parse(localStorage.getItem(rememberKey) || 'null'), m = meta();
+            return r && m && r.owner === m.owner && typeof r.key === 'string' && typeof r.salt === 'string' ? r : null;
+        } catch { return null; }
+    };
+    const forget = () => localStorage.removeItem(rememberKey);
     const messages = {
         queued:['Izmaiņas vēl nav nosūtītas','Changes not yet sent'],
         tabs:['Aizver citas RouteCards un RouteCheck cilnes, lai saņemtu izmaiņas.','Close other RouteCards and RouteCheck tabs to receive changes.'],
@@ -1099,6 +1109,7 @@ const routeDrive = (() => {
         box.querySelector('#drive-connect').textContent = window.google?.accounts?.oauth2 ? tr('Turpināt ar Google','Continue with Google') : tr('Pieslēgt Google Drive','Connect Google Drive');
         show('password',!!pending);
         show('repeat',!!pending?.create);
+        show('remember-row',!!pending);
         show('now',live(s));
         show('off',!!pending || live(s));
         show('choose',state === 'conflict' && !!conflicts);
@@ -1130,7 +1141,7 @@ const routeDrive = (() => {
                 const before = top.querySelector(master ? '#language' : '[data-a="languageDialog"], .profbtn');
                 before ? before.before(button) : top.append(button);
             }
-            const text = m ? 'Google Drive · ' + label : tr('Lokāli. Pieslēgt Google Drive sinhronizāciju','Local. Connect Google Drive sync');
+            const text = m ? 'Google Drive · ' + label + (remembered() && !google ? ' · ' + tr('pieslēgties ar vienu klikšķi','one click to reconnect') : '') : tr('Lokāli. Pieslēgt Google Drive sinhronizāciju','Local. Connect Google Drive sync');
             button.className = 'iconbtn ghost cloud-ind route-cloud ' + level;
             if (button.getAttribute('aria-label') !== text) { button.setAttribute('aria-label',text); button.setAttribute('data-tooltip',text); }
         }
@@ -1141,6 +1152,7 @@ const routeDrive = (() => {
     }
     function cloudClick() {
         if (live(session()) && state !== 'conflict' && !pending) return run('now');
+        if (remembered() && !pending && state !== 'conflict' && window.google?.accounts?.oauth2) return run('connect');
         const target = (master ? '' : (document.documentElement.dataset.familyRoot || '../')) + '#settings';
         if (master) { location.hash = '#settings'; setTimeout(() => document.querySelector('#drive')?.scrollIntoView({block:'center'}),50); }
         else location.href = target;
@@ -1193,12 +1205,13 @@ const routeDrive = (() => {
         <button id="drive-connect" type="button" class="primary">Google Drive</button>
         <div id="drive-password"><label>${t('Sinhronizācijas parole (vismaz 12 rakstzīmes)','Sync password (12 characters minimum)')}<input type="password" autocomplete="off" id="drive-secret"></label>
         <label id="drive-repeat">${t('Atkārto paroli','Repeat password')}<input type="password" autocomplete="off" id="drive-confirm"></label>
+        <label class="check" id="drive-remember-row"><input type="checkbox" id="drive-remember">${t('Atcerēties mani šajā ierīcē — paroli vairs neprasīs (tikai personīgai ierīcei)','Remember me on this device — no password next time (personal devices only)')}</label>
         <button type="button" class="primary" id="drive-unlock">${t('Sākt sinhronizāciju','Start sync')}</button></div>
         <div id="drive-choose"><button type="button" id="drive-local">${t('Izmantot šo ierīci visur','Use this device everywhere')}</button>
         <button type="button" id="drive-remote">${t('Ielādēt Drive versiju','Load Drive version')}</button></div>
         <button type="button" id="drive-now">${t('Sinhronizēt tagad','Sync now')}</button>
         <button type="button" id="drive-off">${t('Atvienot','Disconnect')}</button>
-        <p class="muted">${t('Lieto personīgā pārlūka profilā. Atvienojot vietējie dati paliek. Pirms ierīces maiņas sagaidi “Sinhronizēts”. Pēc sesijas beigām pieslēdzies vēlreiz.','Use a private browser profile. Disconnecting keeps local data. Wait for “Synced” before switching devices. Reconnect after session expiry.')}</p></div>`;
+        <p class="muted">${t('Lieto personīgā pārlūka profilā. Atvienojot vietējie dati paliek. Pirms ierīces maiņas sagaidi “Sinhronizēts”. Pēc sesijas beigām pieslēdzies vēlreiz (ja ierīce atcerēta — tikai ar Google, bez paroles). Atvienojot ierīce aizmirst paroli.','Use a private browser profile. Disconnecting keeps local data. Wait for “Synced” before switching devices. Reconnect after session expiry (on a remembered device with Google only, no password). Disconnecting forgets the password on this device.')}</p></div>`;
     }
     async function request(s,path,options = {}) {
         if (s.exp <= Date.now()) fail('login');
@@ -1346,23 +1359,38 @@ const routeDrive = (() => {
         s.create = !files.length;
         s.salt = encode(s.create ? crypto.getRandomValues(new Uint8Array(16)) : (await read(s,files[0])).slice(0,16));
         pending = s;
+        const r = remembered();
+        if (!s.create && r && r.owner === s.owner && r.salt === s.salt) {
+            s.key = r.key;
+            try { await open(s,files[0]); return 'remembered'; }
+            catch { forget(); delete s.key; }
+        }
         return s.create ? 'create' : 'unlock';
     }
     async function unlock() {
         const s = pending, input = document.querySelector('#drive-secret'), repeat = document.querySelector('#drive-confirm');
         if (input.value.length < 12 || (s.create && input.value !== repeat.value)) fail('wrong');
+        const keep = !!document.querySelector('#drive-remember')?.checked;
         const material = await crypto.subtle.importKey('raw',bytes(input.value),'PBKDF2',false,['deriveBits']);
         input.value = repeat.value = '';
         s.key = encode(await crypto.subtle.deriveBits({name:'PBKDF2',salt:decode(s.salt),iterations:600000,hash:'SHA-256'},material,256));
         const files = await list(s);
         if (files.length) await open(s,files[0]);
         else if (!s.create) fail('error');
+        await finish(s,keep);
+    }
+    async function finish(s,keep) {
         const m = meta() || {owner:s.owner,device:crypto.randomUUID().replaceAll('-',''),clock:{},epoch:crypto.randomUUID()};
         if (m.owner !== s.owner) fail('account');
         s.epoch = m.epoch;
         m.email = s.email;
         localStorage.setItem(metaKey,JSON.stringify(m));
         sessionStorage.setItem(sessionKey,JSON.stringify(s));
+        if (keep === true) {
+            localStorage.setItem(rememberKey,JSON.stringify({owner:s.owner,salt:s.salt,key:s.key,email:s.email}));
+            // A remembered device also keeps the Google workspace choice, so new tabs skip the entry step.
+            if (!entryChoice() || entryChoice().mode === 'google') chooseEntry('google',true);
+        } else if (keep === false) forget();
         pending = null;
         lastList = null;
         await sync();
@@ -1383,9 +1411,17 @@ const routeDrive = (() => {
         if (!auto || capture() !== lastCapture) paint('busy');
         let next = 'ok';
         try {
-            if (action === 'connect') next = await connect();
-            else if (action === 'off') {
+            if (action === 'connect') {
+                next = await connect();
+                if (next === 'remembered') {
+                    const s = pending;
+                    if (navigator.locks) await navigator.locks.request(metaKey,() => finish(s));
+                    else fail('error');
+                    next = 'ok';
+                }
+            } else if (action === 'off') {
                 pending = conflicts = null;
+                forget();
                 sessionStorage.removeItem(sessionKey);
                 if (meta()) localStorage.setItem(metaKey,JSON.stringify({...meta(),epoch:crypto.randomUUID()}));
                 next = meta() ? 'login' : 'local';
@@ -1399,6 +1435,7 @@ const routeDrive = (() => {
         } catch (e) {
             next = Object.hasOwn(messages,e.message) ? e.message : 'error';
             if (next === 'login') { pending = null; sessionStorage.removeItem(sessionKey); }
+            if (next === 'account') forget();
         } finally {
             busy = false;
             paint(next);
@@ -1439,6 +1476,8 @@ const routeDrive = (() => {
         addEventListener('focus',tick);
         // Tools render their header before this runs; paint once so the cloud and the sign-in gate apply.
         if (!master) { paint(); setTimeout(()=>paint(),300); }
+        // A remembered device loads Google sign-in early, so one click reconnects (popups need the click itself).
+        if (remembered() && !live(session())) preload();
         setInterval(tick,20000);
         setInterval(()=>{ if (!document.hidden && live(session()) && capture() !== lastCapture && state !== 'conflict') tick(); },4000);
         tick();
@@ -1461,7 +1500,7 @@ const routeDrive = (() => {
         };
         return navigator.locks ? navigator.locks.request(metaKey,run) : run();
     }
-    return {start,panel,paint,run,account,preload,entryChoice,chooseEntry,clearEntry,entered,returnTarget,cloudState,eraseCloud};
+    return {start,panel,paint,run,account,preload,entryChoice,chooseEntry,clearEntry,entered,returnTarget,cloudState,eraseCloud,forget};
 })();
 
 addEventListener('DOMContentLoaded',()=>routeDrive.start());

@@ -92,3 +92,8 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Attālinātā iesniegšana ir aktivitātes izvēle (`activity.remote === true`). Bez tās iesūtni neveido un `ib` nepievieno.
 - Paziņojumi tiek veidoti caur `routeNotices.add({kind,id,title,detail,href})`; `href` ir Master relatīvs (`#…`) vai pilns rīka URL. Paziņojumi nekad nav RouteWrite un neietver dalībnieku darba saturu.
 
+## V5.9.7 noteikumi
+
+- «Atcerēties mani šajā ierīcē» glabā tikai atvasināto atslēgu (`route-suite:drive:v1:remember`), nekad paroli; izvēle pēc noklusējuma izslēgta. To aizmirst «Atvienot», cits konts, nepareiza atslēga un datu dzēšana. Google piekļuvi atjauno tikai ar lietotāja klikšķi.
+- Prezentācijai jāietilpst vienā ekrānā arī ar ieplānotu laiku un īsā koda bloku; `tests/remote-submit.cjs` pārbauda vairākus izmērus. Jaunus elementus prezentācijā izmēro pēc ekrāna augstuma (vh).
+

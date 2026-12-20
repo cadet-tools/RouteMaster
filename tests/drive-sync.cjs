@@ -52,7 +52,7 @@ module.exports = async ({browser,site,storageState,submission}) => {
         return p;
     }
     const wait = (p,pattern) => p.locator('#drive output').filter({hasText:pattern}).waitFor();
-    async function login(p,create) {
+    async function login(p,create,remember) {
         await p.locator('#drive-connect').click();
         await wait(p,/Turpini/);
         await p.locator('#drive-connect').click();
@@ -65,15 +65,43 @@ module.exports = async ({browser,site,storageState,submission}) => {
             assert.equal(await p.evaluate(()=>routeSuite.read('master')),null);
         }
         await p.locator('#drive-secret').fill(pwd);
+        assert.equal(await p.locator('#drive-remember').isChecked(),false,'remembering is opt-in');
+        if (remember) await p.locator('#drive-remember').check();
         await p.locator('#drive-unlock').click();
         await wait(p,/Sinhronizēts/);
     }
+    const rememberedKey = p => p.evaluate(()=>localStorage.getItem('route-suite:drive:v1:remember'));
     let pc,phone;
     try {
         pc = await device(desktop);
         await login(pc,true);
+        // Not remembered: a new tab of the same browser asks for the sync password again.
+        assert.equal(await rememberedKey(pc),null);
+        const pcTab = await desktop.newPage();
+        pcTab.on('pageerror',e=>errors.push(e.message));
+        await pcTab.goto(site+'#settings');
+        await pcTab.locator('#drive-connect').click();
+        await wait(pcTab,/Turpini/);
+        await pcTab.locator('#drive-connect').click();
+        await pcTab.locator('#drive-secret').waitFor();
+        assert.equal(await pcTab.locator('#drive-remember').isChecked(),false);
+        await pcTab.close();
         phone = await device(mobile);
-        await login(phone,false);
+        await login(phone,false,true);
+        // V5.9.7 remembered device: a new tab reconnects with one click on the cloud, the password is never asked.
+        const remembered = JSON.parse(await rememberedKey(phone));
+        assert.equal(remembered.email,'test@example.invalid');
+        assert(!JSON.stringify(remembered).includes(pwd),'the password itself is never stored');
+        const phoneTab = await mobile.newPage();
+        phoneTab.on('pageerror',e=>errors.push(e.message));
+        await phoneTab.goto(site+'#overview');
+        await phoneTab.waitForFunction(()=>!!window.google?.accounts?.oauth2);
+        assert.match(await phoneTab.locator('header.top .route-cloud').getAttribute('aria-label'),/vienu klikšķi/);
+        await phoneTab.locator('header.top .route-cloud').click();
+        await phoneTab.waitForFunction(()=>routeDrive.account().live && /Sinhronizēts/.test(document.querySelector('header.top .route-cloud')?.getAttribute('aria-label') || ''));
+        await phoneTab.goto(site+'#settings');
+        assert.equal(await phoneTab.locator('#drive-password').isVisible(),false);
+        await phoneTab.close();
         assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),true);
         await phone.locator('#master-tabs a[href="#inbox"]').click();
         await phone.locator('#intake [name=code]').fill(submission);
@@ -112,6 +140,7 @@ module.exports = async ({browser,site,storageState,submission}) => {
         assert.equal(await phone.evaluate(()=>routeSuite.read('master-profile')),'Test phone');
         await phone.locator('#drive-off').click();
         assert.equal(await phone.evaluate(()=>sessionStorage.getItem('route-suite:drive:v1:session')),null);
+        assert.equal(await rememberedKey(phone),null,'disconnecting forgets the remembered key');
         account = 'different-id';
         await phone.locator('#drive-connect').click();
         await wait(phone,/citam kontam/);
@@ -146,7 +175,7 @@ module.exports = async ({browser,site,storageState,submission}) => {
         assert.equal(await pc.evaluate(()=>routeSuite.read('master')), null, 'nothing comes back after deleting the Drive copy');
         assert.deepEqual(errors,[]);
         console.log('Passed: Drive data wipe — one local wipe clears all, Drive copy kept and restorable, explicit Drive deletion removes all copies.');
-        console.log('Passed: Drive transport fixture, two devices, encrypted sync, password, mobile receipt, desktop result, PATCH, offline recovery, conflict, disconnect, account mismatch.');
+        console.log('Passed: Drive transport fixture, two devices, encrypted sync, password, remember me (one-click new tab, opt-in, forgotten on disconnect), mobile receipt, desktop result, PATCH, offline recovery, conflict, disconnect, account mismatch.');
     } catch (e) {
         for (const p of [pc,phone]) if (p) console.log('Sync UI', new URL(p.url()).hash, await p.locator('#drive output,#intake-status').allTextContents());
         console.log(errors);
