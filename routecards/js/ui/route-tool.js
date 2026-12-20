@@ -620,6 +620,15 @@ async function receiveFromMaster(token,taskId,publication,revision,acceptOther,r
         toolSendResults();
         const value = routeSuite.read('results:' + suffix);
         if (value?.reviewRevision !== revision || !value.results.some(row => row.id === result.submissionId)) throw Error();
+        // V5.12.0 (server V7): the server graded exactly these answers for this attempt, ID and task — otherwise Master is warned.
+        const g = typeof remote === 'object' ? remote.grade : null, sub = subs.find(item => item.id === result.submissionId);
+        if (g?.ah && sub) {
+            const rows = (sub.answers || []).map(row => fields.map(([k]) => String(row?.[k] ?? '')));
+            const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(rows))));
+            const ah = [...digest].map(b => b.toString(16).padStart(2, '0')).join('');
+            const mismatch = [ah !== g.ah ? 'atbildes' : '', g.att && g.att !== sub.id ? 'mēģinājums' : '', g.pid && sub.pid && g.pid !== sub.pid ? 'ID' : '', g.task && g.task !== publication ? 'uzdevums' : ''].filter(Boolean);
+            if (mismatch.length) return {...result, mismatch, duplicate:result.kind === 'dup'};
+        }
     }
     return {...result, duplicate:result.kind === 'dup' || seen.has(result.incidentId || result.permissionId)};
 }
@@ -874,20 +883,37 @@ addEventListener('DOMContentLoaded', () => {
     };
     // V5.11.6 (server V5): the card's grading data go to the server for this group's inbox, so the server can give a remote
     // participant the summary right after submitting (codes and numbers only, never the answers). Sent again when the criteria change.
-    function routeGradeKeyUpload() {
+    // V5.12.0 (server V7): with the grading data go the rules of this remote group — seats (shared link) or one-time codes,
+    // the work time, the link deadline and when the detailed summary opens. The codes stay in this record; the server gets hashes.
+    const hex256 = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
+    const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    function routeAccessCodes() {
+        const act = activityOf(), r = activeRecord();
+        if (act?.access !== 'codes' || !r || !publicTask?.id) return null;
+        const n = Math.max(1, Math.min(300, +act.seats || 30));
+        if (r.accessCodes?.pub !== publicTask.id || !Array.isArray(r.accessCodes.list)) r.accessCodes = { pub: publicTask.id, list: [] };
+        let added = false;
+        while (r.accessCodes.list.length < n) { r.accessCodes.list.push(Array.from(crypto.getRandomValues(new Uint8Array(8)), x => CODE_ABC[x % 32]).join('')); added = true; }
+        if (added) try { saveWorkspace(); } catch { }
+        return r.accessCodes.list;
+    }
+    window.routeAccessCodes = routeAccessCodes;
+    async function routeGradeKeyUpload() {
         try {
             if (previewMode || standalone || !publicTask?.id || publicTask.rm !== 1 || !/^[a-f0-9]{20}$/.test(publicTask.ib || '') || navigator.onLine === false || !routeInbox.ready()) return;
             const box = routeInbox.live().find(b => b.id === publicTask.ib); if (!box) return;
             const pick = ['coordDigits', 'x', 'y', 'angle', 'scale', 'mm', 'dmode', 'meters', 'gradeOff', 'grades', 'gradeMode', 'levels', 'points', 'nearCredit'];
-            const spec = { fields: fields.map(([k]) => k), refs: JSON.parse(JSON.stringify(refs)), cfg: Object.fromEntries(pick.filter(k => cfg[k] !== undefined).map(k => [k, cfg[k]])), given: { ...given }, ...(publicTask.pts ? { pp: publicTask.pts } : {}) };
+            const act = activityOf(), codes = routeAccessCodes();
+            const meta = { seats: Math.max(1, Math.min(300, +act?.seats || 30)), limit: Math.max(0, +publicTask.limit || +cfg.limit || 0), dl: +publicTask.dl || 0,
+                feedback: ['now', 'approve'].includes(act?.feedback) ? act.feedback : 'end', ...(codes ? { codes: await Promise.all(codes.map(c => hex256('code|' + c))) } : {}) };
+            const spec = { fields: fields.map(([k]) => k), refs: JSON.parse(JSON.stringify(refs)), cfg: Object.fromEntries(pick.filter(k => cfg[k] !== undefined).map(k => [k, cfg[k]])), given: { ...given }, ...(publicTask.pts ? { pp: publicTask.pts } : {}), meta };
             const text = JSON.stringify(spec), mark = 'route-suite:v1:grade-key:' + publicTask.id;
             let sum = 0; for (let i = 0; i < text.length; i++) sum = (sum * 31 + text.charCodeAt(i)) >>> 0;
             const sig = box.id + ':' + sum;
             if (localStorage.getItem(mark) === sig) return;
-            routeShortcode.call({ action: 'grade.key', inbox: box.id, key: box.key, task: publicTask.id, spec }).then(out => {
-                if (out?.ok) localStorage.setItem(mark, sig);
-                else if (out?.error !== 'unknown-action') routeDev.log('W', 'Vērtēšanas datus serverim neizdevās nosūtīt: ' + (out?.error || 'nav atbildes'));
-            }).catch(() => {});
+            const out = await routeShortcode.call({ action: 'grade.key', inbox: box.id, key: box.key, task: publicTask.id, spec });
+            if (out?.ok) { localStorage.setItem(mark, sig); window.dispatchEvent(new Event('route-grade-key')); }
+            else if (out?.error !== 'unknown-action') routeDev.log('W', 'Vērtēšanas datus serverim neizdevās nosūtīt: ' + (out?.error || 'nav atbildes'));
         } catch { }
     }
     window.routeGradeKeyUpload = routeGradeKeyUpload;
@@ -938,14 +964,21 @@ addEventListener('DOMContentLoaded', () => {
                 .catch(error => { short.set(key, { error: String(error.message || error) }); paint(); });
         }
         const link = short.get(key)?.url || assignmentLink;
-        const text = routeRemote.instructorMessage({ title: publicTask.title || title, group: publicTask.group || group, link,
+        // V5.12.0: individual one-time links — the message gets a placeholder; each participant gets the message with own link.
+        const codes = activity?.access === 'codes' && typeof window.routeAccessCodes === 'function' ? window.routeAccessCodes() : null;
+        const personal = code => { try { const u = new URL(link); u.searchParams.set('k', code); return u.href; } catch { return link; } };
+        const message = l => routeRemote.instructorMessage({ title: publicTask.title || title, group: publicTask.group || group, link: l,
             limit: publicTask.limit, terms: activity?.terms, ch: publicTask.ch, ins: routeSuite.read('master-profile'), until });
+        const text = message(codes ? tr('[personīgā saite]', '[personal link]') : link);
         const state = short.get(key) || {};
+        const feedback = ['now', 'approve'].includes(activity?.feedback) ? activity.feedback : 'end';
+        const releasedKey = 'route-suite:v1:released:' + publicTask.id, isReleased = feedback === 'now' || !!localStorage.getItem(releasedKey);
         const linkNote = state.url ? tr('Īsā saite derīga līdz', 'Short link valid until') + ' ' + routeRemote.day(state.expires) + '.'
             : state.pending ? tr('Veido īso saiti…', 'Creating the short link…')
             : state.error ? (/bad-kind/.test(state.error) && routeDev.on() ? tr('Īsā saite būs pieejama, kad serveris būs atjaunots uz V3 — pagaidām ziņā ir pilnā saite.', 'The short link will be available after the server update to V3 — the full link is used for now.')
                 : tr('Īso saiti neizdevās izveidot — ziņā ir pilnā saite.', 'The short link could not be made — the full link is used.')) : '';
-        if (box && box.dataset.text === text && box.dataset.note === linkNote) return;
+        const sig = text + '|' + linkNote + '|' + (codes ? codes.length + link : '') + '|' + isReleased + '|' + !!state.pending;
+        if (box && box.dataset.sig === sig) return;
         const holder = main.querySelector('.grp-qr') || main.querySelector('section.card > .qr')?.parentElement;
         if (!holder) { box?.remove(); return; }
         const anchor = holder.firstElementChild;
@@ -956,17 +989,38 @@ addEventListener('DOMContentLoaded', () => {
             box.addEventListener('click', e => {
                 if (e.target.closest('[data-remote-copy]')) routeRemote.copy(box.querySelector('textarea').value, e.target.closest('button'));
                 if (e.target.closest('[data-remote-link]')) routeRemote.copy(box.dataset.link || assignmentLink, e.target.closest('button'));
+                const one = e.target.closest('[data-code-copy]');
+                if (one) routeRemote.copy(box._message(box._personal(one.dataset.codeCopy)), one);
+                if (e.target.closest('[data-codes-all]')) routeRemote.copy((box._codes || []).map((c, i) => (i + 1) + '. ' + box._personal(c)).join('\n'), e.target.closest('button'));
+                const rel = e.target.closest('[data-grade-release]');
+                if (rel) { rel.disabled = true; routeInbox.session('grade.release', publicTask.ib, publicTask.id).then(out => { if (out?.ok) { localStorage.setItem('route-suite:v1:released:' + publicTask.id, String(Date.now())); notice = tr('Detalizētais kopsavilkums dalībniekiem atvērts.', 'The detailed summary is open for participants.'); noticeTone = 'ok'; } else { notice = tr('Neizdevās atvērt detalizēto kopsavilkumu: ', 'Could not open the detailed summary: ') + (out?.error || ''); noticeTone = 'bad'; } box.dataset.sig = ''; render(); }); }
             });
             anchor ? anchor.before(box) : holder.prepend(box);
         }
         box.dataset.text = text;
         box.dataset.note = linkNote;
         box.dataset.link = link;
+        box.dataset.sig = sig;
+        box._codes = codes; box._personal = personal; box._message = message;
+        if (state.pending) {
+            // The message is shown only when its short link is ready (no long link first, then a jump).
+            box.innerHTML = `<h2>${tr('Attālināta izpilde · ziņa dalībniekiem', 'Remote work · message for participants')}</h2>
+                <div class="remote-loading" role="status"><div class="remote-bar"><i></i></div><p class="muted">${tr('Sagatavo ziņu ar īso saiti…', 'Preparing the message with the short link…')}</p></div>`;
+            return;
+        }
+        const codeBlock = !codes ? '' : `<details class="remote-codes" open><summary>${tr('Individuālās vienreizējās saites', 'Individual one-time links')} (${codes.length})</summary>
+            <p class="muted small">${tr('Katram dalībniekam nosūtiet ziņu ar viņa saiti («Kopēt ziņu»). Katru saiti var izmantot vienreiz; kopīgā saite bez koda darbu nesāk.', 'Send each participant the message with their own link (“Copy message”). Each link works once; the shared link without a code does not start the work.')}</p>
+            <ol>${codes.map(c => `<li><code>${E(personal(c))}</code><button type="button" class="sm" data-code-copy="${E(c)}">${tr('Kopēt ziņu', 'Copy message')}</button></li>`).join('')}</ol>
+            <button type="button" class="sm" data-codes-all>${tr('Kopēt visas saites', 'Copy all links')}</button></details>`;
+        const releaseBlock = feedback === 'now' ? '' : `<div class="remote-release"><span class="muted small">${isReleased ? '✓ ' + tr('Detalizētais kopsavilkums dalībniekiem atvērts.', 'The detailed summary is open for participants.')
+            : feedback === 'end' ? tr('Detalizētais kopsavilkums pa posmiem atvērsies, kad beigsiet nodarbību vai beigsies saites termiņš.', 'The detailed summary opens when you end the session or the link expires.')
+            : tr('Detalizētais kopsavilkums pa posmiem atvērsies pēc Jūsu atļaujas.', 'The detailed summary opens after you allow it.')}</span>${isReleased ? '' : `<button type="button" class="sm" data-grade-release>${tr('Atvērt detalizēto kopsavilkumu', 'Open the detailed summary')}</button>`}</div>`;
 
         box.innerHTML = `<h2>${tr('Attālināta izpilde · ziņa dalībniekiem', 'Remote work · message for participants')}</h2>
             <p class="muted">${tr('Nosūtiet šo ziņu dalībniekiem (e-pastā, e-klasē, Mykoob vai tālrunī).', 'Send this message to participants (email, e-klase, Mykoob or phone).')}</p>
             <textarea readonly rows="12" aria-label="${tr('Ziņa dalībniekiem', 'Message for participants')}">${E(text)}</textarea>
-            <div class="row mt"><button type="button" class="primary" data-remote-copy>${tr('Kopēt ziņu', 'Copy message')}</button><button type="button" data-remote-link>${tr('Kopēt tikai saiti', 'Copy link only')}</button></div>
+            ${codes ? '' : `<div class="row mt"><button type="button" class="primary" data-remote-copy>${tr('Kopēt ziņu', 'Copy message')}</button><button type="button" data-remote-link>${tr('Kopēt tikai saiti', 'Copy link only')}</button></div>`}
+            ${codeBlock}${releaseBlock}
             <p class="muted small mt" data-link-note>${E(linkNote)}</p>
             <p class="muted small">${publicTask.ib ? tr('Iesniegtie darbi nonāks RouteMaster automātiski.', 'Submitted work reaches RouteMaster automatically.')
                 : tr('Serveris publicēšanas brīdī nebija pieejams: dalībnieki darba saiti atsūtīs ziņā; atver to RouteMaster → Iesniegumi.', 'The server was not available when publishing: participants will send the work link in their message; open it in RouteMaster → Submissions.')}</p>`;
@@ -1432,4 +1486,26 @@ addEventListener('DOMContentLoaded', () => {
         }
     };
     new MutationObserver(() => requestAnimationFrame(decorate)).observe(document.body, { childList: true, subtree: true });
+});
+
+// V5.12.0 (server V7) RouteCards: the instructor's decisions reach the participant's server session —
+// a correction permission allows exactly one new submission; ending a remote group opens the detailed summary
+// when the activity says «after the group ends».
+addEventListener('DOMContentLoaded', () => {
+    if (!toolCards || typeof issueReturnPermission !== 'function' || typeof routeInbox === 'undefined') return;
+    const base = issueReturnPermission;
+    issueReturnPermission = async (...args) => {
+        const record = selectedPermission, pub = publicTask;
+        const out = await base(...args);
+        try { if (pub?.rm === 1 && pub.ib && record?.id) routeInbox.session('session.allow', pub.ib, pub.id, record.id); } catch { }
+        return out;
+    };
+    document.addEventListener('click', e => {
+        const end = e.target.closest('[data-a=grpEnd]');
+        if (!end || standalone || previewMode) return;
+        const r = workspace.tasks[end.dataset.v], pub = r?.id === workspace.activeId ? publicTask : r?.published;
+        const act = r?.routeContext ? routeSuite.read('master')?.activities?.find(a => a.id === r.routeContext.activity) : null;
+        if (!pub?.ib || pub.rm !== 1 || ['now', 'approve'].includes(act?.feedback) || typeof confirmAction === 'undefined' || confirmAction !== 'grpEnd:' + end.dataset.v) return;
+        routeInbox.session('grade.release', pub.ib, pub.id).then(out => { if (out?.ok) localStorage.setItem('route-suite:v1:released:' + pub.id, String(Date.now())); });
+    }, true);
 });

@@ -336,6 +336,27 @@ const masterIntake = (() => {
         try {
             const all = await routeInbox.take(), items = all.filter(item => !remoteFailed.has(item.box.id + item.id) && !(screen.background && remoteHeld.has(item.box.id + item.id)));
             const clock = new Date().toLocaleTimeString(document.documentElement.lang === 'en' ? 'en-GB' : 'lv-LV', {hour:'2-digit', minute:'2-digit'});
+            // V5.12.0: the server's incident records (also from the time Master was closed) — shown, then acknowledged.
+            if (all.incidents?.length && typeof routeNotices !== 'undefined') {
+                const kinds = {
+                    'bad-session': t('Nederīga dalībnieka sesija', 'Invalid participant session'), 'change-attempt': t('Mēģinājums mainīt iesniegtās atbildes vai iesniegt vēlreiz', 'Attempt to change submitted answers or submit again'),
+                    'bad-answers': t('Bojāts vai viltots iesniegums', 'Damaged or forged submission'), 'late': t('Iesniegts pēc darba laika (bez kopsavilkuma)', 'Submitted after the work time (no summary)'),
+                    'deadline-start': t('Mēģinājums sākt pēc saites termiņa', 'Attempt to start after the link expired'), 'session-repeat': t('Atkārtota darba sākšana tam pašam mēģinājumam', 'Repeated start of the same attempt'),
+                    'seats-full': t('Mēģinājums sākt, kad visas vietas aizņemtas', 'Attempt to start when all seats are taken'), 'bad-code': t('Nederīgs individuālās saites kods', 'Invalid individual link code'),
+                    'code-used': t('Individuālā saite jau izmantota', 'Individual link already used'), 'revoked-submit': t('Iesniegums anulētā sesijā', 'Submission in a revoked session'),
+                    'old-api': t('Vecās vērtēšanas pieprasījums (vairs netiek vērtēts)', 'Old grading request (no longer graded)')
+                };
+                const byBox = new Map();
+                for (const x of all.incidents) {
+                    const when = new Date(x.last || x.at).toLocaleString(document.documentElement.lang === 'en' ? 'en-GB' : 'lv-LV', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+                    const task = typeof routeData !== 'undefined' ? routeData.cards().find(r => r.published?.id === x.task || r.id === x.task) : null;
+                    routeNotices.add({kind:'incident', id:'srv:' + x.id, title:t('Aizdomīgi attālināti ieraksti', 'Suspicious remote entries') + ': ' + (kinds[x.type] || x.type) + (x.count > 1 ? ' ×' + x.count : ''),
+                        detail:[when, task ? [task.title, task.group].filter(Boolean).join(' · ') : '', x.pid ? t('dalībnieka ID (nepārbaudīts) ', 'participant ID (unverified) ') + x.pid : t('ID nav zināms', 'ID unknown'), x.att ? t('mēģinājums ', 'attempt ') + String(x.att).slice(0, 6) : '',
+                            x.rejected ? t('serveris noraidīja', 'refused by the server') : '', x.summary ? t('kopsavilkums izsniegts', 'summary given') : t('kopsavilkums nav izsniegts', 'no summary given')].filter(Boolean).join(' · '), href:'#incidents'});
+                    (byBox.get(x.box) || byBox.set(x.box, []).get(x.box)).push(x.id);
+                }
+                for (const [box, ids] of byBox) await routeInbox.ack(box, [], ids);
+            }
             if (!items.length) {
                 if (screen.remote) screen.remote.textContent = all.errors?.length && all.errors.length >= routeInbox.live().length
                     ? t('Attālinātos darbus neizdevās pārbaudīt', 'Remote work could not be checked') + ' (' + clock + '). ' + t('QR un īsie kodi darbojas.', 'QR and short codes still work.')
@@ -366,6 +387,10 @@ const masterIntake = (() => {
                     remoteHeld.delete(item.box.id + item.id);
                     if (typeof routeNotices !== 'undefined') routeNotices.remove('held:' + item.id);
                     if (got?.result && !got.result.duplicate) arrived.push({...got, at:item.at});
+                    // V5.12.0: what the server graded must be exactly this decrypted work (answers, attempt, participant ID, task).
+                    if (got?.result?.mismatch?.length && typeof routeNotices !== 'undefined') routeNotices.add({kind:'incident', id:'mismatch:' + item.id,
+                        title:t('Aizdomīgi attālināti ieraksti', 'Suspicious remote entries') + ': ' + t('vērtētās atbildes neatbilst iesniegtajam darbam', 'graded answers do not match the submitted work'),
+                        detail:[got.result.name || '', got.match?.title, got.match?.group, t('atšķiras: ', 'differs: ') + got.result.mismatch.join(', '), t('dalībniekam izsniegtais kopsavilkums nav uzticams', 'the summary given to the participant is not reliable')].filter(Boolean).join(' · '), href:got.result.href || '#inbox'});
                     (done.get(item.box) || done.set(item.box, []).get(item.box)).push(item.id);
                     saved++;
                 } catch { remoteFailed.add(item.box.id + item.id); failed++; if (item.grade) suspicious.push(item); }

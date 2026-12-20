@@ -107,8 +107,17 @@ function startMaster() {
                 <label>${t('Kontakts (tālrunis, e-pasts vai vārds sistēmā)','Contact (phone, email or name in the system)')}<input name="contactTo" maxlength="80" value="${escape(c.to || '')}"></label>
                 <label>${t('Saite derīga līdz (ieskaitot)','Link valid until (inclusive)')}<input type="date" name="until" min="${new Date().toISOString().slice(0,10)}" max="${new Date(Date.now() + 30 * 864e5).toISOString().slice(0,10)}" value="${escape(activity?.until || '')}"></label>
                 <label>${t('Papildu nosacījumi ziņā (nav obligāti)','Extra conditions in the message (optional)')}<input name="terms" maxlength="300" value="${escape(activity?.terms || '')}"></label>
-                <label class="master-check"><input type="checkbox" name="incidents" value="1" ${activity?.noIncidents ? '' : 'checked'}><span><b>${t('Godīgas izpildes uzraudzība (incidenti)','Fair-play monitoring (incidents)')}</b> <small class="muted">${t('darbs apstājas, ja dalībnieks iziet no lapas; incidents aiziet vadītājam','work stops if the participant leaves the page; the incident goes to the instructor')}</small></span></label>
-                <label class="master-check"><input type="checkbox" name="returns" value="1" ${activity?.noReturn ? '' : 'checked'}><span><b>${t('Atļaut lūgt labot iesniegto darbu','Allow requests to correct a submitted work')}</b> <small class="muted">${t('pieprasījums aiziet vadītājam; atļauju dod ar kodu','the request goes to the instructor; permission is given with a code')}</small></span></label>
+                <div class="mode-secure">
+                    <h4>${t('Drošība un kopsavilkums dalībniekam','Security and the participant summary')}</h4>
+                    <label class="master-check"><input type="checkbox" name="incidents" value="1" ${activity?.noIncidents ? '' : 'checked'}><span><b>${t('Godīgas izpildes uzraudzība (incidenti)','Fair-play monitoring (incidents)')}</b><small>${t('darbs apstājas, ja dalībnieks iziet no lapas; incidents aiziet vadītājam','work stops if the participant leaves the page; the incident goes to the instructor')}</small></span></label>
+                    <label class="master-check"><input type="checkbox" name="returns" value="1" ${activity?.noReturn ? '' : 'checked'}><span><b>${t('Atļaut lūgt labot iesniegto darbu','Allow requests to correct a submitted work')}</b><small>${t('pieprasījums aiziet vadītājam; atļauju dod ar kodu, labot var vienreiz','the request goes to the instructor; permission is given with a code, one correction')}</small></span></label>
+                    <div class="mode-secure-grid">
+                        <label>${t('Piekļuve','Access')}<select name="access"><option value="shared" ${activity?.access === 'codes' ? '' : 'selected'}>${t('Kopīga saite visai grupai','One shared link for the group')}</option><option value="codes" ${activity?.access === 'codes' ? 'selected' : ''}>${t('Individuālas vienreizējas saites','Individual one-time links')}</option></select></label>
+                        <label>${t('Dalībnieku skaits (vietas)','Participants (seats)')}<input type="number" name="seats" min="1" max="300" value="${escape(activity?.seats || 30)}"></label>
+                        <label>${t('Detalizētais kopsavilkums pa posmiem','Detailed summary by stage')}<select name="feedback"><option value="end" ${['now','approve'].includes(activity?.feedback) ? '' : 'selected'}>${t('Pēc grupas darba beigām (ieteicams)','After the group ends (recommended)')}</option><option value="now" ${activity?.feedback === 'now' ? 'selected' : ''}>${t('Uzreiz pēc iesniegšanas','Right after submitting')}</option><option value="approve" ${activity?.feedback === 'approve' ? 'selected' : ''}>${t('Pēc vadītāja atļaujas','After the instructor allows it')}</option></select></label>
+                    </div>
+                    <small class="muted">${t('Punktus, procentus un līmeni dalībnieks redz uzreiz. Kopīgā saite ļauj sākt darbu tikai tik reizes, cik vietu; tā nepārbauda, kas ir dalībnieks. Individuālās saites — katram sava vienreizēja saite (drošāk pārbaudes darbiem).','Points, percent and level are shown at once. A shared link allows only as many starts as there are seats; it does not check who the participant is. Individual links — one single-use link each (safer for tests).')}</small>
+                </div>
             </div><small class="muted master-check-hint">${t('Attiecas uz kartītēm, ko grupai dod pēc saglabāšanas.','Applies to cards given to a group after saving.')}</small></fieldset>`;
     }
     const modeValues = values => {
@@ -117,9 +126,13 @@ function startMaster() {
         return { remote, ...(remote && typeof routeRemote !== 'undefined' && Object.hasOwn(routeRemote.kinds, kind) ? { contact: { kind, to } } : { contact: undefined }), terms: remote && terms ? terms : undefined,
             until: remote && /^\d{4}-\d{2}-\d{2}$/.test(until) ? until : undefined,
             // V5.11.7 remote only: incidents and correction requests can be switched off before the card is given.
-            noIncidents: remote && values.get('incidents') !== '1' ? true : undefined, noReturn: remote && values.get('returns') !== '1' ? true : undefined };
+            noIncidents: remote && values.get('incidents') !== '1' ? true : undefined, noReturn: remote && values.get('returns') !== '1' ? true : undefined,
+            // V5.12.0: access (shared link with seats / individual one-time links) and when the detailed summary opens.
+            access: remote && values.get('access') === 'codes' ? 'codes' : undefined,
+            seats: remote ? Math.max(1, Math.min(300, Math.round(+values.get('seats') || 30))) : undefined,
+            feedback: remote && ['now', 'approve'].includes(String(values.get('feedback'))) ? String(values.get('feedback')) : undefined };
     };
-    const applyMode = (target, values) => { const m = modeValues(values); target.remote = m.remote; for (const k of ['contact','terms','until','noIncidents','noReturn']) { if (m[k]) target[k] = m[k]; else delete target[k]; } return target; };
+    const applyMode = (target, values) => { const m = modeValues(values); target.remote = m.remote; for (const k of ['contact','terms','until','noIncidents','noReturn','access','seats','feedback']) { if (m[k]) target[k] = m[k]; else delete target[k]; } return target; };
     const levelChips = levels => ['AP','DA','NA'].map(l => `<span class="lvl lvl-${l}">${l} ${levels.filter(x => x === l).length}</span>`).join(' ');
     // V5.11.6: sessions (activity × group × card) can be selected and deleted together; ended ones are marked.
     const sessKey = row => [row.activity.id, row.group, row.assignment.task].join('|');
@@ -146,8 +159,10 @@ function startMaster() {
         if (!Array.isArray(list) || !list.length) return '';
         const hm = ms => new Date(ms).toLocaleString(en ? 'en-GB' : 'lv-LV', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
         const done = new Set(row.results.map(r => String(r.name || '').trim().toLowerCase()));
-        const items = list.slice().sort((a, b) => b.at - a.at).map(x => `<li><b>${escape(x.name || t('Bez vārda','No name'))}</b> · ${t('sāka','started')} ${hm(x.at)}${x.limit ? ' · ' + t('laiks līdz','until') + ' ' + hm(x.at + x.limit * 60000) : ''}${done.has(String(x.name || '').trim().toLowerCase()) ? ` <span class="chip ok">${t('iesniegts','submitted')}</span>` : ` <span class="chip">${t('pilda','working')}</span>`}${x.repeat ? ` <span class="chip bad">${t('atkārtots sākums','repeated start')}</span>` : ''}</li>`).join('');
-        return `<details class="starts-block"><summary>${t('Sāka darbu','Started')} · ${list.length}${list.some(x => x.repeat) ? ` <span class="chip bad">${t('ir atkārtoti sākumi','repeated starts')}</span>` : ''}</summary><ul>${items}</ul></details>`;
+        // V5.12.0: the instructor can revoke a participant's server session (it can no longer submit; a seat is freed).
+        const ib = /^[a-f0-9]{20}$/.test(row.card?.published?.ib || '') ? row.card.published.ib : '', pub = row.assignment.publication || row.card?.published?.id || '';
+        const items = list.slice().sort((a, b) => b.at - a.at).map(x => `<li><b>${escape(x.name || t('Bez vārda','No name'))}</b> · ${t('sāka','started')} ${hm(x.at)}${x.limit ? ' · ' + t('laiks līdz','until') + ' ' + hm(x.at + x.limit * 60000) : ''}${done.has(String(x.name || '').trim().toLowerCase()) ? ` <span class="chip ok">${t('iesniegts','submitted')}</span>` : ` <span class="chip">${t('pilda','working')}</span>`}${x.repeat ? ` <span class="chip bad">${t('atkārtots sākums','repeated start')}</span>` : ''}${x.revoked ? ` <span class="chip bad">${t('sesija anulēta','session revoked')}</span>` : ib && pub && x.id ? ` <button type="button" class="sm ghost" data-revoke="${escape(x.id)}">${t('Anulēt sesiju','Revoke session')}</button>` : ''}</li>`).join('');
+        return `<details class="starts-block" data-ib="${escape(ib)}" data-pub="${escape(pub)}" data-starts="${escape(routeSuite.suffix({ activity: row.activity.id, group: row.group }) + ':' + row.assignment.task)}"><summary>${t('Sāka darbu','Started')} · ${list.length}${list.some(x => x.repeat) ? ` <span class="chip bad">${t('ir atkārtoti sākumi','repeated starts')}</span>` : ''}</summary><ul>${items}</ul></details>`;
     }
     function rowLine(row, origin, showActivity = true) {
         const where = showActivity ? escape(row.activity.name) + ' · ' + escape(groupName(row.group)) : escape(groupName(row.group));
@@ -1473,6 +1488,15 @@ function startMaster() {
         }
         const open = event.target.closest('[data-res-open]');
         if (open) { const row = main.querySelector('#' + CSS.escape(open.dataset.resOpen)); if (row) { row.hidden = !row.hidden; open.setAttribute('aria-expanded', String(!row.hidden)); open.textContent = t('Posmi','Legs') + (row.hidden ? ' ▾' : ' ▴'); } }
+    });
+    main.addEventListener('click', async event => {
+        const b = event.target.closest('[data-revoke]'); if (!b) return;
+        const box = b.closest('[data-starts]'), name = b.closest('li')?.querySelector('b')?.textContent || '';
+        if (!await routeConfirm({ title: t('Anulēt dalībnieka sesiju?', 'Revoke the participant session?'), text: t(`${name}: šajā sesijā vairs nevarēs iesniegt darbu, un vieta atbrīvosies.`, `${name}: no work can be submitted in this session any more, and the seat is freed.`), ok: t('Anulēt', 'Revoke'), cancel: t('Atcelt', 'Cancel') })) return;
+        b.disabled = true;
+        const out = await routeInbox.session('session.revoke', box.dataset.ib, box.dataset.pub, b.dataset.revoke);
+        if (out?.ok) { const key = 'starts:' + box.dataset.starts, list = routeSuite.read(key) || []; routeSuite.write(key, list.map(x => x.id === b.dataset.revoke ? { ...x, revoked: Date.now() } : x)); status.textContent = t('Sesija anulēta.', 'Session revoked.'); render(); }
+        else { b.disabled = false; status.textContent = t('Sesiju neizdevās anulēt: ', 'Could not revoke the session: ') + (out?.error || ''); }
     });
     // V5.11.6: a whole table row / list row opens its work, person or session (the first row link in it),
     // unless a button, link, field or checkbox in that row was clicked.

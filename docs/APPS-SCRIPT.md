@@ -82,6 +82,23 @@ Jaunais: kopsavilkumu skaita ierobežojums katrai iesūtnei (60 / 10 min) un kat
 
 Ar V5 viss turpina strādāt; V6 tikai stingrāk ierobežo.
 
+## V7 (V5.12.0) — drošības nostiprināšana (obligāti)
+
+Jaunais: attālinātā darba vērtēšana tikai autorizētā servera sesijā un tikai vienam konkrētam iesniegumam. Vecā `grade.check` vairs nevērtē.
+
+- «Esmu gatavs» atver sesiju (`session.open`): nejauša 256 bitu atslēga (serverī tikai jaucējvērtība), piesaistīta iesūtnei, uzdevumam, mēģinājumam un dalībnieka ID; laiks un termiņš pēc servera pulksteņa; kopīgajai saitei — vietu skaits, individuālajām saitēm — vienreizējs kods.
+- `work.submit` vienā bloķētā darbībā saglabā šifrēto darbu iesūtnē, atbilžu kontrolsummu, novērtē un aizver sesiju. Tas pats pieprasījums vēlreiz → tas pats rezultāts; citas atbildes vai otrs darbs → noraidīts + incidents. Labot tikai pēc vadītāja atļaujas (`session.allow`, 15 min). Pēc darba laika (+3 min) darbs saglabājas, bet bez kopsavilkuma.
+- Kopsavilkums uzreiz: punkti, procenti, līmenis. Detalizētais pa posmiem — kā iestatīts aktivitātē: uzreiz / pēc grupas beigām (noklusējums; «Beigt nodarbību» vai saites termiņš) / pēc vadītāja atļaujas (`grade.release`).
+- Servera incidenti (tabula `srv_incidents`) nonāk Master ar `inbox.take`; vienādi 10 min laikā apvienoti ar skaitu.
+
+1. Atver projektu «Route īsie kodi» → ielīmē visu jauno `server/apps-script/Code.gs` saturu → saglabā.
+2. Palaid **install** (izveido tabulas `sessions`, `results`, `releases`, `srv_incidents`). Žurnālā «Gatavs».
+3. **Izvietot → Pārvaldīt izvietošanas** → rediģē esošo → «Jauna versija» → «Izvietot». URL paliek tas pats.
+4. Pārbaude: URL rāda `"version":7`.
+5. Jau sāktām attālinātām grupām: atver RouteCards šīs grupas lapu (vērtēšanas dati ar jaunajiem noteikumiem aiziet paši). Ja aktivitātē izvēlas «Individuālas vienreizējas saites», grupa jāsāk no jauna («Sākt vēlreiz»), lai dalībnieki saņemtu personīgās saites.
+
+Saderība: klients V5.12.0 ar V6 serveri strādā bez kopsavilkuma (darbs tiek iesniegts kā līdz šim); V5.11.x klients ar V7 serveri iesniedz darbus, bet kopsavilkumu nesaņem. Pēc V7 izvietošanas viss darbojas pilnībā.
+
 ## Ierobežojumi
 
 - Apps Script dienas kvotas (bezmaksas kontam) ir ap 20 000 izsaukumu dienā, ar lielu rezervi vienai skolai. Ja ar vienu serveri strādās daudzi vadītāji, kvotas jāpārskata.

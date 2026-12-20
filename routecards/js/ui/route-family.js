@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.11.8";
+const ROUTE_FAMILY_VERSION = "5.12.0";
 const ROUTE_SHORTCODE_URL = "https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
@@ -581,22 +581,35 @@ const routeInbox = (() => {
     }
     const status = (inbox, id) => routeShortcode.call({ action: 'inbox.status', inbox, id });
     async function take() {
-        const items = [], errors = [];
+        const items = [], errors = [], incidents = [];
         for (const box of live()) {
             let out;
             try { out = await routeShortcode.call({ action: 'inbox.take', inbox: box.id, key: box.key }); }
             catch (e) { out = { ok: false, error: 'network' }; }
             if (out?.ok && Array.isArray(out.items)) items.push(...out.items.map(item => ({ ...item, box })));
+            // V5.12.0 (server V7): the server's own incident records for this inbox (kept also while Master was closed).
+            if (out?.ok && Array.isArray(out.incidents)) incidents.push(...out.incidents.map(x => ({ ...x, box })));
             else errors.push(out?.error || 'no-response');
         }
         // Never log ids or keys — only the error kind.
         if (errors.length) routeDev.log('W', 'Iesūtnes nolasīšana neizdevās: ' + [...new Set(errors)].join(', '));
-        items.errors = errors;
+        items.errors = errors; items.incidents = incidents;
         return items;
     }
-    const ack = (box, ids) => routeShortcode.call({ action: 'inbox.ack', inbox: box.id, key: box.key, ids });
-    return { read, live, current, ensure, put, status, take, ack, itemId, ready, mail, setMail, mailStart, mailVerify, pending, secret };
+    const ack = (box, ids, incidents = []) => routeShortcode.call({ action: 'inbox.ack', inbox: box.id, key: box.key, ids, ...(incidents.length ? { incidents } : {}) });
+    // V5.12.0 instructor actions on a participant's server session (server V7): correction permission, revoke, open details.
+    const boxOf = id => live().find(b => b.id === id) || null;
+    async function session(action, inbox, task, attempt) {
+        const box = boxOf(inbox); if (!box) return { ok: false, error: 'no-inbox' };
+        try { return await routeShortcode.call({ action, inbox: box.id, key: box.key, task, ...(attempt ? { attempt } : {}) }); } catch { return { ok: false, error: 'network' }; }
+    }
+    return { read, live, current, ensure, put, status, take, ack, itemId, ready, mail, setMail, mailStart, mailVerify, pending, secret, session, boxOf };
 })();
+
+// V5.12.0 individual one-time link: …/routewrite/?c=CODE&k=XXXXXXXX — the k code is kept before the address changes.
+if (/\/routewrite\//.test(location.pathname)) {
+    try { const k = new URLSearchParams(location.search).get('k'); if (/^[A-Za-z2-9]{8}$/.test(k || '')) { sessionStorage.setItem('routemaster:routewrite:v1:k', k.toUpperCase()); localStorage.setItem('routemaster:routewrite:v1:k', k.toUpperCase()); } } catch { }
+}
 
 // V5.11.6 participant ID: made when the participant enters a name (5 characters, per attempt, only on this phone).
 // It goes into the encrypted work (`pid`) and to the server with the answers (no name), and is shown next to the name.
@@ -611,6 +624,7 @@ const routePid = (() => {
         return /^[A-Z2-9]{5}$/.test(v || '') ? v : '';
     }
     return { of, source: att => att ? get('gsrc:' + att) : null, remember: (att, v) => set('gsrc:' + att, v),
+        session: att => att ? get('sess:' + att) : null, keepSession: (att, v) => set('sess:' + att, v),
         summary: att => att ? get('summary:' + att) : null, keep: (att, v) => set('summary:' + att, v) };
 })();
 
@@ -651,7 +665,7 @@ const routePid = (() => {
         else if (!st) body = `<p class="muted">${tr('Ja nevarat parādīt QR, nosūtiet darbu nodarbību vadītājam caur serveri. Darbs ir šifrēts; to var atvērt tikai vadītājs.', 'If you cannot show the QR, send the work to the instructor through the server. It is encrypted; only the instructor can open it.')}</p>
             <button type="button" class="primary" data-remote-send>${tr('Nosūtīt darbu attālināti', 'Send work remotely')}</button>`;
         else if (st.delivered) body = `<p class="remote-ok">✓ ${tr('Nodarbību vadītājs darbu saņēma un saglabāja.', 'The instructor received and saved your work.')}</p>
-            <p class="muted">${tr('Kvīts', 'Receipt')} ${st.sha.slice(0, 8)} · ${tr('nosūtīts', 'sent')} ${time(st.at)}</p>`;
+            <p class="muted">${tr('Kvīts', 'Receipt')} ${st.sha.slice(0, 8)} · ${tr('nosūtīts', 'sent')} ${time(st.at)}</p>${routePid.session(attemptNow()) && !routePid.summary(attemptNow())?.detail ? `<button type="button" data-remote-check>${tr('Pārbaudīt kopsavilkumu', 'Check the summary')}</button>` : ''}`;
         else body = `<p class="remote-ok">✓ ${tr('Darbs nosūtīts un saglabāts serverī', 'Work sent and stored on the server')} ${time(st.at)}.</p>
             <p class="muted">${tr('Kvīts', 'Receipt')} ${st.sha.slice(0, 8)}. ${tr('Gaida, kad nodarbību vadītājs to saņems.', 'Waiting for the instructor to receive it.')}</p>
             <button type="button" data-remote-check>${tr('Pārbaudīt saņemšanu', 'Check receipt')}</button>`;
@@ -661,62 +675,71 @@ const routePid = (() => {
     // shown with the participant's name (kept on this phone) and ID. The instructor's message stays only as a fallback.
     const attemptNow = () => (typeof completionView !== 'undefined' && completionView?.attempt) || (typeof attempt === 'string' ? attempt : '');
     const taskNow = () => (typeof completionView !== 'undefined' && completionView?.id) || (typeof publicTask !== 'undefined' && publicTask?.id) || '';
+    // V5.12.0 (server V7): the work is submitted in the participant's server session; the server grades exactly this
+    // submission once and returns totals at once — the detailed summary by stage when the instructor's rule allows it.
+    const sessionOf = att => routePid.session(att);
+    const lvName = lv => ({ AP: tr('apgūts', 'mastered'), DA: tr('daļēji apgūts', 'partly mastered'), NA: tr('neapgūts', 'not mastered') }[lv] || '');
     function summaryBox() {
         if (!current?.remote || !current.state) return '';
         const att = attemptNow(), sum = routePid.summary(att), src = routePid.source(att);
-        if (!sum) return current.grading === 'off' || !src ? '' : `<div class="remote-summary"><h3>${tr('Kopsavilkums', 'Summary')}</h3><p class="muted">${current.grading === 'wait'
-            ? tr('Kopsavilkums vēl nav gatavs. Tas parādīsies šeit, tiklīdz vadītājs būs sagatavojis uzdevumu serverim; varat arī spiest «Pārbaudīt saņemšanu».', 'The summary is not ready yet. It appears here as soon as the instructor’s task is ready on the server; you can also press “Check receipt”.')
-            : '<span class="sc-spin" aria-hidden="true"></span> ' + tr('Gatavo kopsavilkumu…', 'Preparing the summary…')}</p></div>`;
-        const who = (current.who?.name || src.name || '') + ' · ID ' + (src.pid || sum.pid || '');
-        const lvName = { AP: tr('apgūts', 'mastered'), DA: tr('daļēji apgūts', 'partly mastered'), NA: tr('neapgūts', 'not mastered') }[sum.lv] || '';
-        const lv = sum.lv ? ` <span class="lvl lvl-${esc(sum.lv)}">${esc(sum.lv)}</span><span class="lvl-sub">${esc(lvName)}</span>` : '', gr = sum.gr !== '' && sum.gr != null ? ` <span class="grade">${esc(sum.gr)}</span>` : '';
+        const pidNow = sum?.pid || src?.pid || routePid.of(att, false);
+        if (current.late) return `<div class="remote-summary"><h3>${tr('Kopsavilkums', 'Summary')}</h3><p class="muted">${tr('Darbs iesniegts pēc darba laika beigām: tas ir saglabāts un vadītājs to redzēs, bet automātisko kopsavilkumu serveris nesagatavo.', 'The work was submitted after the work time: it is saved and the instructor will see it, but the server gives no automatic summary.')}</p></div>`;
+        if (!sum) return !sessionOf(att) ? '' : `<div class="remote-summary"><h3>${tr('Kopsavilkums', 'Summary')}</h3><p class="muted"><span class="sc-spin" aria-hidden="true"></span> ${tr('Gatavo kopsavilkumu…', 'Preparing the summary…')}</p></div>`;
+        const who = (current.who?.name || src?.name || '') + (pidNow ? ' · ID ' + pidNow : '');
+        const lv = sum.lv ? ` <span class="lvl lvl-${esc(sum.lv)}">${esc(sum.lv)}</span><span class="lvl-sub">${esc(lvName(sum.lv))}</span>` : '', gr = sum.gr !== '' && sum.gr != null ? ` <span class="grade">${esc(sum.gr)}</span>` : '';
+        const d = sum.detail;
         return `<div class="remote-summary"><h3>${tr('Kopsavilkums', 'Summary')}</h3><p><b>${esc(who)}</b></p>
             <p class="remote-summary-pct"><b>${esc(sum.pct)}%</b>${lv}${gr}</p>
-            <p class="muted">${esc(sum.pt?.[0])} / ${esc(sum.pt?.[1])} ${tr('punkti', 'points')} · ${esc(sum.c?.[0])} ${tr('precīzi', 'exact')} · ${esc(sum.c?.[1])} ${tr('pielaidē', 'within tolerance')} · ${esc(sum.c?.[2] || 0)} ${tr('kļūdas', 'errors')}${sum.c?.[3] ? ' · ' + esc(sum.c[3]) + ' ' + tr('tukši', 'empty') : ''}</p>
-            <button type="button" class="primary" data-remote-summary>${tr('Skatīt kopsavilkumu pa posmiem', 'View the summary by stage')}</button>
-            <p class="muted small">${tr('Kopsavilkumu sagatavoja serveris pēc iesniegšanas; pareizās atbildes tajā nav. Gala vērtējumu apstiprina vadītājs.', 'The server prepared the summary after submission; it contains no correct answers. The instructor confirms the final mark.')}</p></div>`;
+            <p class="muted">${esc(sum.pt?.[0])} / ${esc(sum.pt?.[1])} ${tr('punkti', 'points')}${d ? ` · ${esc(d.c?.[0])} ${tr('precīzi', 'exact')} · ${esc(d.c?.[1])} ${tr('pielaidē', 'within tolerance')} · ${esc(d.c?.[2] || 0)} ${tr('kļūdas', 'errors')}${d.c?.[3] ? ' · ' + esc(d.c[3]) + ' ' + tr('tukši', 'empty') : ''}` : ''}</p>
+            ${d ? `<button type="button" class="primary" data-remote-summary>${tr('Skatīt kopsavilkumu pa posmiem', 'View the summary by stage')}</button>`
+                : `<p class="muted small">${tr('Detalizētais kopsavilkums pa posmiem būs pieejams, kad vadītājs to atvērs (parasti pēc grupas darba beigām). Spiediet «Pārbaudīt saņemšanu».', 'The detailed summary by stage will be available when the instructor opens it (usually after the group ends). Press “Check receipt”.')}</p>`}
+            <p class="muted small">${tr('Kopsavilkumu sagatavoja serveris tieši šim iesniegumam; pareizās atbildes tajā nav. Gala vērtējumu apstiprina vadītājs.', 'The server prepared the summary for exactly this submission; it contains no correct answers. The instructor confirms the final mark.')}</p></div>`;
     }
-    async function grade(box) {
-        const att = attemptNow(), src = routePid.source(att);
-        if (!current?.remote || !current.state || !src || routePid.summary(att) || current.grading === 'busy' || current.grading === 'off') return;
-        current.grading = 'busy';
-        let out;
-        try { out = await routeShortcode.call({ action: 'grade.check', inbox: current.inbox, id: current.state.id, task: src.task, pid: src.pid, a: src.a }); }
-        catch { out = { ok: false, error: 'network' }; }
-        if (out?.ok && out.summary) { routePid.keep(att, { ...out.summary, pid: out.pid }); current.grading = ''; }
-        else current.grading = out?.error === 'unknown-action' ? 'off' : 'wait';   // V4 server: no summary (instructor sends the result)
-        paint(box);
-    }
+    const keepResult = (att, out) => { if (out?.summary) routePid.keep(att, { ...out.summary, pid: out.pid, ...(out.detail ? { detail: out.detail } : {}) }); };
     async function openSummary() {
         const att = attemptNow(), sum = routePid.summary(att), src = routePid.source(att), id = taskNow();
-        if (!sum || !id || typeof encodeFeedback !== 'function') return;
-        const name = ((current?.who?.name || src?.name || '') + ' · ID ' + (src?.pid || sum.pid || '')).slice(0, 60);
-        const { pid, ...data } = sum;
-        const url = new URL(await encodeFeedback(id, att, { ...data, name, rm: 1, exp: Date.now() + 30 * 864e5 }), location.href);
-        history.replaceState(null, '', url.pathname + url.search.replace(/[?&]c=[^&]*/, '') + url.hash);
+        if (!sum?.detail || !id || typeof encodeFeedback !== 'function') return;
+        const name = ((current?.who?.name || src?.name || '') + ' · ID ' + (sum.pid || src?.pid || '')).slice(0, 60);
+        const url = new URL(await encodeFeedback(id, att, { ...sum.detail, name, rm: 1, exp: Date.now() + 30 * 864e5 }), location.href);
+        history.replaceState(null, '', url.pathname + url.search.replace(/[?&](c|k)=[^&]*/g, '') + url.hash);
         location.reload();
     }
+    const sendError = error => error === 'not-found' ? tr('Šim uzdevumam attālinātā iesniegšana vairs nav pieejama.', 'Remote submission is no longer available for this task.')
+        : error === 'conflict' ? tr('Ar šo darbu jau nosūtīts cits saturs.', 'Different content was already sent for this work.')
+        : error === 'already-submitted' ? tr('Darbs jau ir iesniegts. Atkārtotu vai mainītu iesniegumu serveris nepieņem; labot var tikai ar vadītāja atļauju.', 'The work has already been submitted. The server does not accept another or changed submission; corrections need the instructor’s permission.')
+        : error === 'busy' ? tr('Serveris aizņemts. Mēģiniet pēc minūtes.', 'Server busy. Try in a minute.')
+        : tr('Neizdevās nosūtīt. Pārbaudiet interneta savienojumu — darbs paliek šajā ierīcē un tiks nosūtīts vēlreiz.', 'Could not send. Check the internet connection — the work stays on this device and will be sent again.');
     async function send(box) {
         current.error = '';
+        const att = attemptNow(), sess = sessionOf(att), src = routePid.source(att);
         try {
-            const out = await routeInbox.put(current.inbox, current.text, { hint: 'work' });
-            if (out.ok) { current.state = { id: out.id, sha: out.receipt.sha, at: out.receipt.at, delivered: !!out.delivered }; save(current.key, current.state); setTimeout(() => grade(box), 0); }
-            else current.error = out.error === 'not-found' ? tr('Šim uzdevumam attālinātā iesniegšana vairs nav pieejama. Parādiet QR vai īso kodu.', 'Remote submission is no longer available for this task. Show the QR or short code.')
-                : out.error === 'conflict' ? tr('Ar šo darbu jau nosūtīts cits saturs. Parādiet QR nodarbību vadītājam.', 'Different content was already sent for this work. Show the QR to the instructor.')
-                : out.error === 'busy' ? tr('Serveris aizņemts. Mēģiniet pēc minūtes vai parādiet QR.', 'Server busy. Try in a minute or show the QR.')
-                : tr('Neizdevās nosūtīt. Parādiet QR vai īso kodu.', 'Could not send. Show the QR or short code.');
-        } catch (error) { current.error = error.message; }
-        if (current.remote && current.error) current.error = current.error.replace(/\s*(Parādiet|Show) (QR|the QR)[^.]*\./, '');
+            let out;
+            if (sess?.token && src?.a) {
+                out = await routeShortcode.call({ action: 'work.submit', inbox: current.inbox, token: sess.token, id: current.key || await routeInbox.itemId(current.text), text: current.text, a: src.a });
+                // The work must never be lost: a session the server does not know (revoked, expired) still delivers the work, without a summary.
+                if (!out?.ok && ['bad-session', 'revoked', 'no-key', 'unknown-action'].includes(out?.error)) out = await routeInbox.put(current.inbox, current.text, { hint: 'work' });
+            } else out = await routeInbox.put(current.inbox, current.text, { hint: 'work' });
+            if (out?.ok) {
+                const id = out.receipt?.id || out.id || current.key;
+                current.state = { id, sha: out.receipt.sha || '', at: out.receipt.at, delivered: !!out.delivered }; save(current.key, current.state);
+                current.late = !!out.late; keepResult(att, out);
+            } else current.error = sendError(out?.error);
+        } catch { current.error = sendError('network'); }
         paint(box);
     }
     async function check(box, quiet) {
-        if (current?.grading === 'wait') { current.grading = ''; grade(box); }
-        if (!current?.state || current.state.delivered) return;
+        if (!current?.state) return;
+        const att = attemptNow(), sess = sessionOf(att);
         try {
-            const out = await routeInbox.status(current.inbox, current.state.id);
-            if (out?.ok && out.delivered) { current.state.delivered = true; save(current.key, current.state); }
-            else if (!quiet && out?.ok && !out.stored) current.error = tr('Serverī darbs vairs nav atrasts. Parādiet QR vai īso kodu.', 'The work is no longer on the server. Show the QR or short code.');
-        } catch (error) { if (!quiet) current.error = error.message; }
+            if (sess?.token) {
+                const out = await routeShortcode.call({ action: 'work.result', token: sess.token });
+                if (out?.ok) { keepResult(att, out); if (out.delivered) current.state.delivered = true; current.late = !!out.late; save(current.key, current.state); }
+            } else if (!current.state.delivered) {
+                const out = await routeInbox.status(current.inbox, current.state.id);
+                if (out?.ok && out.delivered) { current.state.delivered = true; save(current.key, current.state); }
+                else if (!quiet && out?.ok && !out.stored) current.error = tr('Serverī darbs vairs nav atrasts.', 'The work is no longer on the server.');
+            }
+        } catch (error) { if (!quiet) current.error = sendError('network'); }
         paint(box);
     }
     addEventListener('DOMContentLoaded', () => {
@@ -761,9 +784,9 @@ const routePid = (() => {
                 paint(box);
                 // Remote mode: the work is sent by itself right after submitting (no button, no QR).
                 if (current.remote && current.inbox && !current.state && !current.auto) { current.auto = true; send(box); }
-                else if (current.remote && current.state) grade(box);
+                else if (current.remote && current.state) check(box, true);
                 clearInterval(timer);
-                timer = setInterval(() => { const b = document.querySelector('#remote-send'); if (b && !document.hidden) check(b, true); }, 30000);
+                timer = setInterval(() => { const b = document.querySelector('#remote-send'); if (b && !document.hidden) { if (current?.remote && current.inbox && !current.state) send(b); else check(b, true); } }, 30000);
             }
         };
         new MutationObserver(() => requestAnimationFrame(attach)).observe(document.body, { childList: true, subtree: true });
@@ -1586,8 +1609,39 @@ document.addEventListener('submit', e => {
             notice = tr('Darbs nav sākts. Atveriet šo pašu saiti vēlreiz, kad būsiet gatavs', 'The work has not started. Open the same link again when you are ready') + (dl ? ' (' + tr('līdz', 'until') + ' ' + routeRemote.day(dl) + ')' : '') + '.';
             noticeTone = 'ok'; render(); return;
         }
+        // V5.12.0 (server V7): the work starts only with a server session (seats / one-time code, server time and deadline).
+        // Without internet a remote work cannot start; an older server or a task without grading data starts as before (no summary).
+        const opened = await openSession(t);
+        if (!opened) return;
         try { tutorialNext(); try { saveDraft(); } catch { } render(); window.scrollTo(0, 0); } catch (err) { notice = String(err?.message || err); render(); }
     }, true);
+    async function openSession(t) {
+        const ib = inboxOf(t.id), att = typeof attempt === 'string' ? attempt : '';
+        if (!ib || !att || typeof routeShortcode === 'undefined' || !routeShortcode.url) return true;
+        if (routePid.session(att)?.token) return true;
+        const pid = routePid.of(att, true);
+        let code = '';
+        try { code = localStorage.getItem('routemaster:routewrite:v1:k:' + t.id) || sessionStorage.getItem('routemaster:routewrite:v1:k') || localStorage.getItem('routemaster:routewrite:v1:k') || ''; } catch { }
+        const fail = text => { notice = text; noticeTone = 'bad'; render(); return false; };
+        if (navigator.onLine === false) return fail(tr('Lai sāktu attālināto darbu, vajag interneta savienojumu. Pārbaudiet savienojumu un mēģiniet vēlreiz — pēc sākšanas darbs saglabājas arī bez interneta.', 'Starting remote work needs an internet connection. Check it and try again — after the start the work is kept also without internet.'));
+        let out;
+        try { out = await routeShortcode.call({ action: 'session.open', inbox: ib, task: t.id, attempt: att, pid, ...(code ? { code } : {}) }); }
+        catch { out = { ok: false, error: 'network' }; }
+        if (out?.ok && /^[a-f0-9]{64}$/.test(out.token || '')) {
+            routePid.keepSession(att, { token: out.token, startedAt: out.startedAt, deadline: out.deadline, task: t.id });
+            if (code) try { localStorage.setItem('routemaster:routewrite:v1:k:' + t.id, code); } catch { }
+            return true;
+        }
+        if (['unknown-action', 'no-key'].includes(out?.error)) return true;
+        return fail({ 'seats-full': tr('Šim uzdevumam visas vietas jau aizņemtas. Sazinieties ar vadītāju.', 'All seats for this task are taken. Contact the instructor.'),
+            'code-required': tr('Šim darbam vajag Jūsu personīgo saiti. Atveriet saiti, ko vadītājs nosūtīja tieši Jums.', 'This work needs your personal link. Open the link the instructor sent to you.'),
+            'bad-code': tr('Personīgā saite nav derīga. Atveriet saiti vēlreiz no vadītāja ziņas.', 'The personal link is not valid. Open it again from the instructor’s message.'),
+            'code-used': tr('Šī personīgā saite jau izmantota. Sazinieties ar vadītāju.', 'This personal link has already been used. Contact the instructor.'),
+            deadline: tr('Saites termiņš beidzies — darbu vairs nevar sākt.', 'The link has expired — the work can no longer be started.'),
+            exists: tr('Šis darbs šajā ierīcē jau sākts. Sazinieties ar vadītāju.', 'This work has already been started on this device. Contact the instructor.'),
+            busy: tr('Serveris aizņemts. Mēģiniet pēc minūtes.', 'Server busy. Try in a minute.') }[out?.error]
+            || tr('Darbu neizdevās sākt — serveris neatbild. Pārbaudiet interneta savienojumu un mēģiniet vēlreiz.', 'The work could not be started — the server does not answer. Check the internet connection and try again.'));
+    }
     // Start notice, stopped-work submission and correction request
     const sending = new Set();
     async function sendStart() {

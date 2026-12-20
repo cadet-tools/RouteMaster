@@ -524,3 +524,14 @@ Sākumpunkts `main` 63a511f (V5.11.6). Lietotājs: serveris V5 izvietots un darb
 ## V5.11.8 — 2026-12-20 (planšetes kājene)
 
 - Planšetē (skārienekrāns, platums ≥ 901 px) vadītāja rīkos tāda pati kompakta vienas rindas kājene kā datorā; agrāk RouteCheck tālruņa stils (`pointer:coarse`) to izstiepa trīs rindās (~157 px). Pārbaudīts Chromium ar skārienemulāciju 1280×800: Master un RouteCards 37 px, viena rinda. Šaurākā portreta skatā (< 901 px) paliek tālruņa izkārtojums lapas beigās.
+
+## V5.12.0 — 2026-12-20 (attālinātās izpildes drošības nostiprināšana; serveris V7)
+
+Pamats: īpašnieka iesniegtā neatkarīgās drošības pārbaudes specifikācija. Sākumpunkts `main` ad9854b (V5.11.8).
+
+- Serveris V7: servera sesijas («Esmu gatavs»), atomāra iesniegšana un vērtēšana, viena sesija mēģinājumam, vietu skaits / individuālās vienreizējās saites, servera laiks un termiņš, labošana tikai pēc vadītāja atļaujas, anulēšana, detalizētais kopsavilkums uzreiz / pēc grupas beigām (noklusējums) / pēc atļaujas, servera incidenti ar apvienošanu, vecā `grade.check` slēgta. **Jāizvieto lietotājam.**
+- RouteWrite: sesija pirms darba sākšanas (bez interneta attālināto darbu nesāk), personīgais kods `&k=`, iesniegšana sesijā, kopsavilkums uzreiz (punkti, %, līmenis), detalizētais — kad atvērts; darbs nekad nepazūd (nederīgas sesijas gadījumā iesūtnē bez kopsavilkuma).
+- RouteCards: noteikumi un kodu jaucējvērtības serverim, personīgo saišu saraksts, «Atvērt detalizēto kopsavilkumu», «Beigt nodarbību» atver detalizēto, labošanas atļauja → `session.allow`; ziņa ar ielādes joslu, līdz īsā saite gatava; laika bloka izkārtojums; attālinātai grupai nav «Laiks vēl nav sākts».
+- Master: aktivitātes sadaļa «Drošība un kopsavilkums dalībniekam» (incidenti, labošana, piekļuve, vietas, detalizētā kopsavilkuma brīdis); servera incidenti un atbilžu neatbilstība kā «Aizdomīgi attālināti ieraksti»; «Anulēt sesiju».
+- Testi (mērķēti): `tests/apps-script.cjs` (V7 drošības tabula: 2–13, 17, 19, 20, atkārtots 5 pieprasījumu minēšanas scenārijs — noraidīts), `tests/server-grading.cjs`, jauns `tests/v5120-flow.cjs` (pārlūkā ar īsto Code.gs) — sekmīgi. Pilnā regresija nav palaista. `v5116/v5117-flow` izmanto veco V5 imitāciju — nav palaisti.
+- Nav atrisināts: #89 (lapa aizlec uz augšu) — neizdevās atkārtot.

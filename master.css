@@ -431,3 +431,8 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .danger-dialog .danger-slide:disabled { cursor:default; border-color:var(--ok, #2e7d32); }
 .danger-dialog .danger-slide:disabled::-webkit-slider-thumb { background-color:var(--ok, #2e7d32); }
 .route-master .mode-chip { font-size:12px; padding:1px 8px; vertical-align:middle; }
+/* V5.12.0: security block of a remote activity — its own full-width section, aligned rows. */
+.route-master fieldset.mode-pick .mode-secure { grid-column:1 / -1; display:grid; gap:10px; margin-top:6px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--surface-2); }
+.route-master fieldset.mode-pick .mode-secure h4 { margin:0; font-size:15px; }
+.route-master fieldset.mode-pick .mode-secure-grid { display:grid; gap:10px 14px; grid-template-columns:repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); align-items:end; }
+.route-master fieldset.mode-pick .mode-secure-grid label { display:grid; gap:4px; margin:0; }
