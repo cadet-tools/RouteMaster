@@ -86,7 +86,7 @@ html[data-tool=check] body.instructor #tabbar { grid-template-columns:repeat(4,m
 }
 @media screen and (max-width:365px) {
     .top:has(.family-switch) .brand .family-attribution { display:none; }
-    .top:has(.family-switch) .brand svg { display:none; }
+    .top:has(.family-switch) .brand svg { display:block; width:20px; height:20px; }
 }
 
 /* Native file pickers styled like RouteCheck buttons in Master and the tools. */

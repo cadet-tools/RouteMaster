@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const site = process.argv[2] || 'http://127.0.0.1:3000/';
 const executablePath = process.env.ROUTE_TEST_CHROMIUM;
+const version = require('node:fs').readFileSync(require('node:path').join(__dirname, '../scripts/build-test-site.mjs'), 'utf8').match(/const version = '([^']+)'/)[1];
 let stage = 'starting Chromium';
 
 (async () => {
@@ -32,7 +33,7 @@ let stage = 'starting Chromium';
         await teacher.goto(site);
         await teacher.locator('#entry-local').click();
         assert.equal(await teacher.title(), 'RouteMaster');
-        await teacher.locator('#foot').getByText('RouteMaster V5.11.4', {exact:true}).waitFor();
+        await teacher.locator('#foot').getByText('RouteMaster V' + version, {exact:true}).waitFor();
         await teacher.locator('#navControls .nav-toggle').click();
         assert.equal(await teacher.locator('#navControls .nav-toggle').getAttribute('aria-expanded'), 'false');
         assert.equal(await teacher.locator('#layout.nav-collapsed').count(), 1);
@@ -107,7 +108,7 @@ let stage = 'starting Chromium';
         await teacher.locator('#give-card a.button', { hasText: 'Jauna kartīte' }).click();
         await teacher.waitForURL(/routecards\//);
         assert.equal(await teacher.title(), 'RouteCards');
-        await teacher.locator('#foot').getByText('RouteCards V5.11.4', {exact:true}).waitFor();
+        await teacher.locator('#foot').getByText('RouteCards V' + version, {exact:true}).waitFor();
         assert.equal(await teacher.locator('#nav-panel').evaluate(el => el.getBoundingClientRect().width), masterNavWidth);
         assert.ok(Math.abs((await teacher.locator('.top').evaluate(el=>el.getBoundingClientRect().height))-masterHeaderHeight)<=2);
         assert.equal(await teacher.locator('#foot .foot-meta').count(),1);
@@ -160,7 +161,7 @@ let stage = 'starting Chromium';
         await learner.goto(lesson.url);
         assert.equal(await learner.locator('.family-switch').count(), 0);
         assert.equal(await learner.locator('.family-back').count(), 0);
-        await learner.locator('#foot').getByText('RouteWrite V5.11.4', {exact:true}).waitFor();
+        await learner.locator('#foot').getByText('RouteWrite V' + version, {exact:true}).waitFor();
         await learner.evaluate(async () => {
             await appReady;
             for (let step = 0; step < 20 && !tutorialDone; step++) { tutorialSolve(); tutorialNext(); }
@@ -230,7 +231,7 @@ let stage = 'starting Chromium';
             return page === 'transfer' && !!encPrivate;
         });
         assert.equal(await teacher.title(), 'RouteCheck');
-        await teacher.locator('#foot').getByText('RouteCheck V5.11.4', {exact:true}).waitFor();
+        await teacher.locator('#foot').getByText('RouteCheck V' + version, {exact:true}).waitFor();
         assert.equal(await teacher.evaluate(() => !!signPrivate), false);
         assert.equal(await teacher.locator('#nav [data-v=editor]').count(), 0);
         await teacher.locator('#importText').fill(submission);
@@ -326,7 +327,7 @@ let stage = 'starting Chromium';
         const separate = await (await browser.newContext()).newPage();
         await separate.setViewportSize({width:1440,height:1100});
         await separate.goto(site + 'routecards/');
-        await separate.locator('#foot').getByText('RouteCards V5.11.4',{exact:true}).waitFor();
+        await separate.locator('#foot').getByText('RouteCards V' + version,{exact:true}).waitFor();
         const layout = await separate.evaluate(() => {
             const main = document.querySelector('#main'), foot = document.querySelector('#foot');
             const before = foot.getBoundingClientRect().top;

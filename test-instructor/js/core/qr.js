@@ -277,10 +277,10 @@ async function scanCamera() {
 }
 async function openScanOverlay({ mode = 'instructor', title, hint, cameraHelp, onCode, onClose }) {
     if (scanOv) return;
-    const el = document.createElement('div'), label = mode === 'instructor' ? 'Check' : 'Write';
+    const el = document.createElement('div'), label = mode === 'instructor' ? "Master" : 'Write';
     el.id = 'scanner'; el.className = 'sc-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', title);
     el.innerHTML = uiText`<header class="sc-top">
-<div class="sc-ttl">${LOGO}<div class="sc-heading"><b>Route<span>${label}</span></b>
+<div class="sc-ttl">${routeFamily.brandIcon("Route" + label)}<div class="sc-heading"><b>Route<span>${label}</span></b>
 <div class="sc-context"><small>${E(title)}</small><span class="sc-count" id="scCount" hidden></span></div></div></div>
 <button type="button" class="sc-close" data-sc="close">Beigt</button></header>
 <div class="sc-stage"><div class="sc-video" id="scVideo"></div><div class="sc-aim" aria-hidden="true"><i></i><i></i><i></i><i></i><b class="sc-beam"></b></div><div class="sc-flash" id="scFlash" hidden role="status" aria-live="assertive"></div></div>

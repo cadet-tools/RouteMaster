@@ -1,5 +1,12 @@
 # RouteMaster izstrādes noteikumi
 
+## V5.11.5 — testēšanas apjoms (īpašnieka lēmums)
+
+Šī sadaļa ir prioritāra pār agrākajiem norādījumiem par obligātu pilno regresiju katram labojumam. Mazām vizuālām, teksta, ikonu, CSS un dokumentācijas izmaiņām veic tikai mērķētu, skartās funkcijas pārbaudi un nepieciešamo būves/sintakses pārbaudi. Pilnā regresija (`baseline/routecheck/tests/run.cjs`), `tests/module-flow.cjs` (tajā skaitā `tests/remote-flow.cjs`, `remote-submit.cjs` un citi lielie scenāriji) **tikai pēc īpašnieka nepārprotama pieprasījuma**. Nelaiž tos atkārtoti katra sīka labojuma dēļ. Ja funkcionāla izmaiņa rada risku, norādi nepieciešamos papildu testus un vienojies ar īpašnieku. Neizdzēs un neatvieglo esošos testus; CI pilno komplektu saglabā manuālai palaišanai. Neapgalvo, ka neizpildītie testi ir sekmīgi.
+
+Vizuālā identitāte: [BRANDING.md](docs/BRANDING.md). Katra rīka zīmi ņem no vienotajiem aktīvajiem resursiem; darbību pikto­grammas nemaina.
+
+
 - Jauno Route ekosistēmu izstrādā `cadet-tools/RouteMaster`. Publisko `cadet-tools/RouteCheck` izmanto lasīšanai un avota versiju pārbaudei.
 - `baseline/routecheck` ir fiksēta RouteCheck kopija salīdzināšanas testiem. Moduļus veido ārpus šīs mapes. Avota izcelsmi un pārbaudes skaties [Stage 0 pārskatā](docs/STAGE-0.md).
 - Lieto jēdzienus «vadītājs», «dalībnieks», «aktivitāte», «grupa» un «rezultāts». Pārnesto saskarni uztur latviski un angliski, gaišajā un tumšajā tēmā, datorā un telefonā.
@@ -18,7 +25,7 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - RouteMaster ir aktivitāšu dzīves cikla, lietotāju funkciju, nosūtīšanas/saņemšanas, incidentu, simulāciju un gala rezultātu pārvaldības centrs. Specializētie rīki veic savu darbu un atgriež datus Master; patstāvīgais režīms saglabājas. Dalībnieks atver tiešo uzdevumu bez vadītāja navigācijas.
 - Saglabā vienotu Route saimes galveni, izvēlni, sānu paneļa sakļaušanu, atgriešanos Master ar aktivitātes kontekstu, kājeni, ikonas, valodu, tēmu un versiju. Par vizuālo pamatu izmanto esošo RouteCheck, nevis pārzīmē to no jauna. Oriģinālo repozitoriju tikai lasa. Datora vadītāja režīmā galvene un kājene paliek vietā, ritinās tikai nepieciešamās darba sadaļas; neizjauc dalībnieka, mobilos un prezentācijas režīmus.
 - Kopīgā versija atrodas būvēšanas skriptā. Lieto VMAJOR.MINOR.PATCH: lielas pārmaiņas, savietojamas jaunas funkcijas, nelieli labojumi. Neizmaini datu/QR shēmu vai glabātuves atslēgas tikai versijas dēļ. Pārbaudi versiju visos publicētajos rīkos.
-- Izmaiņas veido izolētā zarā. Pirms apvienošanas jābūt sekmīgiem regresijas, būvēšanas un atbilstošiem Chromium testiem. Pārbaudi publicēto vietni pēc izvietošanas, ja pieejama. Skaidri nošķir izstrādāts, testēts un publicēts.
+- Izmaiņas veido izolētā zarā. Pirms apvienošanas jābūt sekmīgai būvēšanai un izmaiņām atbilstošām mērķētām pārbaudēm; pilnā regresija tikai saskaņā ar V5.11.5 testēšanas noteikumu. Pārbaudi publicēto vietni pēc izvietošanas, ja pieejama. Skaidri nošķir izstrādāts, testēts un publicēts.
 - **Katrā darba posmā obligāti atjauno `docs/WORK-LOG.md` tajā pašā zarā/PR:** datums, versija, paveiktais, testu statuss un saites, neatrisinātie jautājumi, nākamais konkrētais posms. Labojot koncepciju vai datu līgumu, atjauno arī atbilstošo arhitektūras dokumentu. Neliec privātus datus vai piekļuves atslēgas žurnālā.
 - Darba beigās lietotājam norādi, kuras izmaiņas jau publicētas, kas vēl nav, un pārbaudes rezultātus. Neapgalvo, ka nepārbaudīta vai nepublicēta funkcija darbojas produkcijā.
 
