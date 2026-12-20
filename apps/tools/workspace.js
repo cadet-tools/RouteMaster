@@ -354,7 +354,10 @@ async function toolStart() {
             // Already given to this group? Reuse that session instead of creating a duplicate.
             const template = source.cardTemplate ? source.id : source.cardId || '';
             const here = r => r && !r.retake && routeSuite.suffix(r.routeContext) === routeSuite.suffix(toolContext);
-            const existing = here(source) ? source : Object.values(workspace.tasks).find(r => here(r) && template && r.cardId === template);
+            // V5.11.3: a group can have several sessions of the card (started again); open the newest one that has not ended.
+            const sessions = Object.values(workspace.tasks).filter(r => here(r) && template && r.cardId === template);
+            const live = sessions.filter(r => typeof groupPhase !== 'function' || groupPhase(r) !== 'ended');
+            const existing = here(source) ? source : (live.at(-1) || sessions.at(-1));
             if (existing) taskId = existing.id;
             else {
                 const record = await createGroupSession(source.id, groupName.slice(0, 60), source.school || '');
@@ -885,7 +888,7 @@ addEventListener('DOMContentLoaded', () => {
         const key = assignmentLink + '|' + until;
         if (!short.has(key) && routeShortcode.url && navigator.onLine !== false) {
             short.set(key, { pending: true });
-            routeShortcode.remoteLink(assignmentLink, until || 0).then(r => { short.set(key, { url: new URL('../routewrite/#c=' + r.code, location.href).href, expires: r.expires }); paint(); })
+            routeShortcode.remoteLink(assignmentLink, until || 0).then(r => { short.set(key, { url: new URL('../routewrite/?c=' + r.code, location.href).href, expires: r.expires }); paint(); })
                 .catch(error => { short.set(key, { error: String(error.message || error) }); paint(); });
         }
         const link = short.get(key)?.url || assignmentLink;
@@ -963,6 +966,11 @@ addEventListener('DOMContentLoaded', () => {
     if (previewMode && params.get('rm') === '1') {
         document.body.classList.add('route-remote', 'route-remote-sim');
         if (typeof setSimulationTask === 'function') { const base = setSimulationTask; setSimulationTask = t => base({ ...t, rm: 1 }); }
+        // V5.11.3: the simulated participant screen uses the remote wording (no submission QR to show).
+        if (typeof uiText === 'function' && typeof ROUTE_REMOTE_TEXT !== 'undefined') {
+            const baseText = uiText;
+            try { uiText = (value, ...parts) => { let out = baseText(value, ...parts); if (typeof out === 'string' && uiLanguage !== 'en') for (const [a, b] of ROUTE_REMOTE_TEXT) out = out.split(a).join(b); return out; }; } catch { }
+        }
         appReady?.then?.(() => { if (publicTask && publicTask.rm !== 1) { publicTask = { ...publicTask, rm: 1 }; render(); } });
         return;
     }
@@ -997,7 +1005,7 @@ addEventListener('DOMContentLoaded', () => {
             const long = await encodeFeedback(feedbackTaskId(s), s.id, { ...feedbackData(s), exp });
             let url = long, expires = exp;
             if (routeShortcode.url && navigator.onLine !== false) {
-                try { const r = await routeShortcode.remoteLink(long, exp); url = new URL('../routewrite/#c=' + r.code, location.href).href; expires = r.expires; } catch { }
+                try { const r = await routeShortcode.remoteLink(long, exp); url = new URL('../routewrite/?c=' + r.code, location.href).href; expires = r.expires; } catch { }
             }
             made.set(key, { url, expires, long: url === long });
         } catch (e) { made.set(key, { error: String(e?.message || e) }); }
@@ -1062,4 +1070,200 @@ addEventListener('DOMContentLoaded', () => {
         }
     };
     new MutationObserver(fix).observe(document.body, { childList: true, subtree: true });
+});
+
+// ---------- V5.11.3 ----------
+// Wrappers above are installed on DOMContentLoaded; the first page may be drawn before that, so draw it once more.
+addEventListener('DOMContentLoaded', () => {
+    if (previewMode || presentWin || typeof appReady === 'undefined') return;
+    appReady.then(() => setTimeout(() => { try { if (!standalone && ['qr', 'student', 'settings'].includes(page)) render(); } catch { } }, 0));
+});
+
+// RouteCards «Uzdevumu sākšana»: (1) a group that has not started yet can get its time before «Sākt»;
+// (2) an ended group can be started again — a new session of the same card for the same group (results of the
+// earlier session stay where they are); RouteMaster then opens the newest session of that group.
+addEventListener('DOMContentLoaded', () => {
+    if (!toolCards || typeof groupRow !== 'function') return;
+    const en = () => uiLanguage === 'en', tr = (lv, english) => en() ? english : lv;
+    let editing = '';
+    const timeOf = r => { const c = r.id === workspace.activeId ? cfg : r.cfg || {}; return { prep: Math.max(0, +(c.prep ?? 3) || 0), limit: Math.max(0, +c.limit || 0) }; };
+    const baseRow = groupRow;
+    groupRow = r => {
+        let html = baseRow(r);
+        const ph = groupPhase(r);
+        if (ph === 'draft') {
+            const t = timeOf(r);
+            html = html.replace(/(<button class="[^"]*" data-a="askDelete" data-v="[^"]*")/, `<button class="" data-route-time="${E(r.id)}">${tr('Mainīt laiku', 'Change time')}</button>$1`);
+            if (editing === r.id) html = html.replace(/(<div class="grp-actions">[\s\S]*?<\/div>)/, `$1<form class="grp-time" data-route-time-form="${E(r.id)}"><label>${tr('Sagatavošanās, min', 'Preparation, min')}<input name="prep" type="number" min="0" max="60" value="${t.prep}"></label><label>${tr('Darba laiks, min', 'Work time, min')}<input name="limit" type="number" min="0" max="600" value="${t.limit || ''}" placeholder="${tr('bez limita', 'no limit')}"></label><button class="primary" type="submit">${tr('Saglabāt laiku', 'Save time')}</button></form>`);
+        }
+        if (ph === 'ended' && r.cardId && workspace.tasks[r.cardId]) {
+            html = html.replace(/(<div class="grp-actions">)/, `$1<button class="primary" data-route-rerun="${E(r.id)}">${icon('play')}${tr('Sākt vēlreiz', 'Start again')}</button>`);
+        }
+        return html;
+    };
+    document.addEventListener('click', async e => {
+        const time = e.target.closest('[data-route-time]'), rerun = e.target.closest('[data-route-rerun]');
+        if (time) { e.preventDefault(); editing = editing === time.dataset.routeTime ? '' : time.dataset.routeTime; render(); document.querySelector('[data-route-time-form] input')?.focus(); return; }
+        if (!rerun) return;
+        e.preventDefault(); e.stopPropagation();
+        try {
+            const old = workspace.tasks[rerun.dataset.routeRerun];
+            if (!old) return;
+            const t = timeOf(old);
+            const record = await createGroupSession(old.cardId, old.group, old.school || '', { prep: t.prep, limit: t.limit });
+            if (old.routeContext) {
+                record.routeContext = old.routeContext;
+                if (toolContext && routeSuite.suffix(toolContext) === routeSuite.suffix(old.routeContext)) { toolPrepareManagedPublication(); routeSuite.write('managed-draft:' + routeSuite.suffix(toolContext), record.id); }
+            }
+            saveWorkspace();
+            const url = new URL(location.href); url.searchParams.set('task', record.id); url.searchParams.set('view', 'qr'); history.replaceState(null, '', url.href);
+            page = 'qr'; notice = tr('Jauna grupas nodarbība izveidota. Pārbaudiet laiku un spiediet «Sākt».', 'A new group session was created. Check the time and press Start.'); noticeTone = 'ok';
+            editing = record.id; render(); window.scrollTo(0, 0);
+        } catch (err) { notice = String(err?.message || err); noticeTone = 'bad'; render(); }
+    }, true);
+    document.addEventListener('submit', e => {
+        const form = e.target.closest('[data-route-time-form]'); if (!form) return;
+        e.preventDefault();
+        const id = form.dataset.routeTimeForm, r = workspace.tasks[id]; if (!r) return;
+        const prep = Math.max(0, Math.min(60, Math.round(+form.prep.value || 0))), limit = Math.max(0, Math.min(600, Math.round(+form.limit.value || 0)));
+        if (id === workspace.activeId) { cfg.prep = prep; cfg.limit = limit; }
+        r.cfg = { ...(r.cfg || {}), prep, limit };
+        saveWorkspace(); editing = '';
+        notice = limit ? tr(`Laiks saglabāts: sagatavošanās ${prep} min, darbs ${limit} min.`, `Time saved: preparation ${prep} min, work ${limit} min.`) : tr('Laiks saglabāts: bez laika limita.', 'Time saved: no time limit.');
+        noticeTone = 'ok'; render();
+    }, true);
+});
+// RouteCards: RouteMaster opens the newest session of a group for a library card (an ended one only when it is the
+// only one), so «Sākt vēlreiz» is not hidden behind the earlier session.
+// (see the libraryCard branch: `existing` prefers a session that has not ended)
+
+// Wording for a remote group: no QR in notices of the starting page.
+addEventListener('DOMContentLoaded', () => {
+    if (!toolCards || typeof uiText !== 'function') return;
+    const remote = () => { try { return routeGroupRemote(activeRecord()); } catch { return false; } };
+    const swaps = [
+        ['Grupas QR ir gatavs. Laika limita nav — beidz ar „Beigt nodarbību”.', 'Uzdevums sākts. Nosūtiet ziņu grupai (poga «Kopēt ziņu»). Laika limita nav — beidziet ar «Beigt nodarbību».',
+         'The group QR is ready. There is no time limit — end with End session.', 'The assignment has started. Send the message to the group (Copy message). There is no time limit — end with End session.'],
+        ['QR noņemts. Kartīti var labot un publicēt no jauna', 'Uzdevums apturēts. Kartīti var labot un sākt no jauna', 'QR removed. The card can be edited and published again', 'The assignment was stopped. The card can be edited and started again'],
+        ['Noņemt šo QR', 'Apturēt uzdevumu', 'Remove this QR', 'Stop the assignment']
+    ];
+    const base = uiText;
+    try {
+        uiText = (value, ...parts) => {
+            let out = base(value, ...parts);
+            if (typeof out === 'string' && remote()) for (const [lv, lv2, english, en2] of swaps) { if (out.includes(lv)) out = out.split(lv).join(lv2); if (out.includes(english)) out = out.split(english).join(en2); }
+            return out;
+        };
+    } catch { }
+});
+
+// «Simulācija fiziskā ierīcē»: choose the phone (QR) or this device (a new window with the participant screen).
+// Pressed on a phone, «this device» first asks whether to continue with the phone view.
+addEventListener('DOMContentLoaded', () => {
+    if (!toolCards || typeof showPhoneSimulationQR !== 'function') return;
+    const en = () => uiLanguage === 'en', tr = (lv, english) => en() ? english : lv;
+    const phoneLike = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, innerWidth) < 760;
+    showPhoneSimulationQR = async () => {
+        const url = await phoneSimulationLink(), dialog = $('phoneSimulationQR');
+        const real = previewRules === 'real';
+        dialog.innerHTML = `<div class="section-title"><h2 id="phoneSimulationTitle">${tr('Simulācija fiziskā ierīcē', 'Simulation on a real device')}</h2><form method="dialog"><button class="iconbtn ghost" aria-label="${tr('Aizvērt', 'Close')}" autofocus>${icon('x')}</button></form></div>
+            <p class="muted">${real ? tr('Izmēģiniet aktīvo kartīti ar īstā uzdevuma pārbaudēm; iesniegums būs testa darbs.', 'Try the active card with the real checks; the submission is a test work.') : tr('Simulācijas vide: nekas netiek publicēts un saglabāts. Izvēlieties ierīci.', 'Simulation: nothing is published or saved. Choose the device.')}</p>
+            <div class="sim-choice"><button type="button" class="primary" data-sim-pick="phone">${icon('qr')}${tr('Telefonā (QR)', 'On a phone (QR)')}</button><button type="button" data-sim-pick="here">${icon('present')}${tr('Šajā ierīcē', 'On this device')}</button></div>
+            <div class="sim-pane" data-sim-pane="phone" hidden><p>${tr('Noskenējiet kodu ar telefona kameru — simulācija atvērsies Jūsu fiziskajā telefonā tā, kā to redzēs dalībnieks.', 'Scan the code with your phone camera — the simulation opens on your real phone as the participant will see it.')}</p><div class="qr"><canvas aria-label="${tr('Simulācijas QR kods', 'Simulation QR code')}"></canvas></div></div>
+            <div class="sim-pane" data-sim-pane="ask" hidden><p class="notice warn">${tr('Jūs izmantojat viedtālruni. Vai turpināt ar viedtālruņa skatu?', 'You are using a smartphone. Continue with the smartphone view?')}</p><div class="row"><button type="button" class="primary" data-sim-go>${tr('Turpināt', 'Continue')}</button><button type="button" data-sim-cancel>${tr('Atcelt', 'Cancel')}</button></div></div>`;
+        const open = () => { const w = window.open(url, '_blank', phoneLike() ? '' : 'popup=yes,width=1280,height=860'); if (!w) location.href = url; dialog.close(); };
+        dialog.onclick = e => {
+            const pick = e.target.closest('[data-sim-pick]')?.dataset.simPick;
+            const pane = name => dialog.querySelectorAll('[data-sim-pane]').forEach(el => { el.hidden = el.dataset.simPane !== name; });
+            if (pick === 'phone') {
+                pane('phone');
+                const canvas = dialog.querySelector('canvas');
+                if (canvas) { try { drawQR(url, canvas, 360); } catch { canvas.replaceWith(document.createTextNode(tr('Kartīte ir par lielu vienam QR — izvēlieties «Šajā ierīcē».', 'The card is too large for one QR — choose “On this device”.'))); } }
+            }
+            if (pick === 'here') { if (phoneLike()) pane('ask'); else open(); }
+            if (e.target.closest('[data-sim-go]')) open();
+            if (e.target.closest('[data-sim-cancel]')) pane('');
+        };
+        dialog.showModal();
+    };
+});
+
+// Simulator scenes for a remote group: what the participant sees and what the instructor does differ from the
+// in-person session (message with a link, personal start, work and incidents arriving in RouteMaster).
+addEventListener('DOMContentLoaded', () => {
+    if (!toolCards || typeof SCENES !== 'object' || typeof devicePage !== 'function') return;
+    const original = Object.fromEntries(Object.entries(SCENES).map(([k, v]) => [k, v.slice()]));
+    const lv = {
+        wait: ['Saņem ziņu ar saiti', 'Ziņu (e-klasē, Mykoob, e-pastā vai tālrunī) ar saiti. Atverot saiti, redz uzdevumu, termiņu un pogas «Esmu gatavs» / «Sākšu vēlāk».', 'Nosūtiet ziņu grupai: «Uzdevumu sākšana» → «Rādīt ziņu» → «Kopēt ziņu».', 'Kad grupai sākts uzdevums.'],
+        start: ['Pamācība un vārds', 'Īsu pamācību, tad vārdu, grupu un «Esmu gatavs» — tad sākas personīgais darba laiks.', 'Nekas nav jādara. Kad dalībnieks sāk, RouteMaster saņem paziņojumu par darba sākumu.', 'Kad dalībnieks atver saiti un spiež «Esmu gatavs».'],
+        work: [null, null, 'Nekas nav jādara.', 'Personīgā darba laika garumā.'],
+        incident: ['Iziet no lapas → aptur', 'Sarkanu «!» un «Darbs apturēts»; incidents automātiski aiziet vadītājam.', 'RouteMaster «Iesniegumi» parādās incidents — izlemiet, vai atļaut turpināt; atļaujas īso kodu nosūtiet dalībniekam ziņā.', 'Ja dalībnieks darba laikā aiziet no lapas, kopē vai ielīmē.'],
+        foreign: [null, null, 'Incidents pienāk RouteMaster automātiski; noskaidrojiet iemeslu un atļaujiet turpināt tikai ar savu īso kodu.', null],
+        ended: ['Laiks vai termiņš beidzies', 'Ziņu, ka laiks beidzies; aizpildīto var iesniegt — darbs aiziet vadītājam automātiski.', 'Darbi pienāk RouteMaster automātiski. Ja vajag — pagariniet termiņu aktivitātes iestatījumos un nosūtiet jaunu ziņu.', 'Kad beidzas personīgais darba laiks vai saites termiņš.'],
+        sent: ['Iesniegts', 'Apstiprinājumu, ka darbs nosūtīts vadītājam, un kvīts kodu.', 'Nekas nav jādara — darbs pienāk RouteMaster «Iesniegumi» automātiski (un e-pasta paziņojums, ja ieslēgts).', 'Pēc «Iesniegt».'],
+        feedback: ['Rezultāta saite', 'Savu rezultātu pēc saites no vadītāja ziņas (tajā pašā ierīcē, kur pildīja darbu); pareizās atbildes netiek rādītas. Saite derīga 30 dienas.', 'RouteCheck darba skatā «Sagatavot ziņu ar rezultātu» un nosūtiet to dalībniekam.', 'Pēc vērtēšanas.'],
+        foreignAfter: [null, null, null, 'Pēc iesniegšanas vai citā dienā.']
+    };
+    const english = {
+        wait: ['Gets a message with the link', 'A message (e-klase, Mykoob, e-mail or phone) with the link. Opening it shows the task, the deadline and “I am ready” / “Start later”.', 'Send the message to the group: Starting assignments → Show message → Copy message.', 'When the assignment is started for the group.'],
+        start: ['Tutorial and name', 'A short tutorial, then name, group and “I am ready” — then the personal work time starts.', 'Nothing to do. When a participant starts, RouteMaster gets a start notice.', 'When the participant opens the link and presses “I am ready”.'],
+        work: [null, null, 'Nothing to do.', 'During the personal work time.'],
+        incident: ['Leaves the page → stops', 'A red “!” and “Work stopped”; the incident goes to the instructor automatically.', 'The incident appears in RouteMaster Submissions — decide whether to allow continuing; send the permission short code in a message.', 'If the participant leaves the page, copies or pastes during the work.'],
+        foreign: [null, null, 'The incident arrives in RouteMaster automatically; find out why and allow continuing only with your own short code.', null],
+        ended: ['Time or deadline over', 'A note that time is over; what was filled in can be submitted — it goes to the instructor automatically.', 'Work arrives in RouteMaster automatically. If needed, extend the deadline in the activity settings and send a new message.', 'When the personal work time or the link deadline ends.'],
+        sent: ['Submitted', 'A confirmation that the work was sent to the instructor, and the receipt code.', 'Nothing to do — the work arrives in RouteMaster Submissions automatically (and an e-mail notice if enabled).', 'After “Submit”.'],
+        feedback: ['Result link', 'Their result from the link in the instructor’s message (on the same device as the work); correct answers are not shown. Valid for 30 days.', 'In the RouteCheck work view, “Prepare the result message” and send it to the participant.', 'After grading.'],
+        foreignAfter: [null, null, null, 'After submitting or another day.']
+    };
+    const remote = () => { try { return routeGroupRemote(activeRecord()) || (!!toolContext && routeSuite.read('master')?.activities?.find(a => a.id === toolContext.activity)?.remote === true); } catch { return false; } };
+    const apply = rm => {
+        const texts = uiLanguage === 'en' ? english : lv;
+        for (const [k, v] of Object.entries(original)) {
+            const next = v.slice();
+            if (rm && texts[k]) { const [label, sees, does, when] = texts[k]; if (label) next[1] = label; if (sees) next[4] = sees; if (does) next[5] = does; if (when) next[6] = when; }
+            SCENES[k] = next;
+        }
+    };
+    const baseDevice = devicePage;
+    devicePage = () => { apply(remote()); return baseDevice(); };
+});
+
+// V5.11.3 remote group «Sākt»: no common start for the whole group — the task is published with the work time,
+// and each participant's personal time starts when they press «Esmu gatavs» in RouteWrite.
+addEventListener('DOMContentLoaded', () => {
+    if (!toolCards) return;
+    document.addEventListener('click', async e => {
+        const b = e.target.closest('[data-a=grpStart]');
+        if (!b || standalone || previewMode) return;
+        const r = workspace.tasks[b.dataset.v];
+        if (!r || !routeGroupRemote(r)) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        try {
+            if (b.dataset.v !== workspace.activeId) await activate(b.dataset.v);
+            await publish(true);
+            saveWorkspace(); page = 'qr'; presentMode = false; qrCollapsed = false;
+            const lim = +cfg.limit || 0;
+            notice = uiLanguage === 'en'
+                ? 'The assignment has started. Send the message to the group (Copy message).' + (lim ? ` Each participant has ${lim} min from “I am ready”.` : ' There is no time limit.')
+                : 'Uzdevums sākts. Nosūtiet ziņu grupai (poga «Kopēt ziņu»).' + (lim ? ` Katram dalībniekam ${lim} min no brīža, kad viņš spiež «Esmu gatavs».` : ' Laika limita nav.');
+            noticeTone = 'ok';
+        } catch (err) { notice = String(err?.message || err); noticeTone = 'bad'; }
+        render(); window.scrollTo(0, 0);
+    }, true);
+});
+
+// V5.11.3 RouteCards «Pārkāpumi» / «Atļaujas» for a remote task: the QR cannot be shown to the participant — the short
+// code is sent in a message and typed into RouteWrite.
+addEventListener('DOMContentLoaded', () => {
+    if (!toolCards) return;
+    new MutationObserver(() => {
+        const on = typeof page !== 'undefined' && ['incidents', 'permissions'].includes(page) && publicTask?.rm === 1;
+        const box = document.querySelector('#remote-unlock-note');
+        if (!on) { box?.remove(); return; }
+        const head = document.querySelector('#main .page-head');
+        if (!head || box) return;
+        head.insertAdjacentHTML('afterend', `<p id="remote-unlock-note" class="notice ok" role="status">${uiLanguage === 'en'
+            ? 'Remote work: after allowing, press “Short code” and send the code to the participant in a message — they type it in RouteWrite (no QR is needed).'
+            : 'Attālināts darbs: pēc atļaušanas spiediet «Īsais kods» un nosūtiet kodu dalībniekam ziņā — viņš to ieraksta RouteWrite (QR nav vajadzīgs).'}</p>`);
+    }).observe(document.body, { childList: true, subtree: true });
 });

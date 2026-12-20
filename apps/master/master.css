@@ -398,3 +398,14 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master .remote-chip { background:var(--accent-soft); color:var(--accent); font-size:12px; padding:1px 8px; vertical-align:middle; }
 .route-master .res-actions { display:inline-flex; gap:6px; align-items:center; justify-content:flex-end; flex-wrap:nowrap; }
 .route-master .res-actions .button.sm { min-height:36px; padding:5px 12px; }
+
+/* V5.11.3 e-mail confirmation code: the sentence on its own line, then field and buttons aligned in one row; the
+   e-mail field keeps a sensible width. */
+.route-master #mail-form > label { flex:0 1 26rem; }
+.route-master form.mail-code { display:flex; flex-wrap:wrap; align-items:flex-end; gap:.75rem; padding:14px 16px; border:1px solid var(--line, #d7dce5); border-radius:14px; background:var(--card2, rgba(31,58,138,.04)); }
+.route-master form.mail-code > p { flex:1 1 100%; margin:0; }
+.route-master form.mail-code > label { flex:0 1 12rem; }
+.route-master form.mail-code input[name=code] { letter-spacing:.3em; font-variant-numeric:tabular-nums; text-align:center; font-size:1.15rem; }
+/* «Izmantot šo kartīti» → chosen card with the clear «Atvērt uzdevuma lapu» button. */
+.route-master .chosen-card { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; }
+.route-master .chosen-card p { margin:0; flex:1 1 20rem; }

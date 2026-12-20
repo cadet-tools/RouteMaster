@@ -409,6 +409,23 @@ Testi (`remote-submit.cjs`): kļūdas paziņojums centrā augšā; attālinātā
 Nākamais: V5.11 (Apps Script V3 un attālinātā izpilde līdz galam) — APROBACIJA.md «Nākamo darbu saraksts».
 
 
+## V5.11.3 — 2026-12-20 (attālinātā izpilde līdz galam, aprobācija #60–#67)
+
+**Paveikts**
+- Master: «Izmantot šo kartīti» tikai saglabā izvēli (`route-suite:v1:chosen-card:<aktivitāte/grupa>`); skaidra poga «Atvērt uzdevuma lapu» (arī uzdevuma rindā un galvenē); solis «Sākts» («ziņa ar saiti gatava» attālināti); simulāciju teksti.
+- RouteCards: lapa «Uzdevumu sākšana»; nesāktai grupai «Mainīt laiku» (sagatavošanās, darba laiks); beigtai grupai «Sākt vēlreiz» (jauna tās pašas kartītes sesija tai pašai grupai; Master atver jaunāko nebeigto); attālinātas grupas «Sākt» publicē bez kopīga sākuma (personīgais laiks); paziņojumi bez QR; «Pārkāpumi/Atļaujas» norāde par īso kodu.
+- RouteWrite: īsā saite `…/routewrite/?c=KODS` (vecā `#c=` un ziņu sistēmu kodētā `#c%3D…` arī der); saprotams paziņojums bojātai saitei; «Esmu gatavs / Sākšu vēlāk»; paziņojums «Sāka darbu» (šifrēts kā iesniegums, `kind:'start'`) → Master saraksts aktivitātē un zvaniņš, atkārtots sākums ar to pašu vārdu citā pārlūkā tiek atzīmēts; apturētu darbu var iesniegt; «Lūgt labot» pieprasījums aiziet automātiski, atļauja ar īso kodu (pieprasījuma un ieraksta termiņš attālināti 30 dienas, saskaņots); attālinātie teksti (`ROUTE_REMOTE_TEXT`).
+- Simulācija: «Simulācija fiziskā ierīcē» (QR telefonam / šī ierīce jaunā logā, telefonā brīdinājums), attālinātas grupas scenāriju teksti, attālinātā formulējuma simulēts dalībnieka ekrāns.
+- Master saņemšana: paziņojumi pirms apstiprināšanas serverim (aizejot no lapas paziņojums vairs nepazūd).
+- E-pasta koda formas izkārtojums. Pogu un lapu nosaukumi vienādi arī izstrādātāja režīmā.
+
+**Pārbaudīts ar publisko vietni un īsto V4 serveri (pirms labojumiem):** attālinātā saite atveras; ziņu sistēmas kodēta saite deva tieši lietotāja redzēto paziņojumu.
+
+**Testi**
+- baseline 162; `tests/module-flow.cjs` 19 sekmīgi (jauns secīgs `tests/remote-flow.cjs`); `tests/apps-script.cjs` V4; ekrānuzņēmumi pārskatīti.
+
+**Nākamais** — lietotāja aprobācija V5.11.3; servera izmaiņas nav vajadzīgas.
+
 ## V5.11.2 — 2026-12-20 (aprobācija #47–#59, Apps Script V4)
 
 **Paveikts**

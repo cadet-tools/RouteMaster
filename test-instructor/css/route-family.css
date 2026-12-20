@@ -309,7 +309,7 @@ body.route-remote #main section.card > .qr, body.route-remote #main section.card
 body.route-remote #main .page-head [data-a=grpPresent], body.route-remote #main .page-head [data-a=presentWin], body.route-remote #main .page-head [data-a=present], body.route-remote #main .page-head [data-a=print] { display:none !important; }
 body.route-remote .student section.card:has(> .done-mark) > :is(h1, p.mt, .qr-part), body.route-remote #main section.card > .qr-part, body.route-remote #main .grp-qr > .qr-part,
 body.route-remote .student section.card:has(> .done-mark) > .lead, body.route-remote .student section.card:has(> .done-mark) > p.muted.small,
-body.route-remote .student [data-a=scanFeedback], body.route-remote .student [data-a=receiveDemo], body.route-remote .student [data-a=copySubmission], body.route-remote .student [data-a=receiptReturn] { display:none !important; }
+body.route-remote .student [data-a=scanFeedback], body.route-remote .student [data-a=receiveDemo], body.route-remote .student [data-a=copySubmission] { display:none !important; }
 .remote-give { text-align:left; display:grid; gap:8px; padding:12px 14px; margin-bottom:12px; border:1px solid var(--accent); border-radius:14px; background:color-mix(in srgb, var(--accent) 6%, var(--surface)); }
 .remote-give h2 { margin:0; font-size:18px; }
 .remote-give p { margin:0; }
@@ -346,3 +346,18 @@ body.route-remote .student [data-a=scanFeedback], body.route-remote .student [da
 .route-boot-box p { margin:18px 0 0; display:flex; align-items:center; gap:8px; color:var(--muted, #666); }
 /* V5.11.0: a stopped remote work whose incident reached the instructor shows no QR (it is not needed) */
 body.route-remote .student.card:has(#route-incident-sent.ok) > :is(.qr, .short-give, .short-code, .qr-part, p.lead) { display:none !important; }
+
+/* V5.11.3 RouteCards «Uzdevumu sākšana»: time of a group before «Sākt», simulation device choice. */
+.grp-row .grp-time { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px; flex:1 1 100%; margin:6px 0 4px; }
+.grp-row .grp-time label { display:grid; gap:4px; font-size:.85rem; flex:0 1 11rem; }
+.grp-row .grp-time input { height:42px; }
+#phoneSimulationQR .sim-choice { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
+#phoneSimulationQR .sim-choice button { min-height:52px; justify-content:center; }
+#phoneSimulationQR .sim-pane .row { gap:10px; }
+@media (max-width:480px) { #phoneSimulationQR .sim-choice { grid-template-columns:1fr; } }
+
+/* V5.11.3 remote: the correction request went to the instructor automatically — no QR to show, only the code field. */
+body.route-remote .student:has(#route-request-sent.ok) :is(.qr, .qr-part, .short-give, .short-code) { display:none !important; }
+.route-stopped-submit { margin-top:14px; display:grid; gap:8px; justify-items:center; text-align:center; }
+.starts-block { margin:6px 0 2px; } .starts-block ul { margin:6px 0 0; padding-left:18px; } .starts-block li { margin:3px 0; }
+body.route-remote .student.card > p.mt:has(#receiptTimer), body.route-remote .student:has(#route-request-sent) [data-a=scanUnlock] { display:none !important; }

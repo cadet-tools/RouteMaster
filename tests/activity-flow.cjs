@@ -41,7 +41,7 @@ module.exports = async ({browser, site}) => {
         assert.match(await page.locator('#main .short-code').textContent(), /12 h visai grupai/);
         await context.unroute('https://script.google.com/**');
         await page.goto(site + '#activities/' + activityId);
-        await page.locator('.flow-steps li.done', {hasText: 'Publicēts'}).waitFor();
+        await page.locator('.flow-steps li.done', {hasText: 'Sākts'}).waitFor();
         // Second group gets the same card from the library: its own session, no new library card.
         await page.locator('#assign [name=newGroup]').fill('Plūsmas grupa B');
         await page.locator('#assign button[type=submit]').click();
@@ -49,7 +49,11 @@ module.exports = async ({browser, site}) => {
         const option = page.locator('#give-card select option', {hasText: 'Plūsmas kartīte'});
         assert.equal(await option.count(), 1, 'the card is in the library once');
         await page.locator('#give-card select').selectOption(await option.getAttribute('value'));
-        await Promise.all([page.waitForURL(/routecards\/.*view=qr/), page.locator('#give-card button[type=submit]').click()]);
+        // V5.11.3: «Izmantot šo kartīti» only saves the choice; «Atvērt uzdevuma lapu» opens RouteCards.
+        await page.locator('#give-card button[type=submit]').click();
+        await page.locator('.chosen-card').filter({hasText: 'Plūsmas kartīte'}).waitFor();
+        assert.match(page.url(), /#activities\//, 'stays in RouteMaster');
+        await Promise.all([page.waitForURL(/routecards\/.*view=qr/), page.locator('.chosen-card a.button').click()]);
         await toolReady();
         const sessions = await page.evaluate(() => Object.values(workspace.tasks).filter(r => r.title === 'Plūsmas kartīte' && !r.retake).map(r => ({id: r.id, group: r.group, template: !!r.cardTemplate, card: r.cardId || '', ctx: r.routeContext?.group || ''})));
         const templates = sessions.filter(r => r.template), groupB = sessions.filter(r => r.group === 'Plūsmas grupa B');
@@ -61,7 +65,11 @@ module.exports = async ({browser, site}) => {
         const groupBId = await page.evaluate(id => routeSuite.read('master').activities.find(a => a.id === id).groups[1], activityId);
         await page.goto(site + '#activities/' + activityId + '/' + groupBId);
         await page.locator('#give-card select').selectOption(await page.locator('#give-card select option', {hasText: 'Plūsmas kartīte'}).getAttribute('value'));
-        await Promise.all([page.waitForURL(/routecards\/.*view=qr/), page.locator('#give-card button[type=submit]').click()]);
+        // Same card again for the same group: no chosen-card prompt (it is already the group's card); open its page.
+        await page.locator('#give-card button[type=submit]').click();
+        await page.waitForTimeout(300);
+        assert.equal(await page.locator('.chosen-card').count(), 0, 'card already used by the group');
+        await Promise.all([page.waitForURL(/routecards\/.*view=qr/), page.locator('a.open-task').first().click()]);
         await toolReady();
         assert.equal(await page.evaluate(() => Object.values(workspace.tasks).filter(r => r.group === 'Plūsmas grupa B' && r.title === 'Plūsmas kartīte').length), 1, 'no duplicate session');
         // V5.9.6: remote submission is off unless the instructor allows it for the activity: no inbox id in the task.

@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.11.2";
+const ROUTE_FAMILY_VERSION = "5.11.3";
 const ROUTE_SHORTCODE_URL = "https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
@@ -1113,7 +1113,8 @@ const routeRemote = (() => {
             tr('Atveriet saiti telefonā vai datorā', 'Open the link on a phone or computer') + ':', link, '',
             tr('Nosacījumi', 'Conditions') + ':',
             ...(until ? ['• ' + tr('saite derīga līdz', 'the link is valid until') + ' ' + day(until) + ' ' + tr('(ieskaitot)', '(inclusive)') + ';'] : []),
-            '• ' + (+limit > 0 ? tr('darba laiks', 'time for the work') + ' ' + (+limit) + ' min' : tr('laika ierobežojuma nav', 'no time limit')) + ';',
+            '• ' + (+limit > 0 ? tr('darba laiks', 'time for the work') + ' ' + (+limit) + ' min ' + tr('no brīža, kad spiežat «Esmu gatavs» (to var izdarīt vēlāk, līdz saites termiņam); sākto darbu apturēt nevar', 'from the moment you press “I am ready” (you may do it later, until the link expires); a started work cannot be paused') : tr('laika ierobežojuma nav', 'no time limit')) + ';',
+            '• ' + tr('darbu var sākt tikai vienreiz', 'the work can be started only once') + ';',
             '• ' + tr('darbs jāizpilda patstāvīgi; atbildes saglabājas Jūsu ierīcē', 'work on your own; answers are saved on your device') + ';',
             '• ' + tr('pēc iesniegšanas darbs tiek nosūtīts vadītājam automātiski', 'after submitting, the work is sent to the instructor automatically') + '.'];
         if (clean(terms, 300)) lines.push('• ' + clean(terms, 300));
@@ -1145,6 +1146,20 @@ const routeRemote = (() => {
 
 // V5.10.1 RouteWrite (participants): formal address «Jūs» in Latvian, device-neutral wording, remote-mode tutorial
 // texts. Only the author text of uiText templates is changed — participant values (names, titles) are untouched.
+// Wording of RouteWrite for remote work (no QR to show); also used by the RouteCards simulation of a remote group.
+const ROUTE_REMOTE_TEXT = [
+        ['Pēc tam rīks sagatavos iesnieguma QR, ja esi aizpildījis savus datus.', 'Pēc iesniegšanas darbs automātiski tiks nosūtīts vadītājam, ja esi aizpildījis savus datus.'],
+        ['Parādu iesnieguma QR kodu nodarbību vadītājam', 'Iesniedzu darbu — tas automātiski aiziet vadītājam'],
+        ['Sagaidi nodarbību vadītāja apstiprinājumu, ka darbs ir saņemts.', 'Pēc iesniegšanas redzēsi apstiprinājumu, kad vadītājs darbu saņēmis.'],
+        ['Izvēlies, kā nodarbību vadītājs saņem darbu. Mēģini vēlreiz.', 'Izvēlies, kā darbs nonāk pie vadītāja. Mēģini vēlreiz.'],
+        // V5.11.3
+        [' Darba laiks sākas pēc pamācības pabeigšanas.', ' Darba laiks sākas, kad pamācības beigās apstiprināsiet «Esmu gatavs»; to nevar apturēt. Darbu var sākt tikai vienreiz.'],
+        ['Pēc iesniegšanas kartīti var atvērt tikai ar nodarbību vadītāja atļauju, kamēr ir derīgs iesnieguma QR.', 'Pēc iesniegšanas kartīti var atvērt labošanai tikai ar vadītāja atļauju (poga «Lūgt labot»).'],
+        ['Parādi iesnieguma QR 10 minūšu laikā. Kopsavilkumu vari skatīt 10 minūtes pēc tā saņemšanas.', 'Pēc iesniegšanas darbs automātiski aiziet vadītājam. Rezultātu vadītājs atsūtīs ar saiti, ko varēs atvērt šajā ierīcē.'],
+        ['Lūdz nodarbību vadītājam jaunu QR kodu.', 'Sazinieties ar vadītāju.'],
+        ['Parādi šo labošanas atļaujas pieprasījuma QR nodarbību vadītājam. Pēc tam šajā ierīcē noskenē viņa izsniegto atļaujas QR.', 'Pieprasījums tiek nosūtīts vadītājam automātiski. Kad vadītājs atļaus labot, viņš atsūtīs īso kodu — ierakstiet to zemāk.'],
+        ['Atpakaļ uz iesnieguma QR', 'Atpakaļ'],
+        ['Parādi incidenta QR nodarbību vadītājam.', 'Incidents tiek nosūtīts vadītājam automātiski.']];
 const routeFormal = (() => {
     if (!/\/routewrite\//.test(location.pathname) || typeof uiText !== 'function') return null;
     const L = '\\p{L}';
@@ -1173,12 +1188,10 @@ const routeFormal = (() => {
     rules.push(word('Esmu iepazinies', 'Esmu iepazinies(-usies)'));
     rules.push(word('šajā telefonā', 'šajā ierīcē'), word('Šajā telefonā', 'Šajā ierīcē'));
     rules.push([/Ērtākam darbam pievieno RouteWrite/g, 'Ērtākam darbam pievienojiet RouteWrite']);
-    const remote = () => typeof publicTask !== 'undefined' && publicTask?.rm === 1;
-    const remoteText = [
-        ['Pēc tam rīks sagatavos iesnieguma QR, ja esi aizpildījis savus datus.', 'Pēc iesniegšanas darbs automātiski tiks nosūtīts vadītājam, ja esi aizpildījis savus datus.'],
-        ['Parādu iesnieguma QR kodu nodarbību vadītājam', 'Iesniedzu darbu — tas automātiski aiziet vadītājam'],
-        ['Sagaidi nodarbību vadītāja apstiprinājumu, ka darbs ir saņemts.', 'Pēc iesniegšanas redzēsi apstiprinājumu, kad vadītājs darbu saņēmis.'],
-        ['Izvēlies, kā nodarbību vadītājs saņem darbu. Mēģini vēlreiz.', 'Izvēlies, kā darbs nonāk pie vadītāja. Mēģini vēlreiz.']];
+    // V5.11.3: an unknown or damaged link (e.g. changed by a message system) — say what to do.
+    rules.push([/Šis QR neatver izglītojamā uzdevumu vai rezultātu\./g, 'Saite vai QR ir nepilnīgs vai bojāts. Atveriet saiti vēlreiz no ziņas vai ierakstiet īso kodu (5 zīmes) laukā zemāk.']);
+    const remote = () => (typeof publicTask !== 'undefined' && publicTask?.rm === 1) || !!document.body?.classList.contains('route-remote');
+    const remoteText = ROUTE_REMOTE_TEXT;
     const formal = text => {
         let out = String(text);
         if (remote()) for (const [a, b] of remoteText) out = out.split(a).join(b);
@@ -1216,17 +1229,21 @@ const routePlain = (() => {
         ['QR satur uzdevuma struktūru, laiku un tavu publisko atslēgu, bet ne pareizās atbildes.', '', 'The QR contains the task structure, time and your public key, but not the correct answers.', ''],
         ['QR satur uzdevuma struktūru un tavu publisko atslēgu, bet ne pareizās atbildes.', '', 'The QR contains the task structure and your public key, but not the correct answers.', ''],
         [' Laiku ņem no servera pulksteņa.', '', ' Time comes from the server clock.', ''],
-        ['Simulācijas QR telefonam', 'Izmēģināt telefonā', 'Simulation QR for phone', 'Try on a phone'],
-        ['Simulācija telefonā', 'Izmēģināt savā telefonā', 'Phone simulation', 'Try on your phone'],
-        ['Noskenē kodu ar telefona kameru. Simulācijā vari izlaist pamācību. Ja kartīte nav pabeigta, iesniegšanu apstiprini ar slīdni.',
-         'Noskenējiet kodu ar telefona kameru — kartīte atvērsies telefonā kā dalībniekam (nekas netiek publicēts). Lai izmēģinātu šajā datorā, spiediet «Atvērt šajā ierīcē».',
-         'Scan the code with your phone camera. You can skip the tutorial in simulation. Slide to confirm an incomplete submission.',
-         'Scan the code with your phone camera — the card opens on the phone as for a participant (nothing is published). To try on this computer, press “Open on this device”.'],
-        ['>Atvērt simulāciju<', '>Atvērt šajā ierīcē<', '>Open simulation<', '>Open on this device<']
     ];
+    // V5.11.3: names of buttons and pages are the same for everyone (also in developer mode); only the technical
+    // explanations above stay visible in developer mode.
+    const labels = [
+        ['Simulācijas QR telefonam', 'Simulācija fiziskā ierīcē', 'Simulation QR for phone', 'Simulation on a real device'],
+        ['Grupu un skolu vari norādīt uzdevuma QR vai atstāt šos laukus tukšus.', 'Grupu un skolu var norādīt uzdevumu sākšanā vai atstāt tukšas.', 'You can set the group and school in the task QR or leave these fields empty.', 'The group and school can be set when starting the assignment or left empty.'],
+        ['Rādīt uzdevuma QR', 'Uz uzdevumu sākšanu', 'Show assignment QR', 'Go to starting assignments']
+    ];
+    const whole = { 'Uzdevuma QR': 'Uzdevumu sākšana', 'Assignment QR': 'Starting assignments' };
     const plain = text => {
         let out = String(text);
-        try { if (routeDev.on()) return out; } catch { }
+        if (Object.hasOwn(whole, out)) return whole[out];
+        for (const [lv, lv2, en, en2] of labels) { if (out.includes(lv)) out = out.split(lv).join(lv2); if (out.includes(en)) out = out.split(en).join(en2); }
+        let dev = false; try { dev = routeDev.on(); } catch { }
+        if (dev) return out;
         for (const [lv, lv2, en, en2] of pairs) { if (out.includes(lv)) out = out.split(lv).join(lv2); if (out.includes(en)) out = out.split(en).join(en2); }
         return out;
     };
@@ -1377,9 +1394,19 @@ const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) =>
     if (!/\/routewrite\//.test(location.pathname)) return;
     const en = () => document.documentElement.lang === 'en';
     const tr = (lv, english) => en() ? english : lv;
+    // V5.11.3: the code is read from …/routewrite/?c=CODE (the form in new messages — kept by e-klase/Mykoob and mail
+    // apps that drop or encode the «#» part) and from …/routewrite/#c=CODE, also when the message system encoded it
+    // (#c%3DCODE), changed the case or added characters after the code.
+    const shortOf = () => {
+        let hash = location.hash || '';
+        try { hash = decodeURIComponent(hash); } catch { }
+        const fromHash = (hash.match(/^#\s*c\s*=\s*([A-Za-z0-9]{5})(?![A-Za-z0-9])/i) || [])[1];
+        const fromQuery = (new URLSearchParams(location.search).get('c') || '').trim().match(/^([A-Za-z0-9]{5})(?![A-Za-z0-9])/)?.[1];
+        return (fromHash || (!/^#(task|result|receipt|sim|unlock)=/.test(location.hash) && fromQuery) || '').toUpperCase();
+    };
     // A short link opened in a tab where RouteWrite is already open changes only the hash: load it properly.
-    addEventListener('hashchange', () => { if (/^#c=[A-Za-z0-9]{5}$/.test(location.hash)) location.reload(); }, true);
-    const code = (location.hash.match(/^#c=([A-Za-z0-9]{5})$/) || [])[1];
+    addEventListener('hashchange', () => { if (shortOf()) location.reload(); }, true);
+    const code = shortOf();
     if (code) {
         // V5.11.1: the boot logo stays while the server is asked (never a blank page), until the task opens.
         const boot = document.createElement('div');
@@ -1391,7 +1418,7 @@ const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) =>
             try { text = await routeShortcode.provider.get(code.toUpperCase()); } catch { }
             // V5.11.2: the short link also carries a remote result (#result=…) the instructor sent back.
             const target = text && /#(task|result)=[\w.-]+/.test(text) ? new URL(text, location.href) : null;
-            if (target && target.origin === location.origin && target.pathname === location.pathname) { history.replaceState(null, "", target.href); location.reload(); return; }
+            if (target && target.origin === location.origin && target.pathname === location.pathname) { history.replaceState(null, "", target.pathname + target.hash); location.reload(); return; }
             document.getElementById('route-boot')?.remove();
             history.replaceState(null, '', location.pathname);
             setTimeout(() => { try { notice = text ? tr('Šī saite nav RouteWrite uzdevums.', 'This link is not a RouteWrite task.') : tr('Saite vairs nav derīga (beidzies termiņš) vai serveris nav sasniedzams. Lūdziet vadītājam jaunu saiti.', 'The link is no longer valid (expired) or the server cannot be reached. Ask the instructor for a new link.'); noticeTone = 'bad'; render(); } catch { } }, 300);
@@ -1438,20 +1465,122 @@ const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) =>
 // link the instructor sends later (…/routewrite/#c=CODE → #result=…) can still be opened on the same device.
 addEventListener('DOMContentLoaded', () => {
     if (!/\/routewrite\//.test(location.pathname) || typeof writeCompletion !== 'function') return;
-    const keep = 30 * 864e5, base = writeCompletion;
+    const KEEP = 30 * 864e5, base = writeCompletion;
+    const remoteNow = id => typeof publicTask !== 'undefined' && publicTask?.rm === 1 && (!id || publicTask.id === id);
+    // V5.11.3: the same long time is used for the correction request (receipt return) and the completion record, so
+    // «Lūgt labot» works remotely: the instructor's permission must match the record's expiry exactly.
+    let lastExp = 0;
+    if (typeof prepareReceiptReturn === 'function') { const b = prepareReceiptReturn; prepareReceiptReturn = (t, draft, expiresAt) => { if (!remoteNow(t?.id)) return b(t, draft, expiresAt); lastExp = Date.now() + KEEP; return b(t, draft, lastExp); }; }
+    if (typeof finaliseStudentSubmission === 'function') {
+        const b = finaliseStudentSubmission;
+        finaliseStudentSubmission = (t, attemptId, packet, returnInfo, expiresAt) => {
+            const exp = remoteNow(t?.id) ? (returnInfo && lastExp > Date.now() ? lastExp : Date.now() + KEEP) : expiresAt;
+            lastExp = 0; return b(t, attemptId, packet, returnInfo, exp);
+        };
+    }
     writeCompletion = record => {
-        const remote = record && !record.closed && (record.rm === 1 || (typeof publicTask !== 'undefined' && publicTask?.rm === 1 && publicTask.id === record.id));
-        return base(remote ? { ...record, rm: 1, expiresAt: Math.max(+record.expiresAt || 0, Date.now() + keep) } : record);
+        const remote = record && !record.closed && (record.rm === 1 || remoteNow(record.id));
+        if (!remote) return base(record);
+        const keep = +record.keep || (+record.expiresAt > Date.now() + 864e5 ? +record.expiresAt : Date.now() + KEEP);
+        return base({ ...record, rm: 1, keep, expiresAt: Math.max(+record.expiresAt || 0, keep) });
     };
 });
 
 // V5.11.1 RouteWrite start screen: a pasted short link …/routewrite/#c=CODE is accepted like the 5-character code.
 document.addEventListener('submit', e => {
     if (e.target?.id !== 'assignmentEntry' || !/\/routewrite\//.test(location.pathname)) return;
-    const input = e.target.querySelector('#assignmentEntryValue'), m = String(input?.value || '').match(/#c=([A-Za-z0-9]{5})(?![A-Za-z0-9])/);
+    const input = e.target.querySelector('#assignmentEntryValue'), m = String(input?.value || '').match(/(?:#|%23|[?&])c(?:=|%3D)([A-Za-z0-9]{5})(?![A-Za-z0-9])/i);
     // Same path as opening the short link itself: boot logo, server lookup, task (or a clear notice).
-    if (m) { e.preventDefault(); e.stopImmediatePropagation(); location.replace(location.pathname + '#c=' + m[1].toUpperCase()); location.reload(); }
+    if (m) { e.preventDefault(); e.stopImmediatePropagation(); history.replaceState(null, '', location.pathname + '?c=' + m[1].toUpperCase()); location.reload(); }
 }, true);
+
+// V5.11.3 RouteWrite remote work, to the end:
+// • «Esmu gatavs / Sākšu vēlāk» before the personal work time starts (it cannot be paused; the work starts once);
+// • a start notice to the instructor (encrypted like a submission) when the participant has started and named;
+// • a stopped work can be submitted as it is (the incident stays in the work);
+// • «Lūgt labot» sends the correction request to the instructor automatically; the permission comes as a short code.
+(() => {
+    if (!/\/routewrite\//.test(location.pathname)) return;
+    const en = () => document.documentElement.lang === 'en';
+    const tr = (lv, english) => en() ? english : lv;
+    const remote = () => typeof publicTask !== 'undefined' && publicTask?.rm === 1;
+    const inboxOf = id => { let ib = typeof publicTask !== 'undefined' && publicTask?.id === id ? publicTask.ib || '' : ''; if (!ib) { try { ib = localStorage.getItem('routemaster:routewrite:v1:inbox:' + id) || ''; } catch { } } return /^[a-f0-9]{20}$/.test(ib) ? ib : ''; };
+    const flag = (key, value) => { try { if (value === undefined) return localStorage.getItem('routemaster:routewrite:v1:' + key); localStorage.setItem('routemaster:routewrite:v1:' + key, value); } catch { } return null; };
+    // «Esmu gatavs»
+    document.addEventListener('click', async e => {
+        const b = e.target.closest?.('[data-a=tutorialNext]');
+        if (!b || !remote() || typeof tutorialSteps !== 'function' || typeof startedAt === 'undefined' || startedAt) return;
+        if ((typeof tutorialHelp !== 'undefined' && tutorialHelp) || tutorialStep < tutorialSteps().length - 1) return;
+        if (!tutorialAgree || (typeof tutorialNeedsCalc === 'function' && tutorialNeedsCalc())) return;   // the base shows what is missing
+        e.preventDefault(); e.stopImmediatePropagation();
+        const t = publicTask, lim = +t.limit || 0, dl = +t.dl || 0;
+        const ok = await routeConfirm({ title: tr('Vai esat gatavs sākt darbu?', 'Are you ready to start?'),
+            text: (lim ? tr(`Darba laiks ${lim} min sāksies uzreiz un to nevar apturēt.`, `The ${lim}-minute work time starts at once and cannot be paused.`) : tr('Darbs sāksies uzreiz.', 'The work starts at once.')) + ' ' +
+                tr('Darbu var sākt tikai vienreiz.', 'The work can be started only once.') + (dl ? ' ' + tr('Saite derīga līdz', 'The link is valid until') + ' ' + routeRemote.day(dl) + '.' : ''),
+            ok: tr('Esmu gatavs — sākt', 'I am ready — start'), cancel: tr('Sākšu vēlāk', 'Start later') });
+        if (!ok) {
+            notice = tr('Darbs nav sākts. Atveriet šo pašu saiti vēlreiz, kad būsiet gatavs', 'The work has not started. Open the same link again when you are ready') + (dl ? ' (' + tr('līdz', 'until') + ' ' + routeRemote.day(dl) + ')' : '') + '.';
+            noticeTone = 'ok'; render(); return;
+        }
+        try { tutorialNext(); try { saveDraft(); } catch { } render(); window.scrollTo(0, 0); } catch (err) { notice = String(err?.message || err); render(); }
+    }, true);
+    // Start notice, stopped-work submission and correction request
+    const sending = new Set();
+    async function sendStart() {
+        if (!remote() || typeof startedAt === 'undefined' || !startedAt || typeof attempt === 'undefined' || !attempt) return;
+        if (typeof whoError === 'function' && whoError()) return;
+        if (typeof lockedUntil !== 'undefined' && lockedUntil > Date.now() && !String(name || '').trim()) return;
+        const key = 'start-sent:' + attempt, ib = inboxOf(publicTask.id);
+        if (!ib || !publicTask.ek || flag(key) || sending.has(key) || typeof routeInbox === 'undefined' || !routeInbox.ready()) return;
+        sending.add(key);
+        try {
+            const packet = await encryptPacket({ kind: 'start', task: publicTask.id, id: attempt, name: String(name || '').trim().slice(0, 120), group: String(studentGroup || '').trim().slice(0, 60), at: startedAt, limit: +publicTask.limit || 0, dl: +publicTask.dl || 0 });
+            const out = await routeInbox.put(ib, packet, { hint: 'start' });
+            if (out?.ok) flag(key, String(Date.now()));
+        } catch { } finally { sending.delete(key); }
+    }
+    async function sendRequest() {
+        const cv = typeof completionView !== 'undefined' ? completionView : null;
+        if (!cv?.returnInfo?.request || typeof receiptReturnOpen === 'undefined' || !receiptReturnOpen) return;
+        const key = 'request-sent:' + cv.returnInfo.requestId, ib = inboxOf(cv.id);
+        let mode = null; try { mode = JSON.parse(localStorage.getItem('routemaster:routewrite:v1:mode:' + cv.id) || 'null'); } catch { }
+        if (!mode?.rm || !ib || sending.has(key) || typeof routeInbox === 'undefined' || !routeInbox.ready()) return;
+        const box = document.querySelector('#main .student');
+        const say = (text, ok) => { let p = document.querySelector('#route-request-sent'); if (!p && box) { box.insertAdjacentHTML('afterbegin', '<p id="route-request-sent" class="notice mt-s" role="status"></p>'); p = document.querySelector('#route-request-sent'); } if (p && p.textContent !== text) p.textContent = text; const cls = 'notice mt-s ' + (ok ? 'ok' : 'warn'); if (p && p.className !== cls) p.className = cls; };
+        const done = flag(key);
+        if (done) { say(tr('Pieprasījums nosūtīts vadītājam. Kad vadītājs atļaus, viņš atsūtīs īso kodu — ierakstiet to zemāk.', 'The request was sent to the instructor. When they allow it, they will send a short code — enter it below.'), true); return; }
+        sending.add(key);
+        try {
+            const out = await routeInbox.put(ib, cv.returnInfo.request, { hint: 'request' });
+            if (out?.ok) { flag(key, String(Date.now())); say(tr('Pieprasījums nosūtīts vadītājam. Kad vadītājs atļaus, viņš atsūtīs īso kodu — ierakstiet to zemāk.', 'The request was sent to the instructor. When they allow it, they will send a short code — enter it below.'), true); }
+            else say(tr('Pieprasījumu neizdevās nosūtīt. Pārbaudiet internetu un mēģiniet vēlreiz.', 'The request could not be sent. Check the internet and try again.'), false);
+        } catch { say(tr('Pieprasījumu neizdevās nosūtīt. Pārbaudiet internetu un mēģiniet vēlreiz.', 'The request could not be sent. Check the internet and try again.'), false); }
+        finally { sending.delete(key); }
+    }
+    function stoppedButton() {
+        if (!remote() || typeof lockedUntil === 'undefined' || !(lockedUntil > Date.now()) || document.querySelector('[data-route-submit-stopped]')) return;
+        if (typeof startedAt === 'undefined' || !startedAt) return;
+        const anchor = document.querySelector('#main [data-unlock-code]') || document.querySelector('#main .locked-mark')?.parentElement?.querySelector('h1');
+        if (!anchor) return;
+        anchor.insertAdjacentHTML('afterend', `<div class="route-stopped-submit no-print"><p class="muted">${tr('Ja vadītājs neatļauj turpināt, darbu var iesniegt tādu, kāds tas ir — incidents paliek darbā.', 'If the instructor does not allow continuing, you can submit the work as it is — the incident stays in the work.')}</p><button type="button" class="primary" data-route-submit-stopped>${tr('Iesniegt darbu tādu, kāds tas ir', 'Submit the work as it is')}</button></div>`);
+    }
+    document.addEventListener('click', async e => {
+        if (!e.target.closest?.('[data-route-submit-stopped]')) return;
+        e.preventDefault();
+        const ok = await routeConfirm({ title: tr('Iesniegt apturēto darbu?', 'Submit the stopped work?'), text: tr('Darbu vairs nevarēs turpināt. Tiks iesniegts tas, kas jau aizpildīts, un vadītājs redzēs incidentu.', 'You will not be able to continue. What is filled in will be submitted, and the instructor will see the incident.'), ok: tr('Iesniegt', 'Submit'), cancel: tr('Atcelt', 'Cancel') });
+        if (!ok) return;
+        try {
+            events.push({ time: dt(), type: tr('Apturēts darbs iesniegts bez turpināšanas', 'Stopped work submitted without continuing') });
+            lockedUntil = 0; lockStart = 0; try { stopAlarm(); } catch { } try { persistLock(); } catch { }
+            subview = 'preview'; render();
+            await askSubmit(true); render();
+        } catch (err) { notice = String(err?.message || err); noticeTone = 'bad'; render(); }
+    });
+    addEventListener('DOMContentLoaded', () => {
+        new MutationObserver(() => { sendStart(); sendRequest(); stoppedButton(); }).observe(document.body, { childList: true, subtree: true });
+        setInterval(() => { sendStart(); }, 15000);
+    });
+})();
 
 // Password protected instructor archive. Never copy participant drafts, temporary
 // handoffs, cookies or data belonging to the original RouteCheck installation.
