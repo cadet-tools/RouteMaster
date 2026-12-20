@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.9.8";
+const ROUTE_FAMILY_VERSION = "5.10.0";
 const ROUTE_SHORTCODE_URL = "https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
@@ -439,6 +439,8 @@ const routeShortcode = (() => {
         const auto = () => {
             const button = document.querySelector('#main .short-give [data-a=shortGive]');
             if (!button || !navigator.onLine || !(typeof routeShortcode !== 'undefined' && routeShortcode.url) || typeof currentQrText !== 'function') return;
+            // V5.10.0: a remote task sends the work through the server inbox — no short code for the instructor.
+            if (document.body.classList.contains('route-remote')) return;
             const key = button.dataset.v + '|' + currentQrText();
             if (!currentQrText() || asked.has(key)) return;
             asked.add(key);
@@ -545,19 +547,38 @@ const routeInbox = (() => {
     const load = id => { try { return JSON.parse(localStorage.getItem(keyOf(id)) || 'null'); } catch { return null; } };
     const save = (id, value) => { try { localStorage.setItem(keyOf(id), JSON.stringify(value)); } catch { } };
     let current = null, timer = 0;
+    // V5.10.0 remote mode: the task's `rm`/`ch` are kept per task id (the draft keeps only known task fields).
+    const modeKey = id => 'routemaster:routewrite:v1:mode:' + id;
+    const modeOf = id => { try { return JSON.parse(localStorage.getItem(modeKey(id)) || 'null'); } catch { return null; } };
+    const participant = () => ({ name: typeof name === 'string' ? name : '', group: typeof studentGroup === 'string' ? studentGroup : '',
+        school: typeof studentSchool === 'string' ? studentSchool : '', title: (typeof publicTask !== 'undefined' && publicTask?.title) || (typeof task === 'function' ? task()?.title : '') || '' });
+    function messageBox() {
+        if (!current?.remote) return '';
+        const st = current.state, failed = !st && (current.error || !current.inbox);
+        const text = routeRemote.participantMessage({ ...(current.who || participant()), receipt: st ? st.sha.slice(0, 8) : '', link: failed ? current.text : '' });
+        const where = routeRemote.label(current.ch);
+        return `<div class="remote-msg"><h3>${tr('Ziņa vadītājam', 'Message to the instructor')}</h3>
+            <p class="muted">${failed ? tr('Darbu neizdevās nosūtīt caur serveri. Nokopē šo ziņu ar darba saiti un nosūti to vadītājam', 'The work could not be sent through the server. Copy this message with the work link and send it to the instructor')
+                : tr('Ja vadītājs to lūdzis, nosūti arī šo ziņu', 'If the instructor asked for it, also send this message')}${where ? ' — ' + esc(where) : ''}.</p>
+            <textarea readonly rows="${failed ? 9 : 7}" aria-label="${tr('Ziņa vadītājam', 'Message to the instructor')}">${esc(text)}</textarea>
+            <button type="button" class="${failed ? 'primary' : ''}" data-remote-copy>${tr('Kopēt ziņu', 'Copy message')}</button></div>`;
+    }
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
     const time = at => new Date(at).toLocaleTimeString(en() ? 'en-GB' : 'lv-LV', { hour: '2-digit', minute: '2-digit' });
     function paint(box) {
         const st = current?.state;
-        const head = `<h3>${tr('Iesniegt attālināti', 'Submit remotely')}</h3>`;
+        const head = `<h3>${current?.remote ? tr('Attālināta iesniegšana', 'Remote submission') : tr('Iesniegt attālināti', 'Submit remotely')}</h3>`;
         let body;
-        if (!st) body = `<p class="muted">${tr('Ja nevari parādīt QR, nosūti darbu nodarbību vadītājam caur serveri. Darbs ir šifrēts; to var atvērt tikai vadītājs.', 'If you cannot show the QR, send the work to the instructor through the server. It is encrypted; only the instructor can open it.')}</p>
+        if (!st && current?.remote && current.inbox && !current.error) body = `<p class="muted"><span class="sc-spin" aria-hidden="true"></span> ${tr('Darbs tiek nosūtīts vadītājam…', 'Sending the work to the instructor…')}</p>`;
+        else if (!st && current?.remote && !current.inbox) body = '';
+        else if (!st) body = `<p class="muted">${tr('Ja nevari parādīt QR, nosūti darbu nodarbību vadītājam caur serveri. Darbs ir šifrēts; to var atvērt tikai vadītājs.', 'If you cannot show the QR, send the work to the instructor through the server. It is encrypted; only the instructor can open it.')}</p>
             <button type="button" class="primary" data-remote-send>${tr('Nosūtīt darbu attālināti', 'Send work remotely')}</button>`;
         else if (st.delivered) body = `<p class="remote-ok">✓ ${tr('Nodarbību vadītājs darbu saņēma un saglabāja.', 'The instructor received and saved your work.')}</p>
             <p class="muted">${tr('Kvīts', 'Receipt')} ${st.sha.slice(0, 8)} · ${tr('nosūtīts', 'sent')} ${time(st.at)}</p>`;
         else body = `<p class="remote-ok">✓ ${tr('Darbs nosūtīts un saglabāts serverī', 'Work sent and stored on the server')} ${time(st.at)}.</p>
             <p class="muted">${tr('Kvīts', 'Receipt')} ${st.sha.slice(0, 8)}. ${tr('Gaida, kad nodarbību vadītājs to saņems.', 'Waiting for the instructor to receive it.')}</p>
             <button type="button" data-remote-check>${tr('Pārbaudīt saņemšanu', 'Check receipt')}</button>`;
-        box.innerHTML = head + body + (current?.error ? `<p class="remote-err" role="alert">${current.error}</p>` : '');
+        box.innerHTML = head + body + (current?.error ? `<p class="remote-err" role="alert">${current.error}</p>` : '') + messageBox();
     }
     async function send(box) {
         current.error = '';
@@ -569,6 +590,7 @@ const routeInbox = (() => {
                 : out.error === 'busy' ? tr('Serveris aizņemts. Mēģini pēc minūtes vai parādi QR.', 'Server busy. Try in a minute or show the QR.')
                 : tr('Neizdevās nosūtīt. Parādi QR vai īso kodu.', 'Could not send. Show the QR or short code.');
         } catch (error) { current.error = error.message; }
+        if (current.remote && current.error) current.error = current.error.replace(/\s*(Parādi|Show) (QR|the QR)[^.]*\./, '');
         paint(box);
     }
     async function check(box, quiet) {
@@ -585,25 +607,40 @@ const routeInbox = (() => {
             // The draft keeps only known task fields: remember the inbox id per task as soon as it is seen.
             const task = typeof publicTask !== 'undefined' ? publicTask : null;
             if (task?.id && /^[a-f0-9]{20}$/.test(task.ib || '')) { try { localStorage.setItem('routemaster:routewrite:v1:inbox:' + task.id, task.ib); } catch { } }
+            // Name, group, school and title are kept with the mode (only on this phone): after submitting RouteCheck clears them.
+            if (task?.id && task.rm === 1 && (typeof subview === 'undefined' || subview !== 'sent')) {
+                const who = participant(), old = modeOf(task.id);
+                const value = JSON.stringify({ rm: 1, ...(routeRemote.fromTask(task.ch) ? { ch: routeRemote.fromTask(task.ch) } : {}), who: who.name ? who : old?.who || who });
+                if (localStorage.getItem(modeKey(task.id)) !== value) { try { localStorage.setItem(modeKey(task.id), value); } catch { } }
+            }
+            const modeId = task?.id || (typeof completionView !== 'undefined' ? completionView?.id : '') || '';
+            document.body.classList.toggle('route-remote', !!modeOf(modeId)?.rm);
             if (typeof subview === 'undefined' || subview !== 'sent' || typeof packetLink !== 'string' || !packetLink) return;
             let inbox = task?.ib || '';
             const taskId = task?.id || (typeof completionView !== 'undefined' ? completionView?.id : '') || '';
             if (!inbox && taskId) { try { inbox = localStorage.getItem('routemaster:routewrite:v1:inbox:' + taskId) || ''; } catch { } }
-            if (!/^[a-f0-9]{20}$/.test(inbox)) return;
-            if (!inbox || typeof routeInbox === 'undefined' || !routeInbox.ready()) return;
+            const mode = modeOf(taskId), remote = !!mode?.rm;
+            if (!/^[a-f0-9]{20}$/.test(inbox)) inbox = '';
+            const serverOk = typeof routeInbox !== 'undefined' && routeInbox.ready();
+            if (!remote && (!inbox || !serverOk)) return;
+            if (remote && !serverOk) inbox = '';
             const card = document.querySelector('#main .student section.card'); if (!card) return;
             let box = card.querySelector('#remote-send');
-            if (current?.text !== packetLink) current = { text: packetLink, inbox, key: await routeInbox.itemId(packetLink), state: null, error: '' };
+            if (current?.text !== packetLink) current = { text: packetLink, inbox, key: typeof routeInbox !== 'undefined' ? await routeInbox.itemId(packetLink) : '', state: null, error: '', remote, ch: mode?.ch || null, who: mode?.who || null, auto: false };
             if (!current.state) current.state = load(current.key);
             if (!box) {
                 box = document.createElement('div'); box.id = 'remote-send'; box.className = 'remote-send no-print';
                 const anchor = card.querySelector('.short-code, .short-give') || card.querySelector('.qr');
-                (anchor || card.lastElementChild).after(box);
+                if (remote) (card.querySelector('.done-mark') || card.firstElementChild).after(box);
+                else (anchor || card.lastElementChild).after(box);
                 box.addEventListener('click', e => {
+                    if (e.target.closest('[data-remote-copy]')) routeRemote.copy(box.querySelector('.remote-msg textarea').value, e.target.closest('button'));
                     if (e.target.closest('[data-remote-send]')) { e.target.disabled = true; send(box); }
                     if (e.target.closest('[data-remote-check]')) check(box, false);
                 });
                 paint(box);
+                // Remote mode: the work is sent by itself right after submitting (no button, no QR).
+                if (current.remote && current.inbox && !current.state && !current.auto) { current.auto = true; send(box); }
                 clearInterval(timer);
                 timer = setInterval(() => { const b = document.querySelector('#remote-send'); if (b && !document.hidden) check(b, true); }, 30000);
             }
@@ -755,7 +792,27 @@ const routeNotices = (() => {
         v.items = [item, ...v.items.filter(x => !id || x.id !== id)];
         write(v);
         toast(item);
+        desktop(item);
         return item;
+    }
+    // V5.10.0: optional system notifications (Windows / macOS / Chrome) while a RouteMaster tab or installed app is open.
+    // Only the title and the short detail line — never participants' answers. The choice is per device (not in backups).
+    const desktopKey = 'route-suite:v1:desktop-notices';
+    const desktopState = () => !('Notification' in window) ? 'unsupported' : Notification.permission === 'denied' ? 'denied'
+        : Notification.permission === 'granted' && localStorage.getItem(desktopKey) === '1' ? 'on' : 'off';
+    function desktop(item) {
+        if (desktopState() !== 'on' || item.kind === 'error') return;
+        try {
+            const n = new Notification(item.title, {body: item.detail || '', tag: item.id, icon: root + 'assets/icon-192.png', lang: document.documentElement.lang});
+            n.onclick = () => { try { window.focus(); const href = resolve(item.href); if (href) location.href = href; } catch { } n.close(); };
+        } catch { }
+    }
+    async function desktopSet(on) {
+        if (!on) { localStorage.removeItem(desktopKey); return desktopState(); }
+        if (!('Notification' in window)) return 'unsupported';
+        const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+        if (permission === 'granted') localStorage.setItem(desktopKey, '1');
+        return desktopState();
     }
     const remove = id => { const v = read(); const n = v.items.filter(x => x.id !== id); if (n.length !== v.items.length) { v.items = n; write(v); } };
     const unread = () => read().items.filter(x => !x.read).length;
@@ -871,7 +928,7 @@ const routeNotices = (() => {
         if (e.key === key) paint();
         else if (/^route-suite:v1:(incidents|results):/.test(e.key || '')) setTimeout(scan, 200);
     });
-    return {add, remove, open, unread, scan, read};
+    return {add, remove, open, unread, scan, read, desktopState, desktopSet};
 })();
 
 // V5.9.6 short code: visible progress while the server makes the code (no repeated taps), and in RouteCards /
@@ -954,6 +1011,54 @@ const routeNotices = (() => {
             requestAnimationFrame(toTop);
         };
     });
+})();
+
+// V5.10.0 remote mode (attālinātā izpilde): where the participant sends messages to the instructor and the
+// message templates. Instructor: «task activated» message with the link instead of a QR. Participant: «I have done
+// the task» message after submitting (with the work link when the server could not take it).
+const routeRemote = (() => {
+    const kinds = { phone: ['tālrunis', 'phone'], email: ['e-pasts', 'email'], eklase: ['e-klase', 'e-klase'], mykoob: ['Mykoob', 'Mykoob'], other: ['cits kanāls', 'other channel'] };
+    const clean = (value, max) => String(value ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+    const en = () => document.documentElement.lang === 'en';
+    const tr = (lv, english) => en() ? english : lv;
+    // Activity setting {kind,to} → compact task field {k,to}; anything unknown is dropped.
+    function channel(activity) {
+        const c = activity?.contact;
+        return c && Object.hasOwn(kinds, c.kind) ? { k: c.kind, ...(clean(c.to, 80) ? { to: clean(c.to, 80) } : {}) } : null;
+    }
+    const fromTask = ch => ch && Object.hasOwn(kinds, ch.k) ? { k: ch.k, ...(clean(ch.to, 80) ? { to: clean(ch.to, 80) } : {}) } : null;
+    const label = ch => { const c = fromTask(ch); return c ? kinds[c.k][+en()] + (c.to ? ': ' + c.to : '') : ''; };
+    function instructorMessage({ title, group, link, limit, terms, ch, ins }) {
+        const lines = [tr('Sveicināti!', 'Hello!'), '',
+            tr('Jums ir aktivizēts uzdevums izpildei', 'A task has been activated for you') + ': «' + clean(title, 120) + '»' + (clean(group, 60) ? ' (' + clean(group, 60) + ')' : '') + '.',
+            tr('Atver saiti telefonā vai datorā', 'Open the link on a phone or computer') + ':', link, '',
+            tr('Nosacījumi', 'Conditions') + ':',
+            '• ' + (+limit > 0 ? tr('darba laiks', 'time for the work') + ' ' + (+limit) + ' min' : tr('laika ierobežojuma nav', 'no time limit')) + ';',
+            '• ' + tr('darbs jāizpilda patstāvīgi; atbildes saglabājas tavā ierīcē', 'work on your own; answers are saved on your device') + ';',
+            '• ' + tr('pēc iesniegšanas darbs tiek nosūtīts vadītājam automātiski', 'after submitting, the work is sent to the instructor automatically') + '.'];
+        if (clean(terms, 300)) lines.push('• ' + clean(terms, 300));
+        if (label(ch)) lines.push('', tr('Ziņu vadītājam sūti', 'Send your message to the instructor via') + ' — ' + label(ch) + '.');
+        lines.push('', tr('Veiksmi!', 'Good luck!') + (clean(ins, 80) ? '\n' + clean(ins, 80) : ''));
+        return lines.join('\n');
+    }
+    function participantMessage({ name, group, school, title, receipt, link }) {
+        const who = [clean(group, 60), clean(school, 100)].filter(Boolean).join(', ');
+        const lines = [tr('Sveicināti!', 'Hello!'), '',
+            tr('Es', 'I,') + ' ' + (clean(name, 80) || tr('(vārds, uzvārds)', '(name)')) + (who ? ' (' + who + ')' : '') + ', ' +
+            tr('esmu izpildījis(-usi) uzdoto darbu', 'have completed the assignment') + ' «' + clean(title, 120) + '». ' + tr('Lūdzu to izskatīt.', 'Please review it.')];
+        if (receipt) lines.push('', tr('Darbs nosūtīts caur RouteMaster; kvīts', 'The work was sent through RouteMaster; receipt') + ' ' + clean(receipt, 12) + '.');
+        else if (link) lines.push('', tr('Darba saite (atver RouteMaster → Iesniegumi)', 'Work link (open in RouteMaster → Submissions)') + ':', link);
+        lines.push('', tr('Ar cieņu', 'Kind regards') + ',', clean(name, 80));
+        return lines.join('\n');
+    }
+    async function copy(text, button) {
+        let ok = false;
+        try { await navigator.clipboard.writeText(text); ok = true; } catch { }
+        if (!ok) { try { const area = document.createElement('textarea'); area.value = text; document.body.append(area); area.select(); ok = document.execCommand('copy'); area.remove(); } catch { } }
+        if (button) { const was = button.dataset.label || button.textContent; button.dataset.label = was; button.textContent = ok ? tr('Nokopēts ✓', 'Copied ✓') : tr('Atzīmē tekstu un kopē', 'Select the text and copy'); setTimeout(() => { button.textContent = was; }, 1800); }
+        return ok;
+    }
+    return { kinds, channel, fromTask, label, instructorMessage, participantMessage, copy, clean };
 })();
 
 // Password protected instructor archive. Never copy participant drafts, temporary

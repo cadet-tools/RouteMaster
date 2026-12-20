@@ -41,9 +41,14 @@ module.exports = async ({browser, site}) => {
         const teacher = await teacherCtx.newPage(); teacher.on('pageerror', e => errors.push(e.message));
         await teacher.goto(site + '#activities');
         await teacher.locator('#activity [name=name]').fill('Attālinātā iesniegšana');
-        // V5.9.6: remote submission is the instructor's choice per activity (off by default).
-        assert.equal(await teacher.locator('#activity [name=remote]').isChecked(), false);
-        await teacher.locator('#activity [name=remote]').check();
+        // V5.10.0: how the work is done is the instructor's choice per activity — in person by default, or remotely
+        // with the channel for participants' messages and extra conditions.
+        assert.equal(await teacher.locator('#activity [name=remote][value=""]').isChecked(), true);
+        assert.equal(await teacher.locator('#activity [name=contactKind]').isVisible(), false);
+        await teacher.locator('#activity [name=remote][value="1"]').check();
+        await teacher.locator('#activity [name=contactKind]').selectOption('eklase');
+        await teacher.locator('#activity [name=contactTo]').fill('Testa Vadītājs');
+        await teacher.locator('#activity [name=terms]').fill('Izmanto savu karti.');
         await teacher.locator('#activity button[type=submit]').click();
         await teacher.waitForURL(/#activities\//);
         await teacher.locator('#assign [name=newGroup]').fill('Attālinātā grupa');
@@ -59,6 +64,18 @@ module.exports = async ({browser, site}) => {
             answers: refs.map(record => Object.fromEntries(fields.map(([key]) => [key, String(record[key] || '')])))}));
         assert.equal(lesson.ib, 'ab'.repeat(10), 'published task carries the inbox id');
         assert.equal(lesson.inbox.boxes[0].key, 'cd'.repeat(16));
+        assert.deepEqual(await teacher.evaluate(() => ({rm: publicTask.rm, ch: publicTask.ch})), {rm: 1, ch: {k: 'eklase', to: 'Testa Vadītājs'}});
+        // Remote group page: the message for participants instead of the QR, short code and presentation.
+        const give = teacher.locator('#remote-give');
+        await give.waitFor();
+        const message = await give.locator('textarea').inputValue();
+        assert.ok(message.includes(lesson.url) && /Attālinātā kartīte/.test(message) && /e-klase: Testa Vadītājs/.test(message) && /Izmanto savu karti\./.test(message), 'instructor message: ' + message);
+        assert.equal(await teacher.locator('#main .grp-qr > .qr, #main section.card > .qr').first().isVisible(), false, 'no QR in remote mode');
+        assert.equal(await teacher.locator('#main [data-a=shortGive]:visible').count(), 0, 'no short code in remote mode');
+        assert.equal(await teacher.locator('#main [data-a=present]:visible').count(), 0, 'no presentation in remote mode');
+        // The in-person view of the same task (V5.9.6/V5.9.7 short code and presentation checks below).
+        await teacher.evaluate(() => { delete publicTask.rm; render(); });
+        await teacher.locator('#remote-give').waitFor({state: 'detached'});
         // V5.9.6: the short code button shows progress at once (no repeated taps) …
         assert.equal(await teacher.evaluate(() => { const b = document.querySelector('#main [data-a=shortGive]'); b.click(); return b.getAttribute('aria-busy'); }), 'true');
         await teacher.locator('#main .short-code b').waitFor();
@@ -84,6 +101,8 @@ module.exports = async ({browser, site}) => {
         await teacher.setViewportSize(presentSize);
         await teacher.evaluate(() => { for (const [k, v] of Object.entries(window.__plan)) { if (v === undefined) delete publicTask[k]; else publicTask[k] = v; } render(); });
         await teacher.locator('.pv [data-a=present]').click();
+        await teacher.evaluate(() => { publicTask.rm = 1; render(); });
+        await teacher.locator('#remote-give').waitFor();
         // Participant on the phone.
         const learner = await learnerCtx.newPage(); learner.on('pageerror', e => errors.push(e.message));
         await learner.goto(lesson.url);
@@ -121,13 +140,20 @@ module.exports = async ({browser, site}) => {
         await learner.waitForFunction(() => submitAsk || !!packetLink);
         if (await learner.evaluate(() => submitAsk)) await learner.locator('.slide-knob').press('End');
         await learner.waitForFunction(() => !!packetLink && subview === 'sent');
-        // The short code appears by itself, with text for the participant.
-        await learner.locator('#main .short-code b').waitFor();
-        const shortCode = (await learner.locator('#main .short-code b').textContent()).trim();
-        assert.match(await learner.locator('#main .short-code').textContent(), /nodarbību vadītājam/);
-        // Send remotely → receipt; resend returns the same receipt (idempotent).
-        await learner.locator('#remote-send [data-remote-send]').click();
+        // V5.10.0 remote task: the work is sent by itself (no button, no QR, no short code) → receipt, and the message
+        // for the instructor (name, group, school, task, receipt) is ready to copy.
         await learner.locator('#remote-send').getByText(/nosūtīts un saglabāts serverī/).waitFor();
+        assert.equal(await learner.locator('#main .student .qr').first().isVisible(), false, 'no submission QR in remote mode');
+        assert.equal(await learner.locator('#main .short-code, #main .short-give').count() && await learner.locator('#main .short-code:visible, #main .short-give:visible').count(), 0, 'no short code in remote mode');
+        assert.equal(await learner.locator('#remote-send [data-remote-send]').count(), 0);
+        const reply = await learner.locator('#remote-send .remote-msg textarea').inputValue();
+        assert.ok(/Attālināts Dalībnieks \(Attālinātā grupa, Testa skola\)/.test(reply) && /«Attālinātā kartīte»/.test(reply) && /kvīts/.test(reply) && !reply.includes('submit='), 'participant message: ' + reply);
+        assert.match(await learner.locator('#remote-send .remote-msg').textContent(), /e-klase: Testa Vadītājs/);
+        // Without the server the same message carries the work link (sent by the participant, opened in Master → Iesniegumi).
+        const fallback = await learner.evaluate(() => routeRemote.participantMessage({name: 'A B', title: 'T', link: 'https://example.invalid/routewrite/#submit=abc'}));
+        assert.ok(fallback.includes('#submit=abc') && !/kvīts/.test(fallback));
+        // For the Master short-code check below: a submission code made directly (remote mode shows none).
+        const shortCode = await learner.evaluate(async () => shortCodePut(packetLink, 'submission'));
         assert.equal(server.items.size, 1);
         const again = await learner.evaluate(async () => routeInbox.put(localStorage.getItem('routemaster:routewrite:v1:inbox:' + completionView.id), packetLink));
         assert.equal(again.repeated, true); assert.equal(server.items.size, 1);
@@ -143,6 +169,7 @@ module.exports = async ({browser, site}) => {
         assert.match(await note.getAttribute('href'), /routecheck\/.*view=review.*work=/);
         await Promise.all([teacher.waitForURL(/routecheck\/.*work=/), note.click()]);
         await teacher.waitForFunction(() => typeof page === 'string' && page === 'review' && subs?.[active]?.name === 'Attālināts Dalībnieks');
+        assert.equal(await teacher.evaluate(() => subs[active].remote), 1, 'work received through the server is marked remote');
         assert.equal(server.items.size, 0, 'acknowledged items leave the server');
         assert.equal(server.receipts.size, 1);
         const received = await teacher.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('route-suite:v1:results:')).map(k => JSON.parse(localStorage.getItem(k)).results.length).reduce((a, b) => a + b, 0));
@@ -154,8 +181,10 @@ module.exports = async ({browser, site}) => {
         await teacher.evaluate(() => { title = 'Attālinātā kartīte (pārdēvēta)'; activeRecord().closed = Date.now(); saveWorkspace(); toolAfterSave(); });
         await teacher.goto(site + '#results');
         await teacher.locator('#main').getByText('Attālināts Dalībnieks').first().waitFor();
+        await teacher.locator('#main .res-row .remote-chip', {hasText: 'Attālināti'}).first().waitFor();
         await teacher.goto(site + '#people');
         await teacher.locator('#main').getByText('Attālināts Dalībnieks').first().waitFor();
+        await teacher.locator('#main .remote-chip', {hasText: 'Attālināti'}).first().waitFor();
         await teacher.goto(site + 'routecards/?' + new URLSearchParams({activity: lesson.ctx.activity, group: lesson.ctx.group, task: lesson.task, view: 'qr'}));
         await teacher.waitForFunction(id => typeof workspace === 'object' && workspace.activeId === id && !!publicTask, lesson.task);
         await teacher.evaluate(() => { cfg.levels = {ap: 90, da: 60}; saveWorkspace(); toolAfterSave(); });
@@ -179,7 +208,7 @@ module.exports = async ({browser, site}) => {
         await learner.reload();
         await learner.locator('#remote-send').waitFor();
         // Participant sees that the instructor received it.
-        await learner.locator('#remote-send [data-remote-check]').click();
+        if (await learner.locator('#remote-send [data-remote-check]').count()) await learner.locator('#remote-send [data-remote-check]').click();
         await learner.locator('#remote-send').getByText(/saņēma un saglabāja/).waitFor();
         await teacher.goto(site + '#inbox');
         // The submission short code typed in Master is resolved (and recognised as already received).
@@ -207,7 +236,18 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('#route-find-list a', {hasText: 'vērtēšana un laiks'}).first().click();
         await teacher.waitForFunction(() => typeof page === 'string' && page === 'settings');
         assert.equal(await learner.locator('.route-find-btn').count(), 0, 'no search for participants');
+        // V5.10.0 desktop notifications: off by default; once allowed, a new notice also becomes a system notification.
+        await teacher.goto(site + '#settings');
+        await teacher.locator('#desktop-state[data-state="off"]').waitFor();
+        await teacherCtx.grantPermissions(['notifications']);
+        await teacher.evaluate(() => { window.__shown = []; const N = window.Notification; window.Notification = class extends N { constructor(t, o) { super(t, o); window.__shown.push(t + ' | ' + (o?.body || '')); } }; Object.defineProperty(window.Notification, 'permission', {get: () => 'granted'}); window.Notification.requestPermission = async () => 'granted'; });
+        await teacher.locator('#desktop-on').click();
+        await teacher.locator('#desktop-state[data-state="on"]').waitFor();
+        await teacher.locator('#desktop-test').click();
+        await teacher.waitForFunction(() => window.__shown.some(x => /paziņojumu pārbaude/.test(x)));
+        await teacher.locator('#desktop-off').click();
+        await teacher.locator('#desktop-state[data-state="off"]').waitFor();
         assert.deepEqual(errors, []);
-        console.log('Passed: remote submission — task carries inbox id, auto short code, send with receipt (idempotent), Master takes/saves/acks, participant sees received; Master resolves short codes.');
+        console.log('Passed: remote submission — remote mode (channel, conditions, instructor message instead of QR/short code/presentation, auto send, participant message, «Attālināti» marks, desktop notifications), task carries inbox id, send with receipt (idempotent), Master takes/saves/acks, participant sees received; Master resolves short codes.');
     } finally { await teacherCtx.close(); await learnerCtx.close(); }
 };

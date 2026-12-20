@@ -87,6 +87,27 @@ function startMaster() {
     // Opens one participant's work in the RouteCheck detailed review (same table as RouteCheck “Rezultāti”).
     const workHref = (activity, group, task, id, origin = 'results') => toolPath('routecheck', activity, group, task, origin) + '&view=review&work=' + encodeURIComponent(id);
     const avgOf = list => list.length ? Math.round(list.reduce((n, r) => n + (+r.percent || 0), 0) / list.length) : null;
+
+    // V5.10.0: how the work is done — in person (QR, short code, scanning; unchanged) or remotely (message with the link,
+    // work through the server, message templates). Kept as activity.remote (true/false) for compatibility.
+    function modeFields(activity) {
+        const remote = activity?.remote === true, c = activity?.contact || {};
+        const kinds = typeof routeRemote !== 'undefined' ? Object.entries(routeRemote.kinds) : [];
+        return `<fieldset class="mode-pick"><legend>${t('Izpildes veids','How the work is done')}</legend>
+            <label class="master-check"><input type="radio" name="remote" value="" ${remote ? '' : 'checked'}><span><b>${t('Klātienē','In person')}</b> <small class="muted">${t('QR, īsais kods, skenēšana — kā līdz šim','QR, short code, scanning — as before')}</small></span></label>
+            <label class="master-check"><input type="radio" name="remote" value="1" ${remote ? 'checked' : ''}><span><b>${t('Attālināti','Remotely')}</b> <small class="muted">${t('saite ziņā, darbs atnāk caur serveri, bez QR un īsā koda','link in a message, work arrives through the server, no QR or short code')}</small></span></label>
+            <div class="mode-remote">
+                <label>${t('Kur dalībnieks sūta ziņu vadītājam','Where participants send messages')}<select name="contactKind"><option value="">${t('Nenorādīts','Not set')}</option>${kinds.map(([k,[lv,en2]]) => `<option value="${k}" ${c.kind === k ? 'selected' : ''}>${t(lv,en2)}</option>`).join('')}</select></label>
+                <label>${t('Kontakts (tālrunis, e-pasts vai vārds sistēmā)','Contact (phone, email or name in the system)')}<input name="contactTo" maxlength="80" value="${escape(c.to || '')}"></label>
+                <label>${t('Papildu nosacījumi ziņā (nav obligāti)','Extra conditions in the message (optional)')}<input name="terms" maxlength="300" value="${escape(activity?.terms || '')}"></label>
+            </div><small class="muted master-check-hint">${t('Attiecas uz uzdevumiem, ko publicē pēc izvēles. Attālinātam darbam vajag internetu; bez servera darba saite nonāk dalībnieka ziņā.','Applies to tasks published after the choice. Remote work needs internet; without the server the work link travels in the participant’s message.')}</small></fieldset>`;
+    }
+    const modeValues = values => {
+        const kind = String(values.get('contactKind') || ''), to = String(values.get('contactTo') || '').trim().slice(0, 80), terms = String(values.get('terms') || '').trim().slice(0, 300);
+        const remote = values.get('remote') === '1';
+        return { remote, ...(remote && typeof routeRemote !== 'undefined' && Object.hasOwn(routeRemote.kinds, kind) ? { contact: { kind, to } } : { contact: undefined }), terms: remote && terms ? terms : undefined };
+    };
+    const applyMode = (target, values) => { const m = modeValues(values); target.remote = m.remote; if (m.contact) target.contact = m.contact; else delete target.contact; if (m.terms) target.terms = m.terms; else delete target.terms; return target; };
     const levelChips = levels => ['AP','DA','NA'].map(l => `<span class="lvl lvl-${l}">${l} ${levels.filter(x => x === l).length}</span>`).join(' ');
     const statusChip = row => row.assignment.draft ? `<span class="chip">${t('Melnraksts','Draft')}</span>` : row.live ? `<span class="chip ok">${t('Publicēts','Published')}</span>` : `<span class="chip">${t('Publicēšana apturēta','Unpublished')}</span>`;
     // Every assignment row leads to the real RouteCheck/RouteCards screens: QR (with presentation), receiving, review, editor.
@@ -394,7 +415,7 @@ function startMaster() {
             section(t('Jauna aktivitāte', 'New activity'), `<p class="muted">${t('Pēc saglabāšanas atver aktivitāti, pievieno grupas un sagatavo kartīti.','After saving, open the activity, add groups and prepare a card.')}</p><form id="activity">${field('name', t('Nosaukums', 'Name'))}
                 <label>${t('Rīks', 'Tool')}<select name="tool"><option value="RouteCards">RouteCards</option><option disabled>RouteGo · ${t('izstrādē', 'in development')}</option><option disabled>RouteMap · ${t('izstrādē', 'in development')}</option><option disabled>RouteLab · ${t('izstrādē', 'in development')}</option></select></label>
                 <label class="master-check"><input name="finalApproval" type="checkbox" checked>${t('Apstiprināt gala vērtējumu', 'Require final approval')}</label>
-                <label class="master-check"><input name="remote" type="checkbox">${t('Atļaut attālināto iesniegšanu (caur serveri)','Allow remote submission (via server)')}</label><small class="muted master-check-hint">${t('Dalībnieks pēc iesniegšanas var nosūtīt darbu bez QR; RouteMaster to saņem pats. Attiecas uz uzdevumiem, ko publicē pēc ieslēgšanas; vajag internetu.','After submitting, a participant can send the work without a QR; RouteMaster receives it by itself. Applies to assignments published after turning it on; needs internet.')}</small>${saveButton()}</form>`) +
+                ${modeFields(null)}${saveButton()}</form>`) +
             archiveSection();
     }
     function archiveSection() {
@@ -434,7 +455,7 @@ function startMaster() {
                 `<p class="muted">${t('Maini nosaukumu vai vērtējuma apstiprināšanu. Kad aktivitāte beigusies, arhivē to — tā pazūd no sarakstiem un rezultātiem, bet to var atjaunot.','Change the name or approval. When the activity is over, archive it — it disappears from lists and results but can be restored.')}</p>
                 <form data-activity="${activity.id}" class="mt"><label>${t('Nosaukums', 'Name')}<input required maxlength="120" name="name" value="${escape(activity.name)}"></label>
                 <label class="master-check"><input name="finalApproval" type="checkbox" ${activity.finalApproval === false ? '' : 'checked'}>${t('Gala vērtējumu apstiprina vadītājs','Instructor approves final grade')}</label>
-                <label class="master-check"><input name="remote" type="checkbox" ${activity.remote === true ? 'checked' : ''}>${t('Atļaut attālināto iesniegšanu (caur serveri)','Allow remote submission (via server)')}</label><small class="muted master-check-hint">${t('Dalībnieks pēc iesniegšanas var nosūtīt darbu bez QR; RouteMaster to saņem pats. Attiecas uz uzdevumiem, ko publicē pēc ieslēgšanas; vajag internetu.','After submitting, a participant can send the work without a QR; RouteMaster receives it by itself. Applies to assignments published after turning it on; needs internet.')}</small>${saveButton()}</form>
+                ${modeFields(activity)}${saveButton()}</form>
                 <div class="tools mt"><button type="button" data-archive-activity="${activity.id}">${t('Arhivēt aktivitāti','Archive activity')}</button></div>`);
     }
 
@@ -498,7 +519,7 @@ function startMaster() {
                 const last = entry.works.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0))[0];
                 const href = workHref(last.row.activity, last.row.group, last.row.assignment.task, last.id, 'people');
                 return `<tr data-search="${escape(entry.name + ' ' + groupName(entry.group))}" data-f-group="${escape(entry.group)}"><td data-label="${t('Vārds','Name')}"><a class="row-link" href="${escape(href)}">${escape(entry.name)}</a></td><td data-label="${t('Grupa','Group')}">${escape(groupName(entry.group))}</td><td data-label="${t('Darbi','Works')}">${entry.works.length}</td><td class="pct" data-label="${t('Vidēji','Average')}">${avgOf(entry.works)}%</td>
-                    <td data-label="${t('Pēdējais','Latest')}">${entry.works.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)).map(work => `<a class="row-link" href="${escape(workHref(work.row.activity, work.row.group, work.row.assignment.task, work.id, 'people'))}">${escape(work.row.assignment.title)} · ${escape(work.percent)}%</a>`).join('<br>')}</td></tr>`;
+                    <td data-label="${t('Pēdējais','Latest')}">${entry.works.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)).map(work => `<a class="row-link" href="${escape(workHref(work.row.activity, work.row.group, work.row.assignment.task, work.id, 'people'))}">${escape(work.row.assignment.title)} · ${escape(work.percent)}%</a>${work.detail?.remote ? ` <span class="chip remote-chip">${t('Attālināti','Remote')}</span>` : ''}`).join('<br>')}</td></tr>`;
             }).join('')}<tr class="filter-empty" hidden><td colspan="5" class="muted">${t('Neviens dalībnieks neatbilst meklēšanai.','No participant matches.')}</td></tr></tbody></table>` : `<p class="muted">${t('Kad saņemsi darbus, dalībnieki parādīsies šeit.','Participants will appear here after you receive work.')}</p>`) +
             section(t('Saraksts ar roku', 'Manual roster'), `<form id="person">${field('name', t('Vārds vai kods', 'Name or code'))}
             <label>${t('Grupa', 'Group')}<select name="group"><option value="">${t('Bez grupas', 'No group')}</option>${selections(data.groups)}</select></label><button class="primary" type="submit">${t('Pievienot','Add')}</button></form>` +
@@ -567,7 +588,7 @@ function startMaster() {
             const st = w.status, d = w.detail || {};
             const approve = st.id === 'pending' ? `<button type="button" class="sm" title="${escape(t('Fiksēt šo automātisko rezultātu kā gala vērtējumu. Ja nav vajadzīgs, izslēdz aktivitātes iestatījumā «Gala vērtējumu apstiprina vadītājs».','Lock this automatic result as the final grade. Turn off «Instructor approves final grade» in the activity if not needed.'))}" data-approve="${escape(st.key)}" data-activity="${w.row.activity.id}" data-group="${w.row.group}" data-task="${w.row.assignment.task}">${t('Apstiprināt','Approve')}</button>` : `<span class="chip ${st.id === 'approved' ? 'ok' : ''}">${st.label}</span>`;
             const rid = 'r' + routeSearch.fold(w.row.suffix + w.id).replace(/[^a-z0-9]/g, '').slice(-40);
-            return `<tr class="res-row"><td class="res-pick" data-label="${t('Atzīmēt','Select')}"><input type="checkbox" data-res-pick="${escape(workKey(w))}" ${resPicked.has(workKey(w)) ? 'checked' : ''} aria-label="${t('Atzīmēt','Select')} ${escape(w.name)}"></td><td data-label="${t('Vārds','Name')}"><a class="row-link" href="${escape(href)}">${escape(w.name)}</a><div class="muted small">${escape([w.groupLabel, d.school].filter(Boolean).join(' · '))}</div></td>` +
+            return `<tr class="res-row"><td class="res-pick" data-label="${t('Atzīmēt','Select')}"><input type="checkbox" data-res-pick="${escape(workKey(w))}" ${resPicked.has(workKey(w)) ? 'checked' : ''} aria-label="${t('Atzīmēt','Select')} ${escape(w.name)}"></td><td data-label="${t('Vārds','Name')}"><a class="row-link" href="${escape(href)}">${escape(w.name)}</a>${d.remote ? ` <span class="chip remote-chip">${t('Attālināti','Remote')}</span>` : ''}<div class="muted small">${escape([w.groupLabel, d.school].filter(Boolean).join(' · '))}</div></td>` +
                 (showTask ? `<td data-label="${t('Uzdevums','Assignment')}">${escape(w.row.assignment.title)}<div class="muted small">${escape(w.row.activity.name)}</div></td>` : '') +
                 `<td data-label="${t('Punkti','Points')}">${escape(w.points)} / ${escape(w.maximum)}</td><td class="pct" data-label="%">${escape(w.percent)}%</td>
                 <td data-label="${t('Līmenis','Level')}"><span class="lvl lvl-${w.level}">${w.level}</span></td><td data-label="${t('Laiks','Time')}">${durFmt(d.dur)}</td>
@@ -835,6 +856,18 @@ function startMaster() {
             <div class="tools"><a class="button" href="#account">${t('Izvēlēties darba vidi','Choose workspace')}</a><button type="button" class="ghost" id="exit-workspace">${t('Iziet no darba vides','Leave workspace')}</button></div>
             <p class="hint">${t('Iziešana atvieno Google šajā cilnē. Dati paliek šajā pārlūkā; koplietotā datorā lieto atsevišķu pārlūka profilu.','Leaving disconnects Google in this tab. Data stays in this browser; use a separate browser profile on a shared computer.')}</p>`);
     }
+    // V5.10.0: system notifications on this computer (Windows / Chrome / installed app) for the bell's notices.
+    function desktopNoticeSection() {
+        const st = routeNotices?.desktopState?.() || 'unsupported';
+        const text = {on:t('Ieslēgts. Jauni darbi, incidenti un pieprasījumi parādīsies kā sistēmas paziņojumi, kamēr RouteMaster ir atvērts (arī fonā vai kā lietotne).','On. New work, incidents and requests appear as system notifications while RouteMaster is open (also in the background or as an app).'),
+            off:t('Izslēgts. Ieslēdzot pārlūks prasīs atļauju.','Off. Turning it on asks the browser for permission.'),
+            denied:t('Pārlūkā paziņojumi šai vietnei ir bloķēti. Atļauj tos adreses joslas vietnes iestatījumos un mēģini vēlreiz.','Notifications are blocked for this site. Allow them in the address bar site settings and try again.'),
+            unsupported:t('Šis pārlūks sistēmas paziņojumus neatbalsta.','This browser does not support system notifications.')}[st];
+        return section(t('Paziņojumi datorā','Notifications on this computer'), `<p class="muted" id="desktop-state" data-state="${st}">${text}</p>
+            <div class="tools">${st === 'on' ? `<button type="button" id="desktop-off">${t('Izslēgt','Turn off')}</button><button type="button" id="desktop-test">${t('Izmēģināt','Test')}</button>`
+                : st === 'off' ? `<button type="button" class="primary" id="desktop-on">${t('Ieslēgt paziņojumus datorā','Turn on notifications')}</button>` : ''}</div>
+            <p class="muted small">${t('Paziņojumi uz e-pastu vajadzēs servera papildinājumu — plānots.','Email notifications need a server update — planned.')}</p>`);
+    }
     function settings() {
         const profile = routeSuite.read('master-profile') || '';
         const acc = routeDrive.account();
@@ -845,6 +878,7 @@ function startMaster() {
                 `<form id="master-profile"><label>${t('Vārds un uzvārds', 'Full name')}<input name="name" maxlength="60" value="${escape(profile)}"></label>${saveButton()}</form>` +
                 (acc.live ? `<p class="hint">${t('Google konts','Google account')}: <b>${escape(acc.email)}</b></p>` : '') +
                 (acc.name && acc.name !== profile.trim() ? `<div class="tools"><button type="button" class="ghost" id="profile-google" data-name="${escape(acc.name)}">${t('Izmantot vārdu no Google','Use name from Google')}: ${escape(acc.name)}</button></div>` : '')) +
+            desktopNoticeSection() +
             section(t('Izskats un valoda', 'Appearance and language'), `<div class="tools">
                 <label>${t('Valoda', 'Language')}<select id="language-pref"><option value="lv" ${!en ? 'selected' : ''}>Latviešu</option><option value="en" ${en ? 'selected' : ''}>English</option></select></label></div>
                 ${routeFamily.stylePicker(en)}
@@ -1076,14 +1110,14 @@ function startMaster() {
                 return;
             } else if (form.id === 'activity' && name) {
                 const id = crypto.randomUUID();
-                editData(next => { next.activities.push({ id, name, groups: [], tool: 'RouteCards', finalApproval: values.has('finalApproval'), remote: values.has('remote') }); });
+                editData(next => { next.activities.push(applyMode({ id, name, groups: [], tool: 'RouteCards', finalApproval: values.has('finalApproval') }, values)); });
                 status.textContent = t('Aktivitāte izveidota. Pievieno grupu.', 'Activity created. Add a group.');
                 location.hash = activityPath(id);
                 return;
             } else if (name && ['activity', 'group', 'person'].includes(form.id)) {
                 const entry = { id: crypto.randomUUID(), name };
                 editData(next => {
-                    if (form.id === 'activity') next.activities.push({ ...entry, groups: [], tool: 'RouteCards', finalApproval: values.has('finalApproval'), remote: values.has('remote') });
+                    if (form.id === 'activity') next.activities.push(applyMode({ ...entry, groups: [], tool: 'RouteCards', finalApproval: values.has('finalApproval') }, values));
                     if (form.id === 'group') next.groups.push(entry);
                     if (form.id === 'person') next.people.push({ ...entry, group: groupExists ? group : '' });
                 });
@@ -1092,7 +1126,7 @@ function startMaster() {
             } else if (name && form.dataset.group) {
                 editData(next => { next.groups.find(item => item.id === form.dataset.group).name = name; });
             } else if (name && form.dataset.activity) {
-                editData(next => { const target = next.activities.find(item => item.id === form.dataset.activity); target.name = name; target.finalApproval = values.has('finalApproval'); target.remote = values.has('remote'); });
+                editData(next => { const target = next.activities.find(item => item.id === form.dataset.activity); target.name = name; target.finalApproval = values.has('finalApproval'); applyMode(target, values); });
             }
             status.textContent = t('Saglabāts.', 'Saved.');
             render();
@@ -1114,6 +1148,8 @@ function startMaster() {
             return;
         }
         if (event.target.closest('#exit-workspace')) return exitWorkspace();
+        if (event.target.closest('#desktop-on,#desktop-off')) { routeNotices.desktopSet(!!event.target.closest('#desktop-on')).then(() => render()); return; }
+        if (event.target.closest('#desktop-test')) { routeNotices.add({kind:'info', id:'desktop-test', title:t('RouteMaster paziņojumu pārbaude','RouteMaster notification test'), detail:t('Šādi izskatīsies paziņojumi par jauniem darbiem.','This is how notices about new work will look.'), href:'#settings'}); return; }
         if (event.target.closest('#wipe-all')) return wipeDialog();
         const googleName = event.target.closest('#profile-google');
         if (googleName) {
@@ -1183,6 +1219,8 @@ function startMaster() {
                             item.tool = 'RouteCards';
                             item.finalApproval = raw.finalApproval !== false;
                             item.remote = raw.remote === true;
+                            if (item.remote && raw.contact && typeof routeRemote !== 'undefined' && Object.hasOwn(routeRemote.kinds, raw.contact.kind)) item.contact = {kind: raw.contact.kind, to: String(raw.contact.to || '').slice(0, 80)};
+                            if (item.remote && typeof raw.terms === 'string' && raw.terms.trim()) item.terms = raw.terms.trim().slice(0, 300);
                         }
                         if (kind === 'people') item.group = next.groups.some(group => group.id === raw.group) ? raw.group : '';
                         next[kind].push(item);

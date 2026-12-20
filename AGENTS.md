@@ -97,3 +97,10 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - «Atcerēties mani šajā ierīcē» glabā tikai atvasināto atslēgu (`route-suite:drive:v1:remember`), nekad paroli; izvēle pēc noklusējuma izslēgta. To aizmirst «Atvienot», cits konts, nepareiza atslēga un datu dzēšana. Google piekļuvi atjauno tikai ar lietotāja klikšķi.
 - Prezentācijai jāietilpst vienā ekrānā arī ar ieplānotu laiku un īsā koda bloku; `tests/remote-submit.cjs` pārbauda vairākus izmērus. Jaunus elementus prezentācijā izmēro pēc ekrāna augstuma (vh).
 
+## V5.10.0 noteikumi (attālinātā izpilde)
+
+- Plāns un posmi: docs/REMOTE-MODE.md. Klātienes plūsma nemainās; attālināto nosaka `activity.remote` un uzdevuma `rm`.
+- Attālinātā režīmā dalībniekam un vadītāja grupas lapā nerāda QR, īso kodu un prezentāciju; vienmēr jābūt rezerves ceļam bez servera (darba saite ziņā).
+- Pareizās atbildes nekad neliek uzdevumā; kopsavilkumu dalībniekam aprēķina Master (V5.10.2). Apps Script netiek mainīts bez lietotāja lēmuma (e-pasta paziņojumi gaida lēmumu).
+- Sistēmas paziņojumos un ziņu šablonos nav dalībnieku atbilžu.
+

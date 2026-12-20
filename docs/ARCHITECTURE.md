@@ -151,3 +151,13 @@ RouteCards datu lapa var nolasīt `routecheck-workspace.rcsync` (formāts `route
 - `routeInbox` glabā `route-suite:v1:inbox` = `{boxes:[{id,key,expires}]}` (līdz 6, tiek iekļauts pilnajā kopijā un Drive sinhronizācijā). Uzdevuma QR un saitē nonāk tikai `ib`. Darba vienuma ID ir SHA-256 no iesnieguma teksta (32 simboli), tāpēc atkārtota sūtīšana ir idempotenta. RouteWrite glabā `routemaster:routewrite:v1:inbox:<taskId>` un `remote:<itemId>` (kvīts).
 - Master «Iesniegumi»: īsais kods → `routeShortcode.provider.get`. Attālinātā kārta ik 30 s: `take` → `process` → `ack`. Neveiksmīgie vienumi sesijā netiek atkārtoti.
 - `reviewRevision` aprēķina no `toolGradingContent`; pārbaudes kopija tiek atjaunota pie jebkuras izmaiņas.
+
+## Attālinātā izpilde (V5.10.0)
+
+Plāns un posmi: [REMOTE-MODE.md](REMOTE-MODE.md).
+- Aktivitāte: `remote` (true = attālināti), `contact = {kind,to}` (`kind` ∈ phone, email, eklase, mykoob, other; `to` ≤ 80), `terms` ≤ 300. Imports pieņem tikai šīs vērtības.
+- Uzdevums (RouteCards `draftTask` publicējot attālinātai aktivitātei): `rm: 1`, `ch: {k,to}`, `ib` tikai ja iesūtne gatava. Klātienes uzdevumi nemainās.
+- RouteWrite: `routemaster:routewrite:v1:mode:<taskId>` = `{rm, ch, who:{name,group,school,title}}` tikai dalībnieka ierīcē (ziņas šablonam pēc iesniegšanas). Attālinātā uzdevumā darbs tiek nosūtīts automātiski; QR, īsais kods un rezultāta QR skenēšana ir paslēpti (`body.route-remote`).
+- RouteCheck iesniegums no iesūtnes: `remote: 1` (`receiveFromMaster(..., remote)`), rezultāta `detail.remote = 1` — Master rāda «Attālināti» rezultātos un pie dalībnieka. `detail` neietekmē `revision`.
+- `route-suite:v1:desktop-notices` = '1' (ierīces izvēle, nav kopijā un Drive): `routeNotices.add` rāda arī sistēmas paziņojumu (`Notification`) ar virsrakstu un īso aprakstu, nekad ar darba saturu.
+

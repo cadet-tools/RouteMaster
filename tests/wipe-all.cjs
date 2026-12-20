@@ -10,6 +10,8 @@ module.exports = async ({browser,site}) => {
         await page.locator('#group input').fill('Dzēšamā grupa');
         await page.locator('#group button').click();
         await page.evaluate(() => localStorage.setItem('routemaster:routecards:v1:v4:workspace', JSON.stringify({v:4,activeId:'',tasks:{}})));
+        // V5.10.0 namespaces: desktop-notification choice (Master) and the remote-mode note of a task (RouteWrite).
+        await page.evaluate(() => { localStorage.setItem('route-suite:v1:desktop-notices', '1'); localStorage.setItem('routemaster:routewrite:v1:mode:test', '{"rm":1}'); });
         await page.goto(site+'#data');
         await page.locator('#wipe-all').click();
         const go = page.locator('dialog #wipe-go');

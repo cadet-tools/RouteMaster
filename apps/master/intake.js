@@ -102,7 +102,7 @@ const masterIntake = (() => {
                 document.body.append(frame);
             });
             if (!alive(screen)) throw Error();
-            const submit = allow => frame.contentWindow.receiveFromMaster(token,task,publication,revision,allow);
+            const submit = allow => frame.contentWindow.receiveFromMaster(token,task,publication,revision,allow,!!screen.remoteItem);
             let result = await submit(false);
             if (result.kind === 'otherIns') {
                 if (!alive(screen) || screen.background || !confirm(String(result.name) + ' · ' + String(result.ins) + '\n' +
@@ -301,7 +301,9 @@ const masterIntake = (() => {
                 busy = true;
                 try {
                     screen.manualRun = false;
-                    const got = await process(screen, item.text, false);
+                    screen.remoteItem = true;
+                    let got;
+                    try { got = await process(screen, item.text, false); } finally { screen.remoteItem = false; }
                     if (screen.status.dataset.state === 'error') throw Error();
                     if (got?.result && !got.result.duplicate) arrived.push({...got, at:item.at});
                     (done.get(item.box) || done.set(item.box, []).get(item.box)).push(item.id);
