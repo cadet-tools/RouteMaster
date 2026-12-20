@@ -117,6 +117,11 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Apstiprinājumiem izmanto `routeConfirm()` (vienots, centrēts logs), nevis `confirm()`.
 - RouteWrite privātuma politika ir jāsaskaņo ar faktisko datu plūsmu (serveris, attālinātā izpilde); papildina `loadPrivacyBody` papildinājumā.
 
+## V5.11.1 noteikumi
+- Aktivitātes iestatījumi (izpildes veids u.c.) Master aktivitātes lapā vienmēr pirms grupām un «Dot grupai kartīti».
+- `…#c=KODS` RouteWrite sākuma laukā pārlādē uz `#c=KODS` (viens atvēršanas ceļš ar boot logo). Imitācijā rtask kodi nav vienreizēji.
+- Lietotāja skatā nav izstrādātāja terminu (QR iekšējās detaļas, serveris, V3); tie pieder izstrādātāja režīmam.
+
 ## V5.11.0 noteikumi
 
 - Serveris V3: jauni veidi/lauki jāpievieno `tests/apps-script.cjs` un `docs/SECURITY-APPS-SCRIPT.md`; klientam vienmēr jāstrādā arī ar iepriekšējo izvietoto versiju (V2: `bad-kind`, `unknown-action` → rezerve ar paskaidrojumu).

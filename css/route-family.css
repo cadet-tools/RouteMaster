@@ -305,7 +305,7 @@ html[data-tool] .nav-item span { flex:1 1 auto; min-width:0; }
 /* Instructor (RouteCards task page) and participant (RouteWrite sent page): no QR, short code, presentation or result-QR scan. */
 body.route-remote #main .grp-qr > .qr, body.route-remote #main .grp-qr > .short-give, body.route-remote #main .grp-qr > .short-code, body.route-remote #main .grp-qr > p.muted,
 body.route-remote #main .grp-qr [data-a=present], body.route-remote #main .grp-qr [data-a=print],
-body.route-remote #main section.card > .qr, body.route-remote #main section.card > .short-give, body.route-remote #main section.card > .short-code,
+body.route-remote #main section.card > .qr, body.route-remote #main section.card:has(#remote-give) > p.muted, body.route-remote #main section.card > .short-give, body.route-remote #main section.card > .short-code,
 body.route-remote #main .page-head [data-a=grpPresent], body.route-remote #main .page-head [data-a=presentWin], body.route-remote #main .page-head [data-a=present], body.route-remote #main .page-head [data-a=print] { display:none !important; }
 body.route-remote .student section.card:has(> .done-mark) > :is(h1, p.mt, .qr-part), body.route-remote #main section.card > .qr-part, body.route-remote #main .grp-qr > .qr-part,
 body.route-remote .student section.card:has(> .done-mark) > .lead, body.route-remote .student section.card:has(> .done-mark) > p.muted.small,
@@ -336,6 +336,13 @@ body.route-remote .student [data-a=scanFeedback], body.route-remote .student [da
 .route-confirm-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px; }
 .route-confirm-actions button { min-height:44px; }
 
-html.route-resolving body { visibility:hidden; }
+/* V5.11.1 boot logo while a short link is resolved */
+.route-boot { visibility:visible !important; position:fixed; inset:0; z-index:2147482000; display:grid; place-items:center; background:var(--bg, #f5f6fa); color:var(--ink, #111); text-align:center; }
+.route-boot-box { display:grid; justify-items:center; gap:6px; }
+.route-boot-box img { width:72px; height:72px; border-radius:18px; }
+.route-boot-box b { font-size:34px; letter-spacing:-.01em; }
+.route-boot-box b span { color:var(--accent, #213f8f); }
+.route-boot-box small { color:var(--muted, #666); }
+.route-boot-box p { margin:18px 0 0; display:flex; align-items:center; gap:8px; color:var(--muted, #666); }
 /* V5.11.0: a stopped remote work whose incident reached the instructor shows no QR (it is not needed) */
 body.route-remote .student.card:has(#route-incident-sent.ok) > :is(.qr, .short-give, .short-code, .qr-part, p.lead) { display:none !important; }

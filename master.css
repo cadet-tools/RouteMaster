@@ -396,3 +396,5 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master fieldset.mode-pick .mode-remote { display:grid; gap:8px; padding:6px 0 2px 28px; }
 .route-master fieldset.mode-pick:not(:has(input[name=remote][value="1"]:checked)) .mode-remote { display:none; }
 .route-master .remote-chip { background:var(--accent-soft); color:var(--accent); font-size:12px; padding:1px 8px; vertical-align:middle; }
+.route-master .res-actions { display:inline-flex; gap:6px; align-items:center; justify-content:flex-end; flex-wrap:nowrap; }
+.route-master .res-actions .button.sm { min-height:36px; padding:5px 12px; }

@@ -48,6 +48,22 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 | 40 | Apstiprinājuma logs nav vienots ar dizainu un nav centrā | ✅ V5.10.2 |
 | 41 | Vai ir dzinējs, kas pārbauda kvīts numuru no dalībnieka ziņas? | ✅ V5.11.0 (Master «Iesniegumi» un meklētājs) |
 | 42 | Saites derīguma termiņu norāda vadītājs, tas ir ziņā | ✅ V5.11.0 |
+| 43 | Atverot īso saiti — boot logo, nevis tukša lapa, kamēr serveris atbild | ✅ V5.11.1 |
+| 44 | Master rezultātiem poga «Atvērt» (nevis klikšķis uz vārda) | ✅ V5.11.1 |
+| 45 | Aktivitātes iestatījumi zem «Dot grupai kartīti» tiek palaisti garām | ✅ V5.11.1 (iestatījumi pirms grupām) |
+| 46 | RouteWrite sākuma lauks nepieņem īso saiti `…#c=KODS` | ✅ V5.11.1 |
+| 47 | «Izpildes veids» skaidrojumi lietotājam nesaprotami (QR, serveris) | ✅ V5.11.1 vienkāršoti; ⏳ V5.11.2 pārējie izstrādātāja teksti → izstrādātāja režīmā |
+| 48 | Vadītāja e-pasts noklusējumā no Google, maināms iestatījumos | ⏳ V5.11.2 |
+| 49 | Pieslēdzot e-pastu — RouteMaster ziņa ar verifikācijas kodu, kods jāieraksta Master | ⏳ V5.11.2 (Apps Script V4) |
+| 50 | Attālinātai grupai RouteCards joprojām rāda QR; jābūt tikai ziņas šablonam | ⏳ V5.11.2 |
+| 51 | RouteCards grupās «0 darbi», lai gan darbi saņemti | ⏳ V5.11.2 |
+| 52 | Kopsavilkums dalībniekam attālināti — īsā saite ar kvīts kodu | ⏳ V5.11.2 (#14, #18, #38) |
+| 53 | Rezultātos nav redzams «attālināti» un nav filtra | ⏳ V5.11.2 |
+| 54 | Incidentu sadaļa: skaidri skaits pie katra, rādīt tikai tos ar incidentiem | ⏳ V5.11.2 |
+| 55 | Meklētājs nemeklē darba (kvīts) kodus | ⏳ V5.11.2 |
+| 56 | Laiks nav kartītes īpašība — katrai grupai atsevišķi kā vecajā RouteCheck | ⏳ V5.11.2 (jāpārbauda pašreizējā uzvedība) |
+| 57 | Simulācija: «Simulācijas QR telefonam» un «Atvērt simulāciju» neskaidri | ⏳ V5.11.2 |
+| 58 | Simulatorā jāatšķir klātienes un attālinātā grupa | ⏳ V5.11.2 |
 
 ## Agrāk / atvērts
 

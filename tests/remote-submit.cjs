@@ -9,9 +9,9 @@ module.exports = async ({browser, site}) => {
     const handle = body => {
         const a = body.action;
         if (a === 'put' && body.kind === 'rtask' && server.v2) return {ok: false, error: 'bad-kind'};
-        if (a === 'put') { const code = 'K' + String(++server.n).padStart(4, '2').replace(/[01]/g, '2'); server.codes.set(code, body.text); if (body.kind === 'rtask') server.rtask = {code, ttl: body.ttlMs}; return {ok: true, code, expires: Date.now() + (body.ttlMs || 600e3)}; }
+        if (a === 'put') { const code = 'K' + String(++server.n).padStart(4, '2').replace(/[01]/g, '2'); server.codes.set(code, body.text); if (body.kind === 'rtask') { server.rtask = {code, ttl: body.ttlMs}; (server.rtaskCodes ||= new Set()).add(code); } return {ok: true, code, expires: Date.now() + (body.ttlMs || 600e3)}; }
         if (a === 'inbox.mail') { if (server.boxes.get(body.inbox) !== body.key) return {ok: false, error: 'not-found'}; server.mail = body.email; return {ok: true, email: body.email}; }
-        if (a === 'get') { const text = server.codes.get(body.code); if (!text) return {ok: false, error: 'not-found'}; if (server.rtask?.code !== body.code) server.codes.delete(body.code); return {ok: true, text}; }
+        if (a === 'get') { const text = server.codes.get(body.code); if (!text) return {ok: false, error: 'not-found'}; if (!server.rtaskCodes?.has(body.code)) server.codes.delete(body.code); return {ok: true, text}; }
         if (a === 'inbox.create') { const id = 'ab'.repeat(10), key = 'cd'.repeat(16); server.boxes.set(id, key); return {ok: true, inbox: id, key, expires: Date.now() + 14 * 864e5}; }
         if (a === 'inbox.put') {
             if (!server.boxes.has(body.inbox)) return {ok: false, error: 'not-found'};
@@ -28,8 +28,9 @@ module.exports = async ({browser, site}) => {
         if (a === 'inbox.ack') { if (!keyOk) return {ok: false, error: 'not-found'}; let removed = 0; for (const id of body.ids) { const k = body.inbox + id; if (server.items.has(k)) { server.receipts.set(k, server.items.get(k).receipt); server.items.delete(k); removed++; } } return {ok: true, removed}; }
         return {ok: false, error: 'bad-action'};
     };
-    const mock = async ctx => ctx.route('https://script.google.com/**', route => {
+    const mock = async ctx => ctx.route('https://script.google.com/**', async route => {
         const req = route.request();
+        if (server.slowGet && /"action":"get"/.test(req.postData() || '')) await new Promise(r => setTimeout(r, 2500));
         if (req.method() === 'OPTIONS') return route.fulfill({status: 204, headers: {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}});
         const body = req.method() === 'POST' ? JSON.parse(req.postData() || '{}') : {};
         return route.fulfill({contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify(req.method() === 'GET' ? {ok: true, service: 'route-shortcode', version: 2} : handle(body))});
@@ -41,7 +42,7 @@ module.exports = async ({browser, site}) => {
     // V5.10.1: participants are addressed formally («Jūs») in Latvian — no «tu/tev/tavs» and no singular imperatives.
     const informal = page => page.evaluate(() => {
         const text = document.querySelector('#main')?.innerText || '';
-        const re = /(?<![\p{L}])(tu|Tu|tev|Tev|tevi|tavs|tava|tavu|tavas|tavi|tavā|Tavs|Tava|Tavu|Tavas|Tavi|esi|Atver|atver|Noskenē|Parādi|Ievadi|Ieraksti|Pieskaries|Izvēlies|Spied|Pārskati|Turpini|Sagaidi|Aizver|Mēģini|Izej|Iepazīsties|norādi|Norādi|ielīmē|Redzēsi|redzēsi)(?![\p{L}])/u;
+        const re = /(?<![\p{L}])(tu|Tu|tev|Tev|tevi|tavs|tava|tavu|tavas|tavi|tavā|Tavs|Tava|Tavu|Tavas|Tavi|esi|Atver|atver|Noskenē|Parādi|Ievadi|Ieraksti|Pieskaries|Izvēlies|Spied|Pārskati|Turpini|Sagaidi|Aizver|Mēģini|Izej|Iepazīsties|norādi|Norādi|ielīmē|Redzēsi|redzēsi|Pildi|pildi|nemaini|Nemaini|pievieno RouteWrite)(?![\p{L}])/u;
         const m = text.match(re); return m ? text.slice(Math.max(0, m.index - 40), m.index + 40) : '';
     });
     const errors = [];
@@ -64,6 +65,10 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('#activity [name=until]').fill(untilIso);
         await teacher.locator('#activity button[type=submit]').click();
         await teacher.waitForURL(/#activities\//);
+        // V5.11.1: the activity settings (mode, channel, link validity) come before the groups and «Dot grupai kartīti».
+        await teacher.locator('#assign').waitFor(); await teacher.locator('form[data-activity]').waitFor();
+        const order = await teacher.evaluate(() => { const set = document.querySelector('form[data-activity]'), grp = document.querySelector('#assign'); return !!set && !!grp && (set.compareDocumentPosition(grp) & Node.DOCUMENT_POSITION_FOLLOWING) > 0; });
+        assert.equal(order, true, 'settings above the groups');
         await teacher.locator('#assign [name=newGroup]').fill('Attālinātā grupa');
         await teacher.locator('#assign button[type=submit]').click();
         await Promise.all([teacher.waitForURL(/routecards\//), teacher.locator('#give-card a.button').click()]);
@@ -84,6 +89,13 @@ module.exports = async ({browser, site}) => {
         const give = teacher.locator('#remote-give');
         await give.waitFor();
         await give.locator('[data-link-note]').filter({hasText: /Īsā saite derīga līdz/}).waitFor();
+        // No sideways scrolling on the remote task page (seen on the public site at 1040 px).
+        for (const width of [1040, 1280]) {
+            await teacher.setViewportSize({width, height: 900}); await teacher.waitForTimeout(200);
+            const wide = await teacher.evaluate(() => { const scroller = [...document.querySelectorAll('*')].find(el => el.scrollWidth > el.clientWidth + 1 && ['auto', 'scroll'].includes(getComputedStyle(el).overflowX)); if (!scroller) return ''; const r = scroller.getBoundingClientRect(); const out = [...scroller.querySelectorAll('*')].filter(el => el.getBoundingClientRect().right > r.right + 1).slice(0, 3).map(el => el.tagName + '.' + el.className + ' ' + Math.round(el.getBoundingClientRect().right)); return (scroller.id || scroller.className) + ' > ' + out.join(' | '); });
+            assert.equal(wide, '', 'no horizontal overflow at ' + width);
+        }
+        await teacher.setViewportSize({width: 1280, height: 900});
         const message = await give.locator('textarea').inputValue();
         const shortUrl = (message.match(/https?:\S+\/routewrite\/#c=[A-Z0-9]{5}/) || [])[0];
         const untilLv = until.toLocaleDateString('lv-LV', {day: '2-digit', month: '2-digit', year: 'numeric'});
@@ -143,6 +155,7 @@ module.exports = async ({browser, site}) => {
         const submitStep = await learner.evaluate(() => window.__submitStep || '');
         if (submitStep) assert.ok(/automātiski/.test(submitStep) && !/Parādu iesnieguma QR/.test(submitStep), 'remote tutorial step: ' + submitStep.slice(0, 300));
         assert.equal(await informal(learner), '', 'work page in formal Latvian');
+        assert.equal(await learner.locator('.foot-storage').first().textContent(), 'Dati paliek Jūsu ierīcē');
         // Leaving the page covers it completely (RouteCheck's cover had no style and was a line of text at the bottom).
         const cover = await learner.evaluate(() => { const b = document.getElementById('blackout'); b.hidden = false; const r = b.getBoundingClientRect(), cs = getComputedStyle(b); const out = {full: r.top <= 0 && r.left <= 0 && r.right >= innerWidth && r.bottom >= innerHeight, position: cs.position, text: b.textContent}; b.hidden = true; return out; });
         assert.deepEqual(cover, {full: true, position: 'fixed', text: 'Saturs paslēpts. Atgriezieties darbā.'});
@@ -247,6 +260,8 @@ module.exports = async ({browser, site}) => {
         await teacher.goto(site + '#results');
         await teacher.locator('#main').getByText('Attālināts Dalībnieks').first().waitFor();
         await teacher.locator('#main .res-row .remote-chip', {hasText: 'Attālināti'}).first().waitFor();
+        // V5.11.1: each result row has a visible «Atvērt» button (not only the name link).
+        assert.match(await teacher.locator('#main .res-row .res-open-work').first().getAttribute('href'), /routecheck\/.*view=review.*work=/);
         await teacher.goto(site + '#people');
         await teacher.locator('#main').getByText('Attālināts Dalībnieks').first().waitFor();
         await teacher.locator('#main .remote-chip', {hasText: 'Attālināti'}).first().waitFor();
@@ -323,9 +338,27 @@ module.exports = async ({browser, site}) => {
         const stoppedCtx = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
         stoppedCtx.setDefaultTimeout(15000); await mock(stoppedCtx);
         const stopped = await stoppedCtx.newPage(); stopped.on('pageerror', e => errors.push(e.message));
+        // V5.11.1: the short link pasted into the RouteWrite start field opens the task too.
+        const entryCtx = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}); await mock(entryCtx);
+        const entry = await entryCtx.newPage(); entry.on('pageerror', e => errors.push(e.message));
+        await entry.goto(site + 'routewrite/');
+        await entry.locator('#assignmentEntryValue').fill(shortUrl);
+        await entry.locator('#assignmentEntry button[type=submit]').click();
+        // Two navigations (to #c=CODE, then to the task link); poll until the settled page shows the task.
+        let opened = '';
+        for (let i = 0; i < 60 && opened !== 'Attālinātā kartīte'; i++) {
+            await entry.waitForTimeout(500);
+            opened = await entry.evaluate(() => /^#task=/.test(location.hash) && typeof page !== 'undefined' && page === 'student' && typeof publicTask !== 'undefined' && publicTask ? publicTask.title : '').catch(() => '');
+        }
+        assert.equal(opened, 'Attālinātā kartīte', 'short link in the start field opens the task');
+        await entryCtx.close();
         // V5.11.0: opened through the short link …/routewrite/#c=CODE.
-        await stopped.goto(shortUrl);
-        await stopped.waitForFunction(url => location.href === url && typeof publicTask !== 'undefined' && publicTask?.rm === 1, lesson.url, {timeout: 20000});
+        // While the server answers, the boot logo is shown (never a blank page).
+        server.slowGet = true;
+        await stopped.goto(shortUrl, {waitUntil: 'commit'});
+        await stopped.locator('#route-boot').filter({hasText: /RouteWrite/}).filter({hasText: /Atver uzdevumu/}).waitFor();
+        server.slowGet = false;
+        await stopped.waitForFunction(url => location.href === url && performance.getEntriesByType('navigation')[0]?.type === 'reload' && typeof appReady !== 'undefined' && typeof publicTask !== 'undefined' && publicTask?.rm === 1, lesson.url, {timeout: 20000});
         await stopped.evaluate(async () => { await appReady; for (let step = 0; step < 20 && !tutorialDone; step++) { tutorialSolve(); tutorialNext(); } name = 'Apturēts Dalībnieks'; saveDraft(true); render(); });
         await stopped.waitForFunction(() => page === 'student', null, {timeout: 30000});
         if (await stopped.getByRole('button', {name: 'Sākt darbu'}).count()) await stopped.getByRole('button', {name: 'Sākt darbu'}).click();

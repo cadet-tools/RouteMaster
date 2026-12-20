@@ -409,6 +409,20 @@ Testi (`remote-submit.cjs`): kļūdas paziņojums centrā augšā; attālinātā
 Nākamais: V5.11 (Apps Script V3 un attālinātā izpilde līdz galam) — APROBACIJA.md «Nākamo darbu saraksts».
 
 
+## V5.11.1 — 2026-12-20 (aprobācijas labojumi)
+
+**Paveikts**
+- Īsā saite `…/routewrite/#c=KODS`: kamēr serveris atbild, redzams RouteWrite boot logo «Atver uzdevumu…» (nekad tukša lapa).
+- RouteWrite sākuma lauks pieņem arī ielīmētu īso saiti (ved caur to pašu atvēršanu ar boot logo).
+- Master «Rezultāti»: rindā poga «Atvērt» pirms «Posmi».
+- Aktivitātes lapa: «Aktivitātes iestatījumi» (nosaukums, apstiprināšana, izpildes veids, kanāls, termiņš) pirms grupām un «Dot grupai kartīti»; grupas blokā izpildes veida kopsavilkums; «Arhivēšana» atsevišķi beigās.
+- «Izpildes veids» skaidrojumi lietotāja valodā (bez QR/servera terminiem). Atlikušie neformālie vārdi RouteWrite → «Jūs».
+
+**Testi**
+- baseline 162; `tests/module-flow.cjs` 18 sekmīgi (jauns: iestatījumu secība, īsā saite sākuma laukā, boot logo, «Atvērt»).
+
+**Nākamais** — V5.11.2 (aprobācija #47–#58).
+
 ## V5.11.0 — 2026-12-20 (Apps Script V3 un attālinātā izpilde, 1. daļa)
 
 - **Apps Script V3** (`server/apps-script/Code.gs`, jāizvieto lietotājam — docs/APPS-SCRIPT.md): attālinātā uzdevuma īsā saite `rtask` (≤ 30 d), atbildes kanāla atzīmes (`reply`, `hint`; iesūtne pieņem arī `result=`/`unlock=`), e-pasta paziņojums iesūtnes īpašniekam bez satura, ne biežāk kā reizi 10 min. V2 rindas saderīgas.

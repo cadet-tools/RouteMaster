@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.11.0";
+const ROUTE_FAMILY_VERSION = "5.11.1";
 const ROUTE_SHORTCODE_URL = "https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
@@ -97,7 +97,7 @@ const routeFamily = {
         const brand = learner ? '<span class="dev-logo">' + credit + '</span>'
             : '<a class="dev-logo" href="https://cadet.lv/" target="_blank" rel="noopener" aria-label="' + developer + '">' + credit + '</a>';
         return brand + '<span class="foot-meta"><span>' + name + '</span><span>' +
-            '<span class="foot-storage">' + (en ? 'Data stays on your device' : 'Dati paliek tavā ierīcē') + '</span>' + '</span><span>' + browser + '</span>' + privacy + '</span>';
+            '<span class="foot-storage">' + (en ? 'Data stays on your device' : /\/routewrite\//.test(location.pathname) ? 'Dati paliek Jūsu ierīcē' : 'Dati paliek tavā ierīcē') + '</span>' + '</span><span>' + browser + '</span>' + privacy + '</span>';
     },
     usesPanels() {
         return matchMedia('(min-width:901px)').matches &&
@@ -1126,8 +1126,8 @@ const routeFormal = (() => {
         Izej: 'Izejiet', Izpildi: 'Izpildiet', Aizpildi: 'Aizpildiet', Pārbaudi: 'Pārbaudiet', Turi: 'Turiet', Sāc: 'Sāciet', Velc: 'Velciet', Ritini: 'Ritiniet',
         Neizej: 'Neizejiet', Neaizver: 'Neaizveriet', Izmēģini: 'Izmēģiniet', Iepazīsties: 'Iepazīstieties', Nolasi: 'Nolasiet', Mēri: 'Mēriet', Aprēķini: 'Aprēķiniet',
         Salīdzini: 'Salīdziniet', Skaties: 'Skatieties', Vērsies: 'Vērsieties', Rādi: 'Rādiet', Izlem: 'Izlemiet', Uzgaidi: 'Uzgaidiet', Pagaidi: 'Pagaidiet',
-        Norādi: 'Norādiet', Ielīmē: 'Ielīmējiet', Redzēsi: 'Redzēsiet', Varēsi: 'Varēsiet', Saņemsi: 'Saņemsiet', Būsi: 'Būsiet', Nokļūsi: 'Nokļūsiet' };
-    const capOnly = { Skenē: 'Skenējiet', Saglabā: 'Saglabājiet', Lieto: 'Lietojiet', Izmanto: 'Izmantojiet', Pievieno: 'Pievienojiet', Lūdz: 'Lūdziet', 
+        Norādi: 'Norādiet', Ielīmē: 'Ielīmējiet', Pildi: 'Pildiet', Nemaini: 'Nemainiet', Maini: 'Mainiet', Uzmanies: 'Uzmanieties', Paņem: 'Paņemiet', Atrodi: 'Atrodiet', Nosaki: 'Nosakiet', Pārliecinies: 'Pārliecinieties', Ievēro: 'Ievērojiet', Atceries: 'Atcerieties', Uzraksti: 'Uzrakstiet', Redzēsi: 'Redzēsiet', Varēsi: 'Varēsiet', Saņemsi: 'Saņemsiet', Būsi: 'Būsiet', Nokļūsi: 'Nokļūsiet' };
+    const capOnly = { Sagatavo: 'Sagatavojiet', Skenē: 'Skenējiet', Saglabā: 'Saglabājiet', Lieto: 'Lietojiet', Izmanto: 'Izmantojiet', Pievieno: 'Pievienojiet', Lūdz: 'Lūdziet', 
         Raksti: 'Rakstiet', Ieslēdz: 'Ieslēdziet', Atzīmē: 'Atzīmējiet', Iestati: 'Iestatiet', Labo: 'Labojiet', Gaidi: 'Gaidiet' };
     const rules = [];
     for (const [a, b] of Object.entries(both)) { rules.push(word(a, b)); rules.push(word(a.toLowerCase(), b.toLowerCase())); }
@@ -1142,6 +1142,7 @@ const routeFormal = (() => {
         { rules.push(word(w, 'Jūsu')); rules.push(word(w[0].toUpperCase() + w.slice(1), 'Jūsu')); }
     rules.push(word('Esmu iepazinies', 'Esmu iepazinies(-usies)'));
     rules.push(word('šajā telefonā', 'šajā ierīcē'), word('Šajā telefonā', 'Šajā ierīcē'));
+    rules.push([/Ērtākam darbam pievieno RouteWrite/g, 'Ērtākam darbam pievienojiet RouteWrite']);
     const remote = () => typeof publicTask !== 'undefined' && publicTask?.rm === 1;
     const remoteText = [
         ['Pēc tam rīks sagatavos iesnieguma QR, ja esi aizpildījis savus datus.', 'Pēc iesniegšanas darbs automātiski tiks nosūtīts vadītājam, ja esi aizpildījis savus datus.'],
@@ -1315,14 +1316,17 @@ const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) =>
     const tr = (lv, english) => en() ? english : lv;
     const code = (location.hash.match(/^#c=([A-Za-z0-9]{5})$/) || [])[1];
     if (code) {
-        // Nothing of the start screen flashes while the link is looked up.
-        document.documentElement.classList.add('route-resolving');
+        // V5.11.1: the boot logo stays while the server is asked (never a blank page), until the task opens.
+        const boot = document.createElement('div');
+        boot.id = 'route-boot'; boot.className = 'route-boot'; boot.setAttribute('role', 'status');
+        boot.innerHTML = `<div class="route-boot-box"><img src="assets/logo.svg" alt="" width="72" height="72"><b>Route<span>Write</span></b><small>${tr('Darbina RouteMaster', 'Powered by RouteMaster')}</small><p><span class="sc-spin" aria-hidden="true"></span> ${tr('Atver uzdevumu…', 'Opening the task…')}</p></div>`;
+        (document.body || document.documentElement).append(boot);
         addEventListener('DOMContentLoaded', async () => {
             let text = '';
             try { text = await routeShortcode.provider.get(code.toUpperCase()); } catch { }
             const target = text && /#task=[\w-]+/.test(text) ? new URL(text, location.href) : null;
             if (target && target.origin === location.origin && target.pathname === location.pathname) { location.replace(target.href); location.reload(); return; }
-            document.documentElement.classList.remove('route-resolving');
+            document.getElementById('route-boot')?.remove();
             history.replaceState(null, '', location.pathname);
             setTimeout(() => { try { notice = text ? tr('Šī saite nav RouteWrite uzdevums.', 'This link is not a RouteWrite task.') : tr('Saite vairs nav derīga (beidzies termiņš) vai serveris nav sasniedzams. Lūdziet vadītājam jaunu saiti.', 'The link is no longer valid (expired) or the server cannot be reached. Ask the instructor for a new link.'); noticeTone = 'bad'; render(); } catch { } }, 300);
         });
@@ -1363,3 +1367,11 @@ const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) =>
         document.querySelector('#route-incident-sent').textContent = text;
     }
 })();
+
+// V5.11.1 RouteWrite start screen: a pasted short link …/routewrite/#c=CODE is accepted like the 5-character code.
+document.addEventListener('submit', e => {
+    if (e.target?.id !== 'assignmentEntry' || !/\/routewrite\//.test(location.pathname)) return;
+    const input = e.target.querySelector('#assignmentEntryValue'), m = String(input?.value || '').match(/#c=([A-Za-z0-9]{5})(?![A-Za-z0-9])/);
+    // Same path as opening the short link itself: boot logo, server lookup, task (or a clear notice).
+    if (m) { e.preventDefault(); e.stopImmediatePropagation(); location.replace(location.pathname + '#c=' + m[1].toUpperCase()); location.reload(); }
+}, true);
