@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.9.7";
+const ROUTE_FAMILY_VERSION = "5.9.8";
 const ROUTE_SHORTCODE_URL = "https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
@@ -925,6 +925,33 @@ const routeNotices = (() => {
             const result = await base(...args);
             if (ended.includes(notice) && publicTask && page === 'student') { notice = ''; noticeTone = ''; }
             return result;
+        };
+    });
+})();
+
+// V5.9.8 RouteWrite on phones: moving to the next column starts at the column heading and does not open the
+// keyboard by itself (RouteCheck focused the first empty cell, which on iOS opened the keyboard and pushed the
+// page up so the heading went under the sticky task bar). With a mouse/keyboard the first empty cell is focused as before.
+(() => {
+    if (!/\/routewrite\//.test(location.pathname)) return;
+    const touch = () => matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+    addEventListener('DOMContentLoaded', () => {
+        if (typeof scrollCardCol !== 'function') return;
+        const base = scrollCardCol;
+        const toTop = () => {
+            const card = document.querySelector('.cf'), bar = document.querySelector('.stu-top');
+            if (!card) return;
+            // The bar's stuck position (CSS top + height), not where it happens to be now.
+            const stuck = bar ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.getBoundingClientRect().height : 0;
+            window.scrollTo({ top: Math.max(0, window.scrollY + card.getBoundingClientRect().top - stuck - 8), behavior: 'instant' });
+        };
+        scrollCardCol = (focus = false) => {
+            if (!focus || !touch()) return base(focus);
+            document.activeElement?.blur?.();
+            const s = $('cfSlides');
+            if (s?.scrollTo) s.scrollTo({ left: colIdx * s.clientWidth, behavior: 'instant' });
+            toTop();
+            requestAnimationFrame(toTop);
         };
     });
 })();

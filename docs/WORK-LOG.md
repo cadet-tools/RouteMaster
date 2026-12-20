@@ -348,3 +348,17 @@ Nepārbaudīts: reāls Google konts (uznirstošā loga uzvedība, kad piekļuve 
 
 Nākamais: lietotāja aprobācija (V5.9.6/V5.9.7 starp ierīcēm), tad V6.0 «moduļa līgums» pēc lēmuma.
 
+
+## V5.9.8 — 2026-12-20
+
+Aprobācija (lietotājs, iPhone + dators):
+- **RouteWrite: jaunā kolonna nesākās no augšas, un atvērās tastatūra.** Cēlonis: RouteCheck pēc «Nākamā kolonna» automātiski fokusēja pirmo tukšo lauku; iOS atvēra tastatūru un pabīdīja lapu, tāpēc kolonnas virsraksts palika zem uzdevuma joslas. Telefonā (skārienekrānā) lauks vairs netiek fokusēts pats, un kolonna tiek rādīta no virsraksta zem fiksētās joslas. Ar peli/tastatūru uzvedība nemainās. (RouteWrite slānis `apps/family/family.js`, baseline netiek aiztikts.)
+- **Master moduļu pārskats:** RouteCheck blokā apguves līmeņi (AP/DA/NA) tagad ir ceturtajā pogu vietā, nevis atsevišķā rindā virs pogām — bloks izlīdzināts ar pārējiem. Moduļu pogu stils vairs neskar līmeņu birkas.
+- **Dati un kopija → «Tikai RouteMaster kopsavilkums (JSON)»:** divas vienādas pogas vienā rindā («Lejupielādēt kopiju», «Apvienot RouteMaster kopiju…»); faila izvēle ir poga, nevis lauks ar virsrakstu.
+
+Testi: `remote-submit.cjs` — telefonā kartītes režīmā «Nākamā kolonna» neko nefokusē un kolonnas virsraksts ir zem joslas (bez labojuma krīt: fokusēts INPUT). Ekrānuzņēmumi 1440 (tumšā) un 390 (gaišā). Regresija: baseline 162, module-flow 18/18.
+
+Nepārbaudīts: īstā iOS tastatūras uzvedība (WebKit nav pieejams) — jāpārbauda aprobācijā.
+
+Nākamais: V5.10 attālinātās izpildes režīms pēc lietotāja aprobācijas saraksta (sk. zemāk — plāns).
+

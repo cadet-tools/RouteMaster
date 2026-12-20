@@ -172,7 +172,7 @@ function startMaster() {
         const incidents = m.rows.reduce((n, r) => n + r.incidents, 0), pending = m.rows.reduce((n, r) => n + r.pending, 0);
         const published = m.cards.filter(c => c.published).length + m.rows.filter(r => r.live && !m.records[r.assignment.task]?.cardId).length;
         const figure = (value, label, href) => `<a class="mod-figure" href="${escape(href)}"><b>${value}</b><span>${label}</span></a>`;
-        const links = list => '<div class="mod-links">' + list.map(([label, href]) => `<a href="${escape(href)}">${label}</a>`).join('') + '</div>';
+        const links = (list, extra = '') => '<div class="mod-links">' + list.map(([label, href]) => `<a href="${escape(href)}">${label}</a>`).join('') + extra + '</div>';
         const card = (name, path, icon, role, body, status = 'ok') => {
             const pendingModule = status === 'dev';
             const head = routeFamily.icon(icon) + `<div><strong>${name}</strong><small class="entry-attribution">${name === 'RouteMaster' ? t('Route pārvaldības centrs','Route suite management') : t('Darbina RouteMaster','Powered by RouteMaster')}</small></div>`;
@@ -196,8 +196,9 @@ function startMaster() {
                 links([[t('Visi uzdevumi','All tasks'),'routecards/?view=tasks&return=overview'],[t('Jauna kartīte','New card'),'routecards/?view=editor&return=overview'],[t('Pārkāpumi','Incidents'),'#incidents'],[t('Simulācijas','Simulations'),'#simulations']])) +
             card('RouteCheck', 'routecheck/?return=overview', 'scan', t('Darbu saņemšana, vērtēšana, rezultātu QR, CSV, drukāšana un prezentācija.','Receiving, grading, result QR, CSV, printing and presentation.'),
                 `<div class="mod-figures">${figure(m.works.length, t('saņemti darbi','works received'), '#results')}${figure(avg === null ? '–' : avg + '%', t('vidējais','average'), '#results')}${figure(checkPending, t('gaida atšifrēšanu','awaiting decryption'), '#inbox')}${figure(m.loose.length, t('nesaistītas kartītes','unlinked cards'), 'routecards/?view=data&return=overview')}</div>` +
-                (levels.length ? `<div class="mark">${levelChips(levels)}</div>` : '') +
-                links([[t('Saņemt darbus','Receive work'),'#inbox'],[t('Rezultāti','Results'),'#results'],[t('Dalībnieki','Participants'),'#people']])) +
+                // V5.9.8: the grading levels fill the fourth slot of the button grid, so the card lines up with the others.
+                links([[t('Saņemt darbus','Receive work'),'#inbox'],[t('Rezultāti','Results'),'#results'],[t('Dalībnieki','Participants'),'#people']],
+                    `<a class="mod-levels mark" href="#results" aria-label="${t('Apguves līmeņi','Achievement levels')}">${levelChips(levels)}</a>`)) +
             card('RouteWrite', 'routewrite/', 'edit', t('Dalībnieka vide: atver uzdevumu ar QR vai īso kodu, aizpilda un parāda iesnieguma QR. Pieteikšanās nav vajadzīga.','Participant view: opens the task by QR or short code, fills it in and shows the submission QR. No sign-in.'),
                 `<div class="mod-figures">${figure(live.length, t('aktīvi uzdevumi dalībniekiem','live tasks for participants'), '#assignments')}${figure(m.works.length, t('iesniegti darbi','submitted works'), '#results')}</div>
                 <p class="muted small">${t('Dalībnieku melnraksti paliek viņu telefonos; RouteMaster tos neredz līdz iesniegšanai.','Participant drafts stay on their phones; RouteMaster sees them only after submission.')}</p>` +
@@ -649,7 +650,7 @@ function startMaster() {
                 actions('routecards/?view=data&return=data',t('Pārcelt RouteCheck kopiju (failu vai Google Drive)','Import RouteCheck backup (file or Google Drive)'))) +
             section(t('Tikai RouteMaster kopsavilkums (JSON)', 'RouteMaster summary only (JSON)'),
                 `<p>${t('Kopijā ir aktivitātes, grupas, dalībnieki un RouteMaster saņemtie rezultāti.', 'The backup contains activities, groups, participants and results sent to RouteMaster.')}</p>
-                <div class="tools"><button id="export" type="button">${t('Lejupielādēt kopiju', 'Download backup')}</button><label>${t('Apvienot RouteMaster kopiju', 'Merge RouteMaster backup')}<input type="file" id="import" accept=".json,application/json"></label></div>`) +
+                <div class="tools json-tools"><button id="export" type="button">${t('Lejupielādēt kopiju', 'Download backup')}</button><label class="button file-pick">${t('Apvienot RouteMaster kopiju…', 'Merge RouteMaster backup…')}<input type="file" id="import" accept=".json,application/json"></label></div>`) +
             section(t('Specializētie rīki', 'Specialist tools'),
                 `<p>${t('Kartīšu, atslēgu un iesniegumu kopiju atver attiecīgajā rīkā.', 'Open backups with cards, keys and submissions in the corresponding tool.')}</p>
                 <div class="tools">${actions('routecards/?view=data&return=data', 'RouteCards')}${actions('routewrite/', 'RouteWrite')}${actions('routecheck/?view=data&return=data', 'RouteCheck')}${actions('test-instructor/', t('Iepriekšējā darba vide', 'Previous workspace'))}</div>`) +
