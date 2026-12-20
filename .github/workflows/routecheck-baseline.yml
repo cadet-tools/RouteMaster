@@ -31,6 +31,11 @@ jobs:
       - name: RouteCheck regression suite
         if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
         run: node tests/run.cjs
+      - name: Apps Script security and grading regressions
+        working-directory: .
+        run: |
+          node tests/apps-script.cjs
+          node tests/server-grading.cjs
       - name: Build and verify RouteMaster test site
         working-directory: .
         run: |

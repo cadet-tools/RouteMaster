@@ -130,7 +130,7 @@ module.exports = async () => {
     while (codes.rows.length < 2000) codes.rows.push(['X' + codes.rows.length, 'unlock', clock.now, clock.now + 600e3, 0, 1, '~unlock=x']);
     assert.equal(post({ action: 'put', kind: 'unlock', text: 'unlock=more' }).error, 'full');
     codes.rows.splice(1);
-    assert.equal(JSON.parse(box.doGet().text).version, 7);
+    assert.equal(JSON.parse(box.doGet().text).version, 8);
 
     // V3 remote task link (…/routewrite/#c=CODE): many reads, same text → same code, valid for 30 days, not 31.
     const rtaskText = 'https://cadet-tools.github.io/RouteMaster/routewrite/#task=' + 'R'.repeat(2500);
@@ -220,7 +220,9 @@ module.exports = async () => {
     assert.equal(post({ action: 'grade.key', inbox: box7.inbox, key: 'wrong', task: 'T7', spec }).error, 'not-found', 'grading data only with the inbox key');
     assert.ok(post({ action: 'grade.key', inbox: box7.inbox, key: box7.key, task: 'T7', spec }).ok);
     const open = (att, pid = 'K7Q2M', extra = {}) => post({ action: 'session.open', inbox: box7.inbox, task: 'T7', attempt: att, pid, ...extra });
-    const submit = (token, id, a = answers, text = 'submit=enc-' + id) => post({ action: 'work.submit', inbox: box7.inbox, token, id, text, a });
+    // Structurally valid v2 test envelope, deliberately not authenticated by Master.
+    const packet = id => 'submit=' + Buffer.concat([Buffer.from([2, 0, 4]), Buffer.alloc(64, 1), Buffer.alloc(12, 2), crypto.createHash('sha256').update(id).digest()]).toString('base64url');
+    const submit = (token, id, a = answers, text = packet(id)) => post({ action: 'work.submit', inbox: box7.inbox, token, id, text, a });
     // 19: the old separate grading call no longer grades (and is recorded).
     assert.equal(post({ action: 'grade.check', inbox: box7.inbox, id: 'x'.repeat(10), task: 'T7', pid: 'K7Q2M', a: answers }).error, 'gone');
     // 3 / 5: no grading without a session; a made-up session is refused.
@@ -236,18 +238,22 @@ module.exports = async () => {
     // The real submission: work stored in the inbox, graded once, totals now, details only after release.
     const r1 = submit(s1.token, 'work-v7-0001');
     assert.ok(r1.ok && r1.receipt.sha && r1.pid === 'K7Q2M');
-    assert.deepEqual([r1.summary.pct, r1.summary.lv], [75, 'DA']);
+    assert.ok(r1.pending && !r1.summary && !r1.detail, 'shared link must not disclose even totals');
     assert.equal(r1.detail, undefined, 'detailed feedback waits for the end of the group');
     assert.ok(!JSON.stringify(r1).includes('12405690') && !JSON.stringify(r1).includes('"45"'), 'no correct answers');
     // 7: the same request again (network retry) returns the same result.
     const r1b = submit(s1.token, 'work-v7-0001');
-    assert.ok(r1b.ok && r1b.repeated && r1b.summary.pct === 75);
+    assert.ok(r1b.ok && r1b.repeated && r1b.pending && !r1b.summary);
     // 6 / 9 / 12: changed answers or a second work in the same session are refused — no second grading.
     assert.equal(submit(s1.token, 'work-v7-0001', [['12345678', '12405690', '45', '1200', '', '', '']]).error, 'already-submitted');
     assert.equal(submit(s1.token, 'work-v7-0002').error, 'already-submitted');
     // 4: another participant's ID cannot be used — the session carries the ID, not the request.
+    assert.equal(open('attempt-dupe').error, 'pid-used');
     const s2 = open('attempt-0002', 'ZZZZZ');
-    const r2 = post({ action: 'work.submit', inbox: box7.inbox, token: s2.token, id: 'work-v7-0003', text: 'submit=b', a: answers, pid: 'K7Q2M' });
+    assert.equal(submit(s2.token, 'work-v7-0001').error, 'conflict', 'another session cannot take over an item');
+    assert.equal(submit(s1.token, 'work-v7-0001', answers, packet('changed')).error, 'already-submitted', 'changed ciphertext on retry');
+    assert.equal(submit(s2.token, 'work-v7-9999', answers, 'submit=xyz').error, 'bad-text');
+    const r2 = post({ action: 'work.submit', inbox: box7.inbox, token: s2.token, id: 'work-v7-0003', text: packet('work-v7-0003'), a: answers, pid: 'K7Q2M' });
     assert.equal(r2.pid, 'ZZZZZ', 'ID comes from the session');
     // 20: new IDs and new browsers cannot get more graded attempts than the seats the instructor set.
     assert.ok(open('attempt-0003', 'AAAAA').ok);
@@ -264,13 +270,16 @@ module.exports = async () => {
     // 17: the instructor allows a correction → exactly one new submission.
     assert.ok(post({ action: 'session.allow', inbox: box7.inbox, key: box7.key, task: 'T7', attempt: 'attempt-0001' }).ok);
     const fixed = submit(s1.token, 'work-v7-0011', [['12345678', '12405690', '45', '1200', '', '', '']]);
-    assert.ok(fixed.ok && fixed.summary.pct === 100, 'corrected work graded after permission');
+    assert.ok(fixed.ok && fixed.pending && !fixed.summary, 'corrected work graded after permission');
     assert.equal(submit(s1.token, 'work-v7-0012').error, 'already-submitted', 'only one correction');
+    assert.equal(post({action:'session.allow',inbox:box7.inbox,key:box7.key,task:'T7',attempt:'attempt-0001'}).error,'state');
     // Revoked session cannot submit.
     assert.equal(submit(post({ action: 'session.open', inbox: box7.inbox, task: 'T7', attempt: 'attempt-0003', pid: 'AAAAA' }).token || 'x', 'work-v7-0013').error, 'bad-session');
     // Details after release; the participant asks with the session key.
     assert.equal(post({ action: 'work.result', token: s1.token }).detail, undefined);
     assert.ok(post({ action: 'grade.release', inbox: box7.inbox, key: box7.key, task: 'T7' }).ok);
+    assert.ok(post({ action: 'work.result', token: s1.token }).pending, 'manual detail release is not group end');
+    assert.ok(post({ action: 'group.end', inbox: box7.inbox, key: box7.key, task: 'T7' }).ok);
     const res = post({ action: 'work.result', token: s1.token });
     assert.ok(res.detail && res.detail.f.length === 7 && res.summary.pct === 100, 'detailed summary after release');
     // 13 / 15: the instructor gets works with the answers checksum and the server's incident records (also when Master was closed).
@@ -291,27 +300,52 @@ module.exports = async () => {
     const oc = (att, code) => post({ action: 'session.open', inbox: box7.inbox, task: 'T7C', attempt: att, pid: 'K7Q2M', ...(code ? { code } : {}) });
     assert.equal(oc('attempt-c001').error, 'code-required');
     assert.equal(oc('attempt-c001', 'ZZZZZZZZ').error, 'bad-code');
-    assert.ok(oc('attempt-c001', 'abcdefgh').ok);
+    const c1 = oc('attempt-c001', 'abcdefgh'); assert.ok(c1.ok);
+    assert.ok(post({action:'inbox.put',inbox:box7.inbox,id:'legacy-0001',text:packet('legacy-0001'),hint:'work'}).ok);
+    assert.equal(submit(c1.token,'legacy-0001',answers,packet('legacy-0001')).error,'conflict','legacy pre-seeded item cannot receive a grade');
+    const cr = submit(c1.token, 'work-c-0001'); assert.equal(cr.summary.pct, 75, 'individual summary immediately');
+    const c2 = oc('attempt-c003', 'HJKLMNPQ'); assert.ok(c2.ok);
+    assert.equal(submit(c2.token, 'work-v7-0011').error, 'conflict', 'acknowledged id cannot be reused');
+    assert.equal(submit(c2.token, 'work-c-0001').error, 'conflict', 'cross-task/id collision');
+    assert.equal(post({action:'work.result',token:c1.token}).summary.pct,75);
+    assert.ok(post({ action:'session.revoke', inbox:box7.inbox,key:box7.key,task:'T7C',attempt:'attempt-c001' }).ok);
+    assert.equal(post({action:'work.result',token:c1.token}).error,'revoked');
     assert.equal(oc('attempt-c002', 'ABCDEFGH').error, 'code-used');
     // 12 (repeat of the earlier finding): five guesses of an unknown angle are no longer possible — one grading per session,
     // the extra seats run out, and the per-field detail is not given before release.
     assert.ok(post({ action: 'grade.key', inbox: box7.inbox, key: box7.key, task: 'TG', spec: { ...spec, meta: { seats: 1, limit: 0, feedback: 'end' } } }).ok);
     const g1 = post({ action: 'session.open', inbox: box7.inbox, task: 'TG', attempt: 'attempt-g001', pid: 'GUESS' });
-    const first = post({ action: 'work.submit', inbox: box7.inbox, token: g1.token, id: 'work-g-0001', text: 'submit=g1', a: [['12345678', '12405690', '90', '1200', '', '', '']] });
-    assert.ok(first.ok && !first.detail);
+    const first = post({ action: 'work.submit', inbox: box7.inbox, token: g1.token, id: 'work-g-0001', text: packet('g1'), a: [['12345678', '12405690', '90', '1200', '', '', '']] });
+    assert.ok(first.ok && first.pending && !first.summary && !first.detail);
     let refusedAll = true;
     for (const [i, angle] of ['180', '45', '270', '10'].entries()) {
-        const again = post({ action: 'work.submit', inbox: box7.inbox, token: g1.token, id: 'work-g-001' + (i + 2), text: 'submit=g' + i, a: [['12345678', '12405690', angle, '1200', '', '', '']] });
+        const again = post({ action: 'work.submit', inbox: box7.inbox, token: g1.token, id: 'work-g-001' + (i + 2), text: packet('g' + i), a: [['12345678', '12405690', angle, '1200', '', '', '']] });
         const fresh = post({ action: 'session.open', inbox: box7.inbox, task: 'TG', attempt: 'attempt-g00' + (i + 2), pid: 'GUESS' });
         if (again.ok || fresh.ok) refusedAll = false;
     }
     assert.ok(refusedAll, 'no further gradings for guessing');
+    const deadline = clock.now + 60000;
+    assert.ok(post({action:'grade.key',inbox:box7.inbox,key:box7.key,task:'TIMED',spec:{...spec,meta:{seats:3,dl:deadline,feedback:'now'}}}).ok);
+    const timed = post({action:'session.open',inbox:box7.inbox,task:'TIMED',attempt:'timed-0001',pid:'TIMED'});
+    const waiting = submit(timed.token,'work-timed-01');
+    assert.ok(waiting.pending && waiting.availableAt === deadline + 180001 && !waiting.summary && !waiting.detail);
+    clock.now = deadline + 180000;
+    assert.ok(post({action:'work.result',token:timed.token}).pending);
+    clock.now++;
+    assert.equal(post({action:'work.result',token:timed.token}).summary.pct,75);
+    assert.equal(post({action:'session.open',inbox:box7.inbox,task:'TIMED',attempt:'timed-0002',pid:'TIMEX'}).error,'deadline');
+    assert.equal(post({action:'work.result',token:s1.token}).summary.pct,100,'original result unchanged');
+    // Simulate inconsistent legacy result ownership: fail closed.
+    const old = env.books.book0.results.rows.find(r => r[1] === 'work-v7-0011');
+    old[8] = 'f'.repeat(64);
+    assert.equal(post({action:'work.result',token:s1.token}).error,'conflict');
+    old[8] = env.books.book0.sessions.rows.find(r => r[3] === 'attempt-0001')[0];
     assert.ok(!JSON.stringify(env.books.book0.results.rows).match(/Jānis|name/), 'no names on the server');
     }
 
     // Stored rows contain no names or accounts: code, kind, times, counters and the QR text only.
     assert.equal(env.books.book0.codes.rows[0].length >= 7, true);
-    console.log('Passed: Apps Script V7 (sessions, one grading per submission, retries, changed answers refused, seats, codes, task binding, late work, correction permission, release, incidents merged and acknowledged, old API closed, guessing scenario refused; e-mail confirmation code; task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing; remote task link 30 d, reply channel and hints, V2 rows, owner e-mail with key, no content, 10-min gap).');
+    console.log('Passed: Apps Script V8 (ownership, collision protection before/after acknowledgement, packet shape, shared summary embargo, server deadline, sessions, one grading per submission, retries, changed answers refused, seats, codes, task binding, late work, correction permission, release, incidents merged and acknowledged, old API closed, guessing scenario refused; e-mail confirmation code; task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing; remote task link 30 d, reply channel and hints, V2 rows, owner e-mail with key, no content, 10-min gap).');
 };
 
 module.exports.services = services;

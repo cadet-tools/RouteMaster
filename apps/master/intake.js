@@ -340,6 +340,7 @@ const masterIntake = (() => {
             if (all.incidents?.length && typeof routeNotices !== 'undefined') {
                 const kinds = {
                     'bad-session': t('Nederīga dalībnieka sesija', 'Invalid participant session'), 'change-attempt': t('Mēģinājums mainīt iesniegtās atbildes vai iesniegt vēlreiz', 'Attempt to change submitted answers or submit again'),
+                    'item-conflict': t('Darba ID jau pieder citam iesniegumam', 'Work ID already belongs to a submission'), 'result-owner': t('Rezultāts neatbilst dalībnieka sesijai', 'Result does not belong to the participant session'), 'pid-used': t('Dalībnieka ID jau izmantots', 'Participant ID already in use'), 'bad-text': t('Nederīgs šifrētā darba formāts', 'Invalid encrypted work format'),
                     'bad-answers': t('Bojāts vai viltots iesniegums', 'Damaged or forged submission'), 'late': t('Iesniegts pēc darba laika (bez kopsavilkuma)', 'Submitted after the work time (no summary)'),
                     'deadline-start': t('Mēģinājums sākt pēc saites termiņa', 'Attempt to start after the link expired'), 'session-repeat': t('Atkārtota darba sākšana tam pašam mēģinājumam', 'Repeated start of the same attempt'),
                     'seats-full': t('Mēģinājums sākt, kad visas vietas aizņemtas', 'Attempt to start when all seats are taken'), 'bad-code': t('Nederīgs individuālās saites kods', 'Invalid individual link code'),
@@ -391,6 +392,9 @@ const masterIntake = (() => {
                     if (got?.result?.mismatch?.length && typeof routeNotices !== 'undefined') routeNotices.add({kind:'incident', id:'mismatch:' + item.id,
                         title:t('Aizdomīgi attālināti ieraksti', 'Suspicious remote entries') + ': ' + t('vērtētās atbildes neatbilst iesniegtajam darbam', 'graded answers do not match the submitted work'),
                         detail:[got.result.name || '', got.match?.title, got.match?.group, t('atšķiras: ', 'differs: ') + got.result.mismatch.join(', '), t('dalībniekam izsniegtais kopsavilkums nav uzticams', 'the summary given to the participant is not reliable')].filter(Boolean).join(' · '), href:got.result.href || '#inbox'});
+                    if (!item.grade && ['new','update','work'].includes(got?.result?.kind) && typeof routeNotices !== 'undefined') routeNotices.add({kind:'incident', id:'unverified:' + item.id,
+                        title:t('Attālināts darbs bez servera sesijas apstiprinājuma', 'Remote work without server session confirmation'),
+                        detail:t('Darbs ir saglabāts, bet serveris nav apstiprinājis tā vērtējumu. Pārbaudiet pirms gala vērtējuma.', 'The work is saved but the server has not confirmed its grade. Verify it before the final grade.'), href:got.result.href || '#inbox'});
                     (done.get(item.box) || done.set(item.box, []).get(item.box)).push(item.id);
                     saved++;
                 } catch { remoteFailed.add(item.box.id + item.id); failed++; if (item.grade) suspicious.push(item); }
@@ -419,7 +423,7 @@ const masterIntake = (() => {
             // V5.11.7: the server gave a summary for something that is not a readable work — possibly someone guessing answers.
             if (suspicious.length && typeof routeNotices !== 'undefined') routeNotices.add({kind:'incident', id:'suspicious:' + suspicious.map(i => i.id).join(',').slice(0, 60),
                 title:t('Aizdomīgi attālināti ieraksti', 'Suspicious remote entries') + ': ' + suspicious.length,
-                detail:t('Serveris izsniedza kopsavilkumu ierakstam, ko nevar atšifrēt kā darbu (iespējams atbilžu minēšanas mēģinājums). Dalībnieka ID: ', 'The server gave a summary for an entry that cannot be decrypted as work (possibly guessing answers). Participant ID: ') + [...new Set(suspicious.map(i => i.grade.pid).filter(Boolean))].join(', '), href:'#inbox'});
+                detail:t('Serveris novērtēja ierakstu, ko nevar atšifrēt kā darbu (iespējams atbilžu minēšanas mēģinājums). Dalībnieka ID: ', 'The server graded an entry that cannot be decrypted as work (possibly guessing answers). Participant ID: ') + [...new Set(suspicious.map(i => i.grade.pid).filter(Boolean))].join(', '), href:'#inbox'});
             if (failed && typeof routeNotices !== 'undefined') routeNotices.add({kind:'error', id:'remote-failed', title:t('Attālinātu darbu neizdevās saglabāt', 'Remote work could not be saved') + ': ' + failed,
                 detail:t('Darbi paliek serverī. Pārbaudi, vai uzdevums ir šajā ierīcē.', 'They stay on the server. Check that the assignment is on this device.'), href:'#inbox'});
             if (screen.remote) screen.remote.textContent = t('Attālināti saņemti', 'Received remotely') + ': ' + saved +

@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.12.0";
+const ROUTE_FAMILY_VERSION = "5.12.1";
 const ROUTE_SHORTCODE_URL = "https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
@@ -684,6 +684,7 @@ const routePid = (() => {
         const att = attemptNow(), sum = routePid.summary(att), src = routePid.source(att);
         const pidNow = sum?.pid || src?.pid || routePid.of(att, false);
         if (current.late) return `<div class="remote-summary"><h3>${tr('Kopsavilkums', 'Summary')}</h3><p class="muted">${tr('Darbs iesniegts pēc darba laika beigām: tas ir saglabāts un vadītājs to redzēs, bet automātisko kopsavilkumu serveris nesagatavo.', 'The work was submitted after the work time: it is saved and the instructor will see it, but the server gives no automatic summary.')}</p></div>`;
+        if (current.state.pending && !sum) return `<div class="remote-summary"><h3>${tr('Kopsavilkums', 'Summary')}</h3><p>${tr('Darbs ir saglabāts. Punkti, procenti un līmenis būs pieejami automātiski pēc grupas darba beigām.', 'Your work is saved. Points, percentage and level will be available automatically after the group ends.')}</p>${current.state.availableAt ? `<p class="remote-summary-pct"><b data-summary-countdown>${countdown()}</b></p><p class="muted small">${tr('Atvērsies pēc norādītā laika vai agrāk, ja vadītājs beigs nodarbību.', 'Available after the indicated time, or earlier if the instructor ends the group.')}</p>` : `<p class="muted">${tr('Precīzs beigu laiks nav noteikts. Gaida, kad vadītājs beigs nodarbību.', 'No exact end time is set. Waiting for the instructor to end the group.')}</p>`}</div>`;
         if (!sum) return !sessionOf(att) ? '' : `<div class="remote-summary"><h3>${tr('Kopsavilkums', 'Summary')}</h3><p class="muted"><span class="sc-spin" aria-hidden="true"></span> ${tr('Gatavo kopsavilkumu…', 'Preparing the summary…')}</p></div>`;
         const who = (current.who?.name || src?.name || '') + (pidNow ? ' · ID ' + pidNow : '');
         const lv = sum.lv ? ` <span class="lvl lvl-${esc(sum.lv)}">${esc(sum.lv)}</span><span class="lvl-sub">${esc(lvName(sum.lv))}</span>` : '', gr = sum.gr !== '' && sum.gr != null ? ` <span class="grade">${esc(sum.gr)}</span>` : '';
@@ -695,7 +696,28 @@ const routePid = (() => {
                 : `<p class="muted small">${tr('Detalizētais kopsavilkums pa posmiem būs pieejams, kad vadītājs to atvērs (parasti pēc grupas darba beigām). Spiediet «Pārbaudīt saņemšanu».', 'The detailed summary by stage will be available when the instructor opens it (usually after the group ends). Press “Check receipt”.')}</p>`}
             <p class="muted small">${tr('Kopsavilkumu sagatavoja serveris tieši šim iesniegumam; pareizās atbildes tajā nav. Gala vērtējumu apstiprina vadītājs.', 'The server prepared the summary for exactly this submission; it contains no correct answers. The instructor confirms the final mark.')}</p></div>`;
     }
-    const keepResult = (att, out) => { if (out?.summary) routePid.keep(att, { ...out.summary, pid: out.pid, ...(out.detail ? { detail: out.detail } : {}) }); };
+    function countdown() {
+        const ms = Math.max(0, (current?.state?.availableAt || 0) - Date.now() - (current?.state?.serverOffset || 0));
+        if (!ms) return tr('Pārbauda kopsavilkumu…', 'Checking the summary…');
+        const total = Math.ceil(ms / 1000), days = Math.floor(total / 86400), h = Math.floor(total / 3600) % 24, m = Math.floor(total / 60) % 60, sec = total % 60;
+        return (days ? days + ' d · ' : '') + [h, m, sec].map(x => String(x).padStart(2, '0')).join(':');
+    }
+    function keepResult(att, out) {
+        if (current?.state && out?.pending) {
+            current.state.pending = true;
+            current.state.availableAt = Number(out.availableAt) || 0;
+            current.state.serverOffset = Number(out.now) ? Number(out.now) - Date.now() : 0;
+        }
+        if (out?.summary) {
+            if (current?.state) current.state.pending = false;
+            routePid.keep(att, { ...out.summary, pid: out.pid, ...(out.detail ? { detail: out.detail } : {}) });
+        }
+        if (current?.state) save(current.key, current.state);
+    }
+    setInterval(() => {
+        const node = document.querySelector('[data-summary-countdown]');
+        if (node) { const txt = countdown(); if (node.textContent !== txt) node.textContent = txt; }
+    }, 1000);
     async function openSummary() {
         const att = attemptNow(), sum = routePid.summary(att), src = routePid.source(att), id = taskNow();
         if (!sum?.detail || !id || typeof encodeFeedback !== 'function') return;
@@ -1634,6 +1656,7 @@ document.addEventListener('submit', e => {
         }
         if (['unknown-action', 'no-key'].includes(out?.error)) return true;
         return fail({ 'seats-full': tr('Šim uzdevumam visas vietas jau aizņemtas. Sazinieties ar vadītāju.', 'All seats for this task are taken. Contact the instructor.'),
+            'pid-used': tr('Šis dalībnieka ID jau aizņemts. Sazinieties ar vadītāju.', 'This participant ID is already in use. Contact the instructor.'),
             'code-required': tr('Šim darbam vajag Jūsu personīgo saiti. Atveriet saiti, ko vadītājs nosūtīja tieši Jums.', 'This work needs your personal link. Open the link the instructor sent to you.'),
             'bad-code': tr('Personīgā saite nav derīga. Atveriet saiti vēlreiz no vadītāja ziņas.', 'The personal link is not valid. Open it again from the instructor’s message.'),
             'code-used': tr('Šī personīgā saite jau izmantota. Sazinieties ar vadītāju.', 'This personal link has already been used. Contact the instructor.'),

@@ -99,6 +99,17 @@ Jaunais: attālinātā darba vērtēšana tikai autorizētā servera sesijā un 
 
 Saderība: klients V5.12.0 ar V6 serveri strādā bez kopsavilkuma (darbs tiek iesniegts kā līdz šim); V5.11.x klients ar V7 serveri iesniedz darbus, bet kopsavilkumu nesaņem. Pēc V7 izvietošanas viss darbojas pilnībā.
 
+## V8 (V5.12.1) — obligātais drošības labojums
+
+1. Pirms izvietošanas pabeidz aktīvās grupas un saglabā darbus Master. V7 jau izsniegtos rezultātus V8 nevar atsaukt; sāc jaunu pārbaudes grupu.
+2. Ielīmē visu jauno `server/apps-script/Code.gs` saturu Apps Script → saglabā. Jaunu tabulu nav; `releases` piektā kolonna tiek aizpildīta automātiski. Ja V7 install jau palaists, nav jāpalaiž vēlreiz.
+3. **Izvietot → Pārvaldīt izvietošanas → esošais izvietojums → Jauna versija → Izvietot**. URL nemaini.
+4. Atver to pašu exec URL: jābūt `"version":8`. Atjaunini arī RouteMaster/RouteCards/RouteWrite uz V5.12.1 (pārlādē lapu tiešsaistē).
+5. Izmēģini jaunu kopīgo grupu un jaunu individuālo grupu. Kopīgajā saitē kvīts uzreiz, rezultāts tikai pēc grupas beigām; ja zināms termiņš, RouteWrite rāda atlikušo laiku (grupas saites termiņš + 3 min tīkla rezerve). Ja termiņš nav noteikts, gaida vadītāja darbību; pārbaude automātiski ik 30 sekundes atvērtā lapā. Individuālajā saitē punkti uzreiz.
+6. Vadītājs spiež «Beigt nodarbību»; V8 atšķir `group.end` no detalizētā kopsavilkuma `grade.release`. Ja savienojums neizdevās, RouteCards mēģina vēlreiz, kad lapa atvērta un savienojums pieejams. Vecais V7 klients nepadod `group.end`, tāpēc paveic abus atjauninājumus.
+
+V8 neievieš dalībnieku kontus. Skat. [V8 audita nodošanu](SECURITY-V8-HANDOFF.md).
+
 ## Ierobežojumi
 
 - Apps Script dienas kvotas (bezmaksas kontam) ir ap 20 000 izsaukumu dienā, ar lielu rezervi vienai skolai. Ja ar vienu serveri strādās daudzi vadītāji, kvotas jāpārskata.

@@ -1020,7 +1020,7 @@ addEventListener('DOMContentLoaded', () => {
             <p class="muted">${tr('Nosūtiet šo ziņu dalībniekiem (e-pastā, e-klasē, Mykoob vai tālrunī).', 'Send this message to participants (email, e-klase, Mykoob or phone).')}</p>
             <textarea readonly rows="12" aria-label="${tr('Ziņa dalībniekiem', 'Message for participants')}">${E(text)}</textarea>
             ${codes ? '' : `<div class="row mt"><button type="button" class="primary" data-remote-copy>${tr('Kopēt ziņu', 'Copy message')}</button><button type="button" data-remote-link>${tr('Kopēt tikai saiti', 'Copy link only')}</button></div>`}
-            ${codeBlock}${releaseBlock}
+            ${codeBlock}${!codes ? `<p class="muted small">${tr('Kopīgajā saitē punkti un procenti būs redzami tikai pēc grupas beigām.', 'For shared links, points and percentage are available only after the group ends.')}</p>` : ''}${releaseBlock}
             <p class="muted small mt" data-link-note>${E(linkNote)}</p>
             <p class="muted small">${publicTask.ib ? tr('Iesniegtie darbi nonāks RouteMaster automātiski.', 'Submitted work reaches RouteMaster automatically.')
                 : tr('Serveris publicēšanas brīdī nebija pieejams: dalībnieki darba saiti atsūtīs ziņā; atver to RouteMaster → Iesniegumi.', 'The server was not available when publishing: participants will send the work link in their message; open it in RouteMaster → Submissions.')}</p>`;
@@ -1500,12 +1500,39 @@ addEventListener('DOMContentLoaded', () => {
         try { if (pub?.rm === 1 && pub.ib && record?.id) routeInbox.session('session.allow', pub.ib, pub.id, record.id); } catch { }
         return out;
     };
+    const endQueueKey = 'route-suite:v1:group-end-queue';
+    const endQueue = () => { try { return JSON.parse(localStorage.getItem(endQueueKey) || '{}'); } catch { return {}; } };
+    let endBusy = false;
+    async function flushGroupEnds() {
+        if (endBusy || navigator.onLine === false) return;
+        endBusy = true;
+        try {
+            for (const [k, job] of Object.entries(endQueue())) {
+                const out = await routeInbox.session('group.end', job.inbox, job.task);
+                if (out?.ok) {
+                    const q = endQueue(); delete q[k]; localStorage.setItem(endQueueKey, JSON.stringify(q));
+                    if (job.feedback !== 'approve') localStorage.setItem('route-suite:v1:released:' + job.task, String(Date.now()));
+                }
+            }
+        } finally { endBusy = false; }
+    }
+    addEventListener('online', flushGroupEnds);
+    setInterval(flushGroupEnds, 30000);
+    flushGroupEnds();
     document.addEventListener('click', e => {
         const end = e.target.closest('[data-a=grpEnd]');
         if (!end || standalone || previewMode) return;
         const r = workspace.tasks[end.dataset.v], pub = r?.id === workspace.activeId ? publicTask : r?.published;
         const act = r?.routeContext ? routeSuite.read('master')?.activities?.find(a => a.id === r.routeContext.activity) : null;
-        if (!pub?.ib || pub.rm !== 1 || ['now', 'approve'].includes(act?.feedback) || typeof confirmAction === 'undefined' || confirmAction !== 'grpEnd:' + end.dataset.v) return;
-        routeInbox.session('grade.release', pub.ib, pub.id).then(out => { if (out?.ok) localStorage.setItem('route-suite:v1:released:' + pub.id, String(Date.now())); });
+        if (!pub?.ib || pub.rm !== 1 || typeof confirmAction === 'undefined' || confirmAction !== 'grpEnd:' + end.dataset.v) return;
+        const k = pub.ib + ':' + pub.id, q = endQueue();
+        q[k] = { inbox: pub.ib, task: pub.id, feedback: act?.feedback || 'end' };
+        localStorage.setItem(endQueueKey, JSON.stringify(q));
+        flushGroupEnds().then(() => {
+            if (endQueue()[k]) {
+                notice = tr('Grupas beigu paziņojumu serverim nosūtīs atkārtoti, tiklīdz savienojums būs pieejams.', 'The group-end notice will be retried when the server is available.');
+                noticeTone = 'bad'; render();
+            }
+        });
     }, true);
 });
