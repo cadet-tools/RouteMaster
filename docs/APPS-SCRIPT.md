@@ -72,6 +72,16 @@ Jaunais: kopsavilkums attālinātajam dalībniekam uzreiz pēc iesniegšanas. Ka
 
 Līdz atjaunināšanai (V4) viss strādā kā līdz šim: kopsavilkumu dalībniekam nosūta vadītājs ar rezultāta ziņu. Jau sāktām grupām vērtēšanas dati aiziet, kad RouteCards atver to lapu.
 
+## V6 (V5.11.7) — atjaunināšana
+
+Jaunais: kopsavilkumu skaita ierobežojums katrai iesūtnei (60 / 10 min) un katram dalībnieka ID (20 dienā), lai ar viltotiem darbiem nevarētu ātri minēt atbildes. Jaunu tabulu nav.
+
+1. Ielīmē jauno `server/apps-script/Code.gs` → saglabā.
+2. **Izvietot → Pārvaldīt izvietošanas** → jauna versija → «Izvietot» (install nav jāpalaiž).
+3. Pārbaude: URL rāda `"version":6`.
+
+Ar V5 viss turpina strādāt; V6 tikai stingrāk ierobežo.
+
 ## Ierobežojumi
 
 - Apps Script dienas kvotas (bezmaksas kontam) ir ap 20 000 izsaukumu dienā, ar lielu rezervi vienai skolai. Ja ar vienu serveri strādās daudzi vadītāji, kvotas jāpārskata.

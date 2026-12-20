@@ -124,6 +124,13 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Apstiprinājumiem izmanto `routeConfirm()` (vienots, centrēts logs), nevis `confirm()`.
 - RouteWrite privātuma politika ir jāsaskaņo ar faktisko datu plūsmu (serveris, attālinātā izpilde); papildina `loadPrivacyBody` papildinājumā.
 
+## V5.11.7 noteikumi
+- Attālinātas aktivitātes `noIncidents` / `noReturn` piemēro publicēšanā (`strict:false, alarm:0, leaves:0`; `nr:1`); RouteWrite `nr` glabā režīmā un slēpj «Lūgt labot» (`body.route-noreturn`).
+- `routeFormal` darbojas arī simulācijā (`?preview=1`).
+- Darba veida žetons (`mode-chip`) visiem darbiem un dalībniekiem; RouteCheck sarakstā ar ID.
+- Serveris V6: `allowSpan` ierobežojumi `grade.check`; Master paziņo par kopsavilkumu neatšifrējamam ierakstam.
+- Mērķētais tests: `tests/v5117-flow.cjs`.
+
 ## V5.11.6 noteikumi
 - Kopsavilkumu attālinātajam dalībniekam izsniedz serveris V5 (`grade.key` no RouteCards ar iesūtnes atslēgu, `grade.check` no RouteWrite tikai pēc iesniegšanas, ar dalībnieka ID, bez vārda). Tas aizstāj V5.10.0 noteikumu «kopsavilkumu aprēķina Master»; pareizās atbildes joprojām nekad nav uzdevumā vai kopsavilkumā.
 - Servera vērtēšanas bloks Code.gs ir ģenerēts no baseline (`node scripts/server-grading.mjs`); to nelabo ar roku. `tests/server-grading.cjs` pārbauda aktualitāti un sakritību ar RouteCheck `feedbackData`.

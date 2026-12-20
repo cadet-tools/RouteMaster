@@ -82,6 +82,13 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 | 74 | Rindas rāda klikšķināmu kursoru, bet neatver | ✅ V5.11.6 (sk. #69) |
 | 75 | Attālinātais dalībnieks kopsavilkumu saņem tikai no vadītāja | ✅ V5.11.6 serveris V5 pārbauda pēc iesniegšanas un uzreiz atdod kopsavilkumu (bez pareizajām atbildēm); dalībnieka ID pie vārda; vadītāja ziņa paliek rezerve. **Jāizvieto Apps Script V5** |
 | 76 | Uzdevuma laiks paslēpts zem pogas; «Sākt» kā galvenā poga | ✅ V5.11.6 laiks redzams grupas rindā; «Sākt» tikai pēc «Apstiprināt laiku» |
+| 77 | Serveris V5 izvietots un darbojas | ✅ (lietotājs) |
+| 78 | Kopsavilkumā nesakārtots līmeņa (NA) žetons | ✅ V5.11.7 mazs, līdzināts žetons ar nosaukumu (apgūts / daļēji apgūts / neapgūts) |
+| 79 | Dalībnieku sarakstos žetons «Klātienē» / «Attālināti» visiem | ✅ V5.11.7 RouteCheck rezultātu sarakstā (ar ID), Master dalībniekos un rezultātos |
+| 80 | Atbilžu minēšanas risks ar viltotiem darbiem | ✅ V5.11.7 serveris V6: ierobežojums iesūtnei un ID; Master paziņojums par aizdomīgiem ierakstiem. **Jāizvieto V6** |
+| 81 | Attālinātai aktivitātei incidentu un labošanas pieprasījumu ieslēgšana/izslēgšana | ✅ V5.11.7 aktivitātes iestatījumos (attiecas uz kartītēm, ko sāk pēc saglabāšanas) |
+| 82 | Vadītāja rīku privātuma politikā nav servera apraksta | ✅ V5.11.7 Master, RouteCards un RouteCheck privātuma politikā sadaļa «Serveris» |
+| 83 | Simulācijā dalībnieka teksti «tu» formā | ✅ V5.11.7 simulācijā tie paši «Jūs» teksti kā RouteWrite |
 
 ## Agrāk / atvērts
 
@@ -92,10 +99,7 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 
 ## Nākamo darbu saraksts
 
-1. **Izvietot Apps Script V5** (docs/APPS-SCRIPT.md, sadaļa V5) — bez tā kopsavilkums dalībniekam nāk tikai no vadītāja.
-2. **Jūsu aprobācija V5.11.6** (dators + iPhone): laika apstiprināšana un «Sākt», attālinātais darbs → kopsavilkums uzreiz ar ID, «Dalībniekam izsniegts» Master, nodarbību un incidentu dzēšana.
-3. Attālināti: incidentu/atļauju ieslēgšana vai izslēgšana aktivitātē pirms izdošanas (#11 atlikusī daļa).
-4. Vadītāja rīku privātuma politikā — servera apraksts (iesūtne, e-pasts, īsās saites, kopsavilkums).
-5. Simulētā dalībnieka teksti «tu» formā (simulācijas logā).
-6. **V6.0 «moduļa līgums»** — pēc lietotāja lēmuma (pagaidām atlikts). Lēmumi: RouteLab vai RouteGo secība, Virtual compass repozitorijs.
-7. Atlikts: MODULE-MERGE 6. solis, telefons kā vadītāja skeneris.
+1. **Izvietot Apps Script V6** (docs/APPS-SCRIPT.md, sadaļa V6; install nav jāpalaiž).
+2. **Jūsu aprobācija V5.11.6–V5.11.7** (dators + iPhone): attālināta aktivitāte ar/bez incidentiem un labošanas pieprasījumiem, kopsavilkums ar ID, žetoni sarakstos.
+3. **V6.0 «moduļa līgums»** — pēc lietotāja lēmuma (pagaidām atlikts). Lēmumi: RouteLab vai RouteGo secība, Virtual compass repozitorijs.
+4. Atlikts: MODULE-MERGE 6. solis, telefons kā vadītāja skeneris.
