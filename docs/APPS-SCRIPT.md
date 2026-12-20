@@ -50,6 +50,17 @@ Jaunais: attālinātā uzdevuma īsā saite (`rtask`, `…/routewrite/#c=KODS`, 
 
 Līdz atjaunināšanai klients strādā ar V2: ziņā ir pilnā saite (ar paskaidrojumu), e-pasta iestatījums saka, ka serveris jāatjauno; incidenti attālināti nonāk Master jau ar V2.
 
+## V4 (V5.11.2) — atjaunināšana
+
+Jaunais: e-pasta pieslēgšana ar apstiprināšanas kodu. Master → Iestatījumi → «E-pasta paziņojumi» → «Pieslēgt»: serveris nosūta 6 ciparu kodu (derīgs 15 min, 5 mēģinājumi, jaunu kodu var prasīt pēc 1 min). Pēc pareiza koda serveris nosūta ziņu «RouteMaster: e-pasts savienots», un tikai tad uz adresi nāk paziņojumi. Apstiprināts ir pāris «e-pasts + vadītāja darba vides noslēpums» (serverī tikai jaucējvērtība), tāpēc svešu adresi bez koda pieslēgt nevar.
+
+1. Atver projektu «Route īsie kodi» → ielīmē visu jauno `server/apps-script/Code.gs` saturu → saglabā.
+2. Palaid **install** (izveido tabulas `mail_codes` un `mail_verified`). Žurnālā «Gatavs».
+3. **Izvietot → Pārvaldīt izvietošanas** → rediģē esošo → versija «Jauna versija» → «Izvietot». URL paliek tas pats.
+4. Pārbaude: atverot URL, jābūt `"version":4`. Master iestatījumos «Pieslēgt» → e-pastā kods → ievadi → «E-pasts savienots» un e-pastā ziņa par savienojumu.
+
+Līdz atjaunināšanai (V3) e-pasts tiek saglabāts bez koda, kā līdz šim. Pēc atjaunināšanas uz V4 iepriekš saglabātā adrese paliek spēkā; mainot adresi, prasīs kodu.
+
 ## Ierobežojumi
 
 - Apps Script dienas kvotas (bezmaksas kontam) ir ap 20 000 izsaukumu dienā, ar lielu rezervi vienai skolai. Ja ar vienu serveri strādās daudzi vadītāji, kvotas jāpārskata.

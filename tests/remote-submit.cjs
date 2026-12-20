@@ -10,7 +10,10 @@ module.exports = async ({browser, site}) => {
         const a = body.action;
         if (a === 'put' && body.kind === 'rtask' && server.v2) return {ok: false, error: 'bad-kind'};
         if (a === 'put') { const code = 'K' + String(++server.n).padStart(4, '2').replace(/[01]/g, '2'); server.codes.set(code, body.text); if (body.kind === 'rtask') { server.rtask = {code, ttl: body.ttlMs}; (server.rtaskCodes ||= new Set()).add(code); } return {ok: true, code, expires: Date.now() + (body.ttlMs || 600e3)}; }
-        if (a === 'inbox.mail') { if (server.boxes.get(body.inbox) !== body.key) return {ok: false, error: 'not-found'}; server.mail = body.email; return {ok: true, email: body.email}; }
+        if (a === 'inbox.mail') { if (server.boxes.get(body.inbox) !== body.key) return {ok: false, error: 'not-found'}; if (body.email && !server.verified?.has(body.email + '|' + body.secret)) return {ok: false, error: 'not-verified'}; server.mail = body.email; return {ok: true, email: body.email}; }
+        // V4 e-mail confirmation (imitation; the real server is tested in tests/apps-script.cjs).
+        if (a === 'mail.start') { if (!/^[a-f0-9]{32}$/.test(body.secret || '')) return {ok: false, error: 'bad-secret'}; if (server.verified?.has(body.email + '|' + body.secret)) return {ok: true, verified: true}; server.mailCode = {email: body.email, secret: body.secret, code: '482913'}; server.mailsSent = (server.mailsSent || 0) + 1; return {ok: true, pending: true, expires: Date.now() + 900e3}; }
+        if (a === 'mail.verify') { const c = server.mailCode; if (!c || c.email !== body.email || c.secret !== body.secret) return {ok: false, error: 'no-code'}; if (body.code !== c.code) return {ok: false, error: 'bad-code'}; (server.verified ||= new Set()).add(c.email + '|' + c.secret); server.mailCode = null; return {ok: true, verified: true}; }
         if (a === 'get') { const text = server.codes.get(body.code); if (!text) return {ok: false, error: 'not-found'}; if (!server.rtaskCodes?.has(body.code)) server.codes.delete(body.code); return {ok: true, text}; }
         if (a === 'inbox.create') { const id = 'ab'.repeat(10), key = 'cd'.repeat(16); server.boxes.set(id, key); return {ok: true, inbox: id, key, expires: Date.now() + 14 * 864e5}; }
         if (a === 'inbox.put') {
@@ -46,6 +49,7 @@ module.exports = async ({browser, site}) => {
         const m = text.match(re); return m ? text.slice(Math.max(0, m.index - 40), m.index + 40) : '';
     });
     const errors = [];
+    const shot = (pg, name) => process.env.ROUTE_SHOTS ? pg.screenshot({path: require('node:path').join(process.env.ROUTE_SHOTS, name + '.png'), fullPage: true}) : null;
     try {
         const teacher = await teacherCtx.newPage(); teacher.on('pageerror', e => errors.push(e.message));
         await teacher.goto(site + '#activities');
@@ -380,15 +384,85 @@ module.exports = async ({browser, site}) => {
         // Server still V2 (as right after this release): the message carries the full link and says why.
         server.v2 = true;
         await teacher.goto(site + 'routecards/?' + new URLSearchParams({activity: lesson.ctx.activity, group: lesson.ctx.group, task: lesson.task, view: 'qr'}));
-        await teacher.locator('#remote-give [data-link-note]').filter({hasText: /atjaunots uz V3/}).waitFor();
+        // V5.11.2: the user sees a plain note (server versions are for developer mode).
+        await teacher.locator('#remote-give [data-link-note]').filter({hasText: /neizdevās izveidot/}).waitFor();
+        // V5.11.2: the remote group row offers the message, not the QR or presentation, counts RouteMaster work and is marked.
+        const row = await teacher.evaluate(() => { const r = activeRecord(), gp = groupPhase; groupPhase = () => 'open'; qrCollapsed = false; try { return groupRow({ ...r, cardId: r.cardId || 'x' }); } finally { groupPhase = gp; } });
+        assert.match(row, /data-a="grpQrClose"[^>]*>[^<]*(<svg[\s\S]*?<\/svg>)?[^<]*Paslēpt ziņu|data-a="grpQr"[^>]*>[\s\S]*?Rādīt ziņu/, 'message instead of QR');
+        assert.doesNotMatch(row, /data-a="grpPresent"/, 'no presentation for a remote group');
+        assert.match(row, /remote-chip">Attālināti/);
+        assert.match(row, /[1-9]\d* darbi/, 'counts the work received in RouteMaster');
+        assert.match(row, /Rezultāti \([1-9]/);
+        assert.equal(await teacher.locator('#groupsCard').getByText(/savs QR/).count(), 0, 'no QR wording for users');
         assert.ok((await teacher.locator('#remote-give textarea').inputValue()).includes('#task='), 'full link with a V2 server');
         server.v2 = false;
+        // V5.11.2: the result for the remote participant — a message with a short link and the receipt; it opens on the
+        // participant's own device (the work stays there for 30 days in remote mode).
+        await teacher.locator('.route-find-btn').click();
+        await teacher.locator('#route-find-q').fill('attalinats dal');
+        await teacher.locator('#route-find-list a', {hasText: 'Attālināts Dalībnieks'}).first().click();
+        await teacher.waitForFunction(() => typeof page === 'string' && page === 'review');
+        await teacher.locator('#remote-result [data-rr-make]').click();
+        const resultMsg = await teacher.locator('#remote-result textarea').inputValue();
+        await shot(teacher, 'v5112-remote-result');
+        assert.match(resultMsg, /ir novērtēts/);
+        assert.match(resultMsg, /Kvīts: [A-Za-z0-9_-]{8}\./, 'receipt in the message');
+        const resultUrl = resultMsg.match(/https?:\S+\/routewrite\/#c=[A-Z0-9]{5}/)?.[0];
+        assert.ok(resultUrl, 'short result link');
+        assert.match(server.codes.get(resultUrl.slice(-5)) || '', /#result=/);
+        const keep = await learner.evaluate(() => Object.keys(localStorage).filter(k => /^(routemaster:routewrite:v1:)?routecheck:completion:|^routemaster:routewrite:v1:completion:/.test(k)).map(k => JSON.parse(localStorage.getItem(k))).find(r => r.rm === 1)?.expiresAt || 0);
+        assert.ok(keep > Date.now() + 29 * 864e5, 'remote work kept on the device for 30 days');
+        await learner.goto(resultUrl);
+        await learner.waitForFunction(() => typeof page !== 'undefined' && page === 'result' && typeof fbView !== 'undefined' && !!fbView, null, {timeout: 20000});
+        // Global search finds the work by its receipt / work code (V5.11.2).
+        const resultReceipt = resultMsg.match(/Kvīts: ([A-Za-z0-9_-]{8})/)[1];
+        await teacher.goto(site + '#results');
+        await teacher.locator('.route-find-btn').click();
+        await teacher.locator('#route-find-q').fill(resultReceipt.slice(0, 6));
+        await teacher.locator('#route-find-list a', {hasText: 'Attālināts Dalībnieks'}).first().waitFor();
+        await teacher.keyboard.press('Escape');
+        // Results: «Attālināti» filter.
+        await teacher.locator('[data-res="mode"]').selectOption('remote');
+        await teacher.locator('.res-row', {hasText: 'Attālināts Dalībnieks'}).first().waitFor();
+        await shot(teacher, 'v5112-results-remote');
+        await teacher.locator('[data-res="mode"]').selectOption('person');
+        await teacher.locator('#main .filter-empty').waitFor();
+        await teacher.locator('[data-res="mode"]').selectOption('');
+        // Incidents: tasks with incidents first, with the count; the rest folded.
+        await teacher.goto(site + '#incidents');
+        await teacher.locator('#main .inc-count').first().waitFor();
+        await shot(teacher, 'v5112-incidents');
+        const incBlocks = await teacher.evaluate(() => ({hit: document.querySelectorAll('#inc-list li').length, calm: document.querySelectorAll('#inc-calm-list li').length, open: document.querySelector('.inc-calm')?.open ?? null}));
+        assert.ok(incBlocks.hit >= 1, 'the task with the stopped work is listed with incidents');
+        assert.equal(await teacher.locator('#inc-list .inc-count').first().evaluate(el => /^\d+ incident/.test(el.textContent) && el.classList.contains('bad')), true);
+        if (incBlocks.calm) assert.equal(incBlocks.open, false, 'tasks without incidents are folded');
+        // Simulation of a remote group says so; the phone link carries the remote mode.
+        await teacher.goto(site + 'routecards/?' + new URLSearchParams({activity: lesson.ctx.activity, group: lesson.ctx.group, task: lesson.task, view: 'student'}));
+        await teacher.locator('.sim-mode').filter({hasText: /attālinātu/}).waitFor();
+        await shot(teacher, 'v5112-sim');
+        assert.ok(await teacher.locator('iframe[src*="rm=1"]').count() > 0, 'simulation iframe in remote mode');
+        await teacher.locator('[data-a=showPhoneSimulation]').filter({hasText: 'Izmēģināt telefonā'}).click();
+        await teacher.locator('#phoneSimulationQR a', {hasText: 'Atvērt šajā ierīcē'}).waitFor();
+        assert.match(await teacher.locator('#phoneSimulationQR a').getAttribute('href'), /[?&]rm=1/);
+        await teacher.keyboard.press('Escape');
         // V5.11.0 e-mail notices: the address is set on the workspace inboxes (server V3).
         await teacher.goto(site + '#settings');
+        // V5.11.2 (server V4): the address is confirmed with a code from the e-mail; then RouteMaster says it is connected.
         await teacher.locator('#mail-form [name=email]').fill('vaditajs@example.invalid');
         await teacher.locator('#mail-form button[type=submit]').click();
-        await teacher.locator('#mail-status').getByText(/Ieslēgts: vaditajs@example\.invalid/).waitFor();
+        await teacher.locator('#mail-code-form').getByText('vaditajs@example.invalid').waitFor();
+        await shot(teacher, 'v5112-mail-code');
+        assert.equal(server.mail, undefined, 'not set before the code');
+        await teacher.locator('#mail-code-form [name=code]').fill('111111');
+        await teacher.locator('#mail-code-form button[type=submit]').click();
+        await teacher.locator('#mail-status').getByText('Nepareizs kods.').waitFor();
+        await teacher.locator('#mail-code-form [name=code]').fill('482913');
+        await teacher.locator('#mail-code-form button[type=submit]').click();
+        await teacher.locator('#mail-status').getByText(/E-pasts savienots/).waitFor();
         assert.equal(server.mail, 'vaditajs@example.invalid');
+        await teacher.reload();
+        await teacher.locator('#mail-status').getByText(/Savienots: vaditajs@example\.invalid/).waitFor();
+        assert.equal(await teacher.locator('#mail-code-form').count(), 0);
         // V5.10.0 desktop notifications: off by default; once allowed, a new notice also becomes a system notification.
         await teacher.goto(site + '#settings');
         await teacher.locator('#desktop-state[data-state="off"]').waitFor();

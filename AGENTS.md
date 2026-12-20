@@ -117,6 +117,13 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Apstiprinājumiem izmanto `routeConfirm()` (vienots, centrēts logs), nevis `confirm()`.
 - RouteWrite privātuma politika ir jāsaskaņo ar faktisko datu plūsmu (serveris, attālinātā izpilde); papildina `loadPrivacyBody` papildinājumā.
 
+## V5.11.2 noteikumi
+- Baseline lapu funkcijas, ko maršrutētājs izsauc caur karti (piem., RouteCards `settings`), aizvietot nevar — tādas lapas labo pēc zīmēšanas (MutationObserver). `groupRow`, `devicePage`, `phoneSimulationLink`, `writeCompletion` aizvieto kā globālus (RouteWrite — DOMContentLoaded, jo family.js ielādējas pirms baseline).
+- Lietotāja teksti instruktora rīkos iet caur `routePlain` (family.js): tehniskais teksts → tikai izstrādātāja režīmā. Master `uiText` ir konstante — `routePlain` darbojas tikai lapās ar `data-tool`.
+- RouteWrite localStorage atslēgas ir ar prefiksu `routemaster:routewrite:v1:` (testos meklēt ar to).
+- E-pasts: apstiprināts pāris e-pasts + `route-suite:v1:mail-secret`; bez V4 servera — saglabā bez koda. Imitācijā kods 482913.
+- Kartītei (cardTemplate) nav darba laika; laiks ir grupas sesijai.
+
 ## V5.11.1 noteikumi
 - Aktivitātes iestatījumi (izpildes veids u.c.) Master aktivitātes lapā vienmēr pirms grupām un «Dot grupai kartīti».
 - `…#c=KODS` RouteWrite sākuma laukā pārlādē uz `#c=KODS` (viens atvēršanas ceļš ar boot logo). Imitācijā rtask kodi nav vienreizēji.

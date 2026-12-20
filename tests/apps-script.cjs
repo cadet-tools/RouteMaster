@@ -130,7 +130,7 @@ module.exports = async () => {
     while (codes.rows.length < 2000) codes.rows.push(['X' + codes.rows.length, 'unlock', clock.now, clock.now + 600e3, 0, 1, '~unlock=x']);
     assert.equal(post({ action: 'put', kind: 'unlock', text: 'unlock=more' }).error, 'full');
     codes.rows.splice(1);
-    assert.equal(JSON.parse(box.doGet().text).version, 3);
+    assert.equal(JSON.parse(box.doGet().text).version, 4);
 
     // V3 remote task link (…/routewrite/#c=CODE): many reads, same text → same code, valid for 30 days, not 31.
     const rtaskText = 'https://cadet-tools.github.io/RouteMaster/routewrite/#task=' + 'R'.repeat(2500);
@@ -160,7 +160,38 @@ module.exports = async () => {
     // V3 e-mail notice to the inbox owner: only with the key, valid address, no content, at most once per 10 minutes.
     assert.equal(post({ action: 'inbox.mail', inbox: box3.inbox, key: 'wrong', email: 'a@b.lv' }).error, 'not-found');
     assert.equal(post({ action: 'inbox.mail', inbox: box3.inbox, key: box3.key, email: 'not an email' }).error, 'bad-email');
-    assert.equal(post({ action: 'inbox.mail', inbox: box3.inbox, key: box3.key, email: 'vaditajs@example.invalid' }).email, 'vaditajs@example.invalid');
+    // V4: the address must be confirmed with a code e-mailed by the server (pair e-mail + device secret, stored hashed).
+    const secret = 'ab'.repeat(16), mail = 'vaditajs@example.invalid';
+    assert.equal(post({ action: 'inbox.mail', inbox: box3.inbox, key: box3.key, email: mail, secret }).error, 'not-verified');
+    assert.equal(post({ action: 'mail.start', email: mail, secret: 'short' }).error, 'bad-secret');
+    assert.equal(post({ action: 'mail.start', email: 'nope', secret }).error, 'bad-email');
+    const started = post({ action: 'mail.start', email: mail, secret });
+    assert.equal(started.pending, true);
+    assert.equal(env.mails.length, 1, 'code e-mail');
+    assert.equal(env.mails[0].to, mail);
+    const sent = env.mails[0].subject.match(/(\d{6})$/)[1];
+    assert.ok(env.mails[0].body.includes(sent) && /15 minūtes/.test(env.mails[0].body));
+    assert.ok(!JSON.stringify(env.books.book0.mail_codes.rows).includes(sent), 'the code is stored only hashed');
+    assert.ok(!JSON.stringify(env.books.book0.mail_codes.rows).includes(mail), 'no e-mail address in the code table');
+    assert.equal(post({ action: 'mail.start', email: mail, secret }).error, 'wait', 'no new code within a minute');
+    const wrong = sent === '000000' ? '111111' : '000000';
+    assert.equal(post({ action: 'mail.verify', email: mail, secret, code: wrong }).error, 'bad-code');
+    assert.equal(post({ action: 'mail.verify', email: mail, secret: 'cd'.repeat(16), code: sent }).error, 'no-code', 'another device secret');
+    assert.equal(post({ action: 'mail.verify', email: mail, secret, code: sent }).verified, true);
+    assert.equal(env.mails.length, 2, 'connected e-mail');
+    assert.match(env.mails[1].subject, /savienots/);
+    assert.equal(post({ action: 'mail.verify', email: mail, secret, code: sent }).error, 'no-code', 'a code works once');
+    assert.equal(post({ action: 'mail.start', email: mail, secret }).verified, true, 'already confirmed: no new code');
+    assert.equal(env.mails.length, 2);
+    assert.equal(post({ action: 'inbox.mail', inbox: box3.inbox, key: box3.key, email: mail, secret: 'cd'.repeat(16) }).error, 'not-verified', 'pair, not address');
+    assert.equal(post({ action: 'inbox.mail', inbox: box3.inbox, key: box3.key, email: mail, secret }).email, mail);
+    // Too many wrong codes lock the code; it expires after 15 minutes.
+    const other = 'kolegis@example.invalid';
+    assert.ok(post({ action: 'mail.start', email: other, secret }).pending);
+    for (let i = 0; i < 5; i++) post({ action: 'mail.verify', email: other, secret, code: '999999' === env.mails.at(-1).subject.slice(-6) ? '888888' : '999999' });
+    assert.equal(post({ action: 'mail.verify', email: other, secret, code: env.mails.at(-1).subject.slice(-6) }).error, 'locked');
+    env.mails.length = 0;
+    clock.now += 11 * 60e3;
     assert.ok(post({ action: 'inbox.put', inbox: box3.inbox, id: 'work-v3-0010', text: 'submit=secret-content', hint: 'incident' }).ok);
     assert.equal(env.mails.length, 1, 'one e-mail');
     assert.equal(env.mails[0].to, 'vaditajs@example.invalid');
@@ -180,7 +211,7 @@ module.exports = async () => {
 
     // Stored rows contain no names or accounts: code, kind, times, counters and the QR text only.
     assert.equal(env.books.book0.codes.rows[0].length >= 7, true);
-    console.log('Passed: Apps Script V3 (task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing; remote task link 30 d, reply channel and hints, V2 rows, owner e-mail with key, no content, 10-min gap).');
+    console.log('Passed: Apps Script V4 (e-mail confirmation code; task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing; remote task link 30 d, reply channel and hints, V2 rows, owner e-mail with key, no content, 10-min gap).');
 };
 
 if (require.main === module) module.exports().catch(error => { console.error(error); process.exit(1); });

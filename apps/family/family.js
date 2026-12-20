@@ -471,7 +471,7 @@ const routeInbox = (() => {
         localStorage.setItem(storeKey, JSON.stringify(data));
         routeDev.log('I', 'Izveidota attālināto darbu iesūtne');
         // A new inbox gets the instructor's e-mail address too (V3); an older server simply refuses — nothing breaks.
-        if (mail()) routeShortcode.call({ action: 'inbox.mail', inbox: box.id, key: box.key, email: mail() }).catch(() => {});
+        if (mail()) routeShortcode.call({ action: 'inbox.mail', inbox: box.id, key: box.key, email: mail(), secret: secret() }).catch(() => {});
         return box;
     }
     async function itemId(text) {
@@ -490,13 +490,43 @@ const routeInbox = (() => {
     // V5.11.0 e-mail notices for the inbox owner (server V3). The address is set on every live inbox of this workspace.
     const mailKey = 'route-suite:v1:mail';
     const mail = () => { try { return localStorage.getItem(mailKey) || ''; } catch { return ''; } };
+    // V5.11.2 (server V4): the address is confirmed with a code the server e-mails. The confirmed pair is
+    // e-mail + this workspace's random secret (synced with the instructor data; the server keeps only a hash).
+    const secretKey = 'route-suite:v1:mail-secret';
+    const secret = () => {
+        try {
+            let v = localStorage.getItem(secretKey) || '';
+            if (!/^[a-f0-9]{32}$/.test(v)) { v = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(secretKey, v); }
+            return v;
+        } catch { return ''; }
+    };
+    const pendingKey = 'route-suite:v1:mail-pending';
+    const pending = () => { try { const v = JSON.parse(localStorage.getItem(pendingKey) || 'null'); return v && v.expires > Date.now() ? v : null; } catch { return null; } };
+    // 'verified' | 'pending' | 'v3' (server without confirmation) | error code
+    async function mailStart(email) {
+        let out; try { out = await routeShortcode.call({ action: 'mail.start', email, secret: secret() }); } catch { out = { ok: false, error: 'network' }; }
+        if (out?.ok && out.verified) return 'verified';
+        if (out?.ok && out.pending) { try { localStorage.setItem(pendingKey, JSON.stringify({ email, expires: out.expires || Date.now() + 15 * 60e3 })); } catch { } return 'pending'; }
+        if (out?.error === 'unknown-action') return 'v3';
+        return out?.error || 'no-response';
+    }
+    async function mailVerify(code) {
+        const p = pending(); if (!p) return 'no-code';
+        let out; try { out = await routeShortcode.call({ action: 'mail.verify', email: p.email, secret: secret(), code: String(code || '').replace(/\s/g, '') }); } catch { out = { ok: false, error: 'network' }; }
+        if (!out?.ok) return out?.error || 'no-response';
+        try { localStorage.removeItem(pendingKey); } catch { }
+        await setMail(p.email);
+        return 'verified';
+    }
     async function setMail(email) {
         const results = [];
         for (const box of live()) {
-            let out; try { out = await routeShortcode.call({ action: 'inbox.mail', inbox: box.id, key: box.key, email }); } catch { out = { ok: false, error: 'network' }; }
+            let out; try { out = await routeShortcode.call({ action: 'inbox.mail', inbox: box.id, key: box.key, email, secret: secret() }); } catch { out = { ok: false, error: 'network' }; }
             results.push(out?.ok ? 'ok' : out?.error || 'no-response');
         }
-        if (results.includes('ok') || !email) { try { email ? localStorage.setItem(mailKey, email) : localStorage.removeItem(mailKey); } catch { } }
+        // Saved on this device also before an inbox exists (it is added to inboxes RouteCards creates later).
+        if (results.includes('ok') || !email || !results.length) { try { email ? localStorage.setItem(mailKey, email) : localStorage.removeItem(mailKey); } catch { } }
+        if (!email) { try { localStorage.removeItem(pendingKey); } catch { } }
         return results;
     }
     const status = (inbox, id) => routeShortcode.call({ action: 'inbox.status', inbox, id });
@@ -515,7 +545,7 @@ const routeInbox = (() => {
         return items;
     }
     const ack = (box, ids) => routeShortcode.call({ action: 'inbox.ack', inbox: box.id, key: box.key, ids });
-    return { read, live, current, ensure, put, status, take, ack, itemId, ready, mail, setMail };
+    return { read, live, current, ensure, put, status, take, ack, itemId, ready, mail, setMail, mailStart, mailVerify, pending, secret };
 })();
 
 // V5.9.5 RouteWrite: "send remotely" next to the submission QR when the task has an inbox (`ib`) and the server is
@@ -649,7 +679,7 @@ const routeFind = (() => {
                 const pct = Number.isFinite(+work.percent) ? Math.round(+work.percent) + '%' : '';
                 items.push({type: tr('Darbs', 'Work'), title: work.name || tr('Bez vārda', 'No name'),
                     sub: [assignment?.title, groupName(group), activityName(activity), pct].filter(Boolean).join(' · '),
-                    search: [work.name, work.group, work.school, assignment?.title, groupName(group), activityName(activity), work.detail?.receipt ? 'kvīts receipt ' + work.detail.receipt : ''].join(' '),
+                    search: [work.name, work.group, work.school, assignment?.title, groupName(group), activityName(activity), work.detail?.receipt ? 'kvīts receipt ' + work.detail.receipt : '', work.id ? 'darbs kods work code ' + String(work.id) + ' ' + String(work.id).slice(0, 6) : ''].join(' '),
                     href: root + 'routecheck/?' + q({activity, group, task, return: 'results', view: 'review', work: work.id})});
             }
         }
@@ -1125,6 +1155,39 @@ const routeFormal = (() => {
     return { formal };
 })();
 
+// V5.11.2 instructor tools: plain wording for users. Technical explanations (QR contents, keys, server clock) are
+// shown only in developer mode (route-suite:dev:on); the rest are replaced by short, task-oriented sentences.
+const routePlain = (() => {
+    if (/\/routewrite\//.test(location.pathname) || !document.documentElement.dataset.tool || typeof uiText !== 'function') return null;
+    const pairs = [
+        ['Katrai grupai ir savs QR, laiks un rezultāti. Pievieno grupas iepriekš, nodarbībā spied „Sākt” — QR parādās uzreiz. Grupa ir aktīva no „Sākt” līdz darba laika beigām vai pogai „Beigt nodarbību”; aktīvu grupu nevar dzēst.',
+         'Katrai grupai ir savs laiks un rezultāti. Pievienojiet grupu un nodarbībā spiediet «Sākt».',
+         'Each group has its own QR, time and results. Add groups in advance and press Start during the session — the QR appears at once. A group is active from Start until the work time ends or you press End session; an active group can\'t be deleted.',
+         'Each group has its own time and results. Add a group and press Start during the session.'],
+        ['„Beigt nodarbību” paslēpj grupas QR un atzīmē grupu kā beigtu tavā ierīcē. Izglītojamo telefonos laiks netiek apturēts — tie, kam QR jau ir, vēl var iesniegt.', '',
+         'End session hides the group QR and marks the group as ended on your device. Learner timers are not stopped — learners who already have the QR can still submit.', ''],
+        ['QR satur uzdevuma struktūru, laiku un tavu publisko atslēgu, bet ne pareizās atbildes.', '', 'The QR contains the task structure, time and your public key, but not the correct answers.', ''],
+        ['QR satur uzdevuma struktūru un tavu publisko atslēgu, bet ne pareizās atbildes.', '', 'The QR contains the task structure and your public key, but not the correct answers.', ''],
+        [' Laiku ņem no servera pulksteņa.', '', ' Time comes from the server clock.', ''],
+        ['Simulācijas QR telefonam', 'Izmēģināt telefonā', 'Simulation QR for phone', 'Try on a phone'],
+        ['Simulācija telefonā', 'Izmēģināt savā telefonā', 'Phone simulation', 'Try on your phone'],
+        ['Noskenē kodu ar telefona kameru. Simulācijā vari izlaist pamācību. Ja kartīte nav pabeigta, iesniegšanu apstiprini ar slīdni.',
+         'Noskenējiet kodu ar telefona kameru — kartīte atvērsies telefonā kā dalībniekam (nekas netiek publicēts). Lai izmēģinātu šajā datorā, spiediet «Atvērt šajā ierīcē».',
+         'Scan the code with your phone camera. You can skip the tutorial in simulation. Slide to confirm an incomplete submission.',
+         'Scan the code with your phone camera — the card opens on the phone as for a participant (nothing is published). To try on this computer, press “Open on this device”.'],
+        ['>Atvērt simulāciju<', '>Atvērt šajā ierīcē<', '>Open simulation<', '>Open on this device<']
+    ];
+    const plain = text => {
+        let out = String(text);
+        try { if (routeDev.on()) return out; } catch { }
+        for (const [lv, lv2, en, en2] of pairs) { if (out.includes(lv)) out = out.split(lv).join(lv2); if (out.includes(en)) out = out.split(en).join(en2); }
+        return out;
+    };
+    const base = uiText;
+    try { uiText = (value, ...parts) => plain(base(value, ...parts)); } catch { return null; }
+    return { plain, pairs };
+})();
+
 // V5.10.1 RouteWrite: why a field is red — the message under the invalid cell (it was only coloured).
 (() => {
     if (!/\/routewrite\//.test(location.pathname)) return;
@@ -1267,6 +1330,8 @@ const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) =>
     if (!/\/routewrite\//.test(location.pathname)) return;
     const en = () => document.documentElement.lang === 'en';
     const tr = (lv, english) => en() ? english : lv;
+    // A short link opened in a tab where RouteWrite is already open changes only the hash: load it properly.
+    addEventListener('hashchange', () => { if (/^#c=[A-Za-z0-9]{5}$/.test(location.hash)) location.reload(); }, true);
     const code = (location.hash.match(/^#c=([A-Za-z0-9]{5})$/) || [])[1];
     if (code) {
         // V5.11.1: the boot logo stays while the server is asked (never a blank page), until the task opens.
@@ -1277,8 +1342,9 @@ const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) =>
         addEventListener('DOMContentLoaded', async () => {
             let text = '';
             try { text = await routeShortcode.provider.get(code.toUpperCase()); } catch { }
-            const target = text && /#task=[\w-]+/.test(text) ? new URL(text, location.href) : null;
-            if (target && target.origin === location.origin && target.pathname === location.pathname) { location.replace(target.href); location.reload(); return; }
+            // V5.11.2: the short link also carries a remote result (#result=…) the instructor sent back.
+            const target = text && /#(task|result)=[\w.-]+/.test(text) ? new URL(text, location.href) : null;
+            if (target && target.origin === location.origin && target.pathname === location.pathname) { history.replaceState(null, "", target.href); location.reload(); return; }
             document.getElementById('route-boot')?.remove();
             history.replaceState(null, '', location.pathname);
             setTimeout(() => { try { notice = text ? tr('Šī saite nav RouteWrite uzdevums.', 'This link is not a RouteWrite task.') : tr('Saite vairs nav derīga (beidzies termiņš) vai serveris nav sasniedzams. Lūdziet vadītājam jaunu saiti.', 'The link is no longer valid (expired) or the server cannot be reached. Ask the instructor for a new link.'); noticeTone = 'bad'; render(); } catch { } }, 300);
@@ -1320,6 +1386,17 @@ const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) =>
         document.querySelector('#route-incident-sent').textContent = text;
     }
 })();
+
+// V5.11.2 RouteWrite remote work: the submitted work stays on the device for 30 days (not 10 minutes), so the result
+// link the instructor sends later (…/routewrite/#c=CODE → #result=…) can still be opened on the same device.
+addEventListener('DOMContentLoaded', () => {
+    if (!/\/routewrite\//.test(location.pathname) || typeof writeCompletion !== 'function') return;
+    const keep = 30 * 864e5, base = writeCompletion;
+    writeCompletion = record => {
+        const remote = record && !record.closed && (record.rm === 1 || (typeof publicTask !== 'undefined' && publicTask?.rm === 1 && publicTask.id === record.id));
+        return base(remote ? { ...record, rm: 1, expiresAt: Math.max(+record.expiresAt || 0, Date.now() + keep) } : record);
+    };
+});
 
 // V5.11.1 RouteWrite start screen: a pasted short link …/routewrite/#c=CODE is accepted like the 5-character code.
 document.addEventListener('submit', e => {

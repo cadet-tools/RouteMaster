@@ -79,7 +79,8 @@ function startMaster() {
                 levels: results.map(r => level(+r.percent || 0, card))};
         })));
         const works = rows.flatMap(row => row.results.map((work, index) => ({...work, row, level: row.levels[index]})));
-        const cards = Object.values(records).filter(r => r && !r.cardId);
+        // V5.11.2: a retake (pārkārtojums) is a session of its card, not another card — same count as RouteCards «Visi uzdevumi».
+        const cards = Object.values(records).filter(r => r && !r.cardId && !r.retake);
         const loose = Object.values(records).filter(r => r && !r.routeContext && !r.routeDetached && !(r.cardTemplate && !r.published) && ((Array.isArray(r.subs) && r.subs.length) || r.published));
         const permissions = Object.values(records).reduce((n, r) => n + (Array.isArray(r.permissions) ? r.permissions.filter(p => !p?.granted && !p?.issued).length : 0), 0);
         return {rows, works, cards, loose, permissions, records};
@@ -251,7 +252,7 @@ function startMaster() {
             const pending = activity.finalApproval !== false ? results.filter(result => !data.final[[suffix,result.id,result.revision].join(':')]).length : 0;
             const learner = !assignment.inactive && /^#task=[\w-]+$/.test(assignment.learner || '') ? 'routewrite/' + assignment.learner : '';
             let detail = assignment.draft ? t('Melnraksts','Draft') : assignment.inactive ? t('Publicēšana apturēta','Unpublished') : t('Publicēts','Published');
-            let buttons = '';
+            let buttons = '', incidentCount = 0;
             if (kind === 'assignments') buttons = actions(cards+'&view=editor',t('Rediģēt','Edit')) + (learner ? actions(cards+'&view=qr',t('Uzdevuma QR','Assignment QR')) + actions(learner,t('Dalībnieka saite','Participant link')) + actions(check,t('Saņemt darbus','Receive submissions')) : '');
             if (kind === 'inbox') {
                 detail = results.length + ' ' + t('saņemti rezultāti','results received') + ' · ' + pending + ' ' + t('gaida apstiprinājumu','awaiting approval');
@@ -260,12 +261,15 @@ function startMaster() {
             }
             if (kind === 'incidents') {
                 const summary = routeSuite.read('incidents:'+suffix);
-                detail = Number.isSafeInteger(summary?.count) ? summary.count + ' ' + t('reģistrēti incidenti','registered incidents') : t('Kopsavilkums vēl nav saņemts','Summary not received yet');
+                // V5.11.2: the count is shown clearly; tasks with incidents come first, the rest are folded away.
+                incidentCount = Number.isSafeInteger(summary?.count) ? summary.count : 0;
+                detail = incidentCount ? incidentCount + ' ' + (incidentCount === 1 ? t('incidents','incident') : t('incidenti','incidents')) : t('Nav incidentu','No incidents');
                 buttons = actions(cards+'&view=transfer',t('Saņemt pieprasījumus','Receive requests')) + actions(cards+'&view=incidents',t('Izskatīt','Inspect'));
             }
             if (kind === 'simulations') buttons = actions(cards+'&view=student',t('Atvērt simulāciju','Open simulation'));
-            return {html:`<div><strong>${escape(assignment.title)}</strong><small>${escape(activity.name)} · ${escape(groupName(group))}</small><small>${escape(detail)}</small></div><div class="tools">${buttons}</div>`,
-                search:[assignment.title, activity.name, groupName(group), detail].join(' '), f:{activity:activity.id, group}};
+            const info = kind === 'incidents' ? `<small><span class="chip ${incidentCount ? 'bad' : ''} inc-count">${escape(detail)}</span></small>` : `<small>${escape(detail)}</small>`;
+            return {html:`<div><strong>${escape(assignment.title)}</strong><small>${escape(activity.name)} · ${escape(groupName(group))}</small>${info}</div><div class="tools">${buttons}</div>`,
+                search:[assignment.title, activity.name, groupName(group), detail].join(' '), f:{activity:activity.id, group}, incidents:incidentCount};
         })));
         const itemFilter = target => filterBar(target, items.length, t('Uzdevums, aktivitāte vai grupa','Assignment, activity or group'), [
             {key:'activity', label:t('Aktivitāte','Activity'), first:t('Visas','All'), options:optionsOf(data.activities.filter(a => a.groups.length))},
@@ -293,6 +297,14 @@ function startMaster() {
                 'Show a submission, incident or correction request QR. Keep animated codes in view until all parts are received.')}</p>
             <ol id="scan-log" class="rows" aria-label="${t('Pēdējie skenējumi','Recent scans')}"></ol>`);
         if (kind === 'simulations') return heading(...config[kind]) + simulations(items, itemFilter('sim-items'));
+        if (kind === 'incidents') {
+            const hit = items.filter(i => i.incidents > 0).sort((a, b) => b.incidents - a.incidents), calm = items.filter(i => !i.incidents);
+            const total = hit.reduce((n, i) => n + i.incidents, 0);
+            return heading(t('Incidenti','Incidents'), t('Darbi, kas apturēti godīgas izpildes dēļ. Atveriet uzdevumu, lai izskatītu.','Work stopped for fair-play reasons. Open the assignment to inspect.')) + '<div id="assignment-list">' +
+                section(t('Uzdevumi ar incidentiem','Assignments with incidents') + ` <span class="chip ${total ? 'bad' : ''}">${total}</span>`,
+                    hit.length ? list(hit, '', 'inc-list') : `<p class="muted">${t('Incidentu nav.','No incidents.')}</p>`) +
+                (calm.length ? `<details class="card inc-calm"><summary>${t('Uzdevumi bez incidentiem','Assignments without incidents')} (${calm.length})</summary>${list(calm, '', 'inc-calm-list')}</details>` : '') + '</div>';
+        }
         return heading(...config[kind]) + receive + '<div id="assignment-list">' +
             section(t('Aktivitāšu uzdevumi','Activity assignments'),itemFilter('work-list') + list(items,t('Vēl nav piesaistītu uzdevumu.','No assignments yet.'),'work-list')) + (!items.length ? actions('#activities',t('Atvērt aktivitātes','Open activities')) : '') + '</div>';
     }
@@ -548,7 +560,7 @@ function startMaster() {
     }
 
     // ---------- Results (V5.8.0): tool blocks, shared filters, table or per-assignment view, per-leg details ----------
-    let resFilter = (() => { try { return {q:'',activity:'',group:'',task:'',level:'',status:'',sort:'new',view:'table',...JSON.parse(sessionStorage.getItem('route-suite:results-filter') || '{}')}; } catch { return {q:'',activity:'',group:'',task:'',level:'',status:'',sort:'new',view:'table'}; } })();
+    let resFilter = (() => { try { return {q:'',activity:'',group:'',task:'',level:'',status:'',mode:'',sort:'new',view:'table',...JSON.parse(sessionStorage.getItem('route-suite:results-filter') || '{}')}; } catch { return {q:'',activity:'',group:'',task:'',level:'',status:'',mode:'',sort:'new',view:'table'}; } })();
     const resPicked = new Set();
     const workKey = w => w.row.suffix + '|' + w.id;
     const saveResFilter = () => { try { sessionStorage.setItem('route-suite:results-filter', JSON.stringify(resFilter)); } catch { } };
@@ -562,12 +574,15 @@ function startMaster() {
     function resultWorks(m) {
         return m.works.map(work => ({...work, status: workStatus(work), groupLabel: work.detail?.group || groupName(work.row.group)}));
     }
+    // V5.11.2: a work is remote when it came through the server inbox or its activity is done remotely.
+    const workRemote = w => !!w.detail?.remote || w.row.activity.remote === true;
     function filterWorks(list) {
         const f = resFilter;
         const out = list.filter(w => (!f.activity || w.row.activity.id === f.activity) && (!f.group || w.row.group === f.group) &&
             (!f.task || w.row.suffix === f.task) && (!f.level || w.level === f.level) &&
             (!f.status || (f.status === 'viol' ? (w.detail?.viol || 0) > 0 : w.status.id === f.status)) &&
-            routeSearch.match([w.name, w.groupLabel, w.detail?.school, w.detail?.ins, w.row.assignment.title, w.row.activity.name].join(' '), f.q));
+            (!f.mode || (f.mode === 'remote') === workRemote(w)) &&
+            routeSearch.match([w.name, w.groupLabel, w.detail?.school, w.detail?.ins, w.row.assignment.title, w.row.activity.name, w.detail?.receipt || '', String(w.id || ''), String(w.id || '').slice(0, 6)].join(' '), f.q));
         const by = {new:(a, b) => (b.updated || 0) - (a.updated || 0), name:(a, b) => a.name.localeCompare(b.name, 'lv'),
             high:(a, b) => (+b.percent || 0) - (+a.percent || 0), low:(a, b) => (+a.percent || 0) - (+b.percent || 0)}[f.sort] || (() => 0);
         return out.sort(by);
@@ -592,7 +607,7 @@ function startMaster() {
             const st = w.status, d = w.detail || {};
             const approve = st.id === 'pending' ? `<button type="button" class="sm" title="${escape(t('Fiksēt šo automātisko rezultātu kā gala vērtējumu. Ja nav vajadzīgs, izslēdz aktivitātes iestatījumā «Gala vērtējumu apstiprina vadītājs».','Lock this automatic result as the final grade. Turn off «Instructor approves final grade» in the activity if not needed.'))}" data-approve="${escape(st.key)}" data-activity="${w.row.activity.id}" data-group="${w.row.group}" data-task="${w.row.assignment.task}">${t('Apstiprināt','Approve')}</button>` : `<span class="chip ${st.id === 'approved' ? 'ok' : ''}">${st.label}</span>`;
             const rid = 'r' + routeSearch.fold(w.row.suffix + w.id).replace(/[^a-z0-9]/g, '').slice(-40);
-            return `<tr class="res-row"><td class="res-pick" data-label="${t('Atzīmēt','Select')}"><input type="checkbox" data-res-pick="${escape(workKey(w))}" ${resPicked.has(workKey(w)) ? 'checked' : ''} aria-label="${t('Atzīmēt','Select')} ${escape(w.name)}"></td><td data-label="${t('Vārds','Name')}"><a class="row-link" href="${escape(href)}">${escape(w.name)}</a>${d.remote ? ` <span class="chip remote-chip">${t('Attālināti','Remote')}</span>` : ''}<div class="muted small">${escape([w.groupLabel, d.school].filter(Boolean).join(' · '))}</div></td>` +
+            return `<tr class="res-row"><td class="res-pick" data-label="${t('Atzīmēt','Select')}"><input type="checkbox" data-res-pick="${escape(workKey(w))}" ${resPicked.has(workKey(w)) ? 'checked' : ''} aria-label="${t('Atzīmēt','Select')} ${escape(w.name)}"></td><td data-label="${t('Vārds','Name')}"><a class="row-link" href="${escape(href)}">${escape(w.name)}</a>${workRemote(w) ? ` <span class="chip remote-chip">${t('Attālināti','Remote')}</span>` : ''}<div class="muted small">${escape([w.groupLabel, d.school].filter(Boolean).join(' · '))}</div></td>` +
                 (showTask ? `<td data-label="${t('Uzdevums','Assignment')}">${escape(w.row.assignment.title)}<div class="muted small">${escape(w.row.activity.name)}</div></td>` : '') +
                 `<td data-label="${t('Punkti','Points')}">${escape(w.points)} / ${escape(w.maximum)}</td><td class="pct" data-label="%">${escape(w.percent)}%</td>
                 <td data-label="${t('Līmenis','Level')}"><span class="lvl lvl-${w.level}">${w.level}</span></td><td data-label="${t('Laiks','Time')}">${durFmt(d.dur)}</td>
@@ -635,12 +650,13 @@ function startMaster() {
         const groupsUsed = data.groups.filter(g => all.some(w => w.row.group === g.id));
         const tasks = [...new Map(all.map(w => [w.row.suffix, w.row])).values()];
         const sel = (key, label, first, options) => `<label>${label}<select data-res="${key}"><option value="">${first}</option>${options}</select></label>`;
-        return `<section class="card res-filters" id="res-filters"><label class="res-q">${t('Meklēt','Search')}<input type="search" data-res="q" value="${escape(f.q)}" placeholder="${t('Vārds, grupa, uzdevums — var rakstīt vārda daļu','Name, group, assignment — part of a word works')}" autocomplete="off"></label>
+        return `<section class="card res-filters" id="res-filters"><label class="res-q">${t('Meklēt','Search')}<input type="search" data-res="q" value="${escape(f.q)}" placeholder="${t('Vārds, grupa, uzdevums, kvīts vai darba kods','Name, group, assignment, receipt or work code')}" autocomplete="off"></label>
             <div class="res-selects">${sel('activity', t('Aktivitāte','Activity'), t('Visas','All'), acts.map(a => opt(a.id, a.name, f.activity)).join(''))}
             ${sel('group', t('Grupa','Group'), t('Visas','All'), groupsUsed.map(g => opt(g.id, g.name, f.group)).join(''))}
             ${sel('task', t('Uzdevums','Assignment'), t('Visi','All'), tasks.map(r => opt(r.suffix, r.assignment.title + ' · ' + groupName(r.group), f.task)).join(''))}
             ${sel('level', t('Līmenis','Level'), t('Visi','All'), ['AP','DA','NA'].map(l => opt(l, l, f.level)).join(''))}
             ${sel('status', t('Statuss','Status'), t('Visi','All'), [['pending',t('Gaida apstiprinājumu','Awaiting approval')],['approved',t('Apstiprināts','Approved')],['received',t('Saņemts','Received')],['viol',t('Ar pārkāpumiem','With incidents')]].map(([v, l]) => opt(v, l, f.status)).join(''))}
+            ${sel('mode', t('Izpilde','Mode'), t('Visi','All'), [['person',t('Klātienē','In person')],['remote',t('Attālināti','Remote')]].map(([v, l]) => opt(v, l, f.mode)).join(''))}
             <label>${t('Kārtot','Sort')}<select data-res="sort">${[['new',t('Jaunākie vispirms','Newest first')],['name',t('Vārds A–Ž','Name A–Z')],['high',t('Augstākais %','Highest %')],['low',t('Zemākais %','Lowest %')]].map(([v, l]) => opt(v, l, f.sort)).join('')}</select></label></div>
             <div class="res-toolbar"><div class="segmented" role="group" aria-label="${t('Skats','View')}"><button type="button" data-res-view="table" aria-pressed="${f.view !== 'tasks'}">${t('Tabula','Table')}</button><button type="button" data-res-view="tasks" aria-pressed="${f.view === 'tasks'}">${t('Pa uzdevumiem','By assignment')}</button></div>
             <button type="button" class="ghost sm" id="res-clear">${t('Notīrīt filtrus','Clear filters')}</button></div></section>`;
@@ -873,12 +889,21 @@ function startMaster() {
 `) + mailSection();
     }
     // V5.11.0 e-mail notices (server V3): a short e-mail when remote work, an incident or a request arrives — without content.
+    // V5.11.2: default address = the Google account; connecting sends a code (server V4) that is typed in here.
     function mailSection() {
-        const email = typeof routeInbox !== 'undefined' ? routeInbox.mail() : '';
-        const boxes = typeof routeInbox !== 'undefined' ? routeInbox.live().length : 0;
-        return section(t('E-pasta paziņojumi','E-mail notifications'), `<p class="muted">${t('Kad attālināti pienāk darbs, incidents, pieprasījums vai darba sākums, serveris nosūta īsu e-pastu (bez satura — darbi ir šifrēti), ne biežāk kā reizi 10 minūtēs.','When remote work, an incident, a request or a start notice arrives, the server sends a short e-mail (no content — work is encrypted), at most once per 10 minutes.')}</p>
-            <form id="mail-form" class="mt"><label>${t('E-pasts','E-mail')}<input type="email" name="email" maxlength="254" autocomplete="email" value="${escape(email)}"></label><button class="primary" type="submit">${t('Saglabāt','Save')}</button>${email ? `<button type="button" id="mail-off">${t('Izslēgt','Turn off')}</button>` : ''}</form>
-            <p class="muted small" id="mail-status" role="status">${email ? t('Ieslēgts','On') + ': ' + escape(email) + '. ' : ''}${boxes ? '' : t('Iesūtne vēl nav izveidota — adrese tiks pievienota, kad RouteCards to izveidos attālinātai aktivitātei.','No inbox yet — the address is added when RouteCards creates one for a remote activity.')}</p>`);
+        const ok = typeof routeInbox !== 'undefined';
+        const email = ok ? routeInbox.mail() : '', wait = ok ? routeInbox.pending() : null;
+        const google = routeDrive.account()?.email || '';
+        const value = wait?.email || email || google;
+        const fromGoogle = !email && !wait && !!google;
+        const code = wait ? `<form id="mail-code-form" class="mt mail-code"><p>${t('Uz','A code was sent to')} <b>${escape(wait.email)}</b> ${t('nosūtīts 6 ciparu kods. Ierakstiet to šeit.','— type the 6 digits here.')}</p>
+                <label>${t('Kods no e-pasta','Code from the e-mail')}<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9 ]{6,7}" required></label>
+                <button class="primary" type="submit">${t('Apstiprināt','Confirm')}</button><button type="button" id="mail-resend">${t('Sūtīt jaunu kodu','Send a new code')}</button></form>` : '';
+        return section(t('E-pasta paziņojumi','E-mail notifications'), `<p class="muted">${t('Kad attālināti pienāk darbs, incidents, pieprasījums vai darba sākums, RouteMaster nosūta īsu e-pastu (bez darba satura), ne biežāk kā reizi 10 minūtēs.','When remote work, an incident, a request or a start notice arrives, RouteMaster sends a short e-mail (no work content), at most once per 10 minutes.')}</p>
+            <form id="mail-form" class="mt"><label>${t('E-pasts','E-mail')}<input type="email" name="email" maxlength="254" autocomplete="email" value="${escape(value)}"></label><button class="primary" type="submit">${email ? t('Saglabāt','Save') : t('Pieslēgt','Connect')}</button>${email ? `<button type="button" id="mail-off">${t('Izslēgt','Turn off')}</button>` : ''}</form>
+            ${fromGoogle ? `<p class="muted small">${t('Noklusējumā — Jūsu Google konta e-pasts. To var mainīt.','By default — your Google account e-mail. You can change it.')}</p>` : ''}
+            ${code}
+            <p class="muted small" id="mail-status" role="status">${email ? t('Savienots','Connected') + ': ' + escape(email) + '.' : wait ? '' : t('Nav pieslēgts.','Not connected.')}</p>`);
     }
     function settings() {
         const profile = routeSuite.read('master-profile') || '';
@@ -1078,17 +1103,39 @@ function startMaster() {
         const form = event.target;
         if (form.id === 'intake') return masterIntake.receive(form);
         if (form.id === 'archive') return archive(form, event.submitter?.value === 'restore');
-        if (form.id === 'mail-form') {
-            const email = String(new FormData(form).get('email') || '').trim(), status = main.querySelector('#mail-status');
-            status.textContent = t('Saglabā…','Saving…');
-            routeInbox.setMail(email).then(results => {
-                const ok = results.filter(r => r === 'ok').length;
-                if (!results.length) status.textContent = t('Adrese saglabāta šajā ierīcē; tā tiks pievienota, kad RouteCards izveidos iesūtni.','Saved on this device; it is added when RouteCards creates an inbox.');
-                else if (ok) status.textContent = t('Ieslēgts','On') + ': ' + email + ' (' + ok + ' ' + t('iesūtnes','inboxes') + ').';
-                else if (results.includes('unknown-action')) status.textContent = t('Serveris vēl ir V2 — e-pasta paziņojumi darbosies pēc atjaunošanas uz V3 (docs/APPS-SCRIPT.md).','The server is still V2 — e-mail works after the update to V3 (docs/APPS-SCRIPT.md).');
-                else if (results.includes('bad-email')) status.textContent = t('Nederīga e-pasta adrese.','Invalid e-mail address.');
-                else status.textContent = t('Neizdevās saglabāt serverī. Pārbaudi savienojumu.','Could not save on the server. Check the connection.');
-            });
+        if (form.id === 'mail-form' || form.id === 'mail-code-form') {
+            const status = main.querySelector('#mail-status'), say = text => { status.textContent = text; };
+            const done = async email => {
+                const results = await routeInbox.setMail(email), ok = results.filter(r => r === 'ok').length;
+                if (results.length && !ok && results.includes('not-verified')) return t('Adresi neizdevās apstiprināt. Mēģiniet vēlreiz.','The address could not be confirmed. Try again.');
+                if (results.length && !ok && !results.includes('unknown-action')) return t('Neizdevās saglabāt. Pārbaudiet savienojumu.','Could not save. Check the connection.');
+                return '';
+            };
+            const errorText = code => ({ 'bad-email': t('Nederīga e-pasta adrese.','Invalid e-mail address.'), wait: t('Kods tikko nosūtīts — pagaidiet minūti un pārbaudiet pastkasti.','A code was just sent — wait a minute and check your inbox.'),
+                'bad-code': t('Nepareizs kods.','Wrong code.'), expired: t('Kods beidzies — pieprasiet jaunu.','The code expired — request a new one.'), 'no-code': t('Kods beidzies — pieprasiet jaunu.','The code expired — request a new one.'),
+                locked: t('Pārāk daudz mēģinājumu — pieprasiet jaunu kodu.','Too many attempts — request a new code.'), 'mail-quota': t('Šodien e-pastu limits sasniegts. Mēģiniet rīt.','Today’s e-mail limit is reached. Try tomorrow.') }[code]
+                || t('Neizdevās sazināties ar serveri. Pārbaudiet savienojumu.','Could not reach the server. Check the connection.') + (routeDev.on() ? ' (' + code + ')' : ''));
+            for (const b of form.querySelectorAll('button')) b.disabled = true;
+            (async () => {
+                if (form.id === 'mail-code-form') {
+                    say(t('Pārbauda…','Checking…'));
+                    const r = await routeInbox.mailVerify(new FormData(form).get('code'));
+                    if (r !== 'verified') { say(errorText(r)); for (const b of form.querySelectorAll('button')) b.disabled = false; return; }
+                    render(); main.querySelector('#mail-status').textContent = t('E-pasts savienots. Uz to nosūtīta RouteMaster ziņa par savienojumu.','E-mail connected. RouteMaster sent a confirmation message to it.');
+                    return;
+                }
+                const email = String(new FormData(form).get('email') || '').trim();
+                if (!email) { await routeInbox.setMail(''); render(); return; }
+                say(t('Sūta kodu…','Sending a code…'));
+                const r = await routeInbox.mailStart(email);
+                if (r === 'pending') { render(); return; }
+                if (r === 'verified' || r === 'v3') {
+                    const fail = await done(email);
+                    render(); main.querySelector('#mail-status').textContent = fail || t('Savienots','Connected') + ': ' + email + '.' + (r === 'v3' && routeDev.on() ? ' (server V3: bez koda)' : '');
+                    return;
+                }
+                say(errorText(r)); for (const b of form.querySelectorAll('button')) b.disabled = false;
+            })();
             return;
         }
         const values = new FormData(form);
@@ -1174,6 +1221,7 @@ function startMaster() {
         }
         if (event.target.closest('#exit-workspace')) return exitWorkspace();
         if (event.target.closest('#mail-off')) { routeInbox.setMail('').then(() => render()); return; }
+        if (event.target.closest('#mail-resend')) { const p = routeInbox.pending(); if (p) { try { localStorage.removeItem('route-suite:v1:mail-pending'); } catch { } const f = main.querySelector('#mail-form'); f.querySelector('[name=email]').value = p.email; f.requestSubmit(); } return; }
         if (event.target.closest('#desktop-on,#desktop-off')) { routeNotices.desktopSet(!!event.target.closest('#desktop-on')).then(() => render()); return; }
         if (event.target.closest('#desktop-test')) { routeNotices.add({kind:'info', id:'desktop-test', title:t('RouteMaster paziņojumu pārbaude','RouteMaster notification test'), detail:t('Šādi izskatīsies paziņojumi par jauniem darbiem.','This is how notices about new work will look.'), href:'#settings'}); return; }
         if (event.target.closest('#wipe-all')) return wipeDialog();
@@ -1354,7 +1402,7 @@ function startMaster() {
     main.addEventListener('click', event => {
         const view = event.target.closest('[data-res-view]');
         if (view) { resFilter.view = view.dataset.resView; main.querySelectorAll('[data-res-view]').forEach(b => b.setAttribute('aria-pressed', String(b === view))); refreshResults(); return; }
-        if (event.target.closest('#res-clear')) { resFilter = {q:'',activity:'',group:'',task:'',level:'',status:'',sort:'new',view:resFilter.view}; saveResFilter(); render(); return; }
+        if (event.target.closest('#res-clear')) { resFilter = {q:'',activity:'',group:'',task:'',level:'',status:'',mode:'',sort:'new',view:resFilter.view}; saveResFilter(); render(); return; }
         if (event.target.closest('#act-archive-picked')) {
             const ids = [...main.querySelectorAll('[data-act-pick]:checked')].map(b => b.dataset.actPick);
             if (!ids.length) return;

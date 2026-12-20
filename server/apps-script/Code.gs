@@ -23,12 +23,16 @@
  *  - e-pasta paziņojums iesūtnes īpašniekam (inbox.mail): tikai «ir jauns ieraksts» un skaits, bez satura; ne biežāk kā
  *    reizi 10 minūtēs vienai iesūtnei. Adresi iestata un dzēš tikai ar iesūtnes atslēgu.
  *
+ * V4 (e-pasta apstiprināšana): vadītājs pieslēdz e-pastu ar kodu. mail.start nosūta 6 ciparu kodu (derīgs 15 min,
+ *    5 mēģinājumi); mail.verify to pārbauda un nosūta ziņu «e-pasts savienots». Apstiprināts ir pāris e-pasts + vadītāja
+ *    ierīces noslēpums (glabā tikai jaucējvērtību); inbox.mail pieņem tikai apstiprinātu adresi.
+ *
  * Izvietošana: docs/APPS-SCRIPT.md. Pēc izvietošanas palaid install() vienreiz (V3 prasa arī e-pasta sūtīšanas atļauju).
  */
 
 var ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var CODE_LENGTH = 5;
-var VERSION = 3;
+var VERSION = 4;
 var MAX_TEXT = 60000;              // rakstzīmes; lieli iesniegumi ir vairāku QR daļu teksts
 var CHUNK = 40000;                 // šūnas robeža ir 50 000
 var KINDS = { task: { ttl: 12 * 3600e3, reads: 1000 }, submission: { ttl: 30 * 60e3, reads: 1 }, incident: { ttl: 30 * 60e3, reads: 1 },
@@ -44,6 +48,8 @@ var ITEM_ID_RULE = /^[A-Za-z0-9_-]{8,40}$/;
 var INBOX_TEXT_RULE = /(^|[#?&\/])(submit|result|unlock)=/;   // dalībnieka darbi (submit) un vadītāja atbildes (result, unlock)
 var HINTS = { work: 'darbs', incident: 'incidents', request: 'pieprasījums', start: 'darba sākums' };
 var MAIL_GAP = 10 * 60e3;          // ne biežāk kā reizi 10 min vienai iesūtnei
+var MAIL_CODE_TTL = 15 * 60e3, MAIL_CODE_TRIES = 5, MAIL_CODE_GAP = 60e3;
+var SECRET_RULE = /^[a-f0-9]{32}$/;
 var EMAIL_RULE = /^[^\s@<>()",;:]{1,64}@[A-Za-z0-9.-]{1,180}\.[A-Za-z]{2,24}$/;
 
 function doGet() {
@@ -63,6 +69,8 @@ function doPost(e) {
       case 'inbox.ack': return json(inboxAck(body));
       case 'inbox.status': return json(inboxStatus(body));
       case 'inbox.mail': return json(inboxMail(body));
+      case 'mail.start': return json(mailStart(body));
+      case 'mail.verify': return json(mailVerify(body));
       default: return json({ ok: false, error: 'unknown-action' });
     }
   } catch (err) {
@@ -212,9 +220,64 @@ function inboxMail(body) {
   if (!box) return { ok: false, error: 'not-found' };
   var email = String(body.email || '').trim();
   if (email && (email.length > 254 || !EMAIL_RULE.test(email))) return { ok: false, error: 'bad-email' };
+  if (email && !mailVerified(email, body.secret)) return { ok: false, error: 'not-verified' };   // V4: tikai apstiprināta adrese
   if (!allow('mailSet', 30)) return { ok: false, error: 'busy' };
   table('inboxes').getRange(box.index, 6).setValue(email);
   return { ok: true, email: email };
+}
+
+/* ---------- V4 e-pasta apstiprināšana ---------- */
+
+function mailPair(email, secret) { return hash(String(email).trim().toLowerCase() + '|' + String(secret || '')); }
+function mailVerified(email, secret) {
+  if (!SECRET_RULE.test(String(secret || ''))) return false;
+  var pair = mailPair(email, secret);
+  return !!findRow(table('mail_verified'), function (row) { return String(row[0]) === pair; });
+}
+function mailCode() {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Math.random() + Date.now());
+  var n = 0;
+  for (var i = 0; i < 4; i++) n = n * 256 + ((bytes[i] + 256) % 256);
+  return ('000000' + (n % 1000000)).slice(-6);
+}
+/** Vadītājs: pieprasa apstiprināšanas kodu. Jau apstiprinātam pārim kodu nesūta. */
+function mailStart(body) {
+  var email = String(body.email || '').trim(), secret = String(body.secret || '');
+  if (!email || email.length > 254 || !EMAIL_RULE.test(email)) return { ok: false, error: 'bad-email' };
+  if (!SECRET_RULE.test(secret)) return { ok: false, error: 'bad-secret' };
+  if (mailVerified(email, secret)) return { ok: true, verified: true };
+  if (!allow('mailStart', 10)) return { ok: false, error: 'busy' };
+  var pair = mailPair(email, secret), sheet = table('mail_codes'), now = Date.now();
+  var old = findRow(sheet, function (row) { return String(row[0]) === pair; });
+  if (old && now - Number(old.values[4]) < MAIL_CODE_GAP) return { ok: false, error: 'wait' };
+  if (old) sheet.deleteRow(old.index);
+  if (typeof MailApp === 'undefined' || MailApp.getRemainingDailyQuota() < 5) return { ok: false, error: 'mail-quota' };
+  var code = mailCode();
+  sheet.appendRow([pair, hash(code + '|' + pair), now + MAIL_CODE_TTL, 0, now]);
+  MailApp.sendEmail({ to: email, subject: 'RouteMaster: e-pasta savienošanas kods ' + code, name: 'RouteMaster',
+    body: 'Jūsu RouteMaster e-pasta savienošanas kods: ' + code + '\n\nIerakstiet to RouteMaster iestatījumos sadaļā «E-pasta paziņojumi». Kods derīgs 15 minūtes.\n\n' +
+      'Ja Jūs šo nepieprasījāt, vienkārši ignorējiet šo vēstuli — e-pasts netiks pieslēgts.\n— RouteMaster (CADET.LV)' });
+  return { ok: true, pending: true, expires: now + MAIL_CODE_TTL };
+}
+/** Vadītājs: ievada kodu. Pareizs kods apstiprina pāri un nosūta ziņu par savienojumu. */
+function mailVerify(body) {
+  var email = String(body.email || '').trim(), secret = String(body.secret || ''), code = String(body.code || '').replace(/\s/g, '');
+  if (!email || !EMAIL_RULE.test(email) || !SECRET_RULE.test(secret)) return { ok: false, error: 'bad-email' };
+  if (!/^\d{6}$/.test(code)) return { ok: false, error: 'bad-code' };
+  var pair = mailPair(email, secret), sheet = table('mail_codes'), now = Date.now();
+  var row = findRow(sheet, function (r) { return String(r[0]) === pair; });
+  if (!row) return { ok: false, error: 'no-code' };
+  if (Number(row.values[2]) <= now) { sheet.deleteRow(row.index); return { ok: false, error: 'expired' }; }
+  if (Number(row.values[3]) >= MAIL_CODE_TRIES) return { ok: false, error: 'locked' };
+  if (String(row.values[1]) !== hash(code + '|' + pair)) { sheet.getRange(row.index, 4).setValue(Number(row.values[3]) + 1); return { ok: false, error: 'bad-code' }; }
+  sheet.deleteRow(row.index);
+  if (!mailVerified(email, secret)) table('mail_verified').appendRow([pair, now]);
+  try {
+    MailApp.sendEmail({ to: email, subject: 'RouteMaster: e-pasts savienots', name: 'RouteMaster',
+      body: 'Šis e-pasts ir savienots ar RouteMaster. Uz to nāks īsi paziņojumi, kad attālināti pienāk darbs, incidents, pieprasījums vai darba sākums ' +
+        '(bez darbu satura, ne biežāk kā reizi 10 minūtēs).\n\nPaziņojumus var izslēgt RouteMaster iestatījumos.\n— RouteMaster (CADET.LV)' });
+  } catch (err) { /* Apstiprinājums paliek spēkā arī bez šīs vēstules. */ }
+  return { ok: true, verified: true };
 }
 
 /** Īss e-pasts iesūtnes īpašniekam: bez dalībnieku datiem (darbi ir šifrēti), ne biežāk kā reizi 10 min. */
@@ -244,7 +307,7 @@ function openInbox(body) {
 
 /** Palaid vienreiz pēc izvietošanas: izveido tabulu un ikdienas tīrīšanu (tā arī uztur projektu aktīvu). */
 function install() {
-  table('codes'); table('inboxes'); table('inbox_items'); table('inbox_receipts');
+  table('codes'); table('inboxes'); table('inbox_items'); table('inbox_receipts'); table('mail_codes'); table('mail_verified');
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'cleanup') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('cleanup').timeBased().everyDays(1).atHour(3).create();
   cleanup();
@@ -255,6 +318,7 @@ function install() {
 function cleanup() {
   cleanupSheet(table('codes'), 3);
   cleanupSheet(table('inboxes'), 3);
+  cleanupSheet(table('mail_codes'), 2);
   var live = {};
   table('inboxes').getDataRange().getValues().forEach(function (row) { if (row[0]) live[String(row[0])] = true; });
   ['inbox_items', 'inbox_receipts'].forEach(function (name) {
