@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.10.2";
+const ROUTE_FAMILY_VERSION = "5.11.0";
 const ROUTE_SHORTCODE_URL = "https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
@@ -389,7 +389,14 @@ const routeShortcode = (() => {
         }
     };
     if (url) addEventListener('DOMContentLoaded', () => { if (typeof SHORT_CODE !== 'undefined') SHORT_CODE.provider = provider; });
-    return { url, provider, call, rule };
+    // V5.11.0 remote task link (server V3 kind 'rtask'): valid until the date the instructor chose (≤ 30 days).
+    async function remoteLink(text, until) {
+        const ttlMs = Math.max(3600e3, Math.min(30 * 864e5, (until || Date.now() + 14 * 864e5) - Date.now()));
+        const out = await call({ action: 'put', kind: 'rtask', text, ttlMs });
+        if (!out?.ok) throw Error(out?.error || 'no-response');
+        return { code: out.code, expires: out.expires };
+    }
+    return { url, provider, call, rule, remoteLink };
 })();
 
 /* V5.9.0: a new tool notice is repeated as a short toast at the bottom (instructor tools only). */
@@ -510,16 +517,34 @@ const routeInbox = (() => {
         data.boxes = [...data.boxes.filter(b => b.expires > Date.now()), box].slice(-6);
         localStorage.setItem(storeKey, JSON.stringify(data));
         routeDev.log('I', 'Izveidota attālināto darbu iesūtne');
+        // A new inbox gets the instructor's e-mail address too (V3); an older server simply refuses — nothing breaks.
+        if (mail()) routeShortcode.call({ action: 'inbox.mail', inbox: box.id, key: box.key, email: mail() }).catch(() => {});
         return box;
     }
     async function itemId(text) {
         const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
         return btoa(String.fromCharCode(...digest)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, 32);
     }
-    async function put(inbox, text) {
+    // V5.11.0: `hint` (work|incident|request|start) only shapes the instructor's e-mail; `reply` is the participant's reply inbox id.
+    async function put(inbox, text, extra = {}) {
         const id = await itemId(text);
-        const out = await routeShortcode.call({ action: 'inbox.put', inbox, id, text });
+        const body = { action: 'inbox.put', inbox, id, text };
+        if (['work', 'incident', 'request', 'start'].includes(extra.hint)) body.hint = extra.hint;
+        if (/^[a-f0-9]{20}$/.test(extra.reply || '')) body.reply = extra.reply;
+        const out = await routeShortcode.call(body);
         return { ...out, id };
+    }
+    // V5.11.0 e-mail notices for the inbox owner (server V3). The address is set on every live inbox of this workspace.
+    const mailKey = 'route-suite:v1:mail';
+    const mail = () => { try { return localStorage.getItem(mailKey) || ''; } catch { return ''; } };
+    async function setMail(email) {
+        const results = [];
+        for (const box of live()) {
+            let out; try { out = await routeShortcode.call({ action: 'inbox.mail', inbox: box.id, key: box.key, email }); } catch { out = { ok: false, error: 'network' }; }
+            results.push(out?.ok ? 'ok' : out?.error || 'no-response');
+        }
+        if (results.includes('ok') || !email) { try { email ? localStorage.setItem(mailKey, email) : localStorage.removeItem(mailKey); } catch { } }
+        return results;
     }
     const status = (inbox, id) => routeShortcode.call({ action: 'inbox.status', inbox, id });
     async function take() {
@@ -537,7 +562,7 @@ const routeInbox = (() => {
         return items;
     }
     const ack = (box, ids) => routeShortcode.call({ action: 'inbox.ack', inbox: box.id, key: box.key, ids });
-    return { read, live, current, ensure, put, status, take, ack, itemId, ready };
+    return { read, live, current, ensure, put, status, take, ack, itemId, ready, mail, setMail };
 })();
 
 // V5.9.5 RouteWrite: "send remotely" next to the submission QR when the task has an inbox (`ib`) and the server is
@@ -586,7 +611,7 @@ const routeInbox = (() => {
     async function send(box) {
         current.error = '';
         try {
-            const out = await routeInbox.put(current.inbox, current.text);
+            const out = await routeInbox.put(current.inbox, current.text, { hint: 'work' });
             if (out.ok) { current.state = { id: out.id, sha: out.receipt.sha, at: out.receipt.at, delivered: !!out.delivered }; save(current.key, current.state); }
             else current.error = out.error === 'not-found' ? tr('Šim uzdevumam attālinātā iesniegšana vairs nav pieejama. Parādiet QR vai īso kodu.', 'Remote submission is no longer available for this task. Show the QR or short code.')
                 : out.error === 'conflict' ? tr('Ar šo darbu jau nosūtīts cits saturs. Parādiet QR nodarbību vadītājam.', 'Different content was already sent for this work. Show the QR to the instructor.')
@@ -671,7 +696,7 @@ const routeFind = (() => {
                 const pct = Number.isFinite(+work.percent) ? Math.round(+work.percent) + '%' : '';
                 items.push({type: tr('Darbs', 'Work'), title: work.name || tr('Bez vārda', 'No name'),
                     sub: [assignment?.title, groupName(group), activityName(activity), pct].filter(Boolean).join(' · '),
-                    search: [work.name, work.group, work.school, assignment?.title, groupName(group), activityName(activity)].join(' '),
+                    search: [work.name, work.group, work.school, assignment?.title, groupName(group), activityName(activity), work.detail?.receipt ? 'kvīts receipt ' + work.detail.receipt : ''].join(' '),
                     href: root + 'routecheck/?' + q({activity, group, task, return: 'results', view: 'review', work: work.id})});
             }
         }
@@ -1051,11 +1076,13 @@ const routeRemote = (() => {
     }
     const fromTask = ch => ch && Object.hasOwn(kinds, ch.k) ? { k: ch.k, ...(clean(ch.to, 80) ? { to: clean(ch.to, 80) } : {}) } : null;
     const label = ch => { const c = fromTask(ch); return c ? kinds[c.k][+en()] + (c.to ? ': ' + c.to : '') : ''; };
-    function instructorMessage({ title, group, link, limit, terms, ch, ins }) {
+    const day = at => new Date(at).toLocaleDateString(en() ? 'en-GB' : 'lv-LV', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    function instructorMessage({ title, group, link, limit, terms, ch, ins, until }) {
         const lines = [tr('Sveicināti!', 'Hello!'), '',
             tr('Jums ir aktivizēts uzdevums izpildei', 'A task has been activated for you') + ': «' + clean(title, 120) + '»' + (clean(group, 60) ? ' (' + clean(group, 60) + ')' : '') + '.',
             tr('Atveriet saiti telefonā vai datorā', 'Open the link on a phone or computer') + ':', link, '',
             tr('Nosacījumi', 'Conditions') + ':',
+            ...(until ? ['• ' + tr('saite derīga līdz', 'the link is valid until') + ' ' + day(until) + ' ' + tr('(ieskaitot)', '(inclusive)') + ';'] : []),
             '• ' + (+limit > 0 ? tr('darba laiks', 'time for the work') + ' ' + (+limit) + ' min' : tr('laika ierobežojuma nav', 'no time limit')) + ';',
             '• ' + tr('darbs jāizpilda patstāvīgi; atbildes saglabājas Jūsu ierīcē', 'work on your own; answers are saved on your device') + ';',
             '• ' + tr('pēc iesniegšanas darbs tiek nosūtīts vadītājam automātiski', 'after submitting, the work is sent to the instructor automatically') + '.'];
@@ -1081,7 +1108,9 @@ const routeRemote = (() => {
         if (button) { const was = button.dataset.label || button.textContent; button.dataset.label = was; button.textContent = ok ? tr('Nokopēts ✓', 'Copied ✓') : tr('Atzīmē tekstu un kopē', 'Select the text and copy'); setTimeout(() => { button.textContent = was; }, 1800); }
         return ok;
     }
-    return { kinds, channel, fromTask, label, instructorMessage, participantMessage, copy, clean };
+    // Activity «valid until» (YYYY-MM-DD) → end of that day, local time.
+    const untilOf = activity => { const m = String(activity?.until || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59).getTime() : 0; };
+    return { kinds, channel, fromTask, label, instructorMessage, participantMessage, copy, clean, untilOf, day };
 })();
 
 // V5.10.1 RouteWrite (participants): formal address «Jūs» in Latvian, device-neutral wording, remote-mode tutorial
@@ -1275,6 +1304,64 @@ const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) =>
             if (remote) container.querySelector('[data-route-remote]').after(server);
         };
     });
+})();
+
+
+// V5.11.0 RouteWrite remote work: the short link …/routewrite/#c=CODE opens the task; after the instructor's deadline
+// the participant is told; a stopped remote work sends its incident to the instructor by itself (no QR to show).
+(() => {
+    if (!/\/routewrite\//.test(location.pathname)) return;
+    const en = () => document.documentElement.lang === 'en';
+    const tr = (lv, english) => en() ? english : lv;
+    const code = (location.hash.match(/^#c=([A-Za-z0-9]{5})$/) || [])[1];
+    if (code) {
+        // Nothing of the start screen flashes while the link is looked up.
+        document.documentElement.classList.add('route-resolving');
+        addEventListener('DOMContentLoaded', async () => {
+            let text = '';
+            try { text = await routeShortcode.provider.get(code.toUpperCase()); } catch { }
+            const target = text && /#task=[\w-]+/.test(text) ? new URL(text, location.href) : null;
+            if (target && target.origin === location.origin && target.pathname === location.pathname) { location.replace(target.href); location.reload(); return; }
+            document.documentElement.classList.remove('route-resolving');
+            history.replaceState(null, '', location.pathname);
+            setTimeout(() => { try { notice = text ? tr('Šī saite nav RouteWrite uzdevums.', 'This link is not a RouteWrite task.') : tr('Saite vairs nav derīga (beidzies termiņš) vai serveris nav sasniedzams. Lūdziet vadītājam jaunu saiti.', 'The link is no longer valid (expired) or the server cannot be reached. Ask the instructor for a new link.'); noticeTone = 'bad'; render(); } catch { } }, 300);
+        });
+    }
+    const sent = new Set();
+    addEventListener('DOMContentLoaded', () => {
+        new MutationObserver(() => {
+            const task = typeof publicTask !== 'undefined' ? publicTask : null;
+            // Deadline
+            if (task?.rm === 1 && +task.dl > 0 && Date.now() > +task.dl && typeof page !== 'undefined' && page === 'student' && !document.querySelector('#route-deadline')) {
+                const main = document.querySelector('#main .student'); if (!main) return;
+                main.insertAdjacentHTML('afterbegin', `<div id="route-deadline" class="notice bad" role="alert">${tr('Uzdevuma termiņš beidzās', 'The deadline was')} ${routeRemote.day(+task.dl)}. ${tr('Sazinieties ar vadītāju.', 'Contact the instructor.')}</div>`);
+            }
+            // Stopped remote work: send the incident (encrypted, like the QR) to the instructor's inbox once.
+            if (task?.rm === 1 && typeof lockedUntil !== 'undefined' && lockedUntil > Date.now() && typeof incidentLink === 'string' && incidentLink && !sent.has(incidentLink)
+                && /^[a-f0-9]{20}$/.test(task.ib || '') && typeof routeInbox !== 'undefined' && routeInbox.ready()) {
+                sent.add(incidentLink);
+                const link = incidentLink;
+                routeInbox.put(task.ib, link, { hint: 'incident' }).then(out => {
+                    const box = document.querySelector('#route-incident-sent');
+                    const text = out?.ok ? tr('Incidents automātiski nosūtīts vadītājam', 'The incident was sent to the instructor automatically') + ' (' + tr('kvīts', 'receipt') + ' ' + String(out.receipt?.sha || '').slice(0, 8) + '). ' + tr('Gaidiet vadītāja atļauju vai ievadiet viņa īso kodu.', 'Wait for the instructor’s permission or enter their short code.')
+                        : tr('Incidentu neizdevās nosūtīt automātiski — parādiet QR vai īso kodu vadītājam.', 'The incident could not be sent automatically — show the QR or short code to the instructor.');
+                    try { localStorage.setItem('routemaster:routewrite:v1:incident-sent:' + task.id, JSON.stringify({ ok: !!out?.ok, at: Date.now(), sha: out?.receipt?.sha || '' })); } catch { }
+                    if (box) box.textContent = text; else show(text, out?.ok);
+                }).catch(() => { sent.delete(link); });
+            }
+            if (task?.rm === 1 && typeof lockedUntil !== 'undefined' && lockedUntil > Date.now() && !document.querySelector('#route-incident-sent')) {
+                let st = null; try { st = JSON.parse(localStorage.getItem('routemaster:routewrite:v1:incident-sent:' + task.id) || 'null'); } catch { }
+                if (st) show(st.ok ? tr('Incidents automātiski nosūtīts vadītājam', 'The incident was sent to the instructor automatically') + ' (' + tr('kvīts', 'receipt') + ' ' + String(st.sha).slice(0, 8) + '). ' + tr('Gaidiet vadītāja atļauju vai ievadiet viņa īso kodu.', 'Wait for the instructor’s permission or enter their short code.')
+                    : tr('Incidentu neizdevās nosūtīt automātiski — parādiet QR vai īso kodu vadītājam.', 'The incident could not be sent automatically — show the QR or short code to the instructor.'), st.ok);
+            }
+        }).observe(document.body, { childList: true, subtree: true });
+    });
+    function show(text, ok) {
+        const anchor = document.querySelector('#main .locked-mark')?.parentElement?.querySelector('h1');
+        if (!anchor || document.querySelector('#route-incident-sent')) return;
+        anchor.insertAdjacentHTML('afterend', `<p id="route-incident-sent" class="notice ${ok ? 'ok' : 'warn'} mt-s" role="status"></p>`);
+        document.querySelector('#route-incident-sent').textContent = text;
+    }
 })();
 
 // Password protected instructor archive. Never copy participant drafts, temporary

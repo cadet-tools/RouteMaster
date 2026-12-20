@@ -25,6 +25,9 @@ Tabula «Route īsie kodi (automātiski)» atrodas izvietotāja Google Drive un 
 | Pikšķerēšana caur uzdevuma kodu | RouteWrite no teksta ņem tikai `#task=…` daļu un nepāriet uz svešu adresi. Kods ir nejaušs, uzbrucējs to izvēlēties nevar. | tāds pats kā viltota QR iedošana klātienē |
 | Atteikums (DoS) | serveris tikai papildina QR. QR, saite un darbs strādā bez tā; klientam ir 12 s taimauts un skaidrs paziņojums. | īsie kodi uz laiku nepieejami |
 | Darba pazaudēšana attālināti (iesūtne V2) | kvīts ar satura kontrolsummu. Atkārtota sūtīšana ar to pašu ID nerada dublikātu, cits saturs ar to pašu ID dod `conflict`. Vadītājs darbu nolasa un apstiprina tikai pēc saglabāšanas, līdz tam darbs paliek serverī. Dalībnieks var pārbaudīt stāvokli. | nav (klienta puse vēl jāpieslēdz) |
+| Attālinātā uzdevuma saite (V3 `rtask`) | daudzreizējs kods ar vadītāja izvēlētu termiņu (≤ 30 dienas); satur tikai uzdevuma saiti (bez pareizajām atbildēm); tas pats teksts dod to pašu kodu; uzminēšanas ierobežojumi kā īsajiem kodiem | kods derīgs līdz termiņam visiem, kam tas ir — tāpat kā saite |
+| Atbildes kanāls (V3 `reply`, `result=`, `unlock=`) | dalībnieks izveido savu iesūtni (atslēga tikai viņa ierīcē) un nodod tikai tās id; vadītāja atbilde ir šifrēta; nolasīt var tikai ar atslēgu | — |
+| E-pasta paziņojumi (V3 `inbox.mail`) | adresi iestata/dzēš tikai ar iesūtnes atslēgu; vēstulē nav satura, vārdu vai saites uz darbu; ne biežāk kā reizi 10 min vienai iesūtnei; dienas kvotas pārbaude; kļūda e-pastā nekad netraucē saglabāšanu | serveris zina vadītāja e-pastu (tabulā `inboxes`) |
 | Izvietotāja konta kompromitācija | serverim ir tikai savas tabulas piekļuve (`SpreadsheetApp`, `CacheService`, `LockService`) | sargā Google konta 2FA |
 | Google kvotas | Apps Script dienas kvotas ar lielu rezervi vienai organizācijai | daudzu organizāciju gadījumā vajadzēs savu serveri vai vairākus izvietojumus |
 
@@ -33,6 +36,7 @@ Tabula «Route īsie kodi (automātiski)» atrodas izvietotāja Google Drive un 
 1. Izvietotāja Google kontam ieslēdz divpakāpju verifikāciju.
 2. Tabulu «Route īsie kodi (automātiski)» nekopīgo ar citiem.
 3. Pēc koda atjaunināšanas izvietošanu tikai rediģē, «Jauna versija», lai URL nemainās.
+5. V3 prasa e-pasta sūtīšanas atļauju (MailApp): to apstiprina, palaižot `install` pēc atjaunināšanas. Ja e-pastus nevēlies, adresi Master neievadi — serveris tad neko nesūta.
 4. Ja redzi neparastu slodzi, Apps Script «Izpildes» sadaļā vari izvietošanu uz laiku apturēt. QR turpinās darboties.
 
 ## Pārbaudes

@@ -335,3 +335,7 @@ body.route-remote .student [data-a=scanFeedback], body.route-remote .student [da
 .route-confirm-box p { margin:0; color:var(--muted); line-height:1.45; }
 .route-confirm-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px; }
 .route-confirm-actions button { min-height:44px; }
+
+html.route-resolving body { visibility:hidden; }
+/* V5.11.0: a stopped remote work whose incident reached the instructor shows no QR (it is not needed) */
+body.route-remote .student.card:has(#route-incident-sent.ok) > :is(.qr, .short-give, .short-code, .qr-part, p.lead) { display:none !important; }

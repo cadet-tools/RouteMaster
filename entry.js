@@ -99,15 +99,17 @@ function startMaster() {
             <div class="mode-remote">
                 <label>${t('Kur dalībnieks sūta ziņu vadītājam','Where participants send messages')}<select name="contactKind"><option value="">${t('Nenorādīts','Not set')}</option>${kinds.map(([k,[lv,en2]]) => `<option value="${k}" ${c.kind === k ? 'selected' : ''}>${t(lv,en2)}</option>`).join('')}</select></label>
                 <label>${t('Kontakts (tālrunis, e-pasts vai vārds sistēmā)','Contact (phone, email or name in the system)')}<input name="contactTo" maxlength="80" value="${escape(c.to || '')}"></label>
+                <label>${t('Saite derīga līdz (ieskaitot)','Link valid until (inclusive)')}<input type="date" name="until" min="${new Date().toISOString().slice(0,10)}" max="${new Date(Date.now() + 30 * 864e5).toISOString().slice(0,10)}" value="${escape(activity?.until || '')}"></label>
                 <label>${t('Papildu nosacījumi ziņā (nav obligāti)','Extra conditions in the message (optional)')}<input name="terms" maxlength="300" value="${escape(activity?.terms || '')}"></label>
             </div><small class="muted master-check-hint">${t('Attiecas uz uzdevumiem, ko publicē pēc izvēles. Attālinātam darbam vajag internetu; bez servera darba saite nonāk dalībnieka ziņā.','Applies to tasks published after the choice. Remote work needs internet; without the server the work link travels in the participant’s message.')}</small></fieldset>`;
     }
     const modeValues = values => {
         const kind = String(values.get('contactKind') || ''), to = String(values.get('contactTo') || '').trim().slice(0, 80), terms = String(values.get('terms') || '').trim().slice(0, 300);
-        const remote = values.get('remote') === '1';
-        return { remote, ...(remote && typeof routeRemote !== 'undefined' && Object.hasOwn(routeRemote.kinds, kind) ? { contact: { kind, to } } : { contact: undefined }), terms: remote && terms ? terms : undefined };
+        const remote = values.get('remote') === '1', until = String(values.get('until') || '');
+        return { remote, ...(remote && typeof routeRemote !== 'undefined' && Object.hasOwn(routeRemote.kinds, kind) ? { contact: { kind, to } } : { contact: undefined }), terms: remote && terms ? terms : undefined,
+            until: remote && /^\d{4}-\d{2}-\d{2}$/.test(until) ? until : undefined };
     };
-    const applyMode = (target, values) => { const m = modeValues(values); target.remote = m.remote; if (m.contact) target.contact = m.contact; else delete target.contact; if (m.terms) target.terms = m.terms; else delete target.terms; return target; };
+    const applyMode = (target, values) => { const m = modeValues(values); target.remote = m.remote; for (const k of ['contact','terms','until']) { if (m[k]) target[k] = m[k]; else delete target[k]; } return target; };
     const levelChips = levels => ['AP','DA','NA'].map(l => `<span class="lvl lvl-${l}">${l} ${levels.filter(x => x === l).length}</span>`).join(' ');
     const statusChip = row => row.assignment.draft ? `<span class="chip">${t('Melnraksts','Draft')}</span>` : row.live ? `<span class="chip ok">${t('Publicēts','Published')}</span>` : `<span class="chip">${t('Publicēšana apturēta','Unpublished')}</span>`;
     // Every assignment row leads to the real RouteCheck/RouteCards screens: QR (with presentation), receiving, review, editor.
@@ -271,7 +273,7 @@ function startMaster() {
         const receive = kind !== 'inbox' ? '' : section(t('QR skeneris','QR scanner'), `
             <button type="button" class="primary lg" id="scan-start">${routeFamily.icon('scan')}${t('Sākt skenēšanu','Start scanning')}</button>
             <form id="intake" class="intake-code mt-s">
-                <label>${t('Īsais kods vai saite','Short code or link')}<input name="code" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="go" placeholder="${t('piem., LSTT9','e.g. LSTT9')}"></label>
+                <label>${t('Īsais kods, kvīts vai saite','Short code, receipt or link')}<input name="code" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="go" placeholder="${t('piem., LSTT9','e.g. LSTT9')}"></label>
                 <button class="primary">${t('Saņemt','Receive')}</button>
                 <label class="intake-photo">${t('vai QR attēls','or QR image')}<input name="photo" type="file" accept="image/*"></label>
             </form>
@@ -866,7 +868,15 @@ function startMaster() {
         return section(t('Paziņojumi datorā','Notifications on this computer'), `<p class="muted" id="desktop-state" data-state="${st}">${text}</p>
             <div class="tools">${st === 'on' ? `<button type="button" id="desktop-off">${t('Izslēgt','Turn off')}</button><button type="button" id="desktop-test">${t('Izmēģināt','Test')}</button>`
                 : st === 'off' ? `<button type="button" class="primary" id="desktop-on">${t('Ieslēgt paziņojumus datorā','Turn on notifications')}</button>` : ''}</div>
-            <p class="muted small">${t('Paziņojumi uz e-pastu vajadzēs servera papildinājumu — plānots.','Email notifications need a server update — planned.')}</p>`);
+`) + mailSection();
+    }
+    // V5.11.0 e-mail notices (server V3): a short e-mail when remote work, an incident or a request arrives — without content.
+    function mailSection() {
+        const email = typeof routeInbox !== 'undefined' ? routeInbox.mail() : '';
+        const boxes = typeof routeInbox !== 'undefined' ? routeInbox.live().length : 0;
+        return section(t('E-pasta paziņojumi','E-mail notifications'), `<p class="muted">${t('Kad attālināti pienāk darbs, incidents, pieprasījums vai darba sākums, serveris nosūta īsu e-pastu (bez satura — darbi ir šifrēti), ne biežāk kā reizi 10 minūtēs.','When remote work, an incident, a request or a start notice arrives, the server sends a short e-mail (no content — work is encrypted), at most once per 10 minutes.')}</p>
+            <form id="mail-form" class="mt"><label>${t('E-pasts','E-mail')}<input type="email" name="email" maxlength="254" autocomplete="email" value="${escape(email)}"></label><button class="primary" type="submit">${t('Saglabāt','Save')}</button>${email ? `<button type="button" id="mail-off">${t('Izslēgt','Turn off')}</button>` : ''}</form>
+            <p class="muted small" id="mail-status" role="status">${email ? t('Ieslēgts','On') + ': ' + escape(email) + '. ' : ''}${boxes ? '' : t('Iesūtne vēl nav izveidota — adrese tiks pievienota, kad RouteCards to izveidos attālinātai aktivitātei.','No inbox yet — the address is added when RouteCards creates one for a remote activity.')}</p>`);
     }
     function settings() {
         const profile = routeSuite.read('master-profile') || '';
@@ -1066,6 +1076,19 @@ function startMaster() {
         const form = event.target;
         if (form.id === 'intake') return masterIntake.receive(form);
         if (form.id === 'archive') return archive(form, event.submitter?.value === 'restore');
+        if (form.id === 'mail-form') {
+            const email = String(new FormData(form).get('email') || '').trim(), status = main.querySelector('#mail-status');
+            status.textContent = t('Saglabā…','Saving…');
+            routeInbox.setMail(email).then(results => {
+                const ok = results.filter(r => r === 'ok').length;
+                if (!results.length) status.textContent = t('Adrese saglabāta šajā ierīcē; tā tiks pievienota, kad RouteCards izveidos iesūtni.','Saved on this device; it is added when RouteCards creates an inbox.');
+                else if (ok) status.textContent = t('Ieslēgts','On') + ': ' + email + ' (' + ok + ' ' + t('iesūtnes','inboxes') + ').';
+                else if (results.includes('unknown-action')) status.textContent = t('Serveris vēl ir V2 — e-pasta paziņojumi darbosies pēc atjaunošanas uz V3 (docs/APPS-SCRIPT.md).','The server is still V2 — e-mail works after the update to V3 (docs/APPS-SCRIPT.md).');
+                else if (results.includes('bad-email')) status.textContent = t('Nederīga e-pasta adrese.','Invalid e-mail address.');
+                else status.textContent = t('Neizdevās saglabāt serverī. Pārbaudi savienojumu.','Could not save on the server. Check the connection.');
+            });
+            return;
+        }
         const values = new FormData(form);
         const name = values.get('name')?.trim().slice(0, 120);
         const group = values.get('group') || '';
@@ -1148,6 +1171,7 @@ function startMaster() {
             return;
         }
         if (event.target.closest('#exit-workspace')) return exitWorkspace();
+        if (event.target.closest('#mail-off')) { routeInbox.setMail('').then(() => render()); return; }
         if (event.target.closest('#desktop-on,#desktop-off')) { routeNotices.desktopSet(!!event.target.closest('#desktop-on')).then(() => render()); return; }
         if (event.target.closest('#desktop-test')) { routeNotices.add({kind:'info', id:'desktop-test', title:t('RouteMaster paziņojumu pārbaude','RouteMaster notification test'), detail:t('Šādi izskatīsies paziņojumi par jauniem darbiem.','This is how notices about new work will look.'), href:'#settings'}); return; }
         if (event.target.closest('#wipe-all')) return wipeDialog();
@@ -1221,6 +1245,7 @@ function startMaster() {
                             item.remote = raw.remote === true;
                             if (item.remote && raw.contact && typeof routeRemote !== 'undefined' && Object.hasOwn(routeRemote.kinds, raw.contact.kind)) item.contact = {kind: raw.contact.kind, to: String(raw.contact.to || '').slice(0, 80)};
                             if (item.remote && typeof raw.terms === 'string' && raw.terms.trim()) item.terms = raw.terms.trim().slice(0, 300);
+                            if (item.remote && /^\d{4}-\d{2}-\d{2}$/.test(raw.until || '')) item.until = raw.until;
                         }
                         if (kind === 'people') item.group = next.groups.some(group => group.id === raw.group) ? raw.group : '';
                         next[kind].push(item);

@@ -39,6 +39,17 @@ Klienta puse vēl nav pieslēgta, to darīs posmā D.
 
 **Atjaunināšana uz V2:** ielīmē visu jauno `Code.gs` saturu un saglabā. Palaid **install** vēlreiz: tas izveidos tabulu `inbox_receipts`, un esošie kodi paliek. Tad **Izvietot → Pārvaldīt izvietošanas** → rediģē esošo izvietošanu → versija «Jauna versija» → «Izvietot». URL paliek tas pats. Pārbaudi: atverot URL, jābūt `"version":2`.
 
+## V3 (V5.11.0) — atjaunināšana
+
+Jaunais: attālinātā uzdevuma īsā saite (`rtask`, `…/routewrite/#c=KODS`, derīga līdz vadītāja norādītajam datumam, ≤ 30 dienas), atbildes kanāla atzīmes (`reply`, `hint`; iesūtnē pieņem arī `result=`, `unlock=`), e-pasta paziņojumi iesūtnes īpašniekam (`inbox.mail`). V2 rindas iesūtnē paliek lasāmas.
+
+1. Atver projektu «Route īsie kodi» → ielīmē visu jauno `server/apps-script/Code.gs` saturu → saglabā.
+2. Palaid **install** → atļauj arī **e-pasta sūtīšanu jūsu vārdā** (MailApp) — Google to prasīs vienreiz. Žurnālā «Gatavs».
+3. **Izvietot → Pārvaldīt izvietošanas** → rediģē esošo → versija «Jauna versija» → «Izvietot». URL paliek tas pats.
+4. Pārbaude: atverot URL, jābūt `"version":3`. RouteCards attālinātajā grupā ziņā parādās `…/routewrite/#c=…`; Master → Iestatījumi → «E-pasta paziņojumi» saglabājas bez paziņojuma par V2.
+
+Līdz atjaunināšanai klients strādā ar V2: ziņā ir pilnā saite (ar paskaidrojumu), e-pasta iestatījums saka, ka serveris jāatjauno; incidenti attālināti nonāk Master jau ar V2.
+
 ## Ierobežojumi
 
 - Apps Script dienas kvotas (bezmaksas kontam) ir ap 20 000 izsaukumu dienā, ar lielu rezervi vienai skolai. Ja ar vienu serveri strādās daudzi vadītāji, kvotas jāpārskata.

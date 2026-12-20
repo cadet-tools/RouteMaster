@@ -167,3 +167,12 @@ Plāns un posmi: [REMOTE-MODE.md](REMOTE-MODE.md).
 - RouteWrite: `routeFormal` aizstāj `uiText` (tikai `lv`, tikai veidnes autora daļas), formalizē uzrunu «Jūs», «šajā telefonā»→«šajā ierīcē» un attālinātās pamācības tekstus, ja `publicTask.rm === 1`.
 - RouteWrite apturētā darbā: `[data-a=shortGive]` apstrādā papildinājums (RouteCheck to bloķē); vadītāja īsā koda forma `[data-unlock-code]` → `shortCodeGet` → `extract(…,'unlock')` → `verifyUnlock` vai `reopenReceipt`.
 
+## V5.11.0 attālinātā izpilde (servera V3 klients)
+
+- Aktivitāte: `until` (YYYY-MM-DD, attālināti) → uzdevumā `dl` (dienas beigas, ms). RouteWrite pēc `dl` rāda brīdinājumu.
+- RouteCards: `routeShortcode.remoteLink(text, until)` → `put {kind:'rtask', ttlMs}`; ziņā `…/routewrite/#c=KODS` un «Saite derīga līdz». Ja serveris atbild `bad-kind` (V2) — pilnā saite ar paskaidrojumu.
+- RouteWrite: `#c=KODS` → `provider.get` → tā paša ceļa `#task=` saite → pārlāde; nederīgs/beidzies — paziņojums.
+- `routeInbox.put(inbox, text, {hint, reply})`; darbs `hint:'work'`, incidents `hint:'incident'`. Apturēts attālinātais darbs incidentu (`incidentLink`, `submit=`) nosūta automātiski; stāvoklis `routemaster:routewrite:v1:incident-sent:<taskId>`.
+- Kvīts: `receiveFromMaster(..., {sha})` → `sub.receipt` (8 zīmes) → `detail.receipt`; Master «Iesniegumi» 8 zīmju ievade pārbauda kvīti (reģistrs nav svarīgs), meklētājs to atrod.
+- E-pasts: `route-suite:v1:mail` (ierīcē) un `routeInbox.setMail` → `inbox.mail` katrai iesūtnei; jaunām iesūtnēm adrese tiek pievienota automātiski.
+

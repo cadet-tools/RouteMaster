@@ -117,3 +117,9 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Apstiprinājumiem izmanto `routeConfirm()` (vienots, centrēts logs), nevis `confirm()`.
 - RouteWrite privātuma politika ir jāsaskaņo ar faktisko datu plūsmu (serveris, attālinātā izpilde); papildina `loadPrivacyBody` papildinājumā.
 
+## V5.11.0 noteikumi
+
+- Serveris V3: jauni veidi/lauki jāpievieno `tests/apps-script.cjs` un `docs/SECURITY-APPS-SCRIPT.md`; klientam vienmēr jāstrādā arī ar iepriekšējo izvietoto versiju (V2: `bad-kind`, `unknown-action` → rezerve ar paskaidrojumu).
+- E-pasta paziņojumos nekad nav darba satura, vārdu vai saišu uz darbu.
+- Kvīts (8 zīmes no servera kontrolsummas) tiek glabāta pie darba (`detail.receipt`) un ir meklējama; nekad nežurnalē iesūtņu atslēgas.
+
