@@ -382,3 +382,10 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master form > .master-check-hint { flex:1 1 100%; margin-top:-4px; }
 /* V5.9.6: room for the notification bell on narrow phones — theme stays in Settings → Appearance. */
 @media (max-width:480px) { .route-master header #theme { display:none; } }
+/* V5.10.0 activity mode */
+.route-master fieldset.mode-pick { border:1px solid var(--line); border-radius:12px; padding:10px 14px 12px; margin:10px 0; display:grid; gap:6px; min-width:0; }
+.route-master fieldset.mode-pick legend { padding:0 6px; font-weight:700; }
+.route-master fieldset.mode-pick .master-check span { display:block; }
+.route-master fieldset.mode-pick .mode-remote { display:grid; gap:8px; padding:6px 0 2px 28px; }
+.route-master fieldset.mode-pick:not(:has(input[name=remote][value="1"]:checked)) .mode-remote { display:none; }
+.route-master .remote-chip { background:var(--accent-soft); color:var(--accent); font-size:12px; padding:1px 8px; vertical-align:middle; }

@@ -362,3 +362,18 @@ Nepārbaudīts: īstā iOS tastatūras uzvedība (WebKit nav pieejams) — jāp�
 
 Nākamais: V5.10 attālinātās izpildes režīms pēc lietotāja aprobācijas saraksta (sk. zemāk — plāns).
 
+## V5.10.0 — 2026-12-20 (attālinātā izpilde, 1. posms)
+
+Lietotāja aprobācija un lēmumi: attālināta izpilde kā atsevišķs režīms; kopsavilkumu aprēķina Master; Apps Script nemaina; bez servera darbs kā saite ziņā. Plāns: [REMOTE-MODE.md](REMOTE-MODE.md).
+- **Aktivitātē «Izpildes veids»: Klātienē / Attālināti** (aizstāj izvēles rūtiņu, dati saderīgi — `remote`). Attālināti: kur dalībnieks sūta ziņu (tālrunis, e-pasts, e-klase, Mykoob, cits) + kontakts, papildu nosacījumi.
+- **RouteCards attālinātas grupas lapā** — «Ziņa dalībniekiem» (sveiciens, uzdevums, grupa, saite, nosacījumi, kur sūtīt ziņu, vadītāja vārds) ar «Kopēt ziņu» / «Kopēt tikai saiti». QR, īsais kods, prezentācija un drukāšana netiek rādīti.
+- **RouteWrite attālinātā uzdevumā** pēc iesniegšanas darbs tiek nosūtīts automātiski (bez pogas, bez QR un īsā koda), redzama kvīts un «Ziņa vadītājam» (vārds, grupa, skola, uzdevums, kvīts) kopēšanai. Bez servera ziņā ir darba saite, ko vadītājs atver Master → Iesniegumi.
+- **Master:** caur serveri saņemtie darbi atzīmēti «Attālināti» rezultātos un pie dalībnieka.
+- **Paziņojumi datorā** (Iestatījumi → «Paziņojumi datorā»): pēc atļaujas zvaniņa paziņojumi parādās arī kā Windows/Chrome sistēmas paziņojumi, kamēr RouteMaster ir atvērts (arī fonā vai kā lietotne).
+
+Testi: `remote-submit.cjs` — izpildes veida izvēle un kanāls, vadītāja ziņa (saite, kanāls, nosacījumi), nav QR/īsā koda/prezentācijas, automātiska nosūtīšana, dalībnieka ziņa (ar kvīti; bez servera ar saiti), atzīme «Attālināti» (RouteCheck, rezultāti, dalībnieki), sistēmas paziņojumi (izslēgti pēc noklusējuma, ieslēgti, pārbaude, izslēgti); klātienes īsā koda un prezentācijas pārbaudes paliek. `wipe-all.cjs` — jaunās atslēgas tiek dzēstas. Ekrānuzņēmumi: Master izvēle, RouteCards ziņa, RouteWrite pēc iesniegšanas, rezultātu rinda. Regresija: baseline 162, module-flow 18/18.
+
+Nepārbaudīts: reāla Windows paziņojumu uzvedība un iPhone (WebKit nav pieejams). Saite ziņā ir gara (uzdevums ir saitē) — īsāku saiti var dot tikai serveris.
+
+Nākamais: V5.10.1 — «Esmu gatavs sākt», personīgais laiks, paziņojums Master par sākumu.
+

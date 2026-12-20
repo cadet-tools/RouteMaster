@@ -491,7 +491,8 @@ function toolResultDetail(submission, value) {
     }));
     return { group: String(submission.group || '').slice(0, 80), school: String(submission.school || '').slice(0, 100), ins: String(submission.ins || '').slice(0, 80),
         sent: String(submission.sent || '').slice(0, 40), dur: Number.isFinite(+submission.dur) && submission.dur !== null ? +submission.dur : null,
-        viol: (submission.events || []).filter(e => !info(e)).length, ok: value.ok, near: value.near, bad: value.bad, legs };
+        viol: (submission.events || []).filter(e => !info(e)).length, ok: value.ok, near: value.near, bad: value.bad, legs,
+        ...(submission.remote ? { remote: 1 } : {}) };
 }
 
 // V5.8.0: RouteMaster asks RouteCheck to refresh result details of every linked task once (?refresh=results).
@@ -569,7 +570,7 @@ function toolGuideLink(view, label) {
 
 // Same-origin Master calls this only inside a dedicated, short-lived tool frame.
 // Keep the original importer responsible for validation, grading and persistence.
-async function receiveFromMaster(token,taskId,publication,revision,acceptOther) {
+async function receiveFromMaster(token,taskId,publication,revision,acceptOther,remote) {
     await appReady;
     const suffix = routeSuite.suffix(toolContext) + ':' + taskId;
     const assignment = routeSuite.read('assignment:' + suffix);
@@ -585,6 +586,11 @@ async function receiveFromMaster(token,taskId,publication,revision,acceptOther) 
     if (result.kind === 'otherIns') return result;
     if (result.taskId !== taskId) throw Error();
     if (!toolCards) {
+        // V5.10.0: work that arrived through the server inbox is marked «remote» for Master (participant and results).
+        if (remote && result.submissionId) {
+            const sub = subs.find(item => item.id === result.submissionId);
+            if (sub && !sub.remote) { sub.remote = 1; saveWorkspace(); }
+        }
         toolSendResults();
         const value = routeSuite.read('results:' + suffix);
         if (value?.reviewRevision !== revision || !value.results.some(row => row.id === result.submissionId)) throw Error();
@@ -827,8 +833,8 @@ addEventListener('DOMContentLoaded', () => {
     // the inbox is prepared in the background when RouteCards opens and a publication uses it if it is ready.
     // Only for a RouteMaster activity group (Master receives the work); a plain or freshly wiped RouteCards creates nothing.
     // V5.9.6: remote submission is the instructor's choice per activity («Atļaut attālināto iesniegšanu»).
-    const remoteAllowed = () => !!toolContext && routeSuite.isRegistered(toolContext)
-        && routeSuite.read('master')?.activities?.find(a => a.id === toolContext.activity)?.remote === true;
+    const activityOf = () => !!toolContext && routeSuite.isRegistered(toolContext) ? routeSuite.read('master')?.activities?.find(a => a.id === toolContext.activity) : null;
+    const remoteAllowed = () => activityOf()?.remote === true;
     const prepare = () => {
         if (previewMode || standalone || navigator.onLine === false || routeInbox.current() || !remoteAllowed()) return;
         routeInbox.ensure().catch(() => {});
@@ -841,8 +847,12 @@ addEventListener('DOMContentLoaded', () => {
         try { return await basePublish(...args); } finally { publishing = false; }
     };
     draftTask = (...args) => {
-        const task = baseDraft(...args), box = publishing && remoteAllowed() ? routeInbox.current() : null;
-        return box ? { ...task, ib: box.id } : task;
+        const task = baseDraft(...args), remote = publishing && remoteAllowed(), box = remote ? routeInbox.current() : null;
+        // V5.10.0 remote mode: `rm` marks the task as done remotely (no QR / short code for the participant);
+        // `ch` says where the participant sends the message to the instructor. Without the server inbox the work goes by link in that message.
+        if (!remote) return task;
+        const ch = routeRemote.channel(activityOf());
+        return { ...task, rm: 1, ...(ch ? { ch } : {}), ...(box ? { ib: box.id } : {}) };
     };
 });
 
@@ -853,3 +863,43 @@ function routeWorkCount(r) {
     if (!r?.routeContext || typeof routeSuite === 'undefined') return own;
     return Math.max(own, typeof routeData !== 'undefined' ? routeData.workCount(r.routeContext, r.id) : 0);
 }
+
+// V5.10.0 remote mode in RouteCards: the group's task page shows the message for participants (link + conditions +
+// where to reply) instead of the QR, short code and presentation. In-person groups are unchanged.
+addEventListener('DOMContentLoaded', () => {
+    if (!toolCards || typeof routeRemote === 'undefined') return;
+    const en = () => uiLanguage === 'en';
+    const tr = (lv, english) => en() ? english : lv;
+    const paint = () => {
+        const main = document.querySelector('#main');
+        const on = !!main && typeof page !== 'undefined' && page === 'qr' && !presentMode && !!publicTask?.rm && !!assignmentLink;
+        document.body.classList.toggle('route-remote', on);
+        let box = document.querySelector('#remote-give');
+        if (!on) { box?.remove(); return; }
+        const activity = toolContext && routeSuite.isRegistered(toolContext) ? routeSuite.read('master')?.activities?.find(a => a.id === toolContext.activity) : null;
+        const text = routeRemote.instructorMessage({ title: publicTask.title || title, group: publicTask.group || group, link: assignmentLink,
+            limit: publicTask.limit, terms: activity?.terms, ch: publicTask.ch, ins: routeSuite.read('master-profile') });
+        if (box && box.dataset.text === text) return;
+        const holder = main.querySelector('.grp-qr') || main.querySelector('section.card > .qr')?.parentElement;
+        if (!holder) { box?.remove(); return; }
+        const anchor = holder.firstElementChild;
+        if (box && box.parentElement !== holder) { box.remove(); box = null; }
+        if (!box) {
+            box = document.createElement('section');
+            box.id = 'remote-give'; box.className = 'remote-give';
+            box.addEventListener('click', e => {
+                if (e.target.closest('[data-remote-copy]')) routeRemote.copy(box.querySelector('textarea').value, e.target.closest('button'));
+                if (e.target.closest('[data-remote-link]')) routeRemote.copy(assignmentLink, e.target.closest('button'));
+            });
+            anchor ? anchor.before(box) : holder.prepend(box);
+        }
+        box.dataset.text = text;
+        box.innerHTML = `<h2>${tr('Attālināta izpilde · ziņa dalībniekiem', 'Remote work · message for participants')}</h2>
+            <p class="muted">${tr('QR un īsais kods netiek rādīti. Nosūti šo ziņu dalībniekiem (e-pastā, e-klasē, Mykoob, tālrunī).', 'The QR and short code are not shown. Send this message to participants (email, e-klase, Mykoob, phone).')}</p>
+            <textarea readonly rows="12" aria-label="${tr('Ziņa dalībniekiem', 'Message for participants')}">${E(text)}</textarea>
+            <div class="row mt"><button type="button" class="primary" data-remote-copy>${tr('Kopēt ziņu', 'Copy message')}</button><button type="button" data-remote-link>${tr('Kopēt tikai saiti', 'Copy link only')}</button></div>
+            <p class="muted small mt">${publicTask.ib ? tr('Iesniegtie darbi nonāks RouteMaster automātiski.', 'Submitted work reaches RouteMaster automatically.')
+                : tr('Serveris publicēšanas brīdī nebija pieejams: dalībnieki darba saiti atsūtīs ziņā; atver to RouteMaster → Iesniegumi.', 'The server was not available when publishing: participants will send the work link in their message; open it in RouteMaster → Submissions.')}</p>`;
+    };
+    new MutationObserver(() => requestAnimationFrame(paint)).observe(document.body, { childList: true, subtree: true });
+});
