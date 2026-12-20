@@ -73,12 +73,13 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 | 65 | «Simulācijas QR telefonam» → «Simulācija fiziskā ierīcē» ar izvēli QR telefonā / šajā ierīcē; brīdinājums telefonā | ✅ V5.11.3 |
 | 66 | Simulācijas scenāriju teksti atsevišķi attālināti un klātienē | ✅ V5.11.3 |
 | 67 | E-pasta koda formas dizains nesakārtots | ✅ V5.11.3 |
+| 68 | Horizontāla ritjosla RouteCards grupu lapā (~1040 px, klasiskas ritjoslas) | ✅ V5.11.4 «Pievienot grupu» rinda |
 
 ## Agrāk / atvērts
 
 | # | Novērojums | Stāvoklis |
 |---|---|---|
-| A | RouteCards nobīde pa labi datorā | ❓ vēl neizdevās atkārtot — vajag lapu un pārlūka palielinājumu |
+| A | RouteCards nobīde pa labi datorā | ✅? V5.11.4 iespējamais cēlonis atrasts (rinda «Pievienot grupu» ar klasiskām ritjoslām) — lūdzu pārbaudīt |
 | B | Safari/iOS automātiska pārbaude, reāls Google konts + Drive starp ierīcēm | Nav pārbaudīts (tikai aprobācijā) |
 
 ## Nākamo darbu saraksts
