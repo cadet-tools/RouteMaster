@@ -399,3 +399,12 @@ Nepārbaudīts: iPhone (WebKit nav pieejams). Lietotāja lēmums: nākamajā pos
 
 Nākamais: V5.11 — Apps Script V3 un attālinātās izpildes turpinājums (REMOTE-MODE.md).
 
+
+## V5.10.2 — 2026-12-20
+
+Aprobācija: kļūdas paziņojums aizsedza logo — tagad galvenes centrā; attālinātā RouteWrite privātuma politikā vairs nav QR/kameras teksta, ir sadaļas «Attālinātā izpilde» un «Serveris: īsie kodi un attālinātā iesniegšana» (servera sadaļa visiem RouteWrite uzdevumiem); «Izvēlēts cits vadītājs — pieņemt darbu?» ir vienots, centrēts logs (`routeConfirm`), nevis pārlūka confirm. Aprobācijas saraksts un nākamie darbi: [APROBACIJA.md](APROBACIJA.md).
+
+Testi (`remote-submit.cjs`): kļūdas paziņojums centrā augšā; attālinātā privātuma politika; lēmuma logs centrā ar «Pieņemt darbu». Regresija: baseline 162, module-flow 18/18.
+
+Nākamais: V5.11 (Apps Script V3 un attālinātā izpilde līdz galam) — APROBACIJA.md «Nākamo darbu saraksts».
+

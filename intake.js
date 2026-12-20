@@ -267,8 +267,9 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
                 // the instructor decides on «Iesniegumi». Before, it was declined silently but still acknowledged.
                 if (!alive(screen)) return null;
                 if (screen.background) return {held:true, name:String(result.name || ''), ins:String(result.ins || '')};
-                if (!confirm(String(result.name) + ' · ' + String(result.ins) + '\n' +
-                    screen.t('Izvēlēts cits vadītājs. Pieņemt darbu?', 'Another instructor was selected. Accept this submission?'))) return null;
+                if (!await routeConfirm({title:screen.t('Izvēlēts cits vadītājs', 'Another instructor selected'),
+                    text:String(result.name) + ' ' + screen.t('izvēlējās vadītāju', 'chose the instructor') + ' «' + String(result.ins) + '».\n' + screen.t('Pieņemt šo darbu?', 'Accept this submission?'),
+                    ok:screen.t('Pieņemt darbu', 'Accept'), cancel:screen.t('Nepieņemt', 'Decline')})) return null;
                 result = await submit(true);
             }
             url.searchParams.set('view',result.kind === 'incident' ? 'incidents' : result.kind === 'permission' ? 'permissions' : 'review');
