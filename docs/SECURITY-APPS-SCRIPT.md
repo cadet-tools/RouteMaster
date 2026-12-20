@@ -28,6 +28,7 @@ Tabula «Route īsie kodi (automātiski)» atrodas izvietotāja Google Drive un 
 | Attālinātā uzdevuma saite (V3 `rtask`) | daudzreizējs kods ar vadītāja izvēlētu termiņu (≤ 30 dienas); satur tikai uzdevuma saiti (bez pareizajām atbildēm); tas pats teksts dod to pašu kodu; uzminēšanas ierobežojumi kā īsajiem kodiem | kods derīgs līdz termiņam visiem, kam tas ir — tāpat kā saite |
 | Atbildes kanāls (V3 `reply`, `result=`, `unlock=`) | dalībnieks izveido savu iesūtni (atslēga tikai viņa ierīcē) un nodod tikai tās id; vadītāja atbilde ir šifrēta; nolasīt var tikai ar atslēgu | — |
 | E-pasta paziņojumi (V3 `inbox.mail`) | adresi iestata/dzēš tikai ar iesūtnes atslēgu; vēstulē nav satura, vārdu vai saites uz darbu; ne biežāk kā reizi 10 min vienai iesūtnei; dienas kvotas pārbaude; kļūda e-pastā nekad netraucē saglabāšanu | serveris zina vadītāja e-pastu (tabulā `inboxes`) |
+| E-pasta apstiprināšana (V4 `mail.start`, `mail.verify`) | adresi pieslēdz tikai ar 6 ciparu kodu no e-pasta (15 min, 5 mēģinājumi, jauns kods pēc 1 min, 10 pieprasījumi minūtē); serverī glabājas tikai jaucējvērtības (pāris e-pasts + vadītāja noslēpums, kods) — ne adrese kodu tabulā, ne pats kods; `inbox.mail` pieņem tikai apstiprinātu pāri |
 | Izvietotāja konta kompromitācija | serverim ir tikai savas tabulas piekļuve (`SpreadsheetApp`, `CacheService`, `LockService`) | sargā Google konta 2FA |
 | Google kvotas | Apps Script dienas kvotas ar lielu rezervi vienai organizācijai | daudzu organizāciju gadījumā vajadzēs savu serveri vai vairākus izvietojumus |
 

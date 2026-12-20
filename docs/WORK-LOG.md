@@ -409,6 +409,26 @@ Testi (`remote-submit.cjs`): kļūdas paziņojums centrā augšā; attālinātā
 Nākamais: V5.11 (Apps Script V3 un attālinātā izpilde līdz galam) — APROBACIJA.md «Nākamo darbu saraksts».
 
 
+## V5.11.2 — 2026-12-20 (aprobācija #47–#59, Apps Script V4)
+
+**Paveikts**
+- RouteCards attālinātā grupa: «Rādīt ziņu / Paslēpt ziņu», bez prezentācijas un dublētās «Kopēt saiti», «Attālināti» atzīme; ziņas blokā vairs nav QR teksta.
+- RouteCards grupu rindās darbu skaits ņem arī RouteMaster saņemtos darbus («0 darbi» → pareizs skaits, arī «Rezultāti (N)»).
+- RouteCheck «Rezultāts dalībniekam attālināti»: ziņa ar īso saiti `…/routewrite/#c=KODS` (30 dienas, tā pati šifrētā rezultāta saite, ko atver tikai dalībnieka ierīcē) un kvīti; RouteWrite attālinātajā režīmā darbs ierīcē paliek 30 dienas; īsā saite atver arī `#result=`, arī ja RouteWrite cilnē jau atvērts.
+- Master «Rezultāti»: «Attālināti» arī pēc aktivitātes veida, filtrs «Izpilde» (klātienē/attālināti); meklēšana pēc kvīts un darba koda (arī globālajā meklētājā).
+- Master «Incidenti»: uzdevumi ar incidentiem augšā ar skaitu (sarkanā atzīmē), pārējie sakļauti «Uzdevumi bez incidentiem».
+- Pārskats: kartīšu skaitā nav pārkārtojumu.
+- RouteCards: kartītei nav darba laika («Vērtēšana un laiks» kartītei bez «Laiks» bloka); jaunai grupai laiks tukšs (bez limita), to norāda katrai grupai.
+- Simulācija: «Izmēģināt telefonā» / «Atvērt šajā ierīcē», paskaidrojums; simulators rāda, vai simulē klātienes vai attālinātu grupu, attālinātai — iframe un telefona saite ar `rm=1`.
+- Lietotāja teksti: tehniskie skaidrojumi (QR saturs un atslēga, servera pulkstenis, servera versijas) redzami tikai izstrādātāja režīmā (`routePlain`).
+- E-pasts: noklusējumā Google konta e-pasts; «Pieslēgt» → serveris nosūta 6 ciparu kodu → ievada Master → «E-pasts savienots» un ziņa par savienojumu. Apps Script **V4** (`mail.start`, `mail.verify`, tabulas `mail_codes`, `mail_verified`; `inbox.mail` tikai apstiprinātam pārim). Ar V3 adrese saglabājas bez koda.
+
+**Testi**
+- baseline 162; `tests/module-flow.cjs` 18 sekmīgi; `tests/apps-script.cjs` V4 (kods, termiņš, mēģinājumi, pāris, glabāšana tikai jaucējvērtībās); jauni gadījumi `remote-submit.cjs` un `activity-flow.cjs`; ekrānuzņēmumi pārskatīti.
+
+**Neatrisināts / nākamais**
+- Apps Script V4 jāizvieto lietotājam. V5.11.3 — «Esmu gatavs / vēlāk», vienreizējs sākums, apturēta darba iesniegšana, «lūgt labot» attālināti.
+
 ## V5.11.1 — 2026-12-20 (aprobācijas labojumi)
 
 **Paveikts**

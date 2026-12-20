@@ -19,11 +19,11 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 | 11 | Attālināti: incidenti un atļaujas, vadītājs ieslēdz/izslēdz pirms izdošanas | ⏳ V5.11 |
 | 12 | Vadītāja ziņas šablons (sveiciens, saite, nosacījumi) | ✅ V5.10.0 |
 | 13 | Laiks sākas no «Esmu gatavs»; var izvēlēties «vēlāk» | ⏳ V5.11 |
-| 14 | Kopsavilkums dalībniekam uzreiz pēc iesniegšanas, bez apstiprinājuma | ⏳ V5.11 (Master vērtē un atsūta) |
+| 14 | Kopsavilkums dalībniekam uzreiz pēc iesniegšanas, bez apstiprinājuma | ✅ V5.11.2 (Master vērtē un atsūta saiti) |
 | 15 | Dalībnieka ziņas šablons vadītājam | ✅ V5.10.0 |
 | 16 | Kanāls ziņām (tālrunis, e-pasts, e-klase, Mykoob, cits) | ✅ V5.10.0 |
 | 17 | Attālināti saņemtie darbi atzīmēti pie dalībnieka | ✅ V5.10.0 |
-| 18 | Rezultātu lapas saite attālinātajam darbam + ziņas šablons | ⏳ V5.11 |
+| 18 | Rezultātu lapas saite attālinātajam darbam + ziņas šablons | ✅ V5.11.2 |
 | 19 | Paziņojums Master par darba uzsākšanu (laiks, atlikušais laiks) | ⏳ V5.11 |
 | 20 | Master paziņojumi uz vadītāja e-pastu | ✅ V5.11.0 (strādās pēc Apps Script V3 izvietošanas) |
 | 21 | Paziņojumi datorā (Windows/Chrome/lietotne) | ✅ V5.10.0 (reāli Windows — nav pārbaudīts) |
@@ -43,7 +43,7 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 | 35 | Master nesaņem ziņojumu par darba iesniegšanu | ✅ V5.10.1 (darbs ar citu vadītāju tika pazaudēts — tagad gaida lēmumu) |
 | 36 | Meklētāja dizains; neatrod «Dati un kopija» | ✅ V5.10.1 |
 | 37 | Kļūdas paziņojums aizsedz logo | ✅ V5.10.2 (galvenes centrā) |
-| 38 | Vadītājs nevar nosūtīt kopsavilkumu, saite gara | ⏳ V5.11 |
+| 38 | Vadītājs nevar nosūtīt kopsavilkumu, saite gara | ✅ V5.11.2 |
 | 39 | Attālinātā RouteWrite privātuma politika runā par QR | ✅ V5.10.2 (+ servera sadaļa visiem) |
 | 40 | Apstiprinājuma logs nav vienots ar dizainu un nav centrā | ✅ V5.10.2 |
 | 41 | Vai ir dzinējs, kas pārbauda kvīts numuru no dalībnieka ziņas? | ✅ V5.11.0 (Master «Iesniegumi» un meklētājs) |
@@ -52,18 +52,19 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 | 44 | Master rezultātiem poga «Atvērt» (nevis klikšķis uz vārda) | ✅ V5.11.1 |
 | 45 | Aktivitātes iestatījumi zem «Dot grupai kartīti» tiek palaisti garām | ✅ V5.11.1 (iestatījumi pirms grupām) |
 | 46 | RouteWrite sākuma lauks nepieņem īso saiti `…#c=KODS` | ✅ V5.11.1 |
-| 47 | «Izpildes veids» skaidrojumi lietotājam nesaprotami (QR, serveris) | ✅ V5.11.1 vienkāršoti; ⏳ V5.11.2 pārējie izstrādātāja teksti → izstrādātāja režīmā |
-| 48 | Vadītāja e-pasts noklusējumā no Google, maināms iestatījumos | ⏳ V5.11.2 |
-| 49 | Pieslēdzot e-pastu — RouteMaster ziņa ar verifikācijas kodu, kods jāieraksta Master | ⏳ V5.11.2 (Apps Script V4) |
-| 50 | Attālinātai grupai RouteCards joprojām rāda QR; jābūt tikai ziņas šablonam | ⏳ V5.11.2 |
-| 51 | RouteCards grupās «0 darbi», lai gan darbi saņemti | ⏳ V5.11.2 |
-| 52 | Kopsavilkums dalībniekam attālināti — īsā saite ar kvīts kodu | ⏳ V5.11.2 (#14, #18, #38) |
-| 53 | Rezultātos nav redzams «attālināti» un nav filtra | ⏳ V5.11.2 |
-| 54 | Incidentu sadaļa: skaidri skaits pie katra, rādīt tikai tos ar incidentiem | ⏳ V5.11.2 |
-| 55 | Meklētājs nemeklē darba (kvīts) kodus | ⏳ V5.11.2 |
-| 56 | Laiks nav kartītes īpašība — katrai grupai atsevišķi kā vecajā RouteCheck | ⏳ V5.11.2 (jāpārbauda pašreizējā uzvedība) |
-| 57 | Simulācija: «Simulācijas QR telefonam» un «Atvērt simulāciju» neskaidri | ⏳ V5.11.2 |
-| 58 | Simulatorā jāatšķir klātienes un attālinātā grupa | ⏳ V5.11.2 |
+| 47 | «Izpildes veids» skaidrojumi lietotājam nesaprotami (QR, serveris) | ✅ V5.11.1 «Izpildes veids»; V5.11.2 grupu teksti, QR saturs, servera pulkstenis, servera versijas → tikai izstrādātāja režīmā |
+| 48 | Vadītāja e-pasts noklusējumā no Google, maināms iestatījumos | ✅ V5.11.2 |
+| 49 | Pieslēdzot e-pastu — RouteMaster ziņa ar verifikācijas kodu, kods jāieraksta Master | ✅ V5.11.2 (strādās pēc Apps Script V4 izvietošanas; līdz tam adrese saglabājas bez koda) |
+| 50 | Attālinātai grupai RouteCards joprojām rāda QR; jābūt tikai ziņas šablonam | ✅ V5.11.2 «Rādīt ziņu / Paslēpt ziņu», bez prezentācijas, «Attālināti» atzīme |
+| 51 | RouteCards grupās «0 darbi», lai gan darbi saņemti | ✅ V5.11.2 |
+| 52 | Kopsavilkums dalībniekam attālināti — īsā saite ar kvīts kodu | ✅ V5.11.2 RouteCheck «Rezultāts dalībniekam attālināti» (ziņa ar īso saiti un kvīti; darbs ierīcē 30 dienas) |
+| 53 | Rezultātos nav redzams «attālināti» un nav filtra | ✅ V5.11.2 atzīme arī pēc aktivitātes veida + filtrs «Izpilde» |
+| 54 | Incidentu sadaļa: skaidri skaits pie katra, rādīt tikai tos ar incidentiem | ✅ V5.11.2 |
+| 55 | Meklētājs nemeklē darba (kvīts) kodus | ✅ V5.11.2 (globālais meklētājs un rezultātu meklēšana) |
+| 56 | Laiks nav kartītes īpašība — katrai grupai atsevišķi kā vecajā RouteCheck | ✅ V5.11.2 kartītei laika nav; laiku norāda, pievienojot grupu |
+| 57 | Simulācija: «Simulācijas QR telefonam» un «Atvērt simulāciju» neskaidri | ✅ V5.11.2 «Izmēģināt telefonā» un «Atvērt šajā ierīcē» |
+| 58 | Simulatorā jāatšķir klātienes un attālinātā grupa | ✅ V5.11.2 simulators rāda, kuru veidu simulē; attālinātai grupai simulācija bez QR |
+| 59 | Pārskatā «2 kartītes», «Visos uzdevumos» viena | ✅ V5.11.2 (pārkārtojums vairs netiek skaitīts kā kartīte) |
 
 ## Agrāk / atvērts
 
@@ -74,8 +75,9 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 
 ## Nākamo darbu saraksts
 
-1. **V5.11.0 — Apps Script V3 uzrakstīts un testēts (✅); jāizvieto lietotājam (docs/APPS-SCRIPT.md).** Plāns bija: iesūtne pieņem arī incidentus, atļauju pieprasījumus un sākuma paziņojumus; ilgi derīgi uzdevuma īsie kodi (īsā saite `…/routewrite/#c=ABCDE`); atbildes kanāls Master → dalībnieks; e-pasta paziņojumi (MailApp). Testi `tests/apps-script.cjs`, `docs/SECURITY-APPS-SCRIPT.md`.
-2. **V5.11 — attālinātā izpilde līdz galam:** «Esmu gatavs / vēlāk», personīgais laiks, sākuma paziņojums (#13, #19); vienreizējs sākums (#29); incidenti un nepabeigts darbs uz Master (#28, #11); labošanas pieprasījums un atļaujas (#10); kopsavilkums uzreiz un rezultāta saite ar ziņu (#14, #18, #38); īsā saite (#30); e-pasts (#20).
-3. Vadītāja rīku (Master, RouteCards, RouteCheck) privātuma politikā — servera apraksts.
-4. **V6.0 «moduļa līgums»** — vienots rezultāta formāts, moduļa reģistrācija Master, simulāciju līgums (pēc lietotāja apstiprinājuma). Lēmumi: RouteLab vai RouteGo pirmais; Virtuālā kompasa repozitorijs.
-5. Atlikts: MODULE-MERGE 6. solis, telefons kā vadītāja skeneris.
+1. **Apps Script V4 jāizvieto lietotājam** (docs/APPS-SCRIPT.md, sadaļa V4) — e-pasta apstiprināšana ar kodu.
+2. **V5.11.3 — attālinātā izpilde līdz galam:** «Esmu gatavs / Sākšu vēlāk», personīgais laiks, sākuma paziņojums Master (#13, #19); vienreizējs sākums (#29); apturēta darba iesniegšana (#28); «lūgt labot» un atļaujas attālināti (#10, #11).
+3. Vadītāja rīku privātuma politikā — servera apraksts (iesūtne, e-pasts, īsās saites).
+4. Pārējo rīku teksti: turpināt pārnest tehniskos skaidrojumus uz izstrādātāja režīmu, kad aprobācijā tādus atrod.
+5. **V6.0 «moduļa līgums»** — pēc lietotāja lēmuma. Lēmumi: RouteLab vai RouteGo secība, Virtual compass repozitorijs.
+6. Atlikts: MODULE-MERGE 6. solis, telefons kā vadītāja skeneris.

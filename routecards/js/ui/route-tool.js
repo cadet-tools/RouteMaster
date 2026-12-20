@@ -894,7 +894,7 @@ addEventListener('DOMContentLoaded', () => {
         const state = short.get(key) || {};
         const linkNote = state.url ? tr('Īsā saite derīga līdz', 'Short link valid until') + ' ' + routeRemote.day(state.expires) + '.'
             : state.pending ? tr('Veido īso saiti…', 'Creating the short link…')
-            : state.error ? (/bad-kind/.test(state.error) ? tr('Īsā saite būs pieejama, kad serveris būs atjaunots uz V3 — pagaidām ziņā ir pilnā saite.', 'The short link will be available after the server update to V3 — the full link is used for now.')
+            : state.error ? (/bad-kind/.test(state.error) && routeDev.on() ? tr('Īsā saite būs pieejama, kad serveris būs atjaunots uz V3 — pagaidām ziņā ir pilnā saite.', 'The short link will be available after the server update to V3 — the full link is used for now.')
                 : tr('Īso saiti neizdevās izveidot — ziņā ir pilnā saite.', 'The short link could not be made — the full link is used.')) : '';
         if (box && box.dataset.text === text && box.dataset.note === linkNote) return;
         const holder = main.querySelector('.grp-qr') || main.querySelector('section.card > .qr')?.parentElement;
@@ -915,7 +915,7 @@ addEventListener('DOMContentLoaded', () => {
         box.dataset.link = link;
 
         box.innerHTML = `<h2>${tr('Attālināta izpilde · ziņa dalībniekiem', 'Remote work · message for participants')}</h2>
-            <p class="muted">${tr('QR un īsais kods netiek rādīti. Nosūti šo ziņu dalībniekiem (e-pastā, e-klasē, Mykoob, tālrunī).', 'The QR and short code are not shown. Send this message to participants (email, e-klase, Mykoob, phone).')}</p>
+            <p class="muted">${tr('Nosūtiet šo ziņu dalībniekiem (e-pastā, e-klasē, Mykoob vai tālrunī).', 'Send this message to participants (email, e-klase, Mykoob or phone).')}</p>
             <textarea readonly rows="12" aria-label="${tr('Ziņa dalībniekiem', 'Message for participants')}">${E(text)}</textarea>
             <div class="row mt"><button type="button" class="primary" data-remote-copy>${tr('Kopēt ziņu', 'Copy message')}</button><button type="button" data-remote-link>${tr('Kopēt tikai saiti', 'Copy link only')}</button></div>
             <p class="muted small mt" data-link-note>${E(linkNote)}</p>
@@ -923,4 +923,143 @@ addEventListener('DOMContentLoaded', () => {
                 : tr('Serveris publicēšanas brīdī nebija pieejams: dalībnieki darba saiti atsūtīs ziņā; atver to RouteMaster → Iesniegumi.', 'The server was not available when publishing: participants will send the work link in their message; open it in RouteMaster → Submissions.')}</p>`;
     };
     new MutationObserver(() => requestAnimationFrame(paint)).observe(document.body, { childList: true, subtree: true });
+});
+
+// ---------- V5.11.2 ----------
+// RouteCards group rows: (1) works received = RouteMaster results too (they are saved by RouteCheck / Master, so
+// the row said «0 darbi»); (2) a remote group (activity «Attālināti» or a remote publication) shows the message,
+// not a QR: «Rādīt ziņu» / «Paslēpt ziņu», no presentation, and an «Attālināti» chip.
+const routeGroupRemote = r => {
+    const on = r?.id === workspace.activeId, task = on ? publicTask : r?.published;
+    if (task) return task.rm === 1;
+    const ctx = r?.routeContext;
+    return !!ctx && routeSuite.read('master')?.activities?.find(a => a.id === ctx.activity)?.remote === true;
+};
+addEventListener('DOMContentLoaded', () => {
+    if (!toolCards || typeof groupRow !== 'function') return;
+    const baseRow = groupRow;
+    groupRow = r => {
+        let html = baseRow(r);
+        const own = r.id === workspace.activeId ? subs.length : r.subs?.length || 0, n = routeWorkCount({ ...r, subs: { length: own } });
+        if (n > own) {
+            html = html.replace(new RegExp(`(?<=>|· )${own} (darbi|works)(?=<| ·|$)`), `${n} $1`)
+                .replace(new RegExp(`((?:Rezultāti|Results) \\()${own}(\\))`, 'g'), `$1${n}$2`);
+        }
+        if (routeGroupRemote(r)) {
+            const en = uiLanguage === 'en';
+            html = html.replace(/(<button class="[^"]*" data-a="grpQr" data-v="[^"]*">)[\s\S]*?<\/button>/, `$1${icon('qr').replace(/^/, '')}${en ? 'Show message' : 'Rādīt ziņu'}</button>`)
+                .replace(/(<button class="[^"]*" data-a="grpQrClose" data-v="[^"]*">)[\s\S]*?<\/button>/, `$1${en ? 'Hide message' : 'Paslēpt ziņu'}</button>`)
+                .replace(/<button class="[^"]*" data-a="grpPresent" data-v="[^"]*">[\s\S]*?<\/button>/, '')
+                .replace(/(<div class="grp-name"><h3>[\s\S]*?<\/h3>)/, `$1<span class="chip remote-chip">${en ? 'Remote' : 'Attālināti'}</span>`);
+        }
+        return html;
+    };
+});
+
+// RouteCards «Izglītojamā skats» for a remote group: the simulation shows the remote participant (no QR to show,
+// work goes to the instructor automatically) and says which mode is simulated. Phone simulation link carries it too.
+addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(location.search);
+    if (previewMode && params.get('rm') === '1') {
+        document.body.classList.add('route-remote', 'route-remote-sim');
+        if (typeof setSimulationTask === 'function') { const base = setSimulationTask; setSimulationTask = t => base({ ...t, rm: 1 }); }
+        appReady?.then?.(() => { if (publicTask && publicTask.rm !== 1) { publicTask = { ...publicTask, rm: 1 }; render(); } });
+        return;
+    }
+    if (!toolCards || typeof devicePage !== 'function') return;
+    const remote = () => routeGroupRemote(activeRecord()) || (!!toolContext && routeSuite.read('master')?.activities?.find(a => a.id === toolContext.activity)?.remote === true);
+    const baseDevice = devicePage;
+    devicePage = () => {
+        const html = baseDevice(), en = uiLanguage === 'en', rm = remote();
+        const note = rm ? (en ? 'Simulating a <b>remote</b> group: participants open the link from the message; no QR is shown, the work goes to the instructor automatically.'
+            : 'Simulē <b>attālinātu</b> grupu: dalībnieks atver saiti no ziņas, QR netiek rādīts, darbs aiziet vadītājam automātiski.')
+            : (en ? 'Simulating an <b>in-person</b> group: participants scan the QR and show the submission QR.' : 'Simulē <b>klātienes</b> grupu: dalībnieks noskenē QR un parāda iesnieguma QR.');
+        return (rm ? html.replace(/\?preview=1&/, '?preview=1&rm=1&') : html).replace(/(<div class="sim )/, `<p class="sim-mode muted">${note}</p>$1`);
+    };
+    if (typeof phoneSimulationLink === 'function') {
+        const baseLink = phoneSimulationLink;
+        phoneSimulationLink = async () => { const url = new URL(await baseLink()); if (remote()) url.searchParams.set('rm', '1'); return url.href; };
+    }
+});
+
+// V5.11.2 RouteCheck: the result for a remote participant. A long-lived result link (opens only on the participant's
+// own device, like the result QR) is shortened to …/routewrite/#c=CODE and put into a message with the receipt.
+addEventListener('DOMContentLoaded', () => {
+    if (toolCards || typeof encodeFeedback !== 'function' || typeof routeShortcode === 'undefined') return;
+    const en = () => uiLanguage === 'en', tr = (lv, english) => en() ? english : lv;
+    const made = new Map();   // submission id + revision → {url, expires} | {pending} | {error}
+    const activity = () => toolContext && routeSuite.isRegistered(toolContext) ? routeSuite.read('master')?.activities?.find(a => a.id === toolContext.activity) : null;
+    const remoteSub = s => !!s && (s.remote === 1 || s.remote === true || activity()?.remote === true);
+    async function make(s, key) {
+        made.set(key, { pending: true }); paint();
+        try {
+            const days = 30, exp = Date.now() + days * 864e5;
+            const long = await encodeFeedback(feedbackTaskId(s), s.id, { ...feedbackData(s), exp });
+            let url = long, expires = exp;
+            if (routeShortcode.url && navigator.onLine !== false) {
+                try { const r = await routeShortcode.remoteLink(long, exp); url = new URL('../routewrite/#c=' + r.code, location.href).href; expires = r.expires; } catch { }
+            }
+            made.set(key, { url, expires, long: url === long });
+        } catch (e) { made.set(key, { error: String(e?.message || e) }); }
+        paint();
+    }
+    const message = (s, st) => {
+        const ins = routeSuite.read('master-profile') || '', title = publicTask?.title || '';
+        return en()
+            ? `Hello${s.name ? ', ' + s.name : ''}!\n\nYour work${title ? ' «' + title + '»' : ''} has been reviewed. Open your result here:\n${st.url}\n\nOpen the link on the same device and browser you used for the work.${s.receipt ? ' Receipt: ' + s.receipt + '.' : ''}\nThe link is valid until ${routeRemote.day(st.expires)}.${ins ? '\n\n' + ins : ''}`
+            : `Sveiki${s.name ? ', ' + s.name : ''}!\n\nJūsu darbs${title ? ' «' + title + '»' : ''} ir novērtēts. Rezultātu varat apskatīt šeit:\n${st.url}\n\nAtveriet saiti tajā pašā ierīcē un pārlūkā, kurā pildījāt darbu.${s.receipt ? ' Kvīts: ' + s.receipt + '.' : ''}\nSaite derīga līdz ${routeRemote.day(st.expires)}.${ins ? '\n\n' + ins : ''}`;
+    };
+    function paint() {
+        const holder = typeof page !== 'undefined' && page === 'review' ? document.querySelector('#subDetail .rs-detail-actions') : null;
+        let box = document.querySelector('#remote-result');
+        const s = holder ? subs[active] : null;
+        if (!s || !remoteSub(s) || !feedbackTaskId(s)) { box?.remove(); return; }
+        const key = s.id + ':' + (s.returnRevision || 0), st = made.get(key) || {};
+        const html = `<h3>${tr('Rezultāts dalībniekam attālināti', 'Result for a remote participant')}</h3>` + (st.url
+            ? `<textarea readonly rows="9" aria-label="${tr('Ziņa dalībniekam', 'Message for the participant')}">${E(message(s, st))}</textarea>
+               <div class="row mt-s"><button type="button" class="primary" data-rr-copy>${tr('Kopēt ziņu', 'Copy message')}</button><button type="button" data-rr-link>${tr('Kopēt saiti', 'Copy link')}</button></div>
+               <p class="muted small">${tr('Nosūtiet to dalībniekam tajā pašā kanālā, kur uzdevumu.', 'Send it to the participant in the same channel as the task.')}${st.long ? ' ' + tr('Īsā saite nebija pieejama — ziņā ir pilnā saite.', 'The short link was not available — the full link is used.') : ''}</p>`
+            : st.pending ? `<p class="muted">${tr('Sagatavo saiti…', 'Preparing the link…')}</p>`
+            : `<p class="muted">${tr('Sagatavojiet saiti ar rezultātu un nosūtiet to dalībniekam ziņā. Saiti var atvērt tikai dalībnieka ierīcē, kurā darbs pildīts.', 'Prepare a link with the result and send it to the participant. It opens only on the device where the work was done.')}</p>
+               <div class="row mt-s"><button type="button" class="primary" data-rr-make>${tr('Sagatavot ziņu ar rezultātu', 'Prepare the result message')}</button></div>${st.error ? `<p class="bad small">${E(st.error)}</p>` : ''}`);
+        if (box && box.dataset.key === key && box.dataset.html === html) return;
+        if (!box) {
+            box = document.createElement('section'); box.id = 'remote-result'; box.className = 'remote-give remote-result mt no-print';
+            box.addEventListener('click', e => {
+                const cur = subs[active], k = cur ? cur.id + ':' + (cur.returnRevision || 0) : '', now = made.get(k);
+                if (e.target.closest('[data-rr-make]') && cur) make(cur, k);
+                if (e.target.closest('[data-rr-copy]')) routeRemote.copy(box.querySelector('textarea').value, e.target.closest('button'));
+                if (e.target.closest('[data-rr-link]') && now?.url) routeRemote.copy(now.url, e.target.closest('button'));
+            });
+        }
+        if (box.previousElementSibling !== holder) holder.after(box);
+        box.dataset.key = key; box.dataset.html = html; box.innerHTML = html;
+    }
+    new MutationObserver(() => requestAnimationFrame(paint)).observe(document.body, { childList: true, subtree: true });
+});
+
+// V5.11.2 RouteCards: a card has no work time — time is set for each group when the group is added (as in the old
+// RouteCheck). The card's «Vērtēšana un laiks» page shows no «Laiks» block; new groups start without a limit.
+// (The page functions are referenced by the router, so the page is adjusted after it is drawn.)
+addEventListener('DOMContentLoaded', () => {
+    if (!toolCards) return;
+    const isCard = () => !!activeRecord()?.cardTemplate && !activeRecord()?.cardId;
+    const fix = () => {
+        if (typeof page === 'undefined') return;
+        const en = uiLanguage === 'en';
+        if (page === 'settings' && isCard()) {
+            const sec = [...document.querySelectorAll('#main section.card')].find(el => /^(Laiks|Time)$/.test(el.querySelector('h2')?.textContent.trim() || '') && !el.classList.contains('card-time-note'));
+            if (sec) {
+                sec.classList.add('card-time-note');
+                sec.innerHTML = `<h2>${en ? 'Time' : 'Laiks'}</h2><p class="muted">${en ? 'Work time is set for each group when you add it (Assignment QR → Groups).' : 'Darba laiku iestata katrai grupai, to pievienojot («Uzdevuma QR» → «Grupas»).'}</p>`;
+                const sub = document.querySelector('#main .page-head .sub');
+                if (sub) sub.textContent = en ? 'Tolerances, points and grades' : 'Pielaides, punkti un vērtējums';
+            }
+        }
+        for (const id of ['grpLimit', 'grpPrep']) {
+            const input = document.getElementById(id);
+            if (input && !input.dataset.v5112) { input.dataset.v5112 = '1'; input.value = id === 'grpLimit' ? '' : '3'; }
+        }
+    };
+    new MutationObserver(fix).observe(document.body, { childList: true, subtree: true });
 });

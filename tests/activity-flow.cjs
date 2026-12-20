@@ -66,6 +66,18 @@ module.exports = async ({browser, site}) => {
         assert.equal(await page.evaluate(() => Object.values(workspace.tasks).filter(r => r.group === 'Plūsmas grupa B' && r.title === 'Plūsmas kartīte').length), 1, 'no duplicate session');
         // V5.9.6: remote submission is off unless the instructor allows it for the activity: no inbox id in the task.
         assert.equal(await page.evaluate(() => publicTask?.ib ?? null), null, 'no inbox id without the activity option');
+        // V5.11.2: the library card has no work time; each group gets its own when it is added.
+        await page.goto(site + 'routecards/?task=' + encodeURIComponent(templates[0].id) + '&view=settings');
+        await page.locator('.card-time-note').waitFor();
+        assert.equal(await page.locator('#main #limit').count(), 0, 'no work time on a card');
+        await page.goto(site + 'routecards/?task=' + encodeURIComponent(templates[0].id) + '&view=qr');
+        assert.equal(await page.locator('#grpLimit').inputValue(), '', 'a new group starts without a limit');
+        // The overview counts library cards, not their sessions or retakes.
+        await page.goto(site + '#overview');
+        await page.waitForFunction(() => !!document.querySelector('#main a[href*="view=tasks"]'), null, {timeout: 15000}).catch(async () => console.log('OVERVIEW', (await page.locator('#main').innerText()).slice(0, 300)));
+        const cardsShown = await page.evaluate(() => document.querySelector('#main a[href*="view=tasks"]').textContent.match(/\d+/)[0]);
+        const cardsReal = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('routemaster:routecards:v1:v4:workspace')).tasks).filter(r => !r.cardId && !r.retake).length);
+        assert.equal(+cardsShown, cardsReal, 'overview card count');
         // Archive the activity: the reusable card definition stays in the library.
         await page.goto(site + '#activities/' + activityId);
         await page.locator(`[data-archive-activity="${activityId}"]`).click();
