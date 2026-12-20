@@ -377,3 +377,25 @@ Nepārbaudīts: reāla Windows paziņojumu uzvedība un iPhone (WebKit nav pieej
 
 Nākamais: V5.10.1 — «Esmu gatavs sākt», personīgais laiks, paziņojums Master par sākumu.
 
+
+## V5.10.1 — 2026-12-20 (aprobācijas labojumi)
+
+Lietotāja aprobācija (dators + iPhone) un cēloņi:
+- **Master nesaņēma attālināto darbu, bet dalībnieks redzēja «saņēma».** Cēlonis: ja dalībnieks ierakstījis citu vadītāja vārdu, fona saņemšana (neviens nevar apstiprināt) darbu noraidīja, bet tomēr apstiprināja serverim — darbs pazuda. Tagad tas paliek serverī (nav apstiprināts), zvaniņš rāda «Darbs gaida tavu lēmumu: Vārds … dalībnieks izvēlējies vadītāju «X»», un «Iesniegumi» lapā Master jautā un saglabā. Arī noraidīts darbs netiek apstiprināts.
+- **Īsais kods neveidojās (2× «Mēģināt vēlreiz»).** Cēlonis: apturēta darba (incidents) laikā RouteCheck ignorē gandrīz visas darbības, arī «Rādīt īso kodu». RouteWrite tagad kodu izveido pats.
+- **RouteWrite nevarēja ievadīt vadītāja īso kodu** (atbloķēšana / labošanas atļauja) — pievienots lauks «Vai ievadiet vadītāja īso kodu» zem «Skenēt nodarbību vadītāja QR».
+- **Lapas aizsegs** izejot no darba lapas bija tikai teksta rinda lapas apakšā (RouteCheck tam nebija stila) — tagad pilnekrāna aizsegs.
+- **Nederīga vērtība** iekrāsoja lauku bez skaidrojuma — zem lauka parādās iemesls.
+- **Uzruna «Jūs»** visā RouteWrite (latviski): pamācība, darba lapa, apturēts darbs, «Par rīku», paziņojumi; vadītāja un dalībnieka ziņu šabloni. Tikai autora teksts — dalībnieku ievadītie vārdi netiek mainīti.
+- «Tavs darbs atjaunots šajā **telefonā**» datorā — tagad «šajā ierīcē» (arī «Atbildes saglabājas šajā ierīcē»).
+- **Attālinātā pamācībā** solis «Pārskati un iesniedz» runāja par QR rādīšanu — tagad par automātisku nosūtīšanu.
+- «Par rīku» un «Privātuma politika» datorā izmanto platāku ekrānu un aizveras ar klikšķi ārpus loga.
+- **Jaunas aktivitātes bloks:** «Izpildes veids» visā platumā, lasāmāki paskaidrojumi, bez tukšuma.
+- **Meklētājs:** logu izjauca Master formu stils (lauks apakšā, rezultāti sānis) — salabots un pārzīmēts; galotnes un saikļi netraucē («dati un kopijas» atrod «Dati un kopija»); pievienotas iestatījumu un datu sadaļas un rīku lapas (pārkāpumi, atļaujas, dati, saņemšana).
+
+Testi (`remote-submit.cjs`): citu vadītāju izvēlējies attālināts darbs netiek apstiprināts, paziņojums, pieņemšana «Iesniegumi»; uzruna «Jūs» pamācībā, darba lapā, «Par rīku» un apturētā darbā; attālinātās pamācības solis; pilnekrāna aizsegs; kļūdas skaidrojums; «Par rīku» aizvēršana ārpus loga; apturētā darbā īsais kods izveidojas un ir koda ievade; meklētāja izkārtojums un galotnes. Regresija: baseline 162, module-flow 18/18.
+
+Nepārbaudīts: iPhone (WebKit nav pieejams). Lietotāja lēmums: nākamajā posmā Apps Script tiks papildināts (V3) — sk. REMOTE-MODE.md.
+
+Nākamais: V5.11 — Apps Script V3 un attālinātās izpildes turpinājums (REMOTE-MODE.md).
+

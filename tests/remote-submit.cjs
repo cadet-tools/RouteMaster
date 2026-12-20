@@ -36,10 +36,18 @@ module.exports = async ({browser, site}) => {
     const learnerCtx = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
     teacherCtx.setDefaultTimeout(15000); learnerCtx.setDefaultTimeout(15000);
     await mock(teacherCtx); await mock(learnerCtx);
+    // V5.10.1: participants are addressed formally («Jūs») in Latvian — no «tu/tev/tavs» and no singular imperatives.
+    const informal = page => page.evaluate(() => {
+        const text = document.querySelector('#main')?.innerText || '';
+        const re = /(?<![\p{L}])(tu|Tu|tev|Tev|tevi|tavs|tava|tavu|tavas|tavi|tavā|Tavs|Tava|Tavu|Tavas|Tavi|esi|Atver|atver|Noskenē|Parādi|Ievadi|Ieraksti|Pieskaries|Izvēlies|Spied|Pārskati|Turpini|Sagaidi|Aizver|Mēģini|Izej|Iepazīsties|norādi|Norādi|ielīmē|Redzēsi|redzēsi)(?![\p{L}])/u;
+        const m = text.match(re); return m ? text.slice(Math.max(0, m.index - 40), m.index + 40) : '';
+    });
     const errors = [];
     try {
         const teacher = await teacherCtx.newPage(); teacher.on('pageerror', e => errors.push(e.message));
         await teacher.goto(site + '#activities');
+        // The participant below names another instructor («Testa Vadītājs»): Master must ask, not lose the work (V5.10.1).
+        await teacher.evaluate(() => routeSuite.write('master-profile', 'Jānis Kalns'));
         await teacher.locator('#activity [name=name]').fill('Attālinātā iesniegšana');
         // V5.10.0: how the work is done is the instructor's choice per activity — in person by default, or remotely
         // with the channel for participants' messages and extra conditions.
@@ -108,14 +116,30 @@ module.exports = async ({browser, site}) => {
         await learner.goto(lesson.url);
         await learner.waitForFunction(() => typeof publicTask !== 'undefined' && publicTask);
 
+        await learner.evaluate(async () => { await appReady; });
+        await learner.locator('#main .tutorial').waitFor();
+        assert.equal(await informal(learner), '', 'tutorial in formal Latvian');
+        assert.match(await learner.locator('#main').innerText(), /Atveriet|Ierakstiet|Izvēlieties|Pieskarieties|Spiediet|Turpināt/);
         await learner.evaluate(async () => {
-            await appReady;
-            for (let step = 0; step < 20 && !tutorialDone; step++) { tutorialSolve(); tutorialNext(); }
+            for (let step = 0; step < 20 && !tutorialDone; step++) { if (tutorialKey() === 'submit') { render(); window.__submitStep = document.querySelector('#main').innerText; } tutorialSolve(); tutorialNext(); }
             name = 'Attālināts Dalībnieks'; studentGroup = 'Attālinātā grupa'; studentSchool = 'Testa skola'; studentIns = 'Testa Vadītājs'; saveDraft(true); render();
         });
         await learner.waitForFunction(() => !document.querySelector('#startup')?.checkVisibility?.() && page === 'student', null, {timeout: 30000});
         const startBtn = learner.getByRole('button', {name: 'Sākt darbu'});
         if (await startBtn.count()) await startBtn.click();
+        // Remote tutorial: the «review and submit» step speaks about automatic sending, not about showing a QR.
+        const submitStep = await learner.evaluate(() => window.__submitStep || '');
+        if (submitStep) assert.ok(/automātiski/.test(submitStep) && !/Parādu iesnieguma QR/.test(submitStep), 'remote tutorial step: ' + submitStep.slice(0, 300));
+        assert.equal(await informal(learner), '', 'work page in formal Latvian');
+        // Leaving the page covers it completely (RouteCheck's cover had no style and was a line of text at the bottom).
+        const cover = await learner.evaluate(() => { const b = document.getElementById('blackout'); b.hidden = false; const r = b.getBoundingClientRect(), cs = getComputedStyle(b); const out = {full: r.top <= 0 && r.left <= 0 && r.right >= innerWidth && r.bottom >= innerHeight, position: cs.position, text: b.textContent}; b.hidden = true; return out; });
+        assert.deepEqual(cover, {full: true, position: 'fixed', text: 'Saturs paslēpts. Atgriezieties darbā.'});
+        // «Par rīku» closes with a click outside the dialog, and it is in formal Latvian too.
+        await learner.locator('[data-a=studentAbout]').first().click();
+        await learner.locator('#studentAbout[open]').waitFor();
+        assert.equal(await learner.evaluate(() => { const t = document.getElementById('studentAbout').innerText; const m = t.match(/(?<![\p{L}])(tu|tev|tavs|tavu|esi|Atver|atver|norādi|ielīmē|Redzēsi|redzēsi|Noskenē|Parādi|Ievadi|Izpildi|Pārskati)(?![\p{L}])/u); return m ? t.slice(Math.max(0, m.index - 30), m.index + 30) : ''; }), '', 'About dialog in formal Latvian');
+        await learner.mouse.click(4, 838);
+        await learner.locator('#studentAbout[open]').waitFor({state: 'detached'});
         // V5.9.8: card mode on a phone — «Nākamā kolonna» shows the next column from its heading (below the sticky task bar)
         // and does not focus a cell (no keyboard opening by itself).
         const cardMode = learner.getByRole('button', {name: 'Kartīte'});
@@ -128,6 +152,11 @@ module.exports = async ({browser, site}) => {
             return {colIdx, focused: document.activeElement?.tagName || '', headBelowBar: head.top >= bar.bottom - 1, headVisible: head.bottom <= innerHeight};
         });
         assert.deepEqual(col, {colIdx: 1, focused: 'BODY', headBelowBar: true, headVisible: true}, 'next column from the top, no keyboard: ' + JSON.stringify(col));
+        // An invalid value says why it is red (before, only the colour changed).
+        const angleCell = learner.locator('input[id="c-angle-0"]');
+        await angleCell.fill('999'); await angleCell.press('Tab');
+        await learner.locator('.cell-err-tip').waitFor();
+        assert.ok((await learner.locator('.cell-err-tip').textContent()).trim().length > 5, 'error message under the field');
         const byStep = learner.getByRole('button', {name: 'Pa posmiem'});
         if (await byStep.count()) await byStep.first().click();
         await learner.locator('.student .actionbar button').first().waitFor();
@@ -157,7 +186,16 @@ module.exports = async ({browser, site}) => {
         assert.equal(server.items.size, 1);
         const again = await learner.evaluate(async () => routeInbox.put(localStorage.getItem('routemaster:routewrite:v1:inbox:' + completionView.id), packetLink));
         assert.equal(again.repeated, true); assert.equal(server.items.size, 1);
-        // Master receives it on any page (here the overview), without any QR, and the bell says so.
+        // V5.10.1: the participant chose another instructor. In the background nobody can confirm, so the work stays on
+        // the server (not acknowledged — before it was lost) and the bell asks for a decision; «Iesniegumi» asks and saves it.
+        await teacher.goto(site + '#overview');
+        await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => x.id.startsWith('held:') && /gaida tavu lēmumu: Attālināts Dalībnieks/.test(x.title) && /Testa Vadītājs/.test(x.detail)), null, {timeout: 20000});
+        assert.equal(server.items.size, 1, 'held work is not acknowledged');
+        assert.equal(server.receipts.size, 0);
+        teacher.once('dialog', dialog => dialog.accept());
+        await teacher.goto(site + '#inbox');
+        await teacher.waitForFunction(() => !(routeNotices.read().items || []).some(x => x.id.startsWith('held:')), null, {timeout: 20000});
+        // Master receives it on any page, without any QR, and the bell says so.
         await teacher.goto(site + '#overview');
         await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => x.kind === 'remote' && /Jauns darbs: Attālināts Dalībnieks · \d+%/.test(x.title)), null, {timeout: 20000});
         await teacher.locator('.route-bell-btn .route-bell-n').getByText('1').waitFor();
@@ -223,6 +261,14 @@ module.exports = async ({browser, site}) => {
         await teacher.goto(site + '#overview');
         await teacher.locator('.route-find-btn').waitFor();
         await teacher.keyboard.press('Control+k');
+        // V5.10.1: endings and linking words do not matter — «dati un kopijas» finds the page and its sections.
+        await teacher.locator('#route-find-q').fill('dati un kopijas');
+        await teacher.locator('#route-find-list a', {hasText: 'Dati un kopija'}).first().waitFor();
+        // Layout: the search field on top, results below it across the full width (Master form rules broke it).
+        const findBox = await teacher.evaluate(() => { const q = document.querySelector('#route-find-q').getBoundingClientRect(), l = document.querySelector('#route-find-list').getBoundingClientRect(), b = document.querySelector('.route-find-box').getBoundingClientRect(); return {below: l.top >= q.bottom - 1, wide: l.width >= b.width * 0.85}; });
+        assert.deepEqual(findBox, {below: true, wide: true}, 'search layout');
+        await teacher.locator('#route-find-q').fill('pazinojumi datora');
+        await teacher.locator('#route-find-list a', {hasText: 'Paziņojumi datorā'}).first().waitFor();
         await teacher.locator('#route-find-q').fill('attalinats dal');
         await teacher.locator('#route-find-list a', {hasText: 'Attālināts Dalībnieks'}).first().click();
         await teacher.waitForURL(/routecheck\/.*view=review.*work=/);
@@ -236,6 +282,25 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('#route-find-list a', {hasText: 'vērtēšana un laiks'}).first().click();
         await teacher.waitForFunction(() => typeof page === 'string' && page === 'settings');
         assert.equal(await learner.locator('.route-find-btn').count(), 0, 'no search for participants');
+        // V5.10.1 stopped work: the incident short code is made (RouteCheck ignored the button while locked) and the
+        // instructor's unlock short code can be typed in.
+        const stoppedCtx = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
+        stoppedCtx.setDefaultTimeout(15000); await mock(stoppedCtx);
+        const stopped = await stoppedCtx.newPage(); stopped.on('pageerror', e => errors.push(e.message));
+        await stopped.goto(lesson.url);
+        await stopped.evaluate(async () => { await appReady; for (let step = 0; step < 20 && !tutorialDone; step++) { tutorialSolve(); tutorialNext(); } name = 'Apturēts Dalībnieks'; saveDraft(true); render(); });
+        await stopped.waitForFunction(() => page === 'student', null, {timeout: 30000});
+        if (await stopped.getByRole('button', {name: 'Sākt darbu'}).count()) await stopped.getByRole('button', {name: 'Sākt darbu'}).click();
+        await stopped.evaluate(async () => { await violation('Testa incidents', {forced: true}); render(); });
+        await stopped.locator('#main [data-a=scanUnlock]').waitFor();
+        await stopped.locator('#main [data-unlock-code] input[name=code]').waitFor();
+        await stopped.locator('#main [data-a=shortGive]').first().click();
+        await stopped.locator('#main .short-code b').filter({hasText: /^[A-Z2-9]{5}$/}).waitFor();
+        await stopped.locator('#main [data-unlock-code] input[name=code]').fill('ZZZZZ');
+        await stopped.locator('#main [data-unlock-code] button').click();
+        await stopped.locator('#main .unlock-code-msg').filter({hasText: /nav atrasts|derīgum/}).waitFor();
+        assert.equal(await informal(stopped), '', 'stopped page in formal Latvian');
+        await stoppedCtx.close();
         // V5.10.0 desktop notifications: off by default; once allowed, a new notice also becomes a system notification.
         await teacher.goto(site + '#settings');
         await teacher.locator('#desktop-state[data-state="off"]').waitFor();

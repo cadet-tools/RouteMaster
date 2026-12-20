@@ -263,7 +263,11 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
             const submit = allow => frame.contentWindow.receiveFromMaster(token,task,publication,revision,allow,!!screen.remoteItem);
             let result = await submit(false);
             if (result.kind === 'otherIns') {
-                if (!alive(screen) || screen.background || !confirm(String(result.name) + ' · ' + String(result.ins) + '\n' +
+                // V5.10.1: in the background nobody can answer — the work stays on the server (not acknowledged) until
+                // the instructor decides on «Iesniegumi». Before, it was declined silently but still acknowledged.
+                if (!alive(screen)) return null;
+                if (screen.background) return {held:true, name:String(result.name || ''), ins:String(result.ins || '')};
+                if (!confirm(String(result.name) + ' · ' + String(result.ins) + '\n' +
                     screen.t('Izvēlēts cits vadītājs. Pieņemt darbu?', 'Another instructor was selected. Accept this submission?'))) return null;
                 result = await submit(true);
             }
@@ -383,7 +387,8 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
             if (!match || !alive(screen)) throw Error();
             const result = await handler.accept(match,token,screen);
             if (!alive(screen)) return;
-            if (!result) { status.textContent = t('Darbs nav pieņemts.','Submission declined.'); return; }
+            if (result?.held) return {match, held:result};
+            if (!result) { status.textContent = t('Darbs nav pieņemts.','Submission declined.'); return {match, declined:true}; }
             screen.last = code;
             screen.lastAt = Date.now();
             report(screen,match,result);
@@ -438,13 +443,13 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
     // V5.9.5 remote submissions: while "Iesniegumi" is open, items in the workspace inboxes are processed exactly
     // like a scanned QR and acknowledged only after they were saved (or were already saved before).
     let remoteTimer = 0, remoteBusy = false;
-    const remoteFailed = new Set();
+    const remoteFailed = new Set(), remoteHeld = new Set();
     async function remoteRound(screen = panel || backgroundScreen()) {
         if (remoteBusy || busy || !alive(screen) || camera || typeof routeInbox === 'undefined' || !routeInbox.live().length || navigator.onLine === false) return;
         remoteBusy = true;
         const {t} = screen;
         try {
-            const all = await routeInbox.take(), items = all.filter(item => !remoteFailed.has(item.box.id + item.id));
+            const all = await routeInbox.take(), items = all.filter(item => !remoteFailed.has(item.box.id + item.id) && !(screen.background && remoteHeld.has(item.box.id + item.id)));
             const clock = new Date().toLocaleTimeString(document.documentElement.lang === 'en' ? 'en-GB' : 'lv-LV', {hour:'2-digit', minute:'2-digit'});
             if (!items.length) {
                 if (screen.remote) screen.remote.textContent = all.errors?.length && all.errors.length >= routeInbox.live().length
@@ -463,6 +468,18 @@ async function startScanner(box, onCode, { signal, onEnd, onUnread } = {}) {
                     let got;
                     try { got = await process(screen, item.text, false); } finally { screen.remoteItem = false; }
                     if (screen.status.dataset.state === 'error') throw Error();
+                    // Waiting for the instructor's decision or declined: never acknowledged, so nothing is lost.
+                    if (got?.held || got?.declined || !got) {
+                        remoteHeld.add(item.box.id + item.id);
+                        if (got?.declined) remoteFailed.add(item.box.id + item.id);
+                        if (got?.held && typeof routeNotices !== 'undefined') routeNotices.add({kind:'incident', id:'held:' + item.id,
+                            title:t('Darbs gaida tavu lēmumu', 'Work waits for your decision') + ': ' + (got.held.name || t('Bez vārda', 'No name')),
+                            detail:[got.match?.title, got.match?.group].filter(Boolean).join(' · ') + ' · ' + t('dalībnieks izvēlējies vadītāju', 'participant chose the instructor') + ' «' + got.held.ins + '». ' + t('Atver «Iesniegumi», lai pieņemtu.', 'Open «Submissions» to accept.'),
+                            href:'#inbox'});
+                        continue;
+                    }
+                    remoteHeld.delete(item.box.id + item.id);
+                    if (typeof routeNotices !== 'undefined') routeNotices.remove('held:' + item.id);
                     if (got?.result && !got.result.duplicate) arrived.push({...got, at:item.at});
                     (done.get(item.box) || done.set(item.box, []).get(item.box)).push(item.id);
                     saved++;

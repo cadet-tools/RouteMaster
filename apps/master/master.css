@@ -383,9 +383,16 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 /* V5.9.6: room for the notification bell on narrow phones — theme stays in Settings → Appearance. */
 @media (max-width:480px) { .route-master header #theme { display:none; } }
 /* V5.10.0 activity mode */
-.route-master fieldset.mode-pick { border:1px solid var(--line); border-radius:12px; padding:10px 14px 12px; margin:10px 0; display:grid; gap:6px; min-width:0; }
+.route-master fieldset.mode-pick { flex:1 1 100%; order:5; border:1px solid var(--line-strong); border-radius:12px; padding:10px 16px 14px; margin:6px 0; display:grid; gap:8px; min-width:0; }
+.route-master form:has(> fieldset.mode-pick) > button.primary, .route-master form:has(> fieldset.mode-pick) > .save-row, .route-master form:has(> fieldset.mode-pick) > button[type=submit] { order:6; }
+.route-master form:has(> fieldset.mode-pick) > .tools { order:7; flex-basis:100%; }
+.route-master fieldset.mode-pick .master-check { display:flex; align-items:flex-start; gap:10px; font-size:16px; }
+.route-master fieldset.mode-pick .master-check input { margin-top:3px; }
+.route-master fieldset.mode-pick small, .route-master fieldset.mode-pick .master-check-hint { font-size:14px; line-height:1.45; color:var(--muted); opacity:1; }
+.route-master fieldset.mode-pick .master-check small { display:block; margin-top:2px; }
 .route-master fieldset.mode-pick legend { padding:0 6px; font-weight:700; }
 .route-master fieldset.mode-pick .master-check span { display:block; }
+.route-master fieldset.mode-pick .mode-remote { grid-template-columns:repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
 .route-master fieldset.mode-pick .mode-remote { display:grid; gap:8px; padding:6px 0 2px 28px; }
 .route-master fieldset.mode-pick:not(:has(input[name=remote][value="1"]:checked)) .mode-remote { display:none; }
 .route-master .remote-chip { background:var(--accent-soft); color:var(--accent); font-size:12px; padding:1px 8px; vertical-align:middle; }
