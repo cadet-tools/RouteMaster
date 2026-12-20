@@ -794,7 +794,7 @@ addEventListener('DOMContentLoaded', () => {
     if (typeof navButton !== 'function') return;
     const base = navButton;
     navButton = item => String(item[0]).startsWith('href:')
-        ? `<a class="nav-item nav-link" href="${E(item[0].slice(5))}" data-tooltip="${E(item[2])}">${routeFamily.icon(item[1])}<span>${E(item[2])}</span></a>`
+        ? `<a class="nav-item nav-link" href="${E(item[0].slice(5))}" data-tooltip="${E(item[2])}">${/^Route(?:Cards|Check) · /.test(item[2]) ? routeFamily.brandIcon(item[2].split(' · ')[0]) : routeFamily.icon(item[1])}<span>${E(item[2])}</span></a>`
         : base(item);
     if (typeof renderNav === 'function' && document.getElementById('nav')) try { renderNav(); } catch { }
 });

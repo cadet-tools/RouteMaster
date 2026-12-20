@@ -9,7 +9,10 @@ const routeFamily = {
         ['RouteMap', null, 'map', 'Kartes un maršrutu plānošana', 'Maps and route planning'],
         ['RouteLab', null, 'sliders', 'Digitāli vingrinājumi', 'Digital exercises']
     ],
-    logo: ROUTE_FAMILY_LOGO,
+    logo: ROUTE_BRAND_ICONS.RouteMaster,
+    brandIcon(name) {
+        return Object.hasOwn(ROUTE_BRAND_ICONS, name) ? ROUTE_BRAND_ICONS[name] : ROUTE_BRAND_ICONS.RouteMaster;
+    },
     stylePicker(en) {
         const selected = themePref(), bg = customBg() || '#0F1A2B';
         const text = (lv, english) => en ? english : lv;
@@ -41,7 +44,7 @@ const routeFamily = {
     brand(name, en, entry = false) {
         const tool = this.tools.find(item => item[0] === name) || this.tools[0];
         const description = name === 'RouteMaster' ? tool[en ? 4 : 3] : en ? 'Powered by RouteMaster' : 'Darbina RouteMaster';
-        return this.logo + '<span class="' + (entry ? 'entry-wordmark' : 'family-wordmark') + '"><b>Route<span>' +
+        return this.brandIcon(tool[0]) + '<span class="' + (entry ? 'entry-wordmark' : 'family-wordmark') + '"><b>Route<span>' +
             tool[0].slice(5) + '</span></b><small class="' + (entry ? 'entry-attribution' : 'family-attribution') + '">' + description + '</small></span>';
     },
     footer(name, en, browser, privacy, learner = false) {
@@ -121,9 +124,9 @@ const routeFamily = {
         return '<details class="family-switch"><summary class="iconbtn ghost" aria-label="' + label + '" title="' + label + '">' +
             this.icon('menu') + '</summary><nav aria-label="' + label + '">' + this.tools.map(
                 ([name, path, icon]) => path === null
-                    ? '<span class="family-tool-pending" aria-disabled="true">' + this.icon(icon) + '<span>' + name + '</span><small>' + (en ? 'In development' : 'Izstrādē') + '</small></span>'
+                    ? '<span class="family-tool-pending" aria-disabled="true">' + this.brandIcon(name) + '<span>' + name + '</span><small>' + (en ? 'In development' : 'Izstrādē') + '</small></span>'
                     : '<a href="' + this.url(name, context, task).replaceAll('&', '&amp;') + '"' +
-                        (current === name ? ' aria-current="page"' : '') + '>' + this.icon(icon) + '<span>' + name + '</span></a>'
+                        (current === name ? ' aria-current="page"' : '') + '>' + this.brandIcon(name) + '<span>' + name + '</span></a>'
             ).join('') + '</nav></details>';
     }
 };
@@ -834,7 +837,7 @@ const routeNotices = (() => {
     function desktop(item) {
         if (desktopState() !== 'on' || item.kind === 'error') return;
         try {
-            const n = new Notification(item.title, {body: item.detail || '', tag: item.id, icon: root + 'assets/icon-192.png', lang: document.documentElement.lang});
+            const n = new Notification(item.title, {body: item.detail || '', tag: item.id, icon: root + 'assets/icon-192.png?v=' + ROUTE_FAMILY_VERSION, lang: document.documentElement.lang});
             n.onclick = () => { try { window.focus(); const href = resolve(item.href); if (href) location.href = href; } catch { } n.close(); };
         } catch { }
     }
@@ -1364,7 +1367,7 @@ const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) =>
         // V5.11.1: the boot logo stays while the server is asked (never a blank page), until the task opens.
         const boot = document.createElement('div');
         boot.id = 'route-boot'; boot.className = 'route-boot'; boot.setAttribute('role', 'status');
-        boot.innerHTML = `<div class="route-boot-box"><img src="assets/logo.svg" alt="" width="72" height="72"><b>Route<span>Write</span></b><small>${tr('Darbina RouteMaster', 'Powered by RouteMaster')}</small><p><span class="sc-spin" aria-hidden="true"></span> ${tr('Atver uzdevumu…', 'Opening the task…')}</p></div>`;
+        boot.innerHTML = `<div class="route-boot-box"><img src="assets/logo.svg?v=${ROUTE_FAMILY_VERSION}" alt="" width="72" height="72"><b>Route<span>Write</span></b><small>${tr('Darbina RouteMaster', 'Powered by RouteMaster')}</small><p><span class="sc-spin" aria-hidden="true"></span> ${tr('Atver uzdevumu…', 'Opening the task…')}</p></div>`;
         (document.body || document.documentElement).append(boot);
         addEventListener('DOMContentLoaded', async () => {
             let text = '';

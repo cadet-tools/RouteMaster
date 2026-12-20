@@ -1,5 +1,12 @@
 name: RouteCheck baseline
 on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Testu apjoms (full tikai pēc īpašnieka pieprasījuma)
+        type: choice
+        options: [targeted, full]
+        default: targeted
   pull_request:
   push:
     branches: [main]
@@ -13,25 +20,42 @@ jobs:
         working-directory: baseline/routecheck
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - name: JavaScript syntax
+        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
         run: find js -name '*.js' -exec node --check {} \;
       - name: RouteCheck regression suite
+        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
         run: node tests/run.cjs
       - name: Build and verify RouteMaster test site
         working-directory: .
         run: |
           node scripts/build-test-site.mjs dist
-          find dist -name '*.js' -exec bash -ec 'for file; do node --check "$file"; done' _ {} +
+          node tests/branding.cjs dist
+          node --check dist/family.js
+          node --check dist/entry.js
+          for module in routecards routecheck routewrite test-instructor; do node --check "dist/$module/js/ui/route-family.js"; node --check "dist/$module/js/ui/common.js"; node --check "dist/$module/sw.js"; done
           test -f dist/routewrite/index.html
           test -f dist/routecards/index.html
           test -f dist/routecheck/index.html
           test -f dist/context.js
           test -f dist/test-instructor/index.html
           test ! -e dist/baseline
+      - name: Detect branding scope
+        id: scope
+        working-directory: .
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || { [ "${{ github.event_name }}" = "pull_request" ] && git diff --name-only HEAD^ HEAD | grep -Eq '^(apps/family/brand-assets/|tests/branding(-browser)?\.cjs$)'; }; then
+            echo "browser=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "browser=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Install browser test dependencies
+        if: steps.scope.outputs.browser == 'true'
         working-directory: .
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2 || {
@@ -46,7 +70,21 @@ jobs:
               exit 1
             }
           fi
+      - name: Targeted branding smoke in Chromium
+        if: steps.scope.outputs.browser == 'true'
+        working-directory: .
+        timeout-minutes: 3
+        run: |
+          mkdir -p "$RUNNER_TEMP/brand-site"
+          cp -a dist "$RUNNER_TEMP/brand-site/RouteMaster"
+          python3 -m http.server 3036 --bind 127.0.0.1 --directory "$RUNNER_TEMP/brand-site" &
+          server=$!
+          trap 'kill "$server"' EXIT
+          site=http://127.0.0.1:3036/RouteMaster/
+          curl --retry 5 --retry-connrefused --fail --silent "$site" -o /dev/null
+          node tests/branding-browser.cjs "$site"
       - name: Separate tools workflow in Chromium
+        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
         working-directory: .
         timeout-minutes: 8
         run: |

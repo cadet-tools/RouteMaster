@@ -485,3 +485,13 @@ Nepārbaudīts: reāls V3 serveris (gaida izvietošanu), reāls e-pasts, iPhone.
 
 Nākamais: V5.11.1 — «Esmu gatavs / vēlāk», personīgais laiks, sākuma paziņojums Master, vienreizējs sākums, apturēta darba iesniegšana; V5.11.2 — kopsavilkums un rezultāta saite atpakaļ, atļaujas attālināti.
 
+
+## V5.11.5 — 2026-12-20 (Route saimes apstiprinātās ikonas; mērķēta testēšana)
+
+Sākumpunkts `main` d81bdec (V5.11.4, Claude PR #47); netika konstatēti atvērti PR. Īpašnieka apstiprinātais dizains: [BRANDING.md](BRANDING.md).
+
+- Septiņas unikālas aktīvās ikonas no `apps/family/brand-assets/`; RouteLab reljefa profils + mēroga lineāls. Vecais zaļais logo vairs netiek ģenerēts lietotnēs. Moduļu pārskats, rīku katalogs, pārslēdzējs, galvenes, ielāde, prezentācija, skenera zīmols, privātuma lapas un PWA/favicons atjaunināti.
+- Desmit rezerves zīmju varianti saglabāti `apps/family/design-archive/routelab/` (SVG/PNG, priekšskatījumi); netiek automātiski publicēti būvē. RouteGo/Map/Lab funkcionalitāte neaktivizēta. Baseline, serveris, uzdevumu/QR formāti un funkciju loģika netiek mainīti.
+- Īpašnieka lēmums: pilnie baseline, module-flow, remote-flow un citi lieli testi tikai pēc pieprasījuma. CI pēc noklusējuma veic būvi, skarto JS sintakses un aktīvo ikonu statisko pārbaudi; zīmola izmaiņu PR — īss Chromium smoke. Pilnā testu kopa saglabāta manuālai Actions palaišanai ar `suite=full`. AGENTS.md un BRANDING.md precizē nākamo aģentu pienākumu.
+- Lokāli: tīra būve un `tests/branding.cjs` sekmīgi (7 atšķirīgas zīmes, 5 būves ieejas, SVG/PNG/ICO, manifesti, versijas, SW priekšielāde, arhīva izolācija); skarto JS sintakse derīga. Īsais Chromium tests pievienots; lokālā Chromium izpilddatne nav pieejama, tāpēc pārbaude jāveic PR CI. Pilnie scenāriji apzināti nav palaisti.
+- Nākamais: Claude turpina V5.11.4 WORK-LOG un APROBACIJA atlikušos funkcionālos uzdevumus, ievērojot jaunās zīmolu un testēšanas prasības. Īstās iOS/PWA ikonu atjaunošanās pārbaude paliek aprobācijai.

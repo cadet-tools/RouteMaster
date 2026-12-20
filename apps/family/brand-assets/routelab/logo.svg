@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="RouteLab">
+  <rect width="64" height="64" rx="14" fill="#14222B"/>
+  <g fill="none" stroke="#F4F7F9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17 33L24 25 30 29 39 17 47 27" stroke-width="4.3"/>
+    <rect x="17" y="39" width="30" height="9" rx="1.5" stroke-width="3.3"/>
+    <path d="M23 39V43M29 39V45M35 39V43M41 39V45" stroke="#FFA8B5" stroke-width="2.7"/>
+    <circle cx="39" cy="17" r="3" fill="#FFA8B5" stroke="none"/>
+  </g>
+</svg>

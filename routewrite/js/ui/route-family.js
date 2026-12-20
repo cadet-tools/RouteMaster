@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.11.4";
+const ROUTE_FAMILY_VERSION = "5.11.5";
 const ROUTE_SHORTCODE_URL = "https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
@@ -44,7 +44,7 @@ const ROUTE_FAMILY_ICONS = {
     eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
     eyeoff: 'M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.4-1M9.9 9.9a3 3 0 0 0 4.2 4.2',
 };
-const ROUTE_FAMILY_LOGO = `<svg viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="var(--accent)"/><path d="M8 25 13 16l5 5 8-12" fill="none" stroke="var(--accent-ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="9" r="3" fill="none" stroke="var(--accent-ink)" stroke-width="2"/><path d="M5.5 25.5 8 21l2.5 4.5z" fill="var(--accent-ink)"/></svg>`;
+const ROUTE_BRAND_ICONS = {"RouteMaster":"<svg data-route-brand=\"RouteMaster\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#14222B\"/><g fill=\"none\" stroke=\"#F4F7F9\" stroke-width=\"4.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M19 46V18H34L44 28 34 38H28L45 46\"/><circle cx=\"19\" cy=\"46\" r=\"3.3\" fill=\"#63E6BE\" stroke=\"none\"/><circle cx=\"45\" cy=\"46\" r=\"3.3\" fill=\"#63E6BE\" stroke=\"none\"/></g></svg>","RouteCards":"<svg data-route-brand=\"RouteCards\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#14222B\"/><g fill=\"none\" stroke=\"#F4F7F9\" stroke-width=\"4.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 22V18H39L46 25V41H42\" stroke=\"#79C8FF\"/><path d=\"M18 26H37L42 31V46H18Z\"/><path d=\"M25 34H35M25 40H32\" stroke=\"#79C8FF\" stroke-width=\"3.5\"/></g></svg>","RouteWrite":"<svg data-route-brand=\"RouteWrite\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#14222B\"/><g fill=\"none\" stroke=\"#F4F7F9\" stroke-width=\"4.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 46L21 35 37 19 45 27 29 43Z\"/><path d=\"M33 23L41 31M18 46H43\" stroke=\"#D7A7FF\"/></g></svg>","RouteCheck":"<svg data-route-brand=\"RouteCheck\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#14222B\"/><g fill=\"none\" stroke=\"#F4F7F9\" stroke-width=\"4.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 26V18H26M38 18H46V26M46 38V46H38M26 46H18V38\" stroke-width=\"4\"/><path d=\"M23 32L29 38 41 25\" stroke=\"#B9ED76\" stroke-width=\"5.8\"/></g></svg>","RouteGo":"<svg data-route-brand=\"RouteGo\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#14222B\"/><g fill=\"none\" stroke=\"#F4F7F9\" stroke-width=\"4.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M19 38L37 20H45V28M45 20L45 45M45 20L20 20\" stroke=\"#FFBD69\"/><path d=\"M19 46L28 37M29 46L37 38\" stroke-width=\"4.3\"/></g></svg>","RouteMap":"<svg data-route-brand=\"RouteMap\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" aria-hidden=\"true\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#14222B\"/><g fill=\"none\" stroke=\"#F4F7F9\" stroke-width=\"4.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17 23L27 18 37 23 47 18V41L37 46 27 41 17 46Z\" stroke-width=\"3.8\"/><path d=\"M27 18V41M37 23V46\" stroke-width=\"2.7\" opacity=\".52\"/><path d=\"M22 35L31 28 38 34 43 29\" stroke=\"#73E2DC\" stroke-width=\"4\"/><circle cx=\"43\" cy=\"29\" r=\"2.7\" fill=\"#73E2DC\" stroke=\"none\"/></g></svg>","RouteLab":"<svg data-route-brand=\"RouteLab\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" aria-hidden=\"true\">\n  <rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#14222B\"/>\n  <g fill=\"none\" stroke=\"#F4F7F9\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M17 33L24 25 30 29 39 17 47 27\" stroke-width=\"4.3\"/>\n    <rect x=\"17\" y=\"39\" width=\"30\" height=\"9\" rx=\"1.5\" stroke-width=\"3.3\"/>\n    <path d=\"M23 39V43M29 39V45M35 39V43M41 39V45\" stroke=\"#FFA8B5\" stroke-width=\"2.7\"/>\n    <circle cx=\"39\" cy=\"17\" r=\"3\" fill=\"#FFA8B5\" stroke=\"none\"/>\n  </g>\n</svg>"};
 ROUTE_FAMILY_ICONS.map ||= 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16';
 const routeFamily = {
     tools: [
@@ -56,7 +56,10 @@ const routeFamily = {
         ['RouteMap', null, 'map', 'Kartes un maršrutu plānošana', 'Maps and route planning'],
         ['RouteLab', null, 'sliders', 'Digitāli vingrinājumi', 'Digital exercises']
     ],
-    logo: ROUTE_FAMILY_LOGO,
+    logo: ROUTE_BRAND_ICONS.RouteMaster,
+    brandIcon(name) {
+        return Object.hasOwn(ROUTE_BRAND_ICONS, name) ? ROUTE_BRAND_ICONS[name] : ROUTE_BRAND_ICONS.RouteMaster;
+    },
     stylePicker(en) {
         const selected = themePref(), bg = customBg() || '#0F1A2B';
         const text = (lv, english) => en ? english : lv;
@@ -88,7 +91,7 @@ const routeFamily = {
     brand(name, en, entry = false) {
         const tool = this.tools.find(item => item[0] === name) || this.tools[0];
         const description = name === 'RouteMaster' ? tool[en ? 4 : 3] : en ? 'Powered by RouteMaster' : 'Darbina RouteMaster';
-        return this.logo + '<span class="' + (entry ? 'entry-wordmark' : 'family-wordmark') + '"><b>Route<span>' +
+        return this.brandIcon(tool[0]) + '<span class="' + (entry ? 'entry-wordmark' : 'family-wordmark') + '"><b>Route<span>' +
             tool[0].slice(5) + '</span></b><small class="' + (entry ? 'entry-attribution' : 'family-attribution') + '">' + description + '</small></span>';
     },
     footer(name, en, browser, privacy, learner = false) {
@@ -168,9 +171,9 @@ const routeFamily = {
         return '<details class="family-switch"><summary class="iconbtn ghost" aria-label="' + label + '" title="' + label + '">' +
             this.icon('menu') + '</summary><nav aria-label="' + label + '">' + this.tools.map(
                 ([name, path, icon]) => path === null
-                    ? '<span class="family-tool-pending" aria-disabled="true">' + this.icon(icon) + '<span>' + name + '</span><small>' + (en ? 'In development' : 'Izstrādē') + '</small></span>'
+                    ? '<span class="family-tool-pending" aria-disabled="true">' + this.brandIcon(name) + '<span>' + name + '</span><small>' + (en ? 'In development' : 'Izstrādē') + '</small></span>'
                     : '<a href="' + this.url(name, context, task).replaceAll('&', '&amp;') + '"' +
-                        (current === name ? ' aria-current="page"' : '') + '>' + this.icon(icon) + '<span>' + name + '</span></a>'
+                        (current === name ? ' aria-current="page"' : '') + '>' + this.brandIcon(name) + '<span>' + name + '</span></a>'
             ).join('') + '</nav></details>';
     }
 };
@@ -881,7 +884,7 @@ const routeNotices = (() => {
     function desktop(item) {
         if (desktopState() !== 'on' || item.kind === 'error') return;
         try {
-            const n = new Notification(item.title, {body: item.detail || '', tag: item.id, icon: root + 'assets/icon-192.png', lang: document.documentElement.lang});
+            const n = new Notification(item.title, {body: item.detail || '', tag: item.id, icon: root + 'assets/icon-192.png?v=' + ROUTE_FAMILY_VERSION, lang: document.documentElement.lang});
             n.onclick = () => { try { window.focus(); const href = resolve(item.href); if (href) location.href = href; } catch { } n.close(); };
         } catch { }
     }
@@ -1411,7 +1414,7 @@ const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) =>
         // V5.11.1: the boot logo stays while the server is asked (never a blank page), until the task opens.
         const boot = document.createElement('div');
         boot.id = 'route-boot'; boot.className = 'route-boot'; boot.setAttribute('role', 'status');
-        boot.innerHTML = `<div class="route-boot-box"><img src="assets/logo.svg" alt="" width="72" height="72"><b>Route<span>Write</span></b><small>${tr('Darbina RouteMaster', 'Powered by RouteMaster')}</small><p><span class="sc-spin" aria-hidden="true"></span> ${tr('Atver uzdevumu…', 'Opening the task…')}</p></div>`;
+        boot.innerHTML = `<div class="route-boot-box"><img src="assets/logo.svg?v=${ROUTE_FAMILY_VERSION}" alt="" width="72" height="72"><b>Route<span>Write</span></b><small>${tr('Darbina RouteMaster', 'Powered by RouteMaster')}</small><p><span class="sc-spin" aria-hidden="true"></span> ${tr('Atver uzdevumu…', 'Opening the task…')}</p></div>`;
         (document.body || document.documentElement).append(boot);
         addEventListener('DOMContentLoaded', async () => {
             let text = '';

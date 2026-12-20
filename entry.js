@@ -48,7 +48,7 @@ function startMaster() {
 
     function toolCards(includeMaster = false, counts = {}) {
         return '<div class="master-tools">' + routeFamily.tools.slice(includeMaster ? 0 : 1).map(([name, path, icon, lv, english]) => {
-            const contents = routeFamily.icon(icon) + `<div><strong>${name}</strong><small class="entry-attribution">${name === 'RouteMaster' ? t('Route pārvaldības centrs', 'Route suite management') : t('Darbina RouteMaster', 'Powered by RouteMaster')}</small><p>${name === 'RouteMaster' ? t('Pārvalda aktivitātes, grupas un rezultātus', 'Manage activities, groups and results') : t(lv, english)}</p>` +
+            const contents = routeFamily.brandIcon(name) + `<div><strong>${name}</strong><small class="entry-attribution">${name === 'RouteMaster' ? t('Route pārvaldības centrs', 'Route suite management') : t('Darbina RouteMaster', 'Powered by RouteMaster')}</small><p>${name === 'RouteMaster' ? t('Pārvalda aktivitātes, grupas un rezultātus', 'Manage activities, groups and results') : t(lv, english)}</p>` +
                 (counts[name] ? `<span class="chip">${escape(counts[name])}</span>` : '') +
                 (path === null ? `<span class="tool-status">${t('Izstrādē', 'In development')}</span>` : '') + '</div>';
             const origin = location.hash === '#tools' ? 'tools' : 'overview';
@@ -209,7 +209,7 @@ function startMaster() {
         const links = (list, extra = '') => '<div class="mod-links">' + list.map(([label, href]) => `<a href="${escape(href)}">${label}</a>`).join('') + extra + '</div>';
         const card = (name, path, icon, role, body, status = 'ok') => {
             const pendingModule = status === 'dev';
-            const head = routeFamily.icon(icon) + `<div><strong>${name}</strong><small class="entry-attribution">${name === 'RouteMaster' ? t('Route pārvaldības centrs','Route suite management') : t('Darbina RouteMaster','Powered by RouteMaster')}</small></div>`;
+            const head = routeFamily.brandIcon(name) + `<div><strong>${name}</strong><small class="entry-attribution">${name === 'RouteMaster' ? t('Route pārvaldības centrs','Route suite management') : t('Darbina RouteMaster','Powered by RouteMaster')}</small></div>`;
             return `<section class="mod-card${pendingModule ? ' is-pending' : ''}" ${pendingModule ? 'aria-disabled="true"' : ''}>
                 <div class="mod-head">${pendingModule || !path ? `<div class="mod-title">${head}</div>` : `<a class="mod-title" href="${escape(path)}">${head}</a>`}
                 <span class="chip ${pendingModule ? '' : 'ok'}">${pendingModule ? t('Izstrādē','In development') : t('Darbojas','Available')}</span></div>
@@ -678,7 +678,7 @@ function startMaster() {
     }
     function results() {
         const m = model();
-        const block = (name, icon, sub, content, pending) => `<section class="card res-block${pending ? ' is-pending' : ''}"><div class="res-block-head">${routeFamily.icon(icon)}<div><h2>${name}</h2><p class="muted small">${sub}</p></div>${pending ? `<span class="tool-status">${t('Izstrādē','In development')}</span>` : ''}</div>${content}</section>`;
+        const block = (name, icon, sub, content, pending) => `<section class="card res-block${pending ? ' is-pending' : ''}"><div class="res-block-head">${pending ? routeFamily.brandIcon(name) : routeFamily.icon(icon)}<div><h2>${name}</h2><p class="muted small">${sub}</p></div>${pending ? `<span class="tool-status">${t('Izstrādē','In development')}</span>` : ''}</div>${content}</section>`;
         return heading(t('Rezultāti', 'Results'), t('Visu Route moduļu rezultāti vienuviet. Filtri darbojas abos skatos; vārds atver darbu RouteCheck pārskatā, «Posmi» parāda katra posma rezultātu turpat.','Results from all Route modules in one place. Filters work in both views; a name opens the work in RouteCheck review, “Legs” shows each leg right here.')) +
             looseNote(m) + resultFilters(m) +
             block(t('Maršruta kartītes','Route cards'), 'route', 'RouteCards · RouteCheck', `<div id="res-body">${resultsBody()}</div>`) +
@@ -1055,7 +1055,7 @@ function startMaster() {
             ['routecards/?view=tasks&return=overview', 'route', 'RouteCards · ' + t('Visi uzdevumi','All tasks')],
             ['routecards/?view=editor&return=overview', 'route', 'RouteCards · ' + t('Jauna kartīte','New card')],
             ['routecheck/?view=review&return=overview', 'results', 'RouteCheck · ' + t('Rezultātu pārskats','Results review')]
-        ].map(([href, icon, label]) => `<a class="btn nav-item nav-module" href="${href}" title="${label}" data-tooltip="${label}">${routeFamily.icon(icon)}<span>${label}</span></a>`).join('');
+        ].map(([href, icon, label]) => `<a class="btn nav-item nav-module" href="${href}" title="${label}" data-tooltip="${label}">${routeFamily.brandIcon(label.split(" · ")[0])}<span>${label}</span></a>`).join('');
         document.querySelector('#nav').innerHTML = routes.filter(([url]) => url !== 'privacy').map(([url, label, , icon]) =>
             (url === 'groups' ? moduleLinks : '') + (groupLabels[url] ? `<div class="nav-title">${groupLabels[url]}</div>` : '') +
             `<a class="btn nav-item ${url === current[0] ? 'active' : ''}" href="#${url}" ${url === current[0] ? 'aria-current="page"' : ''} title="${label}" data-tooltip="${label}">${routeFamily.icon(icon)}<span>${label}</span>${navCounts[url] !== undefined ? `<span class="count${url === 'incidents' && navCounts[url] ? ' alert' : ''}" aria-hidden="true">${navCounts[url]}</span>` : ''}</a>`

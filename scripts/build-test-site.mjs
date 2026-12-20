@@ -4,18 +4,36 @@ import { join, resolve } from 'node:path';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '5.11.4';
+const version = '5.11.5';
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
 const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
 const instructorCode = '\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
 const commonCode = await readFile(new URL('js/ui/common.js', source), 'utf8');
 const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];
-const logo = commonCode.match(/^const LOGO = (`[^\n]+`);/m)?.[1];
-if (!icons || !logo) throw Error('RouteCheck icon definitions changed');
+if (!icons) throw Error('RouteCheck icon definitions changed');
+const brands = ['RouteMaster','RouteCards','RouteWrite','RouteCheck','RouteGo','RouteMap','RouteLab'];
+const brandSource = name => new URL('apps/family/brand-assets/' + name.toLowerCase() + '/', root);
+const logos = Object.fromEntries(await Promise.all(brands.map(async name => [name,
+    (await readFile(new URL('logo.svg', brandSource(name)), 'utf8')).trim()
+        .replace('role="img" aria-label="' + name + '"', 'aria-hidden="true"')
+        .replace('<svg ', '<svg data-route-brand="' + name + '" ')])));
+const brandIcons = ['logo.svg','glyph.svg','maskable.svg','favicon.ico','icon-16.png','icon-32.png','icon-48.png','icon-180.png','icon-192.png','icon-512.png','icon-maskable-512.png'];
+const manifestIcons = () => [[192,'any'],[512,'any'],[512,'maskable']].map(([size,purpose]) => ({
+    src: 'assets/icon-' + (purpose === 'maskable' ? 'maskable-' : '') + size + '.png?v=' + version,
+    sizes: size + 'x' + size, type: 'image/png', purpose
+}));
+async function installBrand(dir, name) {
+    for (const asset of brandIcons) await cp(new URL(asset, brandSource(name)), join(dir, 'assets', asset));
+    // Keep the historical URL compatible, but never serve the old mark in the Route family.
+    await cp(new URL('maskable.svg', brandSource(name)), join(dir, 'assets', 'home-icon.svg'));
+}
+function brandLinks(html) {
+    return html.replace(/(href="(?:assets\/logo\.svg|assets\/icon-180\.png|manifest\.webmanifest))(?:\?v=[^"]+)?"/g, '$1?v=' + version + '"');
+}
 // Apps Script short code server (docs/APPS-SCRIPT.md). Empty = short codes off (the tools say so clearly).
 // Deployed by the owner on 2026-12-19 (public web app URL, not a secret). ROUTE_SHORTCODE_URL='' builds without it.
 const shortcodeUrl = process.env.ROUTE_SHORTCODE_URL ?? 'https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec';
-const familyCode = 'const ROUTE_FAMILY_VERSION = ' + JSON.stringify(version) + ';\nconst ROUTE_SHORTCODE_URL = ' + JSON.stringify(shortcodeUrl) + ';\n' + 'const ROUTE_FAMILY_ICONS = ' + icons + ';\nconst ROUTE_FAMILY_LOGO = ' + logo + ';\n' +
+const familyCode = 'const ROUTE_FAMILY_VERSION = ' + JSON.stringify(version) + ';\nconst ROUTE_SHORTCODE_URL = ' + JSON.stringify(shortcodeUrl) + ';\n' + 'const ROUTE_FAMILY_ICONS = ' + icons + ';\nconst ROUTE_BRAND_ICONS = ' + JSON.stringify(logos) + ';\n' +
     await readFile(new URL('apps/family/family.js', root), 'utf8');
 
 // Build from the frozen source. Fail when a future source update changes an integration point.
@@ -45,13 +63,16 @@ async function buildRole(path, learner, tool) {
     for (const entry of ['assets', 'css', 'js', 'index.html', 'sw.js', 'manifest.webmanifest', 'privatums.html', 'privacy-en.html']) {
         await cp(new URL(entry, source), join(dir, entry), { recursive: true });
     }
+    await installBrand(dir, brand);
     await scopeScripts(join(dir, 'js'), namespace);
     // Keep Google Drive disabled in both test entry points.
     await writeFile(join(dir, 'js/core/cloud-config.js'), 'window.ROUTECHECK_CONFIG = { googleClientId: "" };\n');
     await edit(dir, 'sw.js', code => code
         .replace('routecheck-shell-v1:', namespace + 'shell:')
-        .replaceAll("'routecheck:", "'" + namespace));
-    await edit(dir, 'index.html', html => html
+        .replaceAll("'routecheck:", "'" + namespace)
+        // Precache the versioned icons referenced by the manifest, not just by HTML.
+        .replace("const files = new Set([...assets.map(url => url.href),", "const files = new Set([...assets.map(url => url.href), ..."+JSON.stringify(manifestIcons().map(icon=>icon.src))+".map(path => new URL(path, root).href),"));
+    await edit(dir, 'index.html', html => brandLinks(html)
         .replace(/<title>[^<]+<\/title>/, '<title>' + brand + '</title>')
         .replace('name="routecheck-version" content="6.26.5"', 'name="routecheck-version" content="' + version + '"')
         .replace(/\?v=[0-9.]+/g, '?v=' + version)
@@ -60,6 +81,7 @@ async function buildRole(path, learner, tool) {
         "const VERSION = '6.26.5';", "const VERSION = '" + version + "';"));
     await edit(dir, 'manifest.webmanifest', contents => {
         const manifest = JSON.parse(contents);
+        manifest.icons = manifestIcons();
         manifest.name = brand;
         manifest.short_name = brand;
         manifest.description = learner ? 'Maršruta kartīšu aizpildīšana un iesniegšana.' : 'Maršruta kartīšu, grupu un rezultātu pārvaldība.';
@@ -175,7 +197,15 @@ async function addFamily(dir, brand, tool) {
     });
     }
     await edit(dir, 'js/core/theme.js', code => familyTheme(code, namespace));
+    for (const privacy of ['privatums.html', 'privacy-en.html']) {
+        await edit(dir, privacy, html => brandLinks(html).replace('<b>Route<span>Check</span></b>', '<b>Route<span>' + brand.slice(5) + '</span></b>'));
+    }
+    await edit(dir, 'js/core/qr.js', code => code
+        .replace("label = mode === 'instructor' ? 'Check' : 'Write'", "label = mode === 'instructor' ? " + JSON.stringify(brand.slice(5)) + " : 'Write'")
+        .replace('<div class="sc-ttl">${LOGO}', '<div class="sc-ttl">${routeFamily.brandIcon("Route" + label)}'));
     await edit(dir, 'js/ui/common.js', code => {
+        code = code.replace(/^const LOGO = `[^\n]+`;/m, 'const LOGO = routeFamily.brandIcon(' + JSON.stringify(brand) + ');');
+        code = code.replace('<b>Route<span>Check</span></b></span></div>', '<b>Route<span>' + brand.slice(5) + '</span></b></span></div>');
         const start = code.indexOf('function entryBrand(student) {');
         const end = code.indexOf('\nfunction presentationBrand()', start);
         if (start < 0 || end < 0) throw Error('Route startup brand anchor changed');
@@ -358,8 +388,8 @@ if ((await readdir(target)).length) throw Error('Izvades mapei jābūt tukšai: 
 await cp(new URL('apps/master/', root), target, { recursive: true });
 await writeFile(join(target,'sync.js'),syncCode);
 await cp(new URL('apps/dev/', root), join(target, 'dev'), { recursive: true });
-await edit(join(target, 'dev'), 'index.html', html => html.replace(/((?:src|href)="(?:\.\.\/theme\.js|\.\.\/family\.js|dev\.js|dev\.css|\.\.\/css\/main\.css|\.\.\/css\/route-family\.css))"/g, '$1?v=' + version + '"'));
-await edit(target, 'index.html', html => html
+await edit(join(target, 'dev'), 'index.html', html => html.replace(/((?:src|href)="(?:\.\.\/assets\/logo\.svg|\.\.\/theme\.js|\.\.\/family\.js|dev\.js|dev\.css|\.\.\/css\/main\.css|\.\.\/css\/route-family\.css))"/g, '$1?v=' + version + '"'));
+await edit(target, 'index.html', html => brandLinks(html)
     .replace('<title>RouteMaster</title>', '<meta name="routecheck-version" content="' + version + '"><title>RouteMaster</title>')
     .replace(/((?:src|href)="(?:theme\.js|family\.js|context\.js|intake\.js|backup\.js|sync\.js|entry\.js|master\.css|css\/main\.css|css\/route-family\.css))"/g, '$1?v=' + version + '"'));
 function excerpt(code,start,end) {
@@ -380,6 +410,7 @@ await edit(target,'intake.js',code => replace(code,'/* ROUTE_DECODERS */',[
 ].join('\n')));
 await cp(new URL('apps/tools/context.js', root), join(target, 'context.js'));
 await cp(new URL('assets/', source), join(target, 'assets'), { recursive: true });
+await installBrand(target, 'RouteMaster');
 await mkdir(join(target, 'css'));
 await cp(new URL('css/main.css', source), join(target, 'css/main.css'));
 await cp(new URL('apps/family/family.css', root), join(target, 'css/route-family.css'));
@@ -387,7 +418,7 @@ await writeFile(join(target, 'family.js'), familyCode);
 await writeFile(join(target, 'theme.js'), 'const uiText = value => value;\n' +
     familyTheme(await readFile(new URL('js/core/theme.js', source), 'utf8'), 'routecheck:').replace("|| localStorage.getItem('routecheck:theme')", ''));
 const masterManifest = JSON.parse(await readFile(new URL('manifest.webmanifest', source), 'utf8'));
-await writeFile(join(target, 'manifest.webmanifest'), JSON.stringify({ ...masterManifest, name: 'RouteMaster', short_name: 'RouteMaster', description: 'Route pārvaldības centrs' }, null, 2) + '\n');
+await writeFile(join(target, 'manifest.webmanifest'), JSON.stringify({ ...masterManifest, icons: manifestIcons(), name: 'RouteMaster', short_name: 'RouteMaster', description: 'Route pārvaldības centrs' }, null, 2) + '\n');
 await writeFile(join(target, '.nojekyll'), '');
 await buildRole('routewrite', true);
 await buildRole('test-instructor', false);

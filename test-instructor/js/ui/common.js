@@ -64,9 +64,9 @@ function bindHorizontalSwipe(element, action, canStart = () => true) {
     }, { passive: false });
 }
 function icon(n) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[n] || ''}"/></svg>`; }
-const LOGO = `<svg viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="var(--accent)"/><path d="M8 25 13 16l5 5 8-12" fill="none" stroke="var(--accent-ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="9" r="3" fill="none" stroke="var(--accent-ink)" stroke-width="2"/><path d="M5.5 25.5 8 21l2.5 4.5z" fill="var(--accent-ink)"/></svg>`;
+const LOGO = routeFamily.brandIcon("RouteMaster");
 function entryBrand(student) { return `<div class="brand entry-brand">${routeFamily.brand(student ? "RouteWrite" : "RouteMaster", uiLanguage === "en", true)}</div>`; }
-function presentationBrand() { return `<div class="pv-brand"><i class="cadet-mark" role="img" aria-label="${APP.developer}"></i><span class="brand">${LOGO}<b>Route<span>Check</span></b></span></div>`; }
+function presentationBrand() { return `<div class="pv-brand"><i class="cadet-mark" role="img" aria-label="${APP.developer}"></i><span class="brand">${LOGO}<b>Route<span>Master</span></b></span></div>`; }
 function btn(s, a, v = '', c = '') { return `<button class="${c}" data-a="${a}" data-v="${E(v)}">${uiText(s)}</button>`; }
 function fileDrop(id, accept, label, action, buttonClass = '') {
     return uiText`<div class="file-drop" data-file-drop="${id}">${btn(label, action, '', buttonClass)}<span class="file-drop-hint">vai ievelc failu šeit</span><input id="${id}" type="file" accept="${accept}" hidden></div>`;
