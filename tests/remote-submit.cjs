@@ -97,6 +97,18 @@ module.exports = async ({browser, site}) => {
         await learner.waitForFunction(() => !document.querySelector('#startup')?.checkVisibility?.() && page === 'student', null, {timeout: 30000});
         const startBtn = learner.getByRole('button', {name: 'Sākt darbu'});
         if (await startBtn.count()) await startBtn.click();
+        // V5.9.8: card mode on a phone — «Nākamā kolonna» shows the next column from its heading (below the sticky task bar)
+        // and does not focus a cell (no keyboard opening by itself).
+        const cardMode = learner.getByRole('button', {name: 'Kartīte'});
+        if (await cardMode.count()) await cardMode.first().click();
+        await learner.locator('[data-a=colStep][data-v="1"]:visible').first().click();
+        await learner.waitForTimeout(250);
+        const col = await learner.evaluate(() => {
+            const bar = document.querySelector('.stu-top').getBoundingClientRect(), slide = document.querySelectorAll('.cf-slide')[colIdx];
+            const head = slide.querySelector('.cf-head').getBoundingClientRect();
+            return {colIdx, focused: document.activeElement?.tagName || '', headBelowBar: head.top >= bar.bottom - 1, headVisible: head.bottom <= innerHeight};
+        });
+        assert.deepEqual(col, {colIdx: 1, focused: 'BODY', headBelowBar: true, headVisible: true}, 'next column from the top, no keyboard: ' + JSON.stringify(col));
         const byStep = learner.getByRole('button', {name: 'Pa posmiem'});
         if (await byStep.count()) await byStep.first().click();
         await learner.locator('.student .actionbar button').first().waitFor();
