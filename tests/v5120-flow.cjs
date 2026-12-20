@@ -39,6 +39,7 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('#activity [name=access]').selectOption('codes');
         await teacher.locator('#activity [name=seats]').fill('2');
         await teacher.locator('#activity .mode-secure').scrollIntoViewIfNeeded(); await shot(teacher, 'v512-settings');
+        await teacher.locator('#activity [name=confirmPlan]').check();
         await teacher.locator('#activity button[type=submit]').click();
         await teacher.waitForURL(/#activities\//);
         const activityId = teacher.url().split('#activities/')[1];

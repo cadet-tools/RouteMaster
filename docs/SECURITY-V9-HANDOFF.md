@@ -20,3 +20,10 @@ V8 reālā attālinātā testa individuālā saite tika pieņemta, darbs iesnieg
 
 ## Izvietošana un robežas
 Sk. APPS-SCRIPT.md V9. Atkārtoti palaist install, izvietot jaunu versiju ar to pašu URL. Nedzēst esošās tabulas, nelabot F manuāli. Vecās sesijas netiek pārrakstītas; veco saiti jauniem mēģinājumiem aizstāj ar jaunu publikāciju. E2E šifrētais darbs joprojām pārbaudāms tikai Master pusē. Anonīmā kopīgā saite nevar pārbaudīt cilvēka identitāti; individuālās saites var tikt pārsūtītas citai personai, ja tās nav izmantotas. Tūlītēji detalizēti rezultāti jāieslēdz tikai apzināti.
+
+## Master iestatījumu pārskatīšana (V5.12.2 UI revīzija 1)
+2026-12-20: pēc vadītāja ierosinājuma Master aktivitātes attālinātajiem iestatījumiem pievienots dinamiskais bloks, kas apraksta saites, vietas, darba sākšanu, termiņu, īso/detalizēto kopsavilkumu, uzraudzību, labošanas atļauju, gala apstiprinājumu un izvēlētās saziņas nosacījumus. Brīdina par identitātes neapstiprināšanu; tūlītējam detalizētam rezultātam individuālajā režīmā iesaka gaidīt grupas beigas pārbaudes darbā.
+- Kopīgajā režīmā «uzreiz» detalizētajam kopsavilkumam vairs nav izvēlams; tiek lietots «pēc grupas beigām», kas atbilst jau esošajam V9 embargo. «Pēc vadītāja atļaujas» saglabāts.
+- Attālinātās konfigurācijas saglabāšanai jāatzīmē iepazīšanās; izmaiņas atiestata ķeksīti. Nesaglabātas izmaiņas aiztur kartītes atvēršanu / grupas un kartītes piešķiršanu tajā pašā aktivitātes lapā. Iepriekš saglabātu konfigurāciju var lietot bez liekas atkārtotas apstiprināšanas, ja to nemaina. Klātiene nav bloķēta.
+- Apps Script V9 nav mainīts. Master entry.js/master.css cache-bust: 5.12.2-ui1. Avoti apps/master/ un publicētās saknes kopijas atjaunoti kopā.
+- Testi: node tests/activity-plan-unit.cjs — sekmīgs; tests/activity-plan.cjs paredzēts Chromium DOM/390px pārbaudei, šajā vidē Chromium binārais fails nebija pieejams. Attālināto browser-flow testos pievienots confirmPlan ķeksītis. Pilnais E2E jāpalaiž vidē ar Chromium.

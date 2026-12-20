@@ -36,6 +36,7 @@ jobs:
         run: |
           node tests/apps-script.cjs
           node tests/server-grading.cjs
+          node tests/activity-plan-unit.cjs
       - name: Build and verify RouteMaster test site
         working-directory: .
         run: |

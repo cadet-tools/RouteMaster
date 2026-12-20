@@ -393,7 +393,8 @@ await cp(new URL('apps/dev/', root), join(target, 'dev'), { recursive: true });
 await edit(join(target, 'dev'), 'index.html', html => html.replace(/((?:src|href)="(?:\.\.\/assets\/logo\.svg|\.\.\/theme\.js|\.\.\/family\.js|dev\.js|dev\.css|\.\.\/css\/main\.css|\.\.\/css\/route-family\.css))"/g, '$1?v=' + version + '"'));
 await edit(target, 'index.html', html => brandLinks(html)
     .replace('<title>RouteMaster</title>', '<meta name="routecheck-version" content="' + version + '"><title>RouteMaster</title>')
-    .replace(/((?:src|href)="(?:theme\.js|family\.js|context\.js|intake\.js|backup\.js|sync\.js|entry\.js|master\.css|css\/main\.css|css\/route-family\.css))"/g, '$1?v=' + version + '"'));
+    .replace(/((?:src|href)="(?:theme\.js|family\.js|context\.js|intake\.js|backup\.js|sync\.js|entry\.js|master\.css|css\/main\.css|css\/route-family\.css))"/g, '$1?v=' + version + '"')
+    .replace(/((?:src|href)="(?:entry\\.js|master\\.css)\\?v=[0-9.]+)"/g, '$1-ui1"'));
 function excerpt(code,start,end) {
     const i = code.indexOf(start), j = code.indexOf(end,i);
     if (i < 0 || j <= i) throw Error('Decoder changed: ' + start);

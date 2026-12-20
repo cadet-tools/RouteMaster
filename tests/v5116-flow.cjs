@@ -62,6 +62,7 @@ module.exports = async ({browser, site}) => {
         await teacher.evaluate(() => routeSuite.write('master-profile', 'Ilze Ozola'));
         await teacher.locator('#activity [name=name]').fill('V5116 attālināti');
         await teacher.locator('#activity [name=remote][value="1"]').check();
+        await teacher.locator('#activity [name=confirmPlan]').check();
         await teacher.locator('#activity button[type=submit]').click();
         await teacher.waitForURL(/#activities\//);
         const activityId = teacher.url().split('#activities/')[1];

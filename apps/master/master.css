@@ -436,3 +436,19 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master fieldset.mode-pick .mode-secure h4 { margin:0; font-size:15px; }
 .route-master fieldset.mode-pick .mode-secure-grid { display:grid; gap:10px 14px; grid-template-columns:repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); align-items:end; }
 .route-master fieldset.mode-pick .mode-secure-grid label { display:grid; gap:4px; margin:0; }
+
+/* V5.12.2 Master UI revision 1: configuration review below remote security controls. */
+.route-master fieldset.mode-pick .mode-plan { grid-column:1 / -1; display:grid; gap:12px; min-width:0; padding:14px; border:1px solid var(--line-strong); border-radius:10px; background:var(--surface-2); }
+.route-master .mode-plan h4 { margin:0; font-size:16px; }
+.route-master .mode-plan .plan-rows { margin:0; display:grid; gap:0; min-width:0; }
+.route-master .mode-plan .plan-rows > div { display:grid; grid-template-columns:minmax(0, 12rem) minmax(0, 1fr); gap:8px 14px; padding:9px 0; border-bottom:1px solid var(--line); min-width:0; }
+.route-master .mode-plan dt { font-weight:650; color:var(--text); }
+.route-master .mode-plan dd { margin:0; min-width:0; line-height:1.45; overflow-wrap:anywhere; }
+.route-master .mode-plan .plan-warning { padding:9px 12px; border-left:3px solid #d69a32; background:var(--surface); border-radius:6px; }
+.route-master .mode-plan .plan-warning p { margin:4px 0; line-height:1.45; font-size:14px; }
+.route-master fieldset.mode-pick .mode-plan .plan-confirm { padding-top:4px; font-size:15px; }
+.route-master .mode-plan .plan-confirm input { flex:0 0 auto; }
+@media (max-width:620px) {
+    .route-master fieldset.mode-pick .mode-plan { padding:12px; }
+    .route-master .mode-plan .plan-rows > div { grid-template-columns:minmax(0,1fr); gap:3px; }
+}

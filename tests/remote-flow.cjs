@@ -50,6 +50,7 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('#activity [name=remote][value="1"]').check();
         await teacher.locator('#activity [name=contactKind]').selectOption('phone');
         await teacher.locator('#activity [name=contactTo]').fill('20000000');
+        await teacher.locator('#activity [name=confirmPlan]').check();
         await teacher.locator('#activity button[type=submit]').click();
         await teacher.waitForURL(/#activities\//);
         const activityId = teacher.url().split('#activities/')[1];

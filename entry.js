@@ -116,8 +116,13 @@ function startMaster() {
                         <label>${t('Dalībnieku skaits (vietas)','Participants (seats)')}<input type="number" name="seats" min="1" max="300" value="${escape(activity?.seats || 30)}"></label>
                         <label>${t('Detalizētais kopsavilkums pa posmiem','Detailed summary by stage')}<select name="feedback"><option value="end" ${['now','approve'].includes(activity?.feedback) ? '' : 'selected'}>${t('Pēc grupas darba beigām (ieteicams)','After the group ends (recommended)')}</option><option value="now" ${activity?.feedback === 'now' ? 'selected' : ''}>${t('Uzreiz pēc iesniegšanas','Right after submitting')}</option><option value="approve" ${activity?.feedback === 'approve' ? 'selected' : ''}>${t('Pēc vadītāja atļaujas','After the instructor allows it')}</option></select></label>
                     </div>
-                    <small class="muted">${t('Individuālajā saitē punktus, procentus un līmeni dalībnieks redz uzreiz. Kopīgajā saitē tie pieejami pēc grupas beigām; līdz tam redzams taimeris. Kopīgā saite nepārbauda dalībnieka identitāti. Individuālās saites — katram sava vienreizēja saite (drošāk pārbaudes darbiem).','Individual links show points, percent and level immediately. Shared links show them after the group ends, with a countdown until then. Shared links do not verify participant identity. Individual links — one single-use link each (safer for tests).')}</small>
+
                 </div>
+                <section class="mode-plan" data-activity-plan aria-labelledby="activity-plan-title">
+                    <h4 id="activity-plan-title">${t('Kā noritēs nodarbība ar šiem iestatījumiem','How the session will work with these settings')}</h4>
+                    <div data-plan-summary aria-live="polite"></div>
+                    <label class="master-check plan-confirm"><input type="checkbox" name="confirmPlan" value="1" ${remote ? 'required' : 'disabled'}><span>${t('Esmu iepazinies ar izvēlētajiem iestatījumiem un saprotu, kā noritēs nodarbība.','I have reviewed the selected settings and understand how the session will work.')}</span></label>
+                </section>
             </div><small class="muted master-check-hint">${t('Attiecas uz kartītēm, ko grupai dod pēc saglabāšanas.','Applies to cards given to a group after saving.')}</small></fieldset>`;
     }
     const modeValues = values => {
@@ -130,9 +135,69 @@ function startMaster() {
             // V5.12.0: access (shared link with seats / individual one-time links) and when the detailed summary opens.
             access: remote && values.get('access') === 'codes' ? 'codes' : undefined,
             seats: remote ? Math.max(1, Math.min(300, Math.round(+values.get('seats') || 30))) : undefined,
-            feedback: remote && ['now', 'approve'].includes(String(values.get('feedback'))) ? String(values.get('feedback')) : undefined };
+            feedback: remote && (values.get('feedback') === 'approve' || (values.get('access') === 'codes' && values.get('feedback') === 'now')) ? String(values.get('feedback')) : undefined };
     };
     const applyMode = (target, values) => { const m = modeValues(values); target.remote = m.remote; for (const k of ['contact','terms','until','noIncidents','noReturn','access','seats','feedback']) { if (m[k]) target[k] = m[k]; else delete target[k]; } return target; };
+
+    // V5.12.2 Master UI revision 1: the effective remote policy, not a generic help paragraph.
+    function activityPlanMarkup(values) {
+        const m = modeValues(values), individual = m.access === 'codes', n = m.seats || 30;
+        const end = m.until ? t('kad vadītājs beidz nodarbību, vai pēc saites termiņa (ar 3 min tīkla rezervi)', 'when the instructor ends the group, or after the link deadline (with a 3-minute network grace period)')
+            : t('kad vadītājs nospiež «Beigt nodarbību»; konkrēts automātiskais beigu laiks nav iestatīts', 'when the instructor selects “End session”; no automatic end time is configured');
+        const brief = individual ? t('Punkti, procenti un līmenis parādās uzreiz pēc derīga darba iesniegšanas.', 'Points, percentage and level appear as soon as a valid submission is accepted.')
+            : t('Punkti, procenti un līmenis būs pieejami tikai pēc grupas beigām: ', 'Points, percentage and level are available only after the group ends: ') + end + '. ' + (m.until ? t('Līdz tam dalībnieks redz atlikušo laiku.', 'Until then the participant sees a countdown.') : t('Līdz tam dalībnieks redz gaidīšanas statusu.', 'Until then the participant sees a waiting status.'));
+        const detail = m.feedback === 'approve' ? (individual ? t('Pēc vadītāja atļaujas.', 'After the instructor allows it.') : t('Pēc grupas beigām un vadītāja atļaujas.', 'After the group ends and the instructor allows it.'))
+            : m.feedback === 'now' && individual ? t('Uzreiz pēc derīga iesnieguma; dalībnieks var redzēt katra lauka vērtējumu.', 'Immediately after a valid submission; the participant can see each field’s assessment.')
+            : t('Pēc grupas beigām vai saites termiņa.', 'After the group ends or the link deadline.');
+        const rows = [
+            [t('Piekļuve', 'Access'), individual ? t(n + ' individuālas vienreizējas saites. Katram nosūti atšķirīgu saiti. Serveris tās apstiprinās pirms kopēšanas.', n + ' individual one-time links. Send a different link to each participant. The server confirms them before copying.') : t('Viena kopīga saite, līdz ' + n + ' darba sākšanas vietām. Nosūti vienu saiti visai grupai.', 'One shared link, up to ' + n + ' starts. Send the same link to the group.')],
+            [t('Sākšana un iesniegšana','Start and submission'), t('Bez konta un paroles. Katram darba laiks sākas ar «Esmu gatavs»; darba ilgumu nosaka kartītē. Iesniegums nonāk Master automātiski.', 'No account or password. Each work starts with “I am ready”; duration is set in the card. Submissions reach Master automatically.')],
+            [t('Saites termiņš','Link deadline'), m.until ? t('Līdz ' + m.until.split('-').reverse().join('.') + ' (ieskaitot).', 'Until ' + m.until + ' (inclusive).') : t('Nav norādīts. Grupas beigām izmanto «Beigt nodarbību».', 'Not set. End the group manually.')],
+            [t('Īsais kopsavilkums','Brief summary'), brief],
+            [t('Detalizētais kopsavilkums','Detailed summary'), detail],
+            [t('Godīgas izpildes uzraudzība','Fair-play monitoring'), m.noIncidents ? t('Izslēgta. Servera drošības pārbaudes un aizdomīgo pieprasījumu reģistrācija joprojām darbojas.', 'Off. Server security checks and suspicious request logging still operate.') : t('Ieslēgta. Konstatēts pārkāpums var apturēt darbu un ziņot vadītājam; servera incidenti tiek reģistrēti atsevišķi.', 'On. Detected violations may stop the work and notify the instructor; server incidents are logged separately.')],
+            [t('Darba labošana','Correction'), m.noReturn ? t('Dalībnieks nevar lūgt labot iesniegumu.', 'Participants cannot request a correction.') : t('Dalībnieks var lūgt atļauju labot vienreiz; vadītājs lemj par atļauju.', 'Participants can request one correction; the instructor decides whether to allow it.')],
+            [t('Gala vērtējums','Final grade'), values.has('finalApproval') ? t('Vadītājs apstiprina gala vērtējumu. Dalībnieka automātiskais kopsavilkums nav gala vērtējums.', 'The instructor approves the final grade. The automatic summary is not the final grade.') : t('Vadītāja obligāta gala apstiprināšana nav ieslēgta.', 'Mandatory instructor approval is off.')]
+        ];
+        if (m.contact) {
+            const channel = routeRemote.kinds[m.contact.kind];
+            rows.push([t('Saziņa','Contact'), (channel ? t(...channel) : m.contact.kind) + (m.contact.to ? ' · ' + m.contact.to : '')]);
+        }
+        if (m.terms) rows.push([t('Papildu nosacījumi','Extra conditions'), m.terms]);
+        const warnings = [individual ? t('Vienreizējā saite aizsargā mēģinājumu, nevis pierāda dalībnieka identitāti. Neizmantotu saiti var pārsūtīt citam.', 'A one-time link protects the attempt, not the identity. An unused link can be forwarded.')
+            : t('Kopīgā saite nepārbauda identitāti: viens cilvēks var aizņemt vairākas vietas.', 'A shared link does not verify identity: one person may occupy multiple seats.')];
+        if (individual && m.feedback === 'now') warnings.push(t('Pārbaudes darbam drošāk ir detalizēto kopsavilkumu rādīt pēc grupas beigām.', 'For assessments, it is safer to show detailed feedback after the group ends.'));
+        return '<dl class="plan-rows">' + rows.map(([a,b]) => '<div><dt>' + escape(a) + '</dt><dd>' + escape(b) + '</dd></div>').join('') + '</dl><div class="plan-warning">' + warnings.map(w => '<p>' + escape(w) + '</p>').join('') + '</div>';
+    }
+    function syncActivityPlan(form, initial = false) {
+        const box = form?.querySelector('[data-activity-plan]');
+        if (!box) return true;
+        const confirm = form.elements.confirmPlan, remote = form.elements.remote.value === '1', shared = form.elements.access.value !== 'codes';
+        const now = form.elements.feedback.querySelector('option[value="now"]');
+        now.disabled = shared;
+        if (shared && form.elements.feedback.value === 'now') form.elements.feedback.value = 'end';
+        const values = new FormData(form);
+        const signature = JSON.stringify([modeValues(values), values.has('finalApproval'), values.get('name')]);
+        if (initial) form.dataset.savedPlan = signature;
+        if (form.dataset.planSignature !== signature) { confirm.checked = false; form.dataset.planSignature = signature; }
+        confirm.required = remote; confirm.disabled = !remote;
+        const html = remote ? activityPlanMarkup(values) : '';
+        const summary = box.querySelector('[data-plan-summary]');
+        if (summary.innerHTML !== html) summary.innerHTML = html;
+        const save = form.querySelector('button[type="submit"]');
+        if (save) save.disabled = remote && !confirm.checked;
+        return !remote || confirm.checked;
+    }
+    function pendingActivitySettings() {
+        const form = main.querySelector('form[data-activity]');
+        if (!form) return null;
+        syncActivityPlan(form);
+        return form.dataset.savedPlan !== form.dataset.planSignature ? form : null;
+    }
+    function showPendingActivity(form) {
+        status.textContent = t('Vispirms saglabā izmainītos aktivitātes iestatījumus.', 'Save the changed activity settings first.');
+        form.scrollIntoView({block:'center', behavior:'smooth'});
+    }
     const levelChips = levels => ['AP','DA','NA'].map(l => `<span class="lvl lvl-${l}">${l} ${levels.filter(x => x === l).length}</span>`).join(' ');
     // V5.11.6: sessions (activity × group × card) can be selected and deleted together; ended ones are marked.
     const sessKey = row => [row.activity.id, row.group, row.assignment.task].join('|');
@@ -1123,6 +1188,7 @@ function startMaster() {
         back.innerHTML = routeFamily.icon('arrow');
         updateNavToggle();
         main.innerHTML = activity ? activityPage(activity, group) : current[2]();
+        main.querySelectorAll('form:has([data-activity-plan])').forEach(form => syncActivityPlan(form, true));
         routeDrive.paint();
         if (current[0] === 'inbox') masterIntake.mount(t,refreshInbox);
         footer();
@@ -1162,9 +1228,24 @@ function startMaster() {
         }
     }
 
+    for (const type of ['input','change']) main.addEventListener(type, event => {
+        const form = event.target.form;
+        if (form?.querySelector('[data-activity-plan]')) syncActivityPlan(form);
+    });
+    main.addEventListener('click', event => {
+        const link = event.target.closest('a[href*="routecards/"]');
+        if (!link) return;
+        const form = pendingActivitySettings();
+        if (form) { event.preventDefault(); event.stopImmediatePropagation(); showPendingActivity(form); }
+    }, true);
     main.addEventListener('submit', event => {
         event.preventDefault();
         const form = event.target;
+        if (form.querySelector('[data-activity-plan]') && !syncActivityPlan(form)) { form.reportValidity(); return; }
+        if (['assign','give-card'].includes(form.id)) {
+            const pending = pendingActivitySettings();
+            if (pending) { showPendingActivity(pending); return; }
+        }
         if (form.id === 'intake') return masterIntake.receive(form);
         if (form.id === 'archive') return archive(form, event.submitter?.value === 'restore');
         if (form.id === 'mail-form' || form.id === 'mail-code-form') {
