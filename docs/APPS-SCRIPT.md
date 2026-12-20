@@ -61,6 +61,17 @@ Jaunais: e-pasta pieslēgšana ar apstiprināšanas kodu. Master → Iestatījum
 
 Līdz atjaunināšanai (V3) e-pasts tiek saglabāts bez koda, kā līdz šim. Pēc atjaunināšanas uz V4 iepriekš saglabātā adrese paliek spēkā; mainot adresi, prasīs kodu.
 
+## V5 (V5.11.6) — atjaunināšana
+
+Jaunais: kopsavilkums attālinātajam dalībniekam uzreiz pēc iesniegšanas. Kad vadītājs RouteCards sāk attālinātu grupu, RouteCards nodod serverim kartītes vērtēšanas datus (`grade.key`, tikai ar iesūtnes atslēgu). Kad dalībnieka darbs jau ir iesūtnē, RouteWrite nosūta atbildes ar dalībnieka ID (5 zīmes, bez vārda) (`grade.check`); serveris tās novērtē tieši kā RouteCheck (vērtēšanas kods ģenerēts no RouteCheck ar `node scripts/server-grading.mjs`) un atdod kopsavilkumu bez pareizajām atbildēm — vienreiz katram darbam. Vadītājs to redz `inbox.take` atbildē («Dalībniekam izsniegts»). Ieraksti glabājas 30 dienas.
+
+1. Atver projektu «Route īsie kodi» → ielīmē visu jauno `server/apps-script/Code.gs` saturu → saglabā.
+2. Palaid **install** (izveido tabulas `grade_keys` un `grade_results`). Žurnālā «Gatavs».
+3. **Izvietot → Pārvaldīt izvietošanas** → rediģē esošo → versija «Jauna versija» → «Izvietot». URL paliek tas pats.
+4. Pārbaude: atverot URL, jābūt `"version":5`. Atver RouteCards attālinātās grupas lapu (vērtēšanas dati aiziet paši), iesniedz izmēģinājuma darbu RouteWrite — zem «Darbs nosūtīts» parādās «Kopsavilkums».
+
+Līdz atjaunināšanai (V4) viss strādā kā līdz šim: kopsavilkumu dalībniekam nosūta vadītājs ar rezultāta ziņu. Jau sāktām grupām vērtēšanas dati aiziet, kad RouteCards atver to lapu.
+
 ## Ierobežojumi
 
 - Apps Script dienas kvotas (bezmaksas kontam) ir ap 20 000 izsaukumu dienā, ar lielu rezervi vienai skolai. Ja ar vienu serveri strādās daudzi vadītāji, kvotas jāpārskata.

@@ -108,7 +108,7 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 
 - Plāns un posmi: docs/REMOTE-MODE.md. Klātienes plūsma nemainās; attālināto nosaka `activity.remote` un uzdevuma `rm`.
 - Attālinātā režīmā dalībniekam un vadītāja grupas lapā nerāda QR, īso kodu un prezentāciju; vienmēr jābūt rezerves ceļam bez servera (darba saite ziņā).
-- Pareizās atbildes nekad neliek uzdevumā; kopsavilkumu dalībniekam aprēķina Master (V5.10.2). Apps Script netiek mainīts bez lietotāja lēmuma (e-pasta paziņojumi gaida lēmumu).
+- Pareizās atbildes nekad neliek uzdevumā; kopsavilkumu dalībniekam izsniedz serveris V5 (lietotāja lēmums V5.11.6). Apps Script netiek mainīts bez lietotāja lēmuma.
 - Sistēmas paziņojumos un ziņu šablonos nav dalībnieku atbilžu.
 
 ## V5.10.1 noteikumi
@@ -123,6 +123,14 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Aprobācijas novērojumus un to stāvokli uztur `docs/APROBACIJA.md` (katru posmu atjauno līdz ar WORK-LOG).
 - Apstiprinājumiem izmanto `routeConfirm()` (vienots, centrēts logs), nevis `confirm()`.
 - RouteWrite privātuma politika ir jāsaskaņo ar faktisko datu plūsmu (serveris, attālinātā izpilde); papildina `loadPrivacyBody` papildinājumā.
+
+## V5.11.6 noteikumi
+- Kopsavilkumu attālinātajam dalībniekam izsniedz serveris V5 (`grade.key` no RouteCards ar iesūtnes atslēgu, `grade.check` no RouteWrite tikai pēc iesniegšanas, ar dalībnieka ID, bez vārda). Tas aizstāj V5.10.0 noteikumu «kopsavilkumu aprēķina Master»; pareizās atbildes joprojām nekad nav uzdevumā vai kopsavilkumā.
+- Servera vērtēšanas bloks Code.gs ir ģenerēts no baseline (`node scripts/server-grading.mjs`); to nelabo ar roku. `tests/server-grading.cjs` pārbauda aktualitāti un sakritību ar RouteCheck `feedbackData`.
+- Dalībnieka ID (`pid`, 5 zīmes) veidojas RouteWrite, ievadot vārdu; tas ir darbā un `detail.pid`, rāda pie vārda. Rezultātam dalībniekam ir `rm` (attālināti/klātienē).
+- Dzēšana (nodarbības, incidenti, atļaujas) vienmēr ar slīdni un kodu; Master — `dangerSlide()`, rīkos — baseline `openDanger` ar `dangerFor` papildinājumu.
+- RouteCards grupas «Sākt» darbojas tikai pēc «Apstiprināt laiku» (`timeChecked`).
+- Mērķētais tests šim posmam: `tests/v5116-flow.cjs` (palaid atsevišķi ar būvi; nav module-flow sastāvā).
 
 ## V5.11.3 noteikumi
 - Attālinātā īsā saite ir `…/routewrite/?c=KODS`; RouteWrite pieņem arī `#c=` un kodētas formas. Nekad nepaļauties tikai uz `#` daļu ziņās.

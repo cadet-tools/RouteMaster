@@ -74,6 +74,14 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 | 66 | Simulācijas scenāriju teksti atsevišķi attālināti un klātienē | ✅ V5.11.3 |
 | 67 | E-pasta koda formas dizains nesakārtots | ✅ V5.11.3 |
 | 68 | Horizontāla ritjosla RouteCards grupu lapā (~1040 px, klasiskas ritjoslas) | ✅ V5.11.4 «Pievienot grupu» rinda |
+| 69 | Pārskatā «Pēdējie darbi» nevar uzspiest un atvērt | ✅ V5.11.6 visa rinda atver darbu (arī rezultātu tabulā, dalībniekos un sarakstos) |
+| 70 | «Nodarbības gaita» 3. solis tikai par QR | ✅ V5.11.6 «Sāc uzdevumu» un «Saņem darbus» atbilstoši klātienei / attālinātai izpildei |
+| 71 | Izglītojamā kopsavilkumā nav redzams, vai darbs pildīts attālināti vai klātienē | ✅ V5.11.6 «Izpildīts attālināti / klātienē» kopsavilkumā un vadītāja priekšskatījumā |
+| 72 | Nodarbības nevar dzēst, atzīmēt vai filtrēt | ✅ V5.11.6 atzīmēšana, «Atzīmēt visas», filtrs (publicētās/beigtās/melnraksti/apturētās), dzēšana ar slīdni un kodu (pārskats, aktivitātes grupa, «Uzdevumi»); kartīte bibliotēkā paliek |
+| 73 | Incidentos nevar atzīmēt vairākus; dzēšana bez slīdņa un koda | ✅ V5.11.6 RouteCards pārkāpumos un atļaujās atzīmēšana un dzēšana tikai ar slīdni un kodu |
+| 74 | Rindas rāda klikšķināmu kursoru, bet neatver | ✅ V5.11.6 (sk. #69) |
+| 75 | Attālinātais dalībnieks kopsavilkumu saņem tikai no vadītāja | ✅ V5.11.6 serveris V5 pārbauda pēc iesniegšanas un uzreiz atdod kopsavilkumu (bez pareizajām atbildēm); dalībnieka ID pie vārda; vadītāja ziņa paliek rezerve. **Jāizvieto Apps Script V5** |
+| 76 | Uzdevuma laiks paslēpts zem pogas; «Sākt» kā galvenā poga | ✅ V5.11.6 laiks redzams grupas rindā; «Sākt» tikai pēc «Apstiprināt laiku» |
 
 ## Agrāk / atvērts
 
@@ -84,8 +92,10 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 
 ## Nākamo darbu saraksts
 
-1. **Jūsu aprobācija V5.11.3** (dators + iPhone): attālinātā plūsma no «Izmantot šo kartīti» līdz rezultāta saitei, ar īsto serveri un e-klases/Mykoob ziņu.
-2. Attālināti: incidentu/atļauju ieslēgšana vai izslēgšana aktivitātē pirms izdošanas (#11 atlikusī daļa).
-3. Vadītāja rīku privātuma politikā — servera apraksts (iesūtne, e-pasts, īsās saites).
-4. **V6.0 «moduļa līgums»** — pēc lietotāja lēmuma. Lēmumi: RouteLab vai RouteGo secība, Virtual compass repozitorijs.
-5. Atlikts: MODULE-MERGE 6. solis, telefons kā vadītāja skeneris.
+1. **Izvietot Apps Script V5** (docs/APPS-SCRIPT.md, sadaļa V5) — bez tā kopsavilkums dalībniekam nāk tikai no vadītāja.
+2. **Jūsu aprobācija V5.11.6** (dators + iPhone): laika apstiprināšana un «Sākt», attālinātais darbs → kopsavilkums uzreiz ar ID, «Dalībniekam izsniegts» Master, nodarbību un incidentu dzēšana.
+3. Attālināti: incidentu/atļauju ieslēgšana vai izslēgšana aktivitātē pirms izdošanas (#11 atlikusī daļa).
+4. Vadītāja rīku privātuma politikā — servera apraksts (iesūtne, e-pasts, īsās saites, kopsavilkums).
+5. Simulētā dalībnieka teksti «tu» formā (simulācijas logā).
+6. **V6.0 «moduļa līgums»** — pēc lietotāja lēmuma (pagaidām atlikts). Lēmumi: RouteLab vai RouteGo secība, Virtual compass repozitorijs.
+7. Atlikts: MODULE-MERGE 6. solis, telefons kā vadītāja skeneris.

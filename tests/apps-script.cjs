@@ -130,7 +130,7 @@ module.exports = async () => {
     while (codes.rows.length < 2000) codes.rows.push(['X' + codes.rows.length, 'unlock', clock.now, clock.now + 600e3, 0, 1, '~unlock=x']);
     assert.equal(post({ action: 'put', kind: 'unlock', text: 'unlock=more' }).error, 'full');
     codes.rows.splice(1);
-    assert.equal(JSON.parse(box.doGet().text).version, 4);
+    assert.equal(JSON.parse(box.doGet().text).version, 5);
 
     // V3 remote task link (…/routewrite/#c=CODE): many reads, same text → same code, valid for 30 days, not 31.
     const rtaskText = 'https://cadet-tools.github.io/RouteMaster/routewrite/#task=' + 'R'.repeat(2500);
@@ -209,9 +209,38 @@ module.exports = async () => {
     assert.ok(post({ action: 'inbox.put', inbox: box3.inbox, id: 'work-v3-0013', text: 'submit=four' }).ok);
     assert.equal(env.mails.length, 2, 'no e-mail when turned off');
 
+    // V5: summary for a remote participant — key with the inbox key, check only after the work is in the inbox, once per work.
+    const box5 = post({ action: 'inbox.create' });
+    const spec = { fields: ['from', 'to', 'angle', 'distance', 'legend', 'notes', 'mark'],
+        refs: [{ from: '12345678', to: '12405690', angle: '45', distance: '1200', legend: '', notes: '', mark: '' }],
+        cfg: { coordDigits: 8, x: 2, y: 2, angle: 2, scale: 25000, mm: 1, dmode: 'scale', gradeMode: 'apguve', levels: { ap: 80, da: 50 }, nearCredit: 100 }, given: {} };
+    assert.equal(post({ action: 'grade.key', inbox: box5.inbox, key: 'wrong', task: 'T5task', spec }).error, 'not-found', 'key needs the inbox key');
+    assert.ok(post({ action: 'grade.key', inbox: box5.inbox, key: box5.key, task: 'T5task', spec }).ok);
+    const answers = [['12345678', '12405691', '50', '1210', '', '', '']];
+    const check = extra => post({ action: 'grade.check', inbox: box5.inbox, id: 'work-v5-0001', task: 'T5task', pid: 'K7Q2M', a: answers, ...extra });
+    assert.equal(check().error, 'not-submitted', 'no summary before the work is submitted');
+    assert.ok(post({ action: 'inbox.put', inbox: box5.inbox, id: 'work-v5-0001', text: 'submit=enc5', hint: 'work' }).ok);
+    assert.equal(check({ pid: 'bad' }).error, 'bad-pid');
+    assert.equal(check({ a: [['1']] }).error, 'bad-answers');
+    const g1 = check();
+    assert.ok(g1.ok && g1.pid === 'K7Q2M', 'summary with the participant ID');
+    assert.equal(g1.summary.pct, 75, '3 of 4 graded fields (exact, near, bad angle, near)');
+    assert.equal(g1.summary.lv, 'DA');
+    assert.deepEqual(g1.summary.f, spec.fields);
+    assert.ok(!JSON.stringify(g1).includes('12405690') && !JSON.stringify(g1).includes('"45"'), 'no correct answers in the summary');
+    assert.ok(check().repeated, 'same work again → same summary');
+    assert.equal(check({ pid: 'ZZZZZ' }).error, 'conflict', 'another ID cannot take the summary');
+    assert.equal(post({ action: 'grade.check', inbox: box5.inbox, id: 'work-v5-0001', task: 'Other', pid: 'K7Q2M', a: answers }).repeated, true);
+    const taken5 = post({ action: 'inbox.take', inbox: box5.inbox, key: box5.key });
+    assert.equal(taken5.items[0].grade.pid, 'K7Q2M', 'instructor sees the summary that was issued');
+    assert.equal(taken5.items[0].grade.pct, 75);
+    assert.ok(!JSON.stringify(env.books.book0.grade_results.rows).match(/Jānis|name/), 'no names on the server');
+    assert.ok(post({ action: 'inbox.put', inbox: box5.inbox, id: 'work-v5-0002', text: 'submit=enc6', hint: 'work' }).ok);
+    assert.equal(post({ action: 'grade.check', inbox: box5.inbox, id: 'work-v5-0002', task: 'NoKey', pid: 'K7Q2M', a: answers }).error, 'no-key');
+
     // Stored rows contain no names or accounts: code, kind, times, counters and the QR text only.
     assert.equal(env.books.book0.codes.rows[0].length >= 7, true);
-    console.log('Passed: Apps Script V4 (e-mail confirmation code; task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing; remote task link 30 d, reply channel and hints, V2 rows, owner e-mail with key, no content, 10-min gap).');
+    console.log('Passed: Apps Script V5 (summary for remote participant: key, check after submit, once per work, no answers, instructor sees it; e-mail confirmation code; task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing; remote task link 30 d, reply channel and hints, V2 rows, owner e-mail with key, no content, 10-min gap).');
 };
 
 if (require.main === module) module.exports().catch(error => { console.error(error); process.exit(1); });

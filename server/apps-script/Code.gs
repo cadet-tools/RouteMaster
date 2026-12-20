@@ -27,12 +27,18 @@
  *    5 mēģinājumi); mail.verify to pārbauda un nosūta ziņu «e-pasts savienots». Apstiprināts ir pāris e-pasts + vadītāja
  *    ierīces noslēpums (glabā tikai jaucējvērtību); inbox.mail pieņem tikai apstiprinātu adresi.
  *
+ * V5 (kopsavilkums attālinātam dalībniekam): vadītājs, sākot attālināto grupu, ieliek kartītes vērtēšanas datus
+ *    (grade.key, ar iesūtnes atslēgu; pareizās atbildes nekad neatdod atpakaļ). Kad dalībnieka darbs jau ir iesūtnē,
+ *    dalībnieka ierīce nosūta atbildes ar dalībnieka ID (bez vārda) — grade.check tās novērtē tieši kā RouteCheck un
+ *    atdod kopsavilkumu (procenti, līmenis, katra lauka kods, bez pareizajām atbildēm) vienreiz katram darbam.
+ *    Vadītājs to pašu kopsavilkumu redz inbox.take atbildē (`grade`). Vērtēšanas kods ir ģenerēts no RouteCheck.
+ *
  * Izvietošana: docs/APPS-SCRIPT.md. Pēc izvietošanas palaid install() vienreiz (V3 prasa arī e-pasta sūtīšanas atļauju).
  */
 
 var ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var CODE_LENGTH = 5;
-var VERSION = 4;
+var VERSION = 5;
 var MAX_TEXT = 60000;              // rakstzīmes; lieli iesniegumi ir vairāku QR daļu teksts
 var CHUNK = 40000;                 // šūnas robeža ir 50 000
 var KINDS = { task: { ttl: 12 * 3600e3, reads: 1000 }, submission: { ttl: 30 * 60e3, reads: 1 }, incident: { ttl: 30 * 60e3, reads: 1 },
@@ -71,6 +77,8 @@ function doPost(e) {
       case 'inbox.mail': return json(inboxMail(body));
       case 'mail.start': return json(mailStart(body));
       case 'mail.verify': return json(mailVerify(body));
+      case 'grade.key': return json(gradeKey(body));
+      case 'grade.check': return json(gradeCheck(body));
       default: return json({ ok: false, error: 'unknown-action' });
     }
   } catch (err) {
@@ -190,6 +198,12 @@ function inboxTake(body) {
     out.push({ id: String(rows[r][1]), at: Number(rows[r][2]), sha: String(rows[r][3]), text: unchunk(rows[r].slice(v3 ? 6 : 4)),
       reply: v3 ? String(rows[r][4]).slice(3) : '', hint: v3 ? String(rows[r][5] || '') : '' });
   }
+  // V5: kopsavilkums, ko serveris jau izsniedza dalībniekam (tikai ID, procenti, līmenis — bez vārda).
+  var graded = {};
+  table('grade_results').getDataRange().getValues().forEach(function (row) {
+    if (String(row[0]) === box.id) graded[String(row[1])] = { pid: String(row[2]), at: Number(row[3]), pct: Number(row[4]), lv: String(row[5] || ''), gr: String(row[6] || '') };
+  });
+  out.forEach(function (item) { if (graded[item.id]) item.grade = graded[item.id]; });
   return { ok: true, items: out };
 }
 
@@ -303,11 +317,213 @@ function openInbox(body) {
   return { id: id, index: box.index, values: box.values };
 }
 
+/* ---------- V5 kopsavilkums attālinātam dalībniekam ---------- */
+
+var GRADE_FIELDS = ['from', 'to', 'angle', 'distance', 'legend', 'notes', 'mark'];
+var PID_RULE = /^[A-Z2-9]{5}$/;
+var TASK_RULE = /^[\w-]{1,100}$/;
+var GRADE_TTL = 30 * 24 * 3600e3;
+
+/** Vadītājs (ar iesūtnes atslēgu): kartītes vērtēšanas dati šīs iesūtnes uzdevumam. Atkārtoti — aizstāj. */
+function gradeKey(body) {
+  var box = openInbox(body);
+  if (!box) return { ok: false, error: 'not-found' };
+  var task = String(body.task || ''), spec = body.spec;
+  if (!TASK_RULE.test(task) || !spec || typeof spec !== 'object') return { ok: false, error: 'bad-spec' };
+  if (!Array.isArray(spec.fields) || !spec.fields.length || !spec.fields.every(function (k) { return GRADE_FIELDS.indexOf(k) >= 0; })) return { ok: false, error: 'bad-spec' };
+  if (!Array.isArray(spec.refs) || !spec.refs.length || spec.refs.length > 60) return { ok: false, error: 'bad-spec' };
+  var text = JSON.stringify({ fields: spec.fields, refs: spec.refs, cfg: spec.cfg || {}, given: spec.given || {}, pp: spec.pp || null });
+  if (text.length > MAX_TEXT) return { ok: false, error: 'bad-spec' };
+  if (!allow('gradeKey', 60)) return { ok: false, error: 'busy' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sheet = table('grade_keys');
+    var old = findRow(sheet, function (row) { return String(row[0]) === box.id && String(row[1]) === task; });
+    if (old) sheet.deleteRow(old.index);
+    sheet.appendRow([box.id, task, Date.now() + GRADE_TTL].concat(chunks(text)));
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+
+/** Dalībnieks: novērtē jau iesūtītu darbu. Viens kopsavilkums katram darbam; atkārtots pieprasījums atdod to pašu. */
+function gradeCheck(body) {
+  var id = String(body.inbox || ''), item = String(body.id || ''), task = String(body.task || ''), pid = String(body.pid || '');
+  if (!/^[a-f0-9]{20}$/.test(id) || !ITEM_ID_RULE.test(item) || !TASK_RULE.test(task)) return { ok: false, error: 'bad-request' };
+  if (!PID_RULE.test(pid)) return { ok: false, error: 'bad-pid' };
+  var a = body.a;
+  if (!Array.isArray(a) || a.length > 60 || !a.every(function (row) { return Array.isArray(row) && row.length <= 10 && row.every(function (v) { return typeof v === 'string' && v.length <= 200; }); })) return { ok: false, error: 'bad-answers' };
+  if (!allow('gradeCheck', 120)) return { ok: false, error: 'busy' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var results = table('grade_results');
+    var done = findRow(results, function (row) { return String(row[0]) === id && String(row[1]) === item; });
+    if (done) return String(done.values[2]) === pid ? { ok: true, pid: pid, summary: JSON.parse(unchunk(done.values.slice(8))), repeated: true } : { ok: false, error: 'conflict' };
+    // Pārbaude tikai pēc iesniegšanas: darbam jau jābūt šajā iesūtnē (vai vadītājs to jau saņēmis).
+    var stored = findRow(table('inbox_items'), function (row) { return String(row[0]) === id && String(row[1]) === item; })
+      || findRow(table('inbox_receipts'), function (row) { return String(row[0]) === id && String(row[1]) === item; });
+    if (!stored) return { ok: false, error: 'not-submitted' };
+    var key = findRow(table('grade_keys'), function (row) { return String(row[0]) === id && String(row[1]) === task && Number(row[2]) > Date.now(); });
+    if (!key) return { ok: false, error: 'no-key' };
+    var spec = JSON.parse(unchunk(key.values.slice(3)));
+    if (a.length !== spec.refs.length || !a.every(function (row) { return row.length === spec.fields.length; })) return { ok: false, error: 'bad-answers' };
+    if (results.getDataRange().getValues().filter(function (row) { return String(row[0]) === id; }).length >= INBOX_MAX) return { ok: false, error: 'full' };
+    var summary = routeGrade(spec, a), now = Date.now();
+    results.appendRow([id, item, pid, now, summary.pct, summary.lv || '', String(summary.gr === '' ? '' : summary.gr), now + GRADE_TTL].concat(chunks(JSON.stringify(summary))));
+    return { ok: true, pid: pid, summary: summary };
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------- V5 vērtēšana (ģenerēts no RouteCheck: scripts/server-grading.mjs; nelabot ar roku) ---------- */
+// Viena vērtēšana vienā izsaukumā: kartītes iestatījumi (cfg), posmi ar pareizajām atbildēm (refs) un lauki.
+// Teksti (uiText) šeit netiek tulkoti; kopsavilkumā nonāk tikai kodi un skaitļi, nevis pareizās atbildes.
+function routeGrade(spec, answers) {
+  var uiText = function (s) { if (Array.isArray(s)) { var out = s[0]; for (var i = 1; i < s.length; i++) out += String(arguments[i]) + s[i]; return out; } return s; };
+  var cfg = spec.cfg || {}, refs = spec.refs || [], fields = spec.fields.map(function (k) { return [k, k]; }), given = spec.given || {}, graded = {};
+  function autoGraded() { var off = cfg.gradeOff || {}; fields.forEach(function (f) { var k = f[0]; graded[k] = !given[k] && !off[k] && refs.some(function (r) { return String((r && r[k]) == null ? '' : r[k]).trim() !== ''; }); }); }
+const defaultGrades = () => [0, 10, 20, 33, 45, 55, 65, 75, 85, 95];
+const COORD_DIGITS = [4, 6, 8, 10, 12];
+const coordinateDigits = value => COORD_DIGITS.includes(value) ? value : 8;
+const isCoordinateField = key => key === 'from' || key === 'to';
+const validCoordinate = (value, digits) => value.length === digits && /^\d+$/.test(value);
+const signed = n => n > 0 ? '+' + n : String(n);
+function toler(r) { return { ...cfg, ...r.over }; }
+function distTol(t) { return t.dmode === 'meters' ? +t.meters : Math.round(+t.scale * +t.mm / 1000 * 100) / 100; }
+function evaluate(r, a, k) { const v = String(a[k] ?? ''), p = String(r[k] ?? ''), t = toler(r); if (given[k] || !graded[k] || !p.trim())
+    return { s: 'off', p, v, why: given[k] ? uiText('Dots uzdevumā') : uiText('Nevērtē'), score: null }; if (!v.trim())
+    return { s: 'bad', p, v, why: uiText('Nav atbildes'), score: 0 }; let exact = false, ok = false, why = ''; if (isCoordinateField(k)) {
+    const digits = coordinateDigits(cfg.coordDigits), half = digits / 2;
+    if (!validCoordinate(v, digits) || !validCoordinate(p, digits))
+        return { s: 'bad', p, v, why: uiText`Nepieciešami ${digits} cipari`, score: 0 };
+    const x = +v.slice(0, half) - +p.slice(0, half), y = +v.slice(half) - +p.slice(half);
+    exact = x === 0 && y === 0;
+    ok = Math.abs(x) <= t.x && Math.abs(y) <= t.y;
+    why = `X ${signed(x)} / Y ${signed(y)} · ±${t.x}/±${t.y}`;
+}
+else if (k === 'angle' || k === 'distance') {
+    const vN = Number(v.replace(',', '.')), pN = Number(p.replace(',', '.'));
+    if (!/^\d+(?:[.,]\d+)?$/.test(v.trim()) || !/^\d+(?:[.,]\d+)?$/.test(p.trim()) || !Number.isFinite(vN) || !Number.isFinite(pN) || vN < 0 || pN < 0 || (k === 'angle' && (vN > 360 || pN > 360)))
+        return { s: 'bad', p, v, why: uiText('Nederīga vērtība'), score: 0 };
+    let d = vN - pN;
+    if (k === 'angle')
+        d = ((d + 540) % 360) - 180;
+    const lim = k === 'angle' ? t.angle : distTol(t);
+    exact = d === 0;
+    ok = Math.abs(d) <= lim + 1e-9;
+    why = `Δ ${signed(Math.round(d * 100) / 100)}${k === 'angle' ? '°' : ' m'} · ±${lim}${k === 'angle' ? '°' : ' m'}`;
+}
+else {
+    exact = ok = v.trim().toLocaleLowerCase('lv') === p.trim().toLocaleLowerCase('lv');
+    why = ok ? uiText('Sakrīt') : uiText('Atšķirīgs teksts');
+} return { s: exact ? 'ok' : ok ? 'near' : 'bad', p, v, why: exact ? uiText('Precīzi') : why, score: ok ? 1 : 0 }; }
+const defaultPoints = () => Object.fromEntries(fields.map(([k]) => [k, 1]));
+const round2 = n => Math.round(n * 100) / 100;
+function weigh(c, k) { const w = Math.max(0, +((cfg.points || defaultPoints())[k] ?? 1) || 0), credit = Math.max(0, Math.min(100, +(cfg.nearCredit ?? 100))) / 100; c.max = w; c.pts = c.score === null ? null : c.s === 'ok' ? w : c.s === 'near' ? round2(w * credit) : 0; return c; }
+function assess(s) {
+    autoGraded();
+    const rows = refs.map((r, i) => Object.fromEntries(fields.map(([k]) => [k, weigh(evaluate(r, s.answers[i] || {}, k), k)])));
+    const a = rows.flatMap(Object.values).filter(c => c.score !== null), points = round2(a.reduce((n, c) => n + c.pts, 0)), total = round2(a.reduce((n, c) => n + c.max, 0));
+    return { rows, points, total, pct: total ? Math.round(points / total * 100) : 0, ok: a.filter(c => c.s === 'ok').length, near: a.filter(c => c.s === 'near').length, bad: a.filter(c => c.s === 'bad').length };
+}
+function gradeOf(pct, g = cfg.grades || defaultGrades()) { let r = 1; for (let i = 0; i < 10; i++) if (pct >= +g[i]) r = i + 1; return r; }
+function levelOf(pct, l = cfg.levels || { ap: 80, da: 50 }) { return pct >= +l.ap ? 'AP' : pct >= +l.da ? 'DA' : 'NA'; }
+function markOf(pct) {
+    const m = cfg.gradeMode || 'apguve';
+    return { level: m === 'apguve' || m === 'abi' ? levelOf(pct) : '', grade: m === 'balles' || m === 'abi' ? gradeOf(pct) : '' };
+}
+function isNum(v, max = Infinity) { v = String(v ?? '').trim(); if (!/^\d+(?:[.,]\d+)?$/.test(v)) return false; const n = Number(v.replace(',', '.')); return Number.isFinite(n) && n >= 0 && n <= max; }
+const fbKind = k => k === 'from' || k === 'to' ? 'coord' : k === 'angle' || k === 'distance' ? k : '';
+function band(x, lims) { let i = 0; while (i < lims.length && x > lims[i]) i++; return i; }
+function fbCode(c, k, digits = 8, row = null, t = null) {
+    if (c.s === 'off') return 0;
+    if (c.s === 'ok') return 1;
+    if (c.s === 'near') return 2;
+    const v = String(c.v ?? '').trim(), p = String(c.p ?? '').trim();
+    if (!v) return 3;
+    const kind = fbKind(k);
+    if (!kind) return 9;
+    if (kind === 'coord') {
+        if (!validCoordinate(v, digits) || !validCoordinate(p, digits)) return 4;
+        const half = digits / 2;
+        const vx = v.slice(0, half), vy = v.slice(half), px = p.slice(0, half), py = p.slice(half);
+        const other = String(row?.[k === 'from' ? 'to' : 'from']?.p ?? '').trim();
+        if (other && v === other) return 27;
+        if (vx === py && vy === px) return 13;
+        const unit = 10 ** (5 - half), floor = Math.floor(100 / unit), dx0 = Math.abs(+vx - +px), dy0 = Math.abs(+vy - +py);
+        const nearCoord = t && Number.isFinite(+t.x) && Number.isFinite(+t.y) && dx0 <= Math.max(3 * +t.x, floor) && dy0 <= Math.max(3 * +t.y, floor);
+        if (half === 2) return vx !== px && vy !== py ? 12 : vx !== px ? 10 : 11;
+        const gx = vx.slice(0, 2), gy = vy.slice(0, 2), pgx = px.slice(0, 2), pgy = py.slice(0, 2);
+        const dx = vx.slice(2), dy = vy.slice(2), pdx = px.slice(2), pdy = py.slice(2);
+        const arrangements = [pgx + pgy + pdx + pdy, pdx + pdy + pgx + pgy, pdx + pgx + pdy + pgy, pgx + pgy + pdy + pdx];
+        // Atpazīst iesniegto ciparu izkārtojumu; rakstīšanas laiki un starpvērtības te nav zināmas.
+        const arrangement = arrangements.indexOf(v);
+        if (arrangement >= 0 && arrangement === arrangements.lastIndexOf(v)) return 32 + arrangement;
+        if (pgx !== pgy && gx === pgy && gy === pgx && dx === pdx && dy === pdy) return 14;
+        if (pdx !== pdy && gx === pgx && gy === pgy && dx === pdy && dy === pdx) return 15;
+        // 6.19.1: katru daļu (X, Y) vērtē atsevišķi — atrod ciparu apmaiņas vienā daļā, ja otra daļa ir pareiza vai gandrīz pareiza.
+        const ptNear = (a, b, tl) => Math.abs(+a - +b) <= Math.max(3 * (+tl || 0), floor);
+        const rev2 = a => a.length === 2 && a[0] !== a[1] ? a[1] + a[0] : null;
+        const partKind = (va, pa, tl) => {
+            if (va === pa) return 'ok';
+            const sq = half >= 3 ? 2 : half, vs = va.slice(0, sq), ps = pa.slice(0, sq), vp = va.slice(sq), pp = pa.slice(sq);
+            if (vs === ps && rev2(pp) === vp) return 'ptFlip';
+            if (rev2(ps) === vs && ptNear(vp, pp, tl)) return 'sqFlip';
+            if ([...pa].some((_, i) => i < pa.length - 1 && pa[i] !== pa[i + 1] && pa.slice(0, i) + pa[i + 1] + pa[i] + pa.slice(i + 2) === va)) return 'swap';
+            return ptNear(va, pa, tl) ? 'near' : 'wrong';
+        };
+        if (t) {
+            const kx = partKind(vx, px, t.x), ky = partKind(vy, py, t.y), fine = k => k === 'ok' || k === 'near';
+            const one = kind => (kx === kind && fine(ky)) || (ky === kind && fine(kx));
+            if (one('sqFlip')) return 29;
+            if (one('ptFlip')) return 31;
+            if (one('swap')) return 30;
+        }
+        if (nearCoord && gx === pgx && gy === pgy) return 26;
+        if ((gx !== pgx || gy !== pgy) && dx === pdx && dy === pdy) return 16;
+        if (gx === pgx && gy === pgy) return 17;
+        return vx !== px && vy !== py ? 12 : vx !== px ? 10 : 11;
+    }
+    const vN = Number(v.replace(',', '.')), pN = Number(p.replace(',', '.'));
+    if (!isNum(v, kind === 'angle' ? 360 : Infinity) || !isNum(p, kind === 'angle' ? 360 : Infinity)) return 4;
+    if (kind === 'angle') {
+        const ad = Math.abs(((vN - pN + 540) % 360) - 180), tol = Math.max(0, +t?.angle || 0), m = Math.max(tol, 5);
+        if (t && ad <= Math.max(3 * tol, 10)) return 21;
+        if (ad >= 180 - m) return 18;
+        if (Math.abs(ad - 90) <= m) return 19;
+        const mirror = (vN + pN) % 360;
+        if (ad > 2 * m && Math.min(mirror, 360 - mirror) <= m) return 20;
+        if (ad > 2 * m && Math.abs((vN + pN) % 360 - 180) <= m) return 28;
+        return 5 + band(ad, [10, 30, 90]);
+    }
+    if (pN > 0 && vN > 0) {
+        const ratio = vN / pN, near = x => Math.abs(ratio / x - 1) <= 0.1, tol = t ? distTol(t) : NaN;
+        if (Number.isFinite(tol) && Math.abs(vN - pN) <= Math.max(3 * tol, 0.1 * pN)) return 25;
+        if (near(1000) || near(0.001)) return 23;
+        if (near(10) || near(0.1)) return 22;
+        if (near(2) || near(0.5)) return 24;
+    }
+    return 5 + band(pN > 0 ? Math.abs(vN - pN) / pN * 100 : 100, [10, 25, 50]);
+}
+  var s = { answers: answers.map(function (row) { var o = {}; fields.forEach(function (f, i) { o[f[0]] = String(row[i] == null ? '' : row[i]); }); return o; }) };
+  var digits = coordinateDigits(cfg.coordDigits), r = assess(s), mk = markOf(r.pct);
+  var codes = r.rows.map(function (row, i) { return fields.map(function (f) { return fbCode(row[f[0]], f[0], digits, row, refs[i] ? toler(refs[i]) : null); }); });
+  var empty = codes.reduce(function (n, row) { return n + row.filter(function (c) { return c === 3; }).length; }, 0);
+  var limits = refs.map(function (ref) { var t = toler(ref); return [+t.x, +t.y, +t.angle, distTol(t)]; });
+  var out = { v: 2, tl: limits, pct: r.pct, lv: mk.level, gr: mk.grade, pt: [r.points, r.total], c: [r.ok, r.near, r.bad - empty, empty],
+    nc: Math.max(0, Math.min(100, +(cfg.nearCredit == null ? 100 : cfg.nearCredit))), f: fields.map(function (f) { return f[0]; }),
+    r: codes.map(function (row) { return row.map(function (c) { return c.toString(36); }).join(''); }) };
+  if (digits !== 8) out.digits = digits;
+  if (spec.pp) out.pp = spec.pp;
+  return out;
+}
+/* ---------- V5 vērtēšanas beigas ---------- */
+
 /* ---------- Uzturēšana ---------- */
 
 /** Palaid vienreiz pēc izvietošanas: izveido tabulu un ikdienas tīrīšanu (tā arī uztur projektu aktīvu). */
 function install() {
-  table('codes'); table('inboxes'); table('inbox_items'); table('inbox_receipts'); table('mail_codes'); table('mail_verified');
+  table('codes'); table('inboxes'); table('inbox_items'); table('inbox_receipts'); table('mail_codes'); table('mail_verified'); table('grade_keys'); table('grade_results');
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'cleanup') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('cleanup').timeBased().everyDays(1).atHour(3).create();
   cleanup();
@@ -319,6 +535,8 @@ function cleanup() {
   cleanupSheet(table('codes'), 3);
   cleanupSheet(table('inboxes'), 3);
   cleanupSheet(table('mail_codes'), 2);
+  cleanupSheet(table('grade_keys'), 2);
+  cleanupSheet(table('grade_results'), 7);
   var live = {};
   table('inboxes').getDataRange().getValues().forEach(function (row) { if (row[0]) live[String(row[0])] = true; });
   ['inbox_items', 'inbox_receipts'].forEach(function (name) {

@@ -125,7 +125,7 @@ const masterIntake = (() => {
                 document.body.append(frame);
             });
             if (!alive(screen)) throw Error();
-            const submit = allow => frame.contentWindow.receiveFromMaster(token,task,publication,revision,allow,screen.remoteItem ? {sha:String(screen.remoteItem.sha || '')} : false);
+            const submit = allow => frame.contentWindow.receiveFromMaster(token,task,publication,revision,allow,screen.remoteItem ? {sha:String(screen.remoteItem.sha || ''), ...(screen.remoteItem.grade ? {grade:screen.remoteItem.grade} : {})} : false);
             let result = await submit(false);
             if (result.kind === 'otherIns') {
                 // V5.10.1: in the background nobody can answer — the work stays on the server (not acknowledged) until

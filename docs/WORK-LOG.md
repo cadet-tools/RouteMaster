@@ -495,3 +495,15 @@ Sākumpunkts `main` d81bdec (V5.11.4, Claude PR #47); netika konstatēti atvērt
 - Īpašnieka lēmums: pilnie baseline, module-flow, remote-flow un citi lieli testi tikai pēc pieprasījuma. CI pēc noklusējuma veic būvi, skarto JS sintakses un aktīvo ikonu statisko pārbaudi; zīmola izmaiņu PR — īss Chromium smoke. Pilnā testu kopa saglabāta manuālai Actions palaišanai ar `suite=full`. AGENTS.md un BRANDING.md precizē nākamo aģentu pienākumu.
 - Lokāli: tīra būve un `tests/branding.cjs` sekmīgi (7 atšķirīgas zīmes, 5 būves ieejas, SVG/PNG/ICO, manifesti, versijas, SW priekšielāde, arhīva izolācija); skarto JS sintakse derīga. Īsais Chromium tests pievienots; lokālā Chromium izpilddatne nav pieejama, tāpēc pārbaude jāveic PR CI. Pilnie scenāriji apzināti nav palaisti.
 - Nākamais: Claude turpina V5.11.4 WORK-LOG un APROBACIJA atlikušos funkcionālos uzdevumus, ievērojot jaunās zīmolu un testēšanas prasības. Īstās iOS/PWA ikonu atjaunošanās pārbaude paliek aprobācijai.
+
+## V5.11.6 — 2026-12-20 (aprobācijas labojumi; kopsavilkums dalībniekam no servera V5)
+
+Sākumpunkts `main` ce91e50 (V5.11.5). Īpašnieka lēmums: serveris pārbauda darbu pēc iesniegšanas un atdod kopsavilkumu ar dalībnieka ID ierīcei un Master; vārds serverī nenonāk.
+
+- Serveris V5 (`server/apps-script/Code.gs`): `grade.key` (vērtēšanas dati ar iesūtnes atslēgu), `grade.check` (tikai iesūtītam darbam, viens kopsavilkums darbam), `inbox.take` atdod `grade`. Vērtēšana ģenerēta no RouteCheck (`scripts/server-grading.mjs`). **Jāizvieto lietotājam** (docs/APPS-SCRIPT.md).
+- RouteCards: vērtēšanas datus nosūta pēc attālinātās grupas sākšanas un pēc izmaiņām; grupas laiks redzams rindā, «Sākt» tikai pēc «Apstiprināt laiku»; pārkāpumos/atļaujās vairākatzīme un dzēšana ar slīdni un kodu.
+- RouteWrite: dalībnieka ID pie vārda; pēc iesniegšanas kopsavilkums uzreiz (procenti, līmenis, punkti) un «Skatīt kopsavilkumu pa posmiem»; rezultāta lapā «Izpildīts attālināti/klātienē»; privātuma teksts papildināts.
+- Master: visa rinda atver darbu/personu; «Nodarbības gaita» abām vidēm; nodarbību atzīmēšana, filtrs un dzēšana ar slīdni un kodu; ID un «Dalībniekam izsniegts» rezultātos; ID meklējams.
+- Testi (mērķēti, pēc V5.11.5 noteikuma): `tests/apps-script.cjs` (V5), jauns `tests/server-grading.cjs` (400 nejauši gadījumi = RouteCheck), jauns `tests/v5116-flow.cjs` (pārlūkā, imitēts serveris ar īsto Code.gs vērtēšanu) — sekmīgi; būve, `tests/branding.cjs`, sintakse. `tests/remote-flow.cjs` pielāgots jaunajam laika blokam, bet **nav palaists** (pilnie scenāriji tikai pēc pieprasījuma). Baseline 162 un module-flow nav palaisti.
+- Nav pārbaudīts: īstais Apps Script V5 (gaida izvietošanu), iPhone.
+- Nākamais: V5 izvietošana un aprobācija; incidentu/atļauju ieslēgšana attālinātai aktivitātei; servera apraksts vadītāja privātuma politikā.
