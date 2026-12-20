@@ -382,3 +382,15 @@ body.route-remote .student.card > p.mt:has(#receiptTimer), body.route-remote .st
 .remote-summary button { width:100%; margin-top:8px; }
 .fbx-mode { margin:0 0 8px; text-align:center; }
 .route-pickbar.inc-bar { position:sticky; top:0; z-index:2; }
+
+/* V5.11.7: level and grade in the participant's summary — the same small badge as elsewhere, aligned with the percent. */
+.remote-summary-pct { line-height:1.1; }
+.remote-summary-pct .lvl, .remote-summary-pct .grade { font-size:1rem; line-height:1; height:auto; min-height:0; padding:6px 10px; border-radius:8px; align-self:center; display:inline-flex; align-items:center; }
+.remote-summary-pct .lvl-sub { font-size:.95rem; color:var(--muted); font-weight:600; }
+.pp-main .mode-chip, .pp-main .pid-chip { margin-left:4px; }
+.chip.pid-chip { font-family:ui-monospace,Menlo,Consolas,monospace; letter-spacing:.04em; }
+
+body.route-noreturn [data-a=receiptReturn] { display:none !important; }
+.route-mode { display:flex; flex-wrap:wrap; gap:4px; margin:2px 0; }
+.route-mode .chip { font-size:12px; padding:1px 8px; min-height:0; margin:0; }
+.route-mode .remote-chip { background:var(--accent-soft); color:var(--accent); }

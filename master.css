@@ -430,3 +430,4 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .danger-dialog .danger-slide::-moz-range-thumb { width:62px; height:48px; border-radius:9px; background:#8a5a12 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center/22px no-repeat; border:0; }
 .danger-dialog .danger-slide:disabled { cursor:default; border-color:var(--ok, #2e7d32); }
 .danger-dialog .danger-slide:disabled::-webkit-slider-thumb { background-color:var(--ok, #2e7d32); }
+.route-master .mode-chip { font-size:12px; padding:1px 8px; vertical-align:middle; }

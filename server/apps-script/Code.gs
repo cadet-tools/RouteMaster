@@ -33,12 +33,14 @@
  *    atdod kopsavilkumu (procenti, līmenis, katra lauka kods, bez pareizajām atbildēm) vienreiz katram darbam.
  *    Vadītājs to pašu kopsavilkumu redz inbox.take atbildē (`grade`). Vērtēšanas kods ir ģenerēts no RouteCheck.
  *
+ * V6 (V5.11.7): kopsavilkumu skaits ierobežots arī katrai iesūtnei (60 / 10 min) un dalībnieka ID (20 / dienā).
+ *
  * Izvietošana: docs/APPS-SCRIPT.md. Pēc izvietošanas palaid install() vienreiz (V3 prasa arī e-pasta sūtīšanas atļauju).
  */
 
 var ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var CODE_LENGTH = 5;
-var VERSION = 5;
+var VERSION = 6;
 var MAX_TEXT = 60000;              // rakstzīmes; lieli iesniegumi ir vairāku QR daļu teksts
 var CHUNK = 40000;                 // šūnas robeža ir 50 000
 var KINDS = { task: { ttl: 12 * 3600e3, reads: 1000 }, submission: { ttl: 30 * 60e3, reads: 1 }, incident: { ttl: 30 * 60e3, reads: 1 },
@@ -354,6 +356,8 @@ function gradeCheck(body) {
   var a = body.a;
   if (!Array.isArray(a) || a.length > 60 || !a.every(function (row) { return Array.isArray(row) && row.length <= 10 && row.every(function (v) { return typeof v === 'string' && v.length <= 200; }); })) return { ok: false, error: 'bad-answers' };
   if (!allow('gradeCheck', 120)) return { ok: false, error: 'busy' };
+  // V5.11.7: per inbox at most 60 summaries in 10 minutes and 20 per participant ID in a day (guessing with fake work is slowed down).
+  if (!allowSpan('gc:' + id, 60, 600) || !allowSpan('gp:' + id + ':' + pid, 20, 86400)) return { ok: false, error: 'busy' };
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -594,6 +598,14 @@ function allow(name, limit) {
   var cache = CacheService.getScriptCache(), key = 'rate:' + name + ':' + Math.floor(Date.now() / 60e3);
   var count = Number(cache.get(key) || 0) + 1;
   cache.put(key, String(count), 120);
+  return count <= limit;
+}
+
+/** Skaitītājs brīvi izvēlētā logā (sekundes, ≤ 6 h kešatmiņā). */
+function allowSpan(name, limit, seconds) {
+  var cache = CacheService.getScriptCache(), key = 'span:' + name + ':' + Math.floor(Date.now() / (seconds * 1000));
+  var count = Number(cache.get(key) || 0) + 1;
+  cache.put(key, String(count), Math.min(21600, seconds + 60));
   return count <= limit;
 }
 

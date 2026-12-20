@@ -130,7 +130,7 @@ module.exports = async () => {
     while (codes.rows.length < 2000) codes.rows.push(['X' + codes.rows.length, 'unlock', clock.now, clock.now + 600e3, 0, 1, '~unlock=x']);
     assert.equal(post({ action: 'put', kind: 'unlock', text: 'unlock=more' }).error, 'full');
     codes.rows.splice(1);
-    assert.equal(JSON.parse(box.doGet().text).version, 5);
+    assert.equal(JSON.parse(box.doGet().text).version, 6);
 
     // V3 remote task link (…/routewrite/#c=CODE): many reads, same text → same code, valid for 30 days, not 31.
     const rtaskText = 'https://cadet-tools.github.io/RouteMaster/routewrite/#task=' + 'R'.repeat(2500);
@@ -237,10 +237,19 @@ module.exports = async () => {
     assert.ok(!JSON.stringify(env.books.book0.grade_results.rows).match(/Jānis|name/), 'no names on the server');
     assert.ok(post({ action: 'inbox.put', inbox: box5.inbox, id: 'work-v5-0002', text: 'submit=enc6', hint: 'work' }).ok);
     assert.equal(post({ action: 'grade.check', inbox: box5.inbox, id: 'work-v5-0002', task: 'NoKey', pid: 'K7Q2M', a: answers }).error, 'no-key');
+    // V6: one participant ID gets at most 20 summaries a day (guessing with fake work is slowed down).
+    let refused = '';
+    for (let i = 0; i < 22 && !refused; i++) {
+        const item = 'work-v6-' + String(i).padStart(4, '0');
+        post({ action: 'inbox.put', inbox: box5.inbox, id: item, text: 'submit=g' + i, hint: 'work' });
+        const out = post({ action: 'grade.check', inbox: box5.inbox, id: item, task: 'T5task', pid: 'GUESS', a: answers });
+        if (!out.ok) refused = out.error + ':' + i;
+    }
+    assert.equal(refused, 'busy:20', 'the 21st summary for one ID in a day is refused');
 
     // Stored rows contain no names or accounts: code, kind, times, counters and the QR text only.
     assert.equal(env.books.book0.codes.rows[0].length >= 7, true);
-    console.log('Passed: Apps Script V5 (summary for remote participant: key, check after submit, once per work, no answers, instructor sees it; e-mail confirmation code; task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing; remote task link 30 d, reply channel and hints, V2 rows, owner e-mail with key, no content, 10-min gap).');
+    console.log('Passed: Apps Script V6 (limit per inbox and participant ID; summary for remote participant: key, check after submit, once per work, no answers, instructor sees it; e-mail confirmation code; task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing; remote task link 30 d, reply channel and hints, V2 rows, owner e-mail with key, no content, 10-min gap).');
 };
 
 if (require.main === module) module.exports().catch(error => { console.error(error); process.exit(1); });

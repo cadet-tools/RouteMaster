@@ -901,7 +901,9 @@ addEventListener('DOMContentLoaded', () => {
         if (!remote) return task;
         const ch = routeRemote.channel(activityOf()), dl = routeRemote.untilOf(activityOf());
         // V5.11.0 `dl` — the deadline the instructor chose (end of that day); RouteWrite warns after it.
-        return { ...task, rm: 1, ...(ch ? { ch } : {}), ...(dl ? { dl } : {}), ...(box ? { ib: box.id } : {}) };
+        // V5.11.7: the activity may switch off fair-play incidents and correction requests for remote work.
+        const act = activityOf(), off = act?.noIncidents === true ? { strict: false, alarm: 0, leaves: 0 } : {};
+        return { ...task, ...off, rm: 1, ...(act?.noReturn === true ? { nr: 1 } : {}), ...(ch ? { ch } : {}), ...(dl ? { dl } : {}), ...(box ? { ib: box.id } : {}) };
     };
 });
 
@@ -1412,4 +1414,22 @@ addEventListener('DOMContentLoaded', () => {
         if (!kind || !event.target.closest('[data-inc-delete]') || !sel[kind].size) return;
         try { openDanger(kind + ':' + [...sel[kind]].join(',')); } catch (error) { notice = error.message; noticeTone = 'bad'; render(); }
     });
+});
+
+// V5.11.7 RouteCheck results list: every participant has a chip «Klātienē» / «Attālināti» (and the participant ID).
+addEventListener('DOMContentLoaded', () => {
+    if (toolCards || typeof subs === 'undefined') return;
+    const tr = (lv, english) => uiLanguage === 'en' ? english : lv;
+    const remoteOf = x => !!x?.remote || (() => { try { const a = activeRecord()?.routeContext?.activity; return !!a && routeSuite.read('master')?.activities?.find(v => v.id === a)?.remote === true && !!x?.receipt; } catch { return false; } })();
+    const decorate = () => {
+        if (page !== 'review') return;
+        for (const el of document.querySelectorAll('#main .pp[data-a="pick"]')) {
+            const x = subs[+el.dataset.v]; const main = el.querySelector('.pp-main > b'); if (!x || !main) continue;
+            const rm = remoteOf(x), html = `<span class="chip mode-chip${rm ? ' remote-chip' : ''}">${rm ? tr('Attālināti', 'Remote') : tr('Klātienē', 'In person')}</span>${/^[A-Z2-9]{5}$/.test(x.pid || '') ? `<span class="chip pid-chip">ID ${x.pid}</span>` : ''}`;
+            let box = el.querySelector('.pp-main > .route-mode');
+            if (!box) { box = document.createElement('span'); box.className = 'route-mode'; main.after(box); }
+            if (box.innerHTML !== html) box.innerHTML = html;
+        }
+    };
+    new MutationObserver(() => requestAnimationFrame(decorate)).observe(document.body, { childList: true, subtree: true });
 });

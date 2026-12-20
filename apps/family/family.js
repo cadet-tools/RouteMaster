@@ -621,7 +621,8 @@ const routePid = (() => {
             ? tr('Kopsavilkums vēl nav gatavs. Tas parādīsies šeit, tiklīdz vadītājs būs sagatavojis uzdevumu serverim; varat arī spiest «Pārbaudīt saņemšanu».', 'The summary is not ready yet. It appears here as soon as the instructor’s task is ready on the server; you can also press “Check receipt”.')
             : '<span class="sc-spin" aria-hidden="true"></span> ' + tr('Gatavo kopsavilkumu…', 'Preparing the summary…')}</p></div>`;
         const who = (current.who?.name || src.name || '') + ' · ID ' + (src.pid || sum.pid || '');
-        const lv = sum.lv ? ` <span class="lvl lvl-${esc(sum.lv)}">${esc(sum.lv)}</span>` : '', gr = sum.gr !== '' && sum.gr != null ? ` <span class="grade">${esc(sum.gr)}</span>` : '';
+        const lvName = { AP: tr('apgūts', 'mastered'), DA: tr('daļēji apgūts', 'partly mastered'), NA: tr('neapgūts', 'not mastered') }[sum.lv] || '';
+        const lv = sum.lv ? ` <span class="lvl lvl-${esc(sum.lv)}">${esc(sum.lv)}</span><span class="lvl-sub">${esc(lvName)}</span>` : '', gr = sum.gr !== '' && sum.gr != null ? ` <span class="grade">${esc(sum.gr)}</span>` : '';
         return `<div class="remote-summary"><h3>${tr('Kopsavilkums', 'Summary')}</h3><p><b>${esc(who)}</b></p>
             <p class="remote-summary-pct"><b>${esc(sum.pct)}%</b>${lv}${gr}</p>
             <p class="muted">${esc(sum.pt?.[0])} / ${esc(sum.pt?.[1])} ${tr('punkti', 'points')} · ${esc(sum.c?.[0])} ${tr('precīzi', 'exact')} · ${esc(sum.c?.[1])} ${tr('pielaidē', 'within tolerance')} · ${esc(sum.c?.[2] || 0)} ${tr('kļūdas', 'errors')}${sum.c?.[3] ? ' · ' + esc(sum.c[3]) + ' ' + tr('tukši', 'empty') : ''}</p>
@@ -679,11 +680,13 @@ const routePid = (() => {
             // Name, group, school and title are kept with the mode (only on this phone): after submitting RouteCheck clears them.
             if (task?.id && task.rm === 1 && (typeof subview === 'undefined' || subview !== 'sent')) {
                 const who = participant(), old = modeOf(task.id);
-                const value = JSON.stringify({ rm: 1, ...(routeRemote.fromTask(task.ch) ? { ch: routeRemote.fromTask(task.ch) } : {}), who: who.name ? who : old?.who || who });
+                const value = JSON.stringify({ rm: 1, ...(routeRemote.fromTask(task.ch) ? { ch: routeRemote.fromTask(task.ch) } : {}), ...(task.nr === 1 ? { nr: 1 } : {}), who: who.name ? who : old?.who || who });
                 if (localStorage.getItem(modeKey(task.id)) !== value) { try { localStorage.setItem(modeKey(task.id), value); } catch { } }
             }
             const modeId = task?.id || (typeof completionView !== 'undefined' ? completionView?.id : '') || '';
             document.body.classList.toggle('route-remote', !!modeOf(modeId)?.rm);
+            // V5.11.7: the instructor switched off correction requests for this remote activity.
+            document.body.classList.toggle('route-noreturn', !!modeOf(modeId)?.rm && (modeOf(modeId)?.nr === 1 || task?.nr === 1));
             if (typeof subview === 'undefined' || subview !== 'sent' || typeof packetLink !== 'string' || !packetLink) return;
             let inbox = task?.ib || '';
             const taskId = task?.id || (typeof completionView !== 'undefined' ? completionView?.id : '') || '';
@@ -1174,7 +1177,8 @@ const ROUTE_REMOTE_TEXT = [
         ['Atpakaļ uz iesnieguma QR', 'Atpakaļ'],
         ['Parādi incidenta QR nodarbību vadītājam.', 'Incidents tiek nosūtīts vadītājam automātiski.']];
 const routeFormal = (() => {
-    if (!/\/routewrite\//.test(location.pathname) || typeof uiText !== 'function') return null;
+    // V5.11.7: also the simulated participant (instructor tools with ?preview=1), so the simulation reads like RouteWrite.
+    if (!(/\/routewrite\//.test(location.pathname) || /[?&]preview=1(&|$)/.test(location.search)) || typeof uiText !== 'function') return null;
     const L = '\\p{L}';
     const word = (from, to) => [new RegExp(`(?<![${L}])${from}(?![${L}])`, 'gu'), to];
     // Imperatives (2nd person singular → plural). Lowercase too where the form is unambiguous in RouteWrite.

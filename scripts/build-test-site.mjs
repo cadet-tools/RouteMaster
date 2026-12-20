@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '5.11.6';
+const version = '5.11.7';
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
 const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
 const instructorCode = '\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
@@ -174,7 +174,9 @@ async function addFamily(dir, brand, tool) {
         for (const [file,description] of [
             ['privatums.html','RouteMaster iestatījumos vadītājs var pieslēgt Google Drive. Konta ID piesaista vietējo vidi vienam kontam. E-pasts identificē sesiju. Vadītāja dati un kartīšu atslēgas tiek šifrēti pārlūkā un saglabāti Drive lietotnes mapē katrai ierīcei atsevišķi. Atvienošana kopijas nedzēš. Dalībnieku melnraksti netiek sinhronizēti.'],
             ['privacy-en.html','In RouteMaster settings instructors may enable Google Drive. The account ID binds this workspace to one account. Email identifies the session. Instructor data and card keys are encrypted locally and stored per device in Drive app data. Disconnecting keeps the copies. Participant drafts are excluded.']
-        ]) await edit(dir,file,html=>html.replace(/(<h2>[^<]*Google[^<]*<\/h2>)[\s\S]*?<\/section>/,'$1<p>'+description+'</p></section>'));
+        ]) await edit(dir,file,html=>html.replace(/(<h2>[^<]*Google[^<]*<\/h2>)[\s\S]*?<\/section>/,'$1<p>'+description+'</p></section>' + (file === 'privatums.html'
+            ? '<section><h2>Serveris: īsie kodi un attālinātā izpilde</h2><p>CADET.LV serveris (Google Apps Script) glabā tikai to, kas jau būtu QR kodā: uzdevuma saiti un šifrētus darbus, incidentus un pieprasījumus — atšifrēt tos var tikai vadītājs. Attālinātai grupai RouteCards nodod serverim kartītes vērtēšanas datus; dalībnieka ierīce pēc iesniegšanas nosūta atbildes ar dalībnieka ID (bez vārda), un serveris atdod kopsavilkumu bez pareizajām atbildēm. Īsie kodi derīgi līdz 30 minūtēm, iesūtnes 14 dienas, vērtēšanas dati un kopsavilkumi 30 dienas. E-pasta paziņojumiem tiek glabāta apstiprinātā adrese; vēstulēs nav darba satura. Kontu, atklātu vārdu un IP adrešu serverī nav.</p></section>'
+            : '<section><h2>Server: short codes and remote work</h2><p>The CADET.LV server (Google Apps Script) keeps only what a QR code would hold: the task link and encrypted work, incidents and requests — only the instructor can decrypt them. For a remote group RouteCards gives the server the card’s grading data; after submitting, the participant’s device sends the answers with a participant ID (no name) and the server returns a summary without correct answers. Short codes last up to 30 minutes, inboxes 14 days, grading data and summaries 30 days. For e-mail notices the confirmed address is kept; e-mails contain no work content. No accounts, readable names or IP addresses are kept on the server.</p></section>')));
     }
     await cp(new URL('apps/family/family.css', root), join(dir, 'css/route-family.css'));
     await edit(dir, 'index.html', html => {

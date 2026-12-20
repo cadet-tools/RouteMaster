@@ -342,7 +342,7 @@ const masterIntake = (() => {
                     : t('Attālinātie darbi: jaunu nav · pārbaudīts', 'Remote work: nothing new · checked') + ' ' + clock + t(' (ik pēc 30 s visās RouteMaster lapās).', ' (every 30 s on all RouteMaster pages).');
                 return;
             }
-            const done = new Map(), arrived = [];
+            const done = new Map(), arrived = [], suspicious = [];
             let saved = 0, failed = 0;
             for (const item of items) {
                 if (!alive(screen)) return;
@@ -368,7 +368,7 @@ const masterIntake = (() => {
                     if (got?.result && !got.result.duplicate) arrived.push({...got, at:item.at});
                     (done.get(item.box) || done.set(item.box, []).get(item.box)).push(item.id);
                     saved++;
-                } catch { remoteFailed.add(item.box.id + item.id); failed++; }
+                } catch { remoteFailed.add(item.box.id + item.id); failed++; if (item.grade) suspicious.push(item); }
                 finally { busy = false; }
             }
             // One notification per participant: who, what result, which card / group / activity — and a link to that work.
@@ -391,6 +391,10 @@ const masterIntake = (() => {
             }
             // V5.11.3: notices first, then acknowledgement — leaving the page while acknowledging must not lose a notice.
             for (const [box, ids] of done) await routeInbox.ack(box, ids);
+            // V5.11.7: the server gave a summary for something that is not a readable work — possibly someone guessing answers.
+            if (suspicious.length && typeof routeNotices !== 'undefined') routeNotices.add({kind:'incident', id:'suspicious:' + suspicious.map(i => i.id).join(',').slice(0, 60),
+                title:t('Aizdomīgi attālināti ieraksti', 'Suspicious remote entries') + ': ' + suspicious.length,
+                detail:t('Serveris izsniedza kopsavilkumu ierakstam, ko nevar atšifrēt kā darbu (iespējams atbilžu minēšanas mēģinājums). Dalībnieka ID: ', 'The server gave a summary for an entry that cannot be decrypted as work (possibly guessing answers). Participant ID: ') + [...new Set(suspicious.map(i => i.grade.pid).filter(Boolean))].join(', '), href:'#inbox'});
             if (failed && typeof routeNotices !== 'undefined') routeNotices.add({kind:'error', id:'remote-failed', title:t('Attālinātu darbu neizdevās saglabāt', 'Remote work could not be saved') + ': ' + failed,
                 detail:t('Darbi paliek serverī. Pārbaudi, vai uzdevums ir šajā ierīcē.', 'They stay on the server. Check that the assignment is on this device.'), href:'#inbox'});
             if (screen.remote) screen.remote.textContent = t('Attālināti saņemti', 'Received remotely') + ': ' + saved +

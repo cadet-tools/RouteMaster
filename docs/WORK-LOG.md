@@ -507,3 +507,16 @@ Sākumpunkts `main` ce91e50 (V5.11.5). Īpašnieka lēmums: serveris pārbauda d
 - Testi (mērķēti, pēc V5.11.5 noteikuma): `tests/apps-script.cjs` (V5), jauns `tests/server-grading.cjs` (400 nejauši gadījumi = RouteCheck), jauns `tests/v5116-flow.cjs` (pārlūkā, imitēts serveris ar īsto Code.gs vērtēšanu) — sekmīgi; būve, `tests/branding.cjs`, sintakse. `tests/remote-flow.cjs` pielāgots jaunajam laika blokam, bet **nav palaists** (pilnie scenāriji tikai pēc pieprasījuma). Baseline 162 un module-flow nav palaisti.
 - Nav pārbaudīts: īstais Apps Script V5 (gaida izvietošanu), iPhone.
 - Nākamais: V5 izvietošana un aprobācija; incidentu/atļauju ieslēgšana attālinātai aktivitātei; servera apraksts vadītāja privātuma politikā.
+
+## V5.11.7 — 2026-12-20 (atlikušie punkti; serveris V6)
+
+Sākumpunkts `main` 63a511f (V5.11.6). Lietotājs: serveris V5 izvietots un darbojas.
+
+- RouteWrite kopsavilkumā līmeņa žetons sakārtots (mazs, līdzināts, ar nosaukumu).
+- Žetons «Klātienē» / «Attālināti» visiem: RouteCheck rezultātu sarakstā (ar dalībnieka ID), Master dalībniekos un rezultātos.
+- Attālinātai aktivitātei: «Godīgas izpildes uzraudzība (incidenti)» un «Atļaut lūgt labot iesniegto darbu» var izslēgt pirms kartītes došanas.
+- Serveris V6: kopsavilkumu ierobežojums iesūtnei (60/10 min) un ID (20/dienā); Master paziņojums «Aizdomīgi attālināti ieraksti». **Jāizvieto lietotājam.**
+- Privātuma politika: Master, RouteCards, RouteCheck — sadaļa par serveri; Master vairs neapgalvo, ka servera nav.
+- Simulācijā dalībnieka teksti ar «Jūs» (`routeFormal` arī `?preview=1`).
+- Testi (mērķēti): `tests/apps-script.cjs` (V6), `tests/server-grading.cjs`, jauns `tests/v5117-flow.cjs` — sekmīgi; būve, branding. Pilnā regresija nav palaista.
+- Nākamais: V6 izvietošana un aprobācija; V6.0 līgums pēc lēmuma.
