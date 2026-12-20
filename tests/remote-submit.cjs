@@ -451,6 +451,7 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('#phoneSimulationQR [data-sim-pick=phone]').click();
         await teacher.locator('#phoneSimulationQR [data-sim-pane=phone]:not([hidden]) canvas').waitFor();
         const [popup] = await Promise.all([teacher.context().waitForEvent('page'), teacher.locator('#phoneSimulationQR [data-sim-pick=here]').click()]);
+        await popup.waitForURL(/[?&]rm=1/, {timeout: 15000}).catch(() => {});
         assert.match(popup.url(), /[?&]rm=1/, 'the new window simulates the remote group');
         await popup.close();
         // V5.11.0 e-mail notices: the address is set on the workspace inboxes (server V3).

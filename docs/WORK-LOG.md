@@ -417,7 +417,7 @@ Nākamais: V5.11 (Apps Script V3 un attālinātā izpilde līdz galam) — APROB
 
 **Publiskās vietnes pārbaude (V5.11.3, īstais V4 serveris):** «Uzdevumu sākšana», «Atvērt uzdevuma lapu», ziņā `…/routewrite/?c=…`, «darbu var sākt tikai vienreiz».
 
-**Testi** — baseline 162; module-flow 19.
+**Testi** — baseline 162; module-flow 19. PR #46 CI krita testa sacīkšu dēļ (poga nospiesta, pirms lapa pārgāja uz jauno grupu) — produkts nebija bojāts; tests salabots (gaida grupas virsrakstu) PR #47.
 
 ## V5.11.3 — 2026-12-20 (attālinātā izpilde līdz galam, aprobācija #60–#67)
 

@@ -61,6 +61,7 @@ module.exports = async ({browser, site}) => {
         await teacher.goto(site + '#activities/' + activityId);
         await teacher.locator('#assign [name=newGroup]').fill('Plūsma B');
         await teacher.locator('#assign button[type=submit]').click();
+        await teacher.locator('h2', {hasText: 'Plūsma B · kartītes un rezultāti'}).waitFor();
         await teacher.locator('#give-card select option', {hasText: 'Plūsmas attālinātā kartīte'}).waitFor({state: 'attached'});
         await teacher.locator('#give-card select').selectOption(await teacher.locator('#give-card select option', {hasText: 'Plūsmas attālinātā kartīte'}).getAttribute('value'));
         // «Izmantot šo kartīti» saves the choice and stays; «Atvērt uzdevuma lapu» is the clear way to RouteCards.
