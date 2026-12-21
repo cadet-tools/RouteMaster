@@ -509,3 +509,10 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master .mod-links a.mod-levels { flex-wrap:nowrap; justify-content:center; gap:4px; padding:3px 6px; overflow:hidden; }
 .route-master .mod-links a.mod-levels .lvl { font-size:12.5px; padding:2px 6px; white-space:nowrap; flex:0 1 auto; min-width:0; }
 .route-master .lvl { white-space:nowrap; }
+/* V5.12.12 results row actions: «Atvērt» and «Posmi» in the same place on every row; the result code button (in-person
+   works only) keeps its own fixed slot at the end — on one line. */
+.route-master .res-actions { display:inline-grid; grid-template-columns:auto auto 4.6rem; justify-content:end; }
+.route-master .res-actions > * { white-space:nowrap; }
+.route-master .res-actions .res-code { justify-content:center; text-align:center; }
+.route-master .res-actions .res-code-none { display:block; }
+@media (max-width: 760px) { .route-master .res-actions { grid-template-columns:auto auto auto; justify-content:start; } .route-master .res-actions .res-code-none { display:none; } }
