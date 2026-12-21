@@ -229,7 +229,7 @@ function startMaster() {
         const done = new Set(row.results.map(r => String(r.name || '').trim().toLowerCase()));
         // V5.12.0: the instructor can revoke a participant's server session (it can no longer submit; a seat is freed).
         const ib = /^[a-f0-9]{20}$/.test(row.card?.published?.ib || '') ? row.card.published.ib : '', pub = row.assignment.publication || row.card?.published?.id || '';
-        const items = list.slice().sort((a, b) => b.at - a.at).map(x => `<li><b>${escape(x.name || t('Bez vārda','No name'))}</b> · ${t('sāka','started')} ${hm(x.at)}${x.limit ? ' · ' + t('laiks līdz','until') + ' ' + hm(x.at + x.limit * 60000) : ''}${done.has(String(x.name || '').trim().toLowerCase()) ? ` <span class="chip ok">${t('iesniegts','submitted')}</span>` : ` <span class="chip">${t('pilda','working')}</span>`}${x.repeat ? ` <span class="chip bad">${t('atkārtots sākums','repeated start')}</span>` : ''}${x.revoked ? ` <span class="chip bad">${t('sesija anulēta','session revoked')}</span>` : ib && pub && x.id ? ` <button type="button" class="sm ghost" data-revoke="${escape(x.id)}">${t('Anulēt sesiju','Revoke session')}</button>` : ''}</li>`).join('');
+        const items = list.slice().sort((a, b) => b.at - a.at).map(x => `<li${x.id ? ` data-focus="start:${escape(x.id)}"` : ''}><b>${escape(x.name || t('Bez vārda','No name'))}</b> · ${t('sāka','started')} ${hm(x.at)}${x.limit ? ' · ' + t('laiks līdz','until') + ' ' + hm(x.at + x.limit * 60000) : ''}${done.has(String(x.name || '').trim().toLowerCase()) ? ` <span class="chip ok">${t('iesniegts','submitted')}</span>` : ` <span class="chip">${t('pilda','working')}</span>`}${x.repeat ? ` <span class="chip bad">${t('atkārtots sākums','repeated start')}</span>` : ''}${x.revoked ? ` <span class="chip bad">${t('sesija anulēta','session revoked')}</span>` : ib && pub && x.id ? ` <button type="button" class="sm ghost" data-revoke="${escape(x.id)}">${t('Anulēt sesiju','Revoke session')}</button>` : ''}</li>`).join('');
         return `<details class="starts-block" data-ib="${escape(ib)}" data-pub="${escape(pub)}" data-starts="${escape(routeSuite.suffix({ activity: row.activity.id, group: row.group }) + ':' + row.assignment.task)}"><summary>${t('Sāka darbu','Started')} · ${list.length}${list.some(x => x.repeat) ? ` <span class="chip bad">${t('ir atkārtoti sākumi','repeated starts')}</span>` : ''}</summary><ul>${items}</ul></details>`;
     }
     function rowLine(row, origin, showActivity = true) {
@@ -354,27 +354,76 @@ function startMaster() {
             '</div>');
     }
 
+    // V5.12.7 «Iesniegumi»: four sections — awaiting review (incl. entries still waiting on the server), quarantine and
+    // security events, received work (all of it, grouped, searchable and filterable) and archived records.
+    // Each record carries data-focus so a notification can open, reveal and highlight exactly that object.
     function inboxCases() {
         const records = routeNotices.cases();
-        let selected = '';
-        try { selected = decodeURIComponent(location.hash.split('/')[1] || ''); } catch { }
-        const current = records.find(x => x.id === selected);
-        const row = x => `<div class="inbox-case ${x.id === selected ? 'inbox-selected' : ''}" data-case-id="${escape(x.id)}"><div><a class="row-link" href="#inbox/${encodeURIComponent(x.id)}">${escape(x.title)}</a><small>${escape(x.detail)}</small><small>${escape(new Date(x.at).toLocaleString(en ? 'en-GB' : 'lv-LV'))}</small></div><div class="tools">${!x.archived && ['held','failed','quarantine'].includes(x.type) && x.id.split(':').length >= 3 ? `<button data-case-retry="${escape(x.id)}">${x.type === 'held' ? t('Izskatīt','Review') : t('Pārbaudīt vēlreiz','Retry')}</button>` : ''}<button class="ghost" data-case-archive="${escape(x.id)}" data-case-restore="${x.archived ? '1' : '0'}">${x.archived ? t('Atjaunot','Restore') : t('Arhivēt','Archive')}</button></div></div>`;
+        const when = at => at ? new Date(at).toLocaleString(en ? 'en-GB' : 'lv-LV', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}) : '';
+        const missing = `<span class="muted">${t('nav pieejams','not available')}</span>`;
+        const typeLabel = {held:t('Gaida lēmumu','Awaiting decision'), failed:t('Saņemšanas kļūda','Reception error'), quarantine:t('Karantīna','Quarantine'), security:t('Drošības notikums','Security event')};
+        const fact = (label, value) => `<dt>${label}</dt><dd>${value ? escape(value) : missing}</dd>`;
+        const detail = x => {
+            const m = x.meta || {}, last = x.lastCheck, who = m.name || '';
+            return `<details class="case-more"${x.id === selectedCase() ? ' open' : ''}><summary>${t('Detalizēta informācija','Details')}</summary><dl class="case-facts">` +
+                fact(t('Dalībnieks','Participant'), who || (m.graded ? t('Nav zināms — ierakstu šajā ierīcē nevar atšifrēt','Unknown — the entry cannot be decrypted on this device') : '')) +
+                fact(t('Dalībnieka ID','Participant ID'), m.pid ? m.pid + (who ? '' : ' (' + t('no servera, nav pārbaudīts ar darbu','from the server, not checked against the work') + ')') : '') +
+                fact(t('Aktivitāte','Activity'), m.activity) + fact(t('Grupa','Group'), m.group || x.group) + fact(t('Kartīte','Card'), m.card) +
+                fact(t('Kvīts','Receipt'), m.receipt) + fact(t('Iesniegts','Submitted'), when(m.sentAt)) +
+                fact(t('Statuss','Status'), x.archived ? t('arhivēts','archived') + (x.closed ? ' · ' + x.closed : '') : m.status || typeLabel[x.type]) +
+                fact(t('Konstatētā problēma','Problem found'), m.problem || x.detail) +
+                fact(t('Pēdējā pārbaude','Last check'), last ? when(last.at) : '') + fact(t('Pārbaudes rezultāts','Check result'), last?.text) +
+                fact(t('Nepieciešamā darbība','Action needed'), m.action) + `</dl>` +
+                (x.history?.length > 1 || last ? `<h4>${t('Notikumu vēsture','Event history')}</h4><ol class="case-history">${x.history.slice().reverse().map(h => `<li><time>${escape(when(h.at))}</time> ${h.type === 'check' ? `<b>${t('Pārbaude','Check')}:</b> ` : ''}${escape(h.title || '')}${h.detail && h.type !== 'check' ? `<small>${escape(h.detail)}</small>` : ''}</li>`).join('')}</ol>` : '') + `</details>`;
+        };
+        const row = x => {
+            const m = x.meta || {}, retry = !x.archived && ['held','failed','quarantine'].includes(x.type) && (x.ref || x.id.split(':').length >= 3);
+            return {search:[x.title, x.detail, m.name, m.pid, m.activity, m.group, m.card, m.receipt].filter(Boolean).join(' '), f:{type:x.type},
+                html:`<div class="inbox-case" data-case-id="${escape(x.id)}" data-focus="case:${escape(x.id)}"><div><a class="row-link" href="#inbox/${encodeURIComponent(x.id)}">${escape(x.title)}</a> <span class="chip${x.type === 'held' ? '' : ' bad'}">${typeLabel[x.type] || x.type}</span>` +
+                    `<small>${escape([m.card, m.group || x.group, m.pid ? 'ID ' + m.pid : ''].filter(Boolean).join(' · ') || x.detail)}</small><small>${escape(when(x.at))}</small>` +
+                    `<p class="hint case-status" data-case-status role="status">${x.lastCheck ? escape(t('Pēdējā pārbaude','Last check') + ' ' + when(x.lastCheck.at) + ': ' + x.lastCheck.text) : ''}</p>${detail(x)}</div>` +
+                    `<div class="tools">${retry ? `<button data-case-retry="${escape(x.id)}">${x.type === 'held' ? t('Izskatīt','Review') : t('Pārbaudīt vēlreiz','Retry')}</button>` : ''}<button class="ghost" data-case-archive="${escape(x.id)}" data-case-restore="${x.archived ? '1' : '0'}">${x.archived ? t('Atjaunot','Restore') : t('Arhivēt','Archive')}</button></div></div>`};
+        };
         const waiting = records.filter(x => !x.archived && ['held','failed'].includes(x.type));
         const quarantine = records.filter(x => !x.archived && !['held','failed'].includes(x.type));
         const archived = records.filter(x => x.archived);
+        // Entries the last server check saw that have no record yet (not processed so far: busy, offline, just arrived).
+        const snap = masterIntake.snapshot?.(), known = new Set(records.map(x => x.ref).filter(Boolean));
+        const onServer = (snap?.items || []).filter(i => !known.has(i.key));
+        const kind = {work:t('darbs','work'), start:t('darba sākums','work start'), incident:t('incidents','incident'), request:t('pieprasījums','request')};
+        const serverList = `<div data-focus="section:pending" class="inbox-pending"><h3>${t('Serverī gaida saņemšanu','Waiting on the server')} · ${onServer.length}</h3>` +
+            (onServer.length ? `<ul class="rows">${onServer.map(i => `<li><div>${escape(kind[i.hint] || t('ieraksts','entry'))}${i.pid ? ' · ID ' + escape(i.pid) : ''}<small>${t('nosūtīts','sent')} ${escape(when(i.at))}${i.graded ? ' · ' + t('serverī novērtēts','graded by the server') : ''}</small></div></li>`).join('')}</ul>` : '') +
+            `<p class="muted">${snap ? t('Pēdējā pārbaude','Last check') + ' ' + escape(when(snap.at)) + (snap.errors.length ? ' · ' + t('serveris neatbildēja','server did not answer') : '') + '. ' : ''}${t('Jaunie ieraksti tiek saglabāti automātiski ik pēc 30 s.','New entries are saved automatically every 30 s.')}</p></div>`;
         const empty = `<p class="muted">${t('Nav ierakstu.','No entries.')}</p>`;
-        if (selected) return section(t('Izvēlētais notikums','Selected event'), actions('#inbox',t('Visi iesniegumi','All submissions')) + (current ? row(current) : `<p class="muted">${t('Notikums šajā ierīcē vairs nav pieejams.','This event is no longer available on this device.')}</p>`));
-        return section(t('Gaida izskatīšanu','Awaiting review') + ' · ' + waiting.length, waiting.length ? waiting.map(row).join('') : empty) +
+        const block = (id, rows) => rows.length ? filterBar(id, rows.length, t('Vārds, ID, kvīts, kartīte vai grupa','Name, ID, receipt, card or group')) + list(rows.map(row), '', id) : empty;
+        return section(t('Gaida izskatīšanu','Awaiting review') + ' · ' + (waiting.length + onServer.length), serverList + block('inbox-waiting', waiting)) +
             section(t('Karantīna un drošības notikumi','Quarantine and security events') + ' · ' + quarantine.length,
-                `<p class="muted">${t('Arhivēšana tikai paslēpj ierakstu šajā ierīcē; tā neapstiprina darbu un nedzēš servera pierādījumus.','Archiving hides the local entry only; it does not approve work or delete server evidence.')}</p>` + (quarantine.length ? quarantine.map(row).join('') : empty)) +
-            (archived.length ? `<details class="card"><summary>${t('Arhivētie ieraksti','Archived entries')} (${archived.length})</summary>${archived.map(row).join('')}</details>` : '');
+                `<p class="muted">${t('Šie ieraksti nav iekļauti rezultātos un nav apstiprināti gala vērtējumā. Arhivēšana tikai paslēpj ierakstu šajā ierīcē; tā neapstiprina darbu un nedzēš servera pierādījumus.','These entries are not in results and are not approved for final grading. Archiving hides the local entry only; it does not approve work or delete server evidence.')}</p>` + block('inbox-security', quarantine)) +
+            inboxResults() +
+            `<details class="card" data-focus="section:archived"${archived.some(x => x.id === selectedCase()) ? ' open' : ''}><summary>${t('Arhivētie ieraksti','Archived entries')} (${archived.length})</summary>${archived.length ? block('inbox-archived', archived) : empty}</details>`;
     }
+    function selectedCase() { try { return location.hash.startsWith('#inbox/') ? decodeURIComponent(location.hash.slice(7)) : ''; } catch { return ''; } }
     function inboxResults() {
         const works = model().works.slice().sort((a,b) => (b.updated || 0) - (a.updated || 0));
-        return section(t('Pieņemtie darbi','Received work') + ' · ' + works.length,
-            (works.length ? `<div class="tools">${actions('#results',t('Visi rezultāti','All results'))}</div>` +
-            list(works.slice(0,20).map(w => `<div><a class="row-link" href="${escape(workHref(w.row.activity,w.row.group,w.row.assignment.task,w.id,'inbox'))}">${escape(w.name)}</a>${pidChip(w)}${workUntrusted(w,w.row.activity) ? `<span class="chip">${t('Nav servera apstiprinājuma','Not server verified')}</span>` : ''}<small>${escape([w.row.assignment.title,groupName(w.row.group),w.row.activity.name].join(' · '))}</small></div><div class="tools">${actions(workHref(w.row.activity,w.row.group,w.row.assignment.task,w.id,'inbox'),t('Atvērt darbu','Open work'))}</div>`),'') : `<p class="muted">${t('Nav pieņemtu darbu.','No received work.')}</p>`));
+        // Verified by the server (V5.12.4+), received earlier without that confirmation, or in person.
+        const trust = w => w.detail?.trust?.state === 'verified' ? 'verified' : workUntrusted(w, w.row.activity) ? 'unverified' : 'person';
+        const trustChip = {verified:`<span class="chip ok">${t('Serverī pārbaudīts','Server verified')}</span>`, unverified:`<span class="chip bad">${t('Bez servera apliecinājuma','No server confirmation')}</span>`, person:''};
+        const byActivity = new Map();
+        for (const w of works) (byActivity.get(w.row.activity.id) || byActivity.set(w.row.activity.id, []).get(w.row.activity.id)).push(w);
+        const href = w => workHref(w.row.activity,w.row.group,w.row.assignment.task,w.id,'inbox');
+        const rows = w => `<li data-search="${escape([w.name, w.detail?.pid, w.detail?.receipt, w.row.assignment.title, groupName(w.row.group), w.row.activity.name].filter(Boolean).join(' '))}" data-f-activity="${escape(w.row.activity.id)}" data-f-group="${escape(w.row.group)}" data-f-trust="${trust(w)}" data-focus="work:${escape(w.id)}">` +
+            `<div><a class="row-link" href="${escape(href(w))}">${escape(w.name)}</a>${pidChip(w)} ${trustChip[trust(w)]}<small>${escape([w.row.assignment.title,groupName(w.row.group),Number.isFinite(+w.percent) ? w.percent + '%' : ''].filter(Boolean).join(' · '))}</small></div>` +
+            `<div class="tools">${actions(href(w),t('Atvērt darbu','Open work'))}</div></li>`;
+        const groups = [...new Set(works.map(w => w.row.group))].map(id => ({id, name:groupName(id)})).sort((a,b) => a.name.localeCompare(b.name));
+        const acts = [...byActivity.values()].map(items => items[0].row.activity);
+        const bar = works.length < 4 ? '' : filterBar('inbox-works', works.length, t('Vārds, ID, kvīts, kartīte vai grupa','Name, ID, receipt, card or group'), [
+            {key:'activity', label:t('Aktivitāte','Activity'), first:t('Visas','All'), options:optionsOf(acts)},
+            {key:'group', label:t('Grupa','Group'), first:t('Visas','All'), options:optionsOf(groups)},
+            {key:'trust', label:t('Uzticamība','Trust'), first:t('Visi','All'), options:`<option value="verified">${t('Serverī pārbaudīti','Server verified')}</option><option value="unverified">${t('Bez servera apliecinājuma','No server confirmation')}</option><option value="person">${t('Klātienē','In person')}</option>`}]);
+        return section(t('Saņemtie darbi','Received work') + ' · ' + works.length,
+            (works.length ? `<p class="muted">${t('Visi šajā ierīcē saglabātie darbi pa aktivitātēm. «Bez servera apliecinājuma» — attālināti darbi, kas saņemti pirms servera pārbaudes; pirms gala vērtējuma tos pārbaudiet.','All work saved on this device, by activity. «No server confirmation» — remote work received before server checks; review it before final grading.')}</p>` + bar +
+                `<div id="inbox-works">${[...byActivity.values()].map((items, i) => `<details class="works-activity" data-filter-group${i === 0 ? ' open' : ''}><summary>${escape(items[0].row.activity.name)} · ${items.length}</summary><ul class="rows">${items.map(rows).join('')}</ul></details>`).join('')}<p class="filter-empty muted" hidden>${t('Nekas neatbilst meklēšanai vai filtram.','Nothing matches the search or filter.')}</p></div>` +
+                `<div class="tools">${actions('#results',t('Visi rezultāti','All results'))}</div>` : `<p class="muted">${t('Nav pieņemtu darbu.','No received work.')}</p>`));
     }
     function workPage(kind) {
         const config = {
@@ -432,7 +481,7 @@ function startMaster() {
             <p class="muted">${t('Parādi iesnieguma, incidenta vai labošanas pieprasījuma QR. Ja kods mainās, turi telefonu kameras priekšā līdz visu daļu saņemšanai.',
                 'Show a submission, incident or correction request QR. Keep animated codes in view until all parts are received.')}</p>
             <ol id="scan-log" class="rows" aria-label="${t('Pēdējie skenējumi','Recent scans')}"></ol>`);
-        if (kind === 'inbox') return heading(...config[kind]) + receive + '<div id="assignment-list">' + inboxCases() + inboxResults() + '</div>';
+        if (kind === 'inbox') return heading(...config[kind]) + receive + '<div id="assignment-list">' + inboxCases() + '</div>';
         if (kind === 'simulations') return heading(...config[kind]) + simulations(items, itemFilter('sim-items'));
         if (kind === 'incidents') {
             const hit = items.filter(i => i.incidents > 0).sort((a, b) => b.incidents - a.incidents), calm = items.filter(i => !i.incidents);
@@ -472,9 +521,21 @@ function startMaster() {
     function refreshInbox() {
         const list = main.querySelector('#assignment-list');
         if (!list || !main.querySelector('#intake')) return;
+        // V5.12.7: a background round must not reset what the instructor is looking at — search and filters, opened
+        // sections, the highlighted record and the scroll position are kept.
+        const values = [...list.querySelectorAll('[data-filter]')].map(c => [c.dataset.filter + '|' + (c.dataset.filterKey || ''), c.value]);
+        const label = d => (d.dataset.focus || d.closest('[data-focus]')?.dataset.focus || '') + '|' + (d.querySelector('summary')?.textContent || '').replace(/[\d\s·()]+$/, '');
+        const opened = new Set([...list.querySelectorAll('details')].filter(d => d.open).map(label));
+        const focused = list.querySelector('.route-focus')?.dataset.focus, y = scrollY;
         const template = document.createElement('template');
         template.innerHTML = workPage('inbox');
-        list.replaceWith(template.content.querySelector('#assignment-list'));
+        const fresh = template.content.querySelector('#assignment-list');
+        for (const d of fresh.querySelectorAll('details')) if (opened.has(label(d))) d.open = true;
+        list.replaceWith(fresh);
+        for (const [k, v] of values) { const [target, key] = k.split('|'); const c = fresh.querySelector(`[data-filter="${CSS.escape(target)}"]${key ? `[data-filter-key="${CSS.escape(key)}"]` : ':not([data-filter-key])'}`); if (c) c.value = v; }
+        for (const target of new Set(values.map(([k]) => k.split('|')[0]))) window.routeFilterApply?.(target);
+        if (focused) fresh.querySelector(`[data-focus="${CSS.escape(focused)}"]`)?.classList.add('route-focus');
+        scrollTo(0, y);
     }
 
     function about() {
@@ -1263,10 +1324,25 @@ function startMaster() {
         }
         const retry = event.target.closest('[data-case-retry]');
         if (retry) {
-            retry.disabled = true;
-            await masterIntake.retry(retry.dataset.caseRetry.split(':').slice(1).join(':'));
+            // V5.12.7: visible progress on this record, then the outcome with its reason (kept in the record's history).
+            const id = retry.dataset.caseRetry, status = retry.closest('.inbox-case')?.querySelector('[data-case-status]');
+            retry.disabled = true; retry.setAttribute('aria-busy', 'true');
+            const label = retry.textContent;
+            retry.innerHTML = '<span class="sc-spin" aria-hidden="true"></span>' + escape(t('Pārbauda…','Checking…'));
+            if (status) { status.dataset.state = 'busy'; status.textContent = t('Pārbauda serverī un šajā ierīcē…','Checking the server and this device…'); }
+            let out;
+            try { out = await masterIntake.retry(id); } catch { out = {status:'error', text:t('Pārbaudi neizdevās pabeigt.','The check could not be completed.')}; }
             refreshInbox();
-            if (retry.isConnected) retry.disabled = false;
+            const fresh = main.querySelector(`[data-case-id="${CSS.escape(id)}"]`);
+            const line = fresh?.querySelector('[data-case-status]');
+            if (line) { line.dataset.state = out.ok ? 'ok' : 'bad'; line.textContent = (out.ok ? '✓ ' : '') + out.text; }
+            // Received work leaves the waiting list: say so where the button was.
+            if (!fresh || fresh.closest('details[data-focus="section:archived"]')) {
+                const note = document.createElement('p'); note.className = 'notice ' + (out.ok ? 'ok' : 'bad'); note.setAttribute('role', 'status');
+                note.textContent = (out.ok ? '✓ ' : '') + out.text + (out.ok ? ' ' + t('Ieraksts pārvietots uz arhīvu; darbs ir sadaļā «Saņemtie darbi».','The record moved to the archive; the work is in «Received work».') : '');
+                main.querySelector('#assignment-list')?.prepend(note);
+            }
+            if (retry.isConnected) { retry.disabled = false; retry.removeAttribute('aria-busy'); retry.textContent = label; }
         }
     });
     main.addEventListener('click', event => {

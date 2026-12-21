@@ -459,3 +459,25 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .inbox-case small { display:block; margin-top:4px; }
 .inbox-case .tools { flex-wrap:wrap; }
 .inbox-selected { padding:12px; border:1px solid currentColor; border-radius:8px; }
+
+/* V5.12.7 «Iesniegumi»: review records with facts and history, entries waiting on the server, received work by activity. */
+.inbox-case { display:flex; gap:12px; justify-content:space-between; align-items:flex-start; padding:10px 0; }
+.inbox-case > div:first-child { min-width:0; flex:1; }
+.inbox-case small { display:block; }
+.case-status:empty { display:none; }
+.case-status[data-state="busy"] { color:var(--muted); }
+.case-status[data-state="ok"] { color:var(--ok, #1f8a4c); font-weight:600; }
+.case-status[data-state="bad"] { color:var(--bad, #c0392b); font-weight:600; }
+.case-more { margin-top:6px; }
+.case-more > summary { cursor:pointer; font-size:.92em; color:var(--accent, #2a7de1); }
+.case-facts { display:grid; grid-template-columns:minmax(120px, max-content) 1fr; gap:4px 14px; margin:8px 0; font-size:.92em; }
+.case-facts dt { color:var(--muted); }
+.case-facts dd { margin:0; overflow-wrap:anywhere; }
+.case-history { margin:4px 0 0; padding-left:18px; font-size:.9em; }
+.case-history time { color:var(--muted); margin-right:4px; }
+.case-history small { display:block; color:var(--muted); }
+.inbox-pending { border:1px dashed var(--line-strong, #c9ced6); border-radius:12px; padding:8px 12px; margin-bottom:12px; }
+.inbox-pending h3 { margin:0 0 4px; font-size:1em; }
+.works-activity { margin:8px 0; }
+.works-activity > summary { cursor:pointer; font-weight:600; padding:6px 0; }
+@media (max-width:640px) { .inbox-case { flex-direction:column; } .case-facts { grid-template-columns:1fr; } .case-facts dt { margin-top:4px; } }

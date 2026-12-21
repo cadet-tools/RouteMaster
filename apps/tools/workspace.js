@@ -646,8 +646,8 @@ async function receiveFromMaster(token,taskId,publication,revision,acceptOther,r
                 // duplicate of the work already saved here, not a new suspicious entry. Only an identical copy of a saved
                 // work qualifies — other answers, another revision or a graded server entry still go to quarantine.
                 const same = trust.state === 'unverified' && !remote?.grade ? subs.find(s => s.id === String(packet.id)) : null;
-                const answers = same ? packet.a.map(a => Object.fromEntries(fields.map(([k], i) => [k, a[i]]))) : null;
-                const copy = same && receiptRevision(same.returnRevision) === receiptRevision(packet.returnRevision) && JSON.stringify(same.answers) === JSON.stringify(answers);
+                const answers = same && typeof fields !== 'undefined' ? packet.a.map(a => Object.fromEntries(fields.map(([k], i) => [k, a[i]]))) : null;
+                const copy = !!answers && receiptRevision(same.returnRevision) === receiptRevision(packet.returnRevision) && JSON.stringify(same.answers) === JSON.stringify(answers);
                 if (!copy) return {kind:'quarantine', taskId, name:String(packet.name || ''), trust};
                 trust = {state:'duplicate', reasons:[]};
             }

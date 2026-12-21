@@ -431,3 +431,11 @@ body.route-remote .grp-wait { display:none; }
 .route-bell-item { overflow-wrap:anywhere; min-width:0; }
 .route-bell-delete { min-width:36px; min-height:36px; font-size:20px; }
 @media (max-width:380px) { .route-bell-filters { grid-template-columns:1fr; } .route-bell-head { flex-wrap:wrap; } }
+
+/* V5.12.7 notification target: a few gentle pulses, then a steady mark while the object is reviewed. */
+.route-focus { position:relative; outline:2px solid var(--accent, #2a7de1); outline-offset:3px; border-radius:10px;
+    background-color:color-mix(in srgb, var(--accent, #2a7de1) 10%, transparent) !important; animation:route-focus-pulse 1.1s ease-in-out 3; scroll-margin:90px; }
+@keyframes route-focus-pulse { 0%, 100% { box-shadow:0 0 0 0 color-mix(in srgb, var(--accent, #2a7de1) 0%, transparent); }
+    50% { box-shadow:0 0 0 7px color-mix(in srgb, var(--accent, #2a7de1) 28%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .route-focus { animation:none; } }
+.route-focus-missing { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
