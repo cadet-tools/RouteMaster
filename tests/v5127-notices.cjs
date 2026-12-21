@@ -46,6 +46,12 @@ async function check() {
     notices.checkCase('failed:box1:item1', {status:'saved', text:'Saņemts', ok:true, at:50});
     c = notices.cases()[0];
     assert.deepEqual([c.archived, c.closed, c.history.filter(h => h.type === 'check').length], [true, 'saved', 2]);
+    // V5.12.8: a notice is updated in place (read state kept, not new again).
+    notices.add({kind:'remote', id:'remote-pending', title:'Gaida: 2', at:60});
+    const before = notices.read().items.find(x => x.id === 'remote-pending');
+    notices.update('remote-pending', {title:'Gaida: 1', read:true});
+    assert.deepEqual([notices.read().items.find(x => x.id === 'remote-pending').title, notices.read().items.filter(x => x.id === 'remote-pending').length, before.at], ['Gaida: 1', 1, notices.read().items.find(x => x.id === 'remote-pending').at]);
+    notices.remove('remote-pending');
     // Deleted notices do not come back after a reload (a new read of the same storage).
     notices.dismiss(x => x.id === 'n4');
     assert.equal(noticeStore().notices.read().items.length, 0, 'separate store is empty');
@@ -119,6 +125,8 @@ async function check() {
     out = await vm.runInContext(`masterIntake.retry(${JSON.stringify(rec.id)})`, ic);
     assert.equal(out.status, 'offline');
     ic.navigator.onLine = true;
+    // V5.12.8: the tools' «entries waiting» notice follows Master: removed once everything waiting was received.
+    mn.add({kind:'remote', category:'submission', id:'remote-pending', title:'Attālināti ieraksti gaida saņemšanu: 1', href:'#inbox', target:'section:pending'});
     // The same entry once the assignment is back: saved, acknowledged, record closed.
     items = [{id:'missing', box, text:'submit=fixture-ok', at:5, grade:{pid:'KQ8QU'}}];
     out = await vm.runInContext(`masterIntake.retry(${JSON.stringify(rec.id)})`, ic);
@@ -126,6 +134,7 @@ async function check() {
     assert.ok(acks.includes('missing'));
     assert.equal(mn.cases().find(x => x.id === rec.id).archived, true);
     assert.equal(mn.read().items.find(x => x.title?.startsWith('Jauns darbs'))?.target, 'work:w9', 'the work notice targets the work');
+    assert.ok(!mn.read().items.some(x => x.id === 'remote-pending'), 'waiting notice removed after reception');
 
     // 5. Instructor backup: notices and start lists are included and validated; nothing else changes.
     const bctx = vm.createContext({TextEncoder, crypto:webcrypto, localStorage:{}, routeSuite:{id:x => typeof x === 'string'}, STYLES:[], Object, JSON, Array, Number});

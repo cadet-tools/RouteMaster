@@ -105,3 +105,5 @@ jobs:
           route_test_site=http://127.0.0.1:3036/RouteMaster/
           curl --retry 5 --retry-connrefused --fail --silent "$route_test_site" -o /dev/null
           node tests/module-flow.cjs "$route_test_site"
+          node tests/v5120-flow.cjs "$route_test_site"
+          node tests/v5128-flow.cjs "$route_test_site"

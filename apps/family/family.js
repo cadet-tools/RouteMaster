@@ -1049,6 +1049,9 @@ const routeNotices = (() => {
         return desktopState();
     }
     const remove = id => { const v = read(); const n = v.items.filter(x => x.id !== id); if (n.length !== v.items.length) { v.items = n; write(v); } };
+    // V5.12.8: change an existing notice in place (e.g. the count of waiting entries) without making it new again.
+    const update = (id, fields) => { const v = read(), i = v.items.findIndex(x => x.id === id); if (i < 0) return false;
+        const next = {...v.items[i], ...fields}; if (JSON.stringify(next) === JSON.stringify(v.items[i])) return true; v.items[i] = next; return write(v); };
     const unread = () => read().items.filter(x => !x.read).length;
     const resolve = href => !href ? '' : /^#/.test(href) ? root + href : href;
     const when = at => { const d = new Date(at), today = new Date().toDateString() === d.toDateString();
@@ -1178,9 +1181,13 @@ const routeNotices = (() => {
             const counts = {};
             for (const item of waiting) { const k = kinds[item.hint] ? item.hint : 'work'; counts[k] = (counts[k] || 0) + 1; }
             const oldest = Math.min(...waiting.map(x => +x.at || Date.now()));
-            add({kind: 'remote', category:'submission', id: 'remote-pending', title: tr('Attālināti ieraksti gaida saņemšanu', 'Remote entries waiting') + ': ' + waiting.length,
-                detail: Object.entries(counts).map(([k, n]) => tr(...kinds[k]) + ' ' + n).join(' · ') + ' · ' + tr('vecākais', 'oldest') + ' ' + when(oldest) + ' · ' +
-                    tr('Atver RouteMaster — tie tiks saglabāti automātiski.', 'Open RouteMaster — they are saved automatically.'), href: '#inbox', target:'section:pending'});
+            // V5.12.8: only work starts waiting are not «submitted work»; the notice is updated in place, with the check time.
+            const fields = {category:Object.keys(counts).every(k => k === 'start') ? 'start' : 'submission', title: tr('Attālināti ieraksti gaida saņemšanu', 'Remote entries waiting') + ': ' + waiting.length,
+                detail: Object.entries(counts).map(([k, n]) => tr(...kinds[k]) + ' ' + n).join(' · ') + ' · ' + tr('vecākais', 'oldest') + ' ' + when(oldest) + ' · ' + tr('pārbaudīts', 'checked') + ' ' + when(Date.now()) + ' · ' +
+                    tr('Atver RouteMaster — tie tiks saglabāti automātiski.', 'Open RouteMaster — they are saved automatically.')};
+            const prev = read().items.find(x => x.id === 'remote-pending');
+            if (prev && prev.title === fields.title) update('remote-pending', fields);
+            else add({kind: 'remote', id: 'remote-pending', ...fields, href: '#inbox', target:'section:pending'});
         } catch { }
     }
     // V5.12.7 notification navigation: where a notice leads, whether its object still exists, and the request to
@@ -1248,7 +1255,7 @@ const routeNotices = (() => {
         if (e.key === key) paint();
         else if (/^route-suite:v1:(incidents|results):/.test(e.key || '')) setTimeout(scan, 200);
     });
-    return {add, remove, open, unread, scan, read, category, dismiss, recordCase, checkCase, cases, archiveCase, desktopState, desktopSet, go, targetOf, staleReason};
+    return {add, remove, update, open, unread, scan, read, category, dismiss, recordCase, checkCase, cases, archiveCase, desktopState, desktopSet, go, targetOf, staleReason};
 })();
 
 // V5.9.6 short code: visible progress while the server makes the code (no repeated taps), and in RouteCards /
@@ -1353,18 +1360,24 @@ const routeFocus = (() => {
         const run = ++running, start = Date.now();
         const ready = () => !document.querySelector('#startup:not([hidden])')?.checkVisibility?.() && !document.body.classList.contains('starting');
         let el = null;
-        while (run === running && Date.now() - start < 12000) {
-            if (ready()) { tag(); el = find(f.target); if (el) break; }
-            await new Promise(r => setTimeout(r, 200));
-        }
+        // V5.12.8: react as soon as the object is drawn (DOM changes), not on a slow timer.
+        let wake = null;
+        const observer = new MutationObserver(() => wake?.());
+        observer.observe(document.documentElement, {childList:true, subtree:true, attributes:true, attributeFilter:['hidden','class']});
+        try {
+            while (run === running && Date.now() - start < 12000) {
+                if (ready()) { tag(); el = find(f.target); if (el) break; }
+                await new Promise(r => { wake = r; setTimeout(r, 80); });
+            }
+        } finally { observer.disconnect(); wake = null; }
         if (run !== running) return;
         try { sessionStorage.removeItem(key); } catch { }
         const id = String(f.id || '').slice(0, 24);
         if (el) { mark(el); if (el.id === 'subDetail') document.querySelector(`[data-focus-row="${CSS.escape(f.target)}"]`)?.classList.add('route-focus'); routeDev.log('I', 'Paziņojuma mērķis atrasts un izcelts: ' + id, (f.target || '').slice(0, 60)); }
         else { missing(f); routeDev.log('W', 'Paziņojuma mērķis lapā nav atrasts: ' + id, (f.target || '-').slice(0, 60)); }
     }
-    addEventListener('DOMContentLoaded', () => setTimeout(apply, 50));
-    addEventListener('hashchange', () => { clear(); setTimeout(apply, 50); });
+    addEventListener('DOMContentLoaded', () => apply());
+    addEventListener('hashchange', () => { clear(); apply(); });
     // The highlight stays while the object is reviewed; a click elsewhere in the list removes it.
     document.addEventListener('click', e => { if (!e.target.closest?.('.route-focus, .route-focus-missing, .route-bell, .route-bell-toast')) for (const el of document.querySelectorAll('.route-focus')) el.classList.remove('route-focus'); }, true);
     return {apply, tag, mark, find};
