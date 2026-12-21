@@ -104,6 +104,8 @@ module.exports = async ({browser, site}) => {
             if (await page.locator('#activity-list details.act-finished strong', {hasText: 'V5129 klātienē'}).count()) break;
             await page.waitForTimeout(1000);
         }
+        if (!await page.locator('#activity-list details.act-finished strong', {hasText: 'V5129 klātienē'}).count()) console.log('DBG rows', await page.evaluate(a => { const m = routeSuite.read('master'); const act = m.activities.find(x => x.id === a);
+            return JSON.stringify({groups: act?.groups, cards: routeData.cards ? Object.keys(routeData.cards() || {}).length : -1, keys: Object.keys(localStorage).filter(k => k.includes(a)).map(k => k.split(':').slice(-3).join(':') + '=' + (localStorage.getItem(k) || '').slice(0, 160))}); }, a1));
         assert.equal(await page.locator('#activity-list details.act-finished strong', {hasText: 'V5129 klātienē'}).count(), 1, 'completed activity folded');
         assert.equal(await page.locator('#activity-list details.act-finished').evaluate(d => d.open), false);
         await page.locator('[data-filter="#activity-list"]').first().fill('klātienē');
