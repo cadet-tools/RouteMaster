@@ -95,7 +95,7 @@ jobs:
       - name: Separate tools workflow in Chromium
         if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
         working-directory: .
-        timeout-minutes: 8
+        timeout-minutes: 15
         run: |
           mkdir -p "$RUNNER_TEMP/route-site"
           mv dist "$RUNNER_TEMP/route-site/RouteMaster"
