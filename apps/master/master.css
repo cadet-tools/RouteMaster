@@ -505,3 +505,7 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master :is(.act-pick, .sess-pick) { padding-top:2px; }
 .route-master ul.rows > li:has(> .act-pick) > .tools { align-self:center; }
 @media (max-width:900px) { .route-master #status:not(:empty) { bottom:calc(88px + env(safe-area-inset-bottom)); } }
+/* V5.12.11 module overview: the level chips (AP/DA/NA) stay on one line in their cell. */
+.route-master .mod-links a.mod-levels { flex-wrap:nowrap; justify-content:center; gap:4px; padding:3px 6px; overflow:hidden; }
+.route-master .mod-links a.mod-levels .lvl { font-size:12.5px; padding:2px 6px; white-space:nowrap; flex:0 1 auto; min-width:0; }
+.route-master .lvl { white-space:nowrap; }

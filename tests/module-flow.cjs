@@ -154,8 +154,9 @@ let stage = 'starting Chromium';
         // A second tab asks for the workspace again (per-tab choice, as in RouteCheck).
         await wrongCheck.addInitScript(() => sessionStorage.setItem('route-suite:entry','{"mode":"local","remember":false}'));
         await wrongCheck.goto(site + 'routecheck/?' + wrongGroup);
-        await wrongCheck.getByText('Uzdevums nav piesaistīts atvērtajai aktivitātes grupai.').waitFor();
-        assert.equal(await wrongCheck.evaluate(() => routeSuite.assignments(toolContext).length), 0);
+        // V5.12.11: the assignment opens with the group it belongs to (no refusal for another group's link).
+        await wrongCheck.waitForFunction(g => new URLSearchParams(location.search).get('group') !== g, otherGroup);
+        assert.equal(await wrongCheck.evaluate(() => routeSuite.assignments(toolContext).length), 1);
         await wrongCheck.close();
         assert.ok(lesson.url.startsWith(site + 'routewrite/#task='));
         await learner.goto(lesson.url);

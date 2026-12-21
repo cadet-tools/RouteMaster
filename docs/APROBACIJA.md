@@ -109,12 +109,15 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 | Paziņojumu vēsture nav rezerves kopijā | ✅ V5.12.7 — iekļauta |
 | Ieraksts ar servera vērtējumu nosaukts par aizdomīgu, lai gan uzdevums nav ierīcē | ✅ V5.12.7 — «Saņemšanas kļūda» ar iemeslu; nav pierādīts viltojums |
 | Īpašnieka rezerves kopijas atjaunošana izolētā vidē | ✅ Atjaunojas V5.12.7: 12 darbi, «Iesniegumi» bez kļūdām |
-| «audita tests13»: saņemts darbs (paziņojums 02:14) vairs nav rezultātos, dzēšanas pēdu nav | ❓ Vai darbs dzēsts ar roku? Ja nē — jāizmeklē |
 | AUDITS 21–23: īsais kopsavilkums «12 kļūdas», detalizētais «11 kļūdas + 1 neprecīzi» | ✅ V5.12.10 — visur 5 grupas (attēlojums; vērtēšana nemainīta) |
 | «Privātais režīms nav atļauts» parastā Chrome | ✅ V5.12.10 — tas nebija noteikšana; tagad vispārīgs nosacījums |
 | Atlase paliek pēc filtra maiņas | ✅ V5.12.10 — notīrās |
 | Rezultāta nodošana bez kameras | ✅ V5.12.10 — rezultāta īsais kods (prezentācija, pārbaude, Master; RouteWrite «Ievadīt rezultāta kodu») |
 | Dalībnieku sarakstā žetoni katrs savā rindā | ✅ V5.12.10 — vienā aplaužamā rindā |
+| Atverot uzdevumu, prasa «Atver šai kartītei piesaistīto aktivitātes grupu» | ✅ V5.12.11 — atveras ar savu grupu |
+| Mākoņa poga uzreiz met uz iestatījumiem | ✅ V5.12.11 — panelis pie pogas |
+| Moduļu pārskatā līmeņi salūzt | ✅ V5.12.11 — vienā rindā |
+| «audita tests13» pazudis | ❓ Īpašnieks neatceras dzēšanu; pēdu nav |
 
 ## Agrāk / atvērts
 
