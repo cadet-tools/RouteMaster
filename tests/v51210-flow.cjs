@@ -160,8 +160,23 @@ module.exports = async ({browser, site}) => {
         await Promise.all([page.waitForURL(/routecheck\/.*do=resultcode/), page.locator('.res-row a.res-code').first().click()]);
         await page.locator('#route-rcode .short-code b').waitFor();
         assert.match((await page.locator('#route-rcode .short-code b').textContent()).trim(), /^[A-Z2-9]{5}$/);
+        // V5.12.11: a work of group A opened with group B's link opens with group A (no «Atver šai kartītei piesaistīto…»).
+        const ids = await page.evaluate(() => { const r = Object.values(JSON.parse(localStorage.getItem('route-suite:v1:master') || '{}').activities || []).find(a => a.name === 'V51210 klātienē'); return r; });
+        const m = await page.evaluate(() => JSON.parse(localStorage.getItem('route-suite:v1:master')));
+        const act = m.activities.find(a => a.name === 'V51210 klātienē'), gA = act.groups[0];
+        const gB = 'g51211';
+        await page.evaluate(([aid, gid]) => { const m = JSON.parse(localStorage.getItem('route-suite:v1:master')); m.groups.push({id: gid, name: 'Grupa B'}); m.activities.find(a => a.id === aid).groups.push(gid); localStorage.setItem('route-suite:v1:master', JSON.stringify(m)); }, [act.id, gB]);
+        const taskA = plan.url.length && await page.evaluate(([aid, gid]) => Object.keys(localStorage).find(k => k.startsWith('route-suite:v1:assignment:' + aid + ':' + gid + ':'))?.split(':').pop(), [act.id, gA]);
+        assert.ok(ids && taskA);
+        await page.goto(site + `routecards/?activity=${act.id}&group=${gB}&task=${taskA}&view=qr`); await toolReady(page);
+        await page.waitForFunction(g => new URLSearchParams(location.search).get('group') === g, gA);
+        assert.equal(await page.locator('text=Atver šai kartītei piesaistīto').count(), 0);
+        assert.equal(await page.locator('text=nav piesaistīta atvērtajai').count(), 0);
+        await page.goto(site + `routecheck/?activity=${act.id}&group=${gB}&task=${taskA}&view=review`);
+        await page.waitForFunction(async () => { if (typeof appReady === 'undefined') return false; await appReady; return page === 'review' && subs.length === 1; });
+        assert.equal(new URL(page.url()).searchParams.get('group'), gA);
         assert.deepEqual(errors, []);
-        console.log('Passed: V5.12.10 — one tally (precise/within tolerance/imprecise/errors/empty) in RouteCheck review, participant result and Master; result short code from review, presentation and Master opens the same summary as the QR, once, only on the participant\'s device; private-browsing note is a condition; filter change clears the selection.');
+        console.log('Passed: V5.12.11 — a work opened with another group\'s link opens with its own group (RouteCards, RouteCheck). V5.12.10 — one tally (precise/within tolerance/imprecise/errors/empty) in RouteCheck review, participant result and Master; result short code from review, presentation and Master opens the same summary as the QR, once, only on the participant\'s device; private-browsing note is a condition; filter change clears the selection.');
     } finally { await teacherCtx.close(); await learnerCtx.close(); await otherCtx.close(); }
 };
 

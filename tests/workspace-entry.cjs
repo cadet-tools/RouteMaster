@@ -101,8 +101,10 @@ module.exports = async ({browser,site,submission}) => {
         assert.equal(await second.locator('.workspace-entry').count(),0);
         await second.close();
 
-        // Cloud button without Drive leads to the Google Drive settings.
+        // Cloud button without Drive opens the Google Drive panel (V5.12.11); its link leads to the settings.
         await cloud.click();
+        await page.locator('.route-cloud-pop #drive-connect').waitFor();
+        await page.locator('.route-cloud-pop [data-cloud-settings]').click();
         await page.waitForURL(/#settings$/);
         await page.locator('#main').getByText('Pašreizējā darba vide').waitFor();
         await page.locator('#exit-workspace').click();

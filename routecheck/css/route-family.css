@@ -465,3 +465,19 @@ body.route-remote .grp-wait { display:none; }
 .route-rcode-form .row { display:flex; gap:8px; flex-wrap:wrap; }
 .route-rcode-form input { flex:1 1 9em; min-width:0; font-size:20px; letter-spacing:.15em; text-transform:uppercase; }
 .notice.route-private-note { border-color:var(--line); }
+/* V5.12.11 header cloud: Google Drive panel at the button (the same controls as in Settings). */
+.route-cloud-pop { position:fixed; z-index:1200; overflow:auto; padding:12px 14px 10px; border:1px solid var(--line); border-radius:14px;
+    background:var(--surface, var(--card, #fff)); color:var(--ink, inherit); box-shadow:0 18px 48px rgba(0,0,0,.28); }
+.route-cloud-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px; }
+.route-cloud-head b { font-size:16px; }
+.route-cloud-pop #drive { display:grid; gap:8px; }
+.route-cloud-pop #drive > p:first-child { display:none; }
+.route-cloud-pop #drive > p.muted { font-size:12.5px; margin:2px 0 0; }
+.route-cloud-pop #drive strong { overflow-wrap:anywhere; }
+.route-cloud-pop #drive output { font-weight:600; }
+.route-cloud-pop #drive button { width:100%; }
+.route-cloud-pop #drive-choose { display:grid; gap:6px; }
+.route-cloud-pop #drive label { display:grid; gap:4px; }
+.route-cloud-pop #drive label.check { display:flex; align-items:flex-start; gap:8px; }
+.route-cloud-more { margin:8px 0 0; font-size:14px; text-align:center; }
+.route-cloud-pop #drive :is(output, strong) { margin:0; } .route-cloud-pop #drive strong:empty { display:none; }

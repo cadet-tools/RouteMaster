@@ -151,18 +151,48 @@ function toolOfferReview() {
     location.assign(target);
 }
 
+// V5.12.11: a card session or assignment that belongs to another group of RouteMaster opens with that group — the page
+// follows the work (URL and context), instead of refusing it with «Atver šai kartītei piesaistīto aktivitātes grupu».
+function toolAdoptContext(next) {
+    if (!toolContext || !next || !routeSuite.isRegistered(next) || routeSuite.suffix(next) === routeSuite.suffix(toolContext)) return false;
+    Object.assign(toolContext, { activity: next.activity, group: next.group });
+    try {
+        const url = new URL(location.href);
+        url.searchParams.set('activity', next.activity); url.searchParams.set('group', next.group);
+        history.replaceState(history.state, '', url.href);
+    } catch { }
+    window.dispatchEvent(new CustomEvent('route-context-changed', { detail: { ...toolContext } }));
+    return true;
+}
+// The registered group that holds this assignment (RouteCheck), newest publication first.
+function toolContextOfTask(taskId) {
+    if (!taskId) return null;
+    const prefix = 'route-suite:v1:assignment:', found = [];
+    try {
+        for (const name of Object.keys(localStorage)) {
+            if (!name.startsWith(prefix) || !name.endsWith(':' + taskId)) continue;
+            const [activity, group] = name.slice(prefix.length).split(':');
+            const entry = routeSuite.read(name.slice('route-suite:v1:'.length));
+            if (routeSuite.isRegistered({ activity, group })) found.push({ activity, group, at: +(entry?.publication?.at || entry?.updated || 0) });
+        }
+    } catch { }
+    found.sort((a, b) => b.at - a.at);
+    return found[0] ? { activity: found[0].activity, group: found[0].group } : null;
+}
+
 function toolPrepareManagedPublication() {
     if (!toolCards || !toolContext || previewMode || presentWin || standalone) return;
     if (!routeSuite.isRegistered(toolContext)) throw Error(uiText('Aktivitāte vai grupa nav pieejama.'));
     const record = activeRecord();
     const bound = record.routeContext;
+    if (bound && routeSuite.suffix(bound) !== routeSuite.suffix(toolContext)) toolAdoptContext(bound);
     if (bound && routeSuite.suffix(bound) !== routeSuite.suffix(toolContext)) {
-        throw Error(uiLanguage === 'en' ? 'Open the group assigned to this card.' : 'Atver šai kartītei piesaistīto aktivitātes grupu.');
+        throw Error(uiLanguage === 'en' ? 'This session belongs to a group that is no longer in RouteMaster (deleted or archived). Go back to RouteMaster and choose the activity group you need.' : 'Šī nodarbība pieder grupai, kuras RouteMaster vairs nav (dzēsta vai arhivēta). Atgriezieties RouteMaster un izvēlieties vajadzīgo aktivitātes grupu.');
     }
     const groupName = routeSuite.read('master').groups.find(item => item.id === toolContext.group)?.name;
     if (!groupName) throw Error(uiLanguage === 'en' ? 'Group unavailable.' : 'Grupa nav pieejama.');
     if (publicTask && !bound && publicTask.group !== groupName.slice(0, 60)) {
-        throw Error(uiLanguage === 'en' ? 'Create a group session for this card first.' : 'Vispirms izveido kartītei šīs grupas nodarbību.');
+        throw Error(uiLanguage === 'en' ? 'This group has no session of this card yet. In RouteMaster, give the card to the group («Use this card»).' : 'Šai grupai vēl nav šīs kartītes nodarbības. RouteMaster grupā izvēlieties kartīti («Izmantot šo kartīti»).');
     }
     if (!publicTask) group = groupName.slice(0, 60);
     record.routeContext = toolContext;
@@ -385,8 +415,10 @@ async function toolStart() {
             : routeSuite.assignments(toolContext).filter(entry => entry.publication && !entry.inactive).at(-1)?.task;
     }
     if (!toolCards && toolContext && taskId &&
+        !routeSuite.read('assignment:' + routeSuite.suffix(toolContext) + ':' + taskId)) toolAdoptContext(toolContextOfTask(taskId));
+    if (!toolCards && toolContext && taskId &&
         !routeSuite.read('assignment:' + routeSuite.suffix(toolContext) + ':' + taskId)) {
-        throw Error(uiLanguage === 'en' ? 'This assignment is not linked to the selected activity group.' : 'Uzdevums nav piesaistīts atvērtajai aktivitātes grupai.');
+        throw Error(uiLanguage === 'en' ? 'This assignment was not given to any group of this activity in RouteMaster (or the group was deleted). Open it from RouteMaster → Activities → the group.' : 'Šis uzdevums nav dots nevienai šīs aktivitātes grupai RouteMaster (vai grupa dzēsta). Atveriet to no RouteMaster → «Aktivitātes» → vajadzīgā grupa.');
     }
     if (toolContext && toolCards && !workspace.tasks[taskId] && !url.searchParams.has('task')) {
         await createTask();
@@ -407,9 +439,10 @@ async function toolStart() {
         }
         page = 'transfer';
     }
+    if (taskId && toolCards && toolContext && workspace.tasks[taskId]?.routeContext) toolAdoptContext(workspace.tasks[taskId].routeContext);
     if (taskId && toolCards && toolContext && (!workspace.tasks[taskId] ||
         routeSuite.suffix(workspace.tasks[taskId].routeContext) !== routeSuite.suffix(toolContext))) {
-        throw Error(uiLanguage === 'en' ? 'This card is not linked to the selected activity group.' : 'Kartīte nav piesaistīta atvērtajai aktivitātes grupai.');
+        throw Error(uiLanguage === 'en' ? 'This card session is not in any group of RouteMaster (or the group was deleted). Open the card from RouteMaster → Activities → the group.' : 'Šī kartītes nodarbība nav nevienā RouteMaster grupā (vai grupa dzēsta). Atveriet kartīti no RouteMaster → «Aktivitātes» → vajadzīgā grupa.');
     }
     if (taskId && workspace.tasks[taskId]) {
         await activate(taskId);

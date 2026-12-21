@@ -147,6 +147,11 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Sakļaušana sarakstos (beigušās nodarbības, pabeigtās aktivitātes) nekad nemaina statusus; atvērtais/meklētais objekts savu sakļauto daļu izvērš.
 - Mērķētais tests: `tests/v5129-flow.cjs`.
 
+## V5.12.11 noteikumi
+- Darbs, kas pieder citai tās pašas RouteMaster aktivitātes grupai, atveras ar savu grupu (`toolAdoptContext`), nevis tiek atteikts. Kontekstu nemaina fona saglabāšanā (`toolAfterSave`), tikai atverot darbu vai darbībā ar to.
+- Kļūdu teksti lietotājam saka, kas noticis un ko darīt (nevis tikai «Atver … grupu»).
+- Galvenes mākonis atver Google Drive paneli (`panel()` no sync.js) pie pogas; lapā vienmēr ir tikai viens `#drive`.
+
 ## V5.12.10 noteikumi
 - Vērtējuma kopsavilkumu visos skatos rāda piecās grupās: precīzi · pielaidē · neprecīzi · kļūdas · neaizpildīti (`routeTally` rezultāta kodam, `routeTallyDetail` Master `detail`, `routeTallyText` tekstam). `assess().bad` ietver neprecīzos un tukšos — nekad nerādi to kā «kļūdas».
 - Rezultāta īsais kods ir tieši rezultāta QR teksts (servera veids `result`, 30 min, vienreizējs). Jaunas rezultāta nodošanas vietas veido ar to, nevis ar atsevišķu formātu.

@@ -125,13 +125,52 @@ const routeDrive = (() => {
         if (master) top.classList.toggle('connection-offline',!navigator.onLine);
         dispatchEvent(new CustomEvent('route-drive-state',{detail:{state,google}}));
     }
-    function cloudClick() {
-        if (live(session()) && state !== 'conflict' && !pending) return run('now');
-        if (remembered() && !pending && state !== 'conflict' && window.google?.accounts?.oauth2) return run('connect');
-        const target = (master ? '' : (document.documentElement.dataset.familyRoot || '../')) + '#settings';
-        if (master) { location.hash = '#settings'; setTimeout(() => document.querySelector('#drive')?.scrollIntoView({block:'center'}),50); }
-        else location.href = target;
+    // V5.12.11: the header cloud opens a small Google Drive panel right there (state, sync now, reconnect, which
+    // version to keep, disconnect) — the same controls as in Settings, which stay unchanged.
+    function cloudClose() {
+        const pop = document.querySelector('.route-cloud-pop');
+        if (!pop) return;
+        pop.remove();
+        document.querySelector('.route-cloud')?.setAttribute('aria-expanded','false');
     }
+    function cloudPlace(pop,button) {
+        const r = button.getBoundingClientRect(), w = Math.min(380,innerWidth - 16);
+        pop.style.width = w + 'px';
+        pop.style.top = Math.round(r.bottom + 8) + 'px';
+        pop.style.left = Math.round(Math.max(8,Math.min(innerWidth - w - 8,r.right - w))) + 'px';
+        pop.style.maxHeight = Math.max(200,innerHeight - r.bottom - 24) + 'px';
+    }
+    function cloudClick() {
+        const button = document.querySelector('.route-cloud');
+        if (document.querySelector('.route-cloud-pop')) return cloudClose();
+        // Settings already on screen: its panel is the one to use (one #drive on the page).
+        if (document.querySelector('#drive')) { document.querySelector('#drive').scrollIntoView({block:'center'}); return; }
+        if (!button) return;
+        preload();
+        const settings = (master ? '' : (document.documentElement.dataset.familyRoot || '../')) + '#settings';
+        const pop = document.createElement('div');
+        pop.className = 'route-cloud-pop';
+        pop.setAttribute('role','dialog');
+        pop.setAttribute('aria-label','Google Drive');
+        pop.innerHTML = `<div class="route-cloud-head"><b>Google Drive</b><button type="button" class="iconbtn ghost" data-cloud-close aria-label="${tr('Aizvērt','Close')}">✕</button></div>` +
+            panel(tr) + `<p class="route-cloud-more"><a href="${settings}" data-cloud-settings>${tr('Visi sinhronizācijas iestatījumi','All sync settings')}</a></p>`;
+        document.body.append(pop);
+        button.setAttribute('aria-expanded','true');
+        cloudPlace(pop,button);
+        paint();
+        (pop.querySelector('#drive button:not([style*="none"])') || pop.querySelector('[data-cloud-close]'))?.focus();
+    }
+    document.addEventListener('click',e => {
+        const pop = document.querySelector('.route-cloud-pop');
+        if (!pop) return;
+        if (e.target.closest('[data-cloud-close]')) return cloudClose();
+        if (e.target.closest('[data-cloud-settings]')) { cloudClose(); if (master) setTimeout(() => document.querySelector('#drive')?.scrollIntoView({block:'center'}),80); return; }
+        if (!e.target.isConnected || e.target.closest('.route-cloud-pop, .route-cloud')) return;
+        cloudClose();
+    });
+    document.addEventListener('keydown',e => { if (e.key === 'Escape' && document.querySelector('.route-cloud-pop')) { cloudClose(); document.querySelector('.route-cloud')?.focus(); } });
+    addEventListener('resize',() => { const pop = document.querySelector('.route-cloud-pop'), b = document.querySelector('.route-cloud'); if (pop && b) cloudPlace(pop,b); });
+    addEventListener('hashchange',cloudClose);
     // Workspace entry choice (RouteCheck pattern) shared by Master, RouteCards and RouteCheck in this tab.
     const entryKey = 'route-suite:entry';
     function entryChoice() {
