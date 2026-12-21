@@ -609,3 +609,9 @@ Sākumpunkts `main` (V5.12.10). Zars `fix/v5.12.11-group-open`. Apps Script V9 n
 ## V5.12.12 — 2026-12-21 (Master rezultātu rindas darbības)
 - «Atvērt» un «Posmi» katrā rindā vienā vietā; rezultāta koda poga («Kods», klātienes darbiem) beigās savā fiksētā vietā, vienā rindā (agrāk «Rezultāta kods» lūza divās rindās un pabīdīja «Atvērt»). Telefonā pogas pa kreisi bez tukšās vietas.
 - Testi: v51210-flow sekmīgs; ekrānuzņēmumu pārbaude 1500 un 390 px (pozīcija vienāda, pogas vienā rindā).
+
+## V5.12.13 — 2026-12-21 (kods tieši rezultātos, sakļauto sarakstu poga, meklēšanas automātiskā aizpilde)
+- **Master «Kods»**: kodu izsniedz turpat — bloks zem rindas ar kodu, derīgumu un pogām «Skatīt visu rezultātu» / «Aizvērt» (vai «Izsniegt jaunu kodu»); lapa nemainās. RouteCheck darba `detail` saglabā klātienes darba kopsavilkumu `fb` (tie paši dati kā rezultāta QR, bez pareizajām atbildēm); Master to šifrē dalībnieka darbam (`routeResultText`, tāpat kā RouteCheck `encodeFeedback`) un izsniedz servera kodu `result`. Ja `fb` vēl nav (vecs darbs) — paskaidrojums un poga izsniegt kodu RouteCheck.
+- **Sakļautie saraksti** («Beigušās nodarbības», «Pabeigtās aktivitātes»): pilna platuma poga ar bultu.
+- **E-pasts meklēšanā**: pārlūks saglabāto pieteikšanās e-pastu ielika laukā «Meklēt», kad mākoņa panelī bija (paslēpts) paroles lauks. Paroles laukiem `autocomplete=new-password`, meklēšanas laukiem `off`; ja pārlūks tomēr aizpilda — vērtība tiek atmesta, pirms filtrs reaģē (ierakstīts teksts saglabājas).
+- **Testi**: v51210-flow (Master kods zem rindas, tas pats kopsavilkums kā QR), v51211-cloud (automātiskā aizpilde), v5128, v5129, remote-flow — sekmīgi.

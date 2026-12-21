@@ -217,8 +217,8 @@ const routeDrive = (() => {
         return `<div id="drive"><p>${t('Savieno savas ierīces ar vienu Google kontu. RouteMaster, Cards un Check vadītāja dati un atslēgas tiks šifrēti un glabāti tavā Drive. Dalībnieku melnraksti paliek ierīcēs.','Use one Google account across devices. Master, Cards and Check instructor data and keys are encrypted in your Drive. Participant drafts stay on their devices.')}</p>
         <strong></strong><output aria-live="polite"></output>
         <button id="drive-connect" type="button" class="primary">Google Drive</button>
-        <div id="drive-password"><label>${t('Sinhronizācijas parole (vismaz 12 rakstzīmes)','Sync password (12 characters minimum)')}<input type="password" autocomplete="off" id="drive-secret"></label>
-        <label id="drive-repeat">${t('Atkārto paroli','Repeat password')}<input type="password" autocomplete="off" id="drive-confirm"></label>
+        <div id="drive-password"><label>${t('Sinhronizācijas parole (vismaz 12 rakstzīmes)','Sync password (12 characters minimum)')}<input type="password" autocomplete="new-password" id="drive-secret" name="route-sync-secret"></label>
+        <label id="drive-repeat">${t('Atkārto paroli','Repeat password')}<input type="password" autocomplete="new-password" id="drive-confirm" name="route-sync-confirm"></label>
         <label class="check" id="drive-remember-row"><input type="checkbox" id="drive-remember">${t('Atcerēties mani šajā ierīcē — paroli vairs neprasīs (tikai personīgai ierīcei)','Remember me on this device — no password next time (personal devices only)')}</label>
         <button type="button" class="primary" id="drive-unlock">${t('Sākt sinhronizāciju','Start sync')}</button></div>
         <div id="drive-choose"><button type="button" id="drive-local">${t('Izmantot šo ierīci visur','Use this device everywhere')}</button>
