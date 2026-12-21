@@ -79,7 +79,7 @@ module.exports = async ({browser,site,record,work,submission,incident}) => {
         await page.goto(site+'#inbox');
         await page.locator('#intake [name=code]').fill('submit=bad');
         await page.locator('#intake button').click();
-        await page.locator('#intake-status').getByText(/Neizdevās atrast/).waitFor();
+        await page.locator('#intake-status').getByText(/nav atrasts uzdevums/).waitFor();
         await page.locator('#intake [name=code]').fill('');
         await page.locator('#intake [name=photo]').setInputFiles({name:'qr.png',mimeType:'image/png',buffer:Buffer.from(qr,'base64')});
         await page.locator('#intake button').click();

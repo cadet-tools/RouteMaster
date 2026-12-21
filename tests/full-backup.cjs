@@ -2,6 +2,10 @@ const assert = require('node:assert/strict');
 
 module.exports = async (browser,source,site) => {
     await source.goto(site+'#data');
+    // V5.12.7: notifications and review records (with history) travel in the backup; nothing is re-sent on restore.
+    await source.evaluate(() => { routeNotices.recordCase({id:'failed:fixturebox:item', ref:'fixturebox:item', title:'Saņemšanas kļūda', detail:'Testa ieraksts', type:'failed', at:1000, meta:{pid:'ABCDE'}});
+        routeNotices.checkCase('failed:fixturebox:item', {status:'no-task', text:'Testa pārbaude', at:2000});
+        routeNotices.add({kind:'error', category:'error', id:'failed:fixturebox:item', ref:'fixturebox:item', title:'Saņemšanas kļūda', href:'#inbox/failed%3Afixturebox%3Aitem', at:1000}); });
     const password = 'isolated-test-fixture';
     const save = source.locator('#archive');
     await save.locator('[name=password]').fill(password);
@@ -27,8 +31,12 @@ module.exports = async (browser,source,site) => {
         await page.waitForURL(/#overview$/);
         await page.getByRole('heading',{name:'Darba pārskats'}).waitFor();
         await page.locator('#nav a[href="#inbox"]').click();
-        await page.locator('#main').getByText(/1 saņemti rezultāti/).waitFor();
-        await page.getByRole('link',{name:'Pārbaudīt',exact:true}).click();
+        await page.locator('#main').getByText(/Saņemtie darbi · 1/).waitFor();
+        const restored = await page.evaluate(() => routeNotices.cases().find(c => c.id === 'failed:fixturebox:item'));
+        assert.ok(restored && restored.history.length === 2 && restored.lastCheck?.status === 'no-task', 'review record with history restored');
+        assert.ok(await page.evaluate(() => routeNotices.read().items.some(x => x.id === 'failed:fixturebox:item')), 'notice restored');
+        await page.locator('[data-case-id="failed:fixturebox:item"]').waitFor();
+        await page.locator('#inbox-works a.button', {hasText:'Atvērt darbu'}).first().click();
         await page.waitForFunction(() => typeof subs !== 'undefined' && subs.length === 1 && !!encPrivate);
         assert.equal(await page.evaluate(() => assess(subs[0]).pct),100);
         assert.equal(await page.evaluate(() => !!signPrivate),false);
