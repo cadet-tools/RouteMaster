@@ -845,8 +845,8 @@ function startMaster() {
                 <td data-label="${t('Līmenis','Level')}"><span class="lvl lvl-${w.level}">${w.level}</span></td><td data-label="${t('Laiks','Time')}">${durFmt(d.dur)}</td>
                 <td data-label="${t('Iesniegts','Submitted')}">${escape(d.sent || (w.updated ? new Date(w.updated).toLocaleString(en ? 'en-GB' : 'lv-LV') : '–'))}</td>
                 <td data-label="${t('Pārkāpumi','Incidents')}">${d.viol ? `<span class="chip bad">${d.viol}</span>` : '0'}</td><td data-label="${t('Statuss','Status')}">${approve}</td>
-                <td class="res-open-cell"><span class="res-actions"><a class="button sm res-open-work" href="${escape(href)}">${t('Atvērt','Open')}</a><button type="button" class="sm ghost res-open" data-res-open="${rid}" aria-expanded="false" aria-controls="${rid}">${t('Posmi','Legs')} ▾</button></span></td></tr>
-                <tr class="res-detail" id="${rid}" hidden><td colspan="${head.length + 1}">${d.legs ? `<div class="res-detail-meta muted small">${[d.ins ? t('Vadītājs','Instructor') + ': ' + escape(d.ins) : '', d.ok !== undefined ? `${d.ok} ${t('precīzi','exact')} · ${d.near} ${t('pielaidē','within tolerance')} · ${d.bad} ${t('kļūdas','wrong')}` : ''].filter(Boolean).join(' · ')}</div>` : ''}${legTable(w)}
+                <td class="res-open-cell"><span class="res-actions"><a class="button sm res-open-work" href="${escape(href)}">${t('Atvērt','Open')}</a>${!workRemote(w) && /[?&]work=/.test(href) ? `<a class="button sm ghost res-code" href="${escape(href + '&do=resultcode')}" title="${escape(t('Izveidot 5 zīmju rezultāta kodu, ko dalībnieks ievada savā ierīcē (tāpat kā skenē rezultāta QR).','Create a 5-character result code the participant enters on their device (same as scanning the result QR).'))}">${t('Rezultāta kods','Result code')}</a>` : ''}<button type="button" class="sm ghost res-open" data-res-open="${rid}" aria-expanded="false" aria-controls="${rid}">${t('Posmi','Legs')} ▾</button></span></td></tr>
+                <tr class="res-detail" id="${rid}" hidden><td colspan="${head.length + 1}">${d.legs ? `<div class="res-detail-meta muted small">${[d.ins ? t('Vadītājs','Instructor') + ': ' + escape(d.ins) : '', d.ok !== undefined ? escape(routeTallyText(routeTallyDetail(d), t)) : ''].filter(Boolean).join(' · ')}</div>` : ''}${legTable(w)}
                 <div class="tools mt-s"><a class="button sm primary" href="${escape(href)}">${t('Atvērt RouteCheck pārskatā','Open in RouteCheck review')}</a></div></td></tr>`;
         }).join('')}</tbody></table></div>`;
     }
@@ -870,7 +870,7 @@ function startMaster() {
                     <div class="tools">${actions(check + '&view=review', t('RouteCheck rezultāti','RouteCheck results'))}${row.live ? actions(toolPath('routecards', row.activity, row.group, row.assignment.task, 'results') + '&view=qr', t('QR un prezentācija','QR and presentation')) : ''}</div></div>${workTable(ws, false)}</section>`;
             }).join('') : `<p class="muted filter-empty">${t('Neviens darbs neatbilst filtriem.','No work matches the filters.')}</p>`;
         } else body = workTable(list, true);
-        const picked = all.filter(w => resPicked.has(workKey(w))), pendingPicked = picked.filter(w => w.status.id === 'pending');
+        const picked = list.filter(w => resPicked.has(workKey(w))), pendingPicked = picked.filter(w => w.status.id === 'pending');
         const bar = picked.length ? `<div class="res-pickbar"><b>${t('Atzīmēti','Selected')}: ${picked.length}</b>${pendingPicked.length ? `<button type="button" class="primary sm" id="res-approve-picked">${t('Apstiprināt atzīmētos','Approve selected')} (${pendingPicked.length})</button>` : ''}<button type="button" class="sm" id="res-csv-picked">${t('Lejupielādēt CSV','Download CSV')}</button><button type="button" class="ghost sm" id="res-pick-clear">${t('Notīrīt atlasi','Clear selection')}</button></div>`
             : list.length ? `<div class="res-pickbar quiet"><span class="muted">${t('Atzīmē darbus, lai tos apstiprinātu vai lejupielādētu kopā.','Select works to approve or download them together.')}</span><button type="button" class="sm" id="res-csv-all">${t('CSV visiem rādītajiem','CSV of all shown')} (${list.length})</button></div>` : '';
         return staleNote + missingNote + head + bar + body;
@@ -1654,7 +1654,9 @@ function startMaster() {
     new MutationObserver(() => { clearTimeout(toastTimer); if (status.textContent) toastTimer = setTimeout(() => { status.textContent = ''; }, 4500); }).observe(status, {childList:true, characterData:true, subtree:true});
     addEventListener('hashchange', () => { render(); routeFamily.scrollTo(0,0); });
     const refreshResults = () => { saveResFilter(); const box = main.querySelector('#res-body'); if (box) box.innerHTML = resultsBody(); };
-    main.addEventListener('input', event => { const key = event.target.dataset?.res; if (key === 'q') { resFilter.q = event.target.value; refreshResults(); } });
+    // V5.12.10: a filter change clears the selection — approving or exporting must never touch works that are no longer shown.
+    const filterChanged = () => { if (resPicked.size) { resPicked.clear(); status.textContent = t('Filtri mainīti — atzīmējums notīrīts.','Filters changed — selection cleared.'); } refreshResults(); };
+    main.addEventListener('input', event => { const key = event.target.dataset?.res; if (key === 'q') { resFilter.q = event.target.value; filterChanged(); } });
     main.addEventListener('change', event => {
         if (event.target.matches?.('[data-act-pick]')) {
             const n = main.querySelectorAll('[data-act-pick]:checked').length, button = main.querySelector('#act-archive-picked');
@@ -1667,7 +1669,7 @@ function startMaster() {
             for (const key of keys) box.checked ? resPicked.add(key) : resPicked.delete(key);
             refreshResults(); return;
         }
-        const key = event.target.dataset?.res; if (key && key !== 'q') { resFilter[key] = event.target.value; refreshResults(); }
+        const key = event.target.dataset?.res; if (key && key !== 'q') { resFilter[key] = event.target.value; key === 'sort' ? refreshResults() : filterChanged(); }
     });
     // CSV for Excel (semicolon, UTF-8 with BOM): one row per work with the same columns as the table.
     function downloadCsv(works) {
@@ -1682,7 +1684,7 @@ function startMaster() {
     main.addEventListener('click', event => {
         const view = event.target.closest('[data-res-view]');
         if (view) { resFilter.view = view.dataset.resView; main.querySelectorAll('[data-res-view]').forEach(b => b.setAttribute('aria-pressed', String(b === view))); refreshResults(); return; }
-        if (event.target.closest('#res-clear')) { resFilter = {q:'',activity:'',group:'',task:'',level:'',status:'',mode:'',sort:'new',view:resFilter.view}; saveResFilter(); render(); return; }
+        if (event.target.closest('#res-clear')) { resPicked.clear(); resFilter = {q:'',activity:'',group:'',task:'',level:'',status:'',mode:'',sort:'new',view:resFilter.view}; saveResFilter(); render(); return; }
         if (event.target.closest('#act-archive-picked')) {
             const ids = [...main.querySelectorAll('[data-act-pick]:checked')].map(b => b.dataset.actPick);
             if (!ids.length) return;
@@ -1692,13 +1694,13 @@ function startMaster() {
         }
         if (event.target.closest('#res-pick-clear')) { resPicked.clear(); refreshResults(); return; }
         if (event.target.closest('#res-approve-picked')) {
-            const works = resultWorks(model()).filter(w => resPicked.has(workKey(w)) && w.status.id === 'pending');
+            const works = filterWorks(resultWorks(model())).filter(w => resPicked.has(workKey(w)) && w.status.id === 'pending');
             editData(next => { for (const w of works) next.final[w.status.key] = { percent: w.percent, time: Date.now() }; });
             status.textContent = t(`Apstiprināti: ${works.length}.`, `Approved: ${works.length}.`);
             refreshResults(); return;
         }
         if (event.target.closest('#res-csv-picked, #res-csv-all')) {
-            const m = model(), works = event.target.closest('#res-csv-all') ? filterWorks(resultWorks(m)) : resultWorks(m).filter(w => resPicked.has(workKey(w)));
+            const m = model(), works = event.target.closest('#res-csv-all') ? filterWorks(resultWorks(m)) : filterWorks(resultWorks(m)).filter(w => resPicked.has(workKey(w)));
             downloadCsv(works); return;
         }
         const open = event.target.closest('[data-res-open]');
