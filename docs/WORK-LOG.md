@@ -651,3 +651,7 @@ Apps Script V10 nav mainīts.
 6. **RouteWrite tabula**: fiksēti kolonnu platumi (`table-layout: fixed`) — rakstot kolonnas nelec.
 7. **Pamācības 5. solis**: noņemts otrs (viena apļa) progresa indikators zem soļu joslas.
 - **Testi**: jauns `tests/v5131-auto.cjs`; papildināts v51210-flow (pogas dažādos platumos), v5120-flow (jaunais teksts); `remote-submit.cjs` — datuma salīdzinājums pret ievadīto datumu (ap pusnakti testā bija UTC/vietējā datuma nobīde, produkts nav mainīts). Sekmīgi: v5131-auto, v5120, v51210, v51215, v5129, remote-flow, remote-submit, apps-script.
+
+## V5.13.2 — 2026-12-22 (Master kopsavilkuma statuss no servera)
+- `routeSummarySync` (apps/family/family.js), palaists visās Master lapās: kopīgās saites darbiem, kuru kopsavilkums vēl nav zināms kā atvērts, Master pats jautā serverim V10 `grade.status` (ar iesūtnes atslēgu šajā ierīcē; ne biežāk kā reizi minūtē katrai publikācijai, arī atgriežoties cilnē). Ja grupa beigusies, saites termiņš beidzies vai visi iesnieguši — pieraksta `summary-open` (un `released`, ja detalizētais izsniegts) un pārzīmē lapu; «Dalībniekam izsniegts» parādās bez RouteCards grupas lapas. Ar V9 serveri (nav `grade.status`) nekas nemainās. Apps Script nav mainīts.
+- Tests: `tests/v5131-auto.cjs` (servera statuss Master bez RouteCards; status pieprasīts; līdz atbildei — «vēl nav izsniegts»). Sekmīgi: v5131-auto, v51210-flow.
