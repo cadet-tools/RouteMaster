@@ -146,6 +146,8 @@ const routeDrive = (() => {
         if (document.querySelector('#drive')) { document.querySelector('#drive').scrollIntoView({block:'center'}); return; }
         if (!button) return;
         preload();
+        // V5.9.7 kept: a remembered device reconnects with this one click (no password); the panel shows the progress.
+        if (!live(session()) && remembered() && !pending && state !== 'conflict' && window.google?.accounts?.oauth2) run('connect');
         const settings = (master ? '' : (document.documentElement.dataset.familyRoot || '../')) + '#settings';
         const pop = document.createElement('div');
         pop.className = 'route-cloud-pop';
