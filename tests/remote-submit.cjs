@@ -5,7 +5,20 @@ const assert = require('node:assert/strict');
 // gives a receipt (resend = same receipt) → Master "Iesniegumi" takes, saves and acknowledges → the participant sees
 // "received"; the submission short code entered in Master is resolved and recognised as already received.
 module.exports = async ({browser, site}) => {
-    const server = {codes: new Map(), boxes: new Map(), items: new Map(), receipts: new Map(), n: 0};
+    // V5.12.7: the participant flow, inboxes, sessions and grading run on the real server/apps-script/Code.gs (V9) in memory —
+    // the earlier V2 imitation could not register remote access, so the remote message never appeared. Only short codes
+    // (with the slow / V2 switches), and the e-mail confirmation (fixed code 482913) stay imitated here.
+    const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+    const env = require('./apps-script.cjs').services({ get now() { return Date.now(); } });
+    const gs = vm.createContext(env.context);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'server', 'apps-script', 'Code.gs'), 'utf8'), gs);
+    gs.install();
+    const rows = name => Object.values(env.books).flatMap(b => b[name] ? b[name].rows : []);
+    const itemRow = r => { const v3 = String(r[4]).startsWith('v3:'); return {id: String(r[1]), hint: v3 ? String(r[5] || '') : '', text: r.slice(v3 ? 6 : 4).join('')}; };
+    const server = {codes: new Map(), n: 0, boxes: new Map(),
+        get items() { const m = new Map(rows('inbox_items').map(r => [String(r[0]) + String(r[1]), itemRow(r)])); return m; },
+        get receipts() { return new Map(rows('inbox_receipts').map(r => [String(r[0]) + String(r[1]), r])); }};
+    const real = body => JSON.parse(gs.doPost({postData: {contents: JSON.stringify(body)}}).text);
     const handle = body => {
         const a = body.action;
         if (a === 'put' && body.kind === 'rtask' && server.v2) return {ok: false, error: 'bad-kind'};
@@ -15,28 +28,16 @@ module.exports = async ({browser, site}) => {
         if (a === 'mail.start') { if (!/^[a-f0-9]{32}$/.test(body.secret || '')) return {ok: false, error: 'bad-secret'}; if (server.verified?.has(body.email + '|' + body.secret)) return {ok: true, verified: true}; server.mailCode = {email: body.email, secret: body.secret, code: '482913'}; server.mailsSent = (server.mailsSent || 0) + 1; return {ok: true, pending: true, expires: Date.now() + 900e3}; }
         if (a === 'mail.verify') { const c = server.mailCode; if (!c || c.email !== body.email || c.secret !== body.secret) return {ok: false, error: 'no-code'}; if (body.code !== c.code) return {ok: false, error: 'bad-code'}; (server.verified ||= new Set()).add(c.email + '|' + c.secret); server.mailCode = null; return {ok: true, verified: true}; }
         if (a === 'get') { const text = server.codes.get(body.code); if (!text) return {ok: false, error: 'not-found'}; if (!server.rtaskCodes?.has(body.code)) server.codes.delete(body.code); return {ok: true, text}; }
-        if (a === 'inbox.create') { const id = 'ab'.repeat(10), key = 'cd'.repeat(16); server.boxes.set(id, key); return {ok: true, inbox: id, key, expires: Date.now() + 14 * 864e5}; }
-        if (a === 'inbox.put') {
-            if (!server.boxes.has(body.inbox)) return {ok: false, error: 'not-found'};
-            const k = body.inbox + body.id, sha = String(body.text.length);
-            if (server.receipts.has(k)) return {ok: true, receipt: server.receipts.get(k), repeated: true, delivered: true};
-            if (server.items.has(k)) return server.items.get(k).text === body.text ? {ok: true, receipt: server.items.get(k).receipt, repeated: true} : {ok: false, error: 'conflict'};
-            const receipt = {id: body.id, at: Date.now(), sha: sha.padStart(8, '0')};
-            server.items.set(k, {inbox: body.inbox, id: body.id, text: body.text, receipt, hint: body.hint || ''});
-            return {ok: true, receipt};
-        }
-        if (a === 'inbox.status') { const k = body.inbox + body.id; return {ok: true, stored: server.items.has(k) || server.receipts.has(k), delivered: server.receipts.has(k)}; }
-        const keyOk = server.boxes.get(body.inbox) === body.key;
-        if (a === 'inbox.take') return keyOk ? {ok: true, items: [...server.items.values()].filter(x => x.inbox === body.inbox).map(x => ({id: x.id, at: x.receipt.at, sha: x.receipt.sha, text: x.text}))} : {ok: false, error: 'not-found'};
-        if (a === 'inbox.ack') { if (!keyOk) return {ok: false, error: 'not-found'}; let removed = 0; for (const id of body.ids) { const k = body.inbox + id; if (server.items.has(k)) { server.receipts.set(k, server.items.get(k).receipt); server.items.delete(k); removed++; } } return {ok: true, removed}; }
-        return {ok: false, error: 'bad-action'};
+        const out = real(body);
+        if (a === 'inbox.create' && out.ok) { server.boxes.set(out.inbox, out.key); server.box = out.inbox; server.key = out.key; }
+        return out;
     };
     const mock = async ctx => ctx.route('https://script.google.com/**', async route => {
         const req = route.request();
         if (server.slowGet && /"action":"get"/.test(req.postData() || '')) await new Promise(r => setTimeout(r, 2500));
         if (req.method() === 'OPTIONS') return route.fulfill({status: 204, headers: {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}});
         const body = req.method() === 'POST' ? JSON.parse(req.postData() || '{}') : {};
-        return route.fulfill({contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify(req.method() === 'GET' ? {ok: true, service: 'route-shortcode', version: 2} : handle(body))});
+        return route.fulfill({contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: req.method() === 'GET' ? gs.doGet().text : JSON.stringify(handle(body))});
     });
     const teacherCtx = await browser.newContext({viewport: {width: 1280, height: 900}});
     const learnerCtx = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
@@ -67,6 +68,8 @@ module.exports = async ({browser, site}) => {
         // V5.11.0: the instructor sets how long the link is valid; it goes into the message and the task.
         const until = new Date(Date.now() + 7 * 864e5), untilIso = until.toISOString().slice(0, 10);
         await teacher.locator('#activity [name=until]').fill(untilIso);
+        // V5.12.4: a remote activity is saved only after the instructor confirms the summary of its settings.
+        await teacher.locator('#activity [name=confirmPlan]').check();
         await teacher.locator('#activity button[type=submit]').click();
         await teacher.waitForURL(/#activities\//);
         // V5.11.1: the activity settings (mode, channel, link validity) come before the groups and «Dot grupai kartīti».
@@ -84,8 +87,8 @@ module.exports = async ({browser, site}) => {
         await teacher.waitForFunction(() => !!publicTask && !!assignmentLink && routeSuite.assignments(toolContext).some(a => /^#task=/.test(a.learner || '')));
         const lesson = await teacher.evaluate(() => ({url: assignmentLink, ib: publicTask.ib, task: workspace.activeId, ctx: toolContext, inbox: JSON.parse(localStorage.getItem('route-suite:v1:inbox')),
             answers: refs.map(record => Object.fromEntries(fields.map(([key]) => [key, String(record[key] || '')])))}));
-        assert.equal(lesson.ib, 'ab'.repeat(10), 'published task carries the inbox id');
-        assert.equal(lesson.inbox.boxes[0].key, 'cd'.repeat(16));
+        assert.equal(lesson.ib, server.box, 'published task carries the inbox id');
+        assert.equal(lesson.inbox.boxes[0].key, server.key);
         assert.deepEqual(await teacher.evaluate(() => ({rm: publicTask.rm, ch: publicTask.ch})), {rm: 1, ch: {k: 'eklase', to: 'Testa Vadītājs'}});
         const dl = await teacher.evaluate(() => publicTask.dl);
         assert.equal(new Date(dl).getDate(), new Date(untilIso + 'T12:00').getDate(), 'task carries the deadline');
@@ -148,13 +151,15 @@ module.exports = async ({browser, site}) => {
         await learner.locator('#main .tutorial').waitFor();
         assert.equal(await informal(learner), '', 'tutorial in formal Latvian');
         assert.match(await learner.locator('#main').innerText(), /Atveriet|Ierakstiet|Izvēlieties|Pieskarieties|Spiediet|Turpināt/);
-        await learner.evaluate(async () => {
-            for (let step = 0; step < 20 && !tutorialDone; step++) { if (tutorialKey() === 'submit') { render(); window.__submitStep = document.querySelector('#main').innerText; } tutorialSolve(); tutorialNext(); }
+        // V5.12.0: a remote work starts only through the real «Esmu gatavs» step, which opens the server session.
+        await learner.evaluate(() => {
+            while (tutorialStep < tutorialSteps().length - 1) { if (tutorialKey() === 'submit') { render(); window.__submitStep = document.querySelector('#main').innerText; } tutorialSolve(); tutorialNext(); }
+            tutorialAgree = true; tutorialCalcOpened = true;
             name = 'Attālināts Dalībnieks'; studentGroup = 'Attālinātā grupa'; studentSchool = 'Testa skola'; studentIns = 'Testa Vadītājs'; saveDraft(true); render();
         });
-        await learner.waitForFunction(() => !document.querySelector('#startup')?.checkVisibility?.() && page === 'student', null, {timeout: 30000});
-        const startBtn = learner.getByRole('button', {name: 'Sākt darbu'});
-        if (await startBtn.count()) await startBtn.click();
+        await learner.locator('[data-a=tutorialNext]').click();
+        await learner.locator('dialog.route-confirm[open]').locator('button[value=yes]').click();
+        await learner.waitForFunction(() => startedAt > 0 && tutorialDone && page === 'student', null, {timeout: 30000});
         // Remote tutorial: the «review and submit» step speaks about automatic sending, not about showing a QR.
         const submitStep = await learner.evaluate(() => window.__submitStep || '');
         if (submitStep) assert.ok(/automātiski/.test(submitStep) && !/Parādu iesnieguma QR/.test(submitStep), 'remote tutorial step: ' + submitStep.slice(0, 300));
@@ -302,6 +307,7 @@ module.exports = async ({browser, site}) => {
         // The submission short code typed in Master is resolved (and recognised as already received).
         await teacher.locator('#intake [name=code]').fill(shortCode.toLowerCase());
         await teacher.locator('#intake button[type=submit], #intake button').last().click();
+        // V5.12.7: an identical copy of a saved remote work is a duplicate, not a new suspicious entry.
         await teacher.locator('#intake-status').getByText(/Jau saņemts/).waitFor();
         // V5.11.0: the receipt from the participant's message is checked in Master («Iesniegumi»), in any letter case.
         const receipt = (reply.match(/kvīts ([A-Za-z0-9_-]{8})/) || [])[1];

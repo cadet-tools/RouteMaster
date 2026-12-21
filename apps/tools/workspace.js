@@ -641,13 +641,23 @@ async function receiveFromMaster(token,taskId,publication,revision,acceptOther,r
             trust = await remotePacketTrust(packet, remote?.grade, publication);
             // Keep questionable packets out of normal results and on the server for investigation.
             // A manual QR for a remote task has no server receipt either.
-            if (trust.state !== 'verified') return {kind:'quarantine', taskId, name:String(packet.name || ''), trust};
+            if (trust.state !== 'verified') {
+                // V5.12.7: the same packet again (e.g. its short code typed in Master after the server delivery) is a
+                // duplicate of the work already saved here, not a new suspicious entry. Only an identical copy of a saved
+                // work qualifies — other answers, another revision or a graded server entry still go to quarantine.
+                const same = trust.state === 'unverified' && !remote?.grade ? subs.find(s => s.id === String(packet.id)) : null;
+                const answers = same ? packet.a.map(a => Object.fromEntries(fields.map(([k], i) => [k, a[i]]))) : null;
+                const copy = same && receiptRevision(same.returnRevision) === receiptRevision(packet.returnRevision) && JSON.stringify(same.answers) === JSON.stringify(answers);
+                if (!copy) return {kind:'quarantine', taskId, name:String(packet.name || ''), trust};
+                trust = {state:'duplicate', reasons:[]};
+            }
         }
     }
     const seen = new Set([...incidents,...permissions].map(item => item.incidentId));
     const importer = typeof routeMasterImporter === 'function' ? routeMasterImporter : importSubmission;
     const result = await importer('submit=' + token, {quiet:true,forwardedTask:taskId,acceptOther});
     if (storageError || !['incident','permission','submission','update','dup','otherIns'].includes(result?.kind)) throw Error();
+    if (trust?.state === 'duplicate' && result.kind !== 'dup') throw Error();
     if (result.kind === 'otherIns') return result;
     if (result.taskId !== taskId) throw Error();
     if (!toolCards) {
