@@ -27,7 +27,12 @@ function startMaster() {
     const field = (name, label) => `<label>${label}<input required maxlength="120" name="${name}"></label>`;
     const saveButton = () => `<button class="primary" type="submit">${t('Saglabāt', 'Save')}</button>`;
     const heading = (title, body = '') => `<h1>${escape(title)}</h1>${body ? `<p class="muted">${escape(body)}</p>` : ''}`;
-    const section = (title, content) => `<section class="card"><h2>${escape(title)}</h2>${content}</section>`;
+    const section = (title, content, focus = '') => `<section class="card"${focus ? ` data-focus="${escape(focus)}"` : ''}><h2>${escape(title)}</h2>${content}</section>`;
+    // V5.12.9: after an action, bring the next step into view (its top under the fixed header), without a pulse.
+    const goFocus = (hash, target) => {
+        try { sessionStorage.setItem('route-suite:focus', JSON.stringify({id:'nav', target, href:new URL(hash || location.hash, location.href).href, at:Date.now(), quiet:true})); } catch { }
+        if (hash && hash !== location.hash) location.hash = hash; else window.routeFocus?.apply();
+    };
     // Items may be HTML strings or {html, search, f:{key:value}} for the shared list filter (V5.8.0).
     const list = (items, empty, id = '') => items.length ? `<ul class="rows"${id ? ` id="${id}"` : ''}>${items.map(value => typeof value === 'string' ? '<li>' + value + '</li>'
         : `<li data-search="${escape(value.search)}"${Object.entries(value.f || {}).map(([k, x]) => ` data-f-${k}="${escape(x)}"`).join('')}>${value.html}</li>`).join('')}${id ? `<li class="filter-empty muted" hidden>${t('Nekas neatbilst meklēšanai vai filtram.','Nothing matches the search or filter.')}</li>` : ''}</ul>` : `<p class="muted">${escape(empty)}</p>`;
@@ -626,11 +631,26 @@ function startMaster() {
         const m = model();
         return heading(t('Aktivitātes', 'Activities'), t('Aktivitāte ir apmācību pasākums: tajā apvieno grupas, uzdevumus un rezultātus. Kartīte ir atkārtoti izmantojams uzdevums RouteCards bibliotēkā. Kad kartīti dod grupai un publicē, grupa saņem savu QR, saiti un īso kodu, un tās darbi kļūst par rezultātiem.', 'An activity is a training event that brings together groups, assignments and results. A card is a reusable assignment in the RouteCards library. When you give a card to a group and publish it, the group gets its own QR, link and short code, and its work becomes results.')) +
             looseNote(m) +
-            section(t('Aktivitāšu saraksts', 'Activity list'), filterBar('activity-list', liveActivities().length, t('Aktivitāte vai grupa','Activity or group')) + list(liveActivities().slice().reverse().map(activity => {
-                const rows = m.rows.filter(r => r.activity.id === activity.id), works = rows.flatMap(r => r.results), avg = avgOf(works);
-                return {search:activity.name + ' ' + activity.groups.map(groupName).join(' '), html:`<label class="act-pick"><input type="checkbox" data-act-pick="${activity.id}" aria-label="${t('Atzīmēt','Select')} ${escape(activity.name)}"></label><div class="act-main"><strong>${escape(activity.name)}</strong><small>${activity.groups.length} ${t('grupas', 'groups')} · ${rows.length} ${t('uzdevumi','assignments')} · ${works.length} ${t('darbi','works')}${avg === null ? '' : ' · ' + t('vidēji','avg') + ' ' + avg + '%'}</small>
+            section(t('Aktivitāšu saraksts', 'Activity list'), filterBar('activity-list', liveActivities().length, t('Aktivitāte vai grupa','Activity or group')) + (() => {
+                // V5.12.9: newest first (creation time; older records by their stored order). Active and prepared are shown;
+                // completed ones (every group's sessions ended or unpublished, nothing chosen and waiting) are folded below.
+                // Archived activities stay in «Arhīvs», never here. Search covers both parts.
+                const order = liveActivities().map((a, i) => [a, i]).sort((x, y) => ((+y[0].created || 0) - (+x[0].created || 0)) || (y[1] - x[1])).map(([a]) => a);
+                const done = activity => activity.groups.length > 0 && activity.groups.every(g => {
+                    const rows = m.rows.filter(r => r.activity.id === activity.id && r.group === g);
+                    // A group without sessions (also one with a chosen card not started yet) is prepared, not completed.
+                    return rows.length && rows.every(r => ['ended','off'].includes(sessState(r)));
+                });
+                const item = activity => {
+                    const rows = m.rows.filter(r => r.activity.id === activity.id), works = rows.flatMap(r => r.results), avg = avgOf(works);
+                    return {search:activity.name + ' ' + activity.groups.map(groupName).join(' '), html:`<label class="act-pick"><input type="checkbox" data-act-pick="${activity.id}" aria-label="${t('Atzīmēt','Select')} ${escape(activity.name)}"></label><div class="act-main"><strong>${escape(activity.name)}</strong><small>${activity.groups.length} ${t('grupas', 'groups')} · ${rows.length} ${t('uzdevumi','assignments')} · ${works.length} ${t('darbi','works')}${avg === null ? '' : ' · ' + t('vidēji','avg') + ' ' + avg + '%'}</small>
                     <small>${activity.groups.map(g => escape(groupName(g))).join(', ')}</small></div>${actions(activityPath(activity.id), t('Atvērt', 'Open'))}`};
-            }), t('Aktivitāšu vēl nav. Izveido pirmo zemāk.', 'No activities yet. Create the first one below.'), 'activity-list') +
+                };
+                const current = order.filter(a => !done(a)), finished = order.filter(done);
+                return `<div id="activity-list">` + list(current.map(item), finished.length ? t('Visas aktivitātes ir pabeigtas — skatiet zemāk.','All activities are completed — see below.') : t('Aktivitāšu vēl nav. Izveido pirmo zemāk.', 'No activities yet. Create the first one below.')) +
+                    (finished.length ? `<details class="act-finished" data-filter-group><summary>${t('Pabeigtās aktivitātes','Completed activities')} · ${finished.length}</summary>${list(finished.map(item), '')}</details>` : '') +
+                    `<p class="filter-empty muted" hidden>${t('Nekas neatbilst meklēšanai.','Nothing matches the search.')}</p></div>`;
+            })() +
                 (liveActivities().length ? `<div class="tools mt"><button type="button" id="act-archive-picked" disabled>${t('Arhivēt atzīmētās','Archive selected')}</button></div>` : '')) +
             section(t('Jauna aktivitāte', 'New activity'), `<p class="muted">${t('Pēc saglabāšanas atver aktivitāti, pievieno grupas un sagatavo kartīti.','After saving, open the activity, add groups and prepare a card.')}</p><form id="activity">${field('name', t('Nosaukums', 'Name'))}
                 <label>${t('Rīks', 'Tool')}<select name="tool"><option value="RouteCards">RouteCards</option><option disabled>RouteGo · ${t('izstrādē', 'in development')}</option><option disabled>RouteMap · ${t('izstrādē', 'in development')}</option><option disabled>RouteLab · ${t('izstrādē', 'in development')}</option></select></label>
@@ -670,13 +690,13 @@ function startMaster() {
             section(t('Grupas', 'Groups'), (links ? `<div class="tools">${links}</div>` : `<p class="muted">${t('Aktivitātei vēl nav grupu. Pievieno grupu, lai tai dotu kartīti.','No groups yet. Add a group to give it a card.')}</p>`) + (candidates.length
                 ? `<form id="assign" class="mt"><label>${t('Esoša grupa', 'Existing group')}<select name="group"><option value="">${t('— izvēlies —','— choose —')}</option>${selections(candidates)}</select></label><span class="or muted">${t('vai','or')}</span><label>${t('Jauna grupa', 'New group')}<input name="newGroup" maxlength="120" placeholder="${t('piem., 9.c vai E24-3/4','e.g. 9c or E24-3/4')}"></label><button class="primary" type="submit">${t('Pievienot grupu','Add group')}</button></form>`
                 : `<form id="assign" class="mt"><label>${t('Jauna grupa', 'New group')}<input name="newGroup" maxlength="120" required placeholder="${t('piem., 9.c vai E24-3/4','e.g. 9c or E24-3/4')}"></label><button class="primary" type="submit">${t('Pievienot grupu','Add group')}</button></form>`) +
-                `<p class="hint">${t('Grupa ir klase vai vienība, kas pilda uzdevumu. Pēc pievienošanas zemāk izvēlies «Dot grupai kartīti».','A group is the class or unit doing the task. After adding it, choose “Give the group a card” below.')}</p>`) +
+                `<p class="hint">${t('Grupa ir klase vai vienība, kas pilda uzdevumu. Pēc pievienošanas zemāk izvēlies «Dot grupai kartīti».','A group is the class or unit doing the task. After adding it, choose “Give the group a card” below.')}</p>`, 'activity-groups') +
             (validGroup ? section(groupName(validGroup) + ' · ' + t('kartītes un rezultāti','cards and results'),
                 `<p class="muted mode-summary">${t('Izpildes veids','Mode')}: <b>${activity.remote === true ? t('Attālināti','Remote') : t('Klātienē','In person')}</b>${activity.remote === true && activity.until ? ' · ' + t('saite derīga līdz','link valid until') + ' ' + escape(activity.until.split('-').reverse().join('.')) : ''} · ${t('maina sadaļā «Aktivitātes iestatījumi» augstāk','change in «Activity settings» above')}</p>` +
                 groupFlow(activity, validGroup, groupRows, m) +
                 (groupRows.length ? sessBar(groupRows.length, 'grp') + '<div class="dash-list" data-sess-list="grp">' + groupRows.map(row => rowLine(row, origin, false) + startsBlock(row)).join('') + '</div>'
                     : `<p class="muted">${t('Šai grupai vēl nav kartītes. Izvēlieties kartīti un spiediet «Izmantot šo kartīti» (vai izveidojiet jaunu), tad «Atvērt uzdevuma lapu» — tur iestata laiku un spiež «Sākt».','This group has no card yet. Choose a card and press “Use this card” (or create a new one), then “Open the assignment page” — set the time there and press “Start”.')}</p>`) +
-                (() => { const ws = resultWorks(m).filter(w => w.row.activity.id === activity.id && w.row.group === validGroup); return ws.length ? `<h3 class="mt">${t('Grupas rezultāti','Group results')} · ${ws.length}</h3>` + workTable(ws, true) : ''; })()) : '') +
+                (() => { const ws = resultWorks(m).filter(w => w.row.activity.id === activity.id && w.row.group === validGroup); return ws.length ? `<h3 class="mt">${t('Grupas rezultāti','Group results')} · ${ws.length}</h3>` + workTable(ws, true) : ''; })(), 'group:' + validGroup) : '') +
             section(t('Arhivēšana','Archive'), `<p class="muted">${t('Kad aktivitāte beigusies, arhivē to — tā pazūd no sarakstiem un rezultātiem, bet to var atjaunot.','When the activity is over, archive it — it disappears from lists and results but can be restored.')}</p>
                 <div class="tools mt"><button type="button" data-archive-activity="${activity.id}">${t('Arhivēt aktivitāti','Archive activity')}</button></div>`);
     }
@@ -708,7 +728,7 @@ function startMaster() {
                 <p class="give-card-title"><b>${t('Dot grupai kartīti','Give the group a card')}</b> <span class="muted">${t('Kartīte paliek bibliotēkā un to var izmantot citām grupām un aktivitātēm; katrai grupai ir sava publicēšana un rezultāti.','The card stays in the library for other groups and activities; each group has its own publication and results.')}</span></p>
                 ${library.length ? `<label>${t('Esoša kartīte no bibliotēkas','Existing card from the library')}<select name="card">${options}</select></label><button class="primary" type="submit">${t('Izmantot šo kartīti','Use this card')}</button>` : `<p class="muted">${t('Bibliotēkā vēl nav kartīšu.','No cards in the library yet.')}</p>`}
                 <a class="button" href="${escape(toolPath('routecards', activity, group) + '&new=1')}">${routeFamily.icon('plus')}${t('Jauna kartīte','New card')}</a>
-            </form>` + (chosenOpen ? `<div class="chosen-card notice ok mt-s" role="status"><p><b>${t('Izvēlēta kartīte','Chosen card')}:</b> ${escape(chosen.title)}. ${t('Atveriet uzdevuma lapu, lai iestatītu laiku un sāktu.','Open the assignment page to set the time and start.')}</p>
+            </form>` + (chosenOpen ? `<div class="chosen-card notice ok mt-s" role="status" data-focus="chosen:${escape(group)}"><p><b>${t('Izvēlēta kartīte','Chosen card')}:</b> ${escape(chosen.title)}. ${t('Atveriet uzdevuma lapu, lai iestatītu laiku un sāktu.','Open the assignment page to set the time and start.')}</p>
                 <a class="button primary" href="${escape(toolPath('routecards', activity, group) + '&card=' + encodeURIComponent(chosen.id) + '&view=qr')}">${routeFamily.icon('play')}${t('Atvērt uzdevuma lapu','Open the assignment page')}</a></div>` : '');
     }
 
@@ -1418,6 +1438,7 @@ function startMaster() {
                 if (!activity || !card) throw Error();
                 routeSuite.write('chosen-card:' + routeSuite.suffix({ activity: activity.id, group: form.dataset.group }), card);
                 render(); status.textContent = t('Kartīte izvēlēta. Atveriet uzdevuma lapu, lai iestatītu laiku un sāktu.','Card chosen. Open the assignment page to set the time and start.');
+                goFocus('', 'chosen:' + form.dataset.group);
                 return;
             }
             if (form.id === 'master-profile') {
@@ -1434,16 +1455,16 @@ function startMaster() {
                     if (!target.groups.includes(id)) target.groups.push(id);
                 });
                 status.textContent = t('Grupa pievienota aktivitātei.', 'Group added to the activity.');
-                location.hash = activityPath(activity.id, id);
+                goFocus(activityPath(activity.id, id), 'group:' + id);
                 return;
             } else if (form.id === 'assign') {
                 status.textContent = t('Izvēlies esošu grupu vai ieraksti jaunas grupas nosaukumu.', 'Choose an existing group or type a new group name.');
                 return;
             } else if (form.id === 'activity' && name) {
                 const id = crypto.randomUUID();
-                editData(next => { next.activities.push(applyMode({ id, name, groups: [], tool: 'RouteCards', finalApproval: values.has('finalApproval') }, values)); });
+                editData(next => { next.activities.push(applyMode({ id, name, groups: [], tool: 'RouteCards', finalApproval: values.has('finalApproval'), created: Date.now() }, values)); });
                 status.textContent = t('Aktivitāte izveidota. Pievieno grupu.', 'Activity created. Add a group.');
-                location.hash = activityPath(id);
+                goFocus(activityPath(id), 'activity-groups');
                 return;
             } else if (name && ['activity', 'group', 'person'].includes(form.id)) {
                 const entry = { id: crypto.randomUUID(), name };

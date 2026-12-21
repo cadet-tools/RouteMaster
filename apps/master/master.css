@@ -302,7 +302,8 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 @media (max-width:900px) { .route-master #status:not(:empty) { bottom:88px; } }
 .route-master #assign { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
 .route-master #assign label { flex:1 1 220px; }
-.route-master #assign .or { align-self:center; padding-bottom:12px; }
+/* V5.12.9: «vai» sits on the line of the fields (same height as the inputs), not between label and field. */
+.route-master #assign .or { align-self:flex-end; height:46px; display:flex; align-items:center; padding:0 2px; }
 .route-master .res-pick { width:36px; }
 .route-master .res-pick input { width:20px; height:20px; margin:0; }
 .route-master .res-pickbar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:10px 14px; margin:0 0 12px; border:1px solid var(--accent); border-radius:12px; background:var(--surface-2); position:sticky; top:0; z-index:4; }
@@ -482,3 +483,25 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .works-activity > summary { cursor:pointer; font-weight:600; padding:6px 0; }
 @media (max-width:640px) { .inbox-case { flex-direction:column; } .case-facts { grid-template-columns:1fr; } .case-facts dt { margin-top:4px; } }
 #main .case-history li { display:block; padding:3px 0; border:0; min-height:0; }
+
+/* V5.12.9 lists on phones (iPhone check): the checkbox always sits left of the name on the same line, «Atvērt» always in
+   the same place, buttons one height and one line — whatever the length of names. */
+.route-master ul.rows > li:has(> .act-pick) { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:8px 12px; }
+.route-master ul.rows > li:has(> .act-pick) > .tools { width:auto; grid-column:3; justify-content:flex-end; }
+.route-master ul.rows > li:has(> .act-pick) > .tools > .button { flex:0 0 auto; min-width:96px; }
+.route-master .dash-row.has-pick, .route-master ul.rows > li:has(> .sess-pick) { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:10px 14px; }
+.route-master .dash-row.has-pick > .dash-row-main, .route-master ul.rows > li:has(> .sess-pick) > div:not(.tools) { grid-column:2; }
+.route-master :is(.dash-row, .rows li) .tools :is(.button, button) { white-space:nowrap; }
+.route-master .act-finished { margin-top:12px; }
+.route-master .act-finished > summary { cursor:pointer; font-weight:600; padding:8px 0; }
+@media (max-width: 680px) {
+    .route-master ul.rows > li:has(> .act-pick) > .tools > .button { min-width:0; padding-inline:14px; }
+    .route-master .dash-row.has-pick, .route-master ul.rows > li:has(> .sess-pick) { grid-template-columns:auto minmax(0, 1fr); }
+    .route-master .dash-row.has-pick > .tools, .route-master ul.rows > li:has(> .sess-pick) > .tools { grid-column:1 / -1; width:100%; display:grid; grid-template-columns:1fr; gap:8px; }
+    .route-master .dash-row.has-pick > .tools :is(.button, button), .route-master ul.rows > li:has(> .sess-pick) > .tools :is(.button, button) { width:100%; min-height:46px; overflow:hidden; text-overflow:ellipsis; }
+}
+/* V5.12.9: the checkbox lines up with the first line of the name; the status toast stays above the tab bar on iPhone. */
+.route-master ul.rows > li:has(> .act-pick), .route-master .dash-row.has-pick, .route-master ul.rows > li:has(> .sess-pick) { align-items:start; }
+.route-master :is(.act-pick, .sess-pick) { padding-top:2px; }
+.route-master ul.rows > li:has(> .act-pick) > .tools { align-self:center; }
+@media (max-width:900px) { .route-master #status:not(:empty) { bottom:calc(88px + env(safe-area-inset-bottom)); } }

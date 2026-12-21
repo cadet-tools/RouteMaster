@@ -442,3 +442,14 @@ body.route-remote .grp-wait { display:none; }
     50% { box-shadow:0 0 0 7px color-mix(in srgb, var(--accent, #2a7de1) 28%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .route-focus { animation:none; } }
 .route-focus-missing { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
+
+/* V5.12.9 header on phones: a cut-off name («RouteMa…», «Ro…») is replaced by the tool's own icon where there is no room
+   (with the back arrow up to 400 px, always up to 365 px); the name stays where it fits. */
+@media screen and (max-width:400px) {
+    :is(body.instructor,body.route-master) .top:has(.family-switch):has(.family-back) .brand .family-wordmark { display:none; }
+    :is(body.instructor,body.route-master) .top:has(.family-switch):has(.family-back) .brand { min-width:36px; justify-content:center; }
+}
+@media screen and (max-width:365px) {
+    body.route-master .top:has(.family-switch) .brand .family-wordmark { display:none; }
+    body.route-master .top:has(.family-switch) .brand { min-width:36px; justify-content:center; }
+}
