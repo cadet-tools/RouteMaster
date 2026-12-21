@@ -179,3 +179,6 @@ Plāns un posmi: [REMOTE-MODE.md](REMOTE-MODE.md).
 
 ### V5.12.5 — lokālā drošības notikumu izskatīšana
 Esošajā ierīces krātuvē route-suite:v1:notices papildus paziņojumu masīvam ir cases ar minimālu izskatīšanas metainformāciju (identifikators, veids, virsraksts, apraksts, grupa, laiks, arhīva statuss). Jaunie attālināto iesniegumu ieraksti tiek sasaistīti ar iesūtnes un ieraksta ID; parādīšana #inbox/<id> nemaina autorizāciju. Paziņojumu dzēšana neizdzēš cases, arhivēšana neapstiprina, nepārvērtē un nedzēš iesniegumus serverī. Ieraksti ir lokāli, ārpus Drive rezerves kopijas; servera pierādījumu derīguma termiņi nemainās. Karantīnas iesniegums netiek ack. Servera incidenta metadati tiek lokāli saglabāti pirms ack.
+
+### V5.12.6 — paziņojumu diagnostikas momentuzņēmums
+Izstrādātāja panelis nolasa route-suite:v1:notices tikai pēc eksporta pieprasījuma. Formāts route-notification-diagnostics v1 satur items, cases, dismissed un skaitītājus; atļauti tikai metadatu lauki. Eksports nav rezerves kopijas imports un nepalielina paziņojumu glabāšanas termiņu. Nav servera pieprasījumu, krātuves izmaiņu vai iesūtnes atslēgu eksporta.
