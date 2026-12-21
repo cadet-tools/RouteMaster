@@ -1138,4 +1138,3 @@ function simulateTime() {
     const n = now(), start = m === 'wait' ? Math.ceil((n + 60000) / 60000) * 60000 : m === 'run' ? n - 1000 : n - lim * 60000 - 60000;
     publicTask = { ...publicTask, limit: lim, start, end: start + lim * 60000 };
 }
-

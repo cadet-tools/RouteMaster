@@ -73,4 +73,3 @@ else if (!location.hash) {
         if (!hasDraft) showStartup(false);
     } catch { }
 }
-

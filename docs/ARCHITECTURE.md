@@ -176,3 +176,6 @@ Plāns un posmi: [REMOTE-MODE.md](REMOTE-MODE.md).
 - Kvīts: `receiveFromMaster(..., {sha})` → `sub.receipt` (8 zīmes) → `detail.receipt`; Master «Iesniegumi» 8 zīmju ievade pārbauda kvīti (reģistrs nav svarīgs), meklētājs to atrod.
 - E-pasts: `route-suite:v1:mail` (ierīcē) un `routeInbox.setMail` → `inbox.mail` katrai iesūtnei; jaunām iesūtnēm adrese tiek pievienota automātiski.
 
+
+### V5.12.5 — lokālā drošības notikumu izskatīšana
+Esošajā ierīces krātuvē route-suite:v1:notices papildus paziņojumu masīvam ir cases ar minimālu izskatīšanas metainformāciju (identifikators, veids, virsraksts, apraksts, grupa, laiks, arhīva statuss). Jaunie attālināto iesniegumu ieraksti tiek sasaistīti ar iesūtnes un ieraksta ID; parādīšana #inbox/<id> nemaina autorizāciju. Paziņojumu dzēšana neizdzēš cases, arhivēšana neapstiprina, nepārvērtē un nedzēš iesniegumus serverī. Ieraksti ir lokāli, ārpus Drive rezerves kopijas; servera pierādījumu derīguma termiņi nemainās. Karantīnas iesniegums netiek ack. Servera incidenta metadati tiek lokāli saglabāti pirms ack.

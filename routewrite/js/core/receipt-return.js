@@ -88,4 +88,3 @@ async function reopenReceipt(raw, receipt = completionView) {
     };
     return navigator.locks?.request ? navigator.locks.request('routemaster:routewrite:v1:receipt:' + t.id, restore) : restore();
 }
-

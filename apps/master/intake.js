@@ -149,8 +149,7 @@ const masterIntake = (() => {
         if (result.kind === 'quarantine') {
             status.dataset.state = 'warning';
             status.textContent = t('Aizdomīgs darbs — nav pieņemts rezultātos', 'Suspicious work — not accepted into results') + ' · ' + result.trust.reasons.join(', ');
-            if (!screen.remoteItem && typeof routeNotices !== 'undefined') routeNotices.add({kind:'incident', category:'security', group:match.group,
-                title:t('Aizdomīgs iesniegums nav pieņemts','Suspicious submission not accepted'), detail:status.textContent, href:'#inbox'});
+            if (!screen.remoteItem && typeof routeNotices !== 'undefined') caseNotice({kind:'incident',category:'security',group:match.group,id:'manual:' + Date.now(), title:t('Aizdomīgs iesniegums nav pieņemts','Suspicious submission not accepted'),detail:[match.title,match.group,result.name,status.textContent].filter(Boolean).join(' · ')},'quarantine',Date.now());
             return;
         }
         const type = result.kind === 'start' ? (result.repeat ? t('Atkārtots darba sākums!','Repeated start!') : t('Darba sākums','Work started')) :
@@ -280,12 +279,13 @@ const masterIntake = (() => {
             const result = screen.remoteItem?.grade && match.target !== 'RouteCheck'
                 ? {kind:'quarantine', name:match.packet?.name || '', trust:{state:'mismatch',reasons:['iesnieguma veids']}}
                 : await handler.accept(match,token,screen);
-            if (!alive(screen)) return;
+            if (!alive(screen) && !screen.remoteItem) return;
             if (result?.held) return {match, held:result};
             if (!result) { status.textContent = t('Darbs nav pieņemts.','Submission declined.'); return {match, declined:true}; }
             screen.last = code;
             screen.lastAt = Date.now();
-            report(screen,match,result);
+            if (alive(screen)) report(screen,match,result);
+            else if (screen.remoteItem) { const bg = backgroundScreen(); bg.remoteItem = screen.remoteItem; try { report(bg,match,result); } finally { bg.remoteItem = false; } }
             return {match,result};
         }
         throw Error();
@@ -336,14 +336,44 @@ const masterIntake = (() => {
 
     // V5.9.5 remote submissions: while "Iesniegumi" is open, items in the workspace inboxes are processed exactly
     // like a scanned QR and acknowledged only after they were saved (or were already saved before).
+    function caseNotice(n, type, at) {
+        if (typeof routeNotices === 'undefined') return false;
+        const href = '#inbox/' + encodeURIComponent(n.id);
+        const saved = routeNotices.recordCase?.({id:n.id,title:n.title,detail:n.detail,group:n.group,type,at});
+        if (saved === false) return false;
+        if (routeNotices.add({...n,href,at}) === null) return false;
+        if (panel) panel.refresh();
+        return true;
+    }
     let remoteTimer = 0, remoteBusy = false;
-    const remoteFailed = new Set(), remoteHeld = new Set();
-    async function remoteRound(screen = panel || backgroundScreen()) {
+    const remoteFailed = new Set(), remoteHeld = new Set(), quarantined = new Set();
+    const itemKey = item => item.box.id + ':' + item.id;
+    // One notification per participant: who, what result, which card / group / activity — and a link to that work.
+    function notifyArrival({match,result,at,id}) {
+        if (typeof routeNotices === 'undefined') return;
+        const t = backgroundScreen().t;
+        const who = result.name || t('Bez vārda', 'No name'), pct = Number.isFinite(result.pct) ? ' · ' + result.pct + '%' : '';
+        const sent = at ? ' · ' + t('nosūtīts', 'sent') + ' ' + new Date(at).toLocaleTimeString(document.documentElement.lang === 'en' ? 'en-GB' : 'lv-LV', {hour:'2-digit', minute:'2-digit'}) : '';
+        const hm = ms => new Date(ms).toLocaleTimeString(document.documentElement.lang === 'en' ? 'en-GB' : 'lv-LV', {hour:'2-digit', minute:'2-digit'});
+        if (result.kind === 'start') {
+            return routeNotices.add({kind: result.repeat ? 'incident' : 'remote', category:result.repeat ? 'security' : 'start', group:match.group, id:'received:' + id, at, title: (result.repeat ? t('Atkārtots darba sākums', 'Repeated start') : t('Sāka darbu', 'Started')) + ': ' + who,
+                detail: [match.title, match.group, match.activity].filter(Boolean).join(' · ') + ' · ' + t('sāka', 'started') + ' ' + hm(result.at) +
+                    (result.until ? ' · ' + t('laiks līdz', 'time until') + ' ' + hm(result.until) : ' · ' + t('bez laika limita', 'no time limit')) +
+                    (result.repeat ? ' · ' + t('šis vārds jau sāka darbu citā pārlūkā vai ierīcē', 'this name already started in another browser or device') : ''), href: result.href});
+        }
+        const head = result.kind === 'incident' ? t('Incidents', 'Incident') + ': ' + who
+            : result.kind === 'permission' ? t('Labošanas pieprasījums', 'Correction request') + ': ' + who
+            : (result.kind === 'update' ? t('Labots darbs', 'Updated work') : t('Jauns darbs', 'New work')) + ': ' + who + pct;
+        return routeNotices.add({kind: result.kind === 'incident' || result.kind === 'permission' ? 'incident' : 'remote',
+            category:result.kind === 'incident' ? 'incident' : result.kind === 'permission' ? 'review' : 'submission', group:match.group, id:'received:' + id, at, title: head, detail: [match.title, match.group, match.activity].filter(Boolean).join(' · ') + ' · ' + t('attālināti', 'remotely') + sent, href: result.href});
+    }
+    async function remoteRound(screen = panel || backgroundScreen(), only = '') {
+        if (!only && panel && typeof location !== 'undefined' && location.hash.startsWith('#inbox/')) screen = backgroundScreen();
         if (remoteBusy || busy || !alive(screen) || camera || typeof routeInbox === 'undefined' || !routeInbox.live().length || navigator.onLine === false) return;
         remoteBusy = true;
         const {t} = screen;
         try {
-            const all = await routeInbox.take(), items = all.filter(item => !remoteFailed.has(item.box.id + item.id) && !(screen.background && remoteHeld.has(item.box.id + item.id)));
+            const all = await routeInbox.take(), items = all.filter(item => (!only || itemKey(item) === only) && !quarantined.has(itemKey(item)) && !remoteFailed.has(itemKey(item)) && !(screen.background && remoteHeld.has(itemKey(item))));
             const clock = new Date().toLocaleTimeString(document.documentElement.lang === 'en' ? 'en-GB' : 'lv-LV', {hour:'2-digit', minute:'2-digit'});
             // V5.12.0: the server's incident records (also from the time Master was closed) — shown, then acknowledged.
             if (all.incidents?.length && typeof routeNotices !== 'undefined') {
@@ -361,10 +391,10 @@ const masterIntake = (() => {
                 for (const x of all.incidents) {
                     const when = new Date(x.last || x.at).toLocaleString(document.documentElement.lang === 'en' ? 'en-GB' : 'lv-LV', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
                     const task = typeof routeData !== 'undefined' ? routeData.cards().find(r => r.published?.id === x.task || r.id === x.task) : null;
-                    routeNotices.add({kind:'incident', category:'security', group:task?.group, id:'srv:' + x.id, title:t('Aizdomīgi attālināti ieraksti', 'Suspicious remote entries') + ': ' + (kinds[x.type] || x.type) + (x.count > 1 ? ' ×' + x.count : ''),
+                    const recorded = caseNotice({kind:'incident', category:'security', group:task?.group, id:'srv:' + x.id, title:t('Aizdomīgi attālināti ieraksti', 'Suspicious remote entries') + ': ' + (kinds[x.type] || x.type) + (x.count > 1 ? ' ×' + x.count : ''),
                         detail:[when, task ? [task.title, task.group].filter(Boolean).join(' · ') : '', x.pid ? t('dalībnieka ID (nepārbaudīts) ', 'participant ID (unverified) ') + x.pid : t('ID nav zināms', 'ID unknown'), x.att ? t('mēģinājums ', 'attempt ') + String(x.att).slice(0, 6) : '',
-                            x.rejected ? t('serveris noraidīja', 'refused by the server') : '', x.summary ? t('kopsavilkums izsniegts', 'summary given') : t('kopsavilkums nav izsniegts', 'no summary given')].filter(Boolean).join(' · '), href:'#incidents'});
-                    (byBox.get(x.box) || byBox.set(x.box, []).get(x.box)).push(x.id);
+                            x.rejected ? t('serveris noraidīja', 'refused by the server') : '', x.summary ? t('kopsavilkums izsniegts', 'summary given') : t('kopsavilkums nav izsniegts', 'no summary given')].filter(Boolean).join(' · ')}, 'security', x.last || x.at);
+                    if (recorded) (byBox.get(x.box) || byBox.set(x.box, []).get(x.box)).push(x.id);
                 }
                 for (const [box, ids] of byBox) await routeInbox.ack(box, [], ids);
             }
@@ -374,10 +404,10 @@ const masterIntake = (() => {
                     : t('Attālinātie darbi: jaunu nav · pārbaudīts', 'Remote work: nothing new · checked') + ' ' + clock + t(' (ik pēc 30 s visās RouteMaster lapās).', ' (every 30 s on all RouteMaster pages).');
                 return;
             }
-            const done = new Map(), arrived = [], suspicious = [];
+            const done = new Map();
             let saved = 0, failed = 0;
             for (const item of items) {
-                if (!alive(screen)) return;
+                if (!alive(screen)) screen = backgroundScreen();
                 busy = true;
                 try {
                     screen.manualRun = false;
@@ -387,62 +417,48 @@ const masterIntake = (() => {
                     if (screen.status.dataset.state === 'error') throw Error();
                     // Waiting for the instructor's decision or declined: never acknowledged, so nothing is lost.
                     if (got?.held || got?.declined || !got) {
-                        remoteHeld.add(item.box.id + item.id);
-                        if (got?.declined) remoteFailed.add(item.box.id + item.id);
-                        if (got?.held && typeof routeNotices !== 'undefined') routeNotices.add({kind:'incident', category:'review', group:got.match?.group, id:'held:' + item.id,
+                        remoteHeld.add(itemKey(item));
+                        if (got?.declined) remoteFailed.add(itemKey(item));
+                        if (got?.held && typeof routeNotices !== 'undefined') caseNotice({kind:'incident', category:'review', group:got.match?.group, id:'held:' + itemKey(item),
                             title:t('Darbs gaida tavu lēmumu', 'Work waits for your decision') + ': ' + (got.held.name || t('Bez vārda', 'No name')),
                             detail:[got.match?.title, got.match?.group].filter(Boolean).join(' · ') + ' · ' + t('dalībnieks izvēlējies vadītāju', 'participant chose the instructor') + ' «' + got.held.ins + '». ' + t('Atver «Iesniegumi», lai pieņemtu.', 'Open «Submissions» to accept.'),
-                            href:'#inbox'});
+                            href:'#inbox'}, 'held', item.at);
                         continue;
                     }
-                    remoteHeld.delete(item.box.id + item.id);
-                    if (typeof routeNotices !== 'undefined') routeNotices.remove('held:' + item.id);
-                    if (got?.result && got.result.kind !== 'quarantine' && !got.result.duplicate) arrived.push({...got, at:item.at});
+                    remoteHeld.delete(itemKey(item));
+                    if (typeof routeNotices !== 'undefined') routeNotices.remove('held:' + itemKey(item));
+                    if (got?.result && got.result.kind !== 'quarantine' && notifyArrival({...got, at:item.at, id:itemKey(item)}) === null) throw Error('Notice not saved');
+                    if (typeof routeNotices !== 'undefined') { routeNotices.archiveCase?.('held:' + itemKey(item)); routeNotices.archiveCase?.('failed:' + itemKey(item)); }
                     // V5.12.4: fail closed; do not acknowledge quarantined packets.
                     if (got?.result?.kind === 'quarantine') {
-                        remoteHeld.add(item.box.id + item.id);
-                        if (typeof routeNotices !== 'undefined') routeNotices.add({kind:'incident', category:'security', group:got.match?.group, id:'quarantine:' + item.id,
+                        quarantined.add(itemKey(item));
+                        remoteHeld.add(itemKey(item));
+                        if (typeof routeNotices !== 'undefined') caseNotice({kind:'incident', category:'security', group:got.match?.group, id:'quarantine:' + itemKey(item),
                             title:t('Aizdomīgs iesniegums nav pieņemts','Suspicious submission not accepted'),
-                            detail:[got.result.name, got.match?.title, got.match?.group, got.result.trust?.reasons?.join(', '), t('Ieraksts paliek serverī; nav gala vērtējuma','Entry remains on server; no final grade')].filter(Boolean).join(' · '), href:'#inbox'});
+                            detail:[got.result.name, got.match?.title, got.match?.group, got.result.trust?.reasons?.join(', '), t('Ieraksts paliek serverī; nav gala vērtējuma','Entry remains on server; no final grade')].filter(Boolean).join(' · ')}, 'quarantine', item.at);
                         continue;
                     }
+                    if (typeof routeNotices !== 'undefined') routeNotices.archiveCase?.('quarantine:' + itemKey(item));
                     // Protect mixed-version tabs too: the old importer may return a work without trust.
                     if ((!item.grade && ['submission','new','update','work'].includes(got?.result?.kind)) || got?.result?.mismatch?.length) {
-                        if (typeof routeNotices !== 'undefined') routeNotices.add({kind:'incident', category:'security', group:got.match?.group, id:'unverified:' + item.id,
+                        if (typeof routeNotices !== 'undefined') routeNotices.add({kind:'incident', category:'security', group:got.match?.group, id:'unverified:' + itemKey(item),
                             title:t('Attālināts darbs bez derīga servera apstiprinājuma','Remote work without valid server confirmation'),
                             detail:t('Pārbaudiet pirms gala vērtējuma.','Investigate before final grading.'), href:got.result.href || '#inbox'});
                     }
                     (done.get(item.box) || done.set(item.box, []).get(item.box)).push(item.id);
                     saved++;
-                } catch { remoteFailed.add(item.box.id + item.id); failed++; if (item.grade) suspicious.push(item); }
-                finally { busy = false; }
-            }
-            // One notification per participant: who, what result, which card / group / activity — and a link to that work.
-            if (typeof routeNotices !== 'undefined') for (const {match, result, at} of arrived) {
-                const who = result.name || t('Bez vārda', 'No name'), pct = Number.isFinite(result.pct) ? ' · ' + result.pct + '%' : '';
-                const sent = at ? ' · ' + t('nosūtīts', 'sent') + ' ' + new Date(at).toLocaleTimeString(document.documentElement.lang === 'en' ? 'en-GB' : 'lv-LV', {hour:'2-digit', minute:'2-digit'}) : '';
-                const hm = ms => new Date(ms).toLocaleTimeString(document.documentElement.lang === 'en' ? 'en-GB' : 'lv-LV', {hour:'2-digit', minute:'2-digit'});
-                if (result.kind === 'start') {
-                    routeNotices.add({kind: result.repeat ? 'incident' : 'remote', category:result.repeat ? 'security' : 'start', group:match.group, title: (result.repeat ? t('Atkārtots darba sākums', 'Repeated start') : t('Sāka darbu', 'Started')) + ': ' + who,
-                        detail: [match.title, match.group, match.activity].filter(Boolean).join(' · ') + ' · ' + t('sāka', 'started') + ' ' + hm(result.at) +
-                            (result.until ? ' · ' + t('laiks līdz', 'time until') + ' ' + hm(result.until) : ' · ' + t('bez laika limita', 'no time limit')) +
-                            (result.repeat ? ' · ' + t('šis vārds jau sāka darbu citā pārlūkā vai ierīcē', 'this name already started in another browser or device') : ''), href: result.href});
-                    continue;
+                    if (panel) panel.refresh();
+                } catch {
+                    if (!alive(screen)) continue;
+                    remoteFailed.add(itemKey(item)); failed++;
+                    caseNotice({kind:'error',category:item.grade ? 'security' : 'error',id:'failed:' + itemKey(item),
+                        title:item.grade ? t('Aizdomīgs novērtēts ieraksts nav nolasāms','Suspicious graded entry cannot be read') : t('Neizdevās saņemt ierakstu','Entry could not be received'),
+                        detail:[item.grade?.pid ? 'ID ' + item.grade.pid : '', t('Ieraksts paliek serverī. Pārbaudiet uzdevumu un mēģiniet vēlreiz.','Entry remains on the server. Check the assignment and retry.')].filter(Boolean).join(' · ')}, 'failed', item.at);
                 }
-                const head = result.kind === 'incident' ? t('Incidents', 'Incident') + ': ' + who
-                    : result.kind === 'permission' ? t('Labošanas pieprasījums', 'Correction request') + ': ' + who
-                    : (result.kind === 'update' ? t('Labots darbs', 'Updated work') : t('Jauns darbs', 'New work')) + ': ' + who + pct;
-                routeNotices.add({kind: result.kind === 'incident' || result.kind === 'permission' ? 'incident' : 'remote',
-                    category:result.kind === 'incident' ? 'incident' : result.kind === 'permission' ? 'review' : 'submission', group:match.group, title: head, detail: [match.title, match.group, match.activity].filter(Boolean).join(' · ') + ' · ' + t('attālināti', 'remotely') + sent, href: result.href});
+                finally { busy = false; }
             }
             // V5.11.3: notices first, then acknowledgement — leaving the page while acknowledging must not lose a notice.
             for (const [box, ids] of done) await routeInbox.ack(box, ids);
-            // V5.11.7: the server gave a summary for something that is not a readable work — possibly someone guessing answers.
-            if (suspicious.length && typeof routeNotices !== 'undefined') routeNotices.add({kind:'incident', category:'security', id:'suspicious:' + suspicious.map(i => i.id).join(',').slice(0, 60),
-                title:t('Aizdomīgi attālināti ieraksti', 'Suspicious remote entries') + ': ' + suspicious.length,
-                detail:t('Serveris novērtēja ierakstu, ko nevar atšifrēt kā darbu (iespējams atbilžu minēšanas mēģinājums). Dalībnieka ID: ', 'The server graded an entry that cannot be decrypted as work (possibly guessing answers). Participant ID: ') + [...new Set(suspicious.map(i => i.grade.pid).filter(Boolean))].join(', '), href:'#inbox'});
-            if (failed && typeof routeNotices !== 'undefined') routeNotices.add({kind:'error', id:'remote-failed', title:t('Attālinātu darbu neizdevās saglabāt', 'Remote work could not be saved') + ': ' + failed,
-                detail:t('Darbi paliek serverī. Pārbaudi, vai uzdevums ir šajā ierīcē.', 'They stay on the server. Check that the assignment is on this device.'), href:'#inbox'});
             if (screen.remote) screen.remote.textContent = t('Attālināti saņemti', 'Received remotely') + ': ' + saved +
                 (failed ? ' · ' + t('neizdevās saglabāt', 'could not be saved') + ': ' + failed + ' — ' + t('tie paliek serverī; pārbaudi, vai uzdevums ir šajā ierīcē.', 'they stay on the server; check that the assignment is on this device.') : '');
             if (saved) routeDev.log('I', 'Attālināti saņemti darbi: ' + saved);
@@ -525,6 +541,5 @@ const masterIntake = (() => {
     addEventListener('pagehide',close);
     addEventListener('keydown',e => { if (e.key === 'Escape' && camera) stop(); });
     document.addEventListener('visibilitychange',() => { if (document.hidden && camera) stop(); });
-    return {mount,close,remote:() => remoteRound(),active:()=>!!camera || busy,receive:form => { if (panel?.form === form) return read(panel,panel.manual); }};
+    return {mount,close,remote:() => remoteRound(),retry:id => { for (const set of [remoteFailed,remoteHeld,quarantined]) for (const k of set) if (k === id) set.delete(k); return remoteRound(panel || backgroundScreen(),id); },active:()=>!!camera || busy,receive:form => { if (panel?.form === form) return read(panel,panel.manual); }};
 })();
-
