@@ -1330,7 +1330,8 @@ const routeFocus = (() => {
         el.classList.add('route-focus');
         el.setAttribute('data-focused', '');
         const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        el.scrollIntoView({block:'center', behavior:reduce ? 'auto' : 'smooth'});
+        // A tall record (opened details) starts at the top; a short one is centred.
+        el.scrollIntoView({block:el.getBoundingClientRect().height > innerHeight * .6 ? 'start' : 'center', behavior:reduce ? 'auto' : 'smooth'});
         if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
         try { el.focus({preventScroll:true}); } catch { }
     }

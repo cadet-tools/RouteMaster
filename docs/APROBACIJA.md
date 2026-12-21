@@ -96,6 +96,20 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 | 88 | Ziņā vispirms garā saite, tad īsā | ✅ V5.12.0 ielādes josla, līdz īsā saite gatava |
 | 89 | Pildot laukus un parādoties jaunam blokam, lapa aizlec uz augšu | ❓ Neizdevās atkārtot (RouteWrite kartīte un posmi telefonā, RouteCards redaktors) — vajag precizēt, kurā lapā |
 
+## 2026-12-21 — V5.12.7 (īpašnieka audits: iesniegumi un paziņojumi)
+
+| Novērojums | Stāvoklis |
+|---|---|
+| Paziņojums atver visu «Iesniegumi», nevis konkrēto ierakstu; nav izcēluma | ✅ V5.12.7 — atver konkrēto objektu visos paziņojumu veidos un to izceļ (jāpārbauda aprobācijā) |
+| Garš, nepārskatāms iesniegumu saraksts; tikai 20 darbi | ✅ V5.12.7 — 4 sadaļas, visi darbi pa aktivitātēm, meklēšana un filtri |
+| «Pārbaudīt vēlreiz» nedod saprotamu rezultātu | ✅ V5.12.7 — progress, iemesls un vēsture ierakstā |
+| Paziņojumi aizved uz tukšu rezultātu lapu | ✅ V5.12.7 — paskaidrojums un «Atpakaļ uz paziņojumiem» |
+| Kļūdainiem iesniegumiem trūkst informācijas | ✅ V5.12.7 — detalizēts ieraksts; trūkstošais atzīmēts «nav pieejams» |
+| Dublējoši paziņojumi | ✅ V5.12.7 — viens paziņojums un viens ieraksts katram iesniegumam |
+| Paziņojumu vēsture nav rezerves kopijā | ✅ V5.12.7 — iekļauta |
+| Ieraksts ar servera vērtējumu nosaukts par aizdomīgu, lai gan uzdevums nav ierīcē | ✅ V5.12.7 — «Saņemšanas kļūda» ar iemeslu; nav pierādīts viltojums |
+| Īpašnieka rezerves kopijas atjaunošana izolētā vidē | ❓ Nav veikta — vajag paroli |
+
 ## Agrāk / atvērts
 
 | # | Novērojums | Stāvoklis |
