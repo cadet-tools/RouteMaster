@@ -42,6 +42,7 @@ jobs:
         run: |
           node scripts/build-test-site.mjs dist
           node tests/branding.cjs dist
+          node tests/notification-export.cjs dist/dev/dev.js
           node --check dist/family.js
           node --check dist/entry.js
           for module in routecards routecheck routewrite test-instructor; do node --check "dist/$module/js/ui/route-family.js"; node --check "dist/$module/js/ui/common.js"; node --check "dist/$module/sw.js"; done

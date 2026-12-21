@@ -16,6 +16,73 @@
     };
     const today = () => new Date().toISOString().slice(0, 10);
 
+    /* ---------- Notification diagnostics (local, read-only snapshot) ---------- */
+    function notificationExport() {
+        const exportedAt = new Date().toISOString();
+        const text = v => typeof v === 'string' ? v.slice(0, 4000) : '';
+        const token = v => typeof v === 'string' && /^[\w:-]{1,250}$/.test(v) ? v : '';
+        // Only instructor navigation routes; participant access codes and arbitrary query/hash data are excluded.
+        function href(value) {
+            if (typeof value !== 'string' || value.length > 2000) return '';
+            try {
+                const base = new URL('../', location.href), u = new URL(value, value.startsWith('../') ? location.href : base);
+                if (u.origin !== base.origin || u.username || u.password) return '';
+                const path = u.pathname.slice(base.pathname.length);
+                if (!u.pathname.startsWith(base.pathname) || !['', 'routecards/', 'routecheck/'].includes(path)) return '';
+                if (u.hash && !/^#(?:inbox|activities|results|incidents|settings|overview|groups|people|assignments|about|data|help|privacy|tools|simulations)(?:\/[\w:%-]{1,300}){0,3}$/.test(u.hash)) return '';
+                const params = new URLSearchParams();
+                for (const [k,v] of u.searchParams) {
+                    if (['activity','group','task','work','return','view','card'].includes(k) && token(v)) params.append(k,v);
+                }
+                // Preserve safe relative links exactly so broken navigation can be reproduced.
+                return u.searchParams.toString() === params.toString() ? value : path + (params.size ? '?' + params : '') + u.hash;
+            } catch { return ''; }
+        }
+        const item = x => ({id:token(x?.id), kind:token(x?.kind), category:token(x?.category), group:text(x?.group),
+            title:text(x?.title), detail:text(x?.detail), href:href(x?.href), at:Number.isFinite(x?.at) ? x.at : null, read:x?.read === true});
+        const review = x => ({id:token(x?.id), type:token(x?.type), group:text(x?.group), title:text(x?.title), detail:text(x?.detail),
+            at:Number.isFinite(x?.at) ? x.at : null, archived:x?.archived === true, caseHref:token(x?.id) ? '#inbox/' + encodeURIComponent(x.id) : ''});
+        const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+        let raw, status = 'ok';
+        try {
+            const saved = localStorage.getItem('route-suite:v1:notices');
+            raw = saved ? JSON.parse(saved) : {};
+            if (saved && !Array.isArray(raw?.items)) status = 'invalid-format';
+            else if (!saved) status = 'empty';
+        } catch { status = 'unreadable'; }
+        raw = obj(raw);
+        const items = (Array.isArray(raw.items) ? raw.items : []).filter(x => x && typeof x === 'object').map(item);
+        const cases = Object.values(obj(raw.cases)).filter(x => x && typeof x === 'object').map(review);
+        // Dismissed signatures are existing metadata, not a complete deletion history.
+        const dismissed = Object.entries(obj(raw.dismissed)).map(([id, signature]) => {
+            try {
+                const [category,group,title,detail,link] = JSON.parse(signature);
+                return {id:token(id), category:token(category), group:text(group), title:text(title), detail:text(detail), href:href(link)};
+            } catch { return {id:token(id), unreadable:true}; }
+        });
+        return {format:'route-notification-diagnostics', v:1, version:ROUTE_FAMILY_VERSION, exportedAt, status,
+            counts:{items:items.length, unread:items.filter(x=>!x.read).length, cases:cases.length, archived:cases.filter(x=>x.archived).length, dismissed:dismissed.length},
+            items, cases, dismissed};
+    }
+
+    function notificationRows() {
+        const snapshot = notificationExport();
+        const lines = [
+            ...snapshot.items.map(x => ({...x, status:x.read ? 'Lasīts' : 'Nelasīts'})),
+            ...snapshot.cases.map(x => ({...x, href:x.caseHref, status:x.archived ? 'Arhivēts' : 'Izskatīšanas ieraksts'})),
+            ...snapshot.dismissed.map(x => ({...x, status:'Dzēsta paziņojuma metadati'}))
+        ].sort((a,b) => (b.at || 0) - (a.at || 0));
+        return lines.length ? '<div style="overflow:auto"><table class="dv-table"><thead><tr><th>Notikums / ID</th><th>Statuss / laiks</th><th>Ceļš (href)</th></tr></thead><tbody>' +
+            lines.map(x => '<tr><td><strong>' + E(x.title || '—') + '</strong><div>' + E(x.detail) + '</div><small>' + E([x.category || x.type || x.kind,x.group,x.id].filter(Boolean).join(' · ')) +
+                '</small></td><td>' + E(x.status) + (x.at !== null && Number.isFinite(x.at) ? '<br><small>' + E(time(x.at)) + '</small>' : '') +
+                '</td><td><code style="overflow-wrap:anywhere;white-space:normal">' + E(x.href || 'Nav droša navigācijas ceļa') + '</code></td></tr>').join('') + '</tbody></table></div>' :
+            '<p class="dv-note">' + (snapshot.status === 'unreadable' || snapshot.status === 'invalid-format' ? 'Paziņojumu krātuvi neizdevās nolasīt.' : 'Nav saglabātu paziņojumu.') + '</p>';
+    }
+    function refreshNotificationRows() {
+        const box = $('dv-notice-rows');
+        if (box && $('dv-notice-details')?.open) box.innerHTML = notificationRows();
+    }
+
     /* ---------- Log ---------- */
     function diagnostics() {
         const out = [];
@@ -57,9 +124,11 @@
             '<select id="dv-src" aria-label="Avots"><option value="">Visi avoti</option>' + sources.map(s => '<option' + (s === state.src ? ' selected' : '') + '>' + E(s) + '</option>').join('') + '</select>' +
             '<input type="search" id="dv-q" placeholder="Meklēt žurnālā" value="' + E(state.q) + '" aria-label="Meklēt žurnālā">' +
             '<label class="dv-chip" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="dv-live"' + (state.live ? ' checked' : '') + '> Tiešraide</label></div>' +
-            '<div class="dv-bar"><button type="button" class="primary" id="dv-export">Lejupielādēt žurnālu</button><button type="button" id="dv-copy">Kopēt tekstu</button>' +
+            '<div class="dv-bar"><button type="button" class="primary" id="dv-export">Lejupielādēt žurnālu</button><button type="button" id="dv-notices">Lejupielādēt paziņojumus</button><button type="button" id="dv-copy">Kopēt tekstu</button>' +
             '<button type="button" id="dv-test">Testa ieraksts</button><button type="button" class="danger" id="dv-clear">Notīrīt žurnālu</button></div>' +
+            '<details class="dv-card" id="dv-notice-details"><summary>Paziņojumu diagnostika — teksts, ID, statuss un navigācijas ceļš</summary><div id="dv-notice-rows">' + notificationRows() + '</div></details>' +
             '<div class="dv-log" id="dv-log" role="log" aria-live="off">' + logRows() + '</div>' +
+            '<p class="dv-note">Paziņojumu atskaite satur šajā ierīcē saglabātos paziņojumus, izskatīšanas ierakstus un pieejamo dzēsto paziņojumu metainformāciju. Var saturēt dalībnieku vārdus; kopīgo tikai ar uzticamu personu. Eksports neko nedzēš.</p>' +
             '<p class="dv-note">Žurnālā ir līdz ' + routeDev.limit + ' pēdējiem ierakstiem no visiem Route rīkiem šajā pārlūkā un RouteCheck/RouteCards darbību diagnostika. E-pasti un garas atslēgas tiek aizstātas; failu saturs un paroles netiek ierakstītas.</p>';
     }
 
@@ -203,6 +272,7 @@
             case 'dv-export': download('route-izstrade-' + today() + '.json', JSON.stringify({ format: 'route-devlog', v: 1, version: ROUTE_FAMILY_VERSION, exportedAt: new Date().toISOString(),
                 device: { ua: navigator.userAgent, viewport: innerWidth + 'x' + innerHeight, dpr: devicePixelRatio, lang: navigator.language, online: navigator.onLine },
                 entries: entries().map(({ at, ...x }) => ({ time: new Date(at).toISOString(), ...x })) }, null, 2)); return;
+            case 'dv-notices': download('route-pazinojumi-' + today() + '.json', JSON.stringify(notificationExport(), null, 2)); return;
             case 'dv-copy': try { await navigator.clipboard.writeText(filtered().map(x => new Date(x.at).toISOString() + ' ' + x.level + ' ' + x.src + ': ' + x.msg + (x.where ? ' (' + x.where + ')' : '')).join('\n')); t.textContent = 'Nokopēts'; } catch { t.textContent = 'Neizdevās nokopēt'; } return;
             case 'dv-test': routeDev.log('E', 'Testa kļūda no izstrādātāja paneļa'); render(); return;
             case 'dv-clear': if (confirm('Notīrīt visu Route izstrādātāja žurnālu šajā pārlūkā? RouteCheck darbību diagnostika paliek.')) { routeDev.clear(); render(); } return;
@@ -274,8 +344,10 @@
     });
     const refreshLogFull = () => { const box = $('dv-log'); if (box) box.innerHTML = logRows(); };
     document.addEventListener('input', event => { if (event.target.id === 'dv-q') { state.q = event.target.value; refreshLogFull(); } });
-    addEventListener('storage', event => { if (event.key === routeDev.logKey || /diagnostics/.test(event.key || '')) refreshLog(); });
+    document.addEventListener('toggle', event => { if (event.target.id === 'dv-notice-details') refreshNotificationRows(); }, true);
+    addEventListener('storage', event => { if (event.key === routeDev.logKey || /diagnostics/.test(event.key || '')) refreshLog(); if (event.key === 'route-suite:v1:notices') refreshNotificationRows(); });
     setInterval(refreshLog, 3000);
+    setInterval(refreshNotificationRows, 3000);
 
     addEventListener('DOMContentLoaded', () => {
         if (!routeDev.on()) routeDev.setOn(true);
