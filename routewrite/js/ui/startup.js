@@ -69,7 +69,8 @@ else if (/[?&]feedbackPresent=1(&|$)/.test(location.search)) {
 else if (presentWin) showStartup(false);
 else if (!location.hash) {
     try {
-        const hasDraft = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).some(k => k?.startsWith('routemaster:routewrite:v1:draft:'));
+        const hasDraft = Array.from({ length: routeStudentStorage.length }, (_, i) => routeStudentStorage.key(i)).some(k => k?.startsWith('routemaster:routewrite:v1:draft:'));
         if (!hasDraft) showStartup(false);
     } catch { }
 }
+

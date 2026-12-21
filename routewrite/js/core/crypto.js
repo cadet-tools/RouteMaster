@@ -152,7 +152,7 @@ async function verifyUnlock(code, { persist = true } = {}) {
     events.push({ time: dt(), type: 'Nodarbību vadītājs atbloķēja darbu' });
     incident = null; incidentLink = ''; unlockCode = ''; resumedAttempt = attempt; stopUnlockCamera();
     if (persist && standalone) persistResume(raw);
-    else if (persist) { try { localStorage.removeItem(lockKey()); } catch { } }
+    else if (persist) { try { routeStudentStorage.removeItem(lockKey()); } catch { } }
     saveDraft(!!o.fieldKey);
     logDiagnostic('unlock', 'unlocked', { taskId: publicTask?.id });
     notice = o.fieldKey ? uiText('Atļauts viens labojums pieprasītajā laukā.') : uiText('Darbs atbloķēts. Atbildes saglabātas.');
@@ -171,3 +171,4 @@ async function openWithPin(s, pin) {
     let p; try { p = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(18, 30) }, await pinKey(pin, b.slice(2, 18)), b.slice(30))); } catch { throw Error('Nepareizs kods. Ieraksti 6 ciparus, kas redzami datora ekrānā.'); }
     return JSON.parse(dec.decode(b[1] ? await unzip(p) : p));
 }
+

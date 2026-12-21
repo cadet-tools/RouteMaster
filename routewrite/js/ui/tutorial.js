@@ -17,7 +17,9 @@ function tutorialRules(t, reminder = false) {
         <p class="mt-s">Viena punkta koordinātēm ir kopīgi skaitītāji visā kartītē.</p>` : ''}
         <p class="mt-s">Pārskatam ir 3 minūtes. Iesniedzot kartīti, rīks dzēš atbildes no rediģējamā melnraksta.</p>
         <p class="mt-s">Pēc iesniegšanas kartīti var atvērt tikai ar nodarbību vadītāja atļauju, kamēr ir derīgs iesnieguma QR.</p>
-        <p class="mt-s">Parādi iesnieguma QR 10 minūšu laikā. Kopsavilkumu vari skatīt 10 minūtes pēc tā saņemšanas.</p></div>`;
+        ${t.rm === 1 ? '<p class="mt-s">' + (uiLanguage === 'en' ?
+            (t.am === 'codes' ? 'Your points, percentage and level appear after submission.' : 'Your points, percentage and level are available after the group ends. Until then you see the remaining time.') + ' ' + (t.am === 'codes' && t.af === 'now' ? 'The detailed summary is available immediately.' : t.af === 'approve' ? 'The instructor unlocks the detailed summary.' : 'The detailed summary is available after the group ends.') :
+            (t.am === 'codes' ? 'Punkti, procenti un līmenis būs redzami pēc iesniegšanas.' : 'Punkti, procenti un līmenis būs pieejami pēc grupas beigām. Līdz tam būs redzams atlikušais laiks.') + ' ' + (t.am === 'codes' && t.af === 'now' ? 'Detalizētais kopsavilkums būs pieejams uzreiz.' : t.af === 'approve' ? 'Detalizēto kopsavilkumu atvērs vadītājs.' : 'Detalizētais kopsavilkums būs pieejams pēc grupas beigām.')) + '</p>' : uiText`<p class="mt-s">Parādi iesnieguma QR 10 minūšu laikā. Kopsavilkumu vari skatīt 10 minūtes pēc tā saņemšanas.</p>`}</div>`;
 }
 function showStudentReminder() {
     const dialog = $('studentReminder');
@@ -81,3 +83,4 @@ function tutorialNext() {
     // Godīgas izpildes režīmā Android/datorā atver pilnekrānu (iPhone to neatbalsta — tad turpina parasti).
     if (standalone && task().strict) { try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch?.(() => { }); } catch { } }
 }
+

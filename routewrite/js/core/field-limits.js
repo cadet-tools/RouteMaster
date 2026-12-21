@@ -55,7 +55,7 @@ function grantFieldEdit(key, incidentId) {
 function syncFieldUsage() {
     if (!standalone || previewMode) return;
     try {
-        const saved = JSON.parse(localStorage.getItem(draftKey()) || 'null');
+        const saved = JSON.parse(routeStudentStorage.getItem(draftKey()) || 'null');
         if (saved?.attempt !== attempt || receiptRevision(saved.returnRevision) < returnRevision) return;
         // Iegūst jaunāko vērtību un skaitītājus arī tad, ja storage notikums vēl nav pienācis.
         if (Array.isArray(saved.answers) && saved.answers.length === task().n) answers = saved.answers;
@@ -140,3 +140,4 @@ function noteReveal(key, pos, t = task()) {
     return true;
 }
 function noteFieldEdit() { revealRun = []; }
+

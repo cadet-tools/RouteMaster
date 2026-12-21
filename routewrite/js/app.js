@@ -315,12 +315,12 @@ document.addEventListener('click', trackUpdateAction(async (e) => {
             case 'tfClear': tf = { g: '', s: '', i: '', q: '' }; break;
             case 'editorLayout':
                 editorTable = v === 'table';
-                try { localStorage.setItem('routemaster:routewrite:v1:editor-layout', editorTable ? 'table' : 'legs'); } catch { }
+                try { routeStudentStorage.setItem('routemaster:routewrite:v1:editor-layout', editorTable ? 'table' : 'legs'); } catch { }
                 break;
             case 'gradeToggle': if (settingsLocked()) throw Error('Darbs jau sākts — vērtējamās kolonnas mainīt nevar.'); cfg.gradeOff = { ...(cfg.gradeOff || {}), [v]: !cfg.gradeOff?.[v] }; autoGraded(); syncPublic(); break;
             case 'rfClear': rf = { g: '', s: '', i: '', l: '', q: '' }; break;
             case 'czCheck': if (czCheck()) czAdvance(); else render(); break;
-            case 'testUnlock': if (standalone) break; if (incident?.fieldKey) grantFieldEdit(incident.fieldKey, incident.incidentId); stopAlarm(); lockedUntil = 0; incident = null; incidentLink = ''; lockStart = 0; if (!previewMode) { try { localStorage.removeItem(lockKey()); } catch { } } notice = uiText('Tests atbloķēts.'); break;
+            case 'testUnlock': if (standalone) break; if (incident?.fieldKey) grantFieldEdit(incident.fieldKey, incident.incidentId); stopAlarm(); lockedUntil = 0; incident = null; incidentLink = ''; lockStart = 0; if (!previewMode) { try { routeStudentStorage.removeItem(lockKey()); } catch { } } notice = uiText('Tests atbloķēts.'); break;
             case 'retryIncident': if (incident && !incidentLink) { incidentLink = await encryptPacket(incident); persistLock(); saveDraft(); } break;
             case 'startSession': await startSession(); page = 'qr'; notice = uiText('Laiks sākts. Darbs sāksies ') + clockTime(publicTask.start) + '.'; break;
             case 'unpublish': unpublish(); confirmAction = ''; notice = uiText('QR noņemts. Kartīti var labot un publicēt no jauna') + (subs.length ? uiText('; saņemtie darbi paliek rezultātos.') : '.'); break;
@@ -431,7 +431,7 @@ document.addEventListener('click', trackUpdateAction(async (e) => {
                 break;
             case 'reset':
                 if (lockedUntil > Date.now()) throw Error('Darbs ir bloķēts.');
-                if (resumedAttempt === attempt) { try { localStorage.removeItem(lockKey()); } catch { } }
+                if (resumedAttempt === attempt) { try { routeStudentStorage.removeItem(lockKey()); } catch { } }
                 resetStudent(); break;
             case 'studentTransitionAsk': showStudentTransition(v); return;
             case 'studentTransitionConfirm': confirmStudentTransition(); return;
@@ -793,7 +793,7 @@ async function wipeAll() {
     captureActive();
     for (const record of Object.values(workspace.tasks)) logCardDiagnostic('task', 'deleted', record);
     logDiagnostic('storage', 'workspace_cleared');
-    try { localStorage.removeItem(WS_KEY); } catch { }
+    try { routeStudentStorage.removeItem(WS_KEY); } catch { }
     workspace = { v: 4, activeId: '', tasks: {}, base: '' }; lastSaved = ''; keyCache.clear(); await createTask(); confirmAction = '';
 }
 // Prezentācijas logs rāda konkrētu grupu (?rec=…), lai cita grupa galvenajā logā to nemaina.
@@ -840,6 +840,7 @@ async function readTaskLink(hash) {
     return validateStudentTask(t);
 }
 function replaceRoute(hash) {
+    if (hash.startsWith('#receipt=')) routeStudentStorage.remember(hash, routeStudentStorage.scope());
     try { history.replaceState(null, '', location.pathname + location.search + hash); } catch { }
 }
 function openStudentStart() {
@@ -896,6 +897,11 @@ document.addEventListener('submit', trackUpdateAction(async e => {
         // 6.22: īsais kods (kad serveris pieslēgts) — vispirms iegūst pilno saiti.
         const raw = await shortCodeResolve(field.value);
         const hash = assignmentEntryHash(raw);
+        let personal = '';
+        try { const u = new URL(raw, location.href); if (u.origin === location.origin && u.pathname === location.pathname) personal = routePersonalCode.from(u.search); } catch { }
+        routePersonalCode.remember(hash, personal);
+        routeStudentStorage.remember(hash, '');
+        history.replaceState(null, '', location.pathname + (personal ? '?k=' + encodeURIComponent(personal) : '') + location.hash);
         const assignment = await readTaskLink(hash).catch(() => {
             throw Error(uiText('Nederīga uzdevuma saite. Ielīmē pilnu nodarbību vadītāja saiti.'));
         });
@@ -924,6 +930,10 @@ async function scanStudentTask() {
             let hash, assignment;
             try {
                 hash = '#task=' + extract(value, 'task');
+                let personal = '';
+                try { const u = new URL(value, location.href); if (u.origin === location.origin && u.pathname === location.pathname) personal = routePersonalCode.from(u.search); } catch { }
+                routePersonalCode.remember(hash, personal); routeStudentStorage.remember(hash, '');
+                history.replaceState(null, '', location.pathname + (personal ? '?k=' + encodeURIComponent(personal) : '') + location.hash);
                 assignment = await readTaskLink(hash);
             } catch {
                 if (scanOv === overlay) scanFlash('bad', uiText('Uzdevumu nevar atvērt'), uiText('Noskenē nodarbību vadītāja uzdevuma QR kodu.'));
@@ -937,6 +947,18 @@ async function scanStudentTask() {
 }
 async function openStudentTask(hash, t) {
     t ??= await readTaskLink(hash);
+    const nextScope = await routeStudentStorage.forTask(hash);
+    if (routeStudentStorage.scope() !== nextScope) {
+        if (lockedUntil > Date.now() && standalone && page === 'student') {
+            replaceRoute(taskHash);
+            notice = uiText('Vispirms lūdz nodarbību vadītājam atbloķēt iesākto darbu.');
+            return;
+        }
+        clearStudentWorkMemory();
+        completionView = null;
+        routeStudentStorage.use(nextScope);
+    }
+    routeStudentStorage.remember(hash, nextScope);
     if (lockedUntil > Date.now() && standalone && page === 'student' && publicTask?.id !== t.id) {
         replaceRoute(taskHash);
         notice = uiText('Vispirms lūdz nodarbību vadītājam atbloķēt iesākto darbu.');
@@ -973,7 +995,7 @@ async function restoreStudentRoute({ includeFinished = false, includeSavedWork =
     const savedWork = includeSavedWork && (draft.packetLink || hasStudentWork(draft, t));
     if (!includeFinished && !savedWork && !draftActive(draft, t)) {
         let lock;
-        try { lock = JSON.parse(localStorage.getItem('routemaster:routewrite:v1:lock:' + t.id) || 'null'); } catch { }
+        try { lock = JSON.parse(routeStudentStorage.getItem('routemaster:routewrite:v1:lock:' + t.id) || 'null'); } catch { }
         if (!lock?.incident || lock.lockedUntil <= Date.now()) return false;
     }
     await openStudentTask(draft.th, t);
@@ -984,6 +1006,12 @@ async function openQRRoute(hash) {
     $('studentTransition')?.close?.();
     $('studentReminder')?.close?.();
     notice = ''; noticeTone = '';
+    if (/^#(?:receipt|result|unlock)=/.test(hash)) {
+        const nextScope = await routeStudentStorage.forRoute(hash);
+        if (routeStudentStorage.scope() !== nextScope && !(lockedUntil > Date.now() && standalone && page === 'student')) {
+            clearStudentWorkMemory(); completionView = null; routeStudentStorage.use(nextScope);
+        }
+    }
     if (hash.startsWith('#task=')) await openStudentTask(hash);
     else if (hash.startsWith('#receipt=')) {
         if (lockedUntil > Date.now() && standalone && page === 'student') { replaceRoute(taskHash); return; }
@@ -1029,12 +1057,16 @@ function qrRouteError(err) {
 }
 const appReady = (async () => {
     try {
+        routeStudentStorage.use(await routeStudentStorage.forRoute(location.hash));
         if (!previewMode && !presentWin && !feedbackPresent) {
             migrateStudentCompletions();
             for (const id of completionIds()) readCompletion(id);
         }
         standalone = true;
-        if (location.hash) await openQRRoute(location.hash);
+        // A short link is an explicit new navigation: never replace it with a previous receipt while resolving it.
+        const resolvingShort = /^(?:#c=|$)/i.test(location.hash) && (/^#c=/i.test(location.hash) || new URLSearchParams(location.search).has('c'));
+        if (resolvingShort) page = 'studentStart';
+        else if (location.hash) await openQRRoute(location.hash);
         else if (!await restoreStudentRoute({ includeSavedWork: true })) openStudentStart();
     } catch (err) { qrRouteError(err); }
     render();
@@ -1054,7 +1086,7 @@ window.addEventListener('hashchange', async () => {
     render(); try { window.scrollTo(0, 0); } catch { }
 });
 window.addEventListener('storage', e => {
-    if (!standalone || previewMode || !e.key?.startsWith(COMPLETION_PREFIX)) return;
+    if (!standalone || previewMode || !routeStudentStorage.eventKey(e.key)?.startsWith(COMPLETION_PREFIX)) return;
     if (refreshStudentCompletion()) render();
 });
 window.addEventListener('pageshow', () => { if (refreshStudentCompletion()) render(); else if (page === 'student') tickTimer(); });
@@ -1106,3 +1138,4 @@ function simulateTime() {
     const n = now(), start = m === 'wait' ? Math.ceil((n + 60000) / 60000) * 60000 : m === 'run' ? n - 1000 : n - lim * 60000 - 60000;
     publicTask = { ...publicTask, limit: lim, start, end: start + lim * 60000 };
 }
+

@@ -1,10 +1,11 @@
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { scopeRouteWrite, scopedFiles } from './routewrite-scope.mjs';
 
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '5.12.2';
+const version = '5.12.3';
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
 const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
 const instructorCode = '\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
@@ -150,6 +151,11 @@ async function buildRole(path, learner, tool) {
 }`));
     }
     await addFamily(dir, brand, tool);
+    if (learner) {
+        await cp(new URL('apps/family/student-scope.js', root), join(dir, 'js/core/student-scope.js'));
+        await edit(dir, 'index.html', html => replace(html, '<script src="js/ui/route-family.js?v=' + version + '"></script>', '<script src="js/core/student-scope.js?v=' + version + '"></script>\n<script src="js/ui/route-family.js?v=' + version + '"></script>'));
+        for (const file of [...scopedFiles, 'js/ui/tutorial.js']) await edit(dir, file, code => scopeRouteWrite(file, code));
+    }
 }
 
 function familyTheme(code, legacyKey) {
@@ -427,3 +433,4 @@ await buildRole('routewrite', true);
 await buildRole('test-instructor', false);
 await buildRole('routecards', false, 'cards');
 await buildRole('routecheck', false, 'check');
+

@@ -7,14 +7,14 @@ let completionView = null, reviewUntil = 0, returnEditWindow = false, returnRevi
 
 function writeCompletion(record) {
     try {
-        localStorage.setItem(completionKey(record.id), JSON.stringify(record));
+        routeStudentStorage.setItem(completionKey(record.id), JSON.stringify(record));
         unsavedCompletions.delete(record.id);
     } catch { unsavedCompletions.set(record.id, record); }
 }
 function readCompletion(id) {
     if (!id) return null;
     let record = unsavedCompletions.get(id);
-    if (!record) try { record = JSON.parse(localStorage.getItem(completionKey(id)) || 'null'); } catch { }
+    if (!record) try { record = JSON.parse(routeStudentStorage.getItem(completionKey(id)) || 'null'); } catch { }
     if (record?.id !== id) return null;
     if (record.closed) return record;
     if (!Number.isFinite(record.expiresAt) || record.expiresAt <= Date.now()) {
@@ -28,15 +28,15 @@ function readCompletion(id) {
 function completionIds() {
     const ids = new Set(unsavedCompletions.keys());
     try {
-        for (let i = 0; i < localStorage.length; i++) {
-            const key = localStorage.key(i);
+        for (let i = 0; i < routeStudentStorage.length; i++) {
+            const key = routeStudentStorage.key(i);
             if (key?.startsWith(COMPLETION_PREFIX)) ids.add(key.slice(COMPLETION_PREFIX.length));
         }
     } catch { }
     return [...ids];
 }
 function storedStudentLock(id) {
-    try { return JSON.parse(localStorage.getItem('routemaster:routewrite:v1:lock:' + id) || 'null'); } catch { return null; }
+    try { return JSON.parse(routeStudentStorage.getItem('routemaster:routewrite:v1:lock:' + id) || 'null'); } catch { return null; }
 }
 function activeStudentLock(id) {
     const lock = storedStudentLock(id);
@@ -44,16 +44,16 @@ function activeStudentLock(id) {
 }
 function deleteCompletedDraft(id) {
     try {
-        localStorage.removeItem('routemaster:routewrite:v1:draft:' + id);
-        if (!activeStudentLock(id)) localStorage.removeItem('routemaster:routewrite:v1:lock:' + id);
+        routeStudentStorage.removeItem('routemaster:routewrite:v1:draft:' + id);
+        if (!activeStudentLock(id)) routeStudentStorage.removeItem('routemaster:routewrite:v1:lock:' + id);
     } catch { }
 }
 function rememberCompletion(id) {
-    try { localStorage.setItem(LAST_STUDENT_TASK, completionKey(id)); } catch { }
+    try { routeStudentStorage.setItem(LAST_STUDENT_TASK, completionKey(id)); } catch { }
 }
 function lastStudentCompletion() {
     try {
-        const last = localStorage.getItem(LAST_STUDENT_TASK);
+        const last = routeStudentStorage.getItem(LAST_STUDENT_TASK);
         if (last?.startsWith(COMPLETION_PREFIX)) return readCompletion(last.slice(COMPLETION_PREFIX.length));
     } catch { }
     return null;
@@ -61,8 +61,8 @@ function lastStudentCompletion() {
 function migrateStudentCompletions() {
     const keys = [];
     try {
-        for (let i = 0; i < localStorage.length; i++) {
-            const key = localStorage.key(i);
+        for (let i = 0; i < routeStudentStorage.length; i++) {
+            const key = routeStudentStorage.key(i);
             if (key?.startsWith('routemaster:routewrite:v1:draft:')) keys.push(key);
         }
         for (const key of keys) {
@@ -70,12 +70,12 @@ function migrateStudentCompletions() {
             if (activeStudentLock(id)) continue;
             if (!readCompletion(id)) {
                 let draft;
-                try { draft = JSON.parse(localStorage.getItem(key) || 'null'); } catch { continue; }
+                try { draft = JSON.parse(routeStudentStorage.getItem(key) || 'null'); } catch { continue; }
                 if (!draft?.packetLink) continue;
                 const expiresAt = Math.min(Date.now(), +draft.saved || +draft.at || 0) + STUDENT_QR_MS;
                 writeCompletion(expiresAt > Date.now() ? { id, attempt: draft.attempt, packetLink: draft.packetLink, expiresAt } : { id, closed: true });
             }
-            if (localStorage.getItem(LAST_STUDENT_TASK) === key) rememberCompletion(id);
+            if (routeStudentStorage.getItem(LAST_STUDENT_TASK) === key) rememberCompletion(id);
             deleteCompletedDraft(id);
         }
     } catch { }
@@ -93,7 +93,7 @@ function clearStudentWorkMemory() {
     touched.clear(); visited.clear();
     clearCalcNudge();
     Object.assign(calc, { expr: '', last: null, err: '', mm: '', m: '', open: false });
-    try { if (!instructorDevice()) localStorage.removeItem(CALC_KEY); } catch { }
+    try { if (!instructorDevice()) routeStudentStorage.removeItem(CALC_KEY); } catch { }
     calcRender();
 }
 function showStudentReceipt(record) {
@@ -172,7 +172,7 @@ function startStudentReview() {
         reviewSealed = false;
         reviewUntil = Date.now() + STUDENT_REVIEW_MS;
         try {
-            const draft = JSON.parse(localStorage.getItem(draftKey()) || 'null');
+            const draft = JSON.parse(routeStudentStorage.getItem(draftKey()) || 'null');
             if (draft?.attempt === attempt && draft.reviewUntil > 0) reviewUntil = Math.min(reviewUntil, draft.reviewUntil);
         } catch { }
     }
@@ -201,3 +201,4 @@ function updateRetentionTimers() {
         if (deadline && node) node.textContent = fmtTime((deadline - Date.now()) / 1000);
     }
 }
+

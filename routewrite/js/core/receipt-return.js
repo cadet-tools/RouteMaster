@@ -72,13 +72,13 @@ async function reopenReceipt(raw, receipt = completionView) {
             returnEditWindow: true, returnRevision: receiptRevision(draft.returnRevision) + 1, hiddenAt: 0, lockStart: 0, timeUpLogged: false, saved: now });
         draft.events.push({ time: dt(), type: 'Nodarbību vadītājs atļāva iesniegtā darba labošanu' });
         // Vispirms saglabā darbu. Ja to nevar saglabāt, iesnieguma QR paliek pieejams.
-        localStorage.setItem(key, JSON.stringify(draft));
-        try { localStorage.removeItem(completionKey(t.id)); }
-        catch (error) { localStorage.removeItem(key); throw error; }
+        routeStudentStorage.setItem(key, JSON.stringify(draft));
+        try { routeStudentStorage.removeItem(completionKey(t.id)); }
+        catch (error) { routeStudentStorage.removeItem(key); throw error; }
         unsavedCompletions.delete(t.id);
         clearStudentWorkMemory();
         completionView = null;
-        taskHash = draft.th; publicTask = t; standalone = true; page = 'student';
+        taskHash = draft.th; routeStudentStorage.remember(taskHash, routeStudentStorage.scope()); publicTask = t; standalone = true; page = 'student';
         resetStudent();
         rememberStudentTask();
         replaceRoute(taskHash);
@@ -88,3 +88,4 @@ async function reopenReceipt(raw, receipt = completionView) {
     };
     return navigator.locks?.request ? navigator.locks.request('routemaster:routewrite:v1:receipt:' + t.id, restore) : restore();
 }
+

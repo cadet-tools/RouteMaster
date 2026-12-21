@@ -129,7 +129,7 @@ async function submit() {
         return;
     }
     packetLink = packet; qrText = packetLink; qrRender = true; subview = 'sent'; page = 'student';
-    if (resumedAttempt === attempt) { try { localStorage.removeItem(lockKey()); } catch { } resumedAttempt = ''; }
+    if (resumedAttempt === attempt) { try { routeStudentStorage.removeItem(lockKey()); } catch { } resumedAttempt = ''; }
     saveDraft(); render();
 }
 const cleanEvents = ev => (Array.isArray(ev) ? ev : []).slice(0, 200).map(e => ({ time: String(e?.time ?? '').slice(0, 40), type: String(e?.type ?? '').slice(0, 160) }));
@@ -268,3 +268,4 @@ async function importMany(text) {
     notice = uiText('Importēts: ') + parts.join(', ') + '.'; page = (c.submission || c.update) && !c.otherIns ? 'review' : 'transfer'; render();
     return c;
 }
+

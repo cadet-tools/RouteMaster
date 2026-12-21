@@ -567,13 +567,15 @@ const routePersonalCode = (() => {
         return /^[A-Za-z2-9]{8}$/.test(k) ? k.toUpperCase() : '';
     };
     const remember = (hash, code) => { try { sessionStorage.setItem(prefix + hash, code || ''); } catch { } };
-    const get = () => { try { return sessionStorage.getItem(prefix + location.hash) || ''; } catch { return ''; } };
+    const get = (hash = location.hash) => { try { return sessionStorage.getItem(prefix + hash) || ''; } catch { return ''; } };
     if (/\/routewrite\//.test(location.pathname) && /^#task=/.test(location.hash) && new URLSearchParams(location.search).has('k')) remember(location.hash, from(location.search));
     return { from, remember, get };
 })();
 
 // V5.11.6 participant ID: made when the participant enters a name (5 characters, per attempt, only on this phone).
 // It goes into the encrypted work (`pid`) and to the server with the answers (no name), and is shown next to the name.
+// Learner-only mode/inbox data follows the local personal slot; other tools retain their original storage.
+const routeLearnerStorage = typeof routeStudentStorage !== 'undefined' ? routeStudentStorage : localStorage;
 const routePid = (() => {
     const P = 'routemaster:routewrite:v1:', A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const get = k => { try { return JSON.parse(localStorage.getItem(P + k) || 'null'); } catch { return null; } };
@@ -601,7 +603,7 @@ const routePid = (() => {
     let current = null, timer = 0;
     // V5.10.0 remote mode: the task's `rm`/`ch` are kept per task id (the draft keeps only known task fields).
     const modeKey = id => 'routemaster:routewrite:v1:mode:' + id;
-    const modeOf = id => { try { return JSON.parse(localStorage.getItem(modeKey(id)) || 'null'); } catch { return null; } };
+    const modeOf = id => { try { return JSON.parse(routeLearnerStorage.getItem(modeKey(id)) || 'null'); } catch { return null; } };
     const participant = () => ({ name: typeof name === 'string' ? name : '', group: typeof studentGroup === 'string' ? studentGroup : '',
         school: typeof studentSchool === 'string' ? studentSchool : '', title: (typeof publicTask !== 'undefined' && publicTask?.title) || (typeof task === 'function' ? task()?.title : '') || '' });
     function messageBox() {
@@ -684,7 +686,8 @@ const routePid = (() => {
         if (!sum?.detail || !id || typeof encodeFeedback !== 'function') return;
         const name = ((current?.who?.name || src?.name || '') + ' · ID ' + (sum.pid || src?.pid || '')).slice(0, 60);
         const url = new URL(await encodeFeedback(id, att, { ...sum.detail, name, rm: 1, exp: Date.now() + 30 * 864e5 }), location.href);
-        history.replaceState(null, '', url.pathname + url.search.replace(/[?&](c|k)=[^&]*/g, '') + url.hash);
+        const query = new URLSearchParams(location.search); query.delete('c');
+        history.replaceState(null, '', url.pathname + (query.size ? '?' + query : '') + url.hash);
         location.reload();
     }
     const sendError = error => error === 'not-found' ? tr('Šim uzdevumam attālinātā iesniegšana vairs nav pieejama.', 'Remote submission is no longer available for this task.')
@@ -729,12 +732,12 @@ const routePid = (() => {
         const attach = async () => {
             // The draft keeps only known task fields: remember the inbox id per task as soon as it is seen.
             const task = typeof publicTask !== 'undefined' ? publicTask : null;
-            if (task?.id && /^[a-f0-9]{20}$/.test(task.ib || '')) { try { localStorage.setItem('routemaster:routewrite:v1:inbox:' + task.id, task.ib); } catch { } }
+            if (task?.id && /^[a-f0-9]{20}$/.test(task.ib || '')) { try { routeLearnerStorage.setItem('routemaster:routewrite:v1:inbox:' + task.id, task.ib); } catch { } }
             // Name, group, school and title are kept with the mode (only on this phone): after submitting RouteCheck clears them.
             if (task?.id && task.rm === 1 && (typeof subview === 'undefined' || subview !== 'sent')) {
                 const who = participant(), old = modeOf(task.id);
                 const value = JSON.stringify({ rm: 1, ...(routeRemote.fromTask(task.ch) ? { ch: routeRemote.fromTask(task.ch) } : {}), ...(task.nr === 1 ? { nr: 1 } : {}), who: who.name ? who : old?.who || who });
-                if (localStorage.getItem(modeKey(task.id)) !== value) { try { localStorage.setItem(modeKey(task.id), value); } catch { } }
+                if (routeLearnerStorage.getItem(modeKey(task.id)) !== value) { try { routeLearnerStorage.setItem(modeKey(task.id), value); } catch { } }
             }
             const modeId = task?.id || (typeof completionView !== 'undefined' ? completionView?.id : '') || '';
             document.body.classList.toggle('route-remote', !!modeOf(modeId)?.rm);
@@ -743,7 +746,7 @@ const routePid = (() => {
             if (typeof subview === 'undefined' || subview !== 'sent' || typeof packetLink !== 'string' || !packetLink) return;
             let inbox = task?.ib || '';
             const taskId = task?.id || (typeof completionView !== 'undefined' ? completionView?.id : '') || '';
-            if (!inbox && taskId) { try { inbox = localStorage.getItem('routemaster:routewrite:v1:inbox:' + taskId) || ''; } catch { } }
+            if (!inbox && taskId) { try { inbox = routeLearnerStorage.getItem('routemaster:routewrite:v1:inbox:' + taskId) || ''; } catch { } }
             const mode = modeOf(taskId), remote = !!mode?.rm;
             if (!/^[a-f0-9]{20}$/.test(inbox)) inbox = '';
             const serverOk = typeof routeInbox !== 'undefined' && routeInbox.ready();
@@ -1224,7 +1227,7 @@ const ROUTE_REMOTE_TEXT = [
         // V5.11.3
         [' Darba laiks sākas pēc pamācības pabeigšanas.', ' Darba laiks sākas, kad pamācības beigās apstiprināsiet «Esmu gatavs»; to nevar apturēt. Darbu var sākt tikai vienreiz.'],
         ['Pēc iesniegšanas kartīti var atvērt tikai ar nodarbību vadītāja atļauju, kamēr ir derīgs iesnieguma QR.', 'Pēc iesniegšanas kartīti var atvērt labošanai tikai ar vadītāja atļauju (poga «Lūgt labot»).'],
-        ['Parādi iesnieguma QR 10 minūšu laikā. Kopsavilkumu vari skatīt 10 minūtes pēc tā saņemšanas.', 'Pēc iesniegšanas darbs automātiski aiziet vadītājam. Rezultātu vadītājs atsūtīs ar saiti, ko varēs atvērt šajā ierīcē.'],
+        ['Parādi iesnieguma QR 10 minūšu laikā. Kopsavilkumu vari skatīt 10 minūtes pēc tā saņemšanas.', 'Pēc iesniegšanas darbs automātiski aiziet vadītājam. Kopsavilkums būs pieejams šajā ierīcē atbilstoši nodarbības iestatījumiem.'],
         ['Lūdz nodarbību vadītājam jaunu QR kodu.', 'Sazinieties ar vadītāju.'],
         ['Parādi šo labošanas atļaujas pieprasījuma QR nodarbību vadītājam. Pēc tam šajā ierīcē noskenē viņa izsniegto atļaujas QR.', 'Pieprasījums tiek nosūtīts vadītājam automātiski. Kad vadītājs atļaus labot, viņš atsūtīs īso kodu — ierakstiet to zemāk.'],
         ['Atpakaļ uz iesnieguma QR', 'Atpakaļ'],
@@ -1488,7 +1491,15 @@ const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) =>
             try { text = await routeShortcode.provider.get(code.toUpperCase()); } catch { }
             // V5.11.2: the short link also carries a remote result (#result=…) the instructor sent back.
             const target = text && /#(task|result)=[\w.-]+/.test(text) ? new URL(text, location.href) : null;
-            if (target && target.origin === location.origin && target.pathname === location.pathname) { if (/^#task=/.test(target.hash)) routePersonalCode.remember(target.hash, routePersonalCode.from(location.search)); history.replaceState(null, "", target.pathname + target.hash); location.reload(); return; }
+            if (target && target.origin === location.origin && target.pathname === location.pathname) {
+                const personal = /^#task=/.test(target.hash) ? routePersonalCode.from(location.search) : '';
+                if (/^#task=/.test(target.hash)) {
+                    routePersonalCode.remember(target.hash, personal);
+                    if (typeof routeStudentStorage !== 'undefined') routeStudentStorage.remember(target.hash, '');
+                }
+                history.replaceState(null, "", target.pathname + (personal ? '?k=' + encodeURIComponent(personal) : '') + target.hash);
+                location.reload(); return;
+            }
             document.getElementById('route-boot')?.remove();
             history.replaceState(null, '', location.pathname);
             setTimeout(() => { try { notice = text ? tr('Šī saite nav RouteWrite uzdevums.', 'This link is not a RouteWrite task.') : tr('Saite vairs nav derīga (beidzies termiņš) vai serveris nav sasniedzams. Lūdziet vadītājam jaunu saiti.', 'The link is no longer valid (expired) or the server cannot be reached. Ask the instructor for a new link.'); noticeTone = 'bad'; render(); } catch { } }, 300);
@@ -1574,7 +1585,7 @@ document.addEventListener('submit', e => {
     const en = () => document.documentElement.lang === 'en';
     const tr = (lv, english) => en() ? english : lv;
     const remote = () => typeof publicTask !== 'undefined' && publicTask?.rm === 1;
-    const inboxOf = id => { let ib = typeof publicTask !== 'undefined' && publicTask?.id === id ? publicTask.ib || '' : ''; if (!ib) { try { ib = localStorage.getItem('routemaster:routewrite:v1:inbox:' + id) || ''; } catch { } } return /^[a-f0-9]{20}$/.test(ib) ? ib : ''; };
+    const inboxOf = id => { let ib = typeof publicTask !== 'undefined' && publicTask?.id === id ? publicTask.ib || '' : ''; if (!ib) { try { ib = routeLearnerStorage.getItem('routemaster:routewrite:v1:inbox:' + id) || ''; } catch { } } return /^[a-f0-9]{20}$/.test(ib) ? ib : ''; };
     const flag = (key, value) => { try { if (value === undefined) return localStorage.getItem('routemaster:routewrite:v1:' + key); localStorage.setItem('routemaster:routewrite:v1:' + key, value); } catch { } return null; };
     // «Esmu gatavs»
     document.addEventListener('click', async e => {
@@ -1603,15 +1614,16 @@ document.addEventListener('submit', e => {
         const fail = text => { notice = text; noticeTone = 'bad'; render(); return false; };
         if (typeof previewMode !== 'undefined' && previewMode) return true;
         if (!ib || !att || typeof routeShortcode === 'undefined' || !routeShortcode.url) return fail(tr('Uzdevuma servera piekļuve nav sagatavota. Lūdziet vadītājam jaunu saiti.', 'Server access for this assignment is not ready. Ask the instructor for a new link.'));
-        if (routePid.session(att)?.token) return true;
+        const existing = routePid.session(att);
+        if (existing?.token) return existing.task === t.id && (!existing.slot || existing.slot === routeStudentStorage.scope()) ? true : fail(tr('Saglabātā sesija neatbilst šai saitei. Sazinieties ar vadītāju.', 'The saved session does not match this link. Contact the instructor.'));
         const pid = routePid.of(att, true);
-        const code = routePersonalCode.get();
+        const code = routePersonalCode.get(typeof taskHash === 'string' ? taskHash : location.hash);
         if (navigator.onLine === false) return fail(tr('Lai sāktu attālināto darbu, vajag interneta savienojumu. Pārbaudiet savienojumu un mēģiniet vēlreiz — pēc sākšanas darbs saglabājas arī bez interneta.', 'Starting remote work needs an internet connection. Check it and try again — after the start the work is kept also without internet.'));
         let out;
         try { out = await routeShortcode.call({ action: 'session.open', inbox: ib, task: t.id, attempt: att, pid, ...(code ? { code } : {}) }); }
         catch { out = { ok: false, error: 'network' }; }
         if (out?.ok && out.version === 9 && out.access === (code ? 'codes' : 'shared') && /^[a-f0-9]{64}$/.test(out.token || '')) {
-            routePid.keepSession(att, { token: out.token, startedAt: out.startedAt, deadline: out.deadline, task: t.id });
+            routePid.keepSession(att, { token: out.token, startedAt: out.startedAt, deadline: out.deadline, task: t.id, slot: routeStudentStorage.scope() });
             return true;
         }
         return fail({ 'no-key': tr('Uzdevums vēl nav reģistrēts serverī. Sazinieties ar vadītāju.', 'The assignment is not registered on the server yet. Contact the instructor.'),
@@ -1647,7 +1659,7 @@ document.addEventListener('submit', e => {
         const cv = typeof completionView !== 'undefined' ? completionView : null;
         if (!cv?.returnInfo?.request || typeof receiptReturnOpen === 'undefined' || !receiptReturnOpen) return;
         const key = 'request-sent:' + cv.returnInfo.requestId, ib = inboxOf(cv.id);
-        let mode = null; try { mode = JSON.parse(localStorage.getItem('routemaster:routewrite:v1:mode:' + cv.id) || 'null'); } catch { }
+        let mode = null; try { mode = JSON.parse(routeLearnerStorage.getItem('routemaster:routewrite:v1:mode:' + cv.id) || 'null'); } catch { }
         if (!mode?.rm || !ib || sending.has(key) || typeof routeInbox === 'undefined' || !routeInbox.ready()) return;
         const box = document.querySelector('#main .student');
         const say = (text, ok) => { let p = document.querySelector('#route-request-sent'); if (!p && box) { box.insertAdjacentHTML('afterbegin', '<p id="route-request-sent" class="notice mt-s" role="status"></p>'); p = document.querySelector('#route-request-sent'); } if (p && p.textContent !== text) p.textContent = text; const cls = 'notice mt-s ' + (ok ? 'ok' : 'warn'); if (p && p.className !== cls) p.className = cls; };
@@ -1699,7 +1711,7 @@ document.addEventListener('submit', e => {
                     const pid = routePid.of(data.id, true);
                     if (pid) {
                         data = { ...data, pid };
-                        let rm = false; try { rm = !!JSON.parse(localStorage.getItem('routemaster:routewrite:v1:mode:' + data.task) || 'null')?.rm; } catch { }
+                        let rm = false; try { rm = !!JSON.parse(routeLearnerStorage.getItem('routemaster:routewrite:v1:mode:' + data.task) || 'null')?.rm; } catch { }
                         if (rm) routePid.remember(data.id, { task: data.task, a: data.a, pid, name: String(data.name || '').slice(0, 120), at: Date.now() });
                     }
                 }
@@ -1732,10 +1744,11 @@ addEventListener('DOMContentLoaded', () => {
         let rm = o?.rm;
         if (rm === undefined && write) {
             const id = (typeof completionView !== 'undefined' && completionView?.id) || (typeof publicTask !== 'undefined' && publicTask?.id) || '';
-            try { rm = JSON.parse(localStorage.getItem('routemaster:routewrite:v1:mode:' + id) || 'null')?.rm ? 1 : 0; } catch { rm = 0; }
+            try { rm = JSON.parse(routeLearnerStorage.getItem('routemaster:routewrite:v1:mode:' + id) || 'null')?.rm ? 1 : 0; } catch { rm = 0; }
         }
         const en = document.documentElement.lang === 'en';
         const line = rm === undefined ? '' : `<p class="fbx-mode"><span class="chip ${rm ? 'remote-chip' : ''}">${rm ? (en ? 'Done remotely' : 'Izpildīts attālināti') : (en ? 'Done in person' : 'Izpildīts klātienē')}</span></p>`;
         return line + base(o);
     };
 });
+

@@ -13,7 +13,7 @@ async function openUnlockLink() { try {
         return;
     }
     if (!incident || !publicTask || publicTask.id !== data.task) {
-        const x = JSON.parse(localStorage.getItem('routemaster:routewrite:v1:lock:' + data.task) || 'null');
+        const x = JSON.parse(routeStudentStorage.getItem('routemaster:routewrite:v1:lock:' + data.task) || 'null');
         if (!x || !x.publicTask || x.publicTask.id !== data.task || !x.incident || x.lockedUntil <= Date.now()) {
             logDiagnostic('unlock', 'no_saved_lock');
             throw Error('Šajā pārlūkā nav atbilstoša bloķēta darba.');
@@ -29,6 +29,7 @@ async function openUnlockLink() { try {
     }
     await verifyUnlock(raw);
     taskHash = '#task=' + encodeObj(publicTask);
+    routeStudentStorage.remember(taskHash, routeStudentStorage.scope());
     replaceRoute(taskHash);
     saveDraft(true);
     render();
@@ -42,7 +43,7 @@ catch (e) {
     }
     render();
 } }
-window.addEventListener('storage', async (e) => { if (standalone && page === 'student' && incident && lockedUntil > Date.now() && e.key === lockKey() && e.newValue) {
+window.addEventListener('storage', async (e) => { if (standalone && page === 'student' && incident && lockedUntil > Date.now() && routeStudentStorage.eventKey(e.key) === lockKey() && e.newValue) {
     try {
         const x = JSON.parse(e.newValue);
         if (x.resumed && x.attempt === attempt && x.unlockProof) {
@@ -55,12 +56,12 @@ window.addEventListener('storage', async (e) => { if (standalone && page === 'st
 function lockKey() { return 'routemaster:routewrite:v1:lock:' + task().id; }
 function persistLock() { if (previewMode || (standalone && readCompletion(task().id) && !activeStudentLock(task().id))) return; try {
     if (hasFieldLimits(task())) syncFieldUsage();
-    localStorage.setItem(lockKey(), JSON.stringify({ lockedUntil, incident, incidentLink, name, studentGroup, studentSchool, studentIns, insOther, attempt, answers, step, events, tutorialDone, subview, startedAt, timeExtra, lockStart, timeUpLogged, leaveCount, hiddenAt, reviewUntil, returnEditWindow, returnRevision, fieldUsage, activity, publicTask: task().ek ? task() : null }));
+    routeStudentStorage.setItem(lockKey(), JSON.stringify({ lockedUntil, incident, incidentLink, name, studentGroup, studentSchool, studentIns, insOther, attempt, answers, step, events, tutorialDone, subview, startedAt, timeExtra, lockStart, timeUpLogged, leaveCount, hiddenAt, reviewUntil, returnEditWindow, returnRevision, fieldUsage, activity, publicTask: task().ek ? task() : null }));
 }
 catch { } }
 function persistResume(token) { if (standalone && readCompletion(task().id)) return; try {
-    let key = lockKey(), old = JSON.parse(localStorage.getItem(key) || '{}');
-    localStorage.setItem(key, JSON.stringify({ lockedUntil: 0, incident: null, incidentLink: '', name, studentGroup, studentSchool, studentIns, insOther, attempt, answers, step, events, tutorialDone, subview, startedAt, timeExtra, lockStart, timeUpLogged, leaveCount, hiddenAt, reviewUntil, returnEditWindow, returnRevision, fieldUsage, activity, publicTask: task(), resumed: true, unlockProof: token || old.unlockProof || '' }));
+    let key = lockKey(), old = JSON.parse(routeStudentStorage.getItem(key) || '{}');
+    routeStudentStorage.setItem(key, JSON.stringify({ lockedUntil: 0, incident: null, incidentLink: '', name, studentGroup, studentSchool, studentIns, insOther, attempt, answers, step, events, tutorialDone, subview, startedAt, timeExtra, lockStart, timeUpLogged, leaveCount, hiddenAt, reviewUntil, returnEditWindow, returnRevision, fieldUsage, activity, publicTask: task(), resumed: true, unlockProof: token || old.unlockProof || '' }));
 }
 catch { } }
 function refreshResume(fieldChanged = false) {
@@ -71,11 +72,11 @@ function refreshResume(fieldChanged = false) {
 let draftSavedAt = 0, adoptingDraft = false;
 const draftKey = () => 'routemaster:routewrite:v1:draft:' + task().id;
 const LAST_STUDENT_TASK = 'routemaster:routewrite:v1:student-task';
-function rememberStudentTask() { if (!previewMode) try { localStorage.setItem(LAST_STUDENT_TASK, draftKey()); } catch { } }
+function rememberStudentTask() { if (!previewMode) try { routeStudentStorage.setItem(LAST_STUDENT_TASK, draftKey()); } catch { } }
 function latestStudentDraft() {
     try {
-        const key = localStorage.getItem(LAST_STUDENT_TASK);
-        const draft = key?.startsWith('routemaster:routewrite:v1:draft:') && JSON.parse(localStorage.getItem(key) || 'null');
+        const key = routeStudentStorage.getItem(LAST_STUDENT_TASK);
+        const draft = key?.startsWith('routemaster:routewrite:v1:draft:') && JSON.parse(routeStudentStorage.getItem(key) || 'null');
         if (draft?.th && draft.attempt) return draft;
     } catch { }
     return studentDrafts()[0];
@@ -95,18 +96,18 @@ function studentDraftSnapshot() {
 }
 function hasNewerStudentDraft() {
     try {
-        const saved = JSON.parse(localStorage.getItem(draftKey()) || 'null');
+        const saved = JSON.parse(routeStudentStorage.getItem(draftKey()) || 'null');
         return saved?.attempt === attempt && receiptRevision(saved.returnRevision) > returnRevision;
     } catch { return false; }
 }
 function saveDraft(fieldChanged = false) { if (adoptingDraft || previewMode || !standalone || page !== 'student' || !attempt || !task().ek ||
     (lockedUntil <= Date.now() && readCompletion(task().id)) || hasNewerStudentDraft()) return; try {
     if (!fieldChanged && hasFieldLimits(task())) syncFieldUsage();
-    localStorage.setItem(draftKey(), JSON.stringify(studentDraftSnapshot())); draftSavedAt = Date.now();
+    routeStudentStorage.setItem(draftKey(), JSON.stringify(studentDraftSnapshot())); draftSavedAt = Date.now();
     return true;
 } catch { logDiagnostic('storage', 'save_failed', { taskId: publicTask?.id }); } }
 function loadDraft() { if (!standalone) return; try {
-    const x = JSON.parse(localStorage.getItem(draftKey()) || 'null');
+    const x = JSON.parse(routeStudentStorage.getItem(draftKey()) || 'null');
     if (!x || !Array.isArray(x.answers) || x.answers.length !== task().n || typeof x.attempt !== 'string') return;
     logWorkDiagnostic('resumed');
     ({ attempt, answers } = x); fieldUsage = {}; adoptFieldUsage(x.fieldUsage); actAdopt(x.activity); name = String(x.name || ''); studentGroup = String(x.studentGroup ?? task().group ?? ''); step = Math.max(0, Math.min(task().n - 1, +x.step || 0));
@@ -145,7 +146,7 @@ function restoreTutorialDraft(tut) {
 // Ja tas pats darbs atvērts vairākās cilnēs (piem., QR noskenēts vēlreiz), cilnes sinhronizējas,
 // lai vecā cilne nepārraksta jaunākās atbildes.
 if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('storage', e => {
-    if (!standalone || page !== 'student' || e.key !== draftKey() || !e.newValue) return;
+    if (!standalone || page !== 'student' || routeStudentStorage.eventKey(e.key) !== draftKey() || !e.newValue) return;
     try { const x = JSON.parse(e.newValue); if (x.attempt !== attempt || receiptRevision(x.returnRevision) < returnRevision || subview === 'sent' || !Array.isArray(x.answers) || x.answers.length !== task().n) return;
         ({ name, studentGroup, answers, step } = x); adoptFieldUsage(x.fieldUsage); studentSchool = String(x.studentSchool ?? task().school ?? '').trim().slice(0, 100); studentIns = String(x.studentIns || ''); insOther = !!x.insOther;
         if (receiptRevision(x.returnRevision) > returnRevision) {
@@ -160,16 +161,16 @@ if (typeof window !== 'undefined' && window.addEventListener) window.addEventLis
 });
 // Vai šis pārlūks ļauj saglabāt (privātais režīms vai iebūvēts lietotnes pārlūks var neļaut vai dzēst).
 let storageOkCache;
-function storageOk() { if (storageOkCache !== undefined) return storageOkCache; try { localStorage.setItem('routemaster:routewrite:v1:storage-test', '1'); localStorage.removeItem('routemaster:routewrite:v1:storage-test'); storageOkCache = true; } catch { storageOkCache = false; } return storageOkCache; }
+function storageOk() { if (storageOkCache !== undefined) return storageOkCache; try { routeStudentStorage.setItem('routemaster:routewrite:v1:storage-test', '1'); routeStudentStorage.removeItem('routemaster:routewrite:v1:storage-test'); storageOkCache = true; } catch { storageOkCache = false; } return storageOkCache; }
 const inAppBrowser = () => /FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|Telegram|MicroMessenger|; wv\)/i.test(navigator.userAgent || '');
 function askPersist() { try { navigator.storage?.persist?.().catch(() => { }); } catch { } }
 function restoreLock() { if (previewMode) return; try {
-    const raw = localStorage.getItem(lockKey());
+    const raw = routeStudentStorage.getItem(lockKey());
     if (!raw)
         return;
     const x = JSON.parse(raw);
     if (x.lockedUntil <= Date.now() && !x.resumed) {
-        localStorage.removeItem(lockKey());
+        routeStudentStorage.removeItem(lockKey());
         return;
     }
     ({ lockedUntil, incident, incidentLink, name, studentGroup, studentIns, insOther, attempt, answers, step, events, tutorialDone, subview } = x); studentIns = String(studentIns || ''); insOther = !!insOther; startedAt = +x.startedAt || startedAt; timeExtra = +x.timeExtra || 0; lockStart = +x.lockStart || 0; timeUpLogged = !!x.timeUpLogged; leaveCount = +x.leaveCount || leaveCount;
@@ -305,10 +306,10 @@ function draftActive(d, t, at = now()) {
     const from = Math.max(+d.startedAt || 0, +d.at || 0); return !!from && at - from < SESSION_OPEN_MS;
 }
 function studentDrafts() {
-    const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k?.startsWith('routemaster:routewrite:v1:draft:')) continue; try { const x = JSON.parse(localStorage.getItem(k)); if (x?.th && x.attempt) out.push(x); } catch { } } } catch { }
+    const out = []; try { for (let i = 0; i < routeStudentStorage.length; i++) { const k = routeStudentStorage.key(i); if (!k?.startsWith('routemaster:routewrite:v1:draft:')) continue; try { const x = JSON.parse(routeStudentStorage.getItem(k)); if (x?.th && x.attempt) out.push(x); } catch { } } } catch { }
     return out.sort((a, b) => (b.at || 0) - (a.at || 0));
 }
-function instructorDevice() { try { const w = JSON.parse(localStorage.getItem(WS_KEY) || 'null'); return !!w && Object.values(w.tasks || {}).some(r => r?.keys); } catch { return false; } }
+function instructorDevice() { try { const w = JSON.parse(routeStudentStorage.getItem(WS_KEY) || 'null'); return !!w && Object.values(w.tasks || {}).some(r => r?.keys); } catch { return false; } }
 // Atgriež true, ja šī ir izglītojamā ierīce un iesniegums apstrādāts (bloķēts vai paziņots).
 async function foreignSubmission(value) {
     if (instructorDevice()) return false;
@@ -330,3 +331,4 @@ async function foreignSubmission(value) {
     await violation('Atvērts cita izglītojamā iesnieguma QR kods (darba laikā)', { forced: true });
     return true;
 }
+

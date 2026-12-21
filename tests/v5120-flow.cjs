@@ -92,6 +92,7 @@ module.exports = async ({browser, site}) => {
             await pg.waitForFunction(() => /^#task=/.test(location.hash) && typeof page !== 'undefined' && page === 'student' && publicTask?.rm === 1, null, {timeout: 30000});
             await pg.waitForFunction(() => !document.querySelector('#startup')?.checkVisibility?.() && !document.body.classList.contains('starting') && !!document.querySelector('#main .tutorial'), null, {timeout: 30000});
             await pg.evaluate(() => { while (tutorialStep < tutorialSteps().length - 1) { tutorialSolve(); tutorialNext(); } tutorialAgree = true; tutorialCalcOpened = true; render(); });
+            assert.match(await pg.locator('#main .tutorial').innerText(), /Punkti, procenti un līmenis|punkti, procenti un līmenis/i);
             await pg.locator('[data-a=tutorialNext]').click();
             await pg.locator('dialog.route-confirm[open]').locator('button[value=yes]').click();
         };
@@ -120,6 +121,22 @@ module.exports = async ({browser, site}) => {
         assert.match(sumText, /pieejams, kad vadītājs to atvērs/, 'detail waits for the end of the group');
         assert.equal(await learner.locator('[data-remote-summary]').count(), 0);
         await learner.locator('#remote-send').scrollIntoViewIfNeeded(); await shot(learner, 'v512-summary');
+        // V5.12.3: another personal link in the SAME storage profile is independent.
+        const sameProfile = await mobile.newPage(); sameProfile.on('pageerror', e => errors.push('sameProfile: ' + e.message));
+        await sameProfile.goto(links[1]);
+        await sameProfile.waitForFunction(() => /^#task=/.test(location.hash) && typeof page !== 'undefined' && page === 'student' && publicTask?.rm === 1 && subview === 'tutorial');
+        assert.equal(await sameProfile.evaluate(() => name), '', 'no previous participant name');
+        assert.equal(await sameProfile.evaluate(() => readCompletion(publicTask.id)), null, 'no previous receipt');
+        await toReady(sameProfile);
+        await sameProfile.waitForFunction(() => startedAt > 0 && tutorialDone);
+        const sameAttempt = await sameProfile.evaluate(() => attempt);
+        assert.notEqual(sameAttempt, await learner.evaluate(() => completionView.attempt));
+        const sameScope = await sameProfile.evaluate(() => routeStudentStorage.scope());
+        assert.notEqual(sameScope, await learner.evaluate(() => routeStudentStorage.scope()));
+        assert.equal(env.books.book0.sessions.rows.filter(r => r[2] === pubId).length, 2);
+        await sameProfile.reload();
+        await sameProfile.waitForFunction(a => attempt === a && startedAt > 0, sameAttempt);
+        await sameProfile.close();
         // The same personal link cannot be used again on another device.
         const second = await learnerCtx.newPage(); await second.goto(links[0]); await toReady(second);
         await second.locator('#main .notice', {hasText: 'jau izmantota'}).waitFor({timeout: 20000});
@@ -162,3 +179,4 @@ if (require.main === module) {
         try { await module.exports({ browser, site: process.argv[2] || 'http://127.0.0.1:3036/RouteMaster/' }); } finally { await browser.close(); }
     })().catch(error => { console.error(error); process.exit(1); });
 }
+
