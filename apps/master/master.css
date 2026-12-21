@@ -516,3 +516,13 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master .res-actions .res-code-none { display:block; }
 @media (max-width: 760px) { .route-master .res-actions { grid-template-columns:auto auto auto; justify-content:start; } .route-master .res-actions .res-code-none { display:none; } }
 .route-master .res-actions > * { min-width:max-content; }
+/* V5.13.1 narrower windows: the results row actions stay in view at the right edge of the scrolling table. */
+.route-master .res-table .res-open-cell, .route-master .res-table thead th:last-child { position:sticky; right:0; z-index:1; background:var(--surface, var(--card)); box-shadow:-10px 0 10px -10px rgba(0,0,0,.35); }
+.route-master .res-table tr.res-row:hover .res-open-cell { background:inherit; }
+@media (max-width: 760px) { .route-master .res-table .res-open-cell, .route-master .res-table thead th:last-child { position:static; box-shadow:none; } }
+@media (max-width: 1366px) and (min-width: 761px) {
+  .route-master .res-table .res-open-cell { width:1%; }
+  .route-master .res-actions { grid-template-columns:max-content; justify-items:stretch; gap:6px; }
+  .route-master .res-actions > * { justify-content:center; text-align:center; }
+  .route-master .res-actions .res-code-none { display:none; }
+}

@@ -172,6 +172,20 @@ module.exports = async ({browser, site}) => {
             return a === b || [a, b];
         }, [code4, qrText]);
         assert.equal(masterSame, true, 'Master code gives the same summary as the result QR');
+        // V5.13.1 narrower windows: the row actions stay inside their cell, each button on one line, none overlapping.
+        for (const width of [1280, 1100, 960, 820, 390]) {
+            await page.setViewportSize({width, height: 900}); await page.waitForTimeout(250);
+            const bad = await page.evaluate(() => [...document.querySelectorAll('.res-row .res-actions')].flatMap(box => {
+                const sc = box.closest('.table-scroll, .scroll, [style*="overflow"]') || box.closest('table').parentElement, view = sc.getBoundingClientRect();
+                const cell0 = box.closest('td').getBoundingClientRect(), cell = { left: Math.max(cell0.left, view.left), right: Math.min(cell0.right, view.right, innerWidth) }, items = [...box.children].filter(x => x.getBoundingClientRect().width);
+                const out = items.filter(x => { const r = x.getBoundingClientRect(); return r.right > cell.right + 1 || r.left < cell.left - 1 || r.height > 52 || x.scrollWidth > x.clientWidth + 2; }).map(x => x.textContent.trim());
+                for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) { const a = items[i].getBoundingClientRect(), b = items[j].getBoundingClientRect();
+                    if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push('overlap ' + items[i].textContent.trim()); }
+                return out; }));
+            if (process.env.ROUTE_SHOTS) { await page.locator('.res-row').first().scrollIntoViewIfNeeded(); await page.screenshot({path: path.join(process.env.ROUTE_SHOTS, 'v5131-res-' + width + '.png')}); }
+            assert.deepEqual(bad, [], 'results actions at ' + width + ' px');
+        }
+        await page.setViewportSize({width: 1280, height: 900});
         // V5.12.11: a work of group A opened with group B's link opens with group A (no «Atver šai kartītei piesaistīto…»).
         const ids = await page.evaluate(() => { const r = Object.values(JSON.parse(localStorage.getItem('route-suite:v1:master') || '{}').activities || []).find(a => a.name === 'V51210 klātienē'); return r; });
         const m = await page.evaluate(() => JSON.parse(localStorage.getItem('route-suite:v1:master')));

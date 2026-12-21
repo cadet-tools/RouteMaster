@@ -122,7 +122,7 @@ module.exports = async ({browser, site}) => {
         const sumText = await learner.locator('#remote-send .remote-summary').innerText();
         assert.match(sumText, /Līga Ozoliņa · ID [A-Z2-9]{5}/);
         assert.match(sumText, /punkti/);
-        assert.match(sumText, /pieejams, kad vadītājs to atvērs/, 'detail waits for the end of the group');
+        assert.match(sumText, /automātiski pēc grupas darba beigām vai saites termiņa beigām/, 'detail waits for the end of the group');
         assert.equal(await learner.locator('[data-remote-summary]').count(), 0);
         await learner.locator('#remote-send').scrollIntoViewIfNeeded(); await shot(learner, 'v512-summary');
         // V5.12.3: another personal link in the SAME storage profile is independent.

@@ -105,7 +105,8 @@ module.exports = async ({browser, site}) => {
         await teacher.setViewportSize({width: 1280, height: 900});
         const message = await give.locator('textarea').inputValue();
         const shortUrl = (message.match(/https?:\S+\/routewrite\/\?c=[A-Z0-9]{5}/) || [])[0];
-        const untilLv = until.toLocaleDateString('lv-LV', {day: '2-digit', month: '2-digit', year: 'numeric'});
+        // The date typed into the form (untilIso) — not the local date of «now + 7 days», which differs around midnight.
+        const untilLv = untilIso.split('-').reverse().join('.');
         assert.ok(shortUrl && !message.includes('#task=') && /Attālinātā kartīte/.test(message) && /e-klase: Testa Vadītājs/.test(message) && /Izmanto savu karti\./.test(message) && message.includes('saite derīga līdz ' + untilLv), 'instructor message: ' + message);
         assert.ok(server.rtask && server.rtask.ttl > 6 * 864e5 && server.rtask.ttl <= 8 * 864e5, 'short link valid until the chosen day');
         assert.equal(server.codes.get(server.rtask.code), lesson.url, 'short code holds the task link');
