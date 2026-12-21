@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.13.2";
+const ROUTE_FAMILY_VERSION = "5.13.3";
 const ROUTE_SHORTCODE_URL = "https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
@@ -2644,6 +2644,8 @@ const routeDrive = (() => {
         if (document.querySelector('#drive')) { document.querySelector('#drive').scrollIntoView({block:'center'}); return; }
         if (!button) return;
         preload();
+        // V5.9.7 kept: a remembered device reconnects with this one click (no password); the panel shows the progress.
+        if (!live(session()) && remembered() && !pending && state !== 'conflict' && window.google?.accounts?.oauth2) run('connect');
         const settings = (master ? '' : (document.documentElement.dataset.familyRoot || '../')) + '#settings';
         const pop = document.createElement('div');
         pop.className = 'route-cloud-pop';

@@ -132,3 +132,7 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 2. Precizēt #89 (kurā lapā lapa aizlec uz augšu).
 3. **Jūsu aprobācija V5.12.0**: kopīgā saite ar vietām un individuālās saites, kopsavilkums uzreiz, detalizētais pēc «Beigt nodarbību», «Anulēt sesiju», labošanas atļauja, incidenti Master.
 4. V6.0 «moduļa līgums» — pēc lietotāja lēmuma.
+
+
+## Audita noslēgums (V5.13.3, 2026-12-22)
+V5.13.0 audita konstatējumi novērsti (V5.13.1–V5.13.3). Pilnā automātiskā regresija GitHub sekmīga; Apps Script V10 izvietots. Atvērti tikai praktiskie novērojumi: reāli tālruņi, reāls Google konts, pilna V10 grupa īstā serverī.

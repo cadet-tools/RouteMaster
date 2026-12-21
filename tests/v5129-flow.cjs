@@ -49,6 +49,8 @@ module.exports = async ({browser, site}) => {
         await page.locator('.grp-row.on [data-route-time-form].ok').waitFor();
         await page.locator('.grp-row.on [data-a=grpStart]').click();
         await page.waitForFunction(() => !['draft'].includes(groupPhase(workspace.tasks[workspace.activeId])));
+        // Wait until the start has reached RouteMaster (the assignment is published there), as a slow runner may lag.
+        await page.waitForFunction(() => routeSuite.assignments(toolContext).some(a => a.task === workspace.activeId && !a.draft && /^#task=/.test(a.learner || '')), null, {timeout: 15000});
         if (end) await page.evaluate(() => { workspace.tasks[workspace.activeId].closed = Date.now(); saveWorkspace(); render(); });
         return page.evaluate(() => workspace.activeId);
     };
@@ -98,7 +100,12 @@ module.exports = async ({browser, site}) => {
         await page.goto(site + 'routecards/?' + new URLSearchParams({activity: g.activity, group: g.group, task: g.task, view: 'qr'})); await toolReady();
         await page.evaluate(a => { for (const r of Object.values(workspace.tasks)) if (r.routeContext?.activity === a && r.published) r.closed = r.closed || Date.now(); saveWorkspace(); render(); }, a1);
         await page.waitForTimeout(600);
-        await page.goto(site + '#activities'); await page.locator('#activity-list').waitFor();
+        // Slow runners: the ended state reaches Master through storage events — reload until it is there (max 10 s).
+        for (let i = 0; i < 10; i++) {
+            await page.goto(site + '#activities'); await page.locator('#activity-list').waitFor();
+            if (await page.locator('#activity-list details.act-finished strong', {hasText: 'V5129 klātienē'}).count()) break;
+            await page.waitForTimeout(1000);
+        }
         assert.equal(await page.locator('#activity-list details.act-finished strong', {hasText: 'V5129 klātienē'}).count(), 1, 'completed activity folded');
         assert.equal(await page.locator('#activity-list details.act-finished').evaluate(d => d.open), false);
         await page.locator('[data-filter="#activity-list"]').first().fill('klātienē');
