@@ -141,6 +141,7 @@ module.exports = async ({browser, site}) => {
         await learner.locator('dialog.route-confirm[open] button[value=yes]').click();
         await learner.waitForFunction(() => subview === 'sent' && !!packetLink, null, {timeout: 20000});
         await learner.waitForFunction(() => document.querySelector('#remote-send')?.textContent.includes('nosūtīts'), null, {timeout: 20000});
+        for (let i = 0; i < 100 && [...server.items.values()].length < 3; i++) await learner.waitForTimeout(100);
         assert.deepEqual([...server.items.values()].map(x => x.hint).sort(), ['incident', 'start', 'work'], 'start, incident and work on the server');
         // 8. Master receives all three: the start notice, the incident and the work; the activity lists who started.
         await teacher.goto(site + '#inbox');

@@ -86,6 +86,9 @@ html[data-tool=check] body.instructor #tabbar { grid-template-columns:repeat(4,m
 }
 @media screen and (max-width:365px) {
     .top:has(.family-switch) .brand .family-attribution { display:none; }
+    /* V5.12.7: at 320 px the tool name was squeezed to 1 px between the header icons; the tool's own icon remains. */
+    html[data-tool] .top:has(.family-switch) .brand .family-wordmark { display:none; }
+    html[data-tool] .top:has(.family-switch) .brand { min-width:36px; justify-content:center; }
     .top:has(.family-switch) .brand svg { display:block; width:20px; height:20px; }
 }
 
