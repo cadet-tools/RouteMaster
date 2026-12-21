@@ -605,3 +605,7 @@ Sākumpunkts `main` (V5.12.10). Zars `fix/v5.12.11-group-open`. Apps Script V9 n
 - **Testi**: `tests/v51210-flow.cjs` papildināts (citas grupas saite RouteCards un RouteCheck), jauns `tests/v51211-cloud.cjs`; `module-flow.cjs` un `workspace-entry.cjs` pielāgoti jaunajai uzvedībai. Sekmīgi lokāli: v51210-flow, v51211-cloud, v5129-flow, v5128-flow, v5120-flow, workspace-entry, visual-quality. `module-flow` (pilnais) nav palaists (V5.11.5).
 - **Nav pārbaudīts**: reāls Google konts panelī; reāls tālrunis.
 - «audita tests13»: īpašnieks neatceras dzēšanu — pēdu nav; atstāts kā neizskaidrots.
+
+## V5.12.12 — 2026-12-21 (Master rezultātu rindas darbības)
+- «Atvērt» un «Posmi» katrā rindā vienā vietā; rezultāta koda poga («Kods», klātienes darbiem) beigās savā fiksētā vietā, vienā rindā (agrāk «Rezultāta kods» lūza divās rindās un pabīdīja «Atvērt»). Telefonā pogas pa kreisi bez tukšās vietas.
+- Testi: v51210-flow sekmīgs; ekrānuzņēmumu pārbaude 1500 un 390 px (pozīcija vienāda, pogas vienā rindā).
