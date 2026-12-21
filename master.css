@@ -493,7 +493,6 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master .dash-row.has-pick > .dash-row-main, .route-master ul.rows > li:has(> .sess-pick) > div:not(.tools) { grid-column:2; }
 .route-master :is(.dash-row, .rows li) .tools :is(.button, button) { white-space:nowrap; }
 .route-master .act-finished { margin-top:12px; }
-.route-master .act-finished > summary { cursor:pointer; font-weight:600; padding:8px 0; }
 @media (max-width: 680px) {
     .route-master ul.rows > li:has(> .act-pick) > .tools > .button { min-width:0; padding-inline:14px; }
     .route-master .dash-row.has-pick, .route-master ul.rows > li:has(> .sess-pick) { grid-template-columns:auto minmax(0, 1fr); }
@@ -516,3 +515,4 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master .res-actions .res-code { justify-content:center; text-align:center; }
 .route-master .res-actions .res-code-none { display:block; }
 @media (max-width: 760px) { .route-master .res-actions { grid-template-columns:auto auto auto; justify-content:start; } .route-master .res-actions .res-code-none { display:none; } }
+.route-master .res-actions > * { min-width:max-content; }

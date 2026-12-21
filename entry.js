@@ -830,6 +830,34 @@ function startMaster() {
             return c ? `<td class="res-cell ${tone[c[2]] || ''}"><b>${escape(v || '–')}</b><small>${c[3] ?? 0}/${c[4] ?? 0}</small></td>` : '<td class="res-cell">–</td>';
         }).join('')}</tr>`).join('')}</tbody></table></div>`;
     }
+    // V5.12.13 «Kods» in the results row: the result short code is issued right here, in a block under the row (no page
+    // change). «Skatīt visu rezultātu» opens the full review only when the instructor wants it.
+    const resCodes = new Map();   // workKey → {pending} | {code, expires} | {error}
+    function codeRow(w, href, span) {
+        const st = resCodes.get(workKey(w)) || {}, live = st.code && st.expires > Date.now();
+        const until = live ? new Date(st.expires).toLocaleTimeString(en ? 'en-GB' : 'lv-LV', {hour:'2-digit', minute:'2-digit'}) : '';
+        const body = st.pending ? `<p class="muted"><span class="sc-spin" aria-hidden="true"></span> ${t('Izsniedz kodu…','Issuing the code…')}</p>`
+            : live ? `<div class="res-code-box"><span class="muted small">${t('Rezultāta kods','Result code')} · ${escape(w.name)}</span><b class="mono">${escape(st.code)}</b>
+                <span class="muted small">${t(`Dalībnieks savā ierīcē spiež «Ievadīt rezultāta kodu». Derīgs līdz ${until}, vienu reizi.`, `On their device the participant taps “Enter result code”. Valid until ${until}, once.`)}</span></div>`
+            : `<p class="${st.error ? 'bad' : 'muted'}">${escape(st.error || t('Kods beidzies.','The code has expired.'))}</p>`;
+        const tools = st.pending ? '' : `<div class="tools mt-s">${live ? '' : `<button type="button" class="sm" data-res-code-new="${escape(workKey(w))}">${t('Izsniegt jaunu kodu','Issue a new code')}</button>`}
+            <a class="button sm ghost" href="${escape(href)}">${t('Skatīt visu rezultātu','View the full result')}</a>${st.needCheck ? `<a class="button sm ghost" href="${escape(href + '&do=resultcode')}">${t('Izsniegt RouteCheck','Issue in RouteCheck')}</a>` : ''}
+            <button type="button" class="sm ghost" data-res-code-close="${escape(workKey(w))}">${t('Aizvērt','Close')}</button></div>`;
+        return `<tr class="res-code-row" data-focus="code:${escape(workKey(w))}"><td colspan="${span}">${body}${tools}</td></tr>`;
+    }
+    async function issueCode(w) {
+        const key = workKey(w);
+        resCodes.set(key, {pending: true}); refreshResults();
+        try {
+            if (!w.detail?.fb) { const e = Error(t('Šim darbam kopsavilkums kodam vēl nav sagatavots — atveriet darbu RouteCheck vienreiz vai izsniedziet kodu tur.','The summary for a code is not prepared yet — open the work in RouteCheck once or issue the code there.')); e.needCheck = true; throw e; }
+            if (!routeShortcode.url) throw Error(t('Īso kodu serveris nav pieejams. Izmantojiet rezultāta QR.','The short code server is unavailable. Use the result QR.'));
+            const code = await routeShortcode.provider.put(await routeResultText(w.detail.fb), {kind: 'result'});
+            if (!/^[A-Z2-9]{5}$/.test(code || '')) throw Error(t('Serveris neatgrieza kodu. Izmantojiet rezultāta QR.','The server returned no code. Use the result QR.'));
+            resCodes.set(key, {code, expires: Date.now() + 20 * 60000});
+        } catch (e) { resCodes.set(key, {error: String(e?.message || e), needCheck: !!e?.needCheck}); }
+        refreshResults();
+        requestAnimationFrame(() => { const row = main.querySelector(`[data-focus="code:${CSS.escape(key)}"]`); if (row) window.routeFocus?.mark ? window.routeFocus.mark(row, true) : row.scrollIntoView({block: 'nearest'}); });
+    }
     function workTable(list, showTask) {
         if (!list.length) return `<p class="muted filter-empty">${t('Neviens darbs neatbilst filtriem.','No work matches the filters.')}</p>`;
         const head = [t('Vārds','Name'), showTask ? t('Uzdevums','Assignment') : '', t('Punkti','Points'), '%', t('Līmenis','Level'), t('Laiks','Time'), t('Iesniegts','Submitted'), t('Pārkāpumi','Incidents'), t('Statuss','Status'), ''].filter((h, i) => h !== '' || i === 9);
@@ -845,7 +873,7 @@ function startMaster() {
                 <td data-label="${t('Līmenis','Level')}"><span class="lvl lvl-${w.level}">${w.level}</span></td><td data-label="${t('Laiks','Time')}">${durFmt(d.dur)}</td>
                 <td data-label="${t('Iesniegts','Submitted')}">${escape(d.sent || (w.updated ? new Date(w.updated).toLocaleString(en ? 'en-GB' : 'lv-LV') : '–'))}</td>
                 <td data-label="${t('Pārkāpumi','Incidents')}">${d.viol ? `<span class="chip bad">${d.viol}</span>` : '0'}</td><td data-label="${t('Statuss','Status')}">${approve}</td>
-                <td class="res-open-cell"><span class="res-actions"><a class="button sm res-open-work" href="${escape(href)}">${t('Atvērt','Open')}</a><button type="button" class="sm ghost res-open" data-res-open="${rid}" aria-expanded="false" aria-controls="${rid}">${t('Posmi','Legs')} ▾</button>${!workRemote(w) && /[?&]work=/.test(href) ? `<a class="button sm ghost res-code" href="${escape(href + '&do=resultcode')}" title="${escape(t('Izveidot 5 zīmju rezultāta kodu, ko dalībnieks ievada savā ierīcē (tāpat kā skenē rezultāta QR).','Create a 5-character result code the participant enters on their device (same as scanning the result QR).'))}">${t('Kods','Code')}</a>` : '<span class="res-code res-code-none" aria-hidden="true"></span>'}</span></td></tr>
+                <td class="res-open-cell"><span class="res-actions"><a class="button sm res-open-work" href="${escape(href)}">${t('Atvērt','Open')}</a><button type="button" class="sm ghost res-open" data-res-open="${rid}" aria-expanded="false" aria-controls="${rid}">${t('Posmi','Legs')} ▾</button>${!workRemote(w) && /[?&]work=/.test(href) ? `<button type="button" class="sm ghost res-code" data-res-code="${escape(workKey(w))}" aria-expanded="${resCodes.has(workKey(w))}" title="${escape(t('Izsniegt 5 zīmju rezultāta kodu, ko dalībnieks ievada savā ierīcē (tāpat kā skenē rezultāta QR).','Issue a 5-character result code the participant enters on their device (same as scanning the result QR).'))}">${t('Kods','Code')}</button>` : '<span class="res-code res-code-none" aria-hidden="true"></span>'}</span></td></tr>${resCodes.has(workKey(w)) ? codeRow(w, href, head.length + 1) : ''}
                 <tr class="res-detail" id="${rid}" hidden><td colspan="${head.length + 1}">${d.legs ? `<div class="res-detail-meta muted small">${[d.ins ? t('Vadītājs','Instructor') + ': ' + escape(d.ins) : '', d.ok !== undefined ? escape(routeTallyText(routeTallyDetail(d), t)) : ''].filter(Boolean).join(' · ')}</div>` : ''}${legTable(w)}
                 <div class="tools mt-s"><a class="button sm primary" href="${escape(href)}">${t('Atvērt RouteCheck pārskatā','Open in RouteCheck review')}</a></div></td></tr>`;
         }).join('')}</tbody></table></div>`;
@@ -1693,6 +1721,14 @@ function startMaster() {
             render(); return;
         }
         if (event.target.closest('#res-pick-clear')) { resPicked.clear(); refreshResults(); return; }
+        const codeBtn = event.target.closest('[data-res-code], [data-res-code-new], [data-res-code-close]');
+        if (codeBtn) {
+            const key = codeBtn.dataset.resCode ?? codeBtn.dataset.resCodeNew ?? codeBtn.dataset.resCodeClose;
+            if (codeBtn.dataset.resCodeClose !== undefined || (codeBtn.dataset.resCode !== undefined && resCodes.has(key) && !resCodes.get(key).pending)) { resCodes.delete(key); refreshResults(); return; }
+            const w = resultWorks(model()).find(x => workKey(x) === key);
+            if (w && !resCodes.get(key)?.pending) issueCode(w);
+            return;
+        }
         if (event.target.closest('#res-approve-picked')) {
             const works = filterWorks(resultWorks(model())).filter(w => resPicked.has(workKey(w)) && w.status.id === 'pending');
             editData(next => { for (const w of works) next.final[w.status.key] = { percent: w.percent, time: Date.now() }; });

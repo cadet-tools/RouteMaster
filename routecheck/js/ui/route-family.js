@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.12.12";
+const ROUTE_FAMILY_VERSION = "5.12.13";
 const ROUTE_SHORTCODE_URL = "https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
@@ -2182,6 +2182,48 @@ addEventListener('DOMContentLoaded', () => {
     new MutationObserver(fix).observe(document.body, { childList: true, subtree: true });
 });
 
+// V5.12.13 RouteMaster: the result QR text from the summary RouteCheck stored with the work (detail.fb), encrypted for
+// the participant's own work exactly as RouteCheck encodeFeedback does (key from task + attempt, AES-GCM, deflate).
+async function routeResultText(fb, minutes = 20) {
+    if (!fb?.t || !fb?.a || !fb?.d) throw Error('no-result');
+    const te = new TextEncoder(), raw = te.encode(JSON.stringify({ ...fb.d, exp: Date.now() + minutes * 60000 }));
+    let body = new Uint8Array([0, ...raw]);
+    if (typeof CompressionStream === 'function') {
+        try {
+            const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+            if (z.length < raw.length) body = new Uint8Array([1, ...z]);
+        } catch { }
+    }
+    const hash = await crypto.subtle.digest('SHA-256', te.encode('routecheck-fb1|' + fb.t + '|' + fb.a));
+    const key = await crypto.subtle.importKey('raw', hash, 'AES-GCM', false, ['encrypt']);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, body));
+    let bin = ''; for (const b of [...iv, ...ct]) bin += String.fromCharCode(b);
+    const token = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const root = new URL(document.documentElement.dataset.familyRoot || './', location.href);
+    return new URL('routewrite/', root).href + '#result=' + fb.t + '.' + token;
+}
+
+// V5.12.13 search and filter fields are never filled by the browser's saved sign-in (an e-mail appeared in «Meklēt» when
+// the Drive panel showed a password field). The Drive password fields themselves are «new-password».
+addEventListener('DOMContentLoaded', () => {
+    const fix = () => { for (const el of document.querySelectorAll('input[type="search"]:not([autocomplete])')) el.setAttribute('autocomplete', 'off'); };
+    fix(); new MutationObserver(fix).observe(document.body, { childList: true, subtree: true });
+    // If the browser still autofills a search field (a saved sign-in), drop it before any filter reacts.
+    const autofilled = el => { try { return el.matches(':autofill'); } catch { try { return el.matches(':-webkit-autofill'); } catch { return false; } } };
+    const drop = e => {
+        const el = e.target;
+        if (!(el instanceof HTMLInputElement) || el.type !== 'search' || !el.value) return;
+        if (autofilled(el) || (!(e instanceof InputEvent) && e.type === 'input' && /@/.test(el.value) && !el.dataset.routeTyped)) {
+            e.stopImmediatePropagation(); el.value = ''; el.dispatchEvent(new InputEvent('input', { bubbles: true }));
+        }
+    };
+    document.addEventListener('keydown', e => { if (e.target instanceof HTMLInputElement && e.target.type === 'search') e.target.dataset.routeTyped = '1'; }, true);
+    document.addEventListener('paste', e => { if (e.target instanceof HTMLInputElement && e.target.type === 'search') e.target.dataset.routeTyped = '1'; }, true);
+    document.addEventListener('input', drop, true);
+    document.addEventListener('change', drop, true);
+});
+
 // Password protected instructor archive. Never copy participant drafts, temporary
 // handoffs, cookies or data belonging to the original RouteCheck installation.
 const instructorBackup = (() => {
@@ -2505,8 +2547,8 @@ const routeDrive = (() => {
         return `<div id="drive"><p>${t('Savieno savas ierīces ar vienu Google kontu. RouteMaster, Cards un Check vadītāja dati un atslēgas tiks šifrēti un glabāti tavā Drive. Dalībnieku melnraksti paliek ierīcēs.','Use one Google account across devices. Master, Cards and Check instructor data and keys are encrypted in your Drive. Participant drafts stay on their devices.')}</p>
         <strong></strong><output aria-live="polite"></output>
         <button id="drive-connect" type="button" class="primary">Google Drive</button>
-        <div id="drive-password"><label>${t('Sinhronizācijas parole (vismaz 12 rakstzīmes)','Sync password (12 characters minimum)')}<input type="password" autocomplete="off" id="drive-secret"></label>
-        <label id="drive-repeat">${t('Atkārto paroli','Repeat password')}<input type="password" autocomplete="off" id="drive-confirm"></label>
+        <div id="drive-password"><label>${t('Sinhronizācijas parole (vismaz 12 rakstzīmes)','Sync password (12 characters minimum)')}<input type="password" autocomplete="new-password" id="drive-secret" name="route-sync-secret"></label>
+        <label id="drive-repeat">${t('Atkārto paroli','Repeat password')}<input type="password" autocomplete="new-password" id="drive-confirm" name="route-sync-confirm"></label>
         <label class="check" id="drive-remember-row"><input type="checkbox" id="drive-remember">${t('Atcerēties mani šajā ierīcē — paroli vairs neprasīs (tikai personīgai ierīcei)','Remember me on this device — no password next time (personal devices only)')}</label>
         <button type="button" class="primary" id="drive-unlock">${t('Sākt sinhronizāciju','Start sync')}</button></div>
         <div id="drive-choose"><button type="button" id="drive-local">${t('Izmantot šo ierīci visur','Use this device everywhere')}</button>

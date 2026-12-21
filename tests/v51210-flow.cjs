@@ -157,9 +157,21 @@ module.exports = async ({browser, site}) => {
         await page.locator('[data-res="q"]').fill('');
         await page.locator('.res-row').first().waitFor();
         assert.equal(await page.locator('.res-row input[data-res-pick]').first().isChecked(), false, 'selection cleared after a filter change');
-        await Promise.all([page.waitForURL(/routecheck\/.*do=resultcode/), page.locator('.res-row a.res-code').first().click()]);
-        await page.locator('#route-rcode .short-code b').waitFor();
-        assert.match((await page.locator('#route-rcode .short-code b').textContent()).trim(), /^[A-Z2-9]{5}$/);
+        // V5.12.13: «Kods» issues the code right under the row (no page change); the full result is a separate button.
+        const resultsUrl = page.url();
+        await page.locator('.res-row button.res-code').first().click();
+        await page.locator('.res-code-row .res-code-box b').waitFor();
+        assert.equal(page.url(), resultsUrl, 'no navigation for the code');
+        const code4 = (await page.locator('.res-code-row .res-code-box b').textContent()).trim();
+        assert.match(code4, /^[A-Z2-9]{5}$/);
+        assert.ok(await page.locator('.res-code-row a', {hasText: 'Skatīt visu rezultātu'}).isVisible());
+        if (process.env.ROUTE_SHOTS) await page.locator('.res-table').screenshot({path: path.join(process.env.ROUTE_SHOTS, 'v51213-code.png')});
+        const masterSame = await learner.evaluate(async ([c, qr]) => {
+            await openFeedback(await shortCodeGet(c), {fromScanner: true}); const a = JSON.stringify({...fbView, exp: 0});
+            await openFeedback(qr, {fromScanner: true}); const b = JSON.stringify({...fbView, exp: 0});
+            return a === b || [a, b];
+        }, [code4, qrText]);
+        assert.equal(masterSame, true, 'Master code gives the same summary as the result QR');
         // V5.12.11: a work of group A opened with group B's link opens with group A (no «Atver šai kartītei piesaistīto…»).
         const ids = await page.evaluate(() => { const r = Object.values(JSON.parse(localStorage.getItem('route-suite:v1:master') || '{}').activities || []).find(a => a.name === 'V51210 klātienē'); return r; });
         const m = await page.evaluate(() => JSON.parse(localStorage.getItem('route-suite:v1:master')));

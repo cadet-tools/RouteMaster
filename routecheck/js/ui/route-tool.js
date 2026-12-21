@@ -520,6 +520,12 @@ function toolSendResults() {
 
 const toolResultsWritten = new Set();
 
+// V5.12.13: the in-person result summary (the same data as the result QR — codes per field, no correct answers) so
+// RouteMaster can issue a result short code right in its results table (routeResultText encrypts it for the participant).
+function toolResultPayload(submission) {
+    if (submission.remote || typeof feedbackData !== 'function' || typeof feedbackTaskId !== 'function') return {};
+    try { const t = feedbackTaskId(submission); return t && submission.id ? { fb: { t, a: submission.id, d: feedbackData(submission) } } : {}; } catch { return {}; }
+}
 // V5.12.10: imprecise and empty fields (both are inside assess().bad) so every view can show the same five groups.
 function toolTallyExtra(value) {
     let imp = 0, empty = 0;
@@ -538,7 +544,8 @@ function toolResultDetail(submission, value) {
         sent: String(submission.sent || '').slice(0, 40), dur: Number.isFinite(+submission.dur) && submission.dur !== null ? +submission.dur : null,
         viol: (submission.events || []).filter(e => !info(e)).length, ok: value.ok, near: value.near, bad: value.bad, ...toolTallyExtra(value), legs,
         ...(submission.remote ? { remote: 1 } : {}), ...(submission.remoteTrust ? {trust:submission.remoteTrust} : {}), ...(submission.receipt ? { receipt: String(submission.receipt).slice(0, 12) } : {}),
-        ...(/^[A-Z2-9]{5}$/.test(submission.pid || '') ? { pid: submission.pid } : {}), ...(submission.issued ? { issued: submission.issued } : {}) };
+        ...(/^[A-Z2-9]{5}$/.test(submission.pid || '') ? { pid: submission.pid } : {}), ...(submission.issued ? { issued: submission.issued } : {}),
+        ...toolResultPayload(submission) };
 }
 
 // V5.11.6 participant ID (`pid`, made in RouteWrite when the name is entered): RouteCheck's importer keeps only known fields,

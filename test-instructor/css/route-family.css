@@ -481,3 +481,17 @@ body.route-remote .grp-wait { display:none; }
 .route-cloud-pop #drive label.check { display:flex; align-items:flex-start; gap:8px; }
 .route-cloud-more { margin:8px 0 0; font-size:14px; text-align:center; }
 .route-cloud-pop #drive :is(output, strong) { margin:0; } .route-cloud-pop #drive strong:empty { display:none; }
+/* V5.12.13 folded lists («Beigušās nodarbības», «Pabeigtās aktivitātes»): a clear full-width button, not a small text line. */
+details.grp-ended, .route-master details.act-finished { margin-top:10px; }
+details.grp-ended > summary, .route-master details.act-finished > summary { display:flex; align-items:center; justify-content:center; gap:8px; width:100%;
+    min-height:44px; padding:8px 14px; border:1px solid var(--line); border-radius:10px; background:var(--surface-2, transparent);
+    font-weight:600; cursor:pointer; list-style:none; text-align:center; }
+details.grp-ended > summary::-webkit-details-marker, .route-master details.act-finished > summary::-webkit-details-marker { display:none; }
+details.grp-ended > summary::after, .route-master details.act-finished > summary::after { content:'▾'; font-size:.9em; transition:transform .15s; }
+details.grp-ended[open] > summary::after, .route-master details.act-finished[open] > summary::after { transform:rotate(180deg); }
+details.grp-ended > summary:hover, .route-master details.act-finished > summary:hover { border-color:var(--accent); }
+details.grp-ended[open] > summary, .route-master details.act-finished[open] > summary { margin-bottom:8px; }
+/* V5.12.13 Master results: the result code issued under the row. */
+.route-master .res-code-row > td { background:var(--surface-2); }
+.route-master .res-code-box { display:grid; justify-items:start; gap:4px; }
+.route-master .res-code-box b { font-size:32px; letter-spacing:.18em; line-height:1.1; }
