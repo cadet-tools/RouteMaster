@@ -140,4 +140,3 @@ function noteReveal(key, pos, t = task()) {
     return true;
 }
 function noteFieldEdit() { revealRun = []; }
-

@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.12.4";
+const ROUTE_FAMILY_VERSION = "5.12.5";
 const ROUTE_SHORTCODE_URL = "https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
@@ -979,10 +979,18 @@ const routeNotices = (() => {
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
     const isMaster = () => typeof masterIntake !== 'undefined';
     const read = () => {
-        try { const v = JSON.parse(localStorage.getItem(key) || 'null'); if (v && Array.isArray(v.items)) return {seen: {}, ...v}; } catch { }
+        try { const v = JSON.parse(localStorage.getItem(key) || 'null'); if (v && Array.isArray(v.items)) {
+            const cases = {...v.cases};
+            const items = v.items.map(x => {
+                if (!/^(srv:|quarantine:|held:|failed:)/.test(x.id || '')) return x;
+                if (!Object.hasOwn(cases,x.id)) cases[x.id] = {id:x.id,title:x.title,detail:x.detail,group:x.group,type:x.id.startsWith('held:') ? 'held' : x.id.startsWith('quarantine:') ? 'quarantine' : x.id.startsWith('failed:') ? 'failed' : 'security',at:x.at,archived:false};
+                return {...x,href:'#inbox/' + encodeURIComponent(x.id)};
+            });
+            return {seen: {}, ...v, items, cases};
+        } } catch { }
         return {items: [], seen: {}};
     };
-    const write = v => { try { localStorage.setItem(key, JSON.stringify({...v, items: v.items.slice(0, 200)})); } catch { } paint(); };
+    const write = v => { try { localStorage.setItem(key, JSON.stringify({...v, items: v.items.slice().sort((a,b) => b.at - a.at).slice(0, 200)})); } catch { return false; } paint(); return true; };
     const types = {
         security: ['Drošības brīdinājumi','Security warnings'], incident: ['Izpildes incidenti','Fair-play incidents'],
         review: ['Pieprasījumi un lēmumi','Requests and decisions'], submission: ['Iesniegtie darbi','Submitted work'],
@@ -1009,12 +1017,26 @@ const routeNotices = (() => {
         v.items = v.items.filter(x => !predicate(x));
         write(v);
     }
-    function add({kind = 'info', id = '', title, detail = '', href = '', category: eventType = '', group = ''}) {
-        const v = read(), at = Date.now();
+    // Review records are separate from deletable notifications, but remain device-local.
+    function recordCase({id, title, detail = '', group = '', type = 'security', at = Date.now()}) {
+        const v = read(), cases = {...v.cases}, old = cases[id];
+        const changed = !old || old.detail !== detail || old.title !== title || old.type !== type;
+        if (!changed) return true;
+        cases[id] = {id, title, detail, group, type, at, archived:false};
+        return write({...v, cases});
+    }
+    const cases = () => Object.values(read().cases || {}).sort((a,b) => b.at - a.at);
+    function archiveCase(id, archived = true) {
+        const v = read();
+        if (!Object.hasOwn(v.cases || {}, id)) return false;
+        return write({...v, cases:{...v.cases, [id]:{...v.cases[id], archived}}});
+    }
+    function add({kind = 'info', id = '', title, detail = '', href = '', category: eventType = '', group = '', at = Date.now()}) {
+        const v = read();
         const item = {id: id || kind + ':' + at + ':' + Math.random().toString(36).slice(2, 7), kind, category:eventType, group:String(group || ''), title, detail, href, at, read: false};
         if (id && (v.dismissed?.[id] === signature(item) || v.items.some(x => x.id === id && signature(x) === signature(item)))) return item;
         v.items = [item, ...v.items.filter(x => !id || x.id !== id)];
-        write(v);
+        if (!write(v)) return null;
         toast(item);
         desktop(item);
         return item;
@@ -1067,13 +1089,10 @@ const routeNotices = (() => {
         selects[1].innerHTML = '<option value="">' + tr('Visas grupas','All groups') + '</option>' +
             groups.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
         selects[1].value = filterGroup;
-        const visible = items.filter(x => (!filterType || category(x) === filterType) && (!filterGroup || x.group === filterGroup));
-        box.innerHTML = visible.length ? Object.entries(types).map(([k, v]) => {
-            const rows = visible.filter(x => category(x) === k);
-            if (!rows.length) return '';
-            return `<section class="route-bell-section"><div class="route-bell-section-head"><b>${tr(...v)} · ${rows.length}</b><button type="button" class="ghost sm" data-bell-group="${k}">${tr('Dzēst sadaļu','Clear section')}</button></div>` +
-                rows.map(x => `<div class="route-bell-row"><a class="route-bell-item ${x.read ? '' : 'new'} k-${esc(x.kind)}" href="${esc(resolve(x.href) || '#')}" data-id="${esc(x.id)}"><b>${esc(x.title)}</b>${x.detail ? `<small>${esc(x.detail)}</small>` : ''}<time>${esc(when(x.at))}</time></a><button type="button" class="ghost sm route-bell-delete" data-bell-delete="${esc(x.id)}" aria-label="${tr('Dzēst paziņojumu','Delete notification')}" title="${tr('Dzēst paziņojumu','Delete notification')}">×</button></div>`).join('') + '</section>';
-        }).join('') : `<p class="muted">${tr('Šajā skatā paziņojumu nav.','No notifications in this view.')}</p>`;
+        const visible = items.filter(x => (!filterType || category(x) === filterType) && (!filterGroup || x.group === filterGroup)).sort((a,b) => b.at - a.at);
+        box.innerHTML = visible.length ? (filterType ? `<div class="route-bell-section-head"><b>${tr(...types[filterType])} · ${visible.length}</b><button type="button" class="ghost sm" data-bell-group="${filterType}">${tr('Dzēst sadaļu','Clear section')}</button></div>` : '') +
+            visible.map(x => `<div class="route-bell-row"><a class="route-bell-item ${x.read ? '' : 'new'} k-${esc(x.kind)}" href="${esc(resolve(x.href) || '#')}" data-id="${esc(x.id)}"><small>${tr(...types[category(x)])}</small><b>${esc(x.title)}</b>${x.detail ? `<small>${esc(x.detail)}</small>` : ''}<time>${esc(when(x.at))}</time></a><button type="button" class="ghost sm route-bell-delete" data-bell-delete="${esc(x.id)}" aria-label="${tr('Dzēst paziņojumu','Delete notification')}" title="${tr('Dzēst paziņojumu','Delete notification')}">×</button></div>`).join('')
+            : `<p class="muted">${tr('Šajā skatā paziņojumu nav.','No notifications in this view.')}</p>`;
     }
     function open() {
         if (!dialog) {
@@ -1175,7 +1194,7 @@ const routeNotices = (() => {
         if (e.key === key) paint();
         else if (/^route-suite:v1:(incidents|results):/.test(e.key || '')) setTimeout(scan, 200);
     });
-    return {add, remove, open, unread, scan, read, category, dismiss, desktopState, desktopSet};
+    return {add, remove, open, unread, scan, read, category, dismiss, recordCase, cases, archiveCase, desktopState, desktopSet};
 })();
 
 // V5.9.6 short code: visible progress while the server makes the code (no repeated taps), and in RouteCards /
@@ -1849,6 +1868,7 @@ addEventListener('DOMContentLoaded', () => {
     };
 });
 
+
 // Password protected instructor archive. Never copy participant drafts, temporary
 // handoffs, cookies or data belonging to the original RouteCheck installation.
 const instructorBackup = (() => {
@@ -2424,4 +2444,3 @@ const routeDrive = (() => {
 })();
 
 addEventListener('DOMContentLoaded',()=>routeDrive.start());
-

@@ -171,4 +171,3 @@ async function openWithPin(s, pin) {
     let p; try { p = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(18, 30) }, await pinKey(pin, b.slice(2, 18)), b.slice(30))); } catch { throw Error('Nepareizs kods. Ieraksti 6 ciparus, kas redzami datora ekrānā.'); }
     return JSON.parse(dec.decode(b[1] ? await unzip(p) : p));
 }
-

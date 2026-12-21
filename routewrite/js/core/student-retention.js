@@ -201,4 +201,3 @@ function updateRetentionTimers() {
         if (deadline && node) node.textContent = fmtTime((deadline - Date.now()) / 1000);
     }
 }
-

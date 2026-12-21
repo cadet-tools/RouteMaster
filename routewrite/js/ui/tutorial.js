@@ -83,4 +83,3 @@ function tutorialNext() {
     // Godīgas izpildes režīmā Android/datorā atver pilnekrānu (iPhone to neatbalsta — tad turpina parasti).
     if (standalone && task().strict) { try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch?.(() => { }); } catch { } }
 }
-

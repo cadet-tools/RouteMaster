@@ -268,4 +268,3 @@ async function importMany(text) {
     notice = uiText('Importēts: ') + parts.join(', ') + '.'; page = (c.submission || c.update) && !c.otherIns ? 'review' : 'transfer'; render();
     return c;
 }
-

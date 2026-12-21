@@ -62,6 +62,27 @@ async function check() {
     assert.equal(notices.read().items.length,3,'changed event returns');
     notices.dismiss(()=>true);assert.equal(notices.read().items.length,0);
     assert.ok(!nCode.includes('setTimeout(() => write(v)'),'no stale delayed save');
+    // V5.12.5: chronology, persistent review record independent of notification deletion, legacy migration.
+    const caseId='quarantine:fixture-box:case';
+    notices.recordCase({id:caseId,title:'Case',detail:'Mismatch',type:'quarantine',at:10});
+    notices.add({kind:'incident',id:caseId,title:'Case',detail:'Mismatch',href:'#inbox/'+encodeURIComponent(caseId),at:10});
+    notices.add({id:'later',title:'Later',at:30});
+    notices.add({id:'middle',title:'Middle',at:20});
+    assert.deepEqual(Array.from(notices.read().items,x=>x.id),['later','middle',caseId]);
+    notices.dismiss(()=>true);
+    assert.equal(notices.cases().find(x=>x.id===caseId).detail,'Mismatch');
+    assert.equal(notices.archiveCase(caseId),true);
+    notices.recordCase({id:caseId,title:'Case',detail:'Mismatch',type:'quarantine',at:10});
+    assert.equal(notices.cases().find(x=>x.id===caseId).archived,true,'identical server retry does not unarchive');
+    notices.recordCase({id:caseId,title:'Case',detail:'New mismatch',type:'quarantine',at:40});
+    assert.equal(notices.cases().find(x=>x.id===caseId).archived,false,'changed evidence reopens case');
+    notices.add({id:'srv:old',title:'Legacy',detail:'Old security event',href:'#incidents'});
+    assert.equal(notices.read().items.find(x=>x.id==='srv:old').href,'#inbox/srv%3Aold');
+    assert.ok(notices.cases().some(x=>x.id==='srv:old'));
+    const inboxCtx=vm.createContext({routeNotices:notices,location:{hash:'#inbox/'+encodeURIComponent(caseId)},t:x=>x,en:false,escape:String,section:(title,body)=>title+body,actions:(href,title)=>'<a href="'+href+'">'+title+'</a>'});
+    vm.runInContext(slice(master,'    function inboxCases()','    function inboxResults()'),inboxCtx);
+    const caseView=vm.runInContext('inboxCases()',inboxCtx);
+    assert.ok(caseView.includes('New mismatch') && caseView.includes(caseId) && !caseView.includes('Old security event'),'deep link shows only selected record');
     // Exercise the real Master inbox round at its handler boundary; quarantine remains unacknowledged.
     const ms=read('intake.js'), noticesOut=[], acks=[], box={id:'fixture-box'};
     const items=[{id:'quarantine',box,text:'submit=fixture-quarantine',at:1},{id:'valid',box,text:'submit=fixture-valid',at:1,grade:{pid:'ABCDE'}}];
@@ -76,7 +97,7 @@ async function check() {
         .replace('await handler.accept(match,token,screen);','(token === "fixture-quarantine" ? {kind:"quarantine",name:"Fixture",trust:{state:"unverified",reasons:["servera sesija"]}} : {kind:"submission",name:"Valid",pct:100});');
     assert.notEqual(fixture,ms);
     vm.runInContext(fixture,ic); await vm.runInContext('masterIntake.remote()',ic);
-    assert.ok(noticesOut.some(n=>n.id==='quarantine:quarantine' && n.category==='security'));
+    assert.ok(noticesOut.some(n=>n.id==='quarantine:fixture-box:quarantine' && n.category==='security' && n.href==='#inbox/quarantine%3Afixture-box%3Aquarantine'));
     assert.ok(acks.includes('valid'));assert.ok(!acks.includes('quarantine'));
     assert.ok(!noticesOut.some(n=>n.category==='submission' && n.title.includes('Fixture')));
     assert.ok(read('apps/master/intake.js').includes("got?.result?.kind === 'quarantine'"));

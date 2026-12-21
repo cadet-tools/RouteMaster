@@ -431,4 +431,3 @@ body.route-remote .grp-wait { display:none; }
 .route-bell-item { overflow-wrap:anywhere; min-width:0; }
 .route-bell-delete { min-width:36px; min-height:36px; font-size:20px; }
 @media (max-width:380px) { .route-bell-filters { grid-template-columns:1fr; } .route-bell-head { flex-wrap:wrap; } }
-

@@ -331,4 +331,3 @@ async function foreignSubmission(value) {
     await violation('Atvērts cita izglītojamā iesnieguma QR kods (darba laikā)', { forced: true });
     return true;
 }
-

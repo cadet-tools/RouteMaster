@@ -535,3 +535,9 @@ Pamats: īpašnieka iesniegtā neatkarīgās drošības pārbaudes specifikācij
 - Master: aktivitātes sadaļa «Drošība un kopsavilkums dalībniekam» (incidenti, labošana, piekļuve, vietas, detalizētā kopsavilkuma brīdis); servera incidenti un atbilžu neatbilstība kā «Aizdomīgi attālināti ieraksti»; «Anulēt sesiju».
 - Testi (mērķēti): `tests/apps-script.cjs` (V7 drošības tabula: 2–13, 17, 19, 20, atkārtots 5 pieprasījumu minēšanas scenārijs — noraidīts), `tests/server-grading.cjs`, jauns `tests/v5120-flow.cjs` (pārlūkā ar īsto Code.gs) — sekmīgi. Pilnā regresija nav palaista. `v5116/v5117-flow` izmanto veco V5 imitāciju — nav palaisti.
 - Nav atrisināts: #89 (lapa aizlec uz augšu) — neizdevās atkārtot.
+
+## V5.12.5 — 2026-12-21 (iesniegumu un paziņojumu stabilizācija)
+- Sākumpunkts V5.12.4, commit 628440a. Paziņojumi vienotā hronoloģijā ar veidu/grupu filtriem, individuālu un filtrētas sadaļas dzēšanu; saņemšanas paziņojums pēc katras apstrādātas rindas un pirms servera apstiprinājuma.
+- Master «Iesniegumi» vairs nedublē visu uzdevumu katalogu. Atsevišķi pieņemtie darbi (tiešā saite uz darbu), neizskatītie ieraksti, karantīna/drošības notikumi un lokāls arhīvs. No paziņojuma atver konkrētu ierakstu. Arhivēšana nav rezultāta apstiprināšana un neizdzēš servera iesniegumus; arhīvu var atjaunot. Vecie saglabātie drošības paziņojumi migrē uz lokālajiem izskatāmības ierakstiem.
+- V5.12.4 remotePacketTrust un gala apstiprināšanas drošības vārti nemainīti. Serveris Apps Script V9 un dalībnieka saites/kopsavilkums nemainīti. Atkārtota pārbaude pēc kļūdas ir mērķēta uz konkrētu iesūtnes ierakstu. Karantīnā nenotiek servera ack.
+- Lokāli: būve, JS sintakse, V5.12.4 drošības testi ar V5.12.5 paziņojumu/karantīnas/precīzās saites pārbaudēm, Apps Script V9 un branding pārbaude. Chromium izpilddatne /usr/lib/chromium/chromium šajā vidē nav pieejama; pārlūka testi un reālie auditi 14/14.1 vēl jāapstiprina. Nav izmantoti īsti dalībnieku dati.

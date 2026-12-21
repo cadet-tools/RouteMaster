@@ -354,6 +354,28 @@ function startMaster() {
             '</div>');
     }
 
+    function inboxCases() {
+        const records = routeNotices.cases();
+        let selected = '';
+        try { selected = decodeURIComponent(location.hash.split('/')[1] || ''); } catch { }
+        const current = records.find(x => x.id === selected);
+        const row = x => `<div class="inbox-case ${x.id === selected ? 'inbox-selected' : ''}" data-case-id="${escape(x.id)}"><div><a class="row-link" href="#inbox/${encodeURIComponent(x.id)}">${escape(x.title)}</a><small>${escape(x.detail)}</small><small>${escape(new Date(x.at).toLocaleString(en ? 'en-GB' : 'lv-LV'))}</small></div><div class="tools">${!x.archived && ['held','failed','quarantine'].includes(x.type) && x.id.split(':').length >= 3 ? `<button data-case-retry="${escape(x.id)}">${x.type === 'held' ? t('Izskatīt','Review') : t('Pārbaudīt vēlreiz','Retry')}</button>` : ''}<button class="ghost" data-case-archive="${escape(x.id)}" data-case-restore="${x.archived ? '1' : '0'}">${x.archived ? t('Atjaunot','Restore') : t('Arhivēt','Archive')}</button></div></div>`;
+        const waiting = records.filter(x => !x.archived && ['held','failed'].includes(x.type));
+        const quarantine = records.filter(x => !x.archived && !['held','failed'].includes(x.type));
+        const archived = records.filter(x => x.archived);
+        const empty = `<p class="muted">${t('Nav ierakstu.','No entries.')}</p>`;
+        if (selected) return section(t('Izvēlētais notikums','Selected event'), actions('#inbox',t('Visi iesniegumi','All submissions')) + (current ? row(current) : `<p class="muted">${t('Notikums šajā ierīcē vairs nav pieejams.','This event is no longer available on this device.')}</p>`));
+        return section(t('Gaida izskatīšanu','Awaiting review') + ' · ' + waiting.length, waiting.length ? waiting.map(row).join('') : empty) +
+            section(t('Karantīna un drošības notikumi','Quarantine and security events') + ' · ' + quarantine.length,
+                `<p class="muted">${t('Arhivēšana tikai paslēpj ierakstu šajā ierīcē; tā neapstiprina darbu un nedzēš servera pierādījumus.','Archiving hides the local entry only; it does not approve work or delete server evidence.')}</p>` + (quarantine.length ? quarantine.map(row).join('') : empty)) +
+            (archived.length ? `<details class="card"><summary>${t('Arhivētie ieraksti','Archived entries')} (${archived.length})</summary>${archived.map(row).join('')}</details>` : '');
+    }
+    function inboxResults() {
+        const works = model().works.slice().sort((a,b) => (b.updated || 0) - (a.updated || 0));
+        return section(t('Pieņemtie darbi','Received work') + ' · ' + works.length,
+            (works.length ? `<div class="tools">${actions('#results',t('Visi rezultāti','All results'))}</div>` +
+            list(works.slice(0,20).map(w => `<div><a class="row-link" href="${escape(workHref(w.row.activity,w.row.group,w.row.assignment.task,w.id,'inbox'))}">${escape(w.name)}</a>${pidChip(w)}${workUntrusted(w,w.row.activity) ? `<span class="chip">${t('Nav servera apstiprinājuma','Not server verified')}</span>` : ''}<small>${escape([w.row.assignment.title,groupName(w.row.group),w.row.activity.name].join(' · '))}</small></div><div class="tools">${actions(workHref(w.row.activity,w.row.group,w.row.assignment.task,w.id,'inbox'),t('Atvērt darbu','Open work'))}</div>`),'') : `<p class="muted">${t('Nav pieņemtu darbu.','No received work.')}</p>`));
+    }
     function workPage(kind) {
         const config = {
             assignments: [t('Uzdevumi', 'Assignments'), t('Publicētie uzdevumi un dalībnieku saites.', 'Published assignments and participant links.')],
@@ -372,11 +394,6 @@ function startMaster() {
             let detail = assignment.draft ? t('Melnraksts','Draft') : assignment.inactive ? t('Publicēšana apturēta','Unpublished') : t('Publicēts','Published');
             let buttons = '', incidentCount = 0;
             if (kind === 'assignments') buttons = actions(cards+'&view=editor',t('Rediģēt','Edit')) + (learner ? actions(cards+'&view=qr',t('Uzdevumu sākšana','Starting assignments')) + actions(learner,t('Dalībnieka saite','Participant link')) + actions(check,t('Saņemt darbus','Receive submissions')) : '');
-            if (kind === 'inbox') {
-                detail = results.length + ' ' + t('saņemti rezultāti','results received') + ' · ' + pending + ' ' + t('gaida apstiprinājumu','awaiting approval');
-                if (delivery && !currentDelivery(assignment,delivery)) detail = t('Mainīti kritēriji — atver pārbaudi, lai atjaunotu rezultātus.','Criteria changed — open review to refresh results.');
-                buttons = assignment.publication && !assignment.inactive ? actions(check,t('Saņemt darbus','Receive submissions')) + actions(check+'&view=review',t('Pārbaudīt','Review')) : actions(cards+'&view=qr',t('Publicēt','Publish'));
-            }
             if (kind === 'incidents') {
                 const summary = routeSuite.read('incidents:'+suffix);
                 // V5.11.2: the count is shown clearly; tasks with incidents come first, the rest are folded away.
@@ -415,6 +432,7 @@ function startMaster() {
             <p class="muted">${t('Parādi iesnieguma, incidenta vai labošanas pieprasījuma QR. Ja kods mainās, turi telefonu kameras priekšā līdz visu daļu saņemšanai.',
                 'Show a submission, incident or correction request QR. Keep animated codes in view until all parts are received.')}</p>
             <ol id="scan-log" class="rows" aria-label="${t('Pēdējie skenējumi','Recent scans')}"></ol>`);
+        if (kind === 'inbox') return heading(...config[kind]) + receive + '<div id="assignment-list">' + inboxCases() + inboxResults() + '</div>';
         if (kind === 'simulations') return heading(...config[kind]) + simulations(items, itemFilter('sim-items'));
         if (kind === 'incidents') {
             const hit = items.filter(i => i.incidents > 0).sort((a, b) => b.incidents - a.incidents), calm = items.filter(i => !i.incidents);
@@ -1235,6 +1253,21 @@ function startMaster() {
     for (const type of ['input','change']) main.addEventListener(type, event => {
         const form = event.target.form;
         if (form?.querySelector('[data-activity-plan]')) syncActivityPlan(form);
+    });
+    main.addEventListener('click', async event => {
+        const archive = event.target.closest('[data-case-archive]');
+        if (archive) {
+            routeNotices.archiveCase(archive.dataset.caseArchive, archive.dataset.caseRestore !== '1');
+            refreshInbox();
+            return;
+        }
+        const retry = event.target.closest('[data-case-retry]');
+        if (retry) {
+            retry.disabled = true;
+            await masterIntake.retry(retry.dataset.caseRetry.split(':').slice(1).join(':'));
+            refreshInbox();
+            if (retry.isConnected) retry.disabled = false;
+        }
     });
     main.addEventListener('click', event => {
         const link = event.target.closest('a[href*="routecards/"]');
