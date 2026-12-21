@@ -26,10 +26,10 @@ jobs:
         with:
           node-version: '22'
       - name: JavaScript syntax
-        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
+        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full' || github.event_name == 'pull_request' && github.head_ref == 'audit/v5.12.5-full'
         run: find js -name '*.js' -exec node --check {} \;
       - name: RouteCheck regression suite
-        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
+        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full' || github.event_name == 'pull_request' && github.head_ref == 'audit/v5.12.5-full'
         run: node tests/run.cjs
       - name: Apps Script security and grading regressions
         working-directory: .
@@ -55,7 +55,7 @@ jobs:
         id: scope
         working-directory: .
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || { [ "${{ github.event_name }}" = "pull_request" ] && git diff --name-only HEAD^ HEAD | grep -Eq '^(apps/family/brand-assets/|tests/branding(-browser)?\.cjs$)'; }; then
+          if [ "${{ github.head_ref }}" = "audit/v5.12.5-full" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ] || { [ "${{ github.event_name }}" = "pull_request" ] && git diff --name-only HEAD^ HEAD | grep -Eq '^(apps/family/brand-assets/|tests/branding(-browser)?\.cjs$)'; }; then
             echo "browser=true" >> "$GITHUB_OUTPUT"
           else
             echo "browser=false" >> "$GITHUB_OUTPUT"
@@ -90,7 +90,7 @@ jobs:
           curl --retry 5 --retry-connrefused --fail --silent "$site" -o /dev/null
           node tests/branding-browser.cjs "$site"
       - name: Separate tools workflow in Chromium
-        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
+        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full' || github.event_name == 'pull_request' && github.head_ref == 'audit/v5.12.5-full'
         working-directory: .
         timeout-minutes: 8
         run: |
