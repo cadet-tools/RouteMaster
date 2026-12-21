@@ -314,6 +314,28 @@ const routeSearch = {
 
 /* V5.8.0: short codes through the Route Apps Script server (docs/APPS-SCRIPT.md). It fills RouteCheck's own
    SHORT_CODE.provider contract: put(text, {kind}) → code, get(code) → text. Only the QR text travels. */
+// V5.12.10 one tally for every view (RouteWrite, RouteCheck, RouteMaster): from the result code the participant gets
+// (feedbackData: c = [ok, near, wrong incl. imprecise, empty], r = codes per leg) — precise, within tolerance, imprecise,
+// errors and empty are counted the same way everywhere. Grading itself is unchanged.
+function routeTally(o) {
+    if (!o || !Array.isArray(o.c)) return null;
+    let imp = 0;
+    if (Array.isArray(o.r) && Array.isArray(o.f) && typeof fbDecode === 'function' && typeof fbImprecise === 'function')
+        for (const row of o.r) for (let j = 0; j < o.f.length; j++) if (fbImprecise(fbDecode(o, row[j]))) imp++;
+    const empty = +o.c[3] || 0;
+    return {ok:+o.c[0] || 0, near:+o.c[1] || 0, imp, bad:Math.max(0, (+o.c[2] || 0) - imp), empty};
+}
+// Master/RouteCheck result detail (ok/near/bad from RouteCheck assess; bad includes imprecise and empty, V5.12.10 adds imp/empty).
+function routeTallyDetail(d) {
+    if (!d || d.ok === undefined) return null;
+    const imp = +d.imp || 0, empty = +d.empty || 0;
+    return {ok:+d.ok || 0, near:+d.near || 0, imp, bad:Math.max(0, (+d.bad || 0) - imp - empty), empty};
+}
+function routeTallyText(t, tr) {
+    if (!t) return '';
+    return [[t.ok, tr('precīzi', 'exact')], [t.near, tr('pielaidē', 'within tolerance')], [t.imp, tr('neprecīzi', 'imprecise')], [t.bad, tr('kļūdas', 'errors')], [t.empty, tr('neaizpildīti', 'empty')]]
+        .filter(([n], i) => i < 2 || n).map(([n, l]) => n + ' ' + l).join(' · ');
+}
 const routeShortcode = (() => {
     const rule = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]{10,}\/exec$/;
     let override = '';
@@ -659,7 +681,7 @@ const routePid = (() => {
         const d = sum.detail;
         return `<div class="remote-summary"><h3>${tr('Kopsavilkums', 'Summary')}</h3><p><b>${esc(who)}</b></p>
             <p class="remote-summary-pct"><b>${esc(sum.pct)}%</b>${lv}${gr}</p>
-            <p class="muted">${esc(sum.pt?.[0])} / ${esc(sum.pt?.[1])} ${tr('punkti', 'points')}${d ? ` · ${esc(d.c?.[0])} ${tr('precīzi', 'exact')} · ${esc(d.c?.[1])} ${tr('pielaidē', 'within tolerance')} · ${esc(d.c?.[2] || 0)} ${tr('kļūdas', 'errors')}${d.c?.[3] ? ' · ' + esc(d.c[3]) + ' ' + tr('tukši', 'empty') : ''}` : ''}</p>
+            <p class="muted">${esc(sum.pt?.[0])} / ${esc(sum.pt?.[1])} ${tr('punkti', 'points')}${d ? ' · ' + esc(routeTallyText(routeTally(d), tr)) : ''}</p>
             ${d ? `<button type="button" class="primary" data-remote-summary>${tr('Skatīt kopsavilkumu pa posmiem', 'View the summary by stage')}</button>`
                 : `<p class="muted small">${tr('Detalizētais kopsavilkums pa posmiem būs pieejams, kad vadītājs to atvērs (parasti pēc grupas darba beigām). Spiediet «Pārbaudīt saņemšanu».', 'The detailed summary by stage will be available when the instructor opens it (usually after the group ends). Press “Check receipt”.')}</p>`}
             <p class="muted small">${tr('Kopsavilkumu sagatavoja serveris tieši šim iesniegumam; pareizās atbildes tajā nav. Gala vērtējumu apstiprina vadītājs.', 'The server prepared the summary for exactly this submission; it contains no correct answers. The instructor confirms the final mark.')}</p></div>`;
@@ -2047,3 +2069,68 @@ addEventListener('DOMContentLoaded', () => {
     };
 });
 
+
+// V5.12.10 RouteWrite (and the participant simulation): «Ievadīt rezultāta kodu» next to «Skenēt rezultāta QR». The code
+// returns exactly the result QR text, which only this device's own work can decrypt — so it shows the same summary
+// as scanning, and another participant's code does not open here.
+addEventListener('DOMContentLoaded', () => {
+    if (!(/\/routewrite\//.test(location.pathname) || /[?&]preview=1(&|$)/.test(location.search))) return;
+    if (typeof openFeedback !== 'function' || typeof shortCodeGet !== 'function') return;
+    const en = () => typeof uiLanguage !== 'undefined' && uiLanguage === 'en', tr = (lv, english) => en() ? english : lv;
+    const state = { open: false, value: '', busy: false, error: '' };
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    async function go() {
+        const code = shortCodeParse(state.value);
+        if (!code) { state.error = tr('Kodam jābūt 5 zīmēm.', 'The code must have 5 characters.'); paint(true); return; }
+        state.busy = true; state.error = ''; paint(true);
+        try {
+            const text = await shortCodeGet(code);
+            if (!/(^|[#?&\/])result=/.test(text)) throw Error(tr('Šis nav rezultāta kods.', 'This is not a result code.'));
+            await openFeedback(text, { fromScanner: true });
+            Object.assign(state, { open: false, value: '', busy: false, error: '' });
+            page = 'result'; notice = ''; noticeTone = '';
+            if (standalone && !previewMode) replaceRoute(fbRouteHash);
+            render(); scrollTo(0, 0);
+        } catch (e) { state.busy = false; state.error = String(e?.message || e); paint(true); }
+    }
+    function paint(force) {
+        const scan = document.querySelector('[data-a="scanFeedback"]');
+        if (!scan) return;
+        if (!scan.nextElementSibling?.matches('[data-route-rcode-open]'))
+            scan.insertAdjacentHTML('afterend', `<button type="button" data-route-rcode-open>${tr('Ievadīt rezultāta kodu', 'Enter result code')}</button>`);
+        const row = scan.parentElement;
+        let form = row.parentElement.querySelector('.route-rcode-form');
+        if (!state.open) { form?.remove(); return; }
+        const html = `<label for="route-rcode-input">${tr('Rezultāta kods (5 zīmes), ko parāda vadītājs', 'Result code (5 characters) shown by the instructor')}</label>
+            <div class="row"><input id="route-rcode-input" class="mono" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="7" inputmode="text" value="${esc(state.value)}" ${state.busy ? 'disabled' : ''}>
+            <button type="button" class="primary" data-route-rcode-go ${state.busy ? 'disabled' : ''}>${state.busy ? tr('Atver…', 'Opening…') : tr('Atvērt rezultātu', 'Open result')}</button></div>
+            ${state.error ? `<p class="bad small" role="alert">${esc(state.error)}</p>` : `<p class="muted small">${tr('Ievadiet to tajā pašā ierīcē un pārlūkā, kurā pildījāt darbu. Kods derīgs vienu reizi.', 'Enter it on the same device and browser used for the work. The code works once.')}</p>`}`;
+        if (!form) { form = document.createElement('div'); form.className = 'route-rcode-form notice mt'; row.after(form); force = true; }
+        if (force || form.dataset.html !== html) { form.dataset.html = html; form.innerHTML = html; }
+    }
+    document.addEventListener('click', e => {
+        if (e.target.closest('[data-route-rcode-open]')) { state.open = !state.open; state.error = ''; paint(true); if (state.open) document.getElementById('route-rcode-input')?.focus(); }
+        if (e.target.closest('[data-route-rcode-go]')) go();
+    });
+    document.addEventListener('input', e => { if (e.target.id === 'route-rcode-input') state.value = e.target.value; });
+    document.addEventListener('keydown', e => { if (e.target.id === 'route-rcode-input' && e.key === 'Enter') { e.preventDefault(); go(); } });
+    new MutationObserver(() => paint(false)).observe(document.body, { childList: true, subtree: true });
+});
+
+// V5.12.10 The tutorial's private-browsing notice is a general rule, not a detection (the page cannot reliably tell a
+// private window apart): it is worded as a condition and shown as information, not as a warning of a violation.
+addEventListener('DOMContentLoaded', () => {
+    const from = ['Privātais režīms nav atļauts.', 'Private browsing is not allowed.'];
+    const fix = () => {
+        for (const strong of document.querySelectorAll('.notice.warn > strong')) {
+            const i = from.indexOf(strong.textContent.trim());
+            if (i < 0) continue;
+            strong.textContent = i ? 'Use a normal browser window, not private browsing.' : 'Darbu pilda parastā pārlūka logā, nevis privātajā (inkognito) režīmā.';
+            strong.parentElement.classList.remove('warn');
+            strong.parentElement.classList.add('route-private-note');
+        }
+        // Same five words everywhere: the result tile «tukši» is «neaizpildīti» (as in RouteCheck and RouteMaster).
+        for (const label of document.querySelectorAll('.fbx-tile.empty > span')) if (label.textContent === 'tukši') label.textContent = 'neaizpildīti';
+    };
+    new MutationObserver(fix).observe(document.body, { childList: true, subtree: true });
+});

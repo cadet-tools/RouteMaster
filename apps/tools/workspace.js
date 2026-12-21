@@ -428,6 +428,8 @@ async function toolStart() {
             const work = url.searchParams.get('work');
             const index = work ? subs.findIndex(sub => sub.id === work) : -1;
             if (index >= 0) { rf = { g: '', s: '', i: '', l: '', q: '' }; active = index; window.toolFocusWork = true; }
+            // V5.12.10: «Rezultāta kods» from the Master results table — prepare the short result code for this work.
+            if (index >= 0 && url.searchParams.get('do') === 'resultcode') window.toolResultCodeAuto = work;
             // V5.8.0: “Retake” from RouteMaster opens the old RouteCheck retake setup directly.
             if (url.searchParams.get('do') === 'retake' && subs.length && publicTask) { toolOfferRetake(); return; }
         }
@@ -485,6 +487,13 @@ function toolSendResults() {
 
 const toolResultsWritten = new Set();
 
+// V5.12.10: imprecise and empty fields (both are inside assess().bad) so every view can show the same five groups.
+function toolTallyExtra(value) {
+    let imp = 0, empty = 0;
+    value.rows.forEach((row, i) => fields.forEach(([k]) => { const c = row[k]; if (!c || c.score === null || c.s !== 'bad') return;
+        if (!String(c.v ?? '').trim()) empty++; else if (typeof cellTone === 'function' && cellTone(i, k, c) === 'imp') imp++; }));
+    return { imp, empty };
+}
 // Compact per-work summary for RouteMaster: who, when, how long, fair-play incidents and every graded field per leg.
 function toolResultDetail(submission, value) {
     const info = typeof isInfo === 'function' ? isInfo : () => false;
@@ -494,7 +503,7 @@ function toolResultDetail(submission, value) {
     }));
     return { group: String(submission.group || '').slice(0, 80), school: String(submission.school || '').slice(0, 100), ins: String(submission.ins || '').slice(0, 80),
         sent: String(submission.sent || '').slice(0, 40), dur: Number.isFinite(+submission.dur) && submission.dur !== null ? +submission.dur : null,
-        viol: (submission.events || []).filter(e => !info(e)).length, ok: value.ok, near: value.near, bad: value.bad, legs,
+        viol: (submission.events || []).filter(e => !info(e)).length, ok: value.ok, near: value.near, bad: value.bad, ...toolTallyExtra(value), legs,
         ...(submission.remote ? { remote: 1 } : {}), ...(submission.remoteTrust ? {trust:submission.remoteTrust} : {}), ...(submission.receipt ? { receipt: String(submission.receipt).slice(0, 12) } : {}),
         ...(/^[A-Z2-9]{5}$/.test(submission.pid || '') ? { pid: submission.pid } : {}), ...(submission.issued ? { issued: submission.issued } : {}) };
 }
@@ -1579,8 +1588,13 @@ addEventListener('DOMContentLoaded', () => {
             const x = subs[+el.dataset.v]; const main = el.querySelector('.pp-main > b'); if (!x || !main) continue;
             const rm = remoteOf(x), html = `<span class="chip mode-chip${rm ? ' remote-chip' : ''}">${rm ? tr('Attālināti', 'Remote') : tr('Klātienē', 'In person')}</span>${/^[A-Z2-9]{5}$/.test(x.pid || '') ? `<span class="chip pid-chip">ID ${x.pid}</span>` : ''}${rm && x.remoteTrust?.state !== 'verified' ? `<span class="chip" role="status">${tr('Nav servera apstiprinājuma','Not server verified')}</span>` : ''}`;
             let box = el.querySelector('.pp-main > .route-mode');
-            if (!box) { box = document.createElement('span'); box.className = 'route-mode'; main.after(box); }
-            if (box.innerHTML !== html) box.innerHTML = html;
+            if (!box) { box = document.createElement('span'); box.className = 'route-mode'; box.innerHTML = '<span class="route-mode-own"></span>'; main.after(box); }
+            const own = box.querySelector('.route-mode-own');
+            if (own.innerHTML !== html) own.innerHTML = html;
+            // V5.12.10: status chips («labots», «uzmanību», «cits vadītājs»…) share one wrapping line with the mode chip
+            // instead of a row each.
+            const loose = [...el.querySelectorAll('.pp-main > .chip')];
+            if (loose.length) box.append(...loose);
         }
     };
     new MutationObserver(() => requestAnimationFrame(decorate)).observe(document.body, { childList: true, subtree: true });
@@ -1740,4 +1754,75 @@ addEventListener('DOMContentLoaded', () => {
         if (++tries < 60) setTimeout(find, 100);
     };
     setTimeout(find, 0);
+});
+
+// V5.12.10 results: one tally (precise / within tolerance / imprecise / errors / empty) in the RouteCheck review, and a
+// 5-character result code next to every result QR. The code carries exactly the result QR text (encrypted for the
+// participant's own device, server kind 'result': 30 min, read once), so entering it shows the same summary as scanning.
+addEventListener('DOMContentLoaded', () => {
+    if (toolCards || typeof encodeFeedback !== 'function') return;
+    const en = () => uiLanguage === 'en', tr = (lv, english) => en() ? english : lv;
+    const made = new Map();   // submission id + revision → {code, expires} | {pending} | {error}
+    const activity = () => toolContext && routeSuite.isRegistered(toolContext) ? routeSuite.read('master')?.activities?.find(a => a.id === toolContext.activity) : null;
+    const remoteSub = s => !!s && (s.remote === 1 || s.remote === true || activity()?.remote === true);
+    const keyOf = s => s.id + ':' + (s.returnRevision || 0);
+    async function make(s, focus = false) {
+        const key = keyOf(s);
+        made.set(key, { pending: true }); paint();
+        try {
+            const text = await encodeFeedback(feedbackTaskId(s), s.id, { ...feedbackData(s), exp: now() + FB_MINUTES * 60000 });
+            const code = await shortCodePut(text, 'result');
+            made.set(key, { code, expires: Date.now() + Math.min(FB_MINUTES * 60000, SHORT_CODE.ttlMs) });
+        } catch (e) { made.set(key, { error: String(e?.message || e) }); }
+        paint();
+        if (focus) requestAnimationFrame(() => { const el = document.querySelector('#route-rcode'); if (el) window.routeFocus?.mark ? window.routeFocus.mark(el, true) : el.scrollIntoView({ block: 'center' }); });
+    }
+    const time = ms => new Date(ms).toLocaleTimeString(en() ? 'en-GB' : 'lv-LV', { hour: '2-digit', minute: '2-digit' });
+    function tally(holder, s) {
+        const box = holder.querySelector('.tally');
+        if (!box || typeof assess !== 'function') return;
+        const r = assess(s), x = toolTallyExtra(r), bad = Math.max(0, r.bad - x.imp - x.empty);
+        const html = `<span class="chip ok">${r.ok} ${tr('precīzi', 'exact')}</span><span class="chip warn">${r.near} ${tr('pielaidē', 'within tolerance')}</span>` +
+            `<span class="chip imp" data-tooltip="${tr('Ārpus pielaides', 'Outside tolerance')}">${x.imp} ${tr('neprecīzi', 'imprecise')}</span><span class="chip bad">${bad} ${tr('kļūdas', 'errors')}</span>` +
+            `<span class="chip">${x.empty} ${tr('neaizpildīti', 'empty')}</span>`;
+        if (box.dataset.v51210 !== html) { box.dataset.v51210 = html; box.innerHTML = html; }
+    }
+    function paint() {
+        if (typeof page === 'undefined') return;
+        // Result presentation: the short code button right under the QR (the baseline «shortGive» action makes it).
+        if (page === 'feedbackPresent') {
+            const qr = document.querySelector('.pv-feedback .pv-info .pv-feedback-hint')?.parentElement;
+            const want = fbShow?.code && typeof shortCodeGive === 'function' ? shortCodeGive('result') : '';
+            let slot = qr?.querySelector('.route-rcode');
+            if (qr && want) {
+                if (!slot) { slot = document.createElement('div'); slot.className = 'route-rcode'; qr.querySelector('.pv-feedback-hint').after(slot); }
+                if (slot.dataset.html !== want) { slot.dataset.html = want; slot.innerHTML = want; }
+            } else slot?.remove();
+            return;
+        }
+        const detail = page === 'review' ? document.querySelector('#subDetail') : null;
+        const s = detail ? subs[active] : null;
+        let box = document.querySelector('#route-rcode');
+        if (!s) { box?.remove(); return; }
+        tally(detail, s);
+        if (remoteSub(s) || !feedbackTaskId(s)) { box?.remove(); return; }
+        const holder = detail.querySelector('.rs-detail-actions') || detail.querySelector('.tally');
+        if (!holder) { box?.remove(); return; }
+        if (window.toolResultCodeAuto && window.toolResultCodeAuto === s.id) { window.toolResultCodeAuto = ''; if (!made.get(keyOf(s))) { make(s, true); return; } }
+        const st = made.get(keyOf(s)) || {}, live = st.code && st.expires > Date.now();
+        const html = `<h3>${tr('Rezultāta kods', 'Result code')}</h3>` + (live
+            ? `<div class="short-code" aria-live="polite"><span class="muted">${tr('Īsais kods', 'Short code')}</span><b class="mono">${E(st.code)}</b><span class="muted">${tr(`Dalībnieks to ievada savā ierīcē: «Ievadīt rezultāta kodu». Derīgs līdz ${time(st.expires)}, vienu reizi.`, `The participant enters it on their device: “Enter result code”. Valid until ${time(st.expires)}, once.`)}</span></div>
+               <div class="row mt-s"><button type="button" class="sm ghost" data-rcode-make>${tr('Jauns kods', 'New code')}</button></div>`
+            : st.pending ? `<p class="muted">${tr('Sagatavo kodu…', 'Preparing the code…')}</p>`
+            : `<p class="muted">${tr('Ja QR nevar noskenēt, izveidojiet 5 zīmju kodu. Dalībnieks to ievada tajā pašā ierīcē, kurā pildīja darbu, un redz tādu pašu kopsavilkumu kā pēc rezultāta QR.', 'If the QR cannot be scanned, create a 5-character code. The participant enters it on the device used for the work and sees the same summary as with the result QR.')}</p>
+               <div class="row mt-s"><button type="button" data-rcode-make>${tr('Izveidot rezultāta kodu', 'Create result code')}</button></div>${st.error ? `<p class="bad small">${E(st.error)}</p>` : ''}`);
+        if (!box) {
+            box = document.createElement('section'); box.id = 'route-rcode'; box.className = 'remote-give route-rcode-box mt no-print';
+            box.addEventListener('click', e => { if (e.target.closest('[data-rcode-make]') && page === 'review' && subs[active]) make(subs[active]); });
+        }
+        if (box.previousElementSibling !== holder) holder.after(box);
+        if (box.dataset.key !== keyOf(s) || box.dataset.html !== html) { box.dataset.key = keyOf(s); box.dataset.html = html; box.innerHTML = html; }
+    }
+    new MutationObserver(() => requestAnimationFrame(paint)).observe(document.body, { childList: true, subtree: true });
+    setInterval(() => { if (typeof page !== 'undefined' && page === 'review') paint(); }, 30000);
 });

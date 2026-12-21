@@ -403,6 +403,8 @@ body.route-remote .student.card > p.mt:has(#receiptTimer), body.route-remote .st
 body.route-noreturn [data-a=receiptReturn] { display:none !important; }
 .route-mode { display:flex; flex-wrap:wrap; gap:4px; margin:2px 0; }
 .route-mode .chip { font-size:12px; padding:1px 8px; min-height:0; margin:0; }
+.route-mode-own { display:contents; }
+.route-mode .chip { justify-self:auto; white-space:nowrap; }
 .route-mode .remote-chip { background:var(--accent-soft); color:var(--accent); }
 
 /* V5.12.0 remote message box: loading until the short link is ready, personal links, detailed-summary release. */
@@ -453,3 +455,13 @@ body.route-remote .grp-wait { display:none; }
     body.route-master .top:has(.family-switch) .brand .family-wordmark { display:none; }
     body.route-master .top:has(.family-switch) .brand { min-width:36px; justify-content:center; }
 }
+/* V5.12.10 result short code: review block and presentation (under the QR, compact so the slide fits one screen). */
+.route-rcode-box .short-code { margin:6px 0; }
+.pv-info .route-rcode .short-give { justify-content:flex-start; margin:6px 0 0; }
+.pv-info .route-rcode .short-code { justify-items:start; text-align:left; }
+.pv-info .route-rcode .short-code { margin:6px 0 0; padding:6px 12px; }
+.pv-info .route-rcode .short-code b { font-size:clamp(22px, 4vh, 34px); }
+.route-rcode-form { display:grid; gap:6px; }
+.route-rcode-form .row { display:flex; gap:8px; flex-wrap:wrap; }
+.route-rcode-form input { flex:1 1 9em; min-width:0; font-size:20px; letter-spacing:.15em; text-transform:uppercase; }
+.notice.route-private-note { border-color:var(--line); }
