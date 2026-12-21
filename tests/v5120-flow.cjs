@@ -70,6 +70,10 @@ module.exports = async ({browser, site}) => {
         const [taskId, pubId] = await teacher.evaluate(() => [workspace.activeId, publicTask.id]);
         // 2. Message waits for the short link (loading bar, never the long link first); then two personal links.
         await teacher.locator('#remote-give', {hasText: 'Notiek saišu reģistrēšana serverī'}).waitFor();
+        // V5.12.8: the message, links and their loading state are in this group's block, which is scrolled to and highlighted.
+        await teacher.locator('.grp-row.on .grp-qr.route-focus #remote-give').waitFor();
+        assert.equal(await teacher.locator('#main > .notice').count(), 0, 'no separate status at the top of the page');
+        assert.ok(await teacher.locator('.grp-row.on .grp-qr').evaluate(el => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), 'block in view');
         assert.equal(await teacher.locator('#remote-give [data-code-copy], #remote-give [data-codes-all], #remote-give [data-remote-link], #remote-give [data-remote-copy]').count(), 0, 'no links before V9 confirmation');
         assert.equal(await teacher.evaluate(() => publicTask.am), 'codes');
         const firstText = await teacher.locator('#remote-give').innerText();
@@ -226,7 +230,16 @@ module.exports = async ({browser, site}) => {
 if (require.main === module) {
     (async () => {
         const { chromium } = require('playwright');
-        const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined });
+        const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: ['--no-sandbox'] });
+        // V5.12.8: run alone exactly like inside module-flow — the local workspace is chosen up front (otherwise Master shows
+        // the sign-in step and there is no activity form) and the real Apps Script is never reached.
+        const newContext = browser.newContext.bind(browser);
+        browser.newContext = async (options = {}) => {
+            const context = await newContext(options);
+            await context.route(/^https:\/\/script\.google(usercontent)?\.com\//, route => route.abort());
+            await context.addInitScript(() => { try { if (!sessionStorage.getItem('route-suite:entry')) sessionStorage.setItem('route-suite:entry', '{"mode":"local","remember":false}'); } catch { } });
+            return context;
+        };
         try { await module.exports({ browser, site: process.argv[2] || 'http://127.0.0.1:3036/RouteMaster/' }); } finally { await browser.close(); }
     })().catch(error => { console.error(error); process.exit(1); });
 }

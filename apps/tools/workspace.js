@@ -1634,3 +1634,66 @@ addEventListener('DOMContentLoaded', () => {
         });
     }, true);
 });
+
+// V5.12.8 «the result appears where the action was» (as in the original RouteCheck): after «Sākt», «Sākt laiku», «Rādīt QR»
+// and issuing an unlock / correction permission, the QR, participant links and message stay in that group's block — the
+// page scrolls there and highlights it; the status line goes into that block instead of a second notice at the top.
+// Link registration shows its loading state in the same place (#remote-give inside the group's .grp-qr).
+addEventListener('DOMContentLoaded', () => {
+    if (!toolCards || standalone || previewMode) return;
+    // The group's QR block; a page with a single group shows the QR in its own card instead of a group row.
+    const groupBlock = v => document.querySelector(`[data-grp-row="${CSS.escape(v)}"] .grp-qr`) ||
+        (!document.querySelector(`[data-grp-row="${CSS.escape(v)}"]`) && (document.querySelector('#main section.card > .qr')?.parentElement || document.querySelector('#main section.card:has(#remote-give)')));
+    const $q = sel => () => document.querySelector(sel);
+    const where = {
+        grpStart: v => () => groupBlock(v),
+        grpQr: v => () => groupBlock(v),
+        publish: () => () => document.querySelector('.grp-row.on .grp-qr') || document.querySelector('#main section.card > .qr')?.parentElement || document.querySelector('#main section.card:has(#remote-give)'),
+        startSession: () => () => document.querySelector('.grp-row.on .grp-qr') || document.querySelector('#main section.card > .qr')?.parentElement,
+        issueCode: () => $q('#main .unlock-card'),
+        issueReturnPermission: () => $q('#main .unlock-card')
+    };
+    let job = 0;
+    // On window (capture): the tools' own start handlers stop the event on document.
+    addEventListener('click', e => {
+        const b = e.target.closest?.('[data-a]');
+        const make = b && where[b.dataset.a];
+        if (!make || b.disabled) return;
+        const locate = make(b.dataset.v || ''), run = ++job, started = Date.now();
+        const step = () => {
+            if (run !== job || Date.now() - started > 15000) return;
+            const target = locate();
+            const busy = document.querySelector('#startup:not([hidden])')?.checkVisibility?.();
+            if (!target || busy) return void setTimeout(step, 120);
+            // The top notice of this action moves into the block (no duplicate status at the top of the page).
+            const top = document.querySelector('#main > .notice');
+            if (top && !target.querySelector(':scope > .notice') && typeof notice !== 'undefined' && notice) {
+                const moved = top.cloneNode(true); moved.classList.add('route-here');
+                top.remove(); notice = ''; noticeTone = '';
+                target.prepend(moved);
+            }
+            const mark = window.routeFocus?.mark;
+            if (mark) mark(target);
+            else target.scrollIntoView({block:'start', behavior:'smooth'});
+        };
+        // After the tool's own handler (which renders and may scroll to the top).
+        setTimeout(step, 60);
+    }, true);
+});
+
+// V5.12.8: the «Grupa» picker always names the group of the work that is open. A work opened from a notification
+// (activity + group + task in the link) belongs to a record that is not always one of the card's listed sessions (e.g.
+// the first group's record is the card itself); the browser then showed the first listed group (AUDITS 15.1 for AUDITS 15).
+addEventListener('DOMContentLoaded', () => {
+    if (typeof groupPicker !== 'function' || standalone) return;
+    const base = groupPicker;
+    groupPicker = () => {
+        const html = base();
+        const id = typeof workspace === 'object' ? workspace.activeId : '';
+        if (!html || !id || new RegExp('value="' + id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"[^>]*selected').test(html)) return html;
+        const master = toolContext && routeSuite.isRegistered(toolContext) ? routeSuite.read('master') : null;
+        const name = master?.groups?.find(g => g.id === toolContext.group)?.name || activeRecord()?.group || '';
+        const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        return html.replace(/(<select[^>]*id="taskSwitch"[^>]*>)/, `$1<option value="${esc(id)}" selected>${esc(name || (uiLanguage === 'en' ? 'Open group' : 'Atvērtā grupa'))}</option>`);
+    };
+});

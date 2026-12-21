@@ -405,6 +405,18 @@ const masterIntake = (() => {
         return routeNotices.add({kind: result.kind === 'incident' || result.kind === 'permission' ? 'incident' : 'remote',
             category:result.kind === 'incident' ? 'incident' : result.kind === 'permission' ? 'review' : 'submission', group:match.group, id:'received:' + id, at, title: head, detail: [match.title, match.group, match.activity].filter(Boolean).join(' · ') + ' · ' + t('attālināti', 'remotely') + sent, href: result.href, target});
     }
+    // V5.12.8: the tools' «entries waiting» notice follows what Master sees on the server: updated in place, or removed
+    // when everything was received (or is gone from the server). Entries that already have a review record are not counted.
+    function syncPending(all, outcomes) {
+        if (typeof routeNotices === 'undefined' || !routeNotices.read().items.some(x => x.id === 'remote-pending')) return;
+        const known = new Set(routeNotices.cases().filter(c => c.ref && !c.archived).map(c => c.ref));
+        const left = all.filter(item => !outcomes.get(itemKey(item))?.ok && !known.has(itemKey(item)));
+        if (!left.length) { routeNotices.remove('remote-pending'); return; }
+        const t = backgroundScreen().t;
+        routeNotices.update?.('remote-pending', {title:t('Attālināti ieraksti gaida saņemšanu', 'Remote entries waiting') + ': ' + left.length,
+            detail:t('pārbaudīts', 'checked') + ' ' + new Date().toLocaleTimeString(lang(), {hour:'2-digit', minute:'2-digit'}) + ' · ' + t('RouteMaster tos saglabā automātiski.', 'RouteMaster saves them automatically.'),
+            category:left.every(i => i.hint === 'start') ? 'start' : 'submission'});
+    }
     const waitFree = async (ms = 20000) => { const end = Date.now() + ms; while ((remoteBusy || busy) && Date.now() < end) await new Promise(r => setTimeout(r, 200)); return !remoteBusy && !busy; };
     // V5.12.7: returns what happened — {status, at, outcomes: Map(itemKey → {status, code, text})}. Never resolves silently.
     async function remoteRound(screen = panel || backgroundScreen(), only = '') {
@@ -454,13 +466,14 @@ const masterIntake = (() => {
                     : t('Serverī šī ieraksta vairs nav (iespējams, saņemts citā ierīcē vai dzēsts pēc termiņa).', 'The entry is no longer on the server (received on another device or removed after expiry).')});
             }
             if (!items.length) {
+                if (!all.errors?.length) syncPending(all, outcomes);
                 if (screen.remote) screen.remote.textContent = all.errors?.length && all.errors.length >= routeInbox.live().length
                     ? t('Attālinātos darbus neizdevās pārbaudīt', 'Remote work could not be checked') + ' (' + clock + '). ' + t('QR un īsie kodi darbojas.', 'QR and short codes still work.')
                     : t('Attālinātie darbi: jaunu nav · pārbaudīts', 'Remote work: nothing new · checked') + ' ' + clock + t(' (ik pēc 30 s visās RouteMaster lapās).', ' (every 30 s on all RouteMaster pages).');
                 return report(all.errors?.length && all.errors.length >= routeInbox.live().length ? 'server' : 'ok');
             }
             const done = new Map();
-            let saved = 0, failed = 0;
+            let saved = 0, failed = 0, starts = 0, requests = 0;
             for (const item of items) {
                 const key = itemKey(item), facts = itemFacts(item);
                 if (!alive(screen)) screen = backgroundScreen();
@@ -506,10 +519,14 @@ const masterIntake = (() => {
                             title:t('Attālināts darbs bez derīga servera apstiprinājuma','Remote work without valid server confirmation'),
                             detail:t('Pārbaudiet pirms gala vērtējuma.','Investigate before final grading.'), href:got.result.href || '#inbox', target:got.result.submissionId ? 'work:' + got.result.submissionId : ''});
                     }
-                    outcomes.set(key, got?.result?.duplicate ? {status:'duplicate', text:t('Darbs jau bija saņemts un saglabāts.', 'The work had already been received and saved.'), ok:true}
+                    // V5.12.8: a work start, an incident or a request is not «submitted work» (texts and counters).
+                    const kind = got?.result?.kind;
+                    outcomes.set(key, got?.result?.duplicate ? {status:'duplicate', text:t('Šis ieraksts jau bija saņemts un saglabāts.', 'This entry had already been received and saved.'), ok:true}
+                        : kind === 'start' ? {status:'saved', text:t('Darba sākums saņemts.', 'Work start received.'), ok:true}
+                        : kind === 'incident' || kind === 'permission' ? {status:'saved', text:t('Saņemts un saglabāts izskatīšanai.', 'Received and saved for review.'), ok:true}
                         : {status:'saved', text:t('Saņemts un saglabāts rezultātos.', 'Received and saved in results.'), ok:true});
                     (done.get(item.box) || done.set(item.box, []).get(item.box)).push(item.id);
-                    saved++;
+                    if (kind === 'start') starts++; else if (kind === 'incident' || kind === 'permission') requests++; else saved++;
                     if (panel) panel.refresh();
                 } catch (error) {
                     if (!alive(screen)) continue;
@@ -531,9 +548,12 @@ const masterIntake = (() => {
             for (const [box, ids] of done) await routeInbox.ack(box, ids);
             // What was saved now is no longer «waiting on the server».
             if (lastTake) lastTake.items = lastTake.items.filter(i => !outcomes.get(i.key)?.ok);
-            if (screen.remote) screen.remote.textContent = t('Attālināti saņemti', 'Received remotely') + ': ' + saved +
+            syncPending(all, outcomes);
+            if (screen.remote) screen.remote.textContent = t('Attālināti saņemti darbi', 'Remote work received') + ': ' + saved +
+                (starts ? ' · ' + t('darba sākumi', 'work starts') + ': ' + starts : '') + (requests ? ' · ' + t('incidenti un pieprasījumi', 'incidents and requests') + ': ' + requests : '') +
                 (failed ? ' · ' + t('neizdevās saglabāt', 'could not be saved') + ': ' + failed + ' — ' + t('tie paliek serverī; skatiet «Gaida izskatīšanu».', 'they stay on the server; see «Awaiting review».') : '');
             if (saved) routeDev.log('I', 'Attālināti saņemti darbi: ' + saved);
+            if (starts || requests) routeDev.log('I', 'Attālināti saņemti darba sākumi: ' + starts + ', incidenti/pieprasījumi: ' + requests);
             if (failed) routeDev.log('W', 'Attālināti ieraksti nav saņemti: ' + failed, [...outcomes.values()].filter(x => !x.ok).map(x => x.status).join(', '));
             return report('ok');
         } catch (error) {
