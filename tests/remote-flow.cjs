@@ -7,32 +7,29 @@ const assert = require('node:assert/strict');
 // → start notice in Master → incident → «Iesniegt darbu tādu, kāds tas ir» → Master receives start, incident and work →
 // «Lūgt labot» goes to Master by itself → ended group «Sākt vēlreiz» → simulation of the remote group.
 module.exports = async ({browser, site}) => {
-    const server = {codes: new Map(), boxes: new Map(), items: new Map(), receipts: new Map(), n: 0, rtask: new Set()};
+    // V5.12.7: inboxes, sessions and grading run on the real server/apps-script/Code.gs (V9) in memory; short codes stay
+    // imitated (fixed code shapes). The earlier V4 imitation could not register remote access, so no message appeared.
+    const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+    const env = require('./apps-script.cjs').services({ get now() { return Date.now(); } });
+    const gs = vm.createContext(env.context);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'server', 'apps-script', 'Code.gs'), 'utf8'), gs);
+    gs.install();
+    const rows = name => Object.values(env.books).flatMap(b => b[name] ? b[name].rows : []);
+    const itemRow = r => { const v3 = String(r[4]).startsWith('v3:'); return {id: String(r[1]), hint: v3 ? String(r[5] || '') : '', text: r.slice(v3 ? 6 : 4).join('')}; };
+    const server = {codes: new Map(), n: 0, rtask: new Set(),
+        get items() { return new Map(rows('inbox_items').map(r => [String(r[0]) + String(r[1]), itemRow(r)])); },
+        get receipts() { return new Map(rows('inbox_receipts').map(r => [String(r[0]) + String(r[1]), r])); }};
     const handle = body => {
         const a = body.action;
         if (a === 'put') { const code = 'R' + String(++server.n).padStart(4, '3').replace(/[01]/g, '3'); server.codes.set(code, body.text); if (body.kind === 'rtask') server.rtask.add(code); return {ok: true, code, expires: Date.now() + (body.ttlMs || 600e3)}; }
         if (a === 'get') { const text = server.codes.get(body.code); if (!text) return {ok: false, error: 'not-found'}; if (!server.rtask.has(body.code)) server.codes.delete(body.code); return {ok: true, text}; }
-        if (a === 'inbox.create') { const id = 'ef'.repeat(10), key = '12'.repeat(16); server.boxes.set(id, key); return {ok: true, inbox: id, key, expires: Date.now() + 14 * 864e5}; }
-        if (a === 'inbox.put') {
-            if (!server.boxes.has(body.inbox)) return {ok: false, error: 'not-found'};
-            const k = body.inbox + body.id;
-            if (server.receipts.has(k)) return {ok: true, receipt: server.receipts.get(k), repeated: true, delivered: true};
-            if (server.items.has(k)) return {ok: true, receipt: server.items.get(k).receipt, repeated: true};
-            const receipt = {id: body.id, at: Date.now(), sha: String(body.text.length).padStart(8, '0')};
-            server.items.set(k, {inbox: body.inbox, id: body.id, text: body.text, receipt, hint: body.hint || ''});
-            return {ok: true, receipt};
-        }
-        if (a === 'inbox.status') { const k = body.inbox + body.id; return {ok: true, stored: server.items.has(k) || server.receipts.has(k), delivered: server.receipts.has(k)}; }
-        const keyOk = server.boxes.get(body.inbox) === body.key;
-        if (a === 'inbox.take') return keyOk ? {ok: true, items: [...server.items.values()].filter(x => x.inbox === body.inbox).map(x => ({id: x.id, at: x.receipt.at, sha: x.receipt.sha, text: x.text}))} : {ok: false, error: 'not-found'};
-        if (a === 'inbox.ack') { if (!keyOk) return {ok: false, error: 'not-found'}; for (const id of body.ids) { const k = body.inbox + id; if (server.items.has(k)) { server.receipts.set(k, server.items.get(k).receipt); server.items.delete(k); } } return {ok: true}; }
-        return {ok: false, error: 'bad-action'};
+        return JSON.parse(gs.doPost({postData: {contents: JSON.stringify(body)}}).text);
     };
     const mock = ctx => ctx.route('https://script.google.com/**', route => {
         const req = route.request();
         if (req.method() === 'OPTIONS') return route.fulfill({status: 204, headers: {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}});
         const body = req.method() === 'POST' ? JSON.parse(req.postData() || '{}') : {};
-        return route.fulfill({contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify(req.method() === 'GET' ? {ok: true, service: 'route-shortcode', version: 4} : handle(body))});
+        return route.fulfill({contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: req.method() === 'GET' ? gs.doGet().text : JSON.stringify(handle(body))});
     });
     const hints = () => [...server.items.values(), ...[...server.receipts.keys()].map(() => null)].filter(Boolean).map(x => x.hint);
     const teacherCtx = await browser.newContext({viewport: {width: 1280, height: 900}});
@@ -79,17 +76,18 @@ module.exports = async ({browser, site}) => {
         await row.locator('.remote-chip', {hasText: 'Attālināti'}).waitFor();
         // V5.11.6: the time block is always visible; «Sākt» waits until the time is confirmed.
         assert.equal(await row.locator('[data-a=grpStart]').isDisabled(), true, 'Sākt waits for the confirmed time');
-        await teacher.locator('[data-route-time-form] [name=limit]').fill('30');
+        await teacher.locator('.grp-row.on [data-route-time-form] [name=limit]').fill('30');
         await shot(teacher, 'v5113-time');
-        await teacher.locator('[data-route-time-form] button[type=submit]').click();
-        await teacher.locator('.grp-row.on .meta', {hasText: 'darbs 30 min'}).waitFor();
+        await teacher.locator('.grp-row.on [data-route-time-form] button[type=submit]').click();
+        await teacher.locator('.grp-row.on .meta', {hasText: 'Katram: 30 min'}).waitFor();
         assert.equal(await teacher.evaluate(() => cfg.limit), 30);
         // 3. Remote «Sākt»: published with the work time but without a common start; message with …/routewrite/?c=.
         await teacher.locator('.grp-row.on [data-a=grpStart]').click();
         await teacher.waitForFunction(() => !!publicTask && !!assignmentLink);
         assert.deepEqual(await teacher.evaluate(() => ({rm: publicTask.rm, limit: publicTask.limit, start: publicTask.start || 0})), {rm: 1, limit: 30, start: 0}, 'personal time, no common start');
-        assert.match(await teacher.locator('#main .notice').first().innerText(), /Uzdevums sākts/);
-        assert.doesNotMatch(await teacher.locator('#main .notice').first().innerText(), /QR/);
+        // V5.12.x: the access registration notice may come first; the start notice itself names no QR.
+        await teacher.locator('#remote-give [data-access-confirmed]').waitFor({timeout: 20000});
+        assert.doesNotMatch((await teacher.locator('#main .notice').allInnerTexts()).join(' '), /QR/);
         await teacher.waitForFunction(() => /\/routewrite\/\?c=[A-Z0-9]{5}/.test(document.querySelector('#remote-give textarea')?.value || ''), null, {timeout: 20000});
         const message = await teacher.locator('#remote-give textarea').inputValue();
         const shortUrl = message.match(/https?:\S+\/routewrite\/\?c=[A-Z0-9]{5}/)?.[0];
@@ -185,10 +183,10 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('[data-route-rerun]').first().waitFor({timeout: 20000});
         const before = await teacher.evaluate(() => Object.values(workspace.tasks).filter(r => r.group === 'Plūsma B' && !r.cardTemplate).length);
         await teacher.locator('[data-route-rerun]').first().click();
-        await teacher.locator('[data-route-time-form]').waitFor();
+        await teacher.locator('.grp-row.on [data-route-time-form]').waitFor();
         await shot(teacher, 'v5113-rerun');
         assert.equal(await teacher.evaluate(() => Object.values(workspace.tasks).filter(r => r.group === 'Plūsma B' && !r.cardTemplate).length), before + 1, 'a new session for the group');
-        assert.match(await teacher.locator('#main .notice').first().innerText(), /Jauna grupas nodarbība/);
+        await teacher.locator('#main .notice', {hasText: 'Jauna grupas nodarbība'}).first().waitFor();
         // 11. Simulation of this remote group: remote scenes, «Simulācija fiziskā ierīcē».
         await teacher.goto(site + 'routecards/?' + new URLSearchParams({activity: activityId, group: groupB, task: taskId, view: 'student'}));
         await teacher.locator('.sim-mode', {hasText: 'attālinātu'}).waitFor();
