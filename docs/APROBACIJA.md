@@ -108,7 +108,8 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 | Dublējoši paziņojumi | ✅ V5.12.7 — viens paziņojums un viens ieraksts katram iesniegumam |
 | Paziņojumu vēsture nav rezerves kopijā | ✅ V5.12.7 — iekļauta |
 | Ieraksts ar servera vērtējumu nosaukts par aizdomīgu, lai gan uzdevums nav ierīcē | ✅ V5.12.7 — «Saņemšanas kļūda» ar iemeslu; nav pierādīts viltojums |
-| Īpašnieka rezerves kopijas atjaunošana izolētā vidē | ❓ Nav veikta — vajag paroli |
+| Īpašnieka rezerves kopijas atjaunošana izolētā vidē | ✅ Atjaunojas V5.12.7: 12 darbi, «Iesniegumi» bez kļūdām |
+| «audita tests13»: saņemts darbs (paziņojums 02:14) vairs nav rezultātos, dzēšanas pēdu nav | ❓ Vai darbs dzēsts ar roku? Ja nē — jāizmeklē |
 
 ## Agrāk / atvērts
 
