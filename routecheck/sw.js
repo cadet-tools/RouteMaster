@@ -22,7 +22,7 @@ async function saveShell(response) {
         }
     }
     // QR lasītājs tiek izpildīts tikai skenēšanas brīdī, bet tam jābūt pieejamam jau pirmajai skenēšanai bezsaistē.
-    const files = new Set([...assets.map(url => url.href), ...["assets/icon-192.png?v=5.12.14","assets/icon-512.png?v=5.12.14","assets/icon-maskable-512.png?v=5.12.14"].map(path => new URL(path, root).href), new URL('js/vendor/jsQR.js', root).href]);
+    const files = new Set([...assets.map(url => url.href), ...["assets/icon-192.png?v=5.12.15","assets/icon-512.png?v=5.12.15","assets/icon-maskable-512.png?v=5.12.15"].map(path => new URL(path, root).href), new URL('js/vendor/jsQR.js', root).href]);
     await cache.addAll([...files].map(url => new Request(url, { cache: 'no-store' })));
     await cache.put(shell, response);
 }

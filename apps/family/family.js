@@ -1383,7 +1383,7 @@ const routeFocus = (() => {
         for (const ms of [450, 900, 1500, 2500]) setTimeout(() => {
             const now = current(); if (touched || !now) return;
             if (!quiet && now !== el && !now.classList.contains('route-focus')) now.classList.add('route-focus');
-            if (Math.abs(now.getBoundingClientRect().top - goal) > 24) { reveal(now); scrollUnder(now, false); }
+            if (Math.abs(now.getBoundingClientRect().top - goal) > 6) { reveal(now); scrollUnder(now, false); }
         }, ms);
         if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
         try { el.focus({preventScroll:true}); } catch { }
@@ -2176,3 +2176,66 @@ addEventListener('DOMContentLoaded', () => {
     document.addEventListener('input', drop, true);
     document.addEventListener('change', drop, true);
 });
+
+// V5.12.15 Results availability for participants — one wording for RouteMaster settings and the RouteCards group block.
+// Short summary = points, percentage, level; detailed summary = assessment by stage and criterion; final grade = the
+// instructor-approved grade (a separate thing). Follows Apps Script V9: shared link never gives scores before the group
+// ends; «end» opens the detail at group end or link deadline; «approve» needs the instructor's release (V9 cannot hide it
+// again); individual links give the short summary right after a valid submission.
+const routeAvailability = (() => {
+    const tr = (lv, en) => (typeof uiLanguage !== 'undefined' && uiLanguage === 'en') || (document.documentElement.lang || '').startsWith('en') ? en : lv;
+    function rules({ remote, access, feedback }) {
+        const shared = access !== 'codes', fb = ['now', 'approve'].includes(feedback) && !(shared && feedback === 'now') ? feedback : 'end';
+        if (!remote) return { mode: 'person', fb,
+            short: tr('Pēc rezultāta izsniegšanas ar QR vai īso kodu.', 'After the result is given with the QR or a short code.'),
+            detail: tr('Kopā ar īso kopsavilkumu, izsniedzot rezultātu ar QR vai īso kodu.', 'Together with the short summary, when the result is given with the QR or a short code.'),
+            note: tr('Nodarbības laika beigas rezultātu automātiski neizsniedz — vadītājs to izsniedz RouteCheck vai RouteMaster («Kods»).', 'The end of the session time does not give out the result — the instructor gives it in RouteCheck or RouteMaster (“Code”).') };
+        if (shared) return { mode: 'shared', fb,
+            short: tr('Pēc grupas beigām (vadītājs beidz nodarbību vai beidzas saites termiņš).', 'After the group ends (the instructor ends the session or the link expires).'),
+            detail: fb === 'approve' ? tr('Pēc grupas beigām un vadītāja atļaujas.', 'After the group ends and the instructor allows it.') : tr('Pēc grupas beigām.', 'After the group ends.'),
+            note: tr('Kopīgajā saitē dalībnieki kopsavilkumus saņem tikai pēc grupas beigām; tūlītēja izsniegšana nav pieejama.', 'With a shared link participants get summaries only after the group ends; immediate release is not available.') };
+        return { mode: 'codes', fb,
+            short: tr('Uzreiz pēc derīga darba iesniegšanas.', 'Right after a valid submission.'),
+            detail: fb === 'now' ? tr('Uzreiz pēc iesniegšanas.', 'Right after submitting.') : fb === 'approve' ? tr('Pēc vadītāja atļaujas.', 'After the instructor allows it.') : tr('Pēc grupas beigām (ieteicams).', 'After the group ends (recommended).'),
+            note: '' };
+    }
+    // Statuses from the actual state: works received, group ended (or deadline passed), detail released, final grades pending.
+    function status(r, { works = 0, ended = false, released = false, finalPending = 0 } = {}) {
+        const out = [];
+        if (!works) out.push(['wait', tr('Gaida darba iesniegšanu', 'Waiting for submissions')]);
+        else if (r.mode === 'person') out.push(['info', tr('Rezultātu izsniedz ar QR vai īso kodu', 'Give the result with the QR or a short code')]);
+        else {
+            if (r.mode === 'shared' && !ended) out.push(['wait', tr('Gaida grupas beigas', 'Waiting for the group to end')]);
+            else out.push(['ok', tr('Īsais kopsavilkums pieejams', 'Short summary available')]);
+            const detailOpen = r.fb === 'now' ? r.mode === 'codes' : r.fb === 'approve' ? released && (r.mode === 'codes' || ended) : ended || released && r.mode === 'codes';
+            if (detailOpen) out.push(['ok', tr('Detalizētais kopsavilkums pieejams', 'Detailed summary available')]);
+            else if (r.fb === 'approve' && !released) out.push(['wait', tr('Gaida vadītāja atļauju', 'Waiting for the instructor\'s permission')]);
+            else if (!(r.mode === 'shared' && !ended)) out.push(['wait', tr('Detalizētais — gaida grupas beigas', 'Detailed — waiting for the group to end')]);
+        }
+        if (finalPending) out.push(['warn', tr('Gala vērtējums gaida apstiprināšanu', 'Final grade awaits approval') + ' · ' + finalPending]);
+        return out;
+    }
+    // The one instructor action V9 offers for this mode (or none).
+    function action(r, { released = false, ended = false } = {}) {
+        if (r.mode === 'codes' && r.fb !== 'now' && !released && !(r.fb === 'end' && ended)) return { id: 'release', label: tr('Izsniegt detalizēto kopsavilkumu tagad', 'Give out the detailed summary now') };
+        if (r.mode === 'shared' && r.fb === 'approve' && !released) return { id: 'release', label: tr('Atļaut detalizētā kopsavilkuma izsniegšanu', 'Allow the detailed summary') };
+        return null;
+    }
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    // Block: conditions, current status, action button (data-avail-action) and the result of the last action.
+    function block(r, state = {}, result = '', heading = true) {
+        const act = state.works === undefined ? null : action(r, state);
+        return `${heading ? `<h3>${tr('Rezultātu pieejamība dalībniekiem', 'Results availability for participants')}</h3>` : ''}
+            <dl class="avail-rows"><div><dt>${tr('Īsais kopsavilkums', 'Short summary')}</dt><dd>${esc(r.short)}<small class="muted">${tr('punkti, procenti un sasniegtais līmenis', 'points, percentage and level')}</small></dd></div>
+            <div><dt>${tr('Detalizētais kopsavilkums', 'Detailed summary')}</dt><dd>${esc(r.detail)}<small class="muted">${tr('pilns atbilžu izvērtējums pa maršruta posmiem un kritērijiem: kā veidojas vērtējums, kur zaudēti punkti un kas jāpilnveido; tiek izsniegts visos režīmos — iestatījums nosaka tikai izsniegšanas brīdi', 'full assessment of answers by route stage and criterion: how the grade is formed, where points were lost and what to improve; given in every mode — the setting only decides when')}</small></dd></div>
+            <div><dt>${tr('Gala vērtējums', 'Final grade')}</dt><dd>${tr('Vadītāja apstiprināts vērtējums RouteMaster «Rezultāti»; kopsavilkuma pieejamība to neapstiprina.', 'The grade the instructor approves in RouteMaster “Results”; summary availability does not approve it.')}</dd></div></dl>
+            ${r.note ? `<p class="muted small">${esc(r.note)}</p>` : ''}
+            ${state.works === undefined ? '' : `<div class="avail-status" role="status">${status(r, state).map(([k, s]) => `<span class="chip avail-${k}">${esc(s)}</span>`).join('')}</div>`}
+            ${act ? `<div class="row mt-s"><button type="button" class="sm" data-avail-action="${act.id}">${esc(act.label)}</button>${r.mode === 'shared' ? `<small class="muted">${tr('Dalībnieki to saņems tikai pēc grupas beigām.', 'Participants get it only after the group ends.')}</small>` : ''}</div>` : ''}
+            ${result ? `<p class="notice ${/^!/.test(result) ? 'bad' : 'ok'} mt-s" role="status" data-avail-result>${esc(result.replace(/^!/, ''))}</p>` : ''}`;
+    }
+    const confirmText = r => r.mode === 'shared'
+        ? tr('Detalizētais kopsavilkums dalībniekiem kļūs pieejams pēc grupas beigām. Serveris V9 neļauj jau atļautu kopsavilkumu atkal paslēpt.', 'The detailed summary becomes available to participants after the group ends. Server V9 cannot hide an allowed summary again.')
+        : tr('Dalībnieki, kuri iesnieguši darbu, varēs atvērt detalizēto kopsavilkumu tūlīt — arī pirms grupas beigām. Serveris V9 neļauj jau atvērtu kopsavilkumu atkal paslēpt.', 'Participants who submitted can open the detailed summary right away — also before the group ends. Server V9 cannot hide an opened summary again.');
+    return { rules, status, action, block, confirmText, tr };
+})();

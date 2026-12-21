@@ -122,16 +122,21 @@ function startMaster() {
                     <div class="mode-secure-grid">
                         <label>${t('Piekļuve','Access')}<select name="access"><option value="shared" ${activity?.access === 'codes' ? '' : 'selected'}>${t('Kopīga saite visai grupai','One shared link for the group')}</option><option value="codes" ${activity?.access === 'codes' ? 'selected' : ''}>${t('Individuālas vienreizējas saites','Individual one-time links')}</option></select></label>
                         <label>${t('Dalībnieku skaits (vietas)','Participants (seats)')}<input type="number" name="seats" min="1" max="300" value="${escape(activity?.seats || 30)}"></label>
-                        <label>${t('Detalizētais kopsavilkums pa posmiem','Detailed summary by stage')}<select name="feedback"><option value="end" ${['now','approve'].includes(activity?.feedback) ? '' : 'selected'}>${t('Pēc grupas darba beigām (ieteicams)','After the group ends (recommended)')}</option><option value="now" ${activity?.feedback === 'now' ? 'selected' : ''}>${t('Uzreiz pēc iesniegšanas','Right after submitting')}</option><option value="approve" ${activity?.feedback === 'approve' ? 'selected' : ''}>${t('Pēc vadītāja atļaujas','After the instructor allows it')}</option></select></label>
                     </div>
 
                 </div>
+                <section class="mode-avail" data-availability aria-live="polite">
+                    <h3>${t('Rezultātu pieejamība dalībniekiem','Results availability for participants')}</h3>
+                    <label class="mode-avail-pick">${t('Kad dalībnieks saņem detalizēto kopsavilkumu','When the participant gets the detailed summary')}<select name="feedback"><option value="end" ${['now','approve'].includes(activity?.feedback) ? '' : 'selected'}>${t('Pēc grupas beigām (ieteicams)','After the group ends (recommended)')}</option><option value="now" ${activity?.feedback === 'now' ? 'selected' : ''}>${t('Uzreiz pēc iesniegšanas','Right after submitting')}</option><option value="approve" ${activity?.feedback === 'approve' ? 'selected' : ''}>${t('Pēc vadītāja atļaujas','After the instructor allows it')}</option></select></label>
+                    <div data-avail-text></div>
+                </section>
                 <section class="mode-plan" data-activity-plan aria-labelledby="activity-plan-title">
                     <h4 id="activity-plan-title">${t('Kā noritēs nodarbība ar šiem iestatījumiem','How the session will work with these settings')}</h4>
                     <div data-plan-summary aria-live="polite"></div>
                     <label class="master-check plan-confirm"><input type="checkbox" name="confirmPlan" value="1" ${remote ? 'required' : 'disabled'}><span>${t('Esmu iepazinies ar izvēlētajiem iestatījumiem un saprotu, kā noritēs nodarbība.','I have reviewed the selected settings and understand how the session will work.')}</span></label>
                 </section>
-            </div><small class="muted master-check-hint">${t('Attiecas uz kartītēm, ko grupai dod pēc saglabāšanas.','Applies to cards given to a group after saving.')}</small></fieldset>`;
+            </div>
+            <section class="mode-avail mode-avail-person" data-availability-person>${typeof routeAvailability !== 'undefined' ? routeAvailability.block(routeAvailability.rules({ remote: false })) : ''}</section><small class="muted master-check-hint">${t('Attiecas uz kartītēm, ko grupai dod pēc saglabāšanas.','Applies to cards given to a group after saving.')}</small></fieldset>`;
     }
     const modeValues = values => {
         const kind = String(values.get('contactKind') || ''), to = String(values.get('contactTo') || '').trim().slice(0, 80), terms = String(values.get('terms') || '').trim().slice(0, 300);
@@ -182,8 +187,14 @@ function startMaster() {
         if (!box) return true;
         const confirm = form.elements.confirmPlan, remote = form.elements.remote.value === '1', shared = form.elements.access.value !== 'codes';
         const now = form.elements.feedback.querySelector('option[value="now"]');
-        now.disabled = shared;
+        // V5.12.15 a shared link never offers immediate release (V9 gives no scores before the group ends).
+        now.disabled = shared; now.hidden = shared;
         if (shared && form.elements.feedback.value === 'now') form.elements.feedback.value = 'end';
+        const availBox = form.querySelector('[data-avail-text]');
+        if (availBox && typeof routeAvailability !== 'undefined') {
+            const html = routeAvailability.block(routeAvailability.rules({ remote: true, access: form.elements.access.value, feedback: form.elements.feedback.value }), {}, '', false);
+            if (availBox.innerHTML !== html) availBox.innerHTML = html;
+        }
         const values = new FormData(form);
         const signature = JSON.stringify([modeValues(values), values.has('finalApproval'), values.get('name')]);
         if (initial) form.dataset.savedPlan = signature;
