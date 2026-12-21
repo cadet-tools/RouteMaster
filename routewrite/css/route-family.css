@@ -500,3 +500,28 @@ details.grp-archive { margin-top:14px; }
 .grp-archive-body { display:grid; gap:8px; padding:2px 0 0 12px; border-left:2px solid var(--line); }
 details.grp-ended-kind { margin-top:0; }
 details.grp-ended-kind > summary { justify-content:flex-start; min-height:40px; background:transparent; font-weight:600; }
+/* V5.12.15 «Rezultātu pieejamība dalībniekiem» (Master activity settings, RouteCards group block). */
+.route-avail, .route-master fieldset.mode-pick .mode-avail { display:grid; gap:8px; margin:12px 0; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface-2, transparent); text-align:left; }
+.route-master fieldset.mode-pick .mode-avail { grid-column:1 / -1; }
+.route-avail h3, .mode-avail h3 { margin:0; font-size:16px; }
+.avail-rows { display:grid; gap:6px; margin:0; }
+.avail-rows > div { display:grid; grid-template-columns:minmax(9rem, 12rem) 1fr; gap:4px 12px; align-items:start; }
+.avail-rows dt { font-weight:700; }
+.avail-rows dd { margin:0; display:grid; gap:2px; }
+.avail-status { display:flex; flex-wrap:wrap; gap:6px; }
+.avail-status .chip.avail-ok { color:var(--ok, #2e9e5b); }
+.avail-status .chip.avail-wait { color:var(--warn, #c98a00); }
+.avail-status .chip.avail-warn { color:var(--warn, #c98a00); font-weight:700; }
+.route-avail .row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.mode-avail-pick { display:grid; gap:4px; max-width:28rem; }
+.route-master fieldset.mode-pick:has(input[name=remote][value="1"]:checked) .mode-avail-person { display:none; }
+@media (max-width: 560px) { .avail-rows > div { grid-template-columns:1fr; } }
+/* V5.12.15 Master «Saņemtie darbi»: each activity is a clear full-width button with its count; works listed under it. */
+.route-master #inbox-works { display:grid; gap:8px; }
+.route-master details.works-activity > summary { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:46px; padding:8px 14px;
+    border:1px solid var(--line); border-radius:10px; background:var(--surface-2, transparent); font-weight:600; cursor:pointer; list-style:none; }
+.route-master details.works-activity > summary::-webkit-details-marker { display:none; }
+.route-master details.works-activity > summary::after { content:'▾'; transition:transform .15s; }
+.route-master details.works-activity[open] > summary::after { transform:rotate(180deg); }
+.route-master details.works-activity > summary:hover { border-color:var(--accent); }
+.route-master details.works-activity > ul.rows { margin:6px 0 4px 12px; padding-left:10px; border-left:2px solid var(--line); }

@@ -1062,6 +1062,26 @@ function routeWorkCount(r) {
     return Math.max(own, typeof routeData !== 'undefined' ? routeData.workCount(r.routeContext, r.id) : 0);
 }
 
+// V5.12.15 the real state behind the results availability statuses of a group session.
+const availMsg = new Map();
+function toolAvailState(taskId, deadline = 0, released = false) {
+    const record = workspace?.tasks?.[taskId] || (typeof activeRecord === 'function' ? activeRecord() : null);
+    const ctx = record?.routeContext;
+    let ended = false, works = 0, finalPending = 0;
+    try { ended = typeof groupPhase === 'function' && groupPhase(record) === 'ended' || (+deadline > 0 && Date.now() > +deadline); } catch { }
+    try { works = routeWorkCount(record); } catch { }
+    try {
+        if (ctx && routeSuite.isRegistered(ctx)) {
+            const master = routeSuite.read('master') || {}, activity = master.activities?.find(a => a.id === ctx.activity);
+            if (activity && activity.finalApproval !== false) {
+                const suffix = routeSuite.suffix(ctx) + ':' + taskId;
+                finalPending = routeData.delivery(ctx.activity, ctx.group, taskId).results.filter(r => !master.final?.[suffix + ':' + r.id + ':' + r.revision]).length;
+            }
+        }
+    } catch { }
+    return { works, ended: !!ended, released: !!released, finalPending };
+}
+
 // V5.10.0 remote mode in RouteCards: the group's task page shows the message for participants (link + conditions +
 // where to reply) instead of the QR, short code and presentation. In-person groups are unchanged.
 addEventListener('DOMContentLoaded', () => {
@@ -1098,11 +1118,15 @@ addEventListener('DOMContentLoaded', () => {
         const state = short.get(key) || {};
         const feedback = ['now', 'approve'].includes(publicTask.af) ? publicTask.af : 'end';
         const releasedKey = 'route-suite:v1:released:' + publicTask.id, isReleased = feedback === 'now' || !!localStorage.getItem(releasedKey);
+        // V5.12.15 results availability block (conditions, real status, the one V9 action) at the top of the group block.
+        const availRules = routeAvailability.rules({ remote: true, access: publicTask.am, feedback });
+        const availState = toolAvailState(publicTask.id, until, !!localStorage.getItem(releasedKey));
+        const availResult = availMsg.get(publicTask.id) || '';
         const linkNote = state.url ? tr('Īsā saite derīga līdz', 'Short link valid until') + ' ' + routeRemote.day(state.expires) + '.'
             : state.pending ? tr('Veido īso saiti…', 'Creating the short link…')
             : state.error ? (/bad-kind/.test(state.error) && routeDev.on() ? tr('Īsā saite būs pieejama, kad serveris būs atjaunots uz V3 — pagaidām ziņā ir pilnā saite.', 'The short link will be available after the server update to V3 — the full link is used for now.')
                 : tr('Īso saiti neizdevās izveidot — ziņā ir pilnā saite.', 'The short link could not be made — the full link is used.')) : '';
-        const sig = text + '|' + linkNote + '|' + (codes ? codes.length + link : '') + '|' + isReleased + '|' + !!state.pending + '|' + registration + '|' + ready;
+        const sig = JSON.stringify(availState) + availResult + '|' + text + '|' + linkNote + '|' + (codes ? codes.length + link : '') + '|' + isReleased + '|' + !!state.pending + '|' + registration + '|' + ready;
         if (box && box.dataset.sig === sig) return;
         const holder = main.querySelector('.grp-qr') || main.querySelector('section.card > .qr')?.parentElement;
         if (!holder) { box?.remove(); return; }
@@ -1118,8 +1142,21 @@ addEventListener('DOMContentLoaded', () => {
                 const one = e.target.closest('[data-code-copy]');
                 if (one) routeRemote.copy(box._message(box._personal(one.dataset.codeCopy)), one);
                 if (e.target.closest('[data-codes-all]')) routeRemote.copy((box._codes || []).map((c, i) => (i + 1) + '. ' + box._personal(c)).join('\n'), e.target.closest('button'));
-                const rel = e.target.closest('[data-grade-release]');
-                if (rel) { rel.disabled = true; routeInbox.session('grade.release', publicTask.ib, publicTask.id).then(out => { if (out?.ok) { localStorage.setItem('route-suite:v1:released:' + publicTask.id, String(Date.now())); notice = tr('Detalizētais kopsavilkums dalībniekiem atvērts.', 'The detailed summary is open for participants.'); noticeTone = 'ok'; } else { notice = tr('Neizdevās atvērt detalizēto kopsavilkumu: ', 'Could not open the detailed summary: ') + (out?.error || ''); noticeTone = 'bad'; } box.dataset.sig = ''; render(); }); }
+                const rel = e.target.closest('[data-avail-action="release"]');
+                if (rel) {
+                    const r = routeAvailability.rules({ remote: true, access: publicTask.am, feedback: ['now', 'approve'].includes(publicTask.af) ? publicTask.af : 'end' });
+                    routeConfirm({ title: rel.textContent, text: routeAvailability.confirmText(r), ok: rel.textContent, cancel: tr('Atcelt', 'Cancel') }).then(yes => {
+                        if (!yes) return;
+                        rel.disabled = true;
+                        const y = scrollY, id = publicTask.id;
+                        routeInbox.session('grade.release', publicTask.ib, id).then(out => {
+                            if (out?.ok) { localStorage.setItem('route-suite:v1:released:' + id, String(Date.now()));
+                                availMsg.set(id, r.mode === 'shared' ? tr('Atļauja dota: detalizētais kopsavilkums būs pieejams pēc grupas beigām.', 'Allowed: the detailed summary becomes available after the group ends.') : tr('Detalizētais kopsavilkums izsniegts dalībniekiem.', 'The detailed summary is given out to participants.')); }
+                            else availMsg.set(id, '!' + tr('Neizdevās: serveris nav pieejams. Mēģiniet vēlreiz.', 'Failed: the server is unavailable. Try again.'));
+                        }).catch(() => availMsg.set(id, '!' + tr('Neizdevās: nav savienojuma. Mēģiniet vēlreiz.', 'Failed: no connection. Try again.')))
+                          .finally(() => { box.dataset.sig = ''; paint(); scrollTo({ top: y }); });
+                    });
+                }
             });
             anchor ? anchor.before(box) : holder.prepend(box);
         }
@@ -1147,18 +1184,17 @@ addEventListener('DOMContentLoaded', () => {
             <p class="muted small">${tr('Katram dalībniekam nosūtiet ziņu ar viņa saiti («Kopēt ziņu»). Katru saiti var izmantot vienreiz; kopīgā saite bez koda darbu nesāk.', 'Send each participant the message with their own link (“Copy message”). Each link works once; the shared link without a code does not start the work.')}</p>
             <ol>${codes.map(c => `<li><code>${E(personal(c))}</code><button type="button" class="sm" data-code-copy="${E(c)}">${tr('Kopēt ziņu', 'Copy message')}</button></li>`).join('')}</ol>
             <button type="button" class="sm" data-codes-all>${tr('Kopēt visas saites', 'Copy all links')}</button></details>`;
-        const releaseBlock = feedback === 'now' ? '' : `<div class="remote-release"><span class="muted small">${isReleased ? '✓ ' + tr('Detalizētais kopsavilkums dalībniekiem atvērts.', 'The detailed summary is open for participants.')
-            : feedback === 'end' ? tr('Detalizētais kopsavilkums pa posmiem atvērsies, kad beigsiet nodarbību vai beigsies saites termiņš.', 'The detailed summary opens when you end the session or the link expires.')
-            : tr('Detalizētais kopsavilkums pa posmiem atvērsies pēc Jūsu atļaujas.', 'The detailed summary opens after you allow it.')}</span>${isReleased ? '' : `<button type="button" class="sm" data-grade-release>${tr('Atvērt detalizēto kopsavilkumu', 'Open the detailed summary')}</button>`}</div>`;
+        const releaseBlock = `<section class="route-avail" data-avail="${availRules.mode}">${routeAvailability.block(availRules, availState, availResult)}</section>`;
 
         const confirmation = codes ? tr(`${codes.length} no ${publicTask.as} individuālajām saitēm apstiprinātas.`, `${codes.length} of ${publicTask.as} individual links confirmed.`)
             : tr(`Kopīgā saite apstiprināta (${publicTask.as} vietas).`, `Shared link confirmed (${publicTask.as} seats).`);
         box.innerHTML = `<h2>${tr('Attālināta izpilde · ziņa dalībniekiem', 'Remote work · message for participants')}</h2>
             <p class="notice ok" role="status" data-access-confirmed><b>✓ ${E(confirmation)}</b> ${tr('Uzdevums gatavs nosūtīšanai dalībniekiem.', 'The assignment is ready to send to participants.')}</p>
+            ${releaseBlock}
             <p class="muted">${tr('Nosūtiet šo ziņu dalībniekiem (e-pastā, e-klasē, Mykoob vai tālrunī).', 'Send this message to participants (email, e-klase, Mykoob or phone).')}</p>
             <textarea readonly rows="12" aria-label="${tr('Ziņa dalībniekiem', 'Message for participants')}">${E(text)}</textarea>
             ${codes ? '' : `<div class="row mt"><button type="button" class="primary" data-remote-copy>${tr('Kopēt ziņu', 'Copy message')}</button><button type="button" data-remote-link>${tr('Kopēt tikai saiti', 'Copy link only')}</button></div>`}
-            ${codeBlock}${!codes ? `<p class="muted small">${tr('Kopīgajā saitē punkti un procenti būs redzami tikai pēc grupas beigām.', 'For shared links, points and percentage are available only after the group ends.')}</p>` : ''}${releaseBlock}
+            ${codeBlock}
             <p class="muted small mt" data-link-note>${E(linkNote)}</p>
             <p class="muted small">${publicTask.ib ? tr('Iesniegtie darbi nonāks RouteMaster automātiski.', 'Submitted work reaches RouteMaster automatically.')
                 : tr('Serveris publicēšanas brīdī nebija pieejams: dalībnieki darba saiti atsūtīs ziņā; atver to RouteMaster → Iesniegumi.', 'The server was not available when publishing: participants will send the work link in their message; open it in RouteMaster → Submissions.')}</p>`;
@@ -1875,4 +1911,22 @@ addEventListener('DOMContentLoaded', () => {
     }
     new MutationObserver(() => requestAnimationFrame(paint)).observe(document.body, { childList: true, subtree: true });
     setInterval(() => { if (typeof page !== 'undefined' && page === 'review') paint(); }, 30000);
+});
+
+// V5.12.15 in-person group block: the same «Rezultātu pieejamība dalībniekiem» block (no server action: the result is
+// given with the QR or a short code; the end of the session time does not give it out).
+addEventListener('DOMContentLoaded', () => {
+    if (!toolCards || typeof routeAvailability === 'undefined') return;
+    const paint = () => {
+        const main = document.querySelector('#main');
+        const on = !!main && typeof page !== 'undefined' && page === 'qr' && !presentMode && !!publicTask && !publicTask.rm && !!assignmentLink;
+        let box = document.querySelector('#route-avail-person');
+        const holder = on ? main.querySelector('.grp-qr') || main.querySelector('section.card > .qr')?.parentElement : null;
+        if (!holder) { box?.remove(); return; }
+        const html = routeAvailability.block(routeAvailability.rules({ remote: false }), toolAvailState(publicTask.id));
+        if (!box) { box = document.createElement('section'); box.id = 'route-avail-person'; box.className = 'route-avail'; box.dataset.avail = 'person'; }
+        if (box.parentElement !== holder) holder.append(box);
+        if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
+    };
+    new MutationObserver(() => requestAnimationFrame(paint)).observe(document.body, { childList: true, subtree: true });
 });
