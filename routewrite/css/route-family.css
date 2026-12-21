@@ -495,3 +495,8 @@ details.grp-ended[open] > summary, .route-master details.act-finished[open] > su
 .route-master .res-code-row > td { background:var(--surface-2); }
 .route-master .res-code-box { display:grid; justify-items:start; gap:4px; }
 .route-master .res-code-box b { font-size:32px; letter-spacing:.18em; line-height:1.1; }
+/* V5.12.14 one archive of ended sessions, inside it «Klātienes» / «Attālinātās» lists. */
+details.grp-archive { margin-top:14px; }
+.grp-archive-body { display:grid; gap:8px; padding:2px 0 0 12px; border-left:2px solid var(--line); }
+details.grp-ended-kind { margin-top:0; }
+details.grp-ended-kind > summary { justify-content:flex-start; min-height:40px; background:transparent; font-weight:600; }

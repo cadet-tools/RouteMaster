@@ -75,11 +75,12 @@ function toolHome() {
     const recent = toolCards
         // Each group session leads to its results: RouteCheck review when linked to Master, otherwise the link step.
         ? groupSessions(cardRootId(activeRecord())).slice(0, 8).map(record => {
-            const n = record.subs?.length || 0, ctx = record.routeContext;
+            // V5.12.14: the works received for the session (RouteCheck/Master copy too), one button «Darbi · N».
+            const n = typeof routeWorkCount === 'function' ? routeWorkCount(record) : record.subs?.length || 0, ctx = record.routeContext;
             const link = ctx && routeSuite.isRegistered(ctx)
-                ? `<a class="button sm${n ? ' primary' : ''}" href="../routecheck/?${E(new URLSearchParams({activity:ctx.activity,group:ctx.group,task:record.id,view:'review',return:'overview'}).toString())}">${uiLanguage === 'en' ? 'Results' : 'Rezultāti'} · ${n}</a>`
-                : n ? `<a class="button sm" href="?view=data">${uiLanguage === 'en' ? 'Link to see results' : 'Sasaistīt, lai redzētu rezultātus'} · ${n}</a>` : '';
-            return `<li class="row between"><span>${E(sessionLabel(record))} · ${sessionStatus(record)} · ${n} ${uiLanguage === 'en' ? 'works' : 'darbi'}</span>${link}</li>`;
+                ? `<a class="button sm${n ? ' primary' : ''}" href="../routecheck/?${E(new URLSearchParams({activity:ctx.activity,group:ctx.group,task:record.id,view:'review',return:'overview'}).toString())}">${uiLanguage === 'en' ? 'Works' : 'Darbi'} · ${n}</a>`
+                : n ? `<a class="button sm" href="?view=data">${uiLanguage === 'en' ? 'Link to see works' : 'Sasaistīt, lai redzētu darbus'} · ${n}</a>` : '';
+            return `<li class="row between"><span>${E(sessionLabel(record))} · ${sessionStatus(record)}</span>${link}</li>`;
         })
         // Each recent result opens that work in the detailed review (same deep link as Master tables).
         : subs.slice(-8).reverse().map(record => {
@@ -1769,16 +1770,25 @@ addEventListener('DOMContentLoaded', () => {
         try { groupRow = r => { rows.push(r); return `<!--route-row:${rows.length - 1}-->`; }; html = base(cardId); } finally { groupRow = real; }
         if (!rows.length) return html;
         const remote = r => typeof routeGroupRemote === 'function' && !!routeGroupRemote(r);
+        // V5.12.14: active/ready sessions by kind; all ended ones in one archive → «Klātienes» / «Attālinātās» → list.
+        const isEnded = r => groupPhase(r) === 'ended';
         const block = (title, list, kind) => {
+            const open = stable(list.filter(r => !isEnded(r)), created);
             if (!list.length) return '';
-            const open = stable(list.filter(r => groupPhase(r) !== 'ended'), created), done = stable(list.filter(r => groupPhase(r) === 'ended'), ended);
-            return `<div class="grp-block" data-grp-kind="${kind}"><h3 class="grp-block-h">${title} <span class="muted">· ${list.length}</span></h3>` +
-                (open.length ? open.map(r => real(r)).join('') : `<p class="muted">${tr('Nav aktīvu vai sagatavotu nodarbību.', 'No active or prepared sessions.')}</p>`) +
-                // The opened session (e.g. just ended, or opened from Master) keeps its folded part open.
-                (done.length ? `<details class="grp-ended" data-filter-group${done.some(r => r.id === workspace.activeId) ? ' open' : ''}><summary>${tr('Beigušās nodarbības', 'Ended sessions')} · ${done.length}</summary>${done.map(r => real(r)).join('')}</details>` : '') + `</div>`;
+            return `<div class="grp-block" data-grp-kind="${kind}"><h3 class="grp-block-h">${title} <span class="muted">· ${open.length}</span></h3>` +
+                (open.length ? open.map(r => real(r)).join('') : `<p class="muted">${tr('Nav aktīvu vai sagatavotu nodarbību.', 'No active or prepared sessions.')}</p>`) + `</div>`;
         };
-        const lists = `<div class="grp-list mt">` + block(tr('Klātienes nodarbības', 'In-person sessions'), rows.filter(r => !remote(r)), 'person') +
-            block(tr('Attālinātās nodarbības', 'Remote sessions'), rows.filter(remote), 'remote') + `</div>`;
+        const person = rows.filter(r => !remote(r)), far = rows.filter(remote);
+        const archived = (title, list, kind) => {
+            const done = stable(list.filter(isEnded), ended);
+            if (!done.length) return '';
+            return `<details class="grp-ended grp-ended-kind" data-filter-group data-grp-kind="${kind}"${done.some(r => r.id === workspace.activeId) ? ' open' : ''}><summary>${title} · ${done.length}</summary>${done.map(r => real(r)).join('')}</details>`;
+        };
+        const allDone = rows.filter(isEnded);
+        const archive = allDone.length ? `<details class="grp-ended grp-archive" data-filter-group${allDone.some(r => r.id === workspace.activeId) ? ' open' : ''}><summary>${tr('Beigušās nodarbības (arhīvs)', 'Ended sessions (archive)')} · ${allDone.length}</summary>` +
+            `<div class="grp-archive-body">${archived(tr('Klātienes nodarbības', 'In-person sessions'), person, 'person')}${archived(tr('Attālinātās nodarbības', 'Remote sessions'), far, 'remote')}</div></details>` : '';
+        const lists = `<div class="grp-list mt">` + block(tr('Klātienes nodarbības', 'In-person sessions'), person, 'person') +
+            block(tr('Attālinātās nodarbības', 'Remote sessions'), far, 'remote') + archive + `</div>`;
         return html.replace(/<div class="grp-list mt">(?:<!--route-row:\d+-->)*<\/div>/, lists);
     };
 });
