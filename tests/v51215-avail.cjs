@@ -78,10 +78,10 @@ module.exports = async ({browser, site}) => {
         await page.locator('#activity [name=access]').selectOption('shared');
         assert.equal(await page.locator('#activity [data-availability-person]').isVisible(), false, 'remote: in-person block hidden');
         await page.waitForFunction(() => /tikai pēc grupas beigām/.test(document.querySelector('#activity [data-availability]').innerText));
-        assert.deepEqual(await page.locator('#activity [name=feedback] option:not([hidden])').evaluateAll(o => o.map(x => x.value)), ['end', 'approve'], 'shared: no immediate release');
+        assert.deepEqual(await page.locator('#activity [name=feedback] option:not([hidden])').evaluateAll(o => o.map(x => x.value)), ['end', 'all', 'approve'], 'shared: no immediate release');
         await page.locator('#activity [name=access]').selectOption('codes');
         await page.waitForFunction(() => /Uzreiz pēc derīga darba iesniegšanas/.test(document.querySelector('#activity [data-availability]').innerText));
-        assert.deepEqual(await page.locator('#activity [name=feedback] option:not([hidden])').evaluateAll(o => o.map(x => x.value)), ['end', 'now', 'approve']);
+        assert.deepEqual(await page.locator('#activity [name=feedback] option:not([hidden])').evaluateAll(o => o.map(x => x.value)), ['end', 'all', 'now', 'approve']);
         assert.equal(await page.locator('#activity [name=feedback]').inputValue(), 'end', 'individual: after the group ends by default');
         await page.locator('#activity [data-availability]').scrollIntoViewIfNeeded(); await shot('v51215-settings');
 
@@ -92,7 +92,7 @@ module.exports = async ({browser, site}) => {
         assert.ok(await give.evaluate(b => b.querySelector('.route-avail').compareDocumentPosition(b.querySelector('textarea')) & Node.DOCUMENT_POSITION_FOLLOWING), 'availability above the message');
         let text = await give.locator('.route-avail').innerText();
         assert.match(text, /Īsais kopsavilkums[\s\S]*Uzreiz pēc derīga darba iesniegšanas/);
-        assert.match(text, /Detalizētais kopsavilkums[\s\S]*Pēc grupas beigām \(ieteicams\)/);
+        assert.match(text, /Detalizētais kopsavilkums[\s\S]*Automātiski pēc grupas beigām vai saites termiņa beigām \(ieteicams\)/);
         assert.match(text, /Gala vērtējums/);
         assert.match(text, /Gaida darba iesniegšanu/);
         const release = give.locator('[data-avail-action="release"]');
@@ -116,7 +116,7 @@ module.exports = async ({browser, site}) => {
         await lesson('V51215 kopīga', {remote: true, access: 'shared', feedback: 'approve'});
         await give.locator('.route-avail[data-avail="shared"]').waitFor();
         text = await give.locator('.route-avail').innerText();
-        assert.match(text, /Pēc grupas beigām un vadītāja atļaujas/);
+        assert.match(text, /Pēc grupas beigām un manuāli pēc vadītāja atļaujas/);
         assert.match(text, /tikai pēc grupas beigām/);
         assert.match(text, /Gaida darba iesniegšanu/);
         assert.equal(await give.locator('[data-avail-action="release"]').innerText(), 'Atļaut detalizētā kopsavilkuma izsniegšanu');
@@ -126,6 +126,17 @@ module.exports = async ({browser, site}) => {
         await give.locator('.route-avail[data-avail="shared"]').waitFor();
         assert.equal(await give.locator('[data-avail-action]').count(), 0, 'shared/end: no action');
 
+        // V5.13.0 «when everybody submitted» (server V10): the server's count, no action needed, instructor may be away.
+        await lesson('V5130 visi', {remote: true, access: 'codes', feedback: 'all'});
+        await give.locator('.route-avail[data-avail="codes"]').waitFor();
+        await give.locator('.avail-status', {hasText: 'Iesnieguši 0 no 2 dalībniekiem'}).waitFor({timeout: 20000});
+        text = await give.locator('.route-avail').innerText();
+        assert.match(text, /kad visi dalībnieki iesnieguši derīgus darbus, vai pēc saites termiņa beigām/);
+        assert.match(text, /vadītājam nav jāatrodas pie datora/);
+        assert.match(text, /tiks izsniegts automātiski pēc pēdējā derīgā iesnieguma/);
+        assert.equal(await give.locator('[data-avail-v9]').count(), 0, 'V10 server: no compatibility warning');
+        assert.ok(calls.includes('grade.status'));
+        await give.locator('.route-avail').scrollIntoViewIfNeeded(); await shot('v5130-all');
         // 4. In person: the block explains the QR / short code; no server action.
         await lesson('V51215 klātiene', {remote: false});
         const person = page.locator('#route-avail-person');
@@ -140,7 +151,7 @@ module.exports = async ({browser, site}) => {
         await page.setViewportSize({width: 390, height: 844});
         assert.ok(await person.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= innerWidth + 1), 'phone width');
         assert.deepEqual(errors, []);
-        console.log('Passed: V5.12.15 — results availability: Master settings (in person / shared without immediate release / individual with 3 options, default after the group ends), RouteCards group block above the message with conditions, statuses, the V9 action with confirmation, result in place; in-person block without action; phone width.');
+        console.log('Passed: V5.13.0 — «when everybody submitted» block with the server count; V5.12.15 — results availability: Master settings (in person / shared without immediate release / individual with 3 options, default after the group ends), RouteCards group block above the message with conditions, statuses, the V9 action with confirmation, result in place; in-person block without action; phone width.');
     } finally { await ctx.close(); }
 };
 

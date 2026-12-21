@@ -132,7 +132,7 @@ module.exports = async () => {
     while (codes.rows.length < 2000) codes.rows.push(['X' + codes.rows.length, 'unlock', clock.now, clock.now + 600e3, 0, 1, '~unlock=x']);
     assert.equal(post({ action: 'put', kind: 'unlock', text: 'unlock=more' }).error, 'full');
     codes.rows.splice(1);
-    assert.equal(JSON.parse(box.doGet().text).version, 9);
+    assert.equal(JSON.parse(box.doGet().text).version, 10);
 
     // V3 remote task link (…/routewrite/#c=CODE): many reads, same text → same code, valid for 30 days, not 31.
     const rtaskText = 'https://cadet-tools.github.io/RouteMaster/routewrite/#task=' + 'R'.repeat(2500);
@@ -308,7 +308,7 @@ module.exports = async () => {
     assert.equal(register('V9BAD', {access:'codes',seats:2,codes:[h1,'bad']}).error, 'bad-access');
     assert.equal(register('V9BAD', {access:'shared',seats:2,codes:[h1,h2]}).error, 'bad-access');
     const confirmed = register('V9OK', {access:'codes',seats:2,codes:[h1,h2]});
-    assert.deepEqual([confirmed.ok,confirmed.version,confirmed.access,confirmed.codeCount,confirmed.seats],[true,9,'codes',2,2]);
+    assert.deepEqual([confirmed.ok,confirmed.version,confirmed.access,confirmed.codeCount,confirmed.seats],[true,10,'codes',2,2]);
     assert.equal(register('V9OK', {access:'shared',seats:2,codes:[]}).error,'access-locked');
     assert.equal(register('V9OK', {access:'codes',seats:1,codes:[h1]}).error,'access-locked');
     const openV9 = (task, extra={}) => post({action:'session.open',inbox:box7.inbox,task,attempt:'v9-attempt-01',pid:'V9ABC',...extra});
@@ -328,7 +328,7 @@ module.exports = async () => {
     const oc = (att, code) => post({ action: 'session.open', inbox: box7.inbox, task: 'T7C', attempt: att, pid: 'K7Q2M', ...(code ? { code } : {}) });
     assert.equal(oc('attempt-c001').error, 'code-required');
     assert.equal(oc('attempt-c001', 'ZZZZZZZZ').error, 'bad-code');
-    const c1 = oc('attempt-c001', 'abcdefgh'); assert.ok(c1.ok); assert.equal(c1.access,'codes'); assert.equal(c1.version,9);
+    const c1 = oc('attempt-c001', 'abcdefgh'); assert.ok(c1.ok); assert.equal(c1.access,'codes'); assert.equal(c1.version,10);
     assert.equal(env.books.book0.sessions.rows.find(r=>r[3]==='attempt-c001')[5],h1,'F column holds personal code hash');
     assert.ok(post({action:'inbox.put',inbox:box7.inbox,id:'legacy-0001',text:packet('legacy-0001'),hint:'work'}).ok);
     assert.equal(submit(c1.token,'legacy-0001',answers,packet('legacy-0001')).error,'conflict','legacy pre-seeded item cannot receive a grade');
@@ -370,11 +370,90 @@ module.exports = async () => {
     assert.equal(post({action:'work.result',token:s1.token}).error,'conflict');
     old[8] = env.books.book0.sessions.rows.find(r => r[3] === 'attempt-0001')[0];
     assert.ok(!JSON.stringify(env.books.book0.results.rows).match(/Jānis|name/), 'no names on the server');
+    // ---- V10: «when everybody submitted, or after the link deadline» (feedback 'all') ----
+    {
+    const st = task => post({ action: 'grade.status', inbox: box7.inbox, key: box7.key, task });
+    assert.equal(post({ action: 'grade.status', inbox: box7.inbox, key: 'wrong', task: 'A1' }).error, 'not-found', 'status only with the inbox key');
+    // Shared link, 3 seats.
+    assert.ok(register('A1', { access: 'shared', seats: 3, feedback: 'all' }).ok);
+    const op = (att, pid) => post({ action: 'session.open', inbox: box7.inbox, task: 'A1', attempt: att, pid });
+    const a1 = op('all-att-001', 'ALLAA'), a2 = op('all-att-002', 'ALLBB'), a3 = op('all-att-003', 'ALLCC');
+    assert.ok(a1.ok && a2.ok && a3.ok);
+    let s0 = st('A1');
+    assert.deepEqual([s0.version, s0.feedback, s0.seats, s0.submitted, s0.remaining, s0.released], [10, 'all', 3, 0, 3, false]);
+    const w1 = submit(a1.token, 'all-work-001');
+    assert.ok(w1.ok && w1.pending && !w1.summary && !w1.detail, 'not released before everybody submitted');
+    // Duplicates, retries and refused requests do not raise the count.
+    assert.ok(submit(a1.token, 'all-work-001').repeated);
+    assert.equal(submit(a1.token, 'all-work-099').error, 'already-submitted');
+    assert.equal(submit(a2.token, 'all-work-001').error, 'conflict');
+    assert.equal(submit(a2.token, 'all-bad-0001', answers, 'garbage').error, 'bad-text');
+    assert.equal(submit(a2.token, 'all-bad-0002', [['1']]).error, 'bad-answers');
+    assert.equal(st('A1').submitted, 1, 'duplicates and invalid requests not counted');
+    // An unfinished work (session started, nothing submitted) does not count; a revoked session does not count.
+    submit(a2.token, 'all-work-002');
+    assert.equal(st('A1').submitted, 2);
+    assert.ok(post({ action: 'session.revoke', inbox: box7.inbox, key: box7.key, task: 'A1', attempt: 'all-att-002' }).ok);
+    assert.deepEqual([st('A1').submitted, st('A1').released], [1, false], 'revoked session removed from the count');
+    const a4 = op('all-att-004', 'ALLDD');
+    assert.ok(a4.ok, 'a revoked seat can be used again');
+    submit(a3.token, 'all-work-003');
+    assert.deepEqual([st('A1').submitted, st('A1').remaining, st('A1').released], [2, 1, false], '2 of 3');
+    assert.ok(post({ action: 'work.result', token: a1.token }).pending, 'still waiting');
+    // A correction permission does not count twice.
+    assert.ok(post({ action: 'session.allow', inbox: box7.inbox, key: box7.key, task: 'A1', attempt: 'all-att-001' }).ok);
+    assert.equal(st('A1').submitted, 2);
+    // The last valid submission releases automatically — the instructor's device is not needed.
+    const last = submit(a4.token, 'all-work-004');
+    assert.ok(last.ok && last.summary && last.detail, 'last participant gets the full summary');
+    s0 = st('A1');
+    assert.deepEqual([s0.submitted, s0.remaining, s0.released, s0.reason], [3, 0, true, 'all-submitted']);
+    assert.ok(s0.releasedAt > 0);
+    const r3 = post({ action: 'work.result', token: a3.token });
+    assert.ok(r3.summary && r3.detail && r3.detail.f.length === 7, 'everybody gets the detailed summary');
+    // The correction after release: the detail matches the newest accepted work.
+    const fixedAll = submit(a1.token, 'all-work-011', [['12345678', '12405690', '45', '1200', '', '', '']]);
+    assert.ok(fixedAll.ok && fixedAll.summary.pct === 100 && fixedAll.detail, 'corrected work graded and detailed');
+    const again = post({ action: 'work.result', token: a1.token });
+    assert.equal(again.summary.pct, 100); assert.equal(again.receipt.id, 'all-work-011', 'result follows the newest accepted work');
+    // Participants stay isolated: each token returns only its own work.
+    assert.equal(post({ action: 'work.result', token: a3.token }).receipt.id, 'all-work-003');
+    // Once released it is never taken back, even if a session is revoked later.
+    assert.ok(post({ action: 'session.revoke', inbox: box7.inbox, key: box7.key, task: 'A1', attempt: 'all-att-003' }).ok);
+    assert.equal(st('A1').released, true, 'release not withdrawn');
+    // The publication's seats cannot be changed to release early (policy is immutable).
+    assert.ok(register('A2', { access: 'shared', seats: 3, feedback: 'all' }).ok);
+    assert.equal(register('A2', { access: 'shared', seats: 1, feedback: 'all' }).error, 'access-locked');
+    // Not everybody submitted → after the link deadline (existing rule).
+    const dlA = clock.now + 60000;
+    assert.ok(register('A3', { access: 'codes', seats: 2, codes: [h1, h2], dl: dlA, feedback: 'all' }).ok);
+    const c31 = post({ action: 'session.open', inbox: box7.inbox, task: 'A3', attempt: 'all-c-001', pid: 'ALLEE', code: 'ABCDEFGH' });
+    const c3r = submit(c31.token, 'all-work-c01');
+    assert.ok(c3r.summary && !c3r.detail, 'individual link: short summary at once, detail waits');
+    assert.deepEqual([st('A3').submitted, st('A3').remaining], [1, 1]);
+    clock.now = dlA + 1;
+    const afterDl = post({ action: 'work.result', token: c31.token });
+    assert.ok(afterDl.detail, 'detail after the link deadline');
+    assert.equal(st('A3').reason, 'deadline');
+    // Late work never counts.
+    assert.ok(register('A4', { access: 'shared', seats: 1, limit: 1, feedback: 'all' }).ok);
+    const l1 = post({ action: 'session.open', inbox: box7.inbox, task: 'A4', attempt: 'all-l-001', pid: 'ALLFF' });
+    clock.now += 5 * 60e3;
+    assert.ok(submit(l1.token, 'all-work-l01').late);
+    assert.deepEqual([st('A4').submitted, st('A4').released], [0, false], 'late work not counted');
+    // Existing V9 modes unchanged: 'end' does not release when everybody submitted.
+    assert.ok(register('A5', { access: 'shared', seats: 1, feedback: 'end' }).ok);
+    const e1 = post({ action: 'session.open', inbox: box7.inbox, task: 'A5', attempt: 'all-e-001', pid: 'ALLGG' });
+    assert.ok(submit(e1.token, 'all-work-e01').pending, "'end' still waits for the group end");
+    assert.deepEqual([st('A5').feedback, st('A5').released], ['end', false]);
+    // No names on the server; releases keep times and the reason only.
+    assert.ok(env.books.book0.releases.rows.some(r => r[1] === 'A1' && r[6] === 'all-submitted'));
+    }
     }
 
     // Stored rows contain no names or accounts: code, kind, times, counters and the QR text only.
     assert.equal(env.books.book0.codes.rows[0].length >= 7, true);
-    console.log('Passed: Apps Script V9 (explicit access, complete code registration, legacy refusal, immutable policy, ownership, collision protection before/after acknowledgement, packet shape, shared summary embargo, server deadline, sessions, one grading per submission, retries, changed answers refused, seats, codes, task binding, late work, correction permission, release, incidents merged and acknowledged, old API closed, guessing scenario refused; e-mail confirmation code; task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing; remote task link 30 d, reply channel and hints, V2 rows, owner e-mail with key, no content, 10-min gap).');
+    console.log('Passed: Apps Script V10 (all-submitted release: unique valid submissions, duplicates/invalid/late/revoked not counted, correction not double-counted, server decision, never withdrawn, deadline fallback, status for the instructor, corrected work detail, isolation; V9: explicit access, complete code registration, legacy refusal, immutable policy, ownership, collision protection before/after acknowledgement, packet shape, shared summary embargo, server deadline, sessions, one grading per submission, retries, changed answers refused, seats, codes, task binding, late work, correction permission, release, incidents merged and acknowledged, old API closed, guessing scenario refused; e-mail confirmation code; task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing; remote task link 30 d, reply channel and hints, V2 rows, owner e-mail with key, no content, 10-min gap).');
 };
 
 module.exports.services = services;

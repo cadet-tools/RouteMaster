@@ -218,6 +218,15 @@ module.exports = async ({browser, site}) => {
         await learner.waitForFunction(() => typeof page !== 'undefined' && page === 'result' && !!fbView, null, {timeout: 30000});
         await learner.locator('.fbx-mode', {hasText: 'Izpildīts attālināti'}).waitFor();
         await shot(learner, 'v512-result');
+        // V5.13.0 (audit finding): after a permitted correction the work has a newer revision on the device; the detailed
+        // summary of the newest accepted work must still open for it (it was refused as «another version of the work»).
+        const again = await mobile.newPage(); again.on('pageerror', e => errors.push('again: ' + e.message));
+        await again.goto(links[0]);
+        await again.waitForFunction(() => typeof page !== 'undefined' && page === 'result');
+        await again.evaluate(() => { const id = completionView?.id || publicTask?.id; const r = readCompletion(id); writeCompletion({ ...r, returnRevision: (+r.returnRevision || 0) + 1 }); });
+        await Promise.all([again.waitForNavigation(), again.evaluate(() => window.routeRemoteSummaryOpen())]);
+        await again.waitForFunction(() => typeof page !== 'undefined' && page === 'result' && !!fbView && fbView.rev >= 1, null, {timeout: 30000});
+        assert.equal(await again.locator('text=attiecas uz citu darba versiju').count(), 0, 'corrected work: detail opens');
         assert.equal(errors.length, 0, errors.join('\n'));
         console.log('Passed: V5.12.0 — individual one-time links, server session at «Esmu gatavs», shared link without code refused, used code refused, atomic submit with immediate totals, detail after the group ends, Master compares graded answers with the decrypted work, server incidents in Master, no long link before the short one.');
         await mobile.close();

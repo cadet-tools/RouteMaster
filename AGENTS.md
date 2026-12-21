@@ -147,6 +147,11 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Sakļaušana sarakstos (beigušās nodarbības, pabeigtās aktivitātes) nekad nemaina statusus; atvērtais/meklētais objekts savu sakļauto daļu izvērš.
 - Mērķētais tests: `tests/v5129-flow.cjs`.
 
+## V5.13.0 noteikumi (Apps Script V10)
+- Klients strādā ar servera V9 un V10 (`version >= 9`); jaunas servera funkcijas pārbauda pēc versijas un rāda saprotamu brīdinājumu vecākam serverim. Vispirms publicē klientu, tad izvieto serveri.
+- Automātisko izsniegšanu «kad visi iesnieguši» lemj tikai serveris (`autoRelease` work.submit laikā); skaita unikālus derīgus laikā iesniegtus darbus, pierakstītā izsniegšana netiek atsaukta. `server/apps-script/Code-V9.gs` — atgriešanās kopija, to nelabo.
+- Attālinātā darba kopsavilkums RouteWrite ir piesaistīts pieņemtajam darbam (`rid`) un tiek iekodēts ar darba `rev`.
+
 ## V5.12.11 noteikumi
 - Darbs, kas pieder citai tās pašas RouteMaster aktivitātes grupai, atveras ar savu grupu (`toolAdoptContext`), nevis tiek atteikts. Kontekstu nemaina fona saglabāšanā (`toolAfterSave`), tikai atverot darbu vai darbībā ar to.
 - Kļūdu teksti lietotājam saka, kas noticis un ko darīt (nevis tikai «Atver … grupu»).

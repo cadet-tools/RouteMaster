@@ -45,3 +45,16 @@ Tabula «Route īsie kodi (automātiski)» atrodas izvietotāja Google Drive un 
 
 - `tests/apps-script.cjs` (palaiž `tests/module-flow.cjs`): visi iepriekš minētie gadījumi ar Google servisu imitācijām.
 - Reālais serveris: izstrādātāja panelis → «Lietotne» → «Pilna servera pārbaude». Rezultāts tiek ierakstīts žurnālā.
+
+## V10
+
+Režīms `all` — «kad visi iesnieguši vai pēc saites termiņa» (RouteMaster V5.13.0).
+
+- **Kas skaitās:** viena sesija, kurai ir iesniegts darbs laikā un statuss `submitted`, `received` vai `edit` (atļauta labošana — tas pats dalībnieks netiek skaitīts divreiz). Unikāli pēc dalībnieka ID (kopīgā saite) vai personīgā koda jaucējvērtības (individuālās saites). Neskaitās: nokavēti darbi (`late`), anulētas sesijas, sākti bet neiesniegti darbi, noraidīti pieprasījumi (nederīgs formāts, mainītas atbildes, dublikāti, konflikti).
+- **Paredzētais skaits** — publikācijas apstiprinātais vietu skaits (`meta.seats`); politika publikācijai nav maināma (`access-locked`), tāpēc vietu samazināšana nevar izraisīt priekšlaicīgu izsniegšanu.
+- **Lēmums** — tikai serverī, `work.submit` bloķētajā darbībā pēc darba saglabāšanas; pārlūks to nevar izraisīt. Pierakstīts vienreiz (`releases` 6.–7. kolonna) un netiek atsaukts (arī ja vēlāk anulē sesiju).
+- **Kopīgā saite:** automātiskā izsniegšana atver arī īso kopsavilkumu un nozīmē grupas beigas (jaunas sesijas netiek atvērtas). Atļautā labošana pēc tam joprojām iespējama; detalizētais kopsavilkums atbilst jaunākajam pieņemtajam darbam.
+- **Gala vērtējums** netiek apstiprināts — to joprojām apstiprina vadītājs Master.
+- **`grade.status`** — tikai ar iesūtnes atslēgu; atdod skaitus, laiku un pamatojumu, bez vārdiem un atbildēm; ierobežots (600/min kopā).
+- **Ierobežojumi:** ja vietu skaits lielāks par dalībniekiem, automātiskā izsniegšana nenotiek — paliek saites termiņš vai «Beigt nodarbību». Viens cilvēks kopīgajā saitē ar vairākiem ID var aizpildīt vietas (kā V9 — kopīgā saite identitāti nepārbauda). Bez saites termiņa un ar nepilnu iesniegumu skaitu izsniegšana gaida vadītāja «Beigt nodarbību».
+- **Testi:** `tests/apps-script.cjs` (V10 bloks): neizsniedz pirms visiem, izsniedz pēc pēdējā derīgā, dublikāti/nederīgi/nokavēti/anulēti neskaitās, labošana netiek skaitīta divreiz un tās detalizētais kopsavilkums atbilst jaunākajam darbam, izolācija, termiņš, V9 režīmi nemainīti, politikas maiņa noraidīta.
