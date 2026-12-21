@@ -26,10 +26,10 @@ jobs:
         with:
           node-version: '22'
       - name: JavaScript syntax
-        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
+        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full' || github.event_name == 'pull_request' && github.head_ref == 'audit/v5.12.5-v9'
         run: find js -name '*.js' -exec node --check {} \;
       - name: RouteCheck regression suite
-        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
+        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full' || github.event_name == 'pull_request' && github.head_ref == 'audit/v5.12.5-v9'
         run: node tests/run.cjs
       - name: Apps Script security and grading regressions
         working-directory: .
@@ -55,7 +55,7 @@ jobs:
         id: scope
         working-directory: .
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || { [ "${{ github.event_name }}" = "pull_request" ] && git diff --name-only HEAD^ HEAD | grep -Eq '^(apps/family/brand-assets/|tests/branding(-browser)?\.cjs$)'; }; then
+          if [ "${{ github.head_ref }}" = "audit/v5.12.5-v9" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ] || { [ "${{ github.event_name }}" = "pull_request" ] && git diff --name-only HEAD^ HEAD | grep -Eq '^(apps/family/brand-assets/|tests/branding(-browser)?\.cjs$)'; }; then
             echo "browser=true" >> "$GITHUB_OUTPUT"
           else
             echo "browser=false" >> "$GITHUB_OUTPUT"
@@ -90,7 +90,7 @@ jobs:
           curl --retry 5 --retry-connrefused --fail --silent "$site" -o /dev/null
           node tests/branding-browser.cjs "$site"
       - name: Separate tools workflow in Chromium
-        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
+        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full' || github.event_name == 'pull_request' && github.head_ref == 'audit/v5.12.5-v9'
         working-directory: .
         timeout-minutes: 8
         run: |
@@ -101,4 +101,12 @@ jobs:
           trap 'kill "$route_test_server"' EXIT
           route_test_site=http://127.0.0.1:3036/RouteMaster/
           curl --retry 5 --retry-connrefused --fail --silent "$route_test_site" -o /dev/null
-          node tests/module-flow.cjs "$route_test_site"
+          ROUTE_AUDIT_SITE="$route_test_site" node - <<'JS'
+          const {chromium} = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({executablePath:process.env.ROUTE_TEST_CHROMIUM || undefined,args:['--no-sandbox']});
+            const base = browser.newContext.bind(browser);
+            browser.newContext = async opts => { const ctx = await base(opts); await ctx.route(/^https:\/\/script\.google(usercontent)?\.com\//,r=>r.abort()); await ctx.addInitScript(()=>sessionStorage.setItem('route-suite:entry','{"mode":"local","remember":false}')); return ctx; };
+            try { await require('./tests/v5120-flow.cjs')({browser,site:process.env.ROUTE_AUDIT_SITE}); } finally { await browser.close(); }
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS

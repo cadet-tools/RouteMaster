@@ -147,9 +147,23 @@ module.exports = async ({browser, site}) => {
         await teacher.goto(site + '#inbox');
         await teacher.waitForFunction(() => routeNotices.read().items.some(x => x.category === 'security' && /Aizdomīgs iesniegums nav pieņemts/.test(x.title)), null, {timeout: 40000});
         assert.equal(await teacher.evaluate(() => routeData.works().some(w => w.name === 'Līga Ozoliņa')), false, 'quarantined packet must not enter results');
+        // V5.12.5: actual notification points at one quarantine case, and its archive is independent.
+        const q = await teacher.evaluate(() => routeNotices.read().items.find(n => n.id.startsWith('quarantine:')));
+        assert.ok(q.href.startsWith('#inbox/'));
+        await teacher.locator('.route-bell-btn').click();
+        await teacher.locator('.route-bell-item').filter({hasText:'Aizdomīgs iesniegums nav pieņemts'}).click();
+        await teacher.waitForURL(/#inbox\//);
+        await teacher.locator('[data-case-id]').waitFor();
+        assert.equal(await teacher.locator('[data-case-id]').getAttribute('data-case-id'),q.id);
+        await teacher.locator('[data-case-archive]').click();
+        assert.equal(await teacher.evaluate(id=>routeNotices.cases().find(x=>x.id===id).archived,q.id),true);
+        assert.equal(await teacher.evaluate(()=>routeData.works().some(w=>w.name==='Līga Ozoliņa')),false);
         res[9] = originalHash;
         await teacher.reload();
         await teacher.waitForFunction(() => routeData.works().some(w => w.name === 'Līga Ozoliņa' && w.detail?.trust?.state === 'verified'), null, {timeout: 40000});
+        await teacher.goto(site+'#inbox');
+        await teacher.locator('#assignment-list').getByRole('link',{name:'Līga Ozoliņa',exact:true}).waitFor();
+        assert.equal(await teacher.locator('#assignment-list').getByRole('link',{name:'Atvērt darbu',exact:true}).count(),1);
         await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => /Aizdomīgi attālināti ieraksti: Šim darbam vajag|Aizdomīgi attālināti ieraksti: Individuālā saite jau izmantota/.test(x.title)), null, {timeout: 20000}).catch(() => {});
         const notices = await teacher.evaluate(() => (routeNotices.read().items || []).map(x => x.title).join('\n'));
         assert.match(notices, /Individuālā saite jau izmantota/, 'server incident shown in Master: ' + notices);
