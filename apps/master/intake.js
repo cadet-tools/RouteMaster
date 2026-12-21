@@ -529,6 +529,8 @@ const masterIntake = (() => {
             }
             // V5.11.3: notices first, then acknowledgement — leaving the page while acknowledging must not lose a notice.
             for (const [box, ids] of done) await routeInbox.ack(box, ids);
+            // What was saved now is no longer «waiting on the server».
+            if (lastTake) lastTake.items = lastTake.items.filter(i => !outcomes.get(i.key)?.ok);
             if (screen.remote) screen.remote.textContent = t('Attālināti saņemti', 'Received remotely') + ': ' + saved +
                 (failed ? ' · ' + t('neizdevās saglabāt', 'could not be saved') + ': ' + failed + ' — ' + t('tie paliek serverī; skatiet «Gaida izskatīšanu».', 'they stay on the server; see «Awaiting review».') : '');
             if (saved) routeDev.log('I', 'Attālināti saņemti darbi: ' + saved);

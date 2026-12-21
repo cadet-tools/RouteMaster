@@ -235,6 +235,8 @@ module.exports = async ({browser, site}) => {
         // the server (not acknowledged — before it was lost) and the bell asks for a decision; «Iesniegumi» asks and saves it.
         await teacher.goto(site + '#overview');
         await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => x.id.startsWith('held:') && /gaida tavu lēmumu: Attālināts Dalībnieks/.test(x.title) && /Testa Vadītājs/.test(x.detail)), null, {timeout: 20000});
+        // The start notice is acknowledged at the end of the same round (after its notice is saved).
+        for (let i = 0; i < 50 && server.items.size !== 1; i++) await teacher.waitForTimeout(100);
         assert.equal(server.items.size, 1, 'held work is not acknowledged');
         assert.equal(server.receipts.size, 1, 'only the start notice is acknowledged');
         // V5.11.3: the start notice reached Master: the bell says who started and when; the activity lists it.
@@ -438,6 +440,15 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('[data-res="mode"]').selectOption('person');
         await teacher.locator('#main .filter-empty').waitFor();
         await teacher.locator('[data-res="mode"]').selectOption('');
+        // V5.12.7: the incident notice opens RouteCards «Pārkāpumi» with exactly that incident highlighted.
+        await teacher.waitForFunction(() => routeNotices.read().items.some(x => /^Incidents: Apturēts Dalībnieks/.test(x.title)), null, {timeout: 40000});
+        const incNote = await teacher.evaluate(() => routeNotices.read().items.find(x => /^Incidents: Apturēts Dalībnieks/.test(x.title)));
+        assert.match(incNote.target, /^incident:/);
+        await teacher.evaluate(() => routeNotices.open());
+        await teacher.locator(`.route-bell-item[data-id="${incNote.id}"]`).click();
+        await teacher.waitForURL(/routecards\/.*view=incidents/);
+        await teacher.locator(`.taskrow.route-focus[data-focus="${incNote.target}"]`).waitFor({timeout: 20000});
+        await teacher.goto(site + '#results');
         // Incidents: tasks with incidents first, with the count; the rest folded.
         await teacher.goto(site + '#incidents');
         await teacher.locator('#main .inc-count').first().waitFor();
