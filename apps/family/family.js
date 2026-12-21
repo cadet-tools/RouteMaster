@@ -2287,3 +2287,59 @@ const routeAvailability = (() => {
         : tr('Dalībnieki, kuri iesnieguši darbu, varēs atvērt detalizēto kopsavilkumu tūlīt — arī pirms grupas beigām. Serveris V9 neļauj jau atvērtu kopsavilkumu atkal paslēpt.', 'Participants who submitted can open the detailed summary right away — also before the group ends. Server V9 cannot hide an opened summary again.');
     return { rules, status, action, block, confirmText, tr };
 })();
+
+// V5.13.2 RouteMaster keeps «Dalībniekam izsniegts» in step with the server by itself (Apps Script V10 `grade.status`),
+// without the RouteCards group page: for shared-link works whose summary is not yet known to be open, it asks the server
+// (inbox key stays on this device) whether the group ended, the link expired or everybody submitted. V9 servers have no
+// grade.status — then nothing changes (RouteCards still records it). Asked at most once a minute per publication.
+const routeSummarySync = (() => {
+    const openKey = pub => 'route-suite:v1:summary-open:' + pub;
+    const isOpen = pub => { try { return !!(localStorage.getItem(openKey(pub)) || localStorage.getItem('route-suite:v1:released:' + pub)); } catch { return true; } };
+    const asked = new Map(), boxOf = new Map();
+    let timer = 0, busy = false;
+    async function statusOf(pub) {
+        const boxes = routeInbox.live(), first = boxOf.get(pub);
+        const order = first ? [boxes.find(b => b.id === first), ...boxes.filter(b => b.id !== first)].filter(Boolean) : boxes;
+        for (const box of order) {
+            const out = await routeShortcode.call({ action: 'grade.status', inbox: box.id, key: box.key, task: pub }).catch(() => null);
+            if (out?.ok) { boxOf.set(pub, box.id); return out; }
+            if (out?.error === 'unknown-action') return { old: true };
+            if (out?.error === 'busy' || !out) return null;
+        }
+        return null;
+    }
+    async function run(onChange) {
+        if (busy || document.hidden || navigator.onLine === false || typeof routeShortcode === 'undefined' || !routeShortcode.url) return false;
+        if ((await routeShortcode.version()) < 10) return false;
+        busy = true;
+        let changed = false;
+        try {
+            const master = routeSuite.read('master') || {}, acts = new Map((master.activities || []).map(a => [a.id, a]));
+            const pubs = [...new Set(routeData.works().filter(w => { const a = acts.get(w.activity); return a?.remote === true && a.access !== 'codes' && w.detail?.issued; })
+                .map(w => routeData.assignment(w.activity, w.group, w.task)?.publication).filter(pub => /^[\w-]{4,60}$/.test(pub || '') && !isOpen(pub)))];
+            for (const pub of pubs) {
+                if (Date.now() - (asked.get(pub) || 0) < 60000) continue;
+                asked.set(pub, Date.now());
+                const out = await statusOf(pub);
+                if (out?.old) break;
+                // A shared link's short summary is open once the group ended, the link expired or everybody submitted.
+                if (out?.ok && ['group-end', 'deadline', 'all-submitted'].includes(out.reason)) {
+                    try { localStorage.setItem(openKey(pub), String(out.releasedAt || Date.now())); } catch { }
+                    if (out.released) { try { if (!localStorage.getItem('route-suite:v1:released:' + pub)) localStorage.setItem('route-suite:v1:released:' + pub, String(out.releasedAt || Date.now())); } catch { } }
+                    try { routeDev.log('I', 'Kopsavilkuma statuss no servera: ' + pub + ' · ' + out.reason); } catch { }
+                    changed = true;
+                }
+            }
+        } finally { busy = false; }
+        if (changed) onChange?.();
+        return changed;
+    }
+    function start(onChange) {
+        if (timer) return;
+        const tick = () => run(onChange).catch(() => { busy = false; });
+        setTimeout(tick, 1500);
+        timer = setInterval(tick, 60000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+    }
+    return { start, run, isOpen };
+})();

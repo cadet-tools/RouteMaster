@@ -11,12 +11,13 @@ module.exports = async ({browser, site}) => {
     const gs = vm.createContext(env.context);
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'server', 'apps-script', 'Code.gs'), 'utf8'), gs);
     gs.install();
-    const calls = [];
+    const calls = []; let blockStatus = false;
     const mock = ctx => ctx.route('https://script.google.com/**', route => {
         const req = route.request();
         if (req.method() === 'OPTIONS') return route.fulfill({status: 204, headers: {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}});
         const body = req.method() === 'POST' ? JSON.parse(req.postData() || '{}') : {};
         if (body.action) calls.push(body.action);
+        if (blockStatus && body.action === 'grade.status') return route.fulfill({contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify({ok: false, error: 'busy'})});
         return route.fulfill({contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: req.method() === 'GET' ? gs.doGet().text : gs.doPost({postData: {contents: JSON.stringify(body)}}).text});
     });
     const teacherCtx = await browser.newContext({viewport: {width: 1280, height: 900}});
@@ -99,17 +100,22 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('.res-row .issued-chip').first().waitFor();
         assert.equal(await teacher.locator('.res-row .issued-wait').count(), 0);
         // A shared link before the group ended: the server prepared it, the participant does not have it yet.
+        blockStatus = true;
         await teacher.evaluate(([id, pub]) => { const m = routeSuite.read('master'); m.activities.find(a => a.id === id).access = 'shared'; routeSuite.write('master', m);
             localStorage.removeItem('route-suite:v1:summary-open:' + pub); localStorage.removeItem('route-suite:v1:released:' + pub); }, [activityId, pubId]);
         await teacher.reload(); await teacher.locator('.res-row').first().waitFor();
         await teacher.locator('.res-row .issued-wait').first().waitFor();
         assert.equal(await teacher.locator('.res-row .issued-chip').count(), 0, 'shared link: not shown as given before the summary is open');
         assert.match(await teacher.locator('.res-row .issued-wait').first().innerText(), /Dalībniekam vēl nav izsniegts/);
-        await teacher.evaluate(pub => localStorage.setItem('route-suite:v1:summary-open:' + pub, String(Date.now())), pubId);
+        // V5.13.2 Master asks the server itself (V10 grade.status) — no RouteCards page needed: everybody submitted → given.
+        blockStatus = false; const n0 = calls.filter(c => c === 'grade.status').length;
         await teacher.reload(); await teacher.locator('.res-row').first().waitFor();
-        await teacher.locator('.res-row .issued-chip').first().waitFor();
+        await teacher.locator('.res-row .issued-chip').first().waitFor({timeout: 20000});
+        assert.ok(calls.filter(c => c === 'grade.status').length > n0, 'status asked by Master');
+        assert.ok(await teacher.evaluate(pub => !!localStorage.getItem('route-suite:v1:summary-open:' + pub), pubId));
+        assert.equal(await teacher.locator('.res-row .issued-wait').count(), 0);
         assert.deepEqual(errors, []);
-        console.log('Passed: V5.13.1 — «when everybody submitted»: the summary appears by itself after the last submission, mode wording, «Dalībniekam izsniegts» only when actually given.');
+        console.log('Passed: V5.13.2 — Master syncs the summary status with the server (V10) without RouteCards; V5.13.1 — «when everybody submitted»: the summary appears by itself after the last submission, mode wording, «Dalībniekam izsniegts» only when actually given.');
     } finally { await teacherCtx.close(); for (const c of learners) await c.close(); }
 };
 

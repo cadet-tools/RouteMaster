@@ -1728,6 +1728,8 @@ function startMaster() {
     let toastTimer = 0;
     new MutationObserver(() => { clearTimeout(toastTimer); if (status.textContent) toastTimer = setTimeout(() => { status.textContent = ''; }, 4500); }).observe(status, {childList:true, characterData:true, subtree:true});
     addEventListener('hashchange', () => { render(); routeFamily.scrollTo(0,0); });
+    // V5.13.2 summary status from the server (V10 grade.status), on every Master page; redraw results when it changes.
+    if (typeof routeSummarySync !== 'undefined') routeSummarySync.start(() => { if (/^#(results|overview|activities)/.test(location.hash || '#overview')) render(); });
     const refreshResults = () => { saveResFilter(); const box = main.querySelector('#res-body'); if (box) box.innerHTML = resultsBody(); };
     // V5.12.10: a filter change clears the selection — approving or exporting must never touch works that are no longer shown.
     const filterChanged = () => { if (resPicked.size) { resPicked.clear(); status.textContent = t('Filtri mainīti — atzīmējums notīrīts.','Filters changed — selection cleared.'); } refreshResults(); };
