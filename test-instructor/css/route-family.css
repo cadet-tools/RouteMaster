@@ -263,7 +263,7 @@ button, .button, a.button, label, th, td, h1, h2, h3, .nav-item { hyphens: manua
 .route-bell-n { position:absolute; top:4px; right:3px; min-width:17px; height:17px; padding:0 4px; border-radius:9px; background:var(--bad, #d64545); color:#fff; font-size:11px; font-weight:700; line-height:17px; text-align:center; pointer-events:none; }
 .route-bell { border:0; padding:0; background:transparent; width:min(440px, calc(100vw - 20px)); margin:64px 12px auto auto; max-height:min(78vh, 680px); }
 .route-bell::backdrop { background:rgba(0,0,0,.35); }
-.route-bell-box { background:var(--surface); color:var(--ink); border:1px solid var(--line-strong); border-radius:16px; padding:12px; display:grid; gap:8px; max-height:min(78vh, 680px); grid-template-rows:auto 1fr; }
+.route-bell-box { background:var(--surface); color:var(--ink); border:1px solid var(--line-strong); border-radius:16px; padding:12px; display:grid; gap:8px; max-height:min(78vh, 680px); grid-template-rows:auto auto auto minmax(0,1fr); }
 .route-bell-head { display:flex; align-items:center; gap:6px; }
 .route-bell-head h2 { margin:0 auto 0 4px; font-size:18px; }
 .route-bell-list { overflow:auto; display:grid; gap:6px; align-content:start; }
@@ -420,3 +420,15 @@ body.route-remote .grp-wait { display:none; }
 .grp-row .grp-time .grp-time-h, .grp-row .grp-time small { flex:1 1 100%; margin:0; }
 .grp-row .grp-time label { flex:0 1 12rem; margin:0; }
 .grp-row .grp-time button { min-height:42px; }
+
+/* V5.12.4: grouped notification centre with independent delete controls. */
+.route-bell { width:min(540px, calc(100vw - 20px)); }
+.route-bell-filters { display:grid; grid-template-columns:1fr 1fr; gap:6px; min-width:0; }
+.route-bell-filters select { min-width:0; width:100%; }
+.route-bell-section { display:grid; gap:6px; min-width:0; }
+.route-bell-section-head { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:6px 2px 2px; }
+.route-bell-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px; align-items:center; }
+.route-bell-item { overflow-wrap:anywhere; min-width:0; }
+.route-bell-delete { min-width:36px; min-height:36px; font-size:20px; }
+@media (max-width:380px) { .route-bell-filters { grid-template-columns:1fr; } .route-bell-head { flex-wrap:wrap; } }
+

@@ -52,6 +52,7 @@ function services(clock) {
 
 module.exports = async () => {
     require('node:child_process').execFileSync(process.execPath, [path.join(__dirname, 'student-scope.cjs')], {stdio:'inherit'});
+    require('node:child_process').execFileSync(process.execPath, [path.join(__dirname, 'v5124-security.cjs')], {stdio:'inherit'});
     const clock = { now: Date.UTC(2026, 11, 19, 10) };
     const env = services(clock);
     const code = fs.readFileSync(path.join(__dirname, '..', 'server', 'apps-script', 'Code.gs'), 'utf8');

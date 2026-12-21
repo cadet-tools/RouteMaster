@@ -61,6 +61,9 @@ function startMaster() {
     // delivered results and the RouteCards records (grading scale, incidents, permissions).
     // Archived activities (V5.8.0) are hidden from every working list and from results until restored.
     const liveActivities = () => data.activities.filter(activity => !activity.archived);
+    function workUntrusted(work, activity) {
+        return (activity?.remote === true || !!work.detail?.remote) && work.detail?.trust?.state !== 'verified';
+    }
     function model() {
         let ws = null;
         try { ws = JSON.parse(localStorage.getItem('routemaster:routecards:v1:v4:workspace') || 'null'); } catch { }
@@ -71,7 +74,7 @@ function startMaster() {
             const suffix = keyOf(activity.id, group, assignment.task), shared = routeData.delivery(activity.id, group, assignment.task);
             const card = records[assignment.task] || null;
             const results = shared.results, delivery = shared.raw;
-            const pending = activity.finalApproval !== false ? results.filter(r => !data.final[[suffix, r.id, r.revision].join(':')]).length : 0;
+            const pending = results.filter(r => workUntrusted(r, activity) || (activity.finalApproval !== false && !data.final[[suffix, r.id, r.revision].join(':')])).length;
             const incidents = routeSuite.read('incidents:' + suffix)?.count || 0;
             const avg = results.length ? Math.round(results.reduce((n, r) => n + (+r.percent || 0), 0) / results.length) : null;
             const live = !assignment.inactive && /^#task=[\w-]+$/.test(assignment.learner || '');
@@ -364,7 +367,7 @@ function startMaster() {
             const check = toolPath('routecheck',activity,group,assignment.task,kind);
             const shared = routeData.delivery(activity.id, group, assignment.task), delivery = shared.raw;
             const results = shared.results;
-            const pending = activity.finalApproval !== false ? results.filter(result => !data.final[[suffix,result.id,result.revision].join(':')]).length : 0;
+            const pending = results.filter(result => workUntrusted(result, activity) || (activity.finalApproval !== false && !data.final[[suffix,result.id,result.revision].join(':')])).length;
             const learner = !assignment.inactive && /^#task=[\w-]+$/.test(assignment.learner || '') ? 'routewrite/' + assignment.learner : '';
             let detail = assignment.draft ? t('Melnraksts','Draft') : assignment.inactive ? t('Publicēšana apturēta','Unpublished') : t('Publicēts','Published');
             let buttons = '', incidentCount = 0;
@@ -683,7 +686,7 @@ function startMaster() {
             const key = [suffix, work.id, work.revision].join(':');
             const final = data.final[key];
             return `<div><a class="row-link" href="${escape(workHref(activity, group, task, work.id))}">${escape(work.name)}</a>${pidChip(work)}<small>${escape(work.points)} / ${escape(work.maximum)} · ${escape(work.percent)}%</small></div>
-                ${activity.finalApproval === false ? `<span>${t('Saņemts', 'Received')}</span>` : final ? `<span>${t('Apstiprināts', 'Approved')} · ${escape(final.percent)}%</span>`
+                ${workUntrusted(work, activity) ? `<span class="chip">${t('Nav servera apstiprinājuma','Not server verified')}</span>` : activity.finalApproval === false ? `<span>${t('Saņemts', 'Received')}</span>` : final ? `<span>${t('Apstiprināts', 'Approved')} · ${escape(final.percent)}%</span>`
                     : `<button type="button" title="${escape(t('Fiksēt šo automātisko rezultātu kā gala vērtējumu. Ja nav vajadzīgs, izslēdz aktivitātes iestatījumā «Gala vērtējumu apstiprina vadītājs».','Lock this automatic result as the final grade. Turn off «Instructor approves final grade» in the activity if not needed.'))}" data-approve="${escape(key)}" data-activity="${activity.id}" data-group="${group}" data-task="${task}">${t('Apstiprināt', 'Approve')}</button>`}`;
         }), t('Rezultāti vēl nav saņemti.', 'No results received yet.'));
     }
@@ -696,6 +699,7 @@ function startMaster() {
     const durFmt = sec => { if (sec === null || sec === undefined || !Number.isFinite(+sec)) return '–'; sec = Math.max(0, Math.round(+sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = String(sec % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2,'0')}:${x}` : `${m}:${x}`; };
     function workStatus(work) {
         const row = work.row;
+        if (workUntrusted(work, row.activity)) return {id:'security', label:t('Jāpārbauda drošība','Security review required')};
         if (row.activity.finalApproval === false) return {id:'received', label:t('Saņemts','Received')};
         const key = [row.suffix, work.id, work.revision].join(':');
         return data.final[key] ? {id:'approved', label:t('Apstiprināts','Approved') + ' · ' + data.final[key].percent + '%', key} : {id:'pending', label:t('Gaida apstiprinājumu','Awaiting approval'), key};
@@ -784,7 +788,7 @@ function startMaster() {
             ${sel('group', t('Grupa','Group'), t('Visas','All'), groupsUsed.map(g => opt(g.id, g.name, f.group)).join(''))}
             ${sel('task', t('Uzdevums','Assignment'), t('Visi','All'), tasks.map(r => opt(r.suffix, r.assignment.title + ' · ' + groupName(r.group), f.task)).join(''))}
             ${sel('level', t('Līmenis','Level'), t('Visi','All'), ['AP','DA','NA'].map(l => opt(l, l, f.level)).join(''))}
-            ${sel('status', t('Statuss','Status'), t('Visi','All'), [['pending',t('Gaida apstiprinājumu','Awaiting approval')],['approved',t('Apstiprināts','Approved')],['received',t('Saņemts','Received')],['viol',t('Ar pārkāpumiem','With incidents')]].map(([v, l]) => opt(v, l, f.status)).join(''))}
+            ${sel('status', t('Statuss','Status'), t('Visi','All'), [['security',t('Jāpārbauda drošība','Security review required')],['pending',t('Gaida apstiprinājumu','Awaiting approval')],['approved',t('Apstiprināts','Approved')],['received',t('Saņemts','Received')],['viol',t('Ar pārkāpumiem','With incidents')]].map(([v, l]) => opt(v, l, f.status)).join(''))}
             ${sel('mode', t('Izpilde','Mode'), t('Visi','All'), [['person',t('Klātienē','In person')],['remote',t('Attālināti','Remote')]].map(([v, l]) => opt(v, l, f.mode)).join(''))}
             <label>${t('Kārtot','Sort')}<select data-res="sort">${[['new',t('Jaunākie vispirms','Newest first')],['name',t('Vārds A–Ž','Name A–Z')],['high',t('Augstākais %','Highest %')],['low',t('Zemākais %','Lowest %')]].map(([v, l]) => opt(v, l, f.sort)).join('')}</select></label></div>
             <div class="res-toolbar"><div class="segmented" role="group" aria-label="${t('Skats','View')}"><button type="button" data-res-view="table" aria-pressed="${f.view !== 'tasks'}">${t('Tabula','Table')}</button><button type="button" data-res-view="tasks" aria-pressed="${f.view === 'tasks'}">${t('Pa uzdevumiem','By assignment')}</button></div>
@@ -1405,7 +1409,7 @@ function startMaster() {
             const assignment = routeSuite.read('assignment:' + suffix);
             if (!ownDelivery(assignment, delivery)) return;
             const work = delivery.results.find(item => [suffix, item.id, item.revision].join(':') === approve);
-            if (!work) return;
+            if (!work || workUntrusted(work, data.activities.find(a => a.id === activity))) return;
             try { editData(next => { next.final[approve] = { percent: work.percent, time: Date.now() }; }); render(); }
             catch { status.textContent = t('Neizdevās saglabāt.', 'Could not save.'); }
         } else if (event.target.id === 'export') {

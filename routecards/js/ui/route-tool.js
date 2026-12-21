@@ -470,7 +470,7 @@ function toolSendResults() {
         const value = assess(submission);
         const candidate = { id: submission.id, name: submission.name, points: value.points, maximum: value.total, percent: value.pct,
             submissionRevision: receiptRevision(submission.returnRevision), updated: submission.updated || 0,
-            reviewRevision: assignment.reviewRevision || 0 };
+            reviewRevision: assignment.reviewRevision || 0, ...(submission.remoteTrust ? {trustState:submission.remoteTrust.state} : {}) };
         const old = previous?.results?.find(item => item.id === candidate.id);
         const unchanged = old && Object.keys(candidate).every(field => candidate[field] === old[field]);
         // V5.8.0: details for the Master results table. They never change the revision (approvals stay valid).
@@ -495,19 +495,32 @@ function toolResultDetail(submission, value) {
     return { group: String(submission.group || '').slice(0, 80), school: String(submission.school || '').slice(0, 100), ins: String(submission.ins || '').slice(0, 80),
         sent: String(submission.sent || '').slice(0, 40), dur: Number.isFinite(+submission.dur) && submission.dur !== null ? +submission.dur : null,
         viol: (submission.events || []).filter(e => !info(e)).length, ok: value.ok, near: value.near, bad: value.bad, legs,
-        ...(submission.remote ? { remote: 1 } : {}), ...(submission.receipt ? { receipt: String(submission.receipt).slice(0, 12) } : {}),
+        ...(submission.remote ? { remote: 1 } : {}), ...(submission.remoteTrust ? {trust:submission.remoteTrust} : {}), ...(submission.receipt ? { receipt: String(submission.receipt).slice(0, 12) } : {}),
         ...(/^[A-Z2-9]{5}$/.test(submission.pid || '') ? { pid: submission.pid } : {}), ...(submission.issued ? { issued: submission.issued } : {}) };
 }
 
 // V5.11.6 participant ID (`pid`, made in RouteWrite when the name is entered): RouteCheck's importer keeps only known fields,
 // so the ID seen in a valid decrypted work is attached to that work when it is saved.
 const routePidSeen = new Map();
+let routeMasterImporter = null;
 addEventListener('DOMContentLoaded', () => {
     // V5.11.6: the result for the participant says whether the work was done remotely or in person.
     if (typeof feedbackData === 'function') { const base = feedbackData; feedbackData = (s, ...rest) => ({ ...base(s, ...rest), rm: s?.remote || publicTask?.rm === 1 ? 1 : 0 }); }
     if (typeof validSubmissionShape === 'function') {
         const base = validSubmissionShape;
         validSubmissionShape = (payload, legs) => { const ok = base(payload, legs); if (ok && /^[A-Z2-9]{5}$/.test(payload?.pid || '')) routePidSeen.set(String(payload.id), payload.pid); return ok; };
+    }
+    if (!toolCards && typeof importSubmission === 'function') {
+        routeMasterImporter = importSubmission;
+        importSubmission = async (value, opts) => {
+            const hit = await findPacketTask(extract(value, 'submit'));
+            const record = hit && workspace.tasks[hit.id];
+            const activity = record?.routeContext?.activity;
+            const remote = record?.published?.rm === 1 || (activity && routeSuite.read('master')?.activities?.find(a => a.id === activity)?.remote === true);
+            if (remote && !['incident','receipt_return'].includes(hit.o.kind))
+                throw Error(uiLanguage === 'en' ? 'Remote work must arrive via its verified server session in RouteMaster.' : 'Attālināts darbs jāsaņem RouteMaster no apstiprinātās servera sesijas.');
+            return routeMasterImporter(value, opts);
+        };
     }
     if (typeof saveWorkspace === 'function') {
         const base = saveWorkspace;
@@ -593,6 +606,19 @@ function toolGuideLink(view, label) {
 
 // Same-origin Master calls this only inside a dedicated, short-lived tool frame.
 // Keep the original importer responsible for validation, grading and persistence.
+// V5.12.4: verify the actual decrypted packet BEFORE it can replace an existing work.
+async function remotePacketTrust(packet, grade, publication) {
+    if (!grade) return {state:'unverified', reasons:['servera sesija']};
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(packet.a))));
+    const ah = [...digest].map(b => b.toString(16).padStart(2, '0')).join('');
+    const reasons = [
+        !/^[a-f0-9]{64}$/.test(grade.ah || '') || ah !== grade.ah ? 'atbildes' : '',
+        !grade.att || grade.att !== packet.id ? 'mēģinājums' : '',
+        !/^[A-Z2-9]{5}$/.test(grade.pid || '') || grade.pid !== packet.pid ? 'ID' : '',
+        !grade.task || grade.task !== publication || packet.task !== publication ? 'uzdevums' : ''
+    ].filter(Boolean);
+    return {state:reasons.length ? 'mismatch' : 'verified', reasons};
+}
 async function receiveFromMaster(token,taskId,publication,revision,acceptOther,remote) {
     await appReady;
     const suffix = routeSuite.suffix(toolContext) + ':' + taskId;
@@ -603,32 +629,49 @@ async function receiveFromMaster(token,taskId,publication,revision,acceptOther,r
         assignment.reviewRevision !== revision || (!toolCards && activeRecord().routeReviewRevision !== revision) ||
         routeSuite.suffix(activeRecord().routeContext) !== routeSuite.suffix(toolContext) ||
         localStorage.getItem(WS_KEY) !== lastSaved) throw Error();
+    let trust = null, packet = null;
+    if (!toolCards) {
+        const hit = await findPacketTask(token);
+        if (!hit || hit.id !== taskId) throw Error();
+        packet = hit.o;
+        const ancillary = ['incident','receipt_return'].includes(packet.kind);
+        if (remote?.grade && ancillary) return {kind:'quarantine', taskId, name:String(packet.name || ''), trust:{state:'mismatch',reasons:['iesnieguma veids']}};
+        if (!ancillary && (remote || publicTask?.rm === 1)) {
+            if (!validSubmissionShape(packet, refs.length)) throw Error();
+            trust = await remotePacketTrust(packet, remote?.grade, publication);
+            // Keep questionable packets out of normal results and on the server for investigation.
+            // A manual QR for a remote task has no server receipt either.
+            if (trust.state !== 'verified') return {kind:'quarantine', taskId, name:String(packet.name || ''), trust};
+        }
+    }
     const seen = new Set([...incidents,...permissions].map(item => item.incidentId));
-    const result = await importSubmission('submit=' + token, {quiet:true,forwardedTask:taskId,acceptOther});
+    const importer = typeof routeMasterImporter === 'function' ? routeMasterImporter : importSubmission;
+    const result = await importer('submit=' + token, {quiet:true,forwardedTask:taskId,acceptOther});
     if (storageError || !['incident','permission','submission','update','dup','otherIns'].includes(result?.kind)) throw Error();
     if (result.kind === 'otherIns') return result;
     if (result.taskId !== taskId) throw Error();
     if (!toolCards) {
-        // V5.10.0: work that arrived through the server inbox is marked «remote» for Master (participant and results).
-        if (remote && result.submissionId) {
+        if (result.submissionId) {
             const sub = subs.find(item => item.id === result.submissionId);
-            const receipt = typeof remote === 'object' && /^[A-Za-z0-9_-]{8,}$/.test(remote.sha || '') ? remote.sha.slice(0, 8) : '';
-            // V5.11.6: the summary the server already gave the participant (percent and level only) is kept with the work.
-            const g = typeof remote === 'object' && remote.grade && Number.isFinite(+remote.grade.pct) ? { pct: +remote.grade.pct, lv: String(remote.grade.lv || '').slice(0, 2), gr: String(remote.grade.gr ?? '').slice(0, 2) } : null;
-            if (sub && (!sub.remote || (receipt && sub.receipt !== receipt) || (g && JSON.stringify(sub.issued) !== JSON.stringify(g)))) { sub.remote = 1; if (receipt) sub.receipt = receipt; if (g) sub.issued = g; saveWorkspace(); }
+            if (!sub) throw Error();
+            if (trust?.state === 'verified') {
+                // Older retransmissions must not change the newer saved revision or its trust.
+                if (receiptRevision(sub.returnRevision) === receiptRevision(packet.returnRevision)) {
+                    sub.remote = 1;
+                    sub.pid = packet.pid;
+                    sub.remoteTrust = trust;
+                    const receipt = /^[A-Za-z0-9_-]{8,}$/.test(remote.sha || '') ? remote.sha.slice(0, 8) : '';
+                    if (receipt) sub.receipt = receipt;
+                    const g = remote.grade;
+                    if (!g.late && Number.isFinite(+g.pct)) sub.issued = {pct:+g.pct,lv:String(g.lv || '').slice(0,2),gr:String(g.gr ?? '').slice(0,2)};
+                    saveWorkspace();
+                    if (storageError) throw Error();
+                }
+            }
         }
         toolSendResults();
         const value = routeSuite.read('results:' + suffix);
-        if (value?.reviewRevision !== revision || !value.results.some(row => row.id === result.submissionId)) throw Error();
-        // V5.12.0 (server V7): the server graded exactly these answers for this attempt, ID and task — otherwise Master is warned.
-        const g = typeof remote === 'object' ? remote.grade : null, sub = subs.find(item => item.id === result.submissionId);
-        if (g?.ah && sub) {
-            const rows = (sub.answers || []).map(row => fields.map(([k]) => String(row?.[k] ?? '')));
-            const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(rows))));
-            const ah = [...digest].map(b => b.toString(16).padStart(2, '0')).join('');
-            const mismatch = [ah !== g.ah ? 'atbildes' : '', g.att && g.att !== sub.id ? 'mēģinājums' : '', g.pid && sub.pid && g.pid !== sub.pid ? 'ID' : '', g.task && g.task !== publication ? 'uzdevums' : ''].filter(Boolean);
-            if (mismatch.length) return {...result, mismatch, duplicate:result.kind === 'dup'};
-        }
+        if (result.submissionId && (value?.reviewRevision !== revision || !value.results.some(row => row.id === result.submissionId))) throw Error();
     }
     return {...result, duplicate:result.kind === 'dup' || seen.has(result.incidentId || result.permissionId)};
 }
@@ -1519,12 +1562,12 @@ addEventListener('DOMContentLoaded', () => {
 addEventListener('DOMContentLoaded', () => {
     if (toolCards || typeof subs === 'undefined') return;
     const tr = (lv, english) => uiLanguage === 'en' ? english : lv;
-    const remoteOf = x => !!x?.remote || (() => { try { const a = activeRecord()?.routeContext?.activity; return !!a && routeSuite.read('master')?.activities?.find(v => v.id === a)?.remote === true && !!x?.receipt; } catch { return false; } })();
+    const remoteOf = x => !!x?.remote || (() => { try { const a = activeRecord()?.routeContext?.activity; return !!a && routeSuite.read('master')?.activities?.find(v => v.id === a)?.remote === true; } catch { return false; } })();
     const decorate = () => {
         if (page !== 'review') return;
         for (const el of document.querySelectorAll('#main .pp[data-a="pick"]')) {
             const x = subs[+el.dataset.v]; const main = el.querySelector('.pp-main > b'); if (!x || !main) continue;
-            const rm = remoteOf(x), html = `<span class="chip mode-chip${rm ? ' remote-chip' : ''}">${rm ? tr('Attālināti', 'Remote') : tr('Klātienē', 'In person')}</span>${/^[A-Z2-9]{5}$/.test(x.pid || '') ? `<span class="chip pid-chip">ID ${x.pid}</span>` : ''}`;
+            const rm = remoteOf(x), html = `<span class="chip mode-chip${rm ? ' remote-chip' : ''}">${rm ? tr('Attālināti', 'Remote') : tr('Klātienē', 'In person')}</span>${/^[A-Z2-9]{5}$/.test(x.pid || '') ? `<span class="chip pid-chip">ID ${x.pid}</span>` : ''}${rm && x.remoteTrust?.state !== 'verified' ? `<span class="chip" role="status">${tr('Nav servera apstiprinājuma','Not server verified')}</span>` : ''}`;
             let box = el.querySelector('.pp-main > .route-mode');
             if (!box) { box = document.createElement('span'); box.className = 'route-mode'; main.after(box); }
             if (box.innerHTML !== html) box.innerHTML = html;
@@ -1581,3 +1624,4 @@ addEventListener('DOMContentLoaded', () => {
         });
     }, true);
 });
+

@@ -143,10 +143,13 @@ module.exports = async ({browser, site}) => {
         await second.close();
         // 5. A tampered server record (graded answers ≠ the work) is caught by Master when it decrypts the work.
         const res = env.books.book0.results.rows.find(r => r[10] === pubId);
-        res[9] = 'f'.repeat(64);
+        const originalHash = res[9]; res[9] = 'f'.repeat(64);
         await teacher.goto(site + '#inbox');
-        await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => /Jauns darbs: Līga Ozoliņa/.test(x.title)), null, {timeout: 40000});
-        await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => /vērtētās atbildes neatbilst/.test(x.title)), null, {timeout: 20000});
+        await teacher.waitForFunction(() => routeNotices.read().items.some(x => x.category === 'security' && /Aizdomīgs iesniegums nav pieņemts/.test(x.title)), null, {timeout: 40000});
+        assert.equal(await teacher.evaluate(() => routeData.works().some(w => w.name === 'Līga Ozoliņa')), false, 'quarantined packet must not enter results');
+        res[9] = originalHash;
+        await teacher.reload();
+        await teacher.waitForFunction(() => routeData.works().some(w => w.name === 'Līga Ozoliņa' && w.detail?.trust?.state === 'verified'), null, {timeout: 40000});
         await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => /Aizdomīgi attālināti ieraksti: Šim darbam vajag|Aizdomīgi attālināti ieraksti: Individuālā saite jau izmantota/.test(x.title)), null, {timeout: 20000}).catch(() => {});
         const notices = await teacher.evaluate(() => (routeNotices.read().items || []).map(x => x.title).join('\n'));
         assert.match(notices, /Individuālā saite jau izmantota/, 'server incident shown in Master: ' + notices);

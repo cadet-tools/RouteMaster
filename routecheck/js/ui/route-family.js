@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.12.3";
+const ROUTE_FAMILY_VERSION = "5.12.4";
 const ROUTE_SHORTCODE_URL = "https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
@@ -970,7 +970,7 @@ const routeFind = (() => {
 
 // V5.9.6 notifications for instructors (bell in the header of RouteMaster, RouteCards and RouteCheck — never RouteWrite):
 // work received remotely, remote work waiting on the server, new incidents and work that arrived from another device.
-// Kept only on this device (`route-suite:v1:notices`, not in backups or Drive); max 40 entries.
+// Kept only on this device (`route-suite:v1:notices`, not in backups or Drive); max 200 entries.
 const routeNotices = (() => {
     if (/\/(routewrite|dev)\//.test(location.pathname) || document.documentElement.dataset.familyRoot === undefined) return null;
     const key = 'route-suite:v1:notices', root = document.documentElement.dataset.familyRoot || './';
@@ -982,10 +982,37 @@ const routeNotices = (() => {
         try { const v = JSON.parse(localStorage.getItem(key) || 'null'); if (v && Array.isArray(v.items)) return {seen: {}, ...v}; } catch { }
         return {items: [], seen: {}};
     };
-    const write = v => { try { localStorage.setItem(key, JSON.stringify({...v, items: v.items.slice(0, 40)})); } catch { } paint(); };
-    function add({kind = 'info', id = '', title, detail = '', href = ''}) {
+    const write = v => { try { localStorage.setItem(key, JSON.stringify({...v, items: v.items.slice(0, 200)})); } catch { } paint(); };
+    const types = {
+        security: ['Drošības brīdinājumi','Security warnings'], incident: ['Izpildes incidenti','Fair-play incidents'],
+        review: ['Pieprasījumi un lēmumi','Requests and decisions'], submission: ['Iesniegtie darbi','Submitted work'],
+        start: ['Darba sākšana','Work starts'], error: ['Kļūdas','Errors'], sync: ['Sinhronizācija','Sync'], other: ['Citi','Other']
+    };
+    function category(x) {
+        if (Object.hasOwn(types, x.category || '')) return x.category;
+        const title = String(x.title || '');
+        if (/^(srv:|mismatch:|unverified:|quarantine:|suspicious:)/.test(x.id || '') || /aizdomīg|suspicious|atkārtots darba sākums|repeated start/i.test(title)) return 'security';
+        if (/labošanas pieprasījums|correction request|gaida tavu lēmumu|waits for your decision/i.test(title)) return 'review';
+        if (/sāka darbu|^started:/i.test(title)) return 'start';
+        if (x.kind === 'error') return 'error';
+        if (x.kind === 'incident') return 'incident';
+        if (x.kind === 'work' || x.kind === 'sync') return 'sync';
+        if (x.kind === 'remote') return 'submission';
+        return 'other';
+    }
+    const signature = x => JSON.stringify([category(x), x.group || '', x.title, x.detail, x.href]);
+    // Dismissed stable notices are hidden until their content changes (e.g. a new incident count).
+    function dismiss(predicate) {
+        const v = read(), dismissed = {...v.dismissed};
+        for (const x of v.items.filter(predicate)) dismissed[x.id] = signature(x);
+        v.dismissed = Object.fromEntries(Object.entries(dismissed).slice(-400));
+        v.items = v.items.filter(x => !predicate(x));
+        write(v);
+    }
+    function add({kind = 'info', id = '', title, detail = '', href = '', category: eventType = '', group = ''}) {
         const v = read(), at = Date.now();
-        const item = {id: id || kind + ':' + at + ':' + Math.random().toString(36).slice(2, 7), kind, title, detail, href, at, read: false};
+        const item = {id: id || kind + ':' + at + ':' + Math.random().toString(36).slice(2, 7), kind, category:eventType, group:String(group || ''), title, detail, href, at, read: false};
+        if (id && (v.dismissed?.[id] === signature(item) || v.items.some(x => x.id === id && signature(x) === signature(item)))) return item;
         v.items = [item, ...v.items.filter(x => !id || x.id !== id)];
         write(v);
         toast(item);
@@ -1028,34 +1055,57 @@ const routeNotices = (() => {
         }
         if (dialog?.open) list();
     }
-    let dialog;
+    let dialog, filterType = '', filterGroup = '';
     function list() {
         const items = read().items, box = dialog.querySelector('.route-bell-list');
-        box.innerHTML = items.length ? items.map(x => `<a class="route-bell-item ${x.read ? '' : 'new'} k-${esc(x.kind)}" href="${esc(resolve(x.href) || '#')}" data-id="${esc(x.id)}">
-            <b>${esc(x.title)}</b>${x.detail ? `<small>${esc(x.detail)}</small>` : ''}<time>${esc(when(x.at))}</time></a>`).join('')
-            : `<p class="muted">${tr('Jaunu paziņojumu nav. Šeit parādīsies attālināti saņemti darbi, incidenti un darbi no citām ierīcēm.', 'No notifications. Remote work, incidents and work from other devices appear here.')}</p>`;
+        const groups = [...new Set(items.map(x => x.group).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+        if (filterGroup && !groups.includes(filterGroup)) filterGroup = '';
+        const selects = dialog.querySelectorAll('select');
+        selects[0].innerHTML = '<option value="">' + tr('Visi notikumu veidi','All event types') + '</option>' +
+            Object.entries(types).map(([k, v]) => `<option value="${k}">${tr(...v)} (${items.filter(x => category(x) === k).length})</option>`).join('');
+        selects[0].value = filterType;
+        selects[1].innerHTML = '<option value="">' + tr('Visas grupas','All groups') + '</option>' +
+            groups.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
+        selects[1].value = filterGroup;
+        const visible = items.filter(x => (!filterType || category(x) === filterType) && (!filterGroup || x.group === filterGroup));
+        box.innerHTML = visible.length ? Object.entries(types).map(([k, v]) => {
+            const rows = visible.filter(x => category(x) === k);
+            if (!rows.length) return '';
+            return `<section class="route-bell-section"><div class="route-bell-section-head"><b>${tr(...v)} · ${rows.length}</b><button type="button" class="ghost sm" data-bell-group="${k}">${tr('Dzēst sadaļu','Clear section')}</button></div>` +
+                rows.map(x => `<div class="route-bell-row"><a class="route-bell-item ${x.read ? '' : 'new'} k-${esc(x.kind)}" href="${esc(resolve(x.href) || '#')}" data-id="${esc(x.id)}"><b>${esc(x.title)}</b>${x.detail ? `<small>${esc(x.detail)}</small>` : ''}<time>${esc(when(x.at))}</time></a><button type="button" class="ghost sm route-bell-delete" data-bell-delete="${esc(x.id)}" aria-label="${tr('Dzēst paziņojumu','Delete notification')}" title="${tr('Dzēst paziņojumu','Delete notification')}">×</button></div>`).join('') + '</section>';
+        }).join('') : `<p class="muted">${tr('Šajā skatā paziņojumu nav.','No notifications in this view.')}</p>`;
     }
     function open() {
         if (!dialog) {
             dialog = document.createElement('dialog');
             dialog.className = 'route-bell';
-            dialog.innerHTML = `<div class="route-bell-box"><div class="route-bell-head"><h2></h2><button type="button" class="ghost sm" data-bell="clear"></button><button type="button" class="ghost sm" data-bell="close"></button></div><div class="route-bell-list"></div></div>`;
+            dialog.innerHTML = `<div class="route-bell-box"><div class="route-bell-head"><h2></h2><button type="button" class="ghost sm" data-bell="clear"></button><button type="button" class="ghost sm" data-bell="close"></button></div><div class="route-bell-filters"><select aria-label="${tr('Notikumu veids','Event type')}"></select><select aria-label="${tr('Grupa','Group')}"></select></div><small class="muted">${tr('Dzēš tikai paziņojumus šajā ierīcē, nevis darbus vai servera ierakstus.','Clears notices on this device only, not work or server records.')}</small><div class="route-bell-list"></div></div>`;
             document.body.append(dialog);
+            dialog.addEventListener('change', e => {
+                const [type, group] = dialog.querySelectorAll('select');
+                filterType = type.value; filterGroup = group.value; list();
+            });
             dialog.addEventListener('click', e => {
                 if (e.target === dialog || e.target.closest('[data-bell=close]')) return dialog.close();
-                if (e.target.closest('[data-bell=clear]')) { write({...read(), items: []}); return; }
+                if (e.target.closest('[data-bell=clear]')) return dismiss(() => true);
+                const del = e.target.closest('[data-bell-delete]');
+                if (del) return dismiss(x => x.id === del.dataset.bellDelete);
+                const section = e.target.closest('[data-bell-group]');
+                if (section) return dismiss(x => category(x) === section.dataset.bellGroup && (!filterGroup || x.group === filterGroup));
                 const a = e.target.closest('.route-bell-item');
                 if (a && (a.getAttribute('href') || '#') === '#') e.preventDefault();
                 if (a) dialog.close();
             });
         }
         dialog.querySelector('h2').textContent = tr('Paziņojumi', 'Notifications');
-        dialog.querySelector('[data-bell=clear]').textContent = tr('Notīrīt', 'Clear');
+        dialog.querySelector('[data-bell=clear]').textContent = tr('Dzēst visus', 'Clear all');
         dialog.querySelector('[data-bell=close]').textContent = tr('Aizvērt', 'Close');
+        filterType = ''; filterGroup = '';
         list();
         dialog.showModal();
+        // Never write a stale snapshot later: it can restore notices the user has just deleted.
         const v = read();
-        if (v.items.some(x => !x.read)) { v.items = v.items.map(x => ({...x, read: true})); setTimeout(() => write(v), 1200); }
+        if (v.items.some(x => !x.read)) { v.items = v.items.map(x => ({...x, read: true})); write(v); }
     }
     let toastTimer = 0;
     function toast(item) {
@@ -1089,10 +1139,10 @@ const routeNotices = (() => {
             const res = d.results.length;
             const old = seen[suffix];
             if (old && announce) {
-                if (inc > old.i) fresh.push({kind: 'incident', id: 'incident:' + suffix, title: tr('Jauns incidents', 'New incident') + (inc - old.i > 1 ? ' · ' + (inc - old.i) : ''),
+                if (inc > old.i) fresh.push({kind: 'incident', category:'incident', group:routeData.groupName(d.group), id: 'incident:' + suffix + ':' + inc, title: tr('Jauns incidents', 'New incident') + (inc - old.i > 1 ? ' · ' + (inc - old.i) : ''),
                     detail: [d.assignment?.title, routeData.groupName(d.group), routeData.activityName(d.activity)].filter(Boolean).join(' · '),
                     href: routeFamily.url('RouteCards', {activity: d.activity, group: d.group}, d.task) + '&view=incidents'});
-                if (res > old.r && drivePulled) fresh.push({kind: 'work', id: 'work:' + suffix, title: tr('Jauni darbi no citas ierīces', 'New work from another device') + ': ' + (res - old.r),
+                if (res > old.r && drivePulled) fresh.push({kind: 'work', category:'sync', group:routeData.groupName(d.group), id: 'work:' + suffix + ':' + res, title: tr('Jauni darbi no citas ierīces', 'New work from another device') + ': ' + (res - old.r),
                     detail: [d.assignment?.title, routeData.groupName(d.group)].filter(Boolean).join(' · '), href: '#results'});
             }
             if (!old || old.i !== inc || old.r !== res) { seen[suffix] = {i: inc, r: res}; changed = true; }
@@ -1125,7 +1175,7 @@ const routeNotices = (() => {
         if (e.key === key) paint();
         else if (/^route-suite:v1:(incidents|results):/.test(e.key || '')) setTimeout(scan, 200);
     });
-    return {add, remove, open, unread, scan, read, desktopState, desktopSet};
+    return {add, remove, open, unread, scan, read, category, dismiss, desktopState, desktopSet};
 })();
 
 // V5.9.6 short code: visible progress while the server makes the code (no repeated taps), and in RouteCards /
