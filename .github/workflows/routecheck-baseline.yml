@@ -107,3 +107,4 @@ jobs:
           node tests/module-flow.cjs "$route_test_site"
           node tests/v5120-flow.cjs "$route_test_site"
           node tests/v5128-flow.cjs "$route_test_site"
+          node tests/v5129-flow.cjs "$route_test_site"

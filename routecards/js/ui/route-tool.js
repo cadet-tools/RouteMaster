@@ -1697,3 +1697,47 @@ addEventListener('DOMContentLoaded', () => {
         return html.replace(/(<select[^>]*id="taskSwitch"[^>]*>)/, `$1<option value="${esc(id)}" selected>${esc(name || (uiLanguage === 'en' ? 'Open group' : 'Atvērtā grupa'))}</option>`);
     };
 });
+
+// V5.12.9 «Uzdevumu sākšana»: sessions in two blocks — in person and remote. In each, the active and ready ones are shown
+// (newest first, by creation time); the ended ones are folded (with their count), newest end first. Folding never
+// archives, deletes or closes anything; a session opened from elsewhere unfolds its block (routeFocus reveal).
+// Old records without times keep a stable order (the order the tool already had).
+addEventListener('DOMContentLoaded', () => {
+    if (!toolCards || typeof groupsPanel !== 'function') return;
+    const tr = (lv, english) => uiLanguage === 'en' ? english : lv;
+    const base = groupsPanel;
+    const created = r => +r.created || +r.published?.at || +r.published?.start || 0;
+    const ended = r => typeof r.closed === 'number' ? r.closed : (() => { const p = r.id === workspace.activeId && !standalone ? publicTask : r.published; const w = p && windowOf(p); return w?.end || +p?.at || created(r); })();
+    const stable = (list, key) => list.map((r, i) => [r, i]).sort((a, b) => (key(b[0]) - key(a[0])) || (a[1] - b[1])).map(([r]) => r);
+    groupsPanel = cardId => {
+        const rows = [], real = groupRow;
+        let html;
+        try { groupRow = r => { rows.push(r); return `<!--route-row:${rows.length - 1}-->`; }; html = base(cardId); } finally { groupRow = real; }
+        if (!rows.length) return html;
+        const remote = r => typeof routeGroupRemote === 'function' && !!routeGroupRemote(r);
+        const block = (title, list, kind) => {
+            if (!list.length) return '';
+            const open = stable(list.filter(r => groupPhase(r) !== 'ended'), created), done = stable(list.filter(r => groupPhase(r) === 'ended'), ended);
+            return `<div class="grp-block" data-grp-kind="${kind}"><h3 class="grp-block-h">${title} <span class="muted">· ${list.length}</span></h3>` +
+                (open.length ? open.map(r => real(r)).join('') : `<p class="muted">${tr('Nav aktīvu vai sagatavotu nodarbību.', 'No active or prepared sessions.')}</p>`) +
+                // The opened session (e.g. just ended, or opened from Master) keeps its folded part open.
+                (done.length ? `<details class="grp-ended" data-filter-group${done.some(r => r.id === workspace.activeId) ? ' open' : ''}><summary>${tr('Beigušās nodarbības', 'Ended sessions')} · ${done.length}</summary>${done.map(r => real(r)).join('')}</details>` : '') + `</div>`;
+        };
+        const lists = `<div class="grp-list mt">` + block(tr('Klātienes nodarbības', 'In-person sessions'), rows.filter(r => !remote(r)), 'person') +
+            block(tr('Attālinātās nodarbības', 'Remote sessions'), rows.filter(remote), 'remote') + `</div>`;
+        return html.replace(/<div class="grp-list mt">(?:<!--route-row:\d+-->)*<\/div>/, lists);
+    };
+});
+
+// V5.12.9: the assignment page opened from RouteMaster for an activity's group shows that group's session (unfolded if
+// it has ended) with its top under the header — no manual scrolling to find it.
+addEventListener('DOMContentLoaded', () => {
+    if (!toolCards || !toolContext || new URLSearchParams(location.search).get('view') !== 'qr') return;
+    let tries = 0;
+    const find = () => {
+        const id = workspace?.activeId, row = id && document.querySelector(`[data-grp-row="${CSS.escape(id)}"]`);
+        if (row && !document.querySelector('#startup:not([hidden])')?.checkVisibility?.()) return window.routeFocus?.mark ? window.routeFocus.mark(row, true) : row.scrollIntoView({block:'start'});
+        if (++tries < 60) setTimeout(find, 100);
+    };
+    setTimeout(find, 0);
+});

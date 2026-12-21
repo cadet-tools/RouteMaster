@@ -1,4 +1,4 @@
-const ROUTE_FAMILY_VERSION = "5.12.8";
+const ROUTE_FAMILY_VERSION = "5.12.9";
 const ROUTE_SHORTCODE_URL = "https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec";
 const ROUTE_FAMILY_ICONS = {
     cloud: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.8 9 4.75 4.75 0 0 1 17.25 18.5H7Z',
@@ -320,7 +320,9 @@ const routeSearch = {
             if (ok) shown++;
         }
         // V5.12.7: folded groups of rows (e.g. received work by activity) hide when none of their rows match.
-        for (const group of box.querySelectorAll('details[data-filter-group]')) group.hidden = !group.querySelector('[data-search]:not([hidden])');
+        // V5.12.9: while searching, a folded group with matches opens (e.g. completed activities).
+        const searching = [...document.querySelectorAll(`[data-filter="${CSS.escape(target)}"]`)].some(c => c.value);
+        for (const group of box.querySelectorAll('details[data-filter-group]')) { group.hidden = !group.querySelector('[data-search]:not([hidden])'); if (searching && !group.hidden) group.open = true; }
         const count = document.querySelector(`[data-filter-count="${CSS.escape(target)}"]`);
         if (count) count.textContent = String(shown);
         const empty = box.querySelector('.filter-empty');
@@ -1284,7 +1286,7 @@ const routeNotices = (() => {
             return;
         }
         if (!href) return;
-        try { sessionStorage.setItem('route-suite:focus', JSON.stringify({id:item.id, target, href:new URL(href, location.href).href, at:Date.now()})); } catch { }
+        try { sessionStorage.setItem('route-suite:focus', JSON.stringify({id:item.id, target, href:new URL(href, location.href).href, at:Date.now(), click:Date.now()})); } catch { }
         routeDev.log('I', 'Paziņojums ' + short + ' atvērts', 'ceļš ' + String(item.href).replace(/[?#].*/, m => m.slice(0, 1) + '…').slice(0, 50) + ' · mērķis ' + (target || '-').slice(0, 60));
         const next = new URL(href, location.href);
         if (next.href === location.href) window.routeFocus?.apply();
@@ -1378,14 +1380,36 @@ const routeFocus = (() => {
             if (box) { for (const c of document.querySelectorAll(`[data-filter="#${CSS.escape(box.id)}"]`)) c.value = ''; window.routeFilterApply?.('#' + box.id); }
         }
     }
-    function mark(el) {
+    // V5.12.9: the top of the object goes just under the fixed header (window or an inner scrolling area).
+    function scrollUnder(el, smooth) {
+        const header = document.querySelector('header.top, .top');
+        const bottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+        let box = el.parentElement;
+        while (box && box !== document.body && !(/(auto|scroll)/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight)) box = box.parentElement;
+        const inner = box && box !== document.body;
+        const offset = (inner ? Math.max(0, bottom - box.getBoundingClientRect().top) : bottom) + 10;
+        el.style.scrollMarginTop = offset + 'px';
+        el.scrollIntoView({block:'start', behavior:smooth ? 'smooth' : 'auto'});
+    }
+    function mark(el, quiet = false) {
         clear();
         reveal(el);
-        el.classList.add('route-focus');
-        el.setAttribute('data-focused', '');
+        if (!quiet) { el.classList.add('route-focus'); el.setAttribute('data-focused', ''); }
         const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        // A tall record (opened details) starts at the top; a short one is centred.
-        el.scrollIntoView({block:el.getBoundingClientRect().height > innerHeight * .6 ? 'start' : 'center', behavior:reduce ? 'auto' : 'smooth'});
+        scrollUnder(el, !reduce);
+        // V5.12.9: content drawn above it a moment later (QR, other blocks) must not push it away again — re-align for a
+        // short while unless the user has started scrolling or typing.
+        // A re-drawn list replaces the element: find it again by its key and keep the highlight.
+        const goal = parseFloat(el.style.scrollMarginTop) || 0;
+        const key = el.dataset.focus ? `[data-focus="${CSS.escape(el.dataset.focus)}"]` : el.dataset.grpRow ? `[data-grp-row="${CSS.escape(el.dataset.grpRow)}"]` : '';
+        const current = () => el.isConnected ? el : key ? document.querySelector(key) : null;
+        let touched = false; const stop = () => { touched = true; };
+        for (const ev of ['wheel', 'touchstart', 'keydown', 'mousedown']) addEventListener(ev, stop, {once:true, passive:true, capture:true});
+        for (const ms of [450, 900, 1500, 2500]) setTimeout(() => {
+            const now = current(); if (touched || !now) return;
+            if (!quiet && now !== el && !now.classList.contains('route-focus')) now.classList.add('route-focus');
+            if (Math.abs(now.getBoundingClientRect().top - goal) > 24) { reveal(now); scrollUnder(now, false); }
+        }, ms);
         if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
         try { el.focus({preventScroll:true}); } catch { }
     }
@@ -1405,7 +1429,9 @@ const routeFocus = (() => {
         const f = pending();
         if (!f || !here(f)) return;
         const run = ++running, start = Date.now();
-        const ready = () => !document.querySelector('#startup:not([hidden])')?.checkVisibility?.() && !document.body.classList.contains('starting');
+        // V5.12.9: only a visible start screen blocks; Master's «starting» class stayed for a fixed 1 s even when the
+        // start screen was not shown (navigation inside the family), which delayed every highlight.
+        const ready = () => !document.querySelector('#startup:not([hidden]), .startup:not([hidden])')?.checkVisibility?.();
         let el = null;
         // V5.12.8: react as soon as the object is drawn (DOM changes), not on a slow timer.
         let wake = null;
@@ -1420,8 +1446,13 @@ const routeFocus = (() => {
         if (run !== running) return;
         try { sessionStorage.removeItem(key); } catch { }
         const id = String(f.id || '').slice(0, 24);
-        if (el) { mark(el); if (el.id === 'subDetail') document.querySelector(`[data-focus-row="${CSS.escape(f.target)}"]`)?.classList.add('route-focus'); routeDev.log('I', 'Paziņojuma mērķis atrasts un izcelts: ' + id, (f.target || '').slice(0, 60)); }
-        else { missing(f); routeDev.log('W', 'Paziņojuma mērķis lapā nav atrasts: ' + id, (f.target || '-').slice(0, 60)); }
+        // Timing of the whole path (developer log): click → page shown → object drawn → highlighted.
+        const now = Date.now(), nav = performance.getEntriesByType?.('navigation')?.[0];
+        const shown = nav && f.click && performance.timeOrigin ? Math.round(performance.timeOrigin + nav.domContentLoadedEventEnd - f.click) : null;
+        const timing = f.click ? ' · ' + (shown !== null && shown > 0 && shown < now - f.click ? 'lapa ' + shown + ' ms, ' : '') + 'objekts ' + (now - f.click) + ' ms pēc klikšķa' + ' · gaidīts lapā ' + (now - start) + ' ms' : '';
+        if (el && f.quiet) { mark(el, true); return; }
+        if (el) { mark(el); routeDev.log('I', 'Izcēlums sākts' + timing, (f.target || '').slice(0, 60)); if (el.id === 'subDetail') document.querySelector(`[data-focus-row="${CSS.escape(f.target)}"]`)?.classList.add('route-focus'); routeDev.log('I', 'Paziņojuma mērķis atrasts un izcelts: ' + id, (f.target || '').slice(0, 60)); }
+        else if (!f.quiet) { missing(f); routeDev.log('W', 'Paziņojuma mērķis lapā nav atrasts: ' + id, (f.target || '-').slice(0, 60)); }
     }
     addEventListener('DOMContentLoaded', () => apply());
     addEventListener('hashchange', () => { clear(); apply(); });

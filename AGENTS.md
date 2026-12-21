@@ -142,6 +142,11 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Darbības rezultātu (QR, saites, ziņa, atbloķēšanas/atļaujas QR) rāda tur, kur darbība veikta, un aizritina līdz tam (`workspace.js` «result where the action was»). Jaunas šādas darbības pievieno tā sarakstam; nedublē statusu lapas augšā.
 - Atsevišķi palaižami pārlūka testi (`node tests/<x>.cjs <site>`) iestata lokālo darbvietu un bloķē īsto Apps Script tāpat kā `module-flow`.
 
+## V5.12.9 noteikumi
+- Pēc Master darbības nākamo soli rāda ar `goFocus(hash, target)` (klusa aizritināšana zem galvenes). Objektiem — `data-focus`; `section(title, content, focus)`.
+- Sakļaušana sarakstos (beigušās nodarbības, pabeigtās aktivitātes) nekad nemaina statusus; atvērtais/meklētais objekts savu sakļauto daļu izvērš.
+- Mērķētais tests: `tests/v5129-flow.cjs`.
+
 ## V5.11.7 noteikumi
 - Attālinātas aktivitātes `noIncidents` / `noReturn` piemēro publicēšanā (`strict:false, alarm:0, leaves:0`; `nr:1`); RouteWrite `nr` glabā režīmā un slēpj «Lūgt labot» (`body.route-noreturn`).
 - `routeFormal` darbojas arī simulācijā (`?preview=1`).
