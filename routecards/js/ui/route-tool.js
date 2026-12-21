@@ -1151,6 +1151,10 @@ addEventListener('DOMContentLoaded', () => {
         const availState = { ...toolAvailState(publicTask.id, until, !!localStorage.getItem(releasedKey)),
             server: feedback === 'all' ? toolGradeStatus(publicTask, paint) : null, serverVersion: window.routeGradeServerVersion?.(publicTask.id) || 0 };
         const availResult = availMsg.get(publicTask.id) || '';
+        // V5.13.1 the participant actually has the short summary (individual link: at submission; shared link: after the
+        // group ended or the server released it) — RouteMaster shows «Dalībniekam izsniegts» only then.
+        const openKey = 'route-suite:v1:summary-open:' + publicTask.id;
+        if ((availRules.mode === 'codes' || availState.ended || availState.server?.released) && !localStorage.getItem(openKey)) { try { localStorage.setItem(openKey, String(Date.now())); } catch { } }
         const linkNote = state.url ? tr('Īsā saite derīga līdz', 'Short link valid until') + ' ' + routeRemote.day(state.expires) + '.'
             : state.pending ? tr('Veido īso saiti…', 'Creating the short link…')
             : state.error ? (/bad-kind/.test(state.error) && routeDev.on() ? tr('Īsā saite būs pieejama, kad serveris būs atjaunots uz V3 — pagaidām ziņā ir pilnā saite.', 'The short link will be available after the server update to V3 — the full link is used for now.')

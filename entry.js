@@ -99,7 +99,15 @@ function startMaster() {
     // V5.11.7: every work and participant shows how it was done — in person or remotely.
     const modeChip = remote => ` <span class="chip mode-chip${remote ? ' remote-chip' : ''}">${remote ? t('Attālināti','Remote') : t('Klātienē','In person')}</span>`;
     const pidChip = w => /^[A-Z2-9]{5}$/.test(w?.detail?.pid || '') ? ` <span class="chip pid-chip" title="${t('Dalībnieka ID','Participant ID')}">ID ${w.detail.pid}</span>` : '';
-    const issuedChip = w => w?.detail?.issued && Number.isFinite(+w.detail.issued.pct) ? ` <span class="chip issued-chip" title="${t('Kopsavilkums, ko serveris izsniedza dalībniekam uzreiz pēc iesniegšanas','Summary the server gave the participant right after submitting')}">${t('Dalībniekam izsniegts','Given to participant')}: ${+w.detail.issued.pct}%${w.detail.issued.lv ? ' ' + escape(w.detail.issued.lv) : ''}</span>` : '';
+    // V5.13.1 «Dalībniekam izsniegts» only when the participant actually has the short summary: individual links at
+    // submission; a shared link after the group ended or the server released it (RouteCards records that moment).
+    const summaryOpen = w => {
+        const act = (routeSuite.read('master')?.activities || []).find(a => a.id === w?.row?.activity), pub = w?.row?.assignment?.publication;
+        if (act?.access === 'codes') return true;
+        try { return !!pub && !!(localStorage.getItem('route-suite:v1:summary-open:' + pub) || localStorage.getItem('route-suite:v1:released:' + pub)); } catch { return false; }
+    };
+    const issuedChip = w => w?.detail?.issued && Number.isFinite(+w.detail.issued.pct) && !summaryOpen(w) ? ` <span class="chip issued-wait" title="${t('Serveris kopsavilkumu sagatavoja, bet dalībnieks to saņems pēc grupas beigām','The server prepared the summary; the participant gets it after the group ends')}">${t('Dalībniekam vēl nav izsniegts','Not yet given to participant')}</span>`
+        : w?.detail?.issued && Number.isFinite(+w.detail.issued.pct) ? ` <span class="chip issued-chip" title="${t('Kopsavilkums, ko serveris izsniedza dalībniekam uzreiz pēc iesniegšanas','Summary the server gave the participant right after submitting')}">${t('Dalībniekam izsniegts','Given to participant')}: ${+w.detail.issued.pct}%${w.detail.issued.lv ? ' ' + escape(w.detail.issued.lv) : ''}</span>` : '';
     const avgOf = list => list.length ? Math.round(list.reduce((n, r) => n + (+r.percent || 0), 0) / list.length) : null;
 
     // V5.10.0: how the work is done — in person (QR, short code, scanning; unchanged) or remotely (message with the link,

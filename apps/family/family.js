@@ -681,7 +681,9 @@ const routePid = (() => {
         const att = attemptNow(), sum = routePid.summary(att), src = routePid.source(att);
         const pidNow = sum?.pid || src?.pid || routePid.of(att, false);
         if (current.late) return `<div class="remote-summary"><h3>${tr('Kopsavilkums', 'Summary')}</h3><p class="muted">${tr('Darbs iesniegts pēc darba laika beigām: tas ir saglabāts un vadītājs to redzēs, bet automātisko kopsavilkumu serveris nesagatavo.', 'The work was submitted after the work time: it is saved and the instructor will see it, but the server gives no automatic summary.')}</p></div>`;
-        if (current.state.pending && !sum) return `<div class="remote-summary"><h3>${tr('Kopsavilkums', 'Summary')}</h3><p>${tr('Darbs ir saglabāts. Punkti, procenti un līmenis būs pieejami automātiski pēc grupas darba beigām.', 'Your work is saved. Points, percentage and level will be available automatically after the group ends.')}</p>${current.state.availableAt ? `<p class="remote-summary-pct"><b data-summary-countdown>${countdown()}</b></p><p class="muted small">${tr('Atvērsies pēc norādītā laika vai agrāk, ja vadītājs beigs nodarbību.', 'Available after the indicated time, or earlier if the instructor ends the group.')}</p>` : `<p class="muted">${tr('Precīzs beigu laiks nav noteikts. Gaida, kad vadītājs beigs nodarbību.', 'No exact end time is set. Waiting for the instructor to end the group.')}</p>`}</div>`;
+        // V5.13.1 the participant's wording follows the release mode of this activity (kept with the remote mode).
+        const af = modeOf(taskNow())?.af || 'end';
+        if (current.state.pending && !sum) return `<div class="remote-summary"><h3>${tr('Kopsavilkums', 'Summary')}</h3><p>${af === 'all' ? tr('Darbs ir saglabāts. Punkti, procenti un līmenis būs pieejami automātiski, kad visi dalībnieki iesniegs darbus, vai pēc grupas darba beigām. Lapa to pārbauda pati — nekas nav jāspiež.', 'Your work is saved. Points, percentage and level will be available automatically when all participants have submitted, or after the group ends. This page checks by itself — nothing to press.') : tr('Darbs ir saglabāts. Punkti, procenti un līmenis būs pieejami automātiski pēc grupas darba beigām.', 'Your work is saved. Points, percentage and level will be available automatically after the group ends.')}</p>${current.state.availableAt ? `<p class="remote-summary-pct"><b data-summary-countdown>${countdown()}</b></p><p class="muted small">${tr('Atvērsies pēc norādītā laika vai agrāk, ja vadītājs beigs nodarbību.', 'Available after the indicated time, or earlier if the instructor ends the group.')}</p>` : `<p class="muted">${tr('Precīzs beigu laiks nav noteikts. Gaida, kad vadītājs beigs nodarbību.', 'No exact end time is set. Waiting for the instructor to end the group.')}</p>`}</div>`;
         if (!sum) return !sessionOf(att) ? '' : `<div class="remote-summary"><h3>${tr('Kopsavilkums', 'Summary')}</h3><p class="muted"><span class="sc-spin" aria-hidden="true"></span> ${tr('Gatavo kopsavilkumu…', 'Preparing the summary…')}</p></div>`;
         const who = (current.who?.name || src?.name || '') + (pidNow ? ' · ID ' + pidNow : '');
         const lv = sum.lv ? ` <span class="lvl lvl-${esc(sum.lv)}">${esc(sum.lv)}</span><span class="lvl-sub">${esc(lvName(sum.lv))}</span>` : '', gr = sum.gr !== '' && sum.gr != null ? ` <span class="grade">${esc(sum.gr)}</span>` : '';
@@ -690,7 +692,9 @@ const routePid = (() => {
             <p class="remote-summary-pct"><b>${esc(sum.pct)}%</b>${lv}${gr}</p>
             <p class="muted">${esc(sum.pt?.[0])} / ${esc(sum.pt?.[1])} ${tr('punkti', 'points')}${d ? ' · ' + esc(routeTallyText(routeTally(d), tr)) : ''}</p>
             ${d ? `<button type="button" class="primary" data-remote-summary>${tr('Skatīt kopsavilkumu pa posmiem', 'View the summary by stage')}</button>`
-                : `<p class="muted small">${tr('Detalizētais kopsavilkums pa posmiem būs pieejams, kad vadītājs to atvērs (parasti pēc grupas darba beigām). Spiediet «Pārbaudīt saņemšanu».', 'The detailed summary by stage will be available when the instructor opens it (usually after the group ends). Press “Check receipt”.')}</p>`}
+                : `<p class="muted small">${af === 'all' ? tr('Detalizētais kopsavilkums pa posmiem būs pieejams automātiski, kad visi dalībnieki iesniegs darbus, vai pēc saites termiņa beigām. Lapa to pārbauda pati — nekas nav jāspiež.', 'The detailed summary by stage will be available automatically when all participants have submitted, or after the link expires. This page checks by itself — nothing to press.')
+                    : af === 'approve' ? tr('Detalizētais kopsavilkums pa posmiem būs pieejams pēc vadītāja atļaujas. Lapa to pārbauda pati.', 'The detailed summary by stage will be available after the instructor allows it. This page checks by itself.')
+                    : tr('Detalizētais kopsavilkums pa posmiem būs pieejams automātiski pēc grupas darba beigām vai saites termiņa beigām. Lapa to pārbauda pati.', 'The detailed summary by stage will be available automatically after the group ends or the link expires. This page checks by itself.')}</p>`}
             <p class="muted small">${tr('Kopsavilkumu sagatavoja serveris tieši šim iesniegumam; pareizās atbildes tajā nav. Gala vērtējumu apstiprina vadītājs.', 'The server prepared the summary for exactly this submission; it contains no correct answers. The instructor confirms the final mark.')}</p></div>`;
     }
     function countdown() {
@@ -778,7 +782,7 @@ const routePid = (() => {
             // Name, group, school and title are kept with the mode (only on this phone): after submitting RouteCheck clears them.
             if (task?.id && task.rm === 1 && (typeof subview === 'undefined' || subview !== 'sent')) {
                 const who = participant(), old = modeOf(task.id);
-                const value = JSON.stringify({ rm: 1, ...(routeRemote.fromTask(task.ch) ? { ch: routeRemote.fromTask(task.ch) } : {}), ...(task.nr === 1 ? { nr: 1 } : {}), who: who.name ? who : old?.who || who });
+                const value = JSON.stringify({ rm: 1, ...(routeRemote.fromTask(task.ch) ? { ch: routeRemote.fromTask(task.ch) } : {}), ...(task.nr === 1 ? { nr: 1 } : {}), ...(['now', 'approve', 'all'].includes(task.af) ? { af: task.af } : {}), ...(task.am === 'codes' ? { am: 'codes' } : {}), who: who.name ? who : old?.who || who });
                 if (routeLearnerStorage.getItem(modeKey(task.id)) !== value) { try { routeLearnerStorage.setItem(modeKey(task.id), value); } catch { } }
             }
             const modeId = task?.id || (typeof completionView !== 'undefined' ? completionView?.id : '') || '';
@@ -814,7 +818,13 @@ const routePid = (() => {
                 if (current.remote && current.inbox && !current.state && !current.auto) { current.auto = true; send(box); }
                 else if (current.remote && current.state) check(box, true);
                 clearInterval(timer);
-                timer = setInterval(() => { const b = document.querySelector('#remote-send'); if (b && !document.hidden) { if (current?.remote && current.inbox && !current.state) send(b); else check(b, true); } }, 30000);
+                // V5.13.1 the summary and its detail appear by themselves: checked every 15 s while awaited, and on return to the page.
+                const waiting = () => { const sum = routePid.summary(attemptNow()); return !sum || !sum.detail; };
+                let last = 0;
+                const tick = force => { const b = document.querySelector('#remote-send'); if (!b || document.hidden) return; if (current?.remote && current.inbox && !current.state) { send(b); return; }
+                    if (current?.late || (!force && !waiting() && Date.now() - last < 30000)) return; last = Date.now(); check(b, true); };
+                timer = setInterval(() => tick(false), 15000);
+                if (!window.routeRemoteVisible) { window.routeRemoteVisible = true; document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(true); }); }
             }
         };
         new MutationObserver(() => requestAnimationFrame(attach)).observe(document.body, { childList: true, subtree: true });

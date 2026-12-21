@@ -111,3 +111,4 @@ jobs:
           node tests/v51210-flow.cjs "$route_test_site"
           node tests/v51211-cloud.cjs "$route_test_site"
           node tests/v51215-avail.cjs "$route_test_site"
+          node tests/v5131-auto.cjs "$route_test_site"

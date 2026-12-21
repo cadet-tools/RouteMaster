@@ -525,3 +525,15 @@ details.grp-ended-kind > summary { justify-content:flex-start; min-height:40px; 
 .route-master details.works-activity[open] > summary::after { transform:rotate(180deg); }
 .route-master details.works-activity > summary:hover { border-color:var(--accent); }
 .route-master details.works-activity > ul.rows { margin:6px 0 4px 12px; padding-left:10px; border-left:2px solid var(--line); }
+/* V5.13.1 RouteCards settings on phones: the «Lauki» table fits its card (headers wrap instead of running out of it). */
+[data-tool="cards"] #main .card > .scroll > table { width:100%; }
+[data-tool="cards"] #main .card > .scroll > table th { white-space:normal; overflow-wrap:anywhere; vertical-align:bottom; }
+@media (max-width: 480px) { [data-tool="cards"] #main .card > .scroll > table :is(th, td) { padding-left:6px; padding-right:6px; } }
+/* V5.13.1 RouteWrite (desktop answer table): fixed column widths — typing does not make columns jump. */
+.cf-table { table-layout:fixed; }
+.cf-table thead th:first-child, .cf-table tbody th { width:8.5rem; }
+.cf-table thead th { white-space:normal; overflow-wrap:anywhere; vertical-align:bottom; }
+.cf-table td { overflow:hidden; }
+.cf-table td input, .cf-table td .field-box { width:100%; min-width:0; box-sizing:border-box; }
+/* V5.13.1 tutorial step 5 («Noteikšanas punkts»): one progress indicator — the single-round pip under the step bar is hidden. */
+.tutorial .cz-pips:has(> .cz-pip:only-child) { display:none; }

@@ -640,3 +640,14 @@ Apps Script V9, vērtēšana, kopsavilkumu saturs un drošības nosacījumi nav 
 - **Testi**: `tests/apps-script.cjs` (V10 bloks + visa V9 regresija), `tests/server-grading.cjs`, `tests/v5120-flow.cjs` (+ labošanas gadījums), `tests/v51215-avail.cjs` (+ režīms «kad visi»), v51210-flow, remote-flow, remote-submit — sekmīgi.
 - **Publicēšanas secība**: RouteMaster V5.13.0 (der V9 un V10) → tad Apps Script V10 izvietošana ([APPS-SCRIPT.md](APPS-SCRIPT.md)). Līdz V10 izvietošanai jaunais režīms darbojas kā «pēc grupas beigām» ar brīdinājumu.
 - **Nav pārbaudīts**: reāls Apps Script V10 izvietojums; pilna grupa reālos tālruņos; paziņojums par automātisko izsniegšanu parādās, kad atvērta RouteCards grupas lapa (Master fonā to neprasa).
+
+## V5.13.1 — 2026-12-22 (noslēdzošie V5.13.0 audita labojumi)
+Apps Script V10 nav mainīts.
+1. **«Dalībniekam izsniegts»** Master rāda tikai, ja dalībniekam kopsavilkums tiešām ir: individuālajām saitēm — pēc iesniegšanas; kopīgajai — kad grupa beigusies vai serveris izsniedzis (RouteCards pieraksta `route-suite:v1:summary-open:<publikācija>`; der arī esošais `released:`). Līdz tam — «Dalībniekam vēl nav izsniegts».
+2. **Automātiska parādīšanās**: RouteWrite pārbauda kopsavilkumu ik 15 s, kamēr tas vai detalizētais gaidāms, un atgriežoties lapā; nekas nav jāspiež (tests: detalizētais parādījās ~11 s pēc pēdējā iesnieguma).
+3. **Paziņojumi pēc režīma**: RouteWrite teksti atbilst «pēc grupas beigām / kad visi iesnieguši / pēc vadītāja atļaujas»; noņemts «Spiediet «Pārbaudīt saņemšanu»» (režīms glabājas kopā ar attālināto režīmu: `af`, `am`).
+4. **RouteCards iestatījumi**: tabula «Lauki» telefonā vairs neiziet ārpus kartītes (virsraksti aplaužas).
+5. **Master rezultātu pogas** šaurākos logos: darbību kolonna paliek redzama tabulas labajā malā (sticky), 761–1366 px pogas vienā kolonnā, katra vienā rindā; tests 1280/1100/960/820/390 px.
+6. **RouteWrite tabula**: fiksēti kolonnu platumi (`table-layout: fixed`) — rakstot kolonnas nelec.
+7. **Pamācības 5. solis**: noņemts otrs (viena apļa) progresa indikators zem soļu joslas.
+- **Testi**: jauns `tests/v5131-auto.cjs`; papildināts v51210-flow (pogas dažādos platumos), v5120-flow (jaunais teksts); `remote-submit.cjs` — datuma salīdzinājums pret ievadīto datumu (ap pusnakti testā bija UTC/vietējā datuma nobīde, produkts nav mainīts). Sekmīgi: v5131-auto, v5120, v51210, v51215, v5129, remote-flow, remote-submit, apps-script.
