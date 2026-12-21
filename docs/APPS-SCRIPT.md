@@ -126,3 +126,19 @@ V8 neievieš dalībnieku kontus. Skat. [V8 audita nodošanu](SECURITY-V8-HANDOFF
 6. RouteCards saites kopēšanas pogas parādās tikai pēc V9 apstiprinājuma. Ja tas nav saņemts, redzams kļūdas paziņojums un atkārtošanas poga.
 
 Dalībniekam nav konta/paroles. Individuālais kods vienreizējs, īsais kopsavilkums uzreiz; kopīgās saites kopsavilkums pēc grupas beigām vai saites termiņa (+3 min) ar taimeri. Klātienes plūsma nemainīta. Detalizēti: [SECURITY-V9-HANDOFF.md](SECURITY-V9-HANDOFF.md).
+
+## V10 (RouteMaster V5.13.0) — kopsavilkums, kad visi iesnieguši
+
+Jaunais režīms «Automātiski, kad visi dalībnieki iesnieguši darbus, vai pēc saites termiņa beigām» (`meta.feedback = 'all'`) attālinātām nodarbībām ar kopīgo un individuālajām saitēm. Lēmumu pieņem serveris `work.submit` laikā (bloķētā darbībā): kad unikālu, derīgu, serverī apstiprinātu iesniegumu skaits sasniedz apstiprināto vietu skaitu, serveris pieraksta izsniegšanu (`releases`: 6. kolonna — laiks, 7. — pamatojums `all-submitted`) un to vairs neatsauc. Kopīgajā saitē tas atver arī īso kopsavilkumu (grupa uzskatāma par pabeigtu). Ja visi neiesniedz — izsniegšana pēc saites termiņa (kā līdz šim). Jauna vadītāja darbība `grade.status` (ar iesūtnes atslēgu) atdod uzskaiti un izsniegšanas laiku/pamatojumu. Visas V9 pārbaudes, šifrēšana, identifikācija un vērtēšana nav mainītas. Detalizēti: [SECURITY-APPS-SCRIPT.md](SECURITY-APPS-SCRIPT.md#v10).
+
+**Secība (svarīgi saderībai):** vispirms jābūt publicētam RouteMaster **V5.13.0** (tas strādā ar V9 un V10), tikai tad izvieto V10. Vecāks klients (līdz V5.12.15) ar V10 serveri neapstiprina piekļuves reģistrāciju (gaida tieši `version 9`).
+
+1. Pārliecinies, ka https://cadet-tools.github.io/RouteMaster/ kājenē ir **V5.13.0** (pārlādē Master, RouteCards un RouteWrite tiešsaistē).
+2. Apps Script projektā «Route īsie kodi» aizstāj visu `Code.gs` ar [V10 kodu](../server/apps-script/Code.gs); saglabā.
+3. `install` nav jāpalaiž (jaunu tabulu nav; `releases` 6.–7. kolonna aizpildās automātiski). Ja tomēr palaid — tas ir drošs.
+4. **Izvietot → Pārvaldīt izvietošanas → esošais izvietojums → Jauna versija → Izvietot.** Exec URL nemaini.
+5. Atver exec URL: jābūt `"version":10`.
+6. Esošajām aktivitātēm režīms nemainās. Jaunu režīmu izvēlas Master aktivitātes iestatījumos («Rezultātu pieejamība dalībniekiem»); tas attiecas uz kartītēm, ko grupai dod pēc saglabāšanas.
+7. Izmēģini ar 2 vietām: pēc pirmā iesnieguma RouteCards rāda «Iesnieguši 1 no 2…», pēc otrā — «Detalizētais kopsavilkums pieejams · datums · visi dalībnieki iesnieguši darbus». Vadītājam nav jābūt pie datora.
+
+**Atgriešanās pie V9:** Apps Script → Pārvaldīt izvietošanas → rediģē izvietojumu → izvēlies iepriekšējo versiju (V9) → Izvietot (vai ielīmē [Code-V9.gs](../server/apps-script/Code-V9.gs)). RouteMaster V5.13.0 strādā ar V9: režīms «kad visi iesnieguši» tad darbojas kā «pēc grupas beigām vai saites termiņa», un Master/RouteCards rāda brīdinājumu. V10 jau pierakstītās izsniegšanas V9 joprojām uzskata par izsniegtām (detalizētais); kopīgās saites īsais kopsavilkums V9 gaida grupas beigas vai termiņu.

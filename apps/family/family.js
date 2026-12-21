@@ -378,7 +378,14 @@ const routeShortcode = (() => {
         if (!out?.ok) throw Error(out?.error || 'no-response');
         return { code: out.code, expires: out.expires };
     }
-    return { url, provider, call, rule, remoteLink };
+    // V5.13.0: the deployed server version (doGet), cached for the page; 0 when unknown/offline.
+    let versionAsk = null;
+    const version = () => versionAsk || (versionAsk = (async () => {
+        if (!url || navigator.onLine === false) return 0;
+        try { const r = await fetch(url, { cache: 'no-store', redirect: 'follow' }); const j = await r.json(); return Number(j?.version) || 0; }
+        catch { versionAsk = null; return 0; }
+    })());
+    return { url, provider, call, rule, remoteLink, version };
 })();
 
 /* V5.9.0: a new tool notice is repeated as a short toast at the bottom (instructor tools only). */
@@ -698,10 +705,13 @@ const routePid = (() => {
             current.state.availableAt = Number(out.availableAt) || 0;
             current.state.serverOffset = Number(out.now) ? Number(out.now) - Date.now() : 0;
         }
+        // V5.13.0 (audit): the summary belongs to one accepted work (receipt id). A newer accepted work — a permitted
+        // correction — replaces it; a summary of an older work is never shown for the newer one.
+        const rid = out?.receipt?.id || '';
         if (out?.summary) {
             if (current?.state) current.state.pending = false;
-            routePid.keep(att, { ...out.summary, pid: out.pid, ...(out.detail ? { detail: out.detail } : {}) });
-        }
+            routePid.keep(att, { ...out.summary, pid: out.pid, ...(rid ? { rid } : {}), ...(out.detail ? { detail: out.detail } : {}) });
+        } else if (rid && routePid.summary(att)?.rid !== rid && routePid.summary(att)) routePid.keep(att, null);
         if (current?.state) save(current.key, current.state);
     }
     setInterval(() => {
@@ -711,12 +721,17 @@ const routePid = (() => {
     async function openSummary() {
         const att = attemptNow(), sum = routePid.summary(att), src = routePid.source(att), id = taskNow();
         if (!sum?.detail || !id || typeof encodeFeedback !== 'function') return;
+        // V5.13.0 (audit): only the summary of the newest accepted work, marked with this work's correction number (rev) —
+        // otherwise the result view refuses it as «another version of the work» after a correction.
+        if (sum.rid && current?.state?.id && sum.rid !== current.state.id) { const box = document.querySelector('#remote-send'); if (box) check(box, false); return; }
+        let rev = 0; try { const rec = typeof readCompletion === 'function' ? readCompletion(id) : null; if (rec?.attempt === att) rev = +rec.returnRevision || 0; } catch { }
         const name = ((current?.who?.name || src?.name || '') + ' · ID ' + (sum.pid || src?.pid || '')).slice(0, 60);
-        const url = new URL(await encodeFeedback(id, att, { ...sum.detail, name, rm: 1, exp: Date.now() + 30 * 864e5 }), location.href);
+        const url = new URL(await encodeFeedback(id, att, { ...sum.detail, ...(rev ? { rev } : {}), name, rm: 1, exp: Date.now() + 30 * 864e5 }), location.href);
         const query = new URLSearchParams(location.search); query.delete('c');
         history.replaceState(null, '', url.pathname + (query.size ? '?' + query : '') + url.hash);
         location.reload();
     }
+    window.routeRemoteSummaryOpen = openSummary;   // test hook (the same action as «Atvērt detalizēto kopsavilkumu»)
     const sendError = error => error === 'not-found' ? tr('Šim uzdevumam attālinātā iesniegšana vairs nav pieejama.', 'Remote submission is no longer available for this task.')
         : error === 'conflict' ? tr('Ar šo darbu jau nosūtīts cits saturs.', 'Different content was already sent for this work.')
         : error === 'already-submitted' ? tr('Darbs jau ir iesniegts. Atkārtotu vai mainītu iesniegumu serveris nepieņem; labot var tikai ar vadītāja atļauju.', 'The work has already been submitted. The server does not accept another or changed submission; corrections need the instructor’s permission.')
@@ -1939,7 +1954,7 @@ document.addEventListener('submit', e => {
         let out;
         try { out = await routeShortcode.call({ action: 'session.open', inbox: ib, task: t.id, attempt: att, pid, ...(code ? { code } : {}) }); }
         catch { out = { ok: false, error: 'network' }; }
-        if (out?.ok && out.version === 9 && out.access === (code ? 'codes' : 'shared') && /^[a-f0-9]{64}$/.test(out.token || '')) {
+        if (out?.ok && out.version >= 9 && out.access === (code ? 'codes' : 'shared') && /^[a-f0-9]{64}$/.test(out.token || '')) {
             routePid.keepSession(att, { token: out.token, startedAt: out.startedAt, deadline: out.deadline, task: t.id, slot: routeStudentStorage.scope() });
             return true;
         }
@@ -2184,24 +2199,45 @@ addEventListener('DOMContentLoaded', () => {
 // again); individual links give the short summary right after a valid submission.
 const routeAvailability = (() => {
     const tr = (lv, en) => (typeof uiLanguage !== 'undefined' && uiLanguage === 'en') || (document.documentElement.lang || '').startsWith('en') ? en : lv;
+    // V5.13.0 four release modes for remote work: «end», «all» (V10), «now» (individual links only), «approve».
+    const ALL = () => tr('Automātiski, kad visi dalībnieki iesnieguši derīgus darbus, vai pēc saites termiņa beigām.', 'Automatically when all participants have submitted valid work, or after the link expires.');
     function rules({ remote, access, feedback }) {
-        const shared = access !== 'codes', fb = ['now', 'approve'].includes(feedback) && !(shared && feedback === 'now') ? feedback : 'end';
+        const shared = access !== 'codes', fb = ['now', 'approve', 'all'].includes(feedback) && !(shared && feedback === 'now') ? feedback : 'end';
         if (!remote) return { mode: 'person', fb,
             short: tr('Pēc rezultāta izsniegšanas ar QR vai īso kodu.', 'After the result is given with the QR or a short code.'),
             detail: tr('Kopā ar īso kopsavilkumu, izsniedzot rezultātu ar QR vai īso kodu.', 'Together with the short summary, when the result is given with the QR or a short code.'),
             note: tr('Nodarbības laika beigas rezultātu automātiski neizsniedz — vadītājs to izsniedz RouteCheck vai RouteMaster («Kods»).', 'The end of the session time does not give out the result — the instructor gives it in RouteCheck or RouteMaster (“Code”).') };
+        const serverNote = fb === 'all' ? tr(' Lēmumu pieņem serveris — vadītājam nav jāatrodas pie datora.', ' The server decides — the instructor does not need to be at the computer.') : '';
         if (shared) return { mode: 'shared', fb,
-            short: tr('Pēc grupas beigām (vadītājs beidz nodarbību vai beidzas saites termiņš).', 'After the group ends (the instructor ends the session or the link expires).'),
-            detail: fb === 'approve' ? tr('Pēc grupas beigām un vadītāja atļaujas.', 'After the group ends and the instructor allows it.') : tr('Pēc grupas beigām.', 'After the group ends.'),
-            note: tr('Kopīgajā saitē dalībnieki kopsavilkumus saņem tikai pēc grupas beigām; tūlītēja izsniegšana nav pieejama.', 'With a shared link participants get summaries only after the group ends; immediate release is not available.') };
+            short: fb === 'all' ? tr('Kad visi dalībnieki iesnieguši darbus, vai pēc grupas beigām (vadītājs beidz nodarbību vai beidzas saites termiņš).', 'When all participants have submitted, or after the group ends (the instructor ends the session or the link expires).')
+                : tr('Pēc grupas beigām (vadītājs beidz nodarbību vai beidzas saites termiņš).', 'After the group ends (the instructor ends the session or the link expires).'),
+            detail: fb === 'approve' ? tr('Pēc grupas beigām un manuāli pēc vadītāja atļaujas.', 'After the group ends and manually after the instructor allows it.')
+                : fb === 'all' ? ALL() : tr('Automātiski pēc grupas beigām vai saites termiņa beigām.', 'Automatically after the group ends or the link expires.'),
+            note: tr('Kopīgajā saitē dalībnieki kopsavilkumus saņem tikai pēc grupas beigām; tūlītēja izsniegšana nav pieejama.', 'With a shared link participants get summaries only after the group ends; immediate release is not available.') + serverNote };
         return { mode: 'codes', fb,
             short: tr('Uzreiz pēc derīga darba iesniegšanas.', 'Right after a valid submission.'),
-            detail: fb === 'now' ? tr('Uzreiz pēc iesniegšanas.', 'Right after submitting.') : fb === 'approve' ? tr('Pēc vadītāja atļaujas.', 'After the instructor allows it.') : tr('Pēc grupas beigām (ieteicams).', 'After the group ends (recommended).'),
-            note: '' };
+            detail: fb === 'now' ? tr('Automātiski pēc darba iesniegšanas.', 'Automatically after submitting.') : fb === 'approve' ? tr('Manuāli pēc vadītāja atļaujas.', 'Manually after the instructor allows it.')
+                : fb === 'all' ? ALL() : tr('Automātiski pēc grupas beigām vai saites termiņa beigām (ieteicams).', 'Automatically after the group ends or the link expires (recommended).'),
+            note: serverNote.trim() };
     }
-    // Statuses from the actual state: works received, group ended (or deadline passed), detail released, final grades pending.
-    function status(r, { works = 0, ended = false, released = false, finalPending = 0 } = {}) {
+    const when = ms => { try { return new Date(ms).toLocaleString(tr('lv-LV', 'en-GB'), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+    const why = reason => ({ 'all-submitted': tr('visi dalībnieki iesnieguši darbus', 'all participants submitted'), deadline: tr('beidzies saites termiņš', 'the link expired'),
+        'group-end': tr('vadītājs beidza nodarbību', 'the instructor ended the session'), instructor: tr('vadītāja atļauja', 'the instructor allowed it') })[reason] || '';
+    // Statuses from the actual state: works received, group ended (or deadline passed), detail released, final grades pending;
+    // «all» uses the server's own count (grade.status, V10).
+    function status(r, { works = 0, ended = false, released = false, finalPending = 0, server = null } = {}) {
         const out = [];
+        if (r.mode !== 'person' && r.fb === 'all' && server?.version >= 10) {
+            if (server.released) {
+                out.push(['ok', tr('Īsais kopsavilkums pieejams', 'Short summary available')]);
+                out.push(['ok', tr('Detalizētais kopsavilkums pieejams', 'Detailed summary available') + (server.releasedAt ? ' · ' + when(server.releasedAt) : '') + (why(server.reason) ? ' · ' + why(server.reason) : '')]);
+            } else {
+                out.push(['wait', tr(`Iesnieguši ${server.submitted} no ${server.seats} dalībniekiem · atlikuši ${server.remaining}. Kopsavilkums tiks izsniegts automātiski pēc pēdējā derīgā iesnieguma.`, `${server.submitted} of ${server.seats} participants have submitted · ${server.remaining} left. The summary is given out automatically after the last valid submission.`)]);
+                if (r.mode === 'codes' && server.submitted) out.push(['ok', tr('Īsais kopsavilkums pieejams', 'Short summary available')]);
+            }
+            if (finalPending) out.push(['warn', tr('Gala vērtējums gaida apstiprināšanu', 'Final grade awaits approval') + ' · ' + finalPending]);
+            return out;
+        }
         if (!works) out.push(['wait', tr('Gaida darba iesniegšanu', 'Waiting for submissions')]);
         else if (r.mode === 'person') out.push(['info', tr('Rezultātu izsniedz ar QR vai īso kodu', 'Give the result with the QR or a short code')]);
         else {
@@ -2215,9 +2251,10 @@ const routeAvailability = (() => {
         if (finalPending) out.push(['warn', tr('Gala vērtējums gaida apstiprināšanu', 'Final grade awaits approval') + ' · ' + finalPending]);
         return out;
     }
-    // The one instructor action V9 offers for this mode (or none).
-    function action(r, { released = false, ended = false } = {}) {
-        if (r.mode === 'codes' && r.fb !== 'now' && !released && !(r.fb === 'end' && ended)) return { id: 'release', label: tr('Izsniegt detalizēto kopsavilkumu tagad', 'Give out the detailed summary now') };
+    // The one instructor action V9/V10 offers for this mode (or none).
+    function action(r, { released = false, ended = false, server = null } = {}) {
+        if (server?.released) return null;
+        if (r.mode === 'codes' && r.fb !== 'now' && !released && !(['end', 'all'].includes(r.fb) && ended)) return { id: 'release', label: tr('Izsniegt detalizēto kopsavilkumu tagad', 'Give out the detailed summary now') };
         if (r.mode === 'shared' && r.fb === 'approve' && !released) return { id: 'release', label: tr('Atļaut detalizētā kopsavilkuma izsniegšanu', 'Allow the detailed summary') };
         return null;
     }
@@ -2230,6 +2267,7 @@ const routeAvailability = (() => {
             <div><dt>${tr('Detalizētais kopsavilkums', 'Detailed summary')}</dt><dd>${esc(r.detail)}<small class="muted">${tr('pilns atbilžu izvērtējums pa maršruta posmiem un kritērijiem: kā veidojas vērtējums, kur zaudēti punkti un kas jāpilnveido; tiek izsniegts visos režīmos — iestatījums nosaka tikai izsniegšanas brīdi', 'full assessment of answers by route stage and criterion: how the grade is formed, where points were lost and what to improve; given in every mode — the setting only decides when')}</small></dd></div>
             <div><dt>${tr('Gala vērtējums', 'Final grade')}</dt><dd>${tr('Vadītāja apstiprināts vērtējums RouteMaster «Rezultāti»; kopsavilkuma pieejamība to neapstiprina.', 'The grade the instructor approves in RouteMaster “Results”; summary availability does not approve it.')}</dd></div></dl>
             ${r.note ? `<p class="muted small">${esc(r.note)}</p>` : ''}
+            ${r.fb === 'all' && state.serverVersion > 0 && state.serverVersion < 10 ? `<p class="notice bad small" data-avail-v9>${esc(tr('Serveris V' + state.serverVersion + ' neatbalsta režīmu «kad visi iesnieguši»: kopsavilkums tiks izsniegts pēc grupas beigām vai saites termiņa. Atjauniniet Apps Script uz V10.', 'Server V' + state.serverVersion + ' does not support «when everybody submitted»: the summary is given after the group ends or the link expires. Update Apps Script to V10.'))}</p>` : ''}
             ${state.works === undefined ? '' : `<div class="avail-status" role="status">${status(r, state).map(([k, s]) => `<span class="chip avail-${k}">${esc(s)}</span>`).join('')}</div>`}
             ${act ? `<div class="row mt-s"><button type="button" class="sm" data-avail-action="${act.id}">${esc(act.label)}</button>${r.mode === 'shared' ? `<small class="muted">${tr('Dalībnieki to saņems tikai pēc grupas beigām.', 'Participants get it only after the group ends.')}</small>` : ''}</div>` : ''}
             ${result ? `<p class="notice ${/^!/.test(result) ? 'bad' : 'ok'} mt-s" role="status" data-avail-result>${esc(result.replace(/^!/, ''))}</p>` : ''}`;

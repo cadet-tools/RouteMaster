@@ -50,12 +50,15 @@
  *
  * V8: rezultātu un kvīšu īpašnieka pārbaude; kopīgā saite nedod punktus līdz grupas beigām;
  *     group.end ir atšķirīgs no grade.release; šifrētā darba formāta pārbaude (nevis atšifrēšana).
+ * V10 (RouteMaster V5.13.0): režīms «kad visi iesnieguši vai pēc saites termiņa» (meta.feedback 'all'): serveris pats
+ *     izsniedz detalizēto (kopīgajā saitē arī īso) kopsavilkumu, kad unikālu derīgu iesniegumu skaits sasniedz apstiprināto
+ *     vietu skaitu; lēmums work.submit laikā (bloķēts), pierakstīts reizi un netiek atsaukts. grade.status — vadītāja uzskaite.
  * Izvietošana: docs/APPS-SCRIPT.md. Pēc izvietošanas palaid install() vienreiz (V3 prasa arī e-pasta sūtīšanas atļauju).
  */
 
 var ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var CODE_LENGTH = 5;
-var VERSION = 9;
+var VERSION = 10;
 var MAX_TEXT = 60000;              // rakstzīmes; lieli iesniegumi ir vairāku QR daļu teksts
 var CHUNK = 40000;                 // šūnas robeža ir 50 000
 var KINDS = { task: { ttl: 12 * 3600e3, reads: 1000 }, submission: { ttl: 30 * 60e3, reads: 1 }, incident: { ttl: 30 * 60e3, reads: 1 },
@@ -98,6 +101,7 @@ function doPost(e) {
       case 'grade.check': return json(gradeCheckGone(body));
       case 'grade.release': return json(gradeRelease(body, false));
       case 'group.end': return json(gradeRelease(body, true));
+      case 'grade.status': return json(gradeStatus(body));
       case 'session.open': return json(sessionOpen(body));
       case 'session.allow': return json(sessionSet(body, 'edit'));
       case 'session.revoke': return json(sessionSet(body, 'revoked'));
@@ -375,7 +379,7 @@ function gradeKey(body) {
       codes.some(function (c, i) { return codes.indexOf(c) !== i; }) ||
       (access === 'codes' ? codes.length !== seats : codes.length !== 0)) return { ok: false, error: 'bad-access' };
   var meta = { access: access, seats: seats, limit: Math.max(0, Math.min(600, Number(m.limit) || 0)),
-    dl: Number(m.dl) > 0 ? Number(m.dl) : 0, feedback: ['now', 'end', 'approve'].indexOf(m.feedback) >= 0 ? m.feedback : 'end',
+    dl: Number(m.dl) > 0 ? Number(m.dl) : 0, feedback: ['now', 'end', 'approve', 'all'].indexOf(m.feedback) >= 0 ? m.feedback : 'end',
     codes: codes };
   var text = JSON.stringify({ fields: spec.fields, refs: spec.refs, cfg: spec.cfg || {}, given: spec.given || {}, pp: spec.pp || null, meta: meta });
   if (text.length > MAX_TEXT) return { ok: false, error: 'bad-spec' };
@@ -522,8 +526,56 @@ function gradeRelease(body, end) {
 // The shared link never returns scores before group end (even with detail=now).
 function groupEnded(id, task, spec) {
   var dl = Number((spec.meta || {}).dl);
-  return (dl > 0 && Date.now() > dl + GRACE) || !!findRow(table('releases'), function (r) { return String(r[0]) === id && String(r[1]) === task && Number(r[4]) > 0; });
+  return (dl > 0 && Date.now() > dl + GRACE) || !!findRow(table('releases'), function (r) { return String(r[0]) === id && String(r[1]) === task && (Number(r[4]) > 0 || Number(r[5]) > 0); });
 }
+// V10: unique, valid, server-accepted submissions of a publication — one per session that holds a submitted, in-time
+// work (submitted / received by the instructor / a permitted correction in progress). Late works, revoked sessions,
+// started but unsubmitted works and refused requests never count; a correction does not add a second submission.
+// Shared link: one per participant ID; individual links: one per personal code.
+function validSubmitters(id, task, meta) {
+  var seen = {};
+  table('sessions').getDataRange().getValues().forEach(function (row) {
+    if (String(row[1]) !== id || String(row[2]) !== task || !String(row[9])) return;
+    if (['submitted', 'received', 'edit'].indexOf(String(row[8])) < 0) return;
+    seen[meta.access === 'codes' ? 'c' + String(row[5]) : 'p' + String(row[4])] = 1;
+  });
+  return Object.keys(seen).length;
+}
+// V10: «when everybody submitted» — decided here, on the server, once; a recorded release is never taken back.
+function autoRelease(id, task, spec) {
+  var meta = spec.meta || {};
+  if (meta.feedback !== 'all') return false;
+  var sheet = table('releases'), hit = findRow(sheet, function (row) { return String(row[0]) === id && String(row[1]) === task; });
+  if (hit && Number(hit.values[5]) > 0) return true;
+  if (validSubmitters(id, task, meta) < Number(meta.seats)) return false;
+  var now = Date.now();
+  if (!hit) sheet.appendRow([id, task, now, now + GRADE_TTL, 0, now, 'all-submitted']);
+  else {
+    if (!Number(hit.values[2])) sheet.getRange(hit.index, 3).setValue(now);
+    sheet.getRange(hit.index, 6).setValue(now);
+    sheet.getRange(hit.index, 7).setValue('all-submitted');
+  }
+  return true;
+}
+/** V10 vadītājs (ar iesūtnes atslēgu): uzskaite režīmam «kad visi iesnieguši», izsniegšanas laiks un pamatojums. */
+function gradeStatus(body) {
+  var box = openInbox(body);
+  if (!box) return { ok: false, error: 'not-found' };
+  var task = String(body.task || '');
+  if (!TASK_RULE.test(task)) return { ok: false, error: 'bad-request' };
+  if (!allow('gradeStatus', 600)) return { ok: false, error: 'busy' };
+  var spec = specOf(box.id, task);
+  if (!spec) return { ok: false, error: 'no-key' };
+  var meta = spec.meta || {}, seats = Number(meta.seats), n = validSubmitters(box.id, task, meta);
+  var rel = findRow(table('releases'), function (row) { return String(row[0]) === box.id && String(row[1]) === task; });
+  var v = rel ? rel.values : [], dl = Number(meta.dl) || 0, now = Date.now();
+  var auto = Number(v[5]) || 0, detail = Number(v[2]) || 0, end = Number(v[4]) || 0, past = dl > 0 && now > dl;
+  var reason = auto ? 'all-submitted' : end ? 'group-end' : detail ? 'instructor' : past ? 'deadline' : '';
+  return { ok: true, version: VERSION, feedback: meta.feedback, access: meta.access, seats: seats, submitted: Math.min(n, seats),
+    remaining: Math.max(0, seats - n), released: released(box.id, task, spec), releasedAt: auto || detail || end || (past ? dl : 0),
+    reason: reason, deadline: dl, now: now };
+}
+
 function itemRow(name, id, item) {
   return findRow(table(name), function (r) { return String(r[0]) === id && String(r[1]) === item; });
 }
@@ -593,6 +645,7 @@ function workSubmit(body) {
     sheet.getRange(hit.index, 11).setValue(ah);
     sheet.getRange(hit.index, 12).setValue(Number(s[11] || 0) + (status === 'edit' ? 1 : 0));
     if (late) incident(id, 'late', task, pid, att, true, false);
+    else autoRelease(id, task, spec);
     var out = { ok: true, receipt: { id: item, at: now, sha: sum }, pid: pid, late: late };
     if (summary) addParticipantSummary(out, s, spec, summary);
     return out;

@@ -1006,6 +1006,7 @@ addEventListener('DOMContentLoaded', () => {
     }
     window.routeAccessCodes = routeAccessCodes;
     window.routeGradeRegistration = id => registrations.get(id)?.status || '';
+    window.routeGradeServerVersion = id => registrations.get(id)?.version || 0;
     async function routeGradeKeyUpload() {
         const t = publicTask;
         if (previewMode || standalone || !t?.id || t.rm !== 1 || !['shared', 'codes'].includes(t.am)) return;
@@ -1021,7 +1022,7 @@ addEventListener('DOMContentLoaded', () => {
             if (!codes || !Number.isInteger(t.as) || t.as < 1 || t.as > 300 || (t.am === 'codes' && codes.length !== t.as)) return fail('bad-access');
             // Capture the complete publication before any await. The active group can change while hashing or uploading.
             const meta = { access: t.am, seats: t.as, limit: Math.max(0, +t.limit || 0), dl: +t.dl || 0,
-                feedback: ['now', 'approve'].includes(t.af) ? t.af : 'end' };
+                feedback: ['now', 'approve', 'all'].includes(t.af) ? t.af : 'end' };
             const spec = { fields: fields.map(([k]) => k), refs: JSON.parse(JSON.stringify(refs)), cfg: Object.fromEntries(pick.filter(k => cfg[k] !== undefined).map(k => [k, cfg[k]])), given: { ...given }, ...(t.pts ? { pp: t.pts } : {}), meta };
             const snapshot = JSON.stringify([spec, codes]);
             const captured = JSON.parse(snapshot)[0];
@@ -1029,8 +1030,8 @@ addEventListener('DOMContentLoaded', () => {
             registrations.set(id, { status: 'pending' }); changed();
             captured.meta.codes = await Promise.all(codes.map(c => hex256('code|' + c)));
             const out = await routeShortcode.call({ action: 'grade.key', inbox: box.id, key: box.key, task: id, spec: captured });
-            if (out?.ok && out.version === 9 && out.access === meta.access && out.codeCount === codes.length && out.seats === meta.seats) {
-                registrations.set(id, { status: 'ready', snapshot });
+            if (out?.ok && out.version >= 9 && out.access === meta.access && out.codeCount === codes.length && out.seats === meta.seats) {
+                registrations.set(id, { status: 'ready', snapshot, version: out.version });
                 // Keep the historical marker for diagnostics/tests, never trust it as a server acknowledgement.
                 try { localStorage.setItem('route-suite:v1:grade-key:' + id, 'v9:' + meta.access + ':' + meta.seats); } catch { }
                 changed();
@@ -1050,7 +1051,7 @@ addEventListener('DOMContentLoaded', () => {
         // V5.11.0 `dl` — the deadline the instructor chose (end of that day); RouteWrite warns after it.
         // V5.11.7: the activity may switch off fair-play incidents and correction requests for remote work.
         const act = activityOf(), off = act?.noIncidents === true ? { strict: false, alarm: 0, leaves: 0 } : {};
-        return { ...task, ...off, rm: 1, am: act?.access === 'codes' ? 'codes' : 'shared', as: Math.max(1, Math.min(300, Math.trunc(+act?.seats || 30))), af: ['now', 'approve'].includes(act?.feedback) ? act.feedback : 'end', ...(act?.noReturn === true ? { nr: 1 } : {}), ...(ch ? { ch } : {}), ...(dl ? { dl } : {}), ...(box ? { ib: box.id } : {}) };
+        return { ...task, ...off, rm: 1, am: act?.access === 'codes' ? 'codes' : 'shared', as: Math.max(1, Math.min(300, Math.trunc(+act?.seats || 30))), af: ['now', 'approve', 'all'].includes(act?.feedback) ? act.feedback : 'end', ...(act?.noReturn === true ? { nr: 1 } : {}), ...(ch ? { ch } : {}), ...(dl ? { dl } : {}), ...(box ? { ib: box.id } : {}) };
     };
 });
 
@@ -1064,6 +1065,33 @@ function routeWorkCount(r) {
 
 // V5.12.15 the real state behind the results availability statuses of a group session.
 const availMsg = new Map();
+// V5.13.0 «when everybody submitted» (Apps Script V10): the server's own count and release time, asked at most every
+// 30 s while the group block is open. The release itself never depends on this page.
+const gradeStatusCache = new Map();
+function toolGradeStatus(t, repaint) {
+    const id = t?.id; if (!id) return null;
+    const hit = gradeStatusCache.get(id) || {};
+    const fresh = Date.now() - (hit.at || 0) < 30000;
+    if (!fresh && !hit.busy && (window.routeGradeServerVersion?.(id) || 0) >= 10 && navigator.onLine !== false && typeof routeInbox !== 'undefined') {
+        const box = routeInbox.live?.().find(b => b.id === t.ib);
+        if (box) {
+            hit.busy = true; gradeStatusCache.set(id, hit);
+            routeShortcode.call({ action: 'grade.status', inbox: box.id, key: box.key, task: id }).then(out => {
+                const was = hit.value;
+                if (out?.ok) {
+                    hit.value = out;
+                    if (out.released && was && !was.released) {
+                        const at = new Date(out.releasedAt || Date.now()).toLocaleString(uiLanguage === 'en' ? 'en-GB' : 'lv-LV');
+                        const lv = 'Detalizētais kopsavilkums izsniegts automātiski (' + (out.reason === 'all-submitted' ? 'visi ' + out.seats + ' dalībnieki iesnieguši' : out.reason === 'deadline' ? 'saites termiņš' : out.reason) + ') · ' + at;
+                        try { routeNotices.add({ kind: 'summary', id: 'auto-release:' + id, title: uiLanguage === 'en' ? 'Detailed summary given out' : 'Detalizētais kopsavilkums izsniegts', detail: (t.title || '') + ' · ' + (t.group || '') + ' · ' + lv, href: location.href }); } catch { }
+                        routeDev.log('I', 'V10 automātiskā izsniegšana: ' + id + ' · ' + out.reason + ' · ' + out.submitted + '/' + out.seats + ' · ' + at);
+                    }
+                }
+            }).catch(() => { }).finally(() => { hit.busy = false; hit.at = Date.now(); repaint?.(); });
+        }
+    }
+    return hit.value || null;
+}
 function toolAvailState(taskId, deadline = 0, released = false) {
     const record = workspace?.tasks?.[taskId] || (typeof activeRecord === 'function' ? activeRecord() : null);
     const ctx = record?.routeContext;
@@ -1116,11 +1144,12 @@ addEventListener('DOMContentLoaded', () => {
             limit: publicTask.limit, terms: activity?.terms, ch: publicTask.ch, ins: routeSuite.read('master-profile'), until });
         const text = message(codes ? tr('[personīgā saite]', '[personal link]') : link);
         const state = short.get(key) || {};
-        const feedback = ['now', 'approve'].includes(publicTask.af) ? publicTask.af : 'end';
+        const feedback = ['now', 'approve', 'all'].includes(publicTask.af) ? publicTask.af : 'end';
         const releasedKey = 'route-suite:v1:released:' + publicTask.id, isReleased = feedback === 'now' || !!localStorage.getItem(releasedKey);
         // V5.12.15 results availability block (conditions, real status, the one V9 action) at the top of the group block.
         const availRules = routeAvailability.rules({ remote: true, access: publicTask.am, feedback });
-        const availState = toolAvailState(publicTask.id, until, !!localStorage.getItem(releasedKey));
+        const availState = { ...toolAvailState(publicTask.id, until, !!localStorage.getItem(releasedKey)),
+            server: feedback === 'all' ? toolGradeStatus(publicTask, paint) : null, serverVersion: window.routeGradeServerVersion?.(publicTask.id) || 0 };
         const availResult = availMsg.get(publicTask.id) || '';
         const linkNote = state.url ? tr('Īsā saite derīga līdz', 'Short link valid until') + ' ' + routeRemote.day(state.expires) + '.'
             : state.pending ? tr('Veido īso saiti…', 'Creating the short link…')
@@ -1144,7 +1173,7 @@ addEventListener('DOMContentLoaded', () => {
                 if (e.target.closest('[data-codes-all]')) routeRemote.copy((box._codes || []).map((c, i) => (i + 1) + '. ' + box._personal(c)).join('\n'), e.target.closest('button'));
                 const rel = e.target.closest('[data-avail-action="release"]');
                 if (rel) {
-                    const r = routeAvailability.rules({ remote: true, access: publicTask.am, feedback: ['now', 'approve'].includes(publicTask.af) ? publicTask.af : 'end' });
+                    const r = routeAvailability.rules({ remote: true, access: publicTask.am, feedback: ['now', 'approve', 'all'].includes(publicTask.af) ? publicTask.af : 'end' });
                     routeConfirm({ title: rel.textContent, text: routeAvailability.confirmText(r), ok: rel.textContent, cancel: tr('Atcelt', 'Cancel') }).then(yes => {
                         if (!yes) return;
                         rel.disabled = true;
@@ -1201,6 +1230,7 @@ addEventListener('DOMContentLoaded', () => {
     };
     addEventListener('route-grade-key', () => requestAnimationFrame(paint));
     new MutationObserver(() => requestAnimationFrame(paint)).observe(document.body, { childList: true, subtree: true });
+    setInterval(() => { if (document.querySelector('#remote-give [data-avail="shared"], #remote-give [data-avail="codes"]')) requestAnimationFrame(paint); }, 30000);
 });
 
 // ---------- V5.11.2 ----------

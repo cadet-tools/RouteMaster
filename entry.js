@@ -127,7 +127,8 @@ function startMaster() {
                 </div>
                 <section class="mode-avail" data-availability aria-live="polite">
                     <h3>${t('Rezultātu pieejamība dalībniekiem','Results availability for participants')}</h3>
-                    <label class="mode-avail-pick">${t('Kad dalībnieks saņem detalizēto kopsavilkumu','When the participant gets the detailed summary')}<select name="feedback"><option value="end" ${['now','approve'].includes(activity?.feedback) ? '' : 'selected'}>${t('Pēc grupas beigām (ieteicams)','After the group ends (recommended)')}</option><option value="now" ${activity?.feedback === 'now' ? 'selected' : ''}>${t('Uzreiz pēc iesniegšanas','Right after submitting')}</option><option value="approve" ${activity?.feedback === 'approve' ? 'selected' : ''}>${t('Pēc vadītāja atļaujas','After the instructor allows it')}</option></select></label>
+                    <label class="mode-avail-pick">${t('Kad dalībnieks saņem detalizēto kopsavilkumu','When the participant gets the detailed summary')}<select name="feedback"><option value="end" ${['now','approve','all'].includes(activity?.feedback) ? '' : 'selected'}>${t('Automātiski pēc grupas beigām vai saites termiņa beigām (ieteicams)','Automatically after the group ends or the link expires (recommended)')}</option><option value="all" ${activity?.feedback === 'all' ? 'selected' : ''}>${t('Automātiski, kad visi dalībnieki iesnieguši darbus, vai pēc saites termiņa beigām','Automatically when all participants have submitted, or after the link expires')}</option><option value="now" ${activity?.feedback === 'now' ? 'selected' : ''}>${t('Automātiski pēc darba iesniegšanas','Automatically after submitting')}</option><option value="approve" ${activity?.feedback === 'approve' ? 'selected' : ''}>${t('Manuāli pēc vadītāja atļaujas','Manually after the instructor allows it')}</option></select></label>
+                    <p class="notice bad small" data-avail-server hidden></p>
                     <div data-avail-text></div>
                 </section>
                 <section class="mode-plan" data-activity-plan aria-labelledby="activity-plan-title">
@@ -148,7 +149,7 @@ function startMaster() {
             // V5.12.0: access (shared link with seats / individual one-time links) and when the detailed summary opens.
             access: remote && values.get('access') === 'codes' ? 'codes' : undefined,
             seats: remote ? Math.max(1, Math.min(300, Math.round(+values.get('seats') || 30))) : undefined,
-            feedback: remote && (values.get('feedback') === 'approve' || (values.get('access') === 'codes' && values.get('feedback') === 'now')) ? String(values.get('feedback')) : undefined };
+            feedback: remote && (['approve', 'all'].includes(values.get('feedback')) || (values.get('access') === 'codes' && values.get('feedback') === 'now')) ? String(values.get('feedback')) : undefined };
     };
     const applyMode = (target, values) => { const m = modeValues(values); target.remote = m.remote; for (const k of ['contact','terms','until','noIncidents','noReturn','access','seats','feedback']) { if (m[k]) target[k] = m[k]; else delete target[k]; } return target; };
 
@@ -159,7 +160,8 @@ function startMaster() {
             : t('kad vadītājs nospiež «Beigt nodarbību»; konkrēts automātiskais beigu laiks nav iestatīts', 'when the instructor selects “End session”; no automatic end time is configured');
         const brief = individual ? t('Punkti, procenti un līmenis parādās uzreiz pēc derīga darba iesniegšanas.', 'Points, percentage and level appear as soon as a valid submission is accepted.')
             : t('Punkti, procenti un līmenis būs pieejami tikai pēc grupas beigām: ', 'Points, percentage and level are available only after the group ends: ') + end + '. ' + (m.until ? t('Līdz tam dalībnieks redz atlikušo laiku.', 'Until then the participant sees a countdown.') : t('Līdz tam dalībnieks redz gaidīšanas statusu.', 'Until then the participant sees a waiting status.'));
-        const detail = m.feedback === 'approve' ? (individual ? t('Pēc vadītāja atļaujas.', 'After the instructor allows it.') : t('Pēc grupas beigām un vadītāja atļaujas.', 'After the group ends and the instructor allows it.'))
+        const detail = m.feedback === 'all' ? t('Automātiski, kad visi ' + n + ' dalībnieki iesnieguši derīgus darbus, vai pēc saites termiņa. Lēmumu pieņem serveris; vadītājam nav jābūt pie datora.', 'Automatically when all ' + n + ' participants have submitted valid work, or after the link deadline. The server decides; the instructor does not need to be at the computer.')
+            : m.feedback === 'approve' ? (individual ? t('Pēc vadītāja atļaujas.', 'After the instructor allows it.') : t('Pēc grupas beigām un vadītāja atļaujas.', 'After the group ends and the instructor allows it.'))
             : m.feedback === 'now' && individual ? t('Uzreiz pēc derīga iesnieguma; dalībnieks var redzēt katra lauka vērtējumu.', 'Immediately after a valid submission; the participant can see each field’s assessment.')
             : t('Pēc grupas beigām vai saites termiņa.', 'After the group ends or the link deadline.');
         const rows = [
@@ -194,6 +196,17 @@ function startMaster() {
         if (availBox && typeof routeAvailability !== 'undefined') {
             const html = routeAvailability.block(routeAvailability.rules({ remote: true, access: form.elements.access.value, feedback: form.elements.feedback.value }), {}, '', false);
             if (availBox.innerHTML !== html) availBox.innerHTML = html;
+        }
+        // V5.13.0: «when everybody submitted» needs Apps Script V10; on V9 the server treats it as «after the group ends».
+        const serverNote = form.querySelector('[data-avail-server]');
+        if (serverNote) {
+            const want = remote && form.elements.feedback.value === 'all';
+            if (!want) serverNote.hidden = true;
+            else if (typeof routeShortcode !== 'undefined') routeShortcode.version().then(v => {
+                const old = v > 0 && v < 10;
+                serverNote.hidden = !old;
+                if (old) serverNote.textContent = t('Izvietotais serveris ir V' + v + '. Režīms «kad visi iesnieguši» darbojas tikai ar Apps Script V10 — līdz atjaunināšanai serveris izsniegs kopsavilkumu pēc grupas beigām vai saites termiņa.', 'The deployed server is V' + v + '. «When everybody submitted» works only with Apps Script V10 — until the update the server gives the summary after the group ends or the link expires.');
+            });
         }
         const values = new FormData(form);
         const signature = JSON.stringify([modeValues(values), values.has('finalApproval'), values.get('name')]);
