@@ -840,23 +840,38 @@ function startMaster() {
             : live ? `<div class="res-code-box"><span class="muted small">${t('Rezultāta kods','Result code')} · ${escape(w.name)}</span><b class="mono">${escape(st.code)}</b>
                 <span class="muted small">${t(`Dalībnieks savā ierīcē spiež «Ievadīt rezultāta kodu». Derīgs līdz ${until}, vienu reizi.`, `On their device the participant taps “Enter result code”. Valid until ${until}, once.`)}</span></div>`
             : `<p class="${st.error ? 'bad' : 'muted'}">${escape(st.error || t('Kods beidzies.','The code has expired.'))}</p>`;
-        const tools = st.pending ? '' : `<div class="tools mt-s">${live ? '' : `<button type="button" class="sm" data-res-code-new="${escape(workKey(w))}">${t('Izsniegt jaunu kodu','Issue a new code')}</button>`}
-            <a class="button sm ghost" href="${escape(href)}">${t('Skatīt visu rezultātu','View the full result')}</a>${st.needCheck ? `<a class="button sm ghost" href="${escape(href + '&do=resultcode')}">${t('Izsniegt RouteCheck','Issue in RouteCheck')}</a>` : ''}
+        const tools = st.pending ? '' : `<div class="tools mt-s">${live || st.needCheck ? '' : `<button type="button" class="sm" data-res-code-new="${escape(workKey(w))}">${t('Izsniegt jaunu kodu','Issue a new code')}</button>`}
+            ${st.needCheck ? `<a class="button sm primary" href="${escape(href + '&do=resultcode')}">${t('Izsniegt kodu RouteCheck','Issue the code in RouteCheck')}</a>` : ''}<a class="button sm ghost" href="${escape(href)}">${t('Skatīt visu rezultātu','View the full result')}</a>
             <button type="button" class="sm ghost" data-res-code-close="${escape(workKey(w))}">${t('Aizvērt','Close')}</button></div>`;
         return `<tr class="res-code-row" data-focus="code:${escape(workKey(w))}"><td colspan="${span}">${body}${tools}</td></tr>`;
     }
+    // V5.12.14: the code block is drawn in place under its row (no redraw of the table, no scrolling away from the row).
+    function paintCode(key) {
+        const button = [...main.querySelectorAll('[data-res-code]')].find(b => b.dataset.resCode === key), row = button?.closest('tr');
+        if (!row) return;
+        const old = row.nextElementSibling?.classList.contains('res-code-row') ? row.nextElementSibling : null;
+        button.setAttribute('aria-expanded', String(resCodes.has(key)));
+        if (!resCodes.has(key)) { old?.remove(); return; }
+        const w = resultWorks(model()).find(x => workKey(x) === key);
+        if (!w) return;
+        const href = workHref(w.row.activity, w.row.group, w.row.assignment.task, w.id, 'results');
+        const tpl = document.createElement('tbody'); tpl.innerHTML = codeRow(w, href, row.children.length);
+        const next = tpl.firstElementChild;
+        old ? old.replaceWith(next) : row.after(next);
+        const r = next.getBoundingClientRect(), top = document.querySelector('header.top')?.getBoundingClientRect().bottom || 0;
+        if (r.bottom > innerHeight || r.top < top) next.scrollIntoView({block: 'nearest'});
+    }
     async function issueCode(w) {
         const key = workKey(w);
-        resCodes.set(key, {pending: true}); refreshResults();
+        resCodes.set(key, {pending: true}); paintCode(key);
         try {
-            if (!w.detail?.fb) { const e = Error(t('Šim darbam kopsavilkums kodam vēl nav sagatavots — atveriet darbu RouteCheck vienreiz vai izsniedziet kodu tur.','The summary for a code is not prepared yet — open the work in RouteCheck once or issue the code there.')); e.needCheck = true; throw e; }
+            if (!w.detail?.fb) { const e = Error(t('Šim darbam rezultāta kopsavilkums kodam vēl nav sagatavots (darbs saņemts pirms V5.12.13). Izsniedziet kodu RouteCheck — pēc tam to varēs izsniegt arī šeit.','The result summary for a code is not prepared for this work yet (received before V5.12.13). Issue the code in RouteCheck — after that it can be issued here too.')); e.needCheck = true; throw e; }
             if (!routeShortcode.url) throw Error(t('Īso kodu serveris nav pieejams. Izmantojiet rezultāta QR.','The short code server is unavailable. Use the result QR.'));
             const code = await routeShortcode.provider.put(await routeResultText(w.detail.fb), {kind: 'result'});
             if (!/^[A-Z2-9]{5}$/.test(code || '')) throw Error(t('Serveris neatgrieza kodu. Izmantojiet rezultāta QR.','The server returned no code. Use the result QR.'));
             resCodes.set(key, {code, expires: Date.now() + 20 * 60000});
         } catch (e) { resCodes.set(key, {error: String(e?.message || e), needCheck: !!e?.needCheck}); }
-        refreshResults();
-        requestAnimationFrame(() => { const row = main.querySelector(`[data-focus="code:${CSS.escape(key)}"]`); if (row) window.routeFocus?.mark ? window.routeFocus.mark(row, true) : row.scrollIntoView({block: 'nearest'}); });
+        paintCode(key);
     }
     function workTable(list, showTask) {
         if (!list.length) return `<p class="muted filter-empty">${t('Neviens darbs neatbilst filtriem.','No work matches the filters.')}</p>`;
@@ -1724,7 +1739,7 @@ function startMaster() {
         const codeBtn = event.target.closest('[data-res-code], [data-res-code-new], [data-res-code-close]');
         if (codeBtn) {
             const key = codeBtn.dataset.resCode ?? codeBtn.dataset.resCodeNew ?? codeBtn.dataset.resCodeClose;
-            if (codeBtn.dataset.resCodeClose !== undefined || (codeBtn.dataset.resCode !== undefined && resCodes.has(key) && !resCodes.get(key).pending)) { resCodes.delete(key); refreshResults(); return; }
+            if (codeBtn.dataset.resCodeClose !== undefined || (codeBtn.dataset.resCode !== undefined && resCodes.has(key) && !resCodes.get(key).pending)) { resCodes.delete(key); paintCode(key); return; }
             const w = resultWorks(model()).find(x => workKey(x) === key);
             if (w && !resCodes.get(key)?.pending) issueCode(w);
             return;

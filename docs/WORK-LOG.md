@@ -615,3 +615,10 @@ Sākumpunkts `main` (V5.12.10). Zars `fix/v5.12.11-group-open`. Apps Script V9 n
 - **Sakļautie saraksti** («Beigušās nodarbības», «Pabeigtās aktivitātes»): pilna platuma poga ar bultu.
 - **E-pasts meklēšanā**: pārlūks saglabāto pieteikšanās e-pastu ielika laukā «Meklēt», kad mākoņa panelī bija (paslēpts) paroles lauks. Paroles laukiem `autocomplete=new-password`, meklēšanas laukiem `off`; ja pārlūks tomēr aizpilda — vērtība tiek atmesta, pirms filtrs reaģē (ierakstīts teksts saglabājas).
 - **Testi**: v51210-flow (Master kods zem rindas, tas pats kopsavilkums kā QR), v51211-cloud (automātiskā aizpilde), v5128, v5129, remote-flow — sekmīgi.
+
+## V5.12.14 — 2026-12-21 (nodarbību arhīvs, «Darbi», kods bez lēciena)
+- **RouteCards «Uzdevumu sākšana»**: augšā aktīvās/sagatavotās nodarbības pa veidiem (virsrakstā to skaits); visas beigušās — vienā pogā «Beigušās nodarbības (arhīvs) · N» → «Klātienes nodarbības · n» / «Attālinātās nodarbības · n» → saraksts. Atvērtā (aktīvā) nodarbība izvērš abus līmeņus.
+- **RouteCards pārskats «Šīs kartītes grupas»**: «Rezultāti · 0» → «Darbi · N» ar faktisko saņemto darbu skaitu (RouteCheck/Master kopija, `routeWorkCount`); dublētais «N darbi» tekstā noņemts.
+- **Master «Kods»**: bloks tiek ielikts zem rindas bez tabulas pārzīmēšanas — lapa vairs neaizritina uz augšu un neslēpj dalībnieku. Darbiem, kas saņemti pirms V5.12.13, — skaidrs paskaidrojums un viena galvenā poga «Izsniegt kodu RouteCheck».
+- **Testi**: v5129-flow (pielāgots arhīva struktūrai; zem-galvenes pielaide 4 px), v51210-flow, v5128-flow, remote-flow — sekmīgi.
+- **Atvērts jautājums īpašniekam**: «Iespējots detalizēts kopsavilkums» kā izslēdzams slēdzis — serveris V9 neprot detalizēto kopsavilkumu paslēpt pēc atvēršanas; vajadzīgs lēmums par Apps Script izmaiņu.

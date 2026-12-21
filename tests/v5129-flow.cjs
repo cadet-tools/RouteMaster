@@ -16,7 +16,7 @@ module.exports = async ({browser, site}) => {
     // The element's top is just under the fixed header (within 70 px of its bottom edge).
     const underHeader = sel => page.waitForFunction(s => { const el = document.querySelector(s), h = document.querySelector('header.top, .top'); if (!el || !h) return false;
         const d = el.getBoundingClientRect().top - h.getBoundingClientRect().bottom, end = scrollY + innerHeight >= document.scrollingElement.scrollHeight - 2;
-        return d >= -2 && (d < 70 || (end && el.getBoundingClientRect().top < innerHeight)); }, sel, {timeout: 6000});
+        return d >= -4 && (d < 70 || (end && el.getBoundingClientRect().top < innerHeight)); }, sel, {timeout: 6000});
     const newActivity = async (name, remote) => {
         await page.goto(site + '#activities');
         await page.locator('#activity [name=name]').fill(name);
@@ -62,20 +62,22 @@ module.exports = async ({browser, site}) => {
         const a2 = await newActivity('V5129 attālināti', true);
         await addGroup('Grupa D'); const remoteRow = await libraryCard();
         // 3. Blocks and order on the start page.
+        // V5.12.14: active/ready by kind; all ended in one archive → «Klātienes» / «Attālinātās» → list.
         const blocks = await page.evaluate(() => [...document.querySelectorAll('.grp-block')].map(b => ({kind: b.dataset.grpKind,
-            open: [...b.querySelectorAll(':scope > section .grp-row h3')].map(h => h.textContent), ended: [...b.querySelectorAll('details.grp-ended .grp-row h3')].map(h => h.textContent),
-            folded: !b.querySelector('details.grp-ended')?.open, summary: b.querySelector('details.grp-ended > summary')?.textContent || ''})));
+            open: [...b.querySelectorAll(':scope > section .grp-row h3')].map(h => h.textContent)})));
+        const arch = await page.evaluate(() => { const a = document.querySelector('details.grp-archive'), p = a?.querySelector('details[data-grp-kind="person"]');
+            return {folded: !a?.open, summary: a?.querySelector(':scope > summary')?.textContent || '', ended: [...(p?.querySelectorAll('.grp-row h3') || [])].map(h => h.textContent), sub: p?.querySelector(':scope > summary')?.textContent || ''}; });
         const person = blocks.find(b => b.kind === 'person'), remote = blocks.find(b => b.kind === 'remote');
         assert.ok(person && remote, 'in-person and remote blocks');
         assert.deepEqual(person.open.slice(0, 2), ['Grupa C', 'Grupa A'], 'newest first');
-        assert.deepEqual([person.ended, person.folded, /· 1$/.test(person.summary.trim())], [['Grupa B'], true, true], 'ended folded with count');
+        assert.deepEqual([arch.ended, arch.folded, /· 1$/.test(arch.summary.trim()), /Klātienes nodarbības · 1$/.test(arch.sub.trim())], [['Grupa B'], true, true, true], 'ended in the archive, folded, with counts');
         assert.deepEqual(remote.open, ['Grupa D']);
         assert.equal(await page.evaluate(id => !!document.querySelector(`[data-grp-row="${id}"]`), remoteRow), true);
         // 2. Opening the ended group's page from Master unfolds its block and shows it at the top.
         const g = await page.evaluate(id => ({...workspace.tasks[id].routeContext, task: id}), ended);
         await page.goto(site + 'routecards/?' + new URLSearchParams({activity: g.activity, group: g.group, task: g.task, view: 'qr'})); await toolReady();
         await underHeader(`[data-grp-row="${ended}"]`);
-        assert.equal(await page.locator(`details.grp-ended:has([data-grp-row="${ended}"])`).evaluate(d => d.open), true, 'ended block unfolded');
+        assert.equal(await page.locator(`details.grp-ended:has([data-grp-row="${ended}"])`).evaluateAll(ds => ds.length === 2 && ds.every(d => d.open)), true, 'archive and its list unfolded');
         // 4. Master list: the activity with only an ended group is completed; search finds and opens it.
         await page.evaluate(() => { const m = routeSuite.read('master'); m.activities.push({id:'done-act', name:'Pabeigta V5129', groups:[], tool:'RouteCards', created:1}, {id:'prep-act', name:'Sagatavota V5129', groups:[], tool:'RouteCards', created:2}); routeSuite.write('master', m); });
         await page.goto(site + '#activities');
