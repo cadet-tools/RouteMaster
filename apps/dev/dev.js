@@ -38,10 +38,19 @@
                 return u.searchParams.toString() === params.toString() ? value : path + (params.size ? '?' + params : '') + u.hash;
             } catch { return ''; }
         }
+        // V5.12.7: the highlight target and the remote item a notice belongs to, so navigation can be reproduced.
         const item = x => ({id:token(x?.id), kind:token(x?.kind), category:token(x?.category), group:text(x?.group),
-            title:text(x?.title), detail:text(x?.detail), href:href(x?.href), at:Number.isFinite(x?.at) ? x.at : null, read:x?.read === true});
-        const review = x => ({id:token(x?.id), type:token(x?.type), group:text(x?.group), title:text(x?.title), detail:text(x?.detail),
-            at:Number.isFinite(x?.at) ? x.at : null, archived:x?.archived === true, caseHref:token(x?.id) ? '#inbox/' + encodeURIComponent(x.id) : ''});
+            title:text(x?.title), detail:text(x?.detail), href:href(x?.href), target:token(x?.target), ref:token(x?.ref), at:Number.isFinite(x?.at) ? x.at : null, read:x?.read === true});
+        // Review records: the known facts (no answers, keys or tokens), the last check and the event history.
+        const facts = m => { const o = obj(m), out = {};
+            for (const k of ['name','pid','activity','group','card','receipt','status','problem','action','code','hint']) if (typeof o[k] === 'string' && o[k]) out[k] = o[k].slice(0, 600);
+            for (const k of ['sentAt']) if (Number.isFinite(o[k])) out[k] = o[k];
+            for (const k of ['graded','late']) if (typeof o[k] === 'boolean') out[k] = o[k];
+            return out; };
+        const review = x => ({id:token(x?.id), ref:token(x?.ref), type:token(x?.type), group:text(x?.group), title:text(x?.title), detail:text(x?.detail),
+            at:Number.isFinite(x?.at) ? x.at : null, archived:x?.archived === true, caseHref:token(x?.id) ? '#inbox/' + encodeURIComponent(x.id) : '',
+            facts:facts(x?.meta), lastCheck:x?.lastCheck && typeof x.lastCheck === 'object' ? {at:Number.isFinite(x.lastCheck.at) ? x.lastCheck.at : null, status:token(x.lastCheck.status), text:text(x.lastCheck.text)} : null,
+            history:(Array.isArray(x?.history) ? x.history : []).slice(-40).map(h => ({at:Number.isFinite(h?.at) ? h.at : null, type:token(h?.type), title:text(h?.title), detail:text(h?.detail)}))});
         const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
         let raw, status = 'ok';
         try {

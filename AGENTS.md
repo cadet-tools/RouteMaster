@@ -131,6 +131,13 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Master pēc atšifrēšanas salīdzina `grade.ah/att/pid/task` ar darbu (`mismatch`) un rāda servera incidentus (`inbox.take` → `incidents`, `inbox.ack` → `incidents`).
 - Mērķētais tests: `tests/v5120-flow.cjs` (imitācija = īstais Code.gs atmiņā); servera drošības tabula — `tests/apps-script.cjs`. `tests/v5116-flow.cjs` un `v5117-flow.cjs` izmanto V5 `grade.check` imitāciju — vecā plūsma, jāpārraksta uz V7, pirms tos palaiž.
 
+## V5.12.7 noteikumi (paziņojumi un iesniegumi)
+- Katram jaunam paziņojumam dod `target` (fokusa atslēgu) un, ja tas attiecas uz attālinātu ierakstu, `ref` (`<iesūtne>:<ieraksts>`). Objektam lapā jābūt `data-focus="<target>"`, lai `routeFocus` to atrastu, atvērtu, aizritinātu un izceltu. Navigācija tikai caur `routeNotices.go()`.
+- Viena ieraksta drošības un kļūdu notikumus raksta caur `recordCase({ref, meta})` — tie apvienojas vienā izskatīšanas ierakstā ar vēsturi. Vārdu ierakstā liek tikai no atšifrēta darba; servera vērtējums vien nav viltojuma pierādījums.
+- Saņemšanas kļūdām lieto `fail(code)` un `reasonText`; «Pārbaudīt vēlreiz» vienmēr atgriež strukturētu rezultātu un to saglabā (`checkCase`). Nepārbaudāms darbs nekad netiek pieņemts; karantīnai nav `ack`.
+- Paziņojumi un izskatīšanas ieraksti ir rezerves kopijā; atjaunošana nedrīkst sazināties ar serveri. Paziņojumu dzēšana nedzēš darbus vai servera pierādījumus.
+- Mērķētais tests: `tests/v5127-notices.cjs` (bez pārlūka) un `tests/v5120-flow.cjs` (pārlūkā). `remote-submit.cjs`/`remote-flow.cjs` izmanto īsto Code.gs V9 atmiņā.
+
 ## V5.11.7 noteikumi
 - Attālinātas aktivitātes `noIncidents` / `noReturn` piemēro publicēšanā (`strict:false, alarm:0, leaves:0`; `nr:1`); RouteWrite `nr` glabā režīmā un slēpj «Lūgt labot» (`body.route-noreturn`).
 - `routeFormal` darbojas arī simulācijā (`?preview=1`).

@@ -272,6 +272,8 @@ const routeSearch = {
             row.hidden = !ok;
             if (ok) shown++;
         }
+        // V5.12.7: folded groups of rows (e.g. received work by activity) hide when none of their rows match.
+        for (const group of box.querySelectorAll('details[data-filter-group]')) group.hidden = !group.querySelector('[data-search]:not([hidden])');
         const count = document.querySelector(`[data-filter-count="${CSS.escape(target)}"]`);
         if (count) count.textContent = String(shown);
         const empty = box.querySelector('.filter-empty');
@@ -534,7 +536,7 @@ const routeInbox = (() => {
     }
     const status = (inbox, id) => routeShortcode.call({ action: 'inbox.status', inbox, id });
     async function take() {
-        const items = [], errors = [], incidents = [];
+        const items = [], errors = [], incidents = [], failed = [];
         for (const box of live()) {
             let out;
             try { out = await routeShortcode.call({ action: 'inbox.take', inbox: box.id, key: box.key }); }
@@ -542,11 +544,12 @@ const routeInbox = (() => {
             if (out?.ok && Array.isArray(out.items)) items.push(...out.items.map(item => ({ ...item, box })));
             // V5.12.0 (server V7): the server's own incident records for this inbox (kept also while Master was closed).
             if (out?.ok && Array.isArray(out.incidents)) incidents.push(...out.incidents.map(x => ({ ...x, box })));
-            else errors.push(out?.error || 'no-response');
+            // V5.12.7: only a failed read is an error (older servers simply have no incident list); failed inboxes are named.
+            if (!out?.ok) { errors.push(out?.error || 'no-response'); failed.push(box.id); }
         }
         // Never log ids or keys — only the error kind.
         if (errors.length) routeDev.log('W', 'Iesūtnes nolasīšana neizdevās: ' + [...new Set(errors)].join(', '));
-        items.errors = errors; items.incidents = incidents;
+        items.errors = errors; items.incidents = incidents; items.failedBoxes = failed;
         return items;
     }
     const ack = (box, ids, incidents = []) => routeShortcode.call({ action: 'inbox.ack', inbox: box.id, key: box.key, ids, ...(incidents.length ? { incidents } : {}) });
@@ -931,15 +934,28 @@ const routeNotices = (() => {
     const tr = (lv, english) => en() ? english : lv;
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
     const isMaster = () => typeof masterIntake !== 'undefined';
+    // V5.12.7: a review record (case) belongs to one remote item («box:id» = ref). Related events of that item
+    // (reception error, quarantine, decision, server suspicion) are one case with a history, never separate cards.
+    const refOf = id => (String(id || '').match(/^(?:failed|quarantine|held):(.+)$/) || [])[1] || '';
+    const caseFor = (cases, id) => cases[id] || Object.values(cases).find(c => c.ref && (c.ref === refOf(id) || (/^suspicious:/.test(id) && c.ref.endsWith(':' + id.slice(11)))));
     const read = () => {
         try { const v = JSON.parse(localStorage.getItem(key) || 'null'); if (v && Array.isArray(v.items)) {
-            const cases = {...v.cases};
+            const cases = {};
+            for (const [id, c] of Object.entries(v.cases || {})) if (c && typeof c === 'object') cases[id] = {...c, ref:c.ref || refOf(id), history:Array.isArray(c.history) ? c.history : [{at:c.at, type:c.type, title:c.title, detail:c.detail}]};
             const items = v.items.map(x => {
-                if (!/^(srv:|quarantine:|held:|failed:)/.test(x.id || '')) return x;
-                if (!Object.hasOwn(cases,x.id)) cases[x.id] = {id:x.id,title:x.title,detail:x.detail,group:x.group,type:x.id.startsWith('held:') ? 'held' : x.id.startsWith('quarantine:') ? 'quarantine' : x.id.startsWith('failed:') ? 'failed' : 'security',at:x.at,archived:false};
-                return {...x,href:'#inbox/' + encodeURIComponent(x.id)};
+                if (!/^(srv:|quarantine:|held:|failed:|suspicious:)/.test(x.id || '')) return x;
+                let c = caseFor(cases, x.id);
+                if (!c && /^suspicious:/.test(x.id)) return x;
+                if (!c) c = cases[x.id] = {id:x.id,ref:refOf(x.id),title:x.title,detail:x.detail,group:x.group,type:x.id.startsWith('held:') ? 'held' : x.id.startsWith('quarantine:') ? 'quarantine' : x.id.startsWith('failed:') ? 'failed' : 'security',at:x.at,archived:false,history:[{at:x.at,type:'event',title:x.title,detail:x.detail}]};
+                else if (c.id !== x.id && !c.history.some(h => h.at === x.at && h.title === x.title)) c.history = [...c.history, {at:x.at, type:'event', title:x.title, detail:x.detail}].sort((a, b) => a.at - b.at).slice(-40);
+                return {...x, ref:x.ref || c.ref, href:'#inbox/' + encodeURIComponent(c.id), target:'case:' + c.id};
             });
-            return {seen: {}, ...v, items, cases};
+            // One notice per item and kind of trouble: the newest stays (older duplicates are history in the case).
+            const kept = new Set(), unique = items.slice().sort((a, b) => b.at - a.at).filter(x => {
+                if (!x.ref || !/^(security|error|review)$/.test(category(x))) return true;
+                const k = x.ref + '|' + category(x); if (kept.has(k)) return false; kept.add(k); return true;
+            });
+            return {seen: {}, ...v, items:unique, cases};
         } } catch { }
         return {items: [], seen: {}};
     };
@@ -971,12 +987,28 @@ const routeNotices = (() => {
         write(v);
     }
     // Review records are separate from deletable notifications, but remain device-local.
-    function recordCase({id, title, detail = '', group = '', type = 'security', at = Date.now()}) {
-        const v = read(), cases = {...v.cases}, old = cases[id];
-        const changed = !old || old.detail !== detail || old.title !== title || old.type !== type;
-        if (!changed) return true;
-        cases[id] = {id, title, detail, group, type, at, archived:false};
-        return write({...v, cases});
+    const severity = {security:4, quarantine:3, failed:2, held:1};
+    // Returns the id of the case that holds the event (an existing case of the same item, or a new one), or false.
+    function recordCase({id, title, detail = '', group = '', type = 'security', at = Date.now(), ref = '', meta = null}) {
+        const v = read(), cases = {...v.cases};
+        ref = ref || refOf(id);
+        const old = cases[id] || (ref ? Object.values(cases).find(c => c.ref === ref) : null);
+        const caseId = old?.id || id;
+        const merged = {...(old?.meta || {}), ...Object.fromEntries(Object.entries(meta || {}).filter(([, x]) => x !== '' && x !== undefined && x !== null))};
+        const changed = !old || old.detail !== detail || old.title !== title || old.type !== type || JSON.stringify(merged) !== JSON.stringify(old.meta || {});
+        if (!changed) return caseId;
+        const history = [...(old?.history || []), {at, type:'event', title, detail}].slice(-40);
+        // A more serious event decides the type; a reception error never turns a quarantine back into a plain error.
+        const kind = old && (severity[old.type] || 0) > (severity[type] || 0) ? old.type : type;
+        cases[caseId] = {...(old || {}), id:caseId, ref, title, detail, group:group || old?.group || '', type:kind, at, archived:false, meta:merged, history};
+        return write({...v, cases}) ? caseId : false;
+    }
+    // The outcome of «Pārbaudīt vēlreiz»: kept with the case (last check + history); received work closes the case.
+    function checkCase(id, {status, text, ok = false, at = Date.now()}) {
+        const v = read(), c = v.cases?.[id];
+        if (!c) return false;
+        const history = [...(c.history || []), {at, type:'check', title:text, detail:status}].slice(-40);
+        return write({...v, cases:{...v.cases, [id]:{...c, lastCheck:{at, status, text}, history, ...(ok ? {archived:true, closed:status} : {})}}});
     }
     const cases = () => Object.values(read().cases || {}).sort((a,b) => b.at - a.at);
     function archiveCase(id, archived = true) {
@@ -984,11 +1016,14 @@ const routeNotices = (() => {
         if (!Object.hasOwn(v.cases || {}, id)) return false;
         return write({...v, cases:{...v.cases, [id]:{...v.cases[id], archived}}});
     }
-    function add({kind = 'info', id = '', title, detail = '', href = '', category: eventType = '', group = '', at = Date.now()}) {
+    function add({kind = 'info', id = '', title, detail = '', href = '', category: eventType = '', group = '', at = Date.now(), target = '', ref = ''}) {
         const v = read();
-        const item = {id: id || kind + ':' + at + ':' + Math.random().toString(36).slice(2, 7), kind, category:eventType, group:String(group || ''), title, detail, href, at, read: false};
+        const item = {id: id || kind + ':' + at + ':' + Math.random().toString(36).slice(2, 7), kind, category:eventType, group:String(group || ''), title, detail, href, at, read: false,
+            ...(target ? {target:String(target)} : {}), ...(ref ? {ref:String(ref)} : {})};
         if (id && (v.dismissed?.[id] === signature(item) || v.items.some(x => x.id === id && signature(x) === signature(item)))) return item;
-        v.items = [item, ...v.items.filter(x => !id || x.id !== id)];
+        // V5.12.7: one notice per remote item and kind of trouble (the case keeps the full history).
+        const same = x => item.ref && x.ref === item.ref && /^(security|error|review)$/.test(category(x)) && category(x) === category(item);
+        v.items = [item, ...v.items.filter(x => (!id || x.id !== id) && !same(x))];
         if (!write(v)) return null;
         toast(item);
         desktop(item);
@@ -1003,7 +1038,7 @@ const routeNotices = (() => {
         if (desktopState() !== 'on' || item.kind === 'error') return;
         try {
             const n = new Notification(item.title, {body: item.detail || '', tag: item.id, icon: root + 'assets/icon-192.png?v=' + ROUTE_FAMILY_VERSION, lang: document.documentElement.lang});
-            n.onclick = () => { try { window.focus(); const href = resolve(item.href); if (href) location.href = href; } catch { } n.close(); };
+            n.onclick = () => { try { window.focus(); go(item); } catch { } n.close(); };
         } catch { }
     }
     async function desktopSet(on) {
@@ -1065,8 +1100,11 @@ const routeNotices = (() => {
                 const section = e.target.closest('[data-bell-group]');
                 if (section) return dismiss(x => category(x) === section.dataset.bellGroup && (!filterGroup || x.group === filterGroup));
                 const a = e.target.closest('.route-bell-item');
-                if (a && (a.getAttribute('href') || '#') === '#') e.preventDefault();
-                if (a) dialog.close();
+                if (!a) return;
+                e.preventDefault();
+                const item = read().items.find(x => x.id === a.dataset.id);
+                dialog.close();
+                if (item) go(item);
             });
         }
         dialog.querySelector('h2').textContent = tr('Paziņojumi', 'Notifications');
@@ -1083,8 +1121,10 @@ const routeNotices = (() => {
     function toast(item) {
         if (document.hidden) return;
         let el = document.querySelector('.route-bell-toast');
-        if (!el) { el = document.createElement('a'); el.className = 'route-bell-toast'; el.setAttribute('role', 'status'); document.body.append(el); }
+        if (!el) { el = document.createElement('a'); el.className = 'route-bell-toast'; el.setAttribute('role', 'status'); document.body.append(el);
+            el.addEventListener('click', e => { const x = read().items.find(n => n.id === el.dataset.id); e.preventDefault(); el.classList.remove('on'); if (x) go(x); }); }
         el.href = resolve(item.href) || '#';
+        el.dataset.id = item.id;
         el.innerHTML = BELL + `<span><b>${esc(item.title)}</b>${item.detail ? `<small>${esc(item.detail)}</small>` : ''}</span>`;
         el.classList.add('on');
         clearTimeout(toastTimer);
@@ -1126,14 +1166,75 @@ const routeNotices = (() => {
     let drivePulled = false;
     addEventListener('route-drive-change', () => { drivePulled = true; setTimeout(scan, 300); });
     // Tools without the Master receiver: tell the instructor that remote work is waiting (Master saves it).
+    // V5.12.7: items that already have a review record are not counted again; the notice says what is waiting
+    // (work, start, incident, request) and opens the «waiting on the server» list in Master «Iesniegumi».
     async function pending() {
         if (isMaster() || document.hidden || typeof routeInbox === 'undefined' || !routeInbox.live().length || navigator.onLine === false || !routeInbox.ready()) return;
         try {
-            const n = (await routeInbox.take()).length;
-            if (n) add({kind: 'remote', id: 'remote-pending', title: tr('Attālināti darbi gaida', 'Remote work waiting') + ': ' + n,
-                detail: tr('Atver RouteMaster — darbi tiks saglabāti automātiski.', 'Open RouteMaster — the work is saved automatically.'), href: '#inbox'});
-            else remove('remote-pending');
+            const known = new Set(Object.values(read().cases || {}).filter(c => c.ref && !c.archived).map(c => c.ref));
+            const waiting = (await routeInbox.take()).filter(item => !known.has(item.box.id + ':' + item.id));
+            if (!waiting.length) return remove('remote-pending');
+            const kinds = {work:['darbi','work'], start:['sākumi','starts'], incident:['incidenti','incidents'], request:['pieprasījumi','requests']};
+            const counts = {};
+            for (const item of waiting) { const k = kinds[item.hint] ? item.hint : 'work'; counts[k] = (counts[k] || 0) + 1; }
+            const oldest = Math.min(...waiting.map(x => +x.at || Date.now()));
+            add({kind: 'remote', category:'submission', id: 'remote-pending', title: tr('Attālināti ieraksti gaida saņemšanu', 'Remote entries waiting') + ': ' + waiting.length,
+                detail: Object.entries(counts).map(([k, n]) => tr(...kinds[k]) + ' ' + n).join(' · ') + ' · ' + tr('vecākais', 'oldest') + ' ' + when(oldest) + ' · ' +
+                    tr('Atver RouteMaster — tie tiks saglabāti automātiski.', 'Open RouteMaster — they are saved automatically.'), href: '#inbox', target:'section:pending'});
         } catch { }
+    }
+    // V5.12.7 notification navigation: where a notice leads, whether its object still exists, and the request to
+    // highlight that object once the page has loaded (routeFocus, below).
+    function targetOf(item) {
+        if (item.target) return item.target;
+        const href = String(item.href || '');
+        if (/^#inbox\//.test(href)) { try { return 'case:' + decodeURIComponent(href.slice(7)); } catch { return ''; } }
+        if (href === '#inbox') return 'section:pending';
+        try { const u = new URL(href, location.href); if (u.searchParams.get('work')) return 'work:' + u.searchParams.get('work');
+            if (u.searchParams.get('view') === 'incidents') return 'view:incidents'; if (u.searchParams.get('view') === 'permissions') return 'view:permissions'; } catch { }
+        return '';
+    }
+    // Why a notice cannot open its object any more (null = it can). Never restores anything.
+    function staleReason(item) {
+        const href = String(item.href || '');
+        if (typeof routeSuite === 'undefined') return null;
+        if (/^#inbox\//.test(href)) {
+            let id = ''; try { id = decodeURIComponent(href.slice(7)); } catch { }
+            return read().cases?.[id] ? null : tr('Šis izskatīšanas ieraksts šajā ierīcē vairs nav (iespējams, dzēsts vai ielādēta cita rezerves kopija).', 'This review record is no longer on this device (deleted, or another backup was loaded).');
+        }
+        let activity = '', group = '', task = '', work = '';
+        const m = href.match(/^#activities\/([\w-]+)(?:\/([\w-]+))?/);
+        if (m) [activity, group] = [m[1], m[2] || ''];
+        else { try { const u = new URL(href, location.href); if (!/\/(routecheck|routecards)\//.test(u.pathname)) return null;
+            activity = u.searchParams.get('activity') || ''; group = u.searchParams.get('group') || ''; task = u.searchParams.get('task') || ''; work = u.searchParams.get('work') || ''; } catch { return null; } }
+        if (!activity) return null;
+        const master = routeSuite.read('master'), act = master?.activities?.find(a => a.id === activity);
+        if (!master) return null;
+        if (!act) return tr('Aktivitāte šajā ierīcē vairs nav (dzēsta vai vēl nav sinhronizēta).', 'The activity is no longer on this device (deleted or not synced yet).');
+        if (group && !act.groups?.includes(group)) return tr('Grupa vairs nav šajā aktivitātē.', 'The group is no longer in this activity.');
+        if (task && group && !routeSuite.read('assignment:' + routeSuite.suffix({activity, group}) + ':' + task))
+            return tr('Šai grupai uzdevums vairs nav piesaistīts (nodarbība dzēsta vai aizstāta ar jaunu). Darbs, kas tika saņemts šim uzdevumam, šajā ierīcē nav pieejams.', 'The assignment is no longer linked to this group (the session was deleted or replaced). Work received for it is not available on this device.');
+        if (work && task && group) {
+            const saved = routeSuite.read('results:' + routeSuite.suffix({activity, group}) + ':' + task);
+            if (!saved?.results?.some(r => r.id === work)) return tr('Darbs šajā ierīcē nav saglabāts rezultātos (iespējams, dzēsts, uzdevums atjaunots vai saglabāts citā ierīcē, kas vēl nav sinhronizēta).', 'The work is not saved in results on this device (deleted, the assignment was reset, or it was saved on another device that has not synced yet).');
+        }
+        return null;
+    }
+    async function go(item) {
+        const target = targetOf(item), href = resolve(item.href);
+        const short = String(item.id || '').slice(0, 24);
+        const why = staleReason(item);
+        if (why) {
+            routeDev.log('W', 'Paziņojums ' + short + ': mērķis nav atrasts pirms navigācijas', (target || '-').slice(0, 60) + ' · ' + why.slice(0, 80));
+            if (await routeConfirm({title: tr('Paziņojuma objekts nav pieejams', 'The notice\'s object is not available'), text: item.title + '\n\n' + why, ok: tr('Atpakaļ uz paziņojumiem', 'Back to notifications'), cancel: tr('Aizvērt', 'Close')})) open();
+            return;
+        }
+        if (!href) return;
+        try { sessionStorage.setItem('route-suite:focus', JSON.stringify({id:item.id, target, href:new URL(href, location.href).href, at:Date.now()})); } catch { }
+        routeDev.log('I', 'Paziņojums ' + short + ' atvērts', 'ceļš ' + String(item.href).replace(/[?#].*/, m => m.slice(0, 1) + '…').slice(0, 50) + ' · mērķis ' + (target || '-').slice(0, 60));
+        const next = new URL(href, location.href);
+        if (next.href === location.href) window.routeFocus?.apply();
+        else location.href = next.href;
     }
     addEventListener('DOMContentLoaded', () => {
         button();
@@ -1147,7 +1248,7 @@ const routeNotices = (() => {
         if (e.key === key) paint();
         else if (/^route-suite:v1:(incidents|results):/.test(e.key || '')) setTimeout(scan, 200);
     });
-    return {add, remove, open, unread, scan, read, category, dismiss, recordCase, cases, archiveCase, desktopState, desktopSet};
+    return {add, remove, open, unread, scan, read, category, dismiss, recordCase, checkCase, cases, archiveCase, desktopState, desktopSet, go, targetOf, staleReason};
 })();
 
 // V5.9.6 short code: visible progress while the server makes the code (no repeated taps), and in RouteCards /
@@ -1188,6 +1289,87 @@ const routeNotices = (() => {
         };
     });
 })();
+
+// V5.12.7 notification target: after a notice opens a page, the object it is about (a work, a case, an incident,
+// a start, the waiting list) is found by its data-focus key, revealed (folded sections opened, list filters cleared),
+// scrolled into view and highlighted — a few gentle pulses, then a steady mark while it is being reviewed.
+// Elements of RouteCheck/RouteCards that the baseline draws are tagged here; Master writes data-focus itself.
+const routeFocus = (() => {
+    if (/\/(routewrite|dev)\//.test(location.pathname) || typeof routeNotices === 'undefined' || !routeNotices) return null;
+    const key = 'route-suite:focus';
+    const en = () => document.documentElement.lang === 'en';
+    const tr = (lv, english) => en() ? english : lv;
+    let running = 0;
+    const pending = () => { try { const f = JSON.parse(sessionStorage.getItem(key) || 'null'); return f && Date.now() - f.at < 90000 ? f : null; } catch { return null; } };
+    const here = f => { try { const u = new URL(f.href); return u.pathname === location.pathname && (!u.hash || u.hash === location.hash) &&
+        ['activity','group','task','work','view'].every(k => !u.searchParams.get(k) || u.searchParams.get(k) === new URLSearchParams(location.search).get(k)); } catch { return false; } };
+    function tag() {
+        for (const b of document.querySelectorAll('[data-a=selectIncident][data-v], [data-a=selectPermission][data-v]')) {
+            const row = b.closest('.taskrow'); if (row && !row.dataset.focus) row.dataset.focus = (b.dataset.a === 'selectIncident' ? 'incident:' : 'permission:') + b.dataset.v;
+        }
+        // RouteCheck review: the opened work and its row in the list.
+        const work = new URLSearchParams(location.search).get('work');
+        if (work) for (const el of document.querySelectorAll('#subDetail')) el.dataset.focus = 'work:' + work;
+        if (typeof subs !== 'undefined' && Array.isArray(subs)) for (const row of document.querySelectorAll('.rs-list [data-a=pick][data-v]')) {
+            const sub = subs[+row.dataset.v]; if (sub?.id) row.dataset.focusRow = 'work:' + sub.id;
+        }
+    }
+    const find = target => target && document.querySelector(`[data-focus="${CSS.escape(target)}"]`);
+    function reveal(el) {
+        for (let d = el.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
+        // A list filter (search / selects) that hides the object is cleared.
+        const row = el.closest('[data-search]');
+        if (row?.hidden) {
+            const box = row.parentElement?.closest('[id]');
+            if (box) { for (const c of document.querySelectorAll(`[data-filter="#${CSS.escape(box.id)}"]`)) c.value = ''; window.routeFilterApply?.('#' + box.id); }
+        }
+    }
+    function mark(el) {
+        clear();
+        reveal(el);
+        el.classList.add('route-focus');
+        el.setAttribute('data-focused', '');
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // A tall record (opened details) starts at the top; a short one is centred.
+        el.scrollIntoView({block:el.getBoundingClientRect().height > innerHeight * .6 ? 'start' : 'center', behavior:reduce ? 'auto' : 'smooth'});
+        if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+        try { el.focus({preventScroll:true}); } catch { }
+    }
+    function clear() { for (const el of document.querySelectorAll('.route-focus')) el.classList.remove('route-focus'); document.querySelector('.route-focus-missing')?.remove(); }
+    function missing(f) {
+        const main = document.querySelector('#main'); if (!main) return;
+        const box = document.createElement('div');
+        box.className = 'notice bad route-focus-missing'; box.setAttribute('role', 'status');
+        const text = document.createElement('span');
+        text.textContent = tr('Paziņojuma objekts šajā lapā nav atrasts — tas var būt dzēsts, arhivēts vai saglabāts citā ierīcē. Nekas netika atjaunots.', 'The object of the notice is not on this page — it may be deleted, archived or saved on another device. Nothing was restored.') + ' ';
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'sm'; b.textContent = tr('Atpakaļ uz paziņojumiem', 'Back to notifications');
+        b.onclick = () => { box.remove(); routeNotices.open(); };
+        box.append(text, b);
+        main.prepend(box);
+    }
+    async function apply() {
+        const f = pending();
+        if (!f || !here(f)) return;
+        const run = ++running, start = Date.now();
+        const ready = () => !document.querySelector('#startup:not([hidden])')?.checkVisibility?.() && !document.body.classList.contains('starting');
+        let el = null;
+        while (run === running && Date.now() - start < 12000) {
+            if (ready()) { tag(); el = find(f.target); if (el) break; }
+            await new Promise(r => setTimeout(r, 200));
+        }
+        if (run !== running) return;
+        try { sessionStorage.removeItem(key); } catch { }
+        const id = String(f.id || '').slice(0, 24);
+        if (el) { mark(el); if (el.id === 'subDetail') document.querySelector(`[data-focus-row="${CSS.escape(f.target)}"]`)?.classList.add('route-focus'); routeDev.log('I', 'Paziņojuma mērķis atrasts un izcelts: ' + id, (f.target || '').slice(0, 60)); }
+        else { missing(f); routeDev.log('W', 'Paziņojuma mērķis lapā nav atrasts: ' + id, (f.target || '-').slice(0, 60)); }
+    }
+    addEventListener('DOMContentLoaded', () => setTimeout(apply, 50));
+    addEventListener('hashchange', () => { clear(); setTimeout(apply, 50); });
+    // The highlight stays while the object is reviewed; a click elsewhere in the list removes it.
+    document.addEventListener('click', e => { if (!e.target.closest?.('.route-focus, .route-focus-missing, .route-bell, .route-bell-toast')) for (const el of document.querySelectorAll('.route-focus')) el.classList.remove('route-focus'); }, true);
+    return {apply, tag, mark, find};
+})();
+if (routeFocus) window.routeFocus = routeFocus;
 
 // V5.9.6 RouteWrite: the notice «Šis uzdevums ir pabeigts» belongs to the finished task only — opening a new
 // task (QR, link or short code) must not carry it over.

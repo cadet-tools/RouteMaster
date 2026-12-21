@@ -27,6 +27,14 @@ async function check() {
         [{...packet,a:[['changed']]},grade,'atbildes']
     ]) {const r=await run(p,g);assert.equal(r.kind,'quarantine');assert.ok(r.trust.reasons.includes(reason));}
     assert.equal((await run(packet,null,false)).kind,'quarantine','remote manual QR without receipt');
+    // V5.12.7: an identical copy of a work already saved here (e.g. its short code typed after the server delivery) is a
+    // duplicate; any other answers or a missing saved copy still go to quarantine before the importer.
+    ctx.fields=[['k']]; sub.answers=[{k:'fixture'}]; type='dup';
+    assert.equal((await run(packet,null,false)).kind,'dup','identical copy of saved work');
+    assert.equal(imports,1); imports=0;
+    assert.equal((await run({...packet,a:[['changed']]},null,false)).kind,'quarantine','changed copy without receipt');
+    assert.equal((await run({...packet,id:'other-attempt'},null,false)).kind,'quarantine','unknown work without receipt');
+    delete sub.answers; delete ctx.fields; type='submission';
     assert.equal(imports,0,'no invalid work reaches importer');
     assert.equal(saves,0);
     assert.equal((await run(packet,grade)).kind,'submission');
@@ -79,10 +87,13 @@ async function check() {
     notices.add({id:'srv:old',title:'Legacy',detail:'Old security event',href:'#incidents'});
     assert.equal(notices.read().items.find(x=>x.id==='srv:old').href,'#inbox/srv%3Aold');
     assert.ok(notices.cases().some(x=>x.id==='srv:old'));
-    const inboxCtx=vm.createContext({routeNotices:notices,location:{hash:'#inbox/'+encodeURIComponent(caseId)},t:x=>x,en:false,escape:String,section:(title,body)=>title+body,actions:(href,title)=>'<a href="'+href+'">'+title+'</a>'});
+    // V5.12.7: a deep link shows the whole «Iesniegumi» page; the selected record carries its focus key and opens its details.
+    const inboxCtx=vm.createContext({routeNotices:notices,location:{hash:'#inbox/'+encodeURIComponent(caseId)},t:x=>x,en:false,escape:String,section:(title,body)=>title+body,actions:(href,title)=>'<a href="'+href+'">'+title+'</a>',
+        masterIntake:{snapshot:()=>null},inboxResults:()=>'',filterBar:()=>'',list:items=>items.map(i=>i.html).join('')});
     vm.runInContext(slice(master,'    function inboxCases()','    function inboxResults()'),inboxCtx);
     const caseView=vm.runInContext('inboxCases()',inboxCtx);
-    assert.ok(caseView.includes('New mismatch') && caseView.includes(caseId) && !caseView.includes('Old security event'),'deep link shows only selected record');
+    assert.ok(caseView.includes('New mismatch') && caseView.includes('data-focus="case:'+caseId+'"') && caseView.includes('Old security event'),'deep link keeps the full page and marks the selected record');
+    assert.match(caseView,new RegExp('data-focus="case:'+caseId.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'"[\\s\\S]*?<details class="case-more" open>'),'selected record details open');
     // Exercise the real Master inbox round at its handler boundary; quarantine remains unacknowledged.
     const ms=read('intake.js'), noticesOut=[], acks=[], box={id:'fixture-box'};
     const items=[{id:'quarantine',box,text:'submit=fixture-quarantine',at:1},{id:'valid',box,text:'submit=fixture-valid',at:1,grade:{pid:'ABCDE'}}];

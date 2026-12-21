@@ -45,7 +45,8 @@ module.exports = async ({browser,site,old,frames,qr}) => {
         await page.locator('#intake-status').getByText(/1\/2/).waitFor();
         await page.evaluate(() => window.showFrame(0));
         await page.locator('#scan-log li').getByText(/100%/).waitFor();
-        await page.locator('#assignment-list').getByText(/1 saņemti rezultāti/).waitFor();
+        // V5.12.5+: «Iesniegumi» lists the received work itself (no assignment catalogue with counters).
+        await page.locator('#assignment-list').getByText(/Saņemtie darbi · 1/).waitFor();
         await page.evaluate(() => window.showFrame(2));
         // V5.9.5: an incident gets a direct review action.
         await page.locator('#scan-log').getByText('Izskatīt incidentu',{exact:true}).waitFor();

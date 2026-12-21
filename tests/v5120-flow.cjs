@@ -148,8 +148,56 @@ module.exports = async ({browser, site}) => {
         await teacher.waitForFunction(() => routeNotices.read().items.some(x => x.category === 'security' && /Aizdomīgs iesniegums nav pieņemts/.test(x.title)), null, {timeout: 40000});
         assert.equal(await teacher.evaluate(() => routeData.works().some(w => w.name === 'Līga Ozoliņa')), false, 'quarantined packet must not enter results');
         res[9] = originalHash;
-        await teacher.reload();
+        // V5.12.7: the quarantine notice opens exactly its record (not the first one in the list), which is revealed and
+        // highlighted; «Pārbaudīt vēlreiz» on that record shows progress and its own result, and the work moves to results.
+        const qid = await teacher.evaluate(() => routeNotices.read().items.find(x => /Aizdomīgs iesniegums nav pieņemts/.test(x.title)).id);
+        await teacher.goto(site + '#overview');
+        await teacher.locator('.route-bell-btn').click();
+        await teacher.locator(`.route-bell-item[data-id="${qid}"]`).click();
+        await teacher.waitForURL(/#inbox\//);
+        const record = teacher.locator('.inbox-case.route-focus');
+        await record.waitFor({timeout: 15000});
+        assert.equal(await teacher.locator('.route-focus').count(), 1, 'only the record of the notice is highlighted');
+        const caseId = await record.getAttribute('data-case-id');
+        assert.equal(caseId, 'quarantine:' + (await teacher.evaluate(id => routeNotices.cases().find(c => c.id === id)?.ref, caseId)), 'the quarantine record of this item');
+        assert.equal(await record.locator('details.case-more').evaluate(d => d.open), true, 'details of the selected record open');
+        assert.match(await record.locator('.case-facts').innerText(), /Līga Ozoliņa[\s\S]*atbildes/, 'record names the participant and the problem');
+        await teacher.waitForTimeout(900); await shot(teacher, 'v5127-focus');
+        await record.locator('[data-case-retry]').click();
+        await teacher.locator('#assignment-list .notice.ok', {hasText: 'Saņemts un saglabāts rezultātos'}).waitFor({timeout: 40000});
         await teacher.waitForFunction(() => routeData.works().some(w => w.name === 'Līga Ozoliņa' && w.detail?.trust?.state === 'verified'), null, {timeout: 40000});
+        const closed = await teacher.evaluate(id => routeNotices.cases().find(c => c.id === id), caseId);
+        assert.ok(closed.archived && closed.lastCheck?.status === 'saved' && closed.history.some(h => h.type === 'check'), 'check result kept with the record');
+        await shot(teacher, 'v5127-retry');
+        // V5.12.7: every kind of notice opens its object. Work start → that participant's start in the group page.
+        const openNotice = async id => { await teacher.goto(site + '#overview'); await teacher.locator('.route-bell-btn').click(); await teacher.locator(`.route-bell-item[data-id="${id}"]`).click(); };
+        const startNote = await teacher.evaluate(() => routeNotices.read().items.find(x => /^Sāka darbu: Līga Ozoliņa/.test(x.title)));
+        assert.match(startNote.target, /^start:/);
+        await openNotice(startNote.id);
+        await teacher.locator(`li.route-focus[data-focus="${startNote.target}"]`).waitFor({timeout: 15000});
+        assert.equal(await teacher.locator('li.route-focus').evaluate(li => li.closest('details').open), true, 'folded start list opened');
+        // New work → RouteCheck review of exactly that work, highlighted.
+        const workNote = await teacher.evaluate(() => routeNotices.read().items.find(x => /^Jauns darbs: Līga Ozoliņa/.test(x.title)));
+        assert.match(workNote.target, /^work:/);
+        await openNotice(workNote.id);
+        await teacher.waitForURL(/routecheck\/.*work=/);
+        await teacher.locator('#subDetail.route-focus').waitFor({timeout: 20000});
+        // A notice whose work is gone explains why, offers the notification list, and does not open an empty page.
+        await teacher.goto(site + '#overview');
+        await teacher.evaluate(n => routeNotices.add({...n, id:'stale-test', href:n.href.replace(/work=[^&]+/, 'work=missing-work'), target:'work:missing-work', at:Date.now()}), workNote);
+        await teacher.locator('.route-bell-btn').click();
+        await teacher.locator('.route-bell-item[data-id="stale-test"]').click();
+        const why = teacher.locator('dialog.route-confirm[open]');
+        await why.waitFor();
+        assert.match(await why.innerText(), /Darbs šajā ierīcē nav saglabāts rezultātos/);
+        await why.locator('button[value=yes]').click();
+        await teacher.locator('dialog.route-bell[open]').waitFor();
+        assert.match(teacher.url(), /#overview$/, 'no navigation to a missing work');
+        await teacher.keyboard.press('Escape');
+        // «Waiting on the server» list from the tools' summary notice.
+        await teacher.evaluate(() => routeNotices.add({kind:'remote', category:'submission', id:'remote-pending', title:'Attālināti ieraksti gaida saņemšanu: 1', detail:'darbi 1', href:'#inbox', target:'section:pending'}));
+        await openNotice('remote-pending');
+        await teacher.locator('.inbox-pending.route-focus').waitFor({timeout: 15000});
         await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => /Aizdomīgi attālināti ieraksti: Šim darbam vajag|Aizdomīgi attālināti ieraksti: Individuālā saite jau izmantota/.test(x.title)), null, {timeout: 20000}).catch(() => {});
         const notices = await teacher.evaluate(() => (routeNotices.read().items || []).map(x => x.title).join('\n'));
         assert.match(notices, /Individuālā saite jau izmantota/, 'server incident shown in Master: ' + notices);

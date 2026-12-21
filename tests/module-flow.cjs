@@ -260,13 +260,14 @@ let stage = 'starting Chromium';
         assert.equal(await teacher.getByRole('button', { name: 'Nosūtīt rezultātus aktivitātei' }).count(), 0);
         await teacher.getByRole('link', { name: 'Atpakaļ uz aktivitāti RouteMaster' }).click();
         assert.equal(new URL(teacher.url()).hash, returnPath + '/' + lesson.task);
+        // V5.12.5+: «Iesniegumi» lists the received work itself; it opens in RouteCheck and «back» returns to the list.
         await teacher.getByRole('link', { name: 'Iesniegumi', exact: true }).click();
-        await teacher.getByText('1 saņemti rezultāti · 1 gaida apstiprinājumu').waitFor();
-        await teacher.getByRole('link',{name:'Saņemt darbus',exact:true}).click();
+        await teacher.getByText('Saņemtie darbi · 1').waitFor();
+        await teacher.locator('#inbox-works a.button', { hasText: 'Atvērt darbu' }).first().click();
         await teacher.locator('.family-back').waitFor();
         await teacher.locator('.family-back').click();
         await teacher.waitForURL(/#inbox$/);
-        await teacher.getByText('1 saņemti rezultāti · 1 gaida apstiprinājumu').waitFor();
+        await teacher.getByText('Saņemtie darbi · 1').waitFor();
         await teacher.getByRole('link', { name: 'Simulācijas', exact: true }).click();
         assert.match(await teacher.getByRole('link', { name: 'Atvērt simulāciju', exact: true }).first().getAttribute('href'), /view=student/);
         await teacher.getByRole('link', { name: 'Rezultāti', exact: true }).click();

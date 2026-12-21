@@ -3,7 +3,7 @@
 const instructorBackup = (() => {
     const prefix = 'route-suite:v1:';
     const preferences = /^(master-profile|instructor-(check|sound)|language|ui-language|appearance(-bg)?)$/;
-    const records = /^(assignment|results|managed-review|incidents):[\w-]{1,100}:[\w-]{1,100}:[\w-]{1,100}$/;
+    const records = /^(assignment|results|managed-review|incidents|starts):[\w-]{1,100}:[\w-]{1,100}:[\w-]{1,100}$/;
     const workspace = /^routemaster:route(cards|check):v1:v4:workspace$/;
     const encoder = new TextEncoder();
     const marker = encoder.encode('RouteMaster-instructors-v1\n');
@@ -11,10 +11,10 @@ const instructorBackup = (() => {
         if (workspace.test(key)) return true;
         if (!key.startsWith(prefix)) return false;
         const id = key.slice(prefix.length);
-        return id === 'master' || id === 'inbox' || preferences.test(id) || records.test(id) || /^managed-draft:[\w-]{1,100}:[\w-]{1,100}$/.test(id);
+        return id === 'master' || id === 'inbox' || id === 'notices' || preferences.test(id) || records.test(id) || /^managed-draft:[\w-]{1,100}:[\w-]{1,100}$/.test(id);
     };
     const keys = () => Object.keys(localStorage).filter(permitted);
-    const hasWork = () => keys().some(key => { const id = key.slice(prefix.length); return !preferences.test(id) && id !== 'inbox'; });
+    const hasWork = () => keys().some(key => { const id = key.slice(prefix.length); return !preferences.test(id) && id !== 'inbox' && id !== 'notices'; });
     function validate(key,raw) {
         if (!permitted(key) || typeof raw !== 'string') throw Error();
         const id = key.slice(prefix.length);
@@ -38,9 +38,19 @@ const instructorBackup = (() => {
         } else if (id === 'inbox') {
             // Remote submission inboxes: ids and keys only (no participant data).
             if (!Array.isArray(item.boxes) || item.boxes.length > 6 || item.boxes.some(b => !/^[a-f0-9]{20}$/.test(b?.id) || !/^[a-f0-9]{32}$/.test(b?.key) || !Number.isSafeInteger(b?.expires))) throw Error();
+        } else if (id === 'notices') {
+            // V5.12.7: notifications and review records (with their history) - metadata only, no work content or keys.
+            // Restoring them never contacts the server or re-sends anything; deleted notices stay deleted (dismissed list).
+            const str = (v, n) => v === undefined || (typeof v === 'string' && v.length <= n);
+            if (!Array.isArray(item.items) || item.items.length > 200 || item.items.some(x => !x || typeof x !== 'object' || !str(x.id, 400) || !x.id || !str(x.title, 1000) || !str(x.detail, 4000) || !str(x.href, 2000) || !Number.isFinite(x.at))) throw Error();
+            const obj = v => v === undefined || (v && typeof v === 'object' && !Array.isArray(v));
+            if (!obj(item.cases) || !obj(item.dismissed) || !obj(item.seen)) throw Error();
+            if (Object.values(item.cases || {}).some(c => !c || typeof c !== 'object' || !str(c.id, 400) || !c.id || !['held','failed','quarantine','security'].includes(c.type) || (c.history !== undefined && (!Array.isArray(c.history) || c.history.length > 40)))) throw Error();
+            if (JSON.stringify(item).length > 2e6) throw Error();
         } else if (records.test(id)) {
             const [type,,,task] = id.split(':');
             if (type === 'incidents') { if (!Number.isSafeInteger(item.count)) throw Error(); }
+            else if (type === 'starts') { if (!Array.isArray(item) || item.length > 500 || item.some(x => !x || typeof x !== 'object' || typeof x.id !== 'string' || !Number.isFinite(+x.at))) throw Error(); }
             else if (type === 'managed-review') { if (item.id !== task || item.keys?.signPriv) throw Error(); }
             else if (item.task !== task || (type === 'results' ? !Array.isArray(item.results) : typeof item.title !== 'string')) throw Error();
         } else if (id.startsWith('instructor-') ? typeof item !== 'boolean' : typeof item !== 'string') throw Error();
