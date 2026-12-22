@@ -68,7 +68,7 @@ async function main(dir) {
         work.on('pageerror', e => errors.push(e.message));
         await work.goto(BASE + 'routewrite/' + task.link.slice(task.link.indexOf('#'))); await ready(work);
         await finishTutorial(work); await fillPerson(work);
-        await work.locator('#rwm-canvas > *').first().waitFor();
+        await work.locator('#rwm-canvas :visible').first().waitFor();
         assert.equal(await work.locator('#rwm-layer').count(), 1);
         assert.deepEqual(errors, []);
         console.log('write-map-choice: OK');
