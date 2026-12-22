@@ -8,6 +8,7 @@
   "publishedAt": "2026-12-22T12:00:00Z",
   "engine": "prototype",
   "snapshot": {
+    "name": "Meža aplis, 6 posmi",
     "source": {
       "kind": "online",
       "layerId": "base-a",
@@ -130,6 +131,7 @@
         }
       }
     ],
+    "groups": [],
     "routes": [
       {
         "id": "rt-1",
@@ -155,8 +157,137 @@
         "protractor",
         "ruler"
       ]
-    }
+    },
+    "printProfiles": [
+      {
+        "id": "pp-1",
+        "name": "Vadītāja karte",
+        "audience": "instructor",
+        "page": {
+          "size": "A4",
+          "orientation": "landscape",
+          "marginsMm": [
+            10,
+            10,
+            10,
+            10
+          ]
+        },
+        "extent": {
+          "area": "route",
+          "paddingM": 200,
+          "mode": "fixed",
+          "scale": 10000,
+          "rotationDeg": 0
+        },
+        "layers": [
+          "base-a"
+        ],
+        "grid": {
+          "type": "lks92",
+          "stepM": 500,
+          "color": "#1E5F96",
+          "widthMm": 0.2,
+          "labels": true
+        },
+        "points": {
+          "show": "all",
+          "ids": [],
+          "names": true,
+          "symbolMm": 6
+        },
+        "routes": {
+          "ids": [
+            "rt-1"
+          ],
+          "widthMm": 0.6
+        },
+        "frame": {
+          "coordinates": true
+        },
+        "legend": {
+          "north": true,
+          "scaleText": true,
+          "scaleBar": true,
+          "attribution": true
+        },
+        "text": {
+          "title": "Orientēšanās uzdevums",
+          "note": "",
+          "date": ""
+        },
+        "control": {
+          "segmentMm": 100
+        },
+        "output": {
+          "format": "pdf",
+          "minDpi": 300
+        }
+      },
+      {
+        "id": "pp-2",
+        "name": "Dalībnieka karte",
+        "audience": "participant",
+        "page": {
+          "size": "A4",
+          "orientation": "landscape",
+          "marginsMm": [
+            10,
+            10,
+            10,
+            10
+          ]
+        },
+        "extent": {
+          "area": "route",
+          "paddingM": 200,
+          "mode": "fixed",
+          "scale": 10000,
+          "rotationDeg": 0
+        },
+        "layers": [
+          "base-a"
+        ],
+        "grid": {
+          "type": "lks92",
+          "stepM": 500,
+          "color": "#1E5F96",
+          "widthMm": 0.2,
+          "labels": true
+        },
+        "points": {
+          "show": "all",
+          "ids": [],
+          "names": true,
+          "symbolMm": 6
+        },
+        "routes": {
+          "ids": [],
+          "widthMm": 0.6
+        },
+        "frame": {
+          "coordinates": true
+        },
+        "legend": {
+          "north": true,
+          "scaleText": true,
+          "scaleBar": true,
+          "attribution": true
+        },
+        "text": {
+          "title": "Orientēšanās uzdevums",
+          "note": "",
+          "date": ""
+        },
+        "control": {
+          "segmentMm": 100
+        },
+        "output": {
+          "format": "pdf",
+          "minDpi": 300
+        }
+      }
+    ]
   },
-  "participantSha256": "08ee4a73474b929b0ca92f25a274a086894fe88b9057387462eb596dd0fdf046",
-  "taskIds": []
+  "participantSha256": "08ee4a73474b929b0ca92f25a274a086894fe88b9057387462eb596dd0fdf046"
 }

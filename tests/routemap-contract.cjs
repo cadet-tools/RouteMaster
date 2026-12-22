@@ -1,6 +1,5 @@
 'use strict';
 // RouteMap datu modeļa (docs/ROUTEMAP-MODEL.md) saderība ar esošo kartīšu kodu. Tikai sintētiski dati, bez pārlūka un tīkla.
-// Šis nav RouteMap kods: toCard() ir līguma paraugs, ko īstā realizācija aizstās.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -18,22 +17,7 @@ for (const file of ['state', 'field-limits', 'grading', 'tasks']) vm.runInContex
 const submissions = read('baseline/routecheck/js/core/submissions.js');
 vm.runInContext(submissions.slice(0, submissions.indexOf('// Publicē aktīvo uzdevumu.')), base);
 
-function toCard(handoff) {
-    const { payload: p } = handoff, field = k => p.fields[k];
-    assert.equal(handoff.schema, 'route-exchange');
-    assert.equal(p.calc.angleFrom, 'gridNorth');
-    assert.ok(p.legs.length >= 1 && p.legs.length <= 60, 'serveris pieņem 1–60 posmus');
-    assert.ok(p.pointNames.every(n => n.length <= 10 && !/[,;\n]/.test(n)), 'punktu nosaukumi der ptCustom sarakstam');
-    const keys = Object.keys(p.fields);
-    return {
-        title: p.title.slice(0, 120),
-        refs: p.legs.map(leg => ({ ...Object.fromEntries(keys.map(k => [k, field(k) === 'off' ? '' : leg[k]])), over: {} })),
-        given: Object.fromEntries(keys.map(k => [k, field(k) === 'given'])),
-        cfg: { coordDigits: p.calc.digits, scale: p.calc.printScale, ptMode: 'custom', ptCustom: p.pointNames.join(',') },
-        // Saite uz karti ir pie ieraksta, nevis posmos: posmi aiziet vērtēšanas kontrolsummā un serverim.
-        mapLink: { ...p.map, calc: p.calc }
-    };
-}
+const { toCard } = require('../apps/map/handoff.js');
 function load(card) {
     base.card = card;
     vm.runInContext('title = card.title; refs = cp(card.refs); given = { ...defaultGiven(), ...card.given }; cfg = { ...defaultCfg(), ...card.cfg }; graded = defaultGraded();', base);

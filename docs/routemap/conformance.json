@@ -1,0 +1,281 @@
+{
+ "about": "map.project pārbaudes gadījumi jebkurai realizācijai. \"set\" un \"remove\" lieto ceļus ar punktiem uz \"base\" kopijas.",
+ "cases": [
+  {
+   "name": "tiešsaistes projekts",
+   "base": "project.json",
+   "expect": "ok"
+  },
+  {
+   "name": "nekalibrēts PDF",
+   "base": "project-uncalibrated.json",
+   "expect": "ok"
+  },
+  {
+   "name": "maršrutā punkts divreiz",
+   "base": "project.json",
+   "set": {
+    "routes.0.pointIds": [
+     "pt-s",
+     "pt-1",
+     "pt-s"
+    ]
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "maršruts bez punktiem, vēl top",
+   "base": "project.json",
+   "set": {
+    "routes.0.pointIds": []
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "nav neviena punkta un maršruta",
+   "base": "project.json",
+   "set": {
+    "points": [],
+    "routes": []
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "jaunāka shēma",
+   "base": "project.json",
+   "set": {
+    "v": 2
+   },
+   "expect": "newer"
+  },
+  {
+   "name": "cita shēma",
+   "base": "project.json",
+   "set": {
+    "schema": "map.published"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "nezināms lauks",
+   "base": "project.json",
+   "set": {
+    "activityId": "a1"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "trūkst lauka",
+   "base": "project.json",
+   "remove": [
+    "grid"
+   ],
+   "expect": "invalid"
+  },
+  {
+   "name": "nezināms punkta lauks",
+   "base": "project.json",
+   "set": {
+    "points.0.angle": "79"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "tukšs nosaukums",
+   "base": "project.json",
+   "set": {
+    "name": " "
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "punkta nosaukumā komats",
+   "base": "project.json",
+   "set": {
+    "points.1.name": "KP,1"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "punkta nosaukums garāks par 10",
+   "base": "project.json",
+   "set": {
+    "points.1.name": "Kontrolpunkts"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "atkārtots punkta id",
+   "base": "project.json",
+   "set": {
+    "points.1.id": "pt-s"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "maršrutā neesošs punkts",
+   "base": "project.json",
+   "set": {
+    "routes.0.pointIds": [
+     "pt-s",
+     "pt-x"
+    ]
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "vairāk par 60 posmiem",
+   "base": "project.json",
+   "set": {
+    "routes.0.pointIds": [
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1"
+    ]
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "platums ārpus robežām",
+   "base": "project.json",
+   "set": {
+    "points.0.pos.lat": 91
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "tiešsaistes kartei attēla pikseļi",
+   "base": "project.json",
+   "set": {
+    "points.0.pos": {
+     "space": "image",
+     "x": 1,
+     "y": 1
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "nekalibrētai kartei ģeogrāfiskas koordinātas",
+   "base": "project-uncalibrated.json",
+   "set": {
+    "points.0.pos": {
+     "space": "wgs84",
+     "lat": 57,
+     "lng": 24
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "nekalibrētai kartei režģis",
+   "base": "project-uncalibrated.json",
+   "set": {
+    "grid": {
+     "type": "lks92",
+     "stepM": 1000
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "punkts ārpus attēla",
+   "base": "project-uncalibrated.json",
+   "set": {
+    "points.0.pos.x": 3001
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "kalibrēta bez kalibrācijas",
+   "base": "project-uncalibrated.json",
+   "set": {
+    "source.georef": "calibrated"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "PDF bez lapas",
+   "base": "project-uncalibrated.json",
+   "set": {
+    "source.page": null
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "nezināms tiesību statuss",
+   "base": "project.json",
+   "set": {
+    "source.rights.print": "yes"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "redakcija nulle",
+   "base": "project.json",
+   "set": {
+    "revision": 0
+   },
+   "expect": "invalid"
+  }
+ ]
+}
