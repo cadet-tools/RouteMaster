@@ -124,13 +124,13 @@ const routeMapEditor = (() => {
             const choose = (label, value, options, set) => { const s = h('select', { disabled: readOnly, onchange: () => { if (!change(d => set(d, s.value))) paintSetup(); } }, options.map(([v, x]) => h('option', { value: v, selected: String(v) === String(value) }, x))); return field(label, s); };
             const known = layers.filter(l => l.kind === 'base').map(l => [l.id, l.title]);
             if (online && !known.some(([id]) => id === p().source.layerId)) known.unshift([p().source.layerId, t('Nepieejams slānis', 'Unavailable layer')]);
-            setup.replaceChildren(h('summary', {}, t('Kartes slāņi un režģis', 'Map layers and grid')), h('div', { class: 'map-rules' },
+            setup.replaceChildren(...[h('summary', {}, t('Kartes slāņi un režģis', 'Map layers and grid')), h('div', { class: 'map-rules' },
                 online && choose(t('Pamatkarte', 'Base map'), p().source.layerId, known, (d, v) => edits.setBase(d, v)),
                 geo && choose(t('Režģis', 'Grid'), p().grid.type, [['none', t('Bez režģa', 'No grid')], ['lks92', 'LKS-92']], (d, v) => { d.grid = v === 'none' ? { type: v } : { type: v, stepM: d.grid.stepM || 1000 }; if (v === 'none') d.participantView.grid = false; setTimeout(paintSetup); }),
-                geo && p().grid.type !== 'none' && choose(t('Režģa solis', 'Grid step'), p().grid.stepM, [...new Set([...STEPS, p().grid.stepM])].sort((a, b) => a - b).map(s => [s, km(s) + ' m']), (d, v) => { d.grid.stepM = +v; })),
+                engine.gridStep && geo && p().grid.type !== 'none' && choose(t('Režģa solis', 'Grid step'), p().grid.stepM, [...new Set([...STEPS, p().grid.stepM])].sort((a, b) => a - b).map(s => [s, km(s) + ' m']), (d, v) => { d.grid.stepM = +v; })),
                 online && layers.some(l => l.kind === 'overlay') && h('div', { class: 'map-checks' }, layers.filter(l => l.kind === 'overlay').map(l => { const box = h('input', { type: 'checkbox', disabled: readOnly, checked: p().layers.some(x => x.id === l.id && x.visible), onchange: () => { if (!change(d => edits.setOverlay(d, l.id, box.checked))) box.checked = !box.checked; } }); return h('label', {}, box, l.title); })),
                 !readOnly && h('div', { class: 'map-checks' }, (() => { const box = h('input', { type: 'checkbox', checked: inRoute, onchange: () => { inRoute = box.checked; } }); return h('label', {}, box, t('Jaunus punktus pievienot maršrutam', 'Add new points to the route')); })()),
-                !geo && h('p', { class: 'muted map-gap' }, t('Karte nav kalibrēta. Punktus var likt un drukāt, bet koordinātas, leņķi un attālumi nav pieejami.', 'The map is not calibrated. Points can be placed and printed, but coordinates, bearings and distances are not available.')));
+                !geo && h('p', { class: 'muted map-gap' }, t('Karte nav kalibrēta. Punktus var likt un drukāt, bet koordinātas, leņķi un attālumi nav pieejami.', 'The map is not calibrated. Points can be placed and printed, but coordinates, bearings and distances are not available.'))].filter(Boolean));
             setup.open = wasOpen;
         }
         // Karti veido tikai tad, kad tās vieta jau ir lapā un tai ir izmērs.

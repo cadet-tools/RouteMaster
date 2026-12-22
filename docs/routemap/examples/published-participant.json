@@ -2,63 +2,64 @@
   "schema": "map.participant",
   "v": 1,
   "id": "pub-demo-1",
-  "image": {
-    "assetId": "asset-pub-demo",
-    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "widthPx": 2704,
-    "heightPx": 1252
+  "online": {
+    "layerId": "base-a",
+    "overlays": [],
+    "bounds": {
+      "south": 56.95338,
+      "west": 24.0984,
+      "north": 56.9693,
+      "east": 24.14747
+    },
+    "grid": {
+      "type": "lks92",
+      "stepM": 500
+    }
   },
-  "scale": 10000,
-  "gridDrawn": true,
   "points": [
     {
       "name": "S",
       "symbol": "triangle",
-      "x": 0.0874,
-      "y": 0.5104
-    },
-    {
-      "name": "KP1",
-      "symbol": "circle",
-      "x": 0.2966,
-      "y": 0.4245
-    },
-    {
-      "name": "KP2",
-      "symbol": "circle",
-      "x": 0.6855,
-      "y": 0.8113
-    },
-    {
-      "name": "KP3",
-      "symbol": "circle",
-      "x": 0.8034,
-      "y": 0.7264
-    },
-    {
-      "name": "KP4",
-      "symbol": "circle",
-      "x": 0.9126,
-      "y": 0.1887
-    },
-    {
-      "name": "KP5",
-      "symbol": "circle",
-      "x": 0.6003,
-      "y": 0.4717
+      "x": 0.18338,
+      "y": 0.50491
     },
     {
       "name": "F",
       "symbol": "double",
-      "x": 0.1284,
-      "y": 0.8113
+      "x": 0.21471,
+      "y": 0.685
+    },
+    {
+      "name": "KP1",
+      "symbol": "circle",
+      "x": 0.34395,
+      "y": 0.454
+    },
+    {
+      "name": "KP5",
+      "symbol": "circle",
+      "x": 0.57684,
+      "y": 0.48291
+    },
+    {
+      "name": "KP2",
+      "symbol": "circle",
+      "x": 0.64196,
+      "y": 0.68626
+    },
+    {
+      "name": "KP3",
+      "symbol": "circle",
+      "x": 0.73249,
+      "y": 0.63577
+    },
+    {
+      "name": "KP4",
+      "symbol": "circle",
+      "x": 0.81665,
+      "y": 0.3144
     }
   ],
   "routes": [],
-  "instruments": [
-    "compass",
-    "protractor",
-    "ruler"
-  ],
   "attribution": ""
 }

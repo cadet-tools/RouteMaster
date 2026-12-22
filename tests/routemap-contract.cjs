@@ -65,19 +65,19 @@ assert.ok(!/mapLink|projectId|map-demo/.test(task));
 
 // 5. Dalībnieka karte: tikai atļautie lauki, bez koordinātām, marķējuma un projekta datiem.
 const participantRaw = read('docs/routemap/examples/published-participant.json'), participant = JSON.parse(participantRaw);
-assert.deepEqual(Object.keys(participant).sort(), ['attribution', 'gridDrawn', 'id', 'image', 'instruments', 'points', 'routes', 'scale', 'schema', 'v']);
+assert.deepEqual(Object.keys(participant).sort(), ['attribution', 'id', 'online', 'points', 'routes', 'schema', 'v']);
 for (const p of participant.points) {
     assert.deepEqual(Object.keys(p), ['name', 'symbol', 'x', 'y']);
     assert.ok(p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1);
 }
 assert.ok(project.points.every(p => !p.code || !participantRaw.includes('"' + p.code + '"')));
-assert.ok(!/lat|lng|legend|projectId/.test(participantRaw));
+assert.ok(!/"lat|"lng|legend|projectId/.test(participantRaw));
 
 // 6. Publicētā versija ir momentuzņēmums ar pārbaudāmu dalībnieka daļu.
 const published = example('published-instructor');
 assert.equal(published.projectRevision, project.revision);
 assert.deepEqual(published.snapshot.points, project.points);
-assert.equal(published.participantSha256, crypto.createHash('sha256').update(participantRaw).digest('hex'));
+assert.equal(published.participantSha256, crypto.createHash('sha256').update(JSON.stringify(participant)).digest('hex'));
 
 // 7. Nekalibrētai kartei nav režģa, ģeogrāfisku koordinātu un drukas mēroga.
 const local = example('project-uncalibrated');

@@ -121,20 +121,59 @@ for (const change of [h => { h.payload.legs[0].from = '1'; }, h => { h.payload.l
 }
 code(() => handoffs.check({ ...handoff, version: 2 }), 'newer');
 
+{
+    // 30 posmi der, 31 vairs ne: tik daudz atver RouteWrite.
+    const long = n => { const p = model.copy(example); p.points = Array.from({ length: n + 1 }, (_, i) => ({ ...p.points[0], id: 'q' + i, name: 'P' + i })); p.groups = []; p.routes = [{ id: 'rt-1', name: 'Garais', pointIds: p.points.map(x => x.id) }];
+        return () => model.buildHandoff(p, 'rt-1', { engine: 't', grid: 'lks92', planar: p.points.map((x, i) => ({ id: x.id, e: 506000 + i * 100, n: 313000 })), legs: Array.from({ length: n }, () => ({ angle: 90, distance: 100 })) }, { printScale: 10000 }); };
+    assert.equal(long(30)().payload.legs.length, 30);
+    code(long(31), 'long-route');
+}
+
 // 9. Dalībnieka daļa: tikai atļautais, arī ja vadītāja datos ir marķējumi un piezīmes.
 const secret = model.copy(example);
 secret.points.forEach((x, i) => { x.code = 'KODS' + i; x.notes = 'SLEPENS'; x.legend = 'LEGENDA'; });
 const published = model.publishedFrom(secret, { id: 'pub-x', number: 1, now: example.updated });
-const render = { image: { assetId: 'a', sha256: '0'.repeat(64), widthPx: 10, heightPx: 10, path: 'C:/privats' }, scale: 10000, gridDrawn: true,
-    places: Object.fromEntries(secret.points.map((x, i) => [x.id, { x: i / 10, y: 0.5, e: 506531 }])) };
-const shown = model.participantMap(published, render), raw = JSON.stringify(shown);
-assert.ok(!/KODS|SLEPENS|LEGENDA|lat|lng|506531|privats|map-demo|pt-/.test(raw));
-assert.equal(shown.routes.length, 0);
-secret.participantView = { ...secret.participantView, points: false, names: false, route: true };
-const line = model.participantMap(model.publishedFrom(secret, { id: 'pub-y', number: 1, now: example.updated }), render);
-assert.equal(line.points.length, 0);
-assert.equal(line.routes[0].length, 7);
-code(() => model.participantMap(published, { ...render, gridDrawn: false }), 'invalid');
+const maps = require('../apps/map/participant.js'), given = (view, change = () => {}) => { const p = model.copy(secret); p.participantView = { points: true, names: true, route: false, grid: true, instruments: [], ...view }; change(p); return model.publishedFrom(p, { id: 'pub-x', number: 1, now: example.updated }); };
+secret.source.rights.attribution = 'Avots';
+const { data: shown, text: sent } = maps.from(given({}));
+assert.equal(sent, JSON.stringify(shown));
+assert.ok(sent.length < 1000, 'ietilpst uzdevuma saitē: ' + sent.length);
+assert.ok(!/KODS|SLEPENS|LEGENDA|"lat|"lng|map-demo|pt-|rt-|Meža/.test(sent));
+assert.deepEqual([shown.routes, shown.points.length, shown.attribution], [[], 7, 'Avots']);
+assert.deepEqual(shown.points.map(x => x.x), shown.points.map(x => x.x).sort((a, b) => a - b), 'kārtība pēc vietas, ne pēc maršruta');
+// Atpakaļ dzinējam: derīgs projekts, un punkti ir savās vietās ar kļūdu zem 0,1 m.
+const returned = model.validateProject(maps.toProject(shown));
+for (const x of secret.points) {
+    const y = returned.points.find(q => q.name === x.name);
+    assert.ok(Math.abs(x.pos.lat - y.pos.lat) * 111300 < 0.1 && Math.abs(x.pos.lng - y.pos.lng) * 60800 < 0.1, x.name);
+}
+const hidden = maps.from(given({}), { show: { points: false, grid: false } }).data;
+assert.deepEqual([hidden.points, hidden.online.grid], [[], { type: 'none' }], 'show aizstāj projekta izvēli');
+const line = maps.from(given({ points: false, route: true })).data, drawn = model.validateProject(maps.toProject(line));
+assert.deepEqual([line.points.length, line.routes[0].length, drawn.routes[0].pointIds.length], [0, 7, 7]);
+assert.ok(drawn.points.every(x => x.name === '·' && x.role === 'control'));
+assert.equal(maps.toProject(maps.from(given({ route: true })).data).points.length, 7, 'maršruts lieto tos pašus punktus');
+code(() => maps.from(given({}, p => { p.points = Array.from({ length: 60 }, (_, i) => ({ ...p.points[0], id: 'q' + i, name: 'P' + i })); p.routes = []; p.groups = []; })), 'participant-too-large');
+code(() => maps.from(given({}, p => { p.points = []; p.routes = []; p.groups = []; })), 'no-points');
+code(() => maps.validate({ ...shown, answers: [] }), 'invalid');
+code(() => maps.validate({ ...shown, image: {} }), 'invalid');
+code(() => maps.validate({ ...shown, v: 2 }), 'newer');
+maps.validate(JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/routemap/examples/published-participant.json'), 'utf8')));
+const fileChecks = (async () => {
+    const bytes = Buffer.from([0x89, 0x50, 1, 2, 3]), sha256 = require('node:crypto').createHash('sha256').update(bytes).digest('hex');
+    const local = maps.from(given({ grid: false }, p => {
+        p.source = { kind: 'image', assetId: 'asset-1', sha256, fileName: 'Slepens nosaukums.png', page: null, widthPx: 1000, heightPx: 500, georef: 'none', calibration: null, rights: p.source.rights };
+        p.grid = { type: 'none' }; p.layers = []; p.points.forEach((x, i) => { x.pos = { space: 'image', x: i * 100, y: 250 }; });
+    })).data;
+    assert.ok(!/Slepens/.test(JSON.stringify(local)));
+    assert.equal(model.validateProject(maps.toProject(local)).points[1].pos.x, 100);
+    const packed = await maps.packFile(local, new Blob([bytes])), opened = await maps.openFile(packed, 'pub-x');
+    assert.deepEqual(opened.data, local);
+    assert.deepEqual(Buffer.from(await opened.blob.arrayBuffer()), bytes);
+    await assert.rejects(maps.openFile(packed, 'cits'), { code: 'wrong-map' });
+    await assert.rejects(maps.packFile(local, new Blob(['cits'])), { code: 'file-damaged' });
+    await assert.rejects(maps.openFile(new Blob(['{}'])), { code: 'not-map-file' });
+})();
 
 // 10. Rezerves kopijas pārbaude: jaunāku versiju pielaiž, bojātu un svešu noraida.
 for (const [key, value] of storage.map) {
@@ -151,6 +190,8 @@ const load = files => { const c = vm.createContext({ crypto }); for (const f of 
 const cards = load(['handoff.js']);
 cards.text = JSON.stringify(handoff);
 assert.deepEqual(Object.keys(vm.runInContext('routeMapHandoff.toCard(routeMapHandoff.check(JSON.parse(text)))', cards)), ['title', 'refs', 'given', 'cfg', 'mapLink']);
-assert.equal(vm.runInContext('typeof routeMapStore.validate + typeof routeMapStore.create', load(['handoff.js', 'model.js', 'store.js'])), 'functionfunction');
+assert.equal(vm.runInContext('typeof routeMapStore.validate + typeof routeMapStore.create', load(['handoff.js', 'participant.js', 'model.js', 'store.js'])), 'functionfunction');
 
-console.log('routemap-store: OK (' + cases.length + ' kopīgie gadījumi)');
+assert.equal(vm.runInContext('typeof routeMapParticipant.toProject', load(['participant.js'])), 'function');
+
+fileChecks.then(() => console.log('routemap-store: OK (' + cases.length + ' kopīgie gadījumi)'), e => { console.error(e); process.exit(1); });

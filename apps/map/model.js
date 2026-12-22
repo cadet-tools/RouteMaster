@@ -5,7 +5,6 @@ const routeMapModel = (handoff => {
     // Darba noklusējumi, nevis īpašnieka lēmumi. Maina tikai šeit.
     const DEFAULTS = Object.freeze({
         grid: 'lks92', digits: 8, coordinateRounding: 'truncate', angleStepDeg: 1, distanceStepM: 10,
-        participantMap: 'print',
         fields: Object.freeze({ from: 'grade', to: 'grade', angle: 'grade', distance: 'grade', legend: 'given', notes: 'off', mark: 'off' })
     });
     const { MapError, fail, need, copy, isObject, isId, text, count, within, time, sha, shape, list, parse, MAX_LEGS, MAX_JSON, DIGITS } = handoff.kit;
@@ -59,7 +58,7 @@ const routeMapModel = (handoff => {
                 need(point.pos.space === 'image' && p.source.kind !== 'online' && within(point.pos.x, 0, p.source.widthPx) && within(point.pos.y, 0, p.source.heightPx), at + '.pos');
             }
         });
-        for (const [name, max, length] of [['groups', 100, MAX_POINTS], ['routes', 50, MAX_LEGS + 1]]) {
+        for (const [name, max, length] of [['groups', 100, MAX_POINTS], ['routes', 50, 61]]) {
             list(p[name], max, name);
             p[name].forEach((item, i) => {
                 const at = name + '[' + i + ']';
@@ -127,26 +126,6 @@ const routeMapModel = (handoff => {
             engine, snapshot: copy(content(project)), participantSha256
         });
     }
-    // Dalībnieka daļa: tikai atļautie lauki, katrs nosaukts. `render` iedod dzinējs: attēlu un punktu vietas tajā (0–1).
-    function participantMap(published, render) {
-        const { snapshot: s } = published, view = s.participantView;
-        const place = id => {
-            const p = render.places[id];
-            need(isObject(p) && within(p.x, 0, 1) && within(p.y, 0, 1), 'render.places.' + id);
-            return { x: p.x, y: p.y };
-        };
-        const { assetId, sha256, widthPx, heightPx } = render.image;
-        need(isId(assetId) && sha(sha256) && count(widthPx) && count(heightPx), 'render.image');
-        need(!!render.gridDrawn === view.grid, 'render.gridDrawn');
-        return {
-            schema: 'map.participant', v: VERSION, id: published.id, image: { assetId, sha256, widthPx, heightPx },
-            scale: s.source.georef === 'none' ? null : render.scale, gridDrawn: view.grid,
-            points: view.points ? s.points.map(p => ({ name: view.names ? p.name : '', symbol: p.symbol, ...place(p.id) })) : [],
-            routes: view.route ? s.routes.map(r => r.pointIds.map(place)) : [],
-            instruments: [...view.instruments], attribution: s.source.rights.attribution
-        };
-    }
-
     // Plaknes koordinātas → kartītes cipari. Vispirms noapaļo līdz milimetram, lai aprēķina troksnis
     // (506529,9999999) nepārlec uz blakus kvadrātu.
     function gridDigits(e, n, digits) {
@@ -168,6 +147,7 @@ const routeMapModel = (handoff => {
         if (project.source.georef === 'none') fail('uncalibrated');
         const total = route.pointIds.length - 1;
         if (total < 1) fail('short-route');
+        if (total > MAX_LEGS) fail('long-route', String(total));
         const rules = { ...DEFAULTS, ...options, fields: { ...DEFAULTS.fields, ...options.fields } };
         if (rules.coordinateRounding !== 'truncate') fail('invalid', 'coordinateRounding');
         if (measure.grid !== rules.grid || project.grid.type !== rules.grid) fail('grid-mismatch', project.grid.type + '/' + measure.grid);
@@ -198,6 +178,6 @@ const routeMapModel = (handoff => {
             }
         });
     }
-    return { DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, blankProject, publishedFrom, participantMap, gridDigits, buildHandoff };
+    return { DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, blankProject, publishedFrom, gridDigits, buildHandoff };
 })(typeof module !== 'undefined' ? require('./handoff.js') : routeMapHandoff);
 if (typeof module !== 'undefined') module.exports = routeMapModel;
