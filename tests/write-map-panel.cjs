@@ -234,10 +234,10 @@ async function main(dir) {
         const first = await fit();
         for (const button of ['in', 'in', 'out']) {
             await page.locator('#rwm-canvas .leaflet-control-zoom-' + button).click(); await page.waitForTimeout(300);
-            // A busy machine zooms slowly: read the scale once the movement has ended.
+            // A busy machine zooms slowly: the scale has to be right once the movement has ended.
             await page.waitForFunction(() => !document.querySelector('.leaflet-zoom-anim'));
             let now = await fit();
-            for (let last = NaN, n = 0; now !== last && n < 20; n++) { last = now; await page.waitForTimeout(200); now = await fit(); }
+            for (let n = 0; Math.abs(now / first - 1) >= .01 && n < 40; n++) { await page.waitForTimeout(200); now = await fit(); }
             assert.ok(Math.abs(now / first - 1) < .01, `scale after zoom ${button}: ${first} → ${now}`);
         }
         // The ruler follows the scale of the card: this task is 1 : 50 000, so it is twice as long on the map as at 1 : 25 000.

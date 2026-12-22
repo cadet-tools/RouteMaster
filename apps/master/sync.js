@@ -293,6 +293,46 @@ const routeDrive = (() => {
         } catch (e) { replace(previous); throw e; }
         window.dispatchEvent(new Event('route-drive-change'));
     }
+    // Notices are partly written by the program itself: every device counts what it has already seen. So two devices can
+    // differ without anybody having changed anything. When at most one of them changed the real work since the last
+    // sync, the notices are joined and nothing is lost; when both did, or one review record differs, the leader decides.
+    const noticeKey = 'route-suite:v1:notices';
+    const work = entries => JSON.stringify(entries.filter(([k]) => k !== noticeKey));
+    const noticesOf = entries => entries.find(([k]) => k === noticeKey)?.[1];
+    function joinNotices(mine,theirs) {
+        if (!mine || !theirs || mine === theirs) return mine || theirs || '';
+        const a = JSON.parse(mine), b = JSON.parse(theirs), cases = {...b.cases};
+        for (const [id,c] of Object.entries(a.cases || {})) {
+            if (cases[id] && JSON.stringify(cases[id]) !== JSON.stringify(c)) return null;
+            cases[id] = c;
+        }
+        // A notice deleted on one device stays deleted, unless its content has changed since (family.js, signature).
+        const gone = (v,x) => {
+            if (!v.dismissed?.[x.id] || v.items.some(y => y.id === x.id)) return false;
+            try { const [,group,title,detail,href] = JSON.parse(v.dismissed[x.id]); return JSON.stringify([group,title,detail,href]) === JSON.stringify([x.group || '',x.title,x.detail,x.href]); }
+            catch { return false; }
+        };
+        const items = new Map();
+        for (const x of [...a.items,...b.items]) {
+            if (gone(a,x) || gone(b,x)) continue;
+            const y = items.get(x.id), last = !y || x.at > y.at ? x : y;
+            items.set(x.id,y && y.at === x.at ? {...last,read:!!(x.read || y.read)} : last);
+        }
+        const seen = {...b.seen};
+        for (const [k,v] of Object.entries(a.seen || {})) seen[k] = {i:Math.max(v.i,seen[k]?.i || 0),r:Math.max(v.r,seen[k]?.r || 0)};
+        return JSON.stringify({...b,...a,cases,seen,dismissed:{...b.dismissed,...a.dismissed},items:[...items.values()].sort((x,y) => y.at-x.at).slice(0,200)});
+    }
+    async function join(m,local,newest) {
+        const mine = work(local), theirs = work(newest);
+        if (!m.work || (mine !== theirs && await hash(mine) !== m.work && await hash(theirs) !== m.work)) return null;
+        const notices = joinNotices(noticesOf(local),noticesOf(newest));
+        if (notices === null) return null;
+        const entries = (await hash(mine) !== m.work ? local : newest).filter(([k]) => k !== noticeKey);
+        if (notices) entries.push([noticeKey,notices]);
+        entries.sort(([a],[b]) => a < b ? -1 : 1);
+        check(entries);
+        return entries;
+    }
     const canPull = () => master && !masterIntake.active() && !document.querySelector('#main form:focus-within, #main form[data-editing]');
     async function sync(choice) {
         const s = session(), m = meta();
@@ -313,31 +353,37 @@ const routeDrive = (() => {
         const dirty = m.digest ? digest !== m.digest : instructorBackup.hasWork();
         if (m.digest && !copies.some(c=>covers(c.clock,m.clock))) fail('error');
         if (choice && (conflicts?.raw !== raw || conflicts?.signature !== signature)) fail('wait');
-        if (changed && (!newest || (dirty && raw !== JSON.stringify(newest.entries))) && !choice) {
+        const differs = changed && !!newest && dirty && raw !== JSON.stringify(newest.entries) && !choice;
+        const joined = differs ? await join(m,local,newest.entries) : null;
+        if (changed && (!newest || (differs && !joined)) && !choice) {
             conflicts = {raw,signature,newest};
             fail('conflict');
         }
-        let final = raw, pulled = false;
+        let final = raw, pulled = false, own = false;
         if (changed && choice !== 'local') {
             if (!newest || !canPull()) fail('wait');
-            final = JSON.stringify(newest.entries);
+            final = JSON.stringify(joined || newest.entries);
             pulled = true;
+            // The other device gets the joined notices (and this device's work) too.
+            own = !!joined && final !== JSON.stringify(newest.entries);
+            if (own) clock[m.device] = (clock[m.device] || 0)+1;
         } else if (dirty || !files.length || choice === 'local') {
             clock[m.device] = (clock[m.device] || 0)+1;
             await upload(s,m,files,clock,local);
         }
-        const updated = {...m,clock,digest:await hash(final),time:Date.now()};
+        const updated = {...m,clock,digest:await hash(final),work:await hash(work(JSON.parse(final))),time:Date.now()};
         if (!live(s) || JSON.stringify(meta()) !== JSON.stringify(m)) fail('wait');
         if (pulled) {
-            await navigator.locks.request(metaKey+':editor',{ifAvailable:true},lock => {
+            await navigator.locks.request(metaKey+':editor',{ifAvailable:true},async lock => {
                 if (!lock) fail('tabs');
+                if (own) await upload(s,m,files,clock,joined);
                 if (!live(s) || capture() !== raw || !canPull()) fail('wait');
-                apply(newest.entries,updated);
+                apply(JSON.parse(final),updated);
             });
         } else localStorage.setItem(metaKey,JSON.stringify(updated));
         conflicts = null;
         lastCapture = final;
-        lastList = pulled || (!dirty && files.length && !choice) ? signature : null;
+        lastList = (pulled && !own) || (!dirty && files.length && !choice) ? signature : null;
         if (capture() !== final) fail('wait');
     }
     async function connect() {
