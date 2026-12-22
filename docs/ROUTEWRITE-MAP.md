@@ -34,3 +34,5 @@ node tests/write-map-choice.cjs /tmp/b
 ```
 
 `tests/routemap-engine-stub.js` der kā dzinējs visiem trim; tad kartes bīdīšanu un instrumentus nepārbauda.
+
+Izmēģinājums vienā failā, bez servera: `node scripts/build-routewrite-trial.cjs /tmp/b <izvade.html>`. Tajā ir privātais dzinējs, tāpēc failu neliek repozitorijā.
