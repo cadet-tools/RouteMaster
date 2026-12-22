@@ -211,9 +211,13 @@ const server = http.createServer((req, res) => {
             assert.match(await page.locator('.map-readout').innerText(), /LKS-92 X/);
             await tab('Nodot RouteCards');
             await page.getByText('Aprēķinātās atbildes', { exact: true }).waitFor();
+            await tab('Druka');
+            await press('Jauna vadītāja karte');
+            await page.locator('.stub-sheet, .map-print-main h2').first().waitFor();
+            await press('Dzēst');
             await tab('Karte');
             await dots.nth(1).waitFor();
-            await press('Atsaukt');
+            await press('Atsaukt'); await press('Atsaukt'); await press('Atsaukt');
             await page.getByText('Karte nav kalibrēta, tāpēc leņķus').waitFor();
             await dots.nth(1).waitFor();
             // Fails pazudis: punkti paliek, un der tikai tas pats fails.

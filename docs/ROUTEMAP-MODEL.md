@@ -106,6 +106,8 @@ Nodošana notiek tajā pašā cilnē: aploksne ir `sessionStorage` atslēgā `ro
 
 Dzinējs vienam maršrutam iedod nenoapaļotas vērtības: `{engine, grid, planar:[{id,e,n}], legs:[{angle,distance}]}`. Noapaļo tikai RouteMap. Pirms koordinātu nogriešanas vērtību noapaļo līdz milimetram, lai aprēķina troksnis nepārceltu punktu blakus kvadrātā.
 
+Savu attēlu vai PDF kalibrē pēc punktiem ar zināmu LKS-92 koordinātu (`mapEngine.calibrate`, vismaz divi, ieteicami četri). `source.calibration` ir `{grid, pairs, residualM}`, un punkti paliek attēla pikseļos.
+
 ### Trīs riski, kas jāievēro
 
 - **Režģa izvēle maina pareizo leņķi.** Latvijā LKS-92 un UTM (MGRS) režģa ziemeļi atšķiras par aptuveni 2,5°, bet kartītes noklusējuma pielaide ir 2°. Ja vadītājs rēķina vienā režģī un dalībnieks mēra otrā, visi leņķi ir kļūdaini. Tāpēc režģis ir obligāta nodošanas daļa, un izdrukātajai kartei jābūt ar to pašu režģi.
@@ -122,7 +124,7 @@ Vadītājs katram uzdevumam izvēlas fizisku vai interaktīvu karti. Tāpēc vie
 
 | Dati | Vadītāja daļa `map.published` | Dalībnieka daļa `map.participant` |
 |---|---|---|
-| Karte | avota norāde un iestatījumi | `online` (slānis, papildslāņi, robežas, režģis) **vai** `image` (attēls) |
+| Karte | avota norāde un iestatījumi | `online` (slānis, papildslāņi, robežas, režģis) **vai** `image` (attēls, tā kalibrēšana un režģis) |
 | Punktu vieta | koordinātas | tikai vieta kartē, 0–1 no kreisās un augšējās malas |
 | Punkti, nosaukumi, maršruta līnija, režģis | ir | tikai tas, ko vadītājs atļāvis |
 | Leģenda | ir | nav; dotie lauki nāk ar uzdevumu |
@@ -191,9 +193,9 @@ RouteMaster vidē RouteMap paliek ar statusu «Izstrādē», līdz tas ir pārba
 
 `tests/routemap-store.cjs` pārbauda glabāšanu, versijas, cilņu konfliktu, pilnu krātuvi, noapaļošanu un dalībnieka datu atlasi. `tests/routemap-ui.cjs` iziet saskarni pārlūkā datora un telefona izmērā.
 
-Ar īsto dzinēju 0.2.0 un aizstātām kartes flīzēm datora un telefona izmērā apskatīts: karte, LKS-92 režģis, punkta likšana, maršruta aprēķini un dalībnieka skats. Pastāvīgie testi lieto dzinēja imitāciju `tests/routemap-engine-stub.js`, jo dzinējs ir privātā repozitorijā.
+Ar īsto dzinēju 0.4.1 un aizstātām kartes flīzēm apskatīts: karte, LKS-92 režģis, punkta likšana, maršruta aprēķini un dalībnieka skats datora un telefona izmērā; attēla un PDF karte, kalibrēšana un drukas PDF datorā. PDF mērogā 1:25 000 režģa kvadrāts ir 40,0 mm un kontrolnogrieznis 100,0 mm. Tas ir mērījums failā, nevis uz papīra. Ar dzinēju 0.3.0 izmēģinājuma apvienojumā ar integrācijas zaru `tests/map-to-grade.cjs` izgāja ceļu no kartes līdz 100 % vērtējumam, kad kartē pirms punktu likšanas pietuvinājās. Pastāvīgie testi lieto dzinēja imitāciju `tests/routemap-engine-stub.js`, jo dzinējs ir privātā repozitorijā.
 
-Nav pārbaudīts: īsti karšu serveri, īsts tālrunis, īsts PDF, PDF kā kartes avots, viss ceļš līdz novērtētai kartītei. Pilnā regresija nav palaista, jo esošais kods nav mainīts.
+Nav pārbaudīts: īsti karšu serveri, īsts tālrunis, uz papīra izdrukāta karte. Pilnā regresija nav palaista, jo esošais kods nav mainīts.
 
 ## 10. Lēmumi, kas jāpieņem īpašniekam
 
