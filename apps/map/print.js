@@ -8,14 +8,33 @@ const routeMapPrint = (() => {
         const geo = project.source.georef !== 'none', learner = audience === 'participant';
         return {
             id, name, audience, page: { size: 'A4', orientation: 'portrait', marginsMm: [10, 10, 10, 10] },
-            extent: { area: 'route', paddingM: 200, mode: geo ? 'fixed' : 'fit', scale: geo ? 10000 : null, rotationDeg: 0 },
+            extent: { area: 'route', paddingM: 200, mode: geo ? 'fixed' : 'fit', scale: geo ? 25000 : null, rotationDeg: 0 },
             layers: null, // vienmēr kartē redzamie slāņi
-            grid: geo ? { type: 'lks92', stepM: STEP[10000], color: '#1E5F96', widthMm: 0.2, labels: true } : { type: 'none' },
+            grid: geo ? { type: 'lks92', stepM: STEP[25000], color: '#1E5F96', widthMm: 0.2, labels: true } : { type: 'none' },
             points: { show: 'all', ids: [], names: true, symbolMm: 6 },
             routes: { ids: learner ? [] : project.routes.slice(0, 1).map(r => r.id), widthMm: 0.6 },
             frame: { coordinates: geo }, legend: { north: true, scaleText: geo, scaleBar: geo, attribution: true },
             text: { title: learner ? 'Orientēšanās uzdevums' : project.name, note: '', date: '' }, control: { segmentMm: 100 }, output: { format: 'pdf', minDpi: 300 }
         };
+    }
+    const squareMm = (scale, stepM) => stepM * 1000 / scale;
+    const stepOf = grid => grid.type === 'none' ? 0 : grid.stepM;
+    // Vai kartītes atbildes dalībnieks tiešām var nomērīt ar izsniegto karti. Instrumentu likumus zina dzinējs
+    // (`checkInstruments`); šeit neko nemaina, tikai savāc nesaderības.
+    function mismatches(project, rules, checkInstruments) {
+        const found = [], { fields, digits, printScale: scale } = rules;
+        const sheets = project.printProfiles.filter(p => p.audience === 'participant' && p.extent.scale), sheet = sheets.find(p => p.extent.scale === scale);
+        if (sheets.length && !sheet) found.push({ code: 'scale', scale, printed: sheets[0].extent.scale });
+        if (fields.from !== 'grade' && fields.to !== 'grade') return found;
+        const reader = options => checkInstruments({ ...options, instruments: ['coordinateScale'] })[0];
+        const paper = reader({ medium: 'paper', scale, stepM: sheet ? stepOf(sheet.grid) : STEP[scale] || 1000 });
+        if (sheet && paper.status !== 'ok') found.push({ code: 'paper', message: paper.message });
+        // Pusi no mazākās iedaļas ar aci vēl var novērtēt, mazāk ne.
+        const precision = digits === 12 ? 1 : 10 ** (5 - digits / 2);
+        if (paper.divisionM && precision < paper.divisionM / 2) found.push({ code: 'digits', precision, division: paper.divisionM });
+        const screen = reader({ medium: 'screen', stepM: project.participantView.grid ? stepOf(project.grid) : 0 });
+        if (screen.status !== 'ok') found.push({ code: 'screen', message: screen.message });
+        return found;
     }
     function setScale(p, scale) { p.extent.scale = scale; if (p.grid.type !== 'none' && STEP[scale]) p.grid.stepM = STEP[scale]; }
     const PAGES = [['A4', 'portrait'], ['A4', 'landscape'], ['A3', 'portrait'], ['A3', 'landscape']];
@@ -60,6 +79,15 @@ const routeMapPrint = (() => {
         const choose = (label, value, options, set) => { const s = h('select', { disabled: readOnly, onchange: () => change(p => set(p, s.value)) }, options.map(([v, x]) => h('option', { value: v, selected: String(v) === String(value) }, x))); return field(label, s); };
         const tick = (label, value, set) => { const c = h('input', { type: 'checkbox', checked: value, disabled: readOnly, onchange: () => change(p => set(p, c.checked)) }); return h('label', {}, c, label); };
         const write = (label, value, max, set) => { const i = h('input', { type: 'text', maxlength: max, value, disabled: readOnly, onchange: () => change(p => set(p, i.value.trim())) }); return field(label, i); };
+        // Dzinēja vērtējums koordinātu noteicējam. Soli vai mērogu maina tikai vadītājs.
+        function readerNote(p) {
+            const { status, message, suggestedStepM: step } = engine.checkInstruments({ medium: 'paper', scale: p.extent.scale, stepM: p.grid.stepM, instruments: ['coordinateScale'] })[0];
+            if (status === 'ok') return h('p', { class: 'muted map-gap' }, ctx.english() ? 'The coordinate reader fits this grid.' : message);
+            const byStep = STEP[p.extent.scale] === step;
+            return h('div', { class: 'map-warn' }, ctx.english() ? 'The coordinate reader does not fit: the grid square must be 40 mm.' : message, !readOnly && h('div', { class: 'map-gap' }, byStep
+                ? button(t('Iestatīt soli ', 'Set step to ') + step.toLocaleString('lv-LV') + ' m', () => change(x => { x.grid.stepM = step; }))
+                : button(t('Iestatīt mērogu ', 'Set scale to ') + scaleText(25000), () => change(x => setScale(x, 25000)))));
+        }
         function create(audience) {
             const name = audience === 'participant' ? t('Dalībnieka karte', 'Participant map') : t('Vadītāja karte', 'Instructor map');
             let n = project().printProfiles.length + 1;
@@ -81,7 +109,7 @@ const routeMapPrint = (() => {
                 return;
             }
             Promise.resolve(engine.renderPreview(result.plan, sheet, files)).catch(e => { console.error(e); if (!closed && mine === turn) say(t('Priekšskatījumu neizdevās parādīt.', 'The preview could not be shown.'), true); });
-            if (!readOnly && result.plan.scale && result.plan.center && result.plan.plane === 'EPSG:3059') { movable = result.plan; sheet.classList.add('movable'); }
+            if (!readOnly && result.plan.scale && result.plan.center && ['lks92', 'EPSG:3059'].includes(result.plan.plane)) { movable = result.plan; sheet.classList.add('movable'); }
             const make = button(t('Izveidot PDF', 'Create PDF'), async () => {
                 if (busy) return;
                 busy = true; make.disabled = true;
@@ -118,10 +146,10 @@ const routeMapPrint = (() => {
                     geo && choose(t('Mērogs', 'Scale'), p.extent.scale, SCALES.map(s => [s, scaleText(s)]), (x, v) => setScale(x, +v)),
                     choose(t('Teritorija', 'Area'), p.extent.area, [['route', t('Maršruts', 'Route')], ['points', t('Visi punkti', 'All points')], ['view', t('Pēdējais skats', 'Last view')], ...(p.extent.area === 'center' ? [['center', t('Pavilkta ar roku', 'Moved by hand')]] : [])], (x, v) => { x.extent.area = v; })),
                     geo && !readOnly && h('p', { class: 'muted map-gap' }, t('Karti priekšskatījumā var pavilkt ar peli. Mērogs nemainās.', 'You can drag the map in the preview with a mouse. The scale does not change.')),
-                    geo && p.extent.scale === 10000 && h('p', { class: 'muted map-gap' }, t('1:10 000 kartē režģa kvadrāts ir 50 mm. Koordinātu noteicējs mērogam 1:25 000 tam neder.', 'On a 1:10 000 map the grid square is 50 mm. A 1:25 000 coordinate reader does not fit it.'))),
+                    geo && gridOn && readerNote(p)),
                 h('div', { class: 'card' }, h('h2', {}, t('Kas redzams kartē', 'What the map shows')), h('div', { class: 'map-rules' },
                     choose(t('Punkti', 'Points'), p.points.show, [['all', t('Visi', 'All')], ['selected', t('Tikai starts un finišs', 'Start and finish only')], ['none', t('Nerādīt', 'None')]], (x, v) => { x.points.show = v; x.points.ids = v === 'selected' ? project().points.filter(q => q.role !== 'control').map(q => q.id) : []; }),
-                    geo && choose(t('Režģis', 'Grid'), p.grid.type === 'none' ? 'none' : p.grid.stepM, [['none', t('Bez režģa', 'No grid')], ...[...new Set([...Object.values(STEP), 5000, 10000, ...(gridOn ? [p.grid.stepM] : [])])].sort((a, b) => a - b).map(s => [s, 'LKS-92, ' + s.toLocaleString('lv-LV') + ' m'])], (x, v) => { x.grid = v === 'none' ? { type: 'none' } : { type: 'lks92', stepM: +v, color: '#1E5F96', widthMm: 0.2, labels: true }; if (v === 'none') x.frame.coordinates = false; })),
+                    geo && choose(t('Režģis', 'Grid'), p.grid.type === 'none' ? 'none' : p.grid.stepM, [['none', t('Bez režģa', 'No grid')], ...[...new Set([...Object.values(STEP), 5000, 10000, ...(gridOn ? [p.grid.stepM] : [])])].sort((a, b) => a - b).map(s => [s, 'LKS-92, ' + s.toLocaleString('lv-LV') + ' m' + (p.extent.scale ? ' · ' + String(+squareMm(p.extent.scale, s).toFixed(1)).replace('.', ',') + ' mm' : '')])], (x, v) => { x.grid = v === 'none' ? { type: 'none' } : { type: 'lks92', stepM: +v, color: '#1E5F96', widthMm: 0.2, labels: true }; if (v === 'none') x.frame.coordinates = false; })),
                     h('div', { class: 'map-checks' }, tick(t('Punktu nosaukumi', 'Point names'), p.points.names, (x, v) => { x.points.names = v; }),
                         project().routes.map(r => tick(t('Līnija: ', 'Line: ') + r.name, p.routes.ids.includes(r.id), (x, v) => { x.routes.ids = x.routes.ids.filter(q => q !== r.id); if (v) x.routes.ids.push(r.id); })),
                         gridOn && tick(t('Koordinātas rāmī', 'Coordinates on the frame'), p.frame.coordinates, (x, v) => { x.frame.coordinates = v; }), tick(t('Ziemeļu bulta', 'North arrow'), p.legend.north, (x, v) => { x.legend.north = v; }),
@@ -144,6 +172,6 @@ const routeMapPrint = (() => {
         })().catch(e => { console.error(e); if (!closed) say(t('Kartes failu neizdevās nolasīt.', 'The map file could not be read.'), true); });
         return { node: box, close() { closed = true; turn++; } };
     }
-    return { open, profile, setScale, alternatives, STEP };
+    return { open, profile, setScale, alternatives, mismatches, STEP };
 })();
 if (typeof module !== 'undefined') module.exports = routeMapPrint;

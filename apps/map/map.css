@@ -1,6 +1,8 @@
 /* RouteMap; krāsas un pogas no css/main.css */
 .map-page main{max-width:1000px}
-.map-page main:has(.map-editor){max-width:1500px}
+.map-exact{display:block;font-size:13px;color:var(--muted)}
+.map-conflicts{margin:10px 0 0;padding-left:20px;color:var(--near);font-weight:600}
+.map-conflicts li{margin:6px 0}
 .map-head{margin-bottom:20px}
 .map-list,.map-versions,.map-order{list-style:none;margin:0;padding:0}
 .map-list h2 a{color:inherit;text-decoration:none}
@@ -41,6 +43,8 @@
 .map-dialog form{display:grid;gap:12px}
 .map-dialog .map-actions{justify-content:flex-end;margin-top:4px}
 .map-preview-note{padding:10px 22px;background:var(--near-soft);color:var(--near);font-weight:600;font-size:14px;text-align:center}
+.map-side.shut{display:none}
+.map-editor:has(.map-side.shut){grid-template-columns:minmax(0,1fr)!important}
 .map-editor{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
 .map-side{max-height:calc(100vh - 90px);overflow-y:auto;position:sticky;top:76px}
 .map-tools{margin-bottom:10px}
@@ -73,7 +77,10 @@
     .map-print-side{order:-1}
     .map-editor{grid-template-columns:minmax(0,1fr)}
     .map-side{max-height:none;overflow:visible;position:static}
-    .map-canvas{height:56vh}
+    .map-side.shut{display:block}
+    .map-panel-toggle{display:none}
+    .map-canvas{height:66dvh}
+    .map-page main:has(.map-editor){padding:8px 10px 48px}
 }
 @media (max-width:640px){
     .map-page main{padding:20px 16px 48px}
@@ -84,4 +91,31 @@
     .map-point>:nth-child(4){grid-column:1/-1}
     .map-rules{grid-template-columns:1fr 1fr}
     .map-send button{width:100%}
+}
+/* Redaktors datorā aizņem visu logu: karte aug, sānu panelis ritinās pats. */
+@media (min-width:901px) and (min-height:560px){
+    .map-page:has(.map-editor){height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+    .map-page:has(.map-editor)>.top,.map-page:has(.map-editor)>.map-preview-note{flex:none}
+    .map-page:has(.map-editor)>.top{min-height:52px;padding-block:4px}
+    .map-page:has(.map-editor)>.map-preview-note{padding-block:5px}
+    .map-page main:has(.map-editor){max-width:none;flex:1;min-height:0;padding:6px 14px 10px;display:flex;flex-direction:column}
+    .map-bar:has(~.map-editor){display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;margin-bottom:8px}
+    .map-bar:has(~.map-editor) .map-title{flex:1 1 300px;max-width:520px;align-items:center}
+    .map-bar:has(~.map-editor) .map-title>.muted{padding:0}
+    .map-bar:has(~.map-editor) .map-field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .map-bar:has(~.map-editor) .map-tabs{margin:0;border:0}
+    .map-editor{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch;gap:12px}
+    .map-main{display:flex;flex-direction:column;min-height:0}
+    .map-main .map-canvas{flex:1;height:auto;min-height:0}
+    .map-readout{margin:4px 0 0}
+    .map-side{position:static;max-height:none;min-height:0}
+    .map-page main:has(.map-editor)>.map-status{position:fixed;left:50%;bottom:44px;translate:-50% 0;z-index:40}
+}
+/* Telefonā karte sākas pēc iespējas augstāk. */
+@media (max-width:900px){
+    .map-bar:has(~.map-editor){display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
+    .map-bar:has(~.map-editor) .map-title{flex:1 1 180px;display:block}
+    .map-bar:has(~.map-editor) .map-title>.muted{display:none}
+    .map-bar:has(~.map-editor) .map-field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .map-bar:has(~.map-editor) .map-tabs{flex:1 1 100%;margin:4px 0 8px}
 }

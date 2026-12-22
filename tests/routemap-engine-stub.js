@@ -11,6 +11,10 @@ window.mapEngine = (() => {
             const planar = project.routes.find(r => r.id === routeId).pointIds.map(id => ({ id, ...window.mapEngine.placeToGrid(project, project.points.find(p => p.id === id).pos) }));
             return { engine: 'stub', grid: 'lks92', planar, legs: planar.slice(1).map((b, i) => ({ angle: (Math.atan2(b.e - planar[i].e, b.n - planar[i].n) * 180 / Math.PI + 360) % 360, distance: Math.hypot(b.e - planar[i].e, b.n - planar[i].n) })) };
         },
+        checkInstruments: ({ medium, scale, stepM }) => {
+            const need = medium === 'paper' ? 40 * scale / 1000 : 1000, ok = medium === 'paper' ? stepM === need : stepM > 0 && stepM <= need;
+            return [{ id: 'coordinateScale', status: ok ? 'ok' : 'unusable', code: ok ? null : stepM ? 'square-size' : 'no-grid', message: ok ? 'Koordinātu noteicējs der.' : 'Koordinātu noteicējs neder.', divisionM: ok ? need / 50 : null, suggestedStepM: ok ? null : need }];
+        },
         planPrint(project, id) {
             const p = project.printProfiles.find(x => x.id === id), [w, h] = { A4: [210, 297], A3: [297, 420] }[p.page.size], size = p.page.orientation === 'portrait' ? [w, h] : [h, w];
             const pts = project.points.map(x => project.source.georef === 'none' ? { e: 0, n: 0 } : toGrid(x.pos));

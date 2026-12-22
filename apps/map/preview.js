@@ -17,7 +17,7 @@
         store.save({ ...demo, points: sample.map(([id, name, role, symbol, legend, code]) => ({ id, name, role, symbol, legend, code, notes: '', pos: { space: 'wgs84', lat: place[id][0], lng: place[id][1] } })), routes: [{ id: 'rt-1', name: 'Pamata maršruts', pointIds: sample.map(p => p[0]) }] });
     }
     let lang = 'lv';
-    const ui = routeMapUI.start({ root: document.getElementById('main'), model: routeMapModel, store, engine: mapEngine, assets: routeMapAssets, source, lang,
+    const ui = routeMapUI.start({ root: document.getElementById('main'), model: routeMapModel, store, engine: mapEngine, assets: routeMapAssets, source, lang, simulated: true,
         handOver: envelope => { const card = routeMapHandoff.toCard(envelope); return lang === 'en' ? 'Preview: a card with ' + card.refs.length + ' legs would be created. Nothing was sent.' : 'Priekšskatījums: taptu kartīte «' + card.title + '», posmi: ' + card.refs.length + '. Nekas nav nosūtīts.'; } });
     const language = document.getElementById('language'), note = document.getElementById('preview-note');
     language.addEventListener('click', () => {
