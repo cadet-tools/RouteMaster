@@ -21,7 +21,16 @@ const server = http.createServer((req, res) => {
     const browser = await chromium.launch();
     try {
         for (const [name, options] of [['dators', { viewport: { width: 1200, height: 850 }, colorScheme: 'light' }], ['telefons', { viewport: { width: 390, height: 844 }, colorScheme: 'dark' }]]) {
-            const context = await browser.newContext(options), page = await context.newPage(), errors = [];
+            const context = await browser.newContext(options);
+            // Kā WebKit privātajā logā: IndexedDB nepieņem Blob, tikai baitus.
+            await context.addInitScript(() => {
+                const put = IDBObjectStore.prototype.put, holds = v => v instanceof Blob || !!v && typeof v === 'object' && Object.values(v).some(x => x instanceof Blob);
+                IDBObjectStore.prototype.put = function (value, key) {
+                    if (window.stubStoreBroken || !window.stubOldBlob && holds(value)) throw new DOMException('BlobURLs are not yet supported', 'DataCloneError');
+                    return put.call(this, value, key);
+                };
+            });
+            const page = await context.newPage(), errors = [];
             page.on('pageerror', e => errors.push(e.message));
             page.on('console', m => m.type() === 'error' && errors.push(m.text()));
             const look = async step => {
@@ -158,6 +167,31 @@ const server = http.createServer((req, res) => {
             const moved = await page.evaluate(() => JSON.parse(sessionStorage.getItem('route-map-preview:map:' + location.hash.slice(1).split('/')[0])).printProfiles[0].extent);
             assert.deepEqual([moved.area, moved.scale, moved.center.n], ['center', 25000, 313000]);
             assert.ok(Math.abs(moved.center.e - 506375) <= 10, String(moved.center.e));
+            // Pagriezta lapa: vilkšana seko lapai, nevis režģim. Pa 90° pagrieztā kartē «pa labi» ir ziemeļi, tāpēc vidus iet uz dienvidiem.
+            const turn = page.getByLabel('Pagrieziens pa labi, grādi'), stored = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('route-map-preview:map:' + location.hash.slice(1).split('/')[0])).printProfiles[0]);
+            await turn.fill('200'); await turn.press('Tab');
+            await said('no −180 līdz 180');
+            await turn.fill('90'); await turn.press('Tab');
+            await page.locator('.stub-sheet').waitFor();
+            assert.equal((await stored()).extent.rotationDeg, 90);
+            await page.locator('.stub-sheet').scrollIntoViewIfNeeded();
+            const turned = await page.locator('.stub-sheet').boundingBox();
+            await page.mouse.move(turned.x + 50, turned.y + 150); await page.mouse.down(); await page.mouse.move(turned.x + 50 + 25 * px, turned.y + 150, { steps: 3 }); await page.mouse.up();
+            const after = (await stored()).extent.center;
+            assert.ok(Math.abs(after.e - moved.center.e) <= 1 && Math.abs(after.n - (moved.center.n - 625)) <= 10, JSON.stringify(after));
+            await turn.fill('0'); await turn.press('Tab');
+            // MGRS ir izvēle; noklusējums ir LKS-92, un dalībnieka kartei par to brīdina.
+            const kind = page.locator('.map-print-side .map-field').filter({ has: page.getByText('Režģis', { exact: true }) }).locator('select');
+            assert.equal(await kind.inputValue(), 'lks92');
+            await kind.selectOption('mgrs');
+            await page.getByText('Kartītes atbildes ir LKS-92 režģī').waitFor();
+            assert.deepEqual([(await stored()).grid.type, (await stored()).grid.stepM, (await stored()).frame.coordinates], ['mgrs', 1000, true]);
+            await tab('Nodot RouteCards');
+            await page.getByText('Drukātajai dalībnieka kartei ir MGRS režģis').waitFor();
+            await tab('Druka');
+            await kind.selectOption('none');
+            await kind.selectOption('lks92');
+            assert.deepEqual([(await stored()).grid.type, (await stored()).frame.coordinates], ['lks92', true]);
             await page.evaluate(() => { window.stubMissingTile = true; });
             await press('Izveidot PDF');
             await page.getByText('Daļa kartes attēla neielādējās').waitFor();
@@ -216,6 +250,12 @@ const server = http.createServer((req, res) => {
             await page.getByRole('dialog').locator('select').selectOption('file');
             await page.locator('dialog input[type=file]').setInputFiles(png);
             await page.getByRole('dialog').getByLabel('Nosaukums').fill('No attēla');
+            // Ja krātuve atsaka pavisam, paskaidrojums ir latviski, un karte netiek izveidota.
+            await page.evaluate(() => { window.stubStoreBroken = true; });
+            await press('Izveidot');
+            await page.getByRole('dialog').getByText('Kartes failu šajā pārlūkā neizdevās saglabāt').waitFor();
+            assert.match(errors.pop(), /BlobURLs/);
+            await page.evaluate(() => { window.stubStoreBroken = false; });
             await press('Izveidot');
             await press('Likt punktus');
             const area = await canvas.boundingBox();

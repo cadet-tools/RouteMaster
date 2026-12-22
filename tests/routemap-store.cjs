@@ -128,6 +128,14 @@ assert.deepEqual(model.buildHandoff(example, 'rt-1', measure, { printScale: 1000
     assert.deepEqual(codes({}, x => { x.printProfiles[0].grid = { type: 'none' }; }), ['paper']);
     assert.deepEqual(codes({}, x => { x.participantView.grid = false; }), ['screen']);
     assert.deepEqual(codes({}, x => { x.grid.stepM = 2000; }), ['screen']);
+    // MGRS karte ar LKS-92 atbildēm: brīdina, kamēr vērtē koordinātas vai leņķi.
+    const mgrs = x => { x.grid.type = 'mgrs'; x.printProfiles = [print.profile(x, 'participant', 'pp-1', 'D')]; };
+    assert.deepEqual(codes({}, mgrs), ['mgrs', 'mgrs']);
+    assert.deepEqual(codes({ fields: { ...model.DEFAULTS.fields, from: 'given', to: 'given', angle: 'given' } }, mgrs), []);
+    const m = model.copy(p); mgrs(m);
+    assert.deepEqual([m.printProfiles[0].grid.type, model.answerGrid(m).grid, m.grid.type], ['mgrs', { type: 'lks92', stepM: 1000 }, 'mgrs']);
+    assert.equal(model.answerGrid(p), p);
+    assert.deepEqual(model.buildHandoff({ ...example, grid: { type: 'mgrs', stepM: 1000 } }, 'rt-1', measure, { printScale: 10000, angleStepDeg: 1, distanceStepM: 10 }), handoff, 'MGRS karte atbildes nemaina');
     assert.deepEqual(codes({ fields: { ...model.DEFAULTS.fields, from: 'given', to: 'given' } }, x => { x.participantView.grid = false; }), [], 'bez vērtējamām koordinātām režģis nav obligāts');
 }
 // Izdotā versija: pēc nodošanas karti var pārtaisīt vai arhivēt, bet versija un dalībnieka karte nemainās ne par zīmi.

@@ -47,7 +47,7 @@ Viena `v` nozīmē vienu lauku kopu. Nezināms lauks ir kļūda, un jaunam lauka
 | `name`, `status` | `active` vai `archived`. Arhivēšana neko nedzēš |
 | `revision` | Pieaug ar katru saglabātu satura izmaiņu. Skata maiņa un arhivēšana to nemaina |
 | `source` | Kartes avots, sk. 3.1. |
-| `grid` | `none`, `lks92`, vēlāk `mgrs`; solis metros **[P]** |
+| `grid` | `none`, `lks92` vai `mgrs`; solis metros **[P]**. MGRS ir tikai kartes režģis: mērījumus un atbildes vienmēr rēķina LKS-92 (`answerGrid`) |
 | `layers[]` | Ekrānā redzamie slāņi, secība un caurspīdība **[P]** |
 | `points[]`, `groups[]` | Kontrolpunkti un to grupas `{id, name, pointIds[]}` |
 | `routes[]` | Viens vai vairāki maršruti |
@@ -116,7 +116,7 @@ Nenoapaļotās vērtības nepazūd: aploksnē tās ir `payload.planar` un `paylo
 
 ### Trīs riski, kas jāievēro
 
-- **Režģa izvēle maina pareizo leņķi.** Latvijā LKS-92 un UTM (MGRS) režģa ziemeļi atšķiras par aptuveni 2,5°, bet kartītes noklusējuma pielaide ir 2°. Ja vadītājs rēķina vienā režģī un dalībnieks mēra otrā, visi leņķi ir kļūdaini. Tāpēc režģis ir obligāta nodošanas daļa, un izdrukātajai kartei jābūt ar to pašu režģi.
+- **Režģa izvēle maina pareizo leņķi.** Latvijā LKS-92 un UTM (MGRS) režģa ziemeļi atšķiras par aptuveni 2,5°, bet kartītes noklusējuma pielaide ir 2°. Ja vadītājs rēķina vienā režģī un dalībnieks mēra otrā, visi leņķi ir kļūdaini. Tāpēc režģis ir obligāta nodošanas daļa, un izdrukātajai kartei jābūt ar to pašu režģi. MGRS režģi var izvēlēties ekrānā un drukā, bet dalībnieka kartei ar vērtējamām koordinātām vai leņķiem RouteMap par to brīdina (`mismatches`, kods `mgrs`).
 - **Saite uz karti (`mapLink`) ir pie kartītes ieraksta, nevis pie posmiem.** Posmi ietilpst vērtēšanas redakcijas salīdzinājumā un tiek sūtīti serverim. Papildu lauks tajos izraisītu lieku redakcijas maiņu un aiznestu kartes datus uz serveri.
 - **Grupas nodarbība kopē tikai zināmos kartītes laukus.** `mapLink` jāpārnes ar papildinājumu `apps/tools`, nevis mainot fiksēto `baseline`.
 
@@ -173,7 +173,7 @@ Noteikumi:
 | Kas | Kur | Kas jāpapildina |
 |---|---|---|
 | Projekti un publicēto karšu vadītāja daļa | RouteMaster vidē `route-suite:v1:map:<id>` un `route-suite:v1:map-pub:<id>` | Atļauto atslēgu saraksts un pārbaude `apps/master/backup.js`. No tā automātiski izriet arī rezerves kopija un Drive |
-| Kartes attēli un PDF | IndexedDB `route-suite-map`, krātuve `assets`, jo `localStorage` tiem ir par mazu | Pilnā datu dzēšana un rezerves kopija šobrīd IndexedDB neaptver |
+| Kartes attēli un PDF | IndexedDB `route-suite-map`, krātuve `assets`, jo `localStorage` tiem ir par mazu. Ieraksts ir `{type, bytes}`: WebKit privātajā logā Blob nepieņem. Vecie Blob ieraksti paliek lasāmi | Pilnā datu dzēšana un rezerves kopija šobrīd IndexedDB neaptver |
 | Pārnešana uz citu programmu vai ierīci | `.routemap` fails: `map.file` v1 ar projektu un kartes failu | Virtual Compass pusē atvēršana vēl nav |
 
 Pirmajā versijā lokālais kartes fails paliek ierīcē, kurā to pievienoja. Citā ierīcē projekts atveras ar paziņojumu, ka fails jāpievieno vēlreiz, un kontrolsumma pārbauda, vai tas ir tas pats.
@@ -201,7 +201,7 @@ RouteMaster vidē RouteMap paliek ar statusu «Izstrādē», līdz tas ir pārba
 
 Īpašnieks 22.12.2026. savā Chrome pārbaudīja izmēģinājuma failu ar īsto LVM Topo 1:50 000 karti: redaktors, režģis, punkti, maršruts, drukas priekšskatījums, dalībnieka skats un versijas darbojas. PDF failu un papīra izdruku īpašnieks vēl nav apstiprinājis.
 
-Ar īsto dzinēju 0.13.0 un aizstātām kartes flīzēm apskatīts: karte, LKS-92 režģis, punkta likšana, maršruta aprēķini un dalībnieka skats datora un telefona izmērā; attēla un PDF karte, kalibrēšana un drukas PDF datorā. PDF mērogā 1:25 000 režģa kvadrāts ir 40,0 mm un kontrolnogrieznis 100,0 mm. Tas ir mērījums failā, nevis uz papīra. Integrācijas zarā (PR 72) `tests/map-to-grade.cjs` ar dzinēju 0.4.1 iziet ceļu no kartes līdz 100 % vērtējumam papīra, tiešsaistes un kalibrēta attēla kartei. Pastāvīgie testi lieto dzinēja imitāciju `tests/routemap-engine-stub.js`, jo dzinējs ir privātā repozitorijā.
+Ar īsto dzinēju 0.13.1 un aizstātām kartes flīzēm apskatīts: karte, LKS-92 režģis, punkta likšana, maršruta aprēķini un dalībnieka skats datora un telefona izmērā; attēla un PDF karte, kalibrēšana un drukas PDF datorā. PDF mērogā 1:25 000 režģa kvadrāts ir 40,0 mm un kontrolnogrieznis 100,0 mm. Tāds pats kvadrāts ir MGRS lapai un lapām, kas pagrieztas par 30° un −47,5°; velkot pagrieztu lapu, vidus kļūda ir zem 1 m. Tie ir mērījumi failā, nevis uz papīra. Integrācijas zarā (PR 72) `tests/map-to-grade.cjs` ar dzinēju 0.4.1 iziet ceļu no kartes līdz 100 % vērtējumam papīra, tiešsaistes un kalibrēta attēla kartei. Pastāvīgie testi lieto dzinēja imitāciju `tests/routemap-engine-stub.js`, jo dzinējs ir privātā repozitorijā.
 
 Nav pārbaudīts: īsts tālrunis, uz papīra izdrukāta karte. Pilnā regresija nav palaista, jo esošais kods nav mainīts.
 
@@ -212,7 +212,7 @@ Nav pārbaudīts: īsts tālrunis, uz papīra izdrukāta karte. Pilnā regresija
 | Jautājums | Ieteikums |
 |---|---|
 | Noapaļošana | Koordinātas nogriezt, leņķi līdz 0,1°, attālumu līdz 1 m, lai noapaļošana nenobīda vērtēšanas pielaidi |
-| Režģis pirmajā versijā | Tikai LKS-92; MGRS, kad ir pilns marķējums |
+| Režģis pirmajā versijā | LKS-92 noklusējums, MGRS pēc izvēles; atbildes MGRS režģī īpašnieks vēl nav izlēmis |
 | 12 ciparu koordināta | Pilna LKS-92 koordināta, 6 un 6 cipari |
 
 ## 11. Darbu secība pēc arhitektūras saskaņošanas
