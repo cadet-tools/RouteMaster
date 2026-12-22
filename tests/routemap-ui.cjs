@@ -58,6 +58,16 @@ const server = http.createServer((req, res) => {
             await page.waitForFunction(text => document.querySelector('.map-side table tbody tr:last-child').innerText !== text, before);
             assert.equal(await form.getByLabel('Marķējums dabā').inputValue(), 'RC9');
             await look('karte');
+            // Datorā redaktors aizņem visu logu bez lapas ritināšanas, un paslēptu paneļa vietu iegūst karte.
+            if (name === 'dators') {
+                const size = () => page.evaluate(() => { const c = document.querySelector('.map-canvas').getBoundingClientRect(); return { share: c.width * c.height / innerWidth / innerHeight, width: c.width, scroll: document.documentElement.scrollHeight - innerHeight }; });
+                const open = await size();
+                await press('Paslēpt paneli');
+                const wide = await size();
+                assert.ok(open.scroll <= 0 && open.share > .45, JSON.stringify(open));
+                assert.ok(wide.width > open.width + 300 && wide.share > .68, JSON.stringify(wide));
+                await press('Rādīt paneli');
+            }
             await press('Atsaukt');
             await page.waitForFunction(text => document.querySelector('.map-side table tbody tr:last-child').innerText === text, before);
             await press('Izņemt punktu');
@@ -73,6 +83,10 @@ const server = http.createServer((req, res) => {
             await page.evaluate(() => [...mapEngine.open][0].emit('viewChanged', { view: { center: { space: 'wgs84', lat: 57, lng: 24 }, zoom: 12, rotationDeg: 0 } }));
             await page.evaluate(() => [...mapEngine.open][0].emit('layerError', { layerId: 'over-1' }));
             await said('neielādējās: Takas');
+            // Izņemts slānis: dzinēja skaidrojums un atvērta karšu izvēle.
+            await page.evaluate(() => { document.querySelector('.map-setup').open = false; [...mapEngine.open][0].emit('layerError', { layerId: 'vecs', error: { code: 'layer-removed', message: 'Karte „Vecā” vairs nav pieejama.' } }); });
+            await said('Karte „Vecā” vairs nav pieejama.');
+            assert.ok(await page.locator('.map-setup').evaluate(x => x.open));
             const kept = await page.evaluate(() => JSON.parse(sessionStorage.getItem(Object.keys(sessionStorage).find(k => k.startsWith('route-map-preview:map:')))));
             assert.deepEqual([kept.source.layerId, kept.layers.map(l => l.id), kept.grid.stepM, kept.view.zoom], ['base-b', ['base-b', 'over-1'], 500, 12]);
             await tab('Punktu tabula');
@@ -110,7 +124,7 @@ const server = http.createServer((req, res) => {
             await look('versijas');
             await press('Izveidot karti no šīs versijas');
             await press('Izveidot');
-            await page.getByText('Redakcija 1', { exact: true }).waitFor();
+            await page.getByText('Redakcija 1', { exact: true }).waitFor({ state: 'attached' });
             await tab('Maršruts');
             await page.locator('.map-order').waitFor();
             assert.deepEqual((await page.locator('.map-order b').allTextContents()).slice(0, 3), ['S', '<b>1</b>', 'KP2']);
@@ -118,8 +132,11 @@ const server = http.createServer((req, res) => {
             // Drukas studija: mērogu nemaina klusām, piedāvā derīgus variantus, trūkstoša flīze aptur PDF.
             await tab('Druka');
             await press('Jauna dalībnieka karte');
-            await page.getByText('Karte neietilpst lapā').waitFor();
             const scale = page.locator('.map-print-side .map-field', { hasText: 'Mērogs' }).locator('select');
+            assert.equal(await scale.inputValue(), '25000');
+            await scale.selectOption('10000');
+            await page.getByText('Karte neietilpst lapā').waitFor();
+            await page.getByRole('button', { name: 'Iestatīt mērogu 1:25' }).waitFor();
             assert.equal(await scale.inputValue(), '10000');
             await press('1:25 000');
             await page.locator('.stub-sheet').waitFor();
@@ -159,12 +176,18 @@ const server = http.createServer((req, res) => {
             await tab('Nodot RouteCards');
             await page.getByLabel('Koordinātu cipari').waitFor();
             const first = page.locator('tbody tr').first();
-            assert.match(await first.innerText(), /06531307\s+0701131\d\s+79°\s+490 m/);
+            assert.match(await first.innerText(), /06531307\s+0701131\d\s+79°\s*79,\d\d°\s+490 m\s*48\d,\d m/);
             await page.getByLabel('Koordinātu cipari').selectOption('12');
             assert.match(await first.innerText(), /50653131307\d/);
             await page.getByLabel('Koordinātu cipari').selectOption('8');
-            const send = page.getByRole('button', { name: 'Izveidot kartīti RouteCards' });
+            const send = page.getByRole('button', { name: 'Pārbaudīt nodošanu (simulācija)' });
             assert.ok(await send.isDisabled());
+            await page.getByLabel('Esmu pārbaudījis aprēķinātās atbildes').check();
+            await page.getByText('Šis ir izmēģinājums').waitFor();
+            await page.getByText('Nesaderību nav').waitFor();
+            await page.getByLabel('Kartes mērogs').selectOption('50000');
+            await page.getByText('Kartītē norādīts mērogs 1:50').waitFor();
+            await page.getByLabel('Kartes mērogs').selectOption('25000');
             await page.getByLabel('Esmu pārbaudījis aprēķinātās atbildes').check();
             await look('nodosana');
             await send.click();

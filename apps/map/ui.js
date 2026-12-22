@@ -26,7 +26,7 @@ const routeMapUI = (() => {
         return node;
     }
 
-    function start({ root, model, store, engine, assets, handOver, source, lang = 'lv' }) {
+    function start({ root, model, store, engine, assets, handOver, simulated = false, source, lang = 'lv' }) {
         const t = (lv, en) => lang === 'en' ? en : lv;
         const explain = e => { if (!e.code) throw e; return lang === 'en' ? ENGLISH[e.code] || ENGLISH.invalid : e.message; };
         const when = value => new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'lv-LV', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
@@ -187,16 +187,16 @@ const routeMapUI = (() => {
         function detail(tab) {
             readOnly = project.status === 'archived';
             const views = { '': editorView, points, route, versions, cards, print: printView };
-            return [
+            return [h('div', { class: 'map-bar' },
                 h('a', { href: '#', class: 'map-back' }, '‹ ' + t('Visas kartes', 'All maps')),
                 h('div', { class: 'map-title' }, field(t('Kartes nosaukums', 'Map name'), edit({ type: 'text', maxlength: 120, named: 'map' }, p => p.name, (d, v) => { d.name = v; })), h('span', { class: 'muted', 'data-revision': true }, revisionText())),
+                h('nav', { class: 'map-tabs', 'aria-label': t('Kartes sadaļas', 'Map sections') }, TABS().map(([id, label]) => h('a', { href: '#' + project.id + (id ? '/' + id : ''), 'aria-current': id === tab && 'page' }, label)))),
                 readOnly && h('p', { class: 'map-warn' }, t('Karte ir arhīvā, un to nevar mainīt.', 'The map is archived and cannot be changed.')),
-                h('nav', { class: 'map-tabs', 'aria-label': t('Kartes sadaļas', 'Map sections') }, TABS().map(([id, label]) => h('a', { href: '#' + project.id + (id ? '/' + id : ''), 'aria-current': id === tab && 'page' }, label))),
                 ...(views[tab] || editorView)()
             ];
         }
         function editorView() {
-            editor = routeMapEditor.open({ h, t, button, field, edit, commit, undo, canUndo: () => history.length > 0, say, explain, engine, assets, relink, project: () => project, route: currentRoute, readOnly: () => readOnly,
+            editor = routeMapEditor.open({ h, t, english: () => lang === 'en', button, field, edit, commit, undo, canUndo: () => history.length > 0, say, explain, engine, assets, relink, project: () => project, route: currentRoute, readOnly: () => readOnly,
                 // Skats nav satura izmaiņa: neveido redakciju un nerāda paziņojumu.
                 saveView: view => { try { project = store.save({ ...project, view }); } catch (e) { if (!e.code) throw e; } } });
             return [editor.node];
@@ -278,18 +278,27 @@ const routeMapUI = (() => {
         }
         function cards() {
             const r = currentRoute();
-            rules ||= { ...model.copy(model.DEFAULTS), printScale: 10000 };
+            rules ||= { ...model.copy(model.DEFAULTS), printScale: project.printProfiles.find(p => p.audience === 'participant' && p.extent.scale)?.extent.scale || 25000 };
             let envelope;
             const version = store.versions(project.id).find(v => v.projectRevision === project.revision);
             try { if (!r) model.fail('no-route'); if (r.pointIds.length < 2) model.fail('short-route'); envelope = model.buildHandoff(project, r.id, engine.measureRoute(project, r.id), { ...rules, publishedMapId: version?.id }); }
-            catch (e) { if (!e.code) throw e; if (e.code !== 'nothing-graded') return [h('div', { class: 'card quiet' }, h('h2', {}, t('Vēl nevar nodot', 'Not ready to send')), h('p', { class: 'muted' }, e.code === 'no-route' ? t('Vispirms izveido maršrutu.', 'Create a route first.') : explain(e)))]; }
+            catch (e) { if (!e.code) throw e; return [h('div', { class: 'card quiet' }, h('h2', {}, t('Vēl nevar nodot', 'Not ready to send')), h('p', { class: 'muted' }, e.code === 'no-route' ? t('Vispirms izveido maršrutu.', 'Create a route first.') : explain(e)))]; }
             const labels = { from: t('No', 'From'), to: t('Uz', 'To'), angle: t('Direkcijas leņķis', 'Grid bearing'), distance: t('Attālums', 'Distance'), legend: t('Leģenda', 'Description'), notes: t('Piezīmes', 'Notes'), mark: t('Marķējums', 'Marking') };
             const choose = (label, value, options, set) => { const s = h('select', { onchange: () => { set(s.value); draw(); } }, options.map(([v, text]) => h('option', { value: v, selected: String(v) === String(value) }, text))); return field(label, s); };
             const p = envelope?.payload, shown = p && Object.keys(labels).filter(k => rules.fields[k] !== 'off');
+            // Nenoapaļotā vērtība blakus atbildei: tā paliek arī pie kartītes (`mapLink.calc.exact`).
+            const exact = (k, i) => k !== 'angle' && k !== 'distance' ? null : h('span', { class: 'map-exact' }, p.exact[i][k].toFixed(k === 'angle' ? 2 : 1).replace('.', ',') + (k === 'angle' ? '°' : ' m'));
             const gaps = p ? shown.filter(k => rules.fields[k] === 'grade' && p.legs.some(l => l[k] === '')) : [];
             const sure = h('input', { type: 'checkbox', onchange: () => { send.disabled = !sure.checked; } });
-            const send = button(t('Izveidot kartīti RouteCards', 'Create card in RouteCards'), () => { const done = attempt(() => handOver(envelope)); if (done) say(done.value || ''); }, 'primary', { disabled: true });
+            const send = button(simulated ? t('Pārbaudīt nodošanu (simulācija)', 'Test the handover (simulation)') : t('Izveidot kartīti RouteCards', 'Create card in RouteCards'), () => { const done = attempt(() => handOver(envelope)); if (done) say(done.value || ''); }, 'primary', { disabled: true });
+            const describe = {
+                scale: m => t('Kartītē norādīts mērogs 1:', 'The card says 1:') + m.scale.toLocaleString('lv-LV') + t(', bet dalībnieka drukas karte ir 1:', ', but the printed participant map is 1:') + m.printed.toLocaleString('lv-LV') + '.',
+                digits: m => t('Uz papīra šajā mērogā koordinātu noteicēja mazākā iedaļa ir ', 'On paper at this scale the smallest division of the coordinate reader is ') + m.division + t(' m, tāpēc ', ' m, so ') + m.precision + t(' m precizitāti nolasīt nevar. Izvēlies mazāk ciparu vai citu mērogu.', ' m precision cannot be read. Choose fewer digits or another scale.'),
+                paper: m => t('Drukātā karte: ' + m.message, 'Printed map: the coordinate reader does not fit its grid.'),
+                screen: m => t('Interaktīvā karte: ' + m.message, 'Interactive map: the coordinate reader needs a grid of 1 km or less.')
+            }, conflicts = routeMapPrint.mismatches(project, rules, engine.checkInstruments);
             return [
+                simulated && h('p', { class: 'map-warn' }, t('Šis ir izmēģinājums: nodošana RouteCards tiek tikai simulēta, un kartīte netiek izveidota.', 'This is a trial: the handover to RouteCards is only simulated and no card is created.')),
                 project.routes.length > 1 && routePicker(),
                 h('div', { class: 'card' }, h('h2', {}, t('Karte dalībniekam', 'Map for the participant')), version
                     ? h('p', { class: 'muted' }, t('Kartīte būs saistīta ar ' + version.number + '. versiju. Uzdevumu varēs pildīt gan ar fizisku, gan ar interaktīvu karti.', 'The card will be linked to version ' + version.number + '. The task can be done with a physical or an interactive map.'))
@@ -298,12 +307,13 @@ const routeMapUI = (() => {
                     choose(t('Koordinātu cipari', 'Coordinate digits'), rules.digits, model.DIGITS.map(d => [d, d + (d === 12 ? t(', pilna koordināta', ', full coordinate') : ', ' + 10 ** (5 - d / 2) + ' m')]), v => { rules.digits = +v; }),
                     choose(t('Leņķis', 'Bearing'), rules.angleStepDeg, [[0.1, '0,1°'], [1, '1°'], [5, '5°']], v => { rules.angleStepDeg = +v; }),
                     choose(t('Attālums', 'Distance'), rules.distanceStepM, [[1, '1 m'], [10, '10 m'], [50, '50 m']], v => { rules.distanceStepM = +v; }),
-                    choose(t('Drukātās kartes mērogs', 'Printed map scale'), rules.printScale, SCALES.map(s => [s, '1:' + s.toLocaleString('lv-LV')]), v => { rules.printScale = +v; }))),
-                h('div', { class: 'card' }, h('h2', {}, t('Lauki kartītē', 'Card fields')), h('div', { class: 'map-rules' }, Object.entries(labels).map(([k, label]) => choose(label, rules.fields[k], [['grade', t('Vērtē', 'Graded')], ['given', t('Dots', 'Given')], ['off', t('Neiekļaut', 'Leave out')]], v => { rules.fields[k] = v; })))),
-                !p && h('p', { class: 'map-warn' }, t('Izvēlies vismaz vienu vērtējamu lauku.', 'Choose at least one graded field.')),
-                p && h('div', { class: 'card' }, h('h2', {}, t('Aprēķinātās atbildes', 'Calculated answers')), h('div', { class: 'map-scroll', tabindex: 0, role: 'region', 'aria-label': t('Aprēķinātās atbildes', 'Calculated answers') }, h('table', {},
+                    choose(t('Kartes mērogs', 'Map scale'), rules.printScale, SCALES.map(s => [s, '1:' + s.toLocaleString('lv-LV')]), v => { rules.printScale = +v; }))),
+                h('div', { class: 'card' }, h('h2', {}, t('Mērogs, režģis un instrumenti', 'Scale, grid and instruments')), conflicts.length
+                    ? h('ul', { class: 'map-conflicts' }, conflicts.map(m => h('li', {}, describe[m.code](m))))
+                    : h('p', { class: 'muted' }, t('Nesaderību nav: atbildes var nomērīt ar izvēlēto karti.', 'No conflicts: the answers can be measured on the chosen map.'))),
+                p && h('div', { class: 'card' }, h('h2', {}, t('Aprēķinātās atbildes', 'Calculated answers')), h('p', { class: 'muted' }, t('Kurus laukus vērtēt un kurus dot, izvēlies RouteCards.', 'Choose in RouteCards which fields are graded and which are given.')), h('div', { class: 'map-scroll', tabindex: 0, role: 'region', 'aria-label': t('Aprēķinātās atbildes', 'Calculated answers') }, h('table', {},
                     h('thead', {}, h('tr', {}, h('th', {}, t('Posms', 'Leg')), shown.map(k => h('th', {}, labels[k])))),
-                    h('tbody', {}, p.legs.map((l, i) => h('tr', {}, h('th', { scope: 'row' }, p.pointNames[i] + ' → ' + p.pointNames[i + 1]), shown.map(k => h('td', { class: ['legend', 'notes', 'mark'].includes(k) ? '' : 'mono' }, l[k] === '' ? '–' : l[k] + (k === 'angle' ? '°' : k === 'distance' ? ' m' : '')))))))),
+                    h('tbody', {}, p.legs.map((l, i) => h('tr', {}, h('th', { scope: 'row' }, p.pointNames[i] + ' → ' + p.pointNames[i + 1]), shown.map(k => h('td', { class: ['legend', 'notes', 'mark'].includes(k) ? '' : 'mono' }, l[k] === '' ? '–' : l[k] + (k === 'angle' ? '°' : k === 'distance' ? ' m' : ''), exact(k, i)))))))),
                     h('p', { class: 'muted map-gap' }, t('Leņķis ir no LKS-92 režģa ziemeļiem. Dalībniekam jāstrādā ar karti, kurai ir tas pats režģis.', 'Bearings are from LKS-92 grid north. The participant must use a map with the same grid.')),
                     gaps.length > 0 && h('p', { class: 'map-warn' }, t('Dažiem posmiem nav atbildes laukā: ', 'Some legs have no answer for: ') + gaps.map(k => labels[k].toLowerCase()).join(', ') + t('. Tur šo lauku nevērtēs.', '. It will not be graded there.')),
                     readOnly ? h('p', { class: 'muted' }, t('Arhivētu karti nevar nodot.', 'An archived map cannot be sent.')) : h('div', { class: 'map-send' }, h('label', {}, sure, t('Esmu pārbaudījis aprēķinātās atbildes', 'I have checked the calculated answers')), send))

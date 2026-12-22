@@ -108,6 +108,10 @@ Dzinējs vienam maršrutam iedod nenoapaļotas vērtības: `{engine, grid, plana
 
 Savu attēlu vai PDF kalibrē pēc punktiem ar zināmu LKS-92 koordinātu (`mapEngine.calibrate`, vismaz divi, ieteicami četri). `source.calibration` ir `{grid, pairs, residualM}`, un punkti paliek attēla pikseļos.
 
+Nenoapaļotās vērtības nepazūd: aploksnē tās ir `payload.planar` un `payload.exact`, uz kartītes `mapLink.calc.exact` (`points`, `legs`). Dalībnieka uzdevumā tās nenonāk. Kurus laukus vērtēt un kurus dot, vadītājs izvēlas tikai RouteCards; RouteMap vienmēr sūta `DEFAULTS.fields`.
+
+**Mērogs, režģa solis un instrumenti.** Likumus nosaka dzinēja `checkInstruments`: uz papīra koordinātu noteicējam vajag 40 mm kvadrātu (1:5000 ar 200 m, 1:25 000 ar 1000 m, 1:50 000 ar 2000 m), ekrānā soli līdz 1000 m. Redaktors, drukas studija un nodošanas cilne nesaderību parāda un piedāvā derīgu vērtību, bet paši neko nemaina. Noklusējums ir 1:25 000 ar 1000 m soli.
+
 ### Trīs riski, kas jāievēro
 
 - **Režģa izvēle maina pareizo leņķi.** Latvijā LKS-92 un UTM (MGRS) režģa ziemeļi atšķiras par aptuveni 2,5°, bet kartītes noklusējuma pielaide ir 2°. Ja vadītājs rēķina vienā režģī un dalībnieks mēra otrā, visi leņķi ir kļūdaini. Tāpēc režģis ir obligāta nodošanas daļa, un izdrukātajai kartei jābūt ar to pašu režģi.
@@ -193,9 +197,11 @@ RouteMaster vidē RouteMap paliek ar statusu «Izstrādē», līdz tas ir pārba
 
 `tests/routemap-store.cjs` pārbauda glabāšanu, versijas, cilņu konfliktu, pilnu krātuvi, noapaļošanu un dalībnieka datu atlasi. `tests/routemap-ui.cjs` iziet saskarni pārlūkā datora un telefona izmērā.
 
-Ar īsto dzinēju 0.5.0 un aizstātām kartes flīzēm apskatīts: karte, LKS-92 režģis, punkta likšana, maršruta aprēķini un dalībnieka skats datora un telefona izmērā; attēla un PDF karte, kalibrēšana un drukas PDF datorā. PDF mērogā 1:25 000 režģa kvadrāts ir 40,0 mm un kontrolnogrieznis 100,0 mm. Tas ir mērījums failā, nevis uz papīra. Integrācijas zarā (PR 72) `tests/map-to-grade.cjs` ar dzinēju 0.4.1 iziet ceļu no kartes līdz 100 % vērtējumam papīra, tiešsaistes un kalibrēta attēla kartei. Pastāvīgie testi lieto dzinēja imitāciju `tests/routemap-engine-stub.js`, jo dzinējs ir privātā repozitorijā.
+Īpašnieks 22.12.2026. savā Chrome pārbaudīja izmēģinājuma failu ar īsto LVM Topo 1:50 000 karti: redaktors, režģis, punkti, maršruts, drukas priekšskatījums, dalībnieka skats un versijas darbojas. PDF failu un papīra izdruku īpašnieks vēl nav apstiprinājis.
 
-Nav pārbaudīts: īsti karšu serveri, īsts tālrunis, uz papīra izdrukāta karte. Pilnā regresija nav palaista, jo esošais kods nav mainīts.
+Ar īsto dzinēju 0.8.0 un aizstātām kartes flīzēm apskatīts: karte, LKS-92 režģis, punkta likšana, maršruta aprēķini un dalībnieka skats datora un telefona izmērā; attēla un PDF karte, kalibrēšana un drukas PDF datorā. PDF mērogā 1:25 000 režģa kvadrāts ir 40,0 mm un kontrolnogrieznis 100,0 mm. Tas ir mērījums failā, nevis uz papīra. Integrācijas zarā (PR 72) `tests/map-to-grade.cjs` ar dzinēju 0.4.1 iziet ceļu no kartes līdz 100 % vērtējumam papīra, tiešsaistes un kalibrēta attēla kartei. Pastāvīgie testi lieto dzinēja imitāciju `tests/routemap-engine-stub.js`, jo dzinējs ir privātā repozitorijā.
+
+Nav pārbaudīts: īsts tālrunis, uz papīra izdrukāta karte. Pilnā regresija nav palaista, jo esošais kods nav mainīts.
 
 ## 10. Lēmumi, kas jāpieņem īpašniekam
 
