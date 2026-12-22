@@ -53,6 +53,12 @@ async function main() {
     for (const version of ['^1.0.0', 'latest', '1.0']) await assert.rejects(engine(version, hash), /exact/);
     await assert.rejects(engine('1.0.0', '0'.repeat(64)), /differs/);
     await assert.rejects(engine('1.0.0', hash, none), /missing/);
+    // A test build with another engine has to ask for it; the pin in the repository itself is complete.
+    fs.writeFileSync(lock, JSON.stringify({ version: '1.0.0', sha256: '0'.repeat(64) }));
+    assert.equal(await readMapEngine({ file, lock, unpinned: true }), code);
+    const pin = JSON.parse(read('engine.lock.json'));
+    assert.match(pin.version, /^\d+\.\d+\.\d+$/);
+    assert.match(pin.sha256, /^[0-9a-f]{64}$/);
 
     // 3. The default build: no switch, no engine, and nothing about maps in the participant's tool.
     const site = path.join(temp, 'site'), env = { ...process.env };

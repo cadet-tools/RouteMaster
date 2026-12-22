@@ -20,7 +20,7 @@ flowchart LR
 | `ROUTE_MAP=1` | RouteCards pieņem maršrutu no RouteMap |
 | `ROUTE_MAP=1 ROUTE_MAP_ENGINE=<engine.js>` | Papildus `routemap/` lapa un karte RouteWrite |
 
-Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitorijā. `engine.lock.json` fiksē versiju un SHA-256; ja fails atšķiras vai trūkst, būve apstājas. Kamēr `version` ir `null`, der jebkurš dzinējs, bet tikai testa būvei. **Pirms publicēšanas versija jāfiksē.** Publicētā lapā dzinēja kods ir redzams ikvienam, tāpat kā jebkurai tīmekļa lietotnei.
+Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitorijā. `engine.lock.json` fiksē versiju un SHA-256; ja fails atšķiras vai trūkst, būve apstājas. Testa būvei ar citu dzinēju vai aizstājēju `tests/routemap-engine-stub.js` pievieno `ROUTE_MAP_ENGINE_UNPINNED=1`; publicējamā būvē to nelieto. Publicētā lapā dzinēja kods ir redzams ikvienam, tāpat kā jebkurai tīmekļa lietotnei.
 
 ## Datu līgums
 
@@ -67,7 +67,7 @@ Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitor
 | `node tests/map-remote.cjs <vietne ar ROUTE_MAP>` | Viss attālinātās izpildes ceļš ar digitālu karti (servera kods atmiņā) un uzdevuma QR nolasīšana |
 | `node tests/map-to-grade.cjs <vietne ar ROUTE_MAP>` | Īstais RouteMap redaktors → RouteCards → RouteWrite → RouteCheck → RouteMaster, trīs veidos: fiziska, tiešsaistes un lokāla karte ar īsto izvēli un paneli |
 
-Kartes paneļa testi `write-map-*`: [ROUTEWRITE-MAP.md](ROUTEWRITE-MAP.md). Vietnei ar `ROUTE_MAP` bez dzinēja der `ROUTE_MAP_ENGINE=tests/routemap-engine-stub.js`. Kartes flīzes testos ir aizstātas ar attēlu. Nav pārbaudīts: īsts telefons, īsti karšu serveri, uzdevuma QR ar karti nolasīšana ar īstu kameru (nolasīšana no attēla iziet; septiņu punktu kartei QR ir 117 moduļi malā).
+Kartes paneļa testi `write-map-*`: [ROUTEWRITE-MAP.md](ROUTEWRITE-MAP.md). Vietnei ar `ROUTE_MAP` bez dzinēja der `ROUTE_MAP_ENGINE_UNPINNED=1 ROUTE_MAP_ENGINE=tests/routemap-engine-stub.js`. Kartes flīzes testos ir aizstātas ar attēlu. Nav pārbaudīts: īsts telefons, īsti karšu serveri, uzdevuma QR ar karti nolasīšana ar īstu kameru (nolasīšana no attēla iziet; septiņu punktu kartei QR ir 117 moduļi malā).
 
 ## Izmēģinājums bez publicēšanas
 
