@@ -29,7 +29,7 @@ Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitor
 | `mapLink {projectId, projectRevision, routeId, publishedMapId, calc}` | kartītes ieraksts | No kuras kartes versijas radās atbildes |
 | `mapUse {mode, tools, controls, show}` | kartītes ieraksts | Vadītāja izvēle: `paper` vai `digital`. Nav lauka: kā līdz šim |
 | `map` | `assignment:` ieraksts | Publicētās kartes versija Master pusē |
-| `mp {id, h, t, c, m}` | publiskais uzdevums | Tikai digitālai kartei: versija, SHA-256, instrumenti, vadība, tiešsaistes kartes dalībnieka daļa |
+| `mp {id, h, t, c, s, m}` | publiskais uzdevums | Tikai digitālai kartei: versija, SHA-256, instrumenti, vadība, kartītes mērogs publicēšanas brīdī (bez `s` ir 25 000), tiešsaistes kartes dalībnieka daļa |
 
 - **Saņemšana:** RouteMap ieraksta `sessionStorage` `route-suite:v1:map-handoff:<nonce>` = `{expires, envelope}` un atver `routecards/?map=<nonce>`. Ierakstu nolasa vienreiz. RouteCards vienmēr veido jaunu nepublicētu kartīti; kļūdas gadījumā nepaliek nekas.
 - **Versijas piesaiste:** grupas nodarbība un pārkārtojums saglabā to kartes versiju, ar kuru tie izveidoti. Jaunāka karte vai izmainīta kartīte izdoto darbu nemaina. Pēc izdošanas vadītājs var pārvietot punktus, publicēt nākamo versiju un arhivēt karti; izdotā versija, uzdevuma saite un vērtējums paliek. Karti ar publicētām versijām izdzēst nevar. To klātienē un attālināti pārbauda `map-to-grade` un `map-remote`.

@@ -243,7 +243,9 @@ async function toolTaskMap(record) {
     // Participants get a local map as a file, so its picture must be on this device before the task is given out.
     if (data.image && !await toolMapImage(data)) throw Error(en ? 'The map picture is not on this device. Open the map in RouteMap and add the file again, or choose a paper map.' : 'Kartes attēls nav šajā ierīcē. Atver karti RouteMap un pievieno failu vēlreiz vai izvēlies fizisku karti.');
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
-    return { id, h: [...hash].map(b => b.toString(16).padStart(2, '0')).join(''), t: cp(use.tools || []), c: cp(use.controls || {}), ...(data.online ? { m: data } : {}) };
+    // The scale the card is graded at, so that the ruler on the map matches it.
+    const scale = Number.isSafeInteger(+cfg.scale) && +cfg.scale > 0 ? +cfg.scale : 0;
+    return { id, h: [...hash].map(b => b.toString(16).padStart(2, '0')).join(''), t: cp(use.tools || []), c: cp(use.controls || {}), ...(scale ? { s: scale } : {}), ...(data.online ? { m: data } : {}) };
 }
 async function toolMapImage(data) {
     try { return await routeMapAssets.get(data.image.assetId); } catch { return null; }

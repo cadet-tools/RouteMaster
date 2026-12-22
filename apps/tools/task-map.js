@@ -1,5 +1,5 @@
-// The map of a digital task in RouteWrite (docs/MAP-INTEGRATION.md). The task field is mp = {id, h, t, c, m}:
-// map version, SHA-256 of the participant map, instruments, controls and - for an online map only - the participant map itself.
+// The map of a digital task in RouteWrite (docs/MAP-INTEGRATION.md). The task field is mp = {id, h, t, c, s, m}:
+// map version, SHA-256 of the participant map, instruments, controls, the card's scale and - for an online map only - the participant map itself.
 // A local image or PDF does not fit into a QR: the participant opens the leader's map file once and this device keeps it.
 const routeTaskMap = (() => {
     const NAME = 'route-write-map', STORE = 'maps', KEEP_MS = 30 * 86400000;
