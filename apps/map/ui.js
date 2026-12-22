@@ -32,7 +32,7 @@ const routeMapUI = (() => {
         const currentRoute = () => project.routes.find(x => x.id === routeId) || project.routes[0];
         const status = h('p', { class: 'map-status', role: 'status' });
         let hide;
-        const say = (text, bad = false) => { clearTimeout(hide); status.textContent = text; status.classList.toggle('bad', bad); if (text && !bad) hide = setTimeout(() => { status.textContent = ''; }, 6000); };
+        const say = (text, bad = false) => { clearTimeout(hide); status.textContent = text; status.classList.toggle('bad', bad); if (text && !bad) hide = setTimeout(() => { status.textContent = ''; }, text.length < 15 ? 1800 : 7000); };
         const attempt = (work, done) => { try { const value = work(); say(done || ''); return { value }; } catch (e) { say(explain(e), true); return null; } };
         const go = (id = '', tab = '') => { const next = '#' + [id, tab].filter(Boolean).join('/'); if (location.hash === next) draw(); else location.hash = next; };
         const button = (label, onclick, cls = '', extra = {}) => h('button', { type: 'button', class: cls, onclick, ...extra }, label);
@@ -105,10 +105,11 @@ const routeMapUI = (() => {
                 draw();
             } });
         }
+        const fileName = name => name.normalize('NFD').replace(/[^\w -]/g, '').trim().slice(0, 80) || 'karte';
         async function saveFile(p) {
             const blob = p.source.assetId ? await assets.get(p.source.assetId) : null;
             if (p.source.assetId && !blob) { say(t('Kartes attēls šajā ierīcē nav atrasts, tāpēc failu nevar izveidot.', 'The map image is not on this device, so the file cannot be made.'), true); return; }
-            const link = h('a', { href: URL.createObjectURL(await routeMapFile.pack(p, blob)), download: (p.name.normalize('NFD').replace(/[^\w -]/g, '').trim().slice(0, 80) || 'karte') + '.routemap' });
+            const link = h('a', { href: URL.createObjectURL(await routeMapFile.pack(p, blob)), download: fileName(p.name) + '.routemap' });
             link.click();
             setTimeout(() => URL.revokeObjectURL(link.href), 60000);
             say(t('Kartes fails sagatavots.', 'The map file is ready.'));
@@ -155,7 +156,7 @@ const routeMapUI = (() => {
             const saved = attempt(() => store.save(draft), t('Saglabāts.', 'Saved.'));
             if (saved) { if (saved.value.revision !== project.revision) { history.push(project); if (history.length > 50) history.shift(); } project = saved.value; root.querySelectorAll('[data-revision]').forEach(n => { n.textContent = revisionText(); }); }
             if (redraw && saved) draw();
-            else if (saved) editor?.sync();
+            else if (saved) editor?.sync?.();
             return !!saved;
         }
         // Atsauc pēdējo satura izmaiņu kā jaunu redakciju; publicētās versijas tas neskar.
@@ -180,10 +181,10 @@ const routeMapUI = (() => {
             if (!props.options) input.value = get(project);
             return input;
         }
-        const TABS = () => [['', t('Karte', 'Map')], ['points', t('Punktu tabula', 'Point table')], ['route', t('Maršruts', 'Route')], ['versions', t('Versijas', 'Versions')], ['cards', t('Nodot RouteCards', 'Send to RouteCards')]];
+        const TABS = () => [['', t('Karte', 'Map')], ['points', t('Punktu tabula', 'Point table')], ['route', t('Maršruts', 'Route')], ['print', t('Druka', 'Print')], ['versions', t('Versijas', 'Versions')], ['cards', t('Nodot RouteCards', 'Send to RouteCards')]];
         function detail(tab) {
             readOnly = project.status === 'archived';
-            const views = { '': editorView, points, route, versions, cards };
+            const views = { '': editorView, points, route, versions, cards, print: printView };
             return [
                 h('a', { href: '#', class: 'map-back' }, '‹ ' + t('Visas kartes', 'All maps')),
                 h('div', { class: 'map-title' }, field(t('Kartes nosaukums', 'Map name'), edit({ type: 'text', maxlength: 120, named: 'map' }, p => p.name, (d, v) => { d.name = v; })), h('span', { class: 'muted', 'data-revision': true }, revisionText())),
@@ -196,6 +197,10 @@ const routeMapUI = (() => {
             editor = routeMapEditor.open({ h, t, button, field, edit, commit, undo, canUndo: () => history.length > 0, say, explain, engine, assets, relink, project: () => project, route: currentRoute, readOnly: () => readOnly,
                 // Skats nav satura izmaiņa: neveido redakciju un nerāda paziņojumu.
                 saveView: view => { try { project = store.save({ ...project, view }); } catch (e) { if (!e.code) throw e; } } });
+            return [editor.node];
+        }
+        function printView() {
+            editor = routeMapPrint.open({ h, t, button, field, commit, ask, say, explain, engine, fileName, project: () => project, readOnly: () => readOnly });
             return [editor.node];
         }
         function routePicker() {

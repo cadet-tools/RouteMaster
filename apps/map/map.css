@@ -59,7 +59,14 @@
 .map-routes .map-field{min-width:200px}
 .map-side .card{padding:16px;margin-bottom:12px}
 .map-side th,.map-side td{padding:7px 6px}
+.map-page main:has(.map-print){max-width:1400px}
+.map-print:has(.map-sheet){display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
+.map-sheet{margin-top:16px;overflow:auto}
+.map-print-main .map-gap{margin:10px 0}
+.map-print .map-warn{margin:12px 0}
 @media (max-width:900px){
+    .map-print:has(.map-sheet){grid-template-columns:minmax(0,1fr)}
+    .map-print-side{order:-1}
     .map-editor{grid-template-columns:minmax(0,1fr)}
     .map-side{max-height:none;overflow:visible;position:static}
     .map-canvas{height:56vh}

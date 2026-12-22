@@ -11,6 +11,16 @@ window.mapEngine = (() => {
             const planar = project.routes.find(r => r.id === routeId).pointIds.map(id => ({ id, ...toGrid(project.points.find(p => p.id === id).pos) }));
             return { engine: 'stub', grid: 'lks92', planar, legs: planar.slice(1).map((b, i) => ({ angle: (Math.atan2(b.e - planar[i].e, b.n - planar[i].n) * 180 / Math.PI + 360) % 360, distance: Math.hypot(b.e - planar[i].e, b.n - planar[i].n) })) };
         },
+        planPrint(project, id) {
+            const p = project.printProfiles.find(x => x.id === id), [w, h] = { A4: [210, 297], A3: [297, 420] }[p.page.size], size = p.page.orientation === 'portrait' ? [w, h] : [h, w];
+            const pts = project.points.map(x => project.source.georef === 'none' ? { e: 0, n: 0 } : toGrid(x.pos));
+            if (!pts.length) throw Object.assign(Error('Kartē nav punktu.'), { code: 'no-points' });
+            const span = k => p.extent.scale ? (Math.max(...pts.map(x => x[k])) - Math.min(...pts.map(x => x[k])) + 2 * p.extent.paddingM) * 1000 / p.extent.scale : 0;
+            const needed = { widthMm: span('e') + 20, heightMm: span('n') + 20 };
+            return needed.widthMm <= size[0] && needed.heightMm <= size[1] ? { ok: true, plan: { size, title: p.text.title } } : { ok: false, reason: 'does-not-fit', needed };
+        },
+        renderPreview(plan, host) { host.innerHTML = '<div class="stub-sheet" style="background:#fff;color:#000;border:1px solid;width:' + plan.size[0] + 'px;height:' + plan.size[1] + 'px"></div>'; host.firstChild.textContent = plan.title; },
+        async renderPdf(plan, { onProgress }) { onProgress(0.5); if (window.stubMissingTile) throw Object.assign(Error('tile'), { code: 'missing-tile' }); return { pdf: new Blob(['%PDF-1.4 imitācija'], { type: 'application/pdf' }), report: {} }; },
         async openFile(file, { page } = {}) {
             if (file.type === 'application/pdf') return { source: { kind: 'pdf', widthPx: 3000, heightPx: 2000 }, blob: file, pageCount: 3 };
             const image = await createImageBitmap(file);

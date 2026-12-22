@@ -115,6 +115,25 @@ const server = http.createServer((req, res) => {
             await page.locator('.map-order').waitFor();
             assert.deepEqual((await page.locator('.map-order b').allTextContents()).slice(0, 3), ['S', '<b>1</b>', 'KP2']);
 
+            // Drukas studija: mērogu nemaina klusām, piedāvā derīgus variantus, trūkstoša flīze aptur PDF.
+            await tab('Druka');
+            await press('Jauna dalībnieka karte');
+            await page.getByText('Karte neietilpst lapā').waitFor();
+            const scale = page.locator('.map-print-side .map-field', { hasText: 'Mērogs' }).locator('select');
+            assert.equal(await scale.inputValue(), '10000');
+            await press('1:25 000');
+            await page.locator('.stub-sheet').waitFor();
+            assert.equal(await scale.inputValue(), '25000');
+            const profile = await page.evaluate(() => { const id = location.hash.slice(1).split('/')[0]; return JSON.parse(sessionStorage.getItem('route-map-preview:map:' + id)).printProfiles[0]; });
+            assert.deepEqual([profile.grid.stepM, profile.routes.ids, profile.audience], [1000, [], 'participant']);
+            await page.evaluate(() => { window.stubMissingTile = true; });
+            await press('Izveidot PDF');
+            await page.getByText('Daļa kartes attēla neielādējās').waitFor();
+            await page.evaluate(() => { window.stubMissingTile = false; });
+            const [pdf] = await Promise.all([page.waitForEvent('download'), press('Izveidot PDF')]);
+            assert.match(pdf.suggestedFilename(), /\.pdf$/);
+            await look('druka');
+
             // Nodošana prasa apstiprinājumu un pārrēķina noapaļošanu.
             await tab('Nodot RouteCards');
             await page.getByLabel('Koordinātu cipari').waitFor();
