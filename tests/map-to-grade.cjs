@@ -36,11 +36,15 @@ module.exports = async ({ browser, site }) => {
         assert.deepEqual([card.page, card.template, card.answers.length], ['editor', true, 3]);
         assert.deepEqual([card.version.projectId, card.version.projectRevision, card.version.number], [card.link.projectId, card.link.projectRevision, 1]);
         for (const leg of card.answers) assert.match(leg.from + leg.to + '|' + leg.angle + '|' + leg.distance, /^\d{16}\|\d+\|\d+$/);
-        // The angle and distance agree with the coordinates of the same leg (8 digits are cut to 10 m).
+        // The angle and distance agree with the coordinates of the same leg. Eight digits are cut to
+        // 10 m and repeat every 100 km, so a long leg may cross into the next 100 km square.
         for (const leg of card.answers) {
-            const [e, n] = [0, 4].map(at => (+leg.to.slice(at, at + 4) - +leg.from.slice(at, at + 4)) * 10), d = Math.hypot(e, n);
-            const turn = Math.abs((Math.atan2(e, n) * 180 / Math.PI - leg.angle + 540) % 360 - 180);
-            assert.ok(Math.abs(d - leg.distance) <= 20 && turn <= Math.atan(15 / d) * 180 / Math.PI + .5, JSON.stringify(leg));
+            const [e, n] = [0, 4].map(at => (+leg.to.slice(at, at + 4) - +leg.from.slice(at, at + 4)) * 10);
+            const agrees = [-1e5, 0, 1e5].some(de => [-1e5, 0, 1e5].some(dn => {
+                const d = Math.hypot(e + de, n + dn), turn = Math.abs((Math.atan2(e + de, n + dn) * 180 / Math.PI - leg.angle + 540) % 360 - 180);
+                return Math.abs(d - leg.distance) <= 20 && turn <= Math.atan(15 / d) * 180 / Math.PI + .5;
+            }));
+            assert.ok(agrees, JSON.stringify(leg));
         }
 
         // Paper map: the ordinary task, without any map field.
