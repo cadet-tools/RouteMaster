@@ -1,0 +1,271 @@
+// RouteWrite: Virtual Compass map as an extra panel beside the unchanged work page (docs/ROUTEWRITE-MAP.md).
+// Loaded after js/app.js and only in a build with maps. Without `mp` in the task it touches nothing on the page.
+// The page itself stays laid out in every view; the map only covers it, so neither side loses its state.
+(() => {
+    const SPLIT_MIN = 900, MAP_MIN = 300, CARD_MIN = 360, STEP = 0.04;
+    const TOOLS = {
+        compass: ['Kompass', 'Compass', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z'],
+        coordinateScale: ['Koordinātu noteicējs', 'Coordinate scale', 'M5 4v15h15M5 8h3M5 12h3M9 19v-3M13 19v-3'],
+        ruler: ['Lineāls', 'Ruler', 'M3 9h18v6H3zM7 9v3M11 9v3M15 9v3M19 9v3'],
+        protractor: ['Transportieris', 'Protractor', 'M3 17a9 9 0 0 1 18 0zM12 17v-3M7 12l1.5 1.5M17 12l-1.5 1.5']
+    };
+    const tr = (lv, en) => uiLanguage === 'en' ? en : lv;
+    const glyph = path => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
+    const $id = id => document.getElementById(id);
+
+    let session = null;     // { id, mp, status, error, data, image, project, map, tools, ui }
+    let pane = null, seen = '';
+
+    const taskWithMap = () => typeof publicTask !== 'undefined' && publicTask?.mp && typeof publicTask.mp === 'object' && standalone && page === 'student' ? publicTask : null;
+    // The map is part of the work: it is hidden whenever the card is hidden (before the start, stopped, time over, sent).
+    const working = task => tutorialDone && ['form', 'preview'].includes(subview) && lockedUntil <= Date.now() && !foreignWarn &&
+        phaseOf(task) !== 'before' && !timeUp() && !whoError() && !submitting && !studentReviewDue();
+    const wide = () => innerWidth >= SPLIT_MIN;
+    const allowed = () => (Array.isArray(session.mp.t) ? session.mp.t : []).filter(id => Object.hasOwn(TOOLS, id));
+    const control = name => (session.mp.c || {})[name] ?? ['zoom', 'pan'].includes(name);
+
+    // View, divider, map position and instrument positions of this attempt; the tab keeps them over a reload.
+    const uiKey = () => 'routemaster:routewrite:v1:map-ui:' + session.id;
+    function loadUi() {
+        let saved = null;
+        try { saved = JSON.parse(sessionStorage.getItem(uiKey())); } catch { }
+        if (saved?.attempt !== attempt) saved = null;
+        return { attempt, view: ['split', 'map', 'card'].includes(saved?.view) ? saved.view : wide() ? 'split' : 'card',
+            ratio: saved?.ratio > 0 && saved.ratio < 1 ? saved.ratio : 0.5, map: saved?.map || null, tools: saved?.tools || null,
+            layer: saved?.layer || null, grid: saved?.grid !== false };
+    }
+    function saveUi() { try { sessionStorage.setItem(uiKey(), JSON.stringify(session.ui)); } catch { } }
+    const view = () => session.ui.view === 'split' && !wide() ? 'card' : session.ui.view;
+
+    let enginePromise = null;
+    function loadEngine() {
+        if (typeof mapEngine !== 'undefined') return Promise.resolve();
+        return enginePromise ||= new Promise((done, fail) => {
+            const script = document.createElement('script');
+            script.src = 'js/vendor/map-engine.js?v=' + VERSION;
+            script.onload = () => done();
+            script.onerror = () => { script.remove(); enginePromise = null; fail(Error(tr('Karti neizdevās ielādēt. Pārbaudiet internetu un mēģiniet vēlreiz.', 'The map did not load. Check the connection and try again.'))); };
+            document.head.append(script);
+        });
+    }
+
+    const yOf = lat => { const s = Math.sin(lat * Math.PI / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
+    const latOf = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI;
+    const mercatorBox = b => ({ left: (b.west + 180) / 360, right: (b.east + 180) / 360, top: yOf(b.north), bottom: yOf(b.south) });
+    // First view: the whole area the leader published.
+    function startView(online, element) {
+        const box = mercatorBox(online.bounds), w = Math.max(element.clientWidth, 100), h = Math.max(element.clientHeight, 100);
+        const zoom = Math.floor(4 * Math.log2(Math.min(w / (box.right - box.left), h / (box.bottom - box.top)) / 256)) / 4;
+        return { center: { space: 'wgs84', lat: latOf((box.top + box.bottom) / 2), lng: (box.left + box.right) * 180 - 180 }, zoom: Math.max(2, Math.min(20, zoom)), rotationDeg: 0 };
+    }
+
+    async function load(file) {
+        const own = session, task = publicTask;
+        own.status = 'loading'; own.error = ''; paint();
+        try {
+            const [got] = await Promise.all([file ? routeTaskMap.accept(task, file) : routeTaskMap.load(task), loadEngine()]);
+            if (session !== own) return;
+            own.data = got.data; own.image = got.image; own.project = routeMapParticipant.toProject(got.data); own.status = 'ready';
+        } catch (error) {
+            if (session !== own) return;
+            own.status = file || error?.code === 'missing' ? 'file' : 'error';
+            own.error = file || error?.code !== 'missing' ? error?.message || tr('Karti neizdevās atvērt.', 'The map could not be opened.') : '';
+        }
+        sync();
+    }
+
+    function shownProject() {
+        const { project, ui } = session, out = { ...project };
+        if (control('layers') && ui.layer) out.layers = [{ id: ui.layer, visible: true, opacity: 1 }, ...project.layers.slice(1)];
+        if (control('grid') && !ui.grid) out.grid = { type: 'none' };
+        return out;
+    }
+    function createMap() {
+        const own = session, canvas = $id('rwm-canvas'), { data, image, ui } = own;
+        dropMap();
+        const start = ui.map || (data.online ? startView(data.online, canvas) : null);
+        own.map = mapEngine.createMap(canvas, { project: { ...shownProject(), view: start }, readOnly: true, assets: image ? { [data.image.assetId]: image } : {},
+            controls: { zoom: control('zoom'), pan: control('pan') }, ...(data.online ? { bounds: data.online.bounds } : {}) });
+        own.map.on('viewChanged', ({ view }) => { ui.map = view; saveUi(); });
+        own.map.on('layerError', ({ error }) => mapNote(error?.code === 'tile-failed'
+            ? tr('Daļa kartes neielādējās. Pārbaudiet internetu.', 'Part of the map did not load. Check the connection.') : error?.message || ''));
+        const tools = allowed();
+        if (tools.length && typeof mapEngine.createInstruments === 'function') {
+            // `readout: false`: the participant reads the drawn scale; no instrument shows a computed value.
+            own.tools = mapEngine.createInstruments(own.map, { allowed: tools, readout: false });
+            if (ui.tools) try { own.tools.setState(ui.tools); } catch { ui.tools = null; }
+            own.tools.on('change', () => { ui.tools = own.tools.getState(); saveUi(); paintTools(); });
+        }
+    }
+    function dropMap() {
+        session?.tools?.destroy?.();
+        session?.map?.destroy();
+        if (session) session.tools = session.map = null;
+    }
+    let noteTimer = 0;
+    function mapNote(text) {
+        const note = $id('rwm-note');
+        if (!note || !text) return;
+        note.textContent = text; note.hidden = false;
+        clearTimeout(noteTimer); noteTimer = setTimeout(() => { note.hidden = true; }, 8000);
+    }
+
+    function mount() {
+        if (pane) return;
+        pane = document.createElement('section');
+        pane.id = 'rwm-pane';
+        pane.innerHTML = '<div class="rwm-bar"><div class="rwm-tools" id="rwm-tools"></div><span id="rwm-time" class="timer" aria-hidden="true" hidden></span><div class="rwm-views" id="rwm-views"></div></div>' +
+            '<div class="rwm-body"><div id="rwm-canvas"></div><p id="rwm-note" role="status" hidden></p><div id="rwm-message" hidden></div></div>' +
+            '<div id="rwm-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"></div>';
+        const tabs = document.createElement('div');
+        tabs.id = 'rwm-tabs';
+        const file = document.createElement('section');
+        file.id = 'rwm-file'; file.className = 'card'; file.hidden = true;
+        $id('layout').before(file);
+        $id('layout').after(pane, tabs);
+        for (const element of [pane, tabs, file]) {
+            element.addEventListener('click', onClick);
+            element.addEventListener('change', onChange);
+        }
+        // Map credits link to other sites; following one would leave the work page.
+        pane.addEventListener('click', event => { if (event.target.closest('a[href]:not([href="#"])')) event.preventDefault(); }, true);
+        const divider = $id('rwm-divider');
+        divider.addEventListener('pointerdown', event => { event.preventDefault(); divider.setPointerCapture(event.pointerId); divider.classList.add('is-dragged'); });
+        divider.addEventListener('pointermove', event => { if (divider.hasPointerCapture(event.pointerId)) setRatio(event.clientX / areaWidth()); });
+        divider.addEventListener('lostpointercapture', () => { divider.classList.remove('is-dragged'); saveUi(); });
+        divider.addEventListener('keydown', event => {
+            const by = { ArrowLeft: -STEP, ArrowRight: STEP }[event.key];
+            if (by) { event.preventDefault(); setRatio(session.ui.ratio + by); saveUi(); }
+        });
+        new ResizeObserver(() => session?.map?.resize()).observe($id('rwm-canvas'));
+    }
+    const areaWidth = () => innerWidth - (document.body.classList.contains('calc-docked') ? Math.min(380, innerWidth * 0.42) : 0);
+    function setRatio(value) {
+        const width = areaWidth();
+        session.ui.ratio = Math.max(MAP_MIN / width, Math.min(1 - CARD_MIN / width, value));
+        paintSize();
+    }
+    function paintSize() {
+        const root = document.documentElement.style;
+        root.setProperty('--rwm-ratio', session.ui.ratio.toFixed(4));
+        root.setProperty('--rwm-top', Math.round($id('top').getBoundingClientRect().height) + 'px');
+        $id('rwm-divider').setAttribute('aria-valuenow', String(Math.round(session.ui.ratio * 100)));
+    }
+
+    function setView(next) {
+        session.ui.view = next; saveUi(); paint();
+        if (next !== 'map') return;
+        $id('rwm-tabs').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
+    }
+    function onClick(event) {
+        const button = event.target.closest('[data-rwm]');
+        if (!button || !session) return;
+        const [action, value] = button.dataset.rwm.split(':');
+        if (action === 'view') setView(value);
+        else if (action === 'fit') { if (session.data.online) session.map.setView(startView(session.data.online, $id('rwm-canvas'))); else session.map.fit(); }
+        else if (action === 'grid') { session.ui.grid = !session.ui.grid; saveUi(); session.map.update({ project: shownProject() }); paintTools(); }
+        else if (action === 'retry') load();
+        else if (action === 'tool' && session.tools) { session.tools[isOpen(value) ? 'hide' : 'show'](value); session.ui.tools = session.tools.getState(); saveUi(); paintTools(); }
+    }
+    function onChange(event) {
+        if (!session) return;
+        if (event.target.matches('[data-rwm-file]')) { const file = event.target.files[0]; if (file) load(file); }
+        else if (event.target.id === 'rwm-layer') { session.ui.layer = event.target.value; saveUi(); session.map.update({ project: shownProject() }); }
+    }
+    const isOpen = id => !!session.tools?.isOpen?.(id);
+
+    // Writes only when the text differs: RouteWrite has observers on the whole page.
+    const fill = (element, html) => { if (element.rwmHtml !== html) { element.rwmHtml = html; element.innerHTML = html; } };
+    const button = (action, label, icon, pressed) => '<button type="button" class="rwm-btn" data-rwm="' + action + '" title="' + E(label) + '" aria-label="' + E(label) + '"' +
+        (pressed === undefined ? '' : ' aria-pressed="' + pressed + '"') + '>' + icon + '<span>' + E(label) + '</span></button>';
+    function paintTools() {
+        const { map, tools, data, ui } = session;
+        let html = '';
+        if (map) {
+            if (tools) for (const id of allowed()) html += button('tool:' + id, tr(TOOLS[id][0], TOOLS[id][1]), glyph(TOOLS[id][2]), isOpen(id));
+            if (control('grid') && session.project.grid.type !== 'none') html += button('grid', tr('Režģis', 'Grid'), glyph('M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16'), ui.grid);
+            if (control('pan') || control('zoom')) html += button('fit', tr('Visa karte', 'Whole map'), glyph('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'));
+            if (control('layers') && data.online) {
+                const current = ui.layer || data.online.layerId;
+                html += '<label class="rwm-layer"><span>' + tr('Kartes veids', 'Map type') + '</span><select id="rwm-layer">' + mapEngine.layers().filter(l => l.kind === 'base')
+                    .map(l => '<option value="' + E(l.id) + '"' + (l.id === current ? ' selected' : '') + '>' + E(l.title) + '</option>').join('') + '</select></label>';
+            }
+        }
+        fill($id('rwm-tools'), html);
+    }
+    const askFile = () => '<h2>' + tr('Šim uzdevumam vajag kartes failu', 'This task needs a map file') + '</h2><p class="muted mt-s">' +
+        tr('Izvēlieties failu, ko saņēmāt no vadītāja.', 'Choose the file you received from the instructor.') +
+        (working(publicTask) && publicTask.strict ? ' ' + tr('Darbs jau ir sākts: faila izvēli rīks var ieskaitīt kā iziešanu no darba lapas. Brīdiniet vadītāju.', 'The work has started: choosing a file may count as leaving the page. Tell the instructor first.') : '') + '</p>' +
+        (session.error ? '<p class="field-err" role="alert">' + E(session.error) + '</p>' : '') +
+        '<label class="rwm-pick mt"><span>' + tr('Kartes fails', 'Map file') + '</span><input type="file" data-rwm-file></label>';
+    function paint() {
+        const task = publicTask, on = working(task), now = on ? view() : 'off', body = document.body.classList;
+        for (const name of ['split', 'map', 'card']) body.toggle('rwm-' + name, now === name);
+        body.toggle('rwm-narrow', on && !wide());
+        const covered = now === 'map';
+        for (const id of ['main', 'foot']) $id(id).inert = covered;
+        // Pre-start is the safe moment to choose a file: fair-work supervision is not counting yet.
+        const file = $id('rwm-file'), early = !on && session.status === 'file' && subview !== 'sent' && lockedUntil <= Date.now();
+        file.hidden = !early;
+        fill(file, early ? askFile() : '');
+        if (!on) return;
+        paintSize();
+        pane.setAttribute('aria-label', tr('Karte', 'Map'));
+        $id('rwm-divider').setAttribute('aria-label', tr('Kartes un kartītes platums', 'Map and card width'));
+        const message = $id('rwm-message'), { status } = session;
+        message.hidden = status === 'ready';
+        fill(message, status === 'loading' ? '<p role="status">' + tr('Ielādē karti…', 'Loading the map…') + '</p>' : status === 'file' ? askFile() : status === 'error'
+            ? '<p role="alert">' + E(session.error) + '</p><p class="muted mt-s">' + tr('Kartītes atbildes ir saglabātas, darbu var turpināt.', 'Your answers are saved and you can go on with the card.') + '</p><button type="button" class="mt" data-rwm="retry">' + tr('Mēģināt vēlreiz', 'Try again') + '</button>' : '');
+        if (status === 'ready' && !session.map) {
+            try { createMap(); } catch (error) { console.error(error); session.status = 'error'; session.error = tr('Karti neizdevās atvērt.', 'The map could not be opened.'); return paint(); }
+        }
+        paintTools();
+        const mapFull = tr('Paplašināt karti', 'Enlarge the map'), cardFull = tr('Paplašināt kartīti', 'Enlarge the card'), both = tr('Rādīt abus', 'Show both');
+        const grow = glyph('M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7'), halves = glyph('M3 5h18v14H3zM12 5v14');
+        fill($id('rwm-views'), !wide() ? '' : now === 'map' ? button('view:split', both, halves) : button('view:card', cardFull, glyph('M3 5h18v14H3zM8 5v14M16 9l-3 3 3 3')) + button('view:map', mapFull, grow));
+        const tab = (name, label, icon) => '<button type="button" data-rwm="view:' + name + '" aria-pressed="' + (now === name) + '">' + icon + '<span>' + label + '</span></button>';
+        const mapIcon = glyph('M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14');
+        fill($id('rwm-tabs'), wide() ? (now === 'card' ? tab('split', tr('Karte', 'Map'), mapIcon) : '')
+            : tab('map', tr('Karte', 'Map'), mapIcon) + tab('card', tr('Kartīte', 'Card'), glyph('M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14')));
+        $id('rwm-tabs').setAttribute('role', 'group');
+        $id('rwm-tabs').setAttribute('aria-label', tr('Karte vai kartīte', 'Map or card'));
+        paintTime();
+    }
+    // The card's own timer is covered while the map fills the screen.
+    function paintTime() {
+        const time = $id('rwm-time');
+        if (!time || !session) return;
+        const source = document.body.classList.contains('rwm-map') ? $id('timer') : null;
+        time.hidden = !source;
+        if (source && time.textContent !== source.textContent) { time.textContent = source.textContent; time.className = source.className; }
+    }
+
+    function sync() {
+        const task = taskWithMap();
+        if (session && (!task || session.id !== task.id || session.ui.attempt !== attempt)) {
+            dropMap(); session = null; seen = '';
+            for (const name of ['split', 'map', 'card', 'narrow']) document.body.classList.remove('rwm-' + name);
+            for (const id of ['main', 'foot']) $id(id).inert = false;
+            $id('rwm-file').hidden = true;
+        }
+        if (!task || !attempt) return;
+        if (!session) {
+            session = { id: task.id, mp: task.mp, status: '', error: '', map: null, tools: null };
+            session.ui = loadUi();
+            mount();
+            load();
+            return;
+        }
+        // A warning or another step of the work must not stay hidden behind the map.
+        const state = subview + '|' + (noticeTone ? notice : '');
+        if (seen && state !== seen && session.ui.view === 'map') session.ui.view = wide() ? 'split' : 'card';
+        seen = state;
+        paint();
+    }
+
+    const baseRender = render;
+    render = function () { const result = baseRender.apply(this, arguments); sync(); return result; };
+    addEventListener('resize', () => { if (session) paint(); });
+    setInterval(paintTime, 500);
+    if (typeof appReady !== 'undefined') Promise.resolve(appReady).then(sync, () => { });
+})();

@@ -1,0 +1,55 @@
+/* RouteWrite map panel. Every rule needs an rwm- class or id, so a task without a map looks exactly as before. */
+#rwm-pane, #rwm-tabs { display:none; }
+#rwm-file { width:min(600px, calc(100% - 28px)); margin:16px auto 0; }
+#rwm-file[hidden] { display:none; }
+body:is(.rwm-split, .rwm-map, .rwm-card) { --rwm-dock:0px; --rwm-left:calc((100vw - var(--rwm-dock)) * var(--rwm-ratio, .5)); --rwm-tabs:0px; }
+body.calc-docked:is(.rwm-split, .rwm-map, .rwm-card) { --rwm-dock:min(380px, 42vw); }
+body.rwm-narrow { --rwm-tabs:calc(56px + env(safe-area-inset-bottom)); }
+
+/* The card moves aside with a margin, the same way the docked calculator does it. */
+body:is(.rwm-split, .rwm-map):not(.rwm-narrow) :is(#layout, .foot) { margin-left:var(--rwm-left); }
+body.rwm-split main { padding-inline:20px; }
+
+/* Always laid out, only made invisible: the map keeps its size, position and instruments. */
+body:is(.rwm-split, .rwm-map, .rwm-card) #rwm-pane { position:fixed; z-index:22; left:0; top:var(--rwm-top, 64px); bottom:var(--rwm-tabs); width:var(--rwm-left);
+    display:flex; flex-direction:column; background:var(--surface); border-right:1px solid var(--line-strong); }
+body:is(.rwm-map, .rwm-narrow) #rwm-pane { width:calc(100vw - var(--rwm-dock)); border-right:0; }
+body.rwm-card #rwm-pane { visibility:hidden; }
+.rwm-bar { display:flex; align-items:center; gap:8px; padding:6px 10px; border-bottom:1px solid var(--line); min-height:57px; }
+.rwm-tools { display:flex; align-items:center; gap:6px; flex:1; min-width:0; overflow-x:auto; scrollbar-width:thin; }
+.rwm-views { display:flex; gap:6px; flex:none; }
+.rwm-btn { min-height:44px; min-width:44px; padding:0 10px; gap:7px; font-size:14px; font-weight:600; flex:none; white-space:nowrap; }
+.rwm-btn[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+.rwm-btn svg, #rwm-tabs svg { width:20px; height:20px; flex:none; }
+.rwm-views .rwm-btn span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.rwm-layer { display:flex; align-items:center; gap:7px; margin:0; font-size:14px; white-space:nowrap; flex:none; }
+.rwm-layer select { width:auto; min-height:44px; padding-block:6px; }
+#rwm-time { flex:none; font-size:18px; font-weight:600; white-space:nowrap; }
+.rwm-body { position:relative; flex:1; min-height:0; }
+#rwm-canvas { position:absolute; inset:0; isolation:isolate; background:var(--surface-2); }
+#rwm-canvas .leaflet-control-attribution a { pointer-events:none; color:inherit; text-decoration:none; }
+#rwm-note { position:absolute; left:10px; right:10px; bottom:24px; margin:0 auto; width:fit-content; padding:8px 14px; border-radius:10px; background:var(--near-soft); color:var(--near); font-weight:600; }
+#rwm-message { position:absolute; inset:0; overflow:auto; padding:28px 24px; background:var(--surface); text-align:center; }
+#rwm-message[hidden], #rwm-note[hidden], #rwm-time[hidden] { display:none; }
+.rwm-pick { display:grid; gap:6px; max-width:420px; margin-inline:auto; text-align:left; }
+
+#rwm-divider { position:absolute; top:0; bottom:0; right:-11px; width:21px; cursor:col-resize; touch-action:none; display:grid; place-items:center; z-index:1; }
+#rwm-divider::before { content:''; width:7px; height:56px; border-radius:7px; background:var(--line-strong); border:2px solid var(--surface); box-sizing:content-box; }
+#rwm-divider:is(:hover, :focus-visible, .is-dragged)::before { background:var(--accent); }
+body:not(.rwm-split) #rwm-divider { display:none; }
+
+/* Wide screen, map hidden: a small handle at the edge brings it back. */
+body.rwm-card:not(.rwm-narrow) #rwm-tabs { display:block; position:fixed; z-index:22; left:0; top:calc(var(--rwm-top, 64px) + 14px); }
+body.rwm-card:not(.rwm-narrow) #rwm-tabs button { min-height:44px; padding:0 14px 0 10px; border-left:0; border-radius:0 12px 12px 0; }
+
+/* Phone: one switch at the bottom, the card's own buttons sit above it. */
+body.rwm-narrow #rwm-tabs { display:grid; grid-template-columns:1fr 1fr; position:fixed; z-index:24; inset:auto 0 0; height:var(--rwm-tabs); padding:6px 10px calc(6px + env(safe-area-inset-bottom)); gap:8px;
+    background:var(--surface); border-top:1px solid var(--line-strong); }
+body.rwm-narrow #rwm-tabs button { min-height:44px; justify-content:center; font-weight:700; }
+body.rwm-narrow #rwm-tabs button[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+body.rwm-narrow { padding-bottom:var(--rwm-tabs); }
+body.rwm-narrow .student .actionbar { bottom:var(--rwm-tabs); }
+@media (max-width:600px) {
+    .rwm-tools .rwm-btn { flex-direction:column; gap:1px; padding:3px 8px; font-size:11px; }
+    .rwm-layer span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+}
