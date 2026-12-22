@@ -239,7 +239,7 @@ module.exports = async ({browser, site}) => {
 if (require.main === module) {
     (async () => {
         const { chromium } = require('playwright');
-        const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: ['--no-sandbox'] });
+        const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: require('./browser-args.cjs') });
         // V5.12.8: run alone exactly like inside module-flow — the local workspace is chosen up front (otherwise Master shows
         // the sign-in step and there is no activity form) and the real Apps Script is never reached.
         const newContext = browser.newContext.bind(browser);

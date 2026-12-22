@@ -8,7 +8,7 @@ const source = fs.readFileSync(path.join(__dirname, '../apps/master/entry.js'), 
 const start = source.indexOf('    function modeFields('), end = source.indexOf('    const levelChips', start);
 assert.ok(start > 0 && end > start);
 (async () => {
-    const browser = await chromium.launch({executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined});
+    const browser = await chromium.launch({executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: require('./browser-args.cjs')});
     try {
         const page = await browser.newPage({viewport:{width:390,height:844}});
         await page.setContent('<main class="route-master" id="main"></main>');

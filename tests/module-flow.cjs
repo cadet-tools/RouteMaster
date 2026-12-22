@@ -6,7 +6,7 @@ const version = require('node:fs').readFileSync(require('node:path').join(__dirn
 let stage = 'starting Chromium';
 
 (async () => {
-    const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
+    const browser = await chromium.launch({ executablePath, args: require('./browser-args.cjs') });
     // Scenarios about other features enter the local workspace up front. Contexts created with
     // {entryGate:true} keep the real sign-in step (tests/workspace-entry.cjs and the teacher here).
     const newContext = browser.newContext.bind(browser);

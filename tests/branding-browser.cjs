@@ -5,7 +5,7 @@ const site = process.argv[2] || 'http://127.0.0.1:3036/RouteMaster/';
 const version = require('node:fs').readFileSync(require('node:path').join(__dirname,'../scripts/build-test-site.mjs'),'utf8').match(/const version = '([^']+)'/)[1];
 const names = ['RouteMaster','RouteCards','RouteWrite','RouteCheck','RouteGo','RouteMap','RouteLab'];
 (async () => {
-    const browser = await chromium.launch({executablePath:process.env.ROUTE_TEST_CHROMIUM,args:['--no-sandbox']});
+    const browser = await chromium.launch({executablePath:process.env.ROUTE_TEST_CHROMIUM,args: require('./browser-args.cjs')});
     try {
         const ctx = await browser.newContext({viewport:{width:1440,height:960}});
         await ctx.route('**/*', route => route.request().url().startsWith(site) ? route.continue() : route.abort());

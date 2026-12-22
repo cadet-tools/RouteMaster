@@ -49,6 +49,6 @@ const fillPerson = page => page.evaluate(() => { name = 'Anna Testa'; studentGro
 
 async function launch() {
     const { chromium } = require('playwright');
-    return chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: ['--no-sandbox'] });
+    return chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: require('./browser-args.cjs') });
 }
 module.exports = { BASE, serve, ready, publishTask, finishTutorial, fillPerson, launch };
