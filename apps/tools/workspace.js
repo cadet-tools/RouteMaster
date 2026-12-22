@@ -210,8 +210,8 @@ function toolGradingContent(record) {
 }
 function toolReviewContent(record) {
     // `mapLink` (docs/MAP-INTEGRATION.md) refreshes the review copy, but it is not a grading input: the revision stays.
-    const { title, group, school, refs, cfg, given, graded, published, retake, cardId, closed, mapLink } = record;
-    return JSON.stringify({ title, group, school, refs, cfg, given, graded, published, retake, cardId, closed, mapLink });
+    const { title, group, school, refs, cfg, given, graded, published, retake, cardId, closed, mapLink, mapUse } = record;
+    return JSON.stringify({ title, group, school, refs, cfg, given, graded, published, retake, cardId, closed, mapLink, mapUse });
 }
 
 // The map of a card stays on the record, never in `refs` or the published task: refs go to the grading server and the
@@ -220,15 +220,37 @@ function toolReviewContent(record) {
     const baseCopy = copyCardSettings, baseDuplicate = duplicateTask;
     copyCardSettings = (source, record) => {
         const copy = baseCopy(source, record);
-        if (source.mapLink) copy.mapLink = cp(source.mapLink);
+        for (const key of ['mapLink', 'mapUse']) if (source[key]) copy[key] = cp(source[key]);
         return copy;
     };
     duplicateTask = async (taskId, options) => {
-        const link = workspace.tasks[taskId]?.mapLink;
+        const { mapLink, mapUse } = workspace.tasks[taskId] || {};
         await baseDuplicate(taskId, options);
-        if (link) { activeRecord().mapLink = cp(link); saveWorkspace(); }
+        if (mapLink || mapUse) { Object.assign(activeRecord(), cp({ ...(mapLink ? { mapLink } : {}), ...(mapUse ? { mapUse } : {}) })); saveWorkspace(); }
     };
 }
+
+// Digital map (mapUse.mode === 'digital'): the published task gets `mp`, the participant's part of the card's map version.
+// RouteMap builds that part from a list of permitted fields, so no answers, control marks or project data are in it.
+async function toolTaskMap(record) {
+    const use = record?.mapUse;
+    if (use?.mode !== 'digital') return null;
+    const en = uiLanguage === 'en', id = routeSuite.id(record.mapLink?.publishedMapId), published = id && routeSuite.read('map-pub:' + id);
+    if (!id) throw Error(en ? 'This card has no published map. Publish the map in RouteMap and send the route again, or choose a paper map.' : 'Šai kartītei nav publicētas kartes. Publicē karti RouteMap un nodod maršrutu vēlreiz vai izvēlies fizisku karti.');
+    if (!published) throw Error(en ? 'The published map is not on this device. Sync or restore the data, or choose a paper map.' : 'Publicētā karte nav šajā ierīcē. Sinhronizē vai atjauno datus, vai izvēlies fizisku karti.');
+    const { data, text } = routeMapParticipant.from(published, { show: use.show });
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+    return { id, h: [...hash].map(b => b.toString(16).padStart(2, '0')).join(''), t: cp(use.tools || []), c: cp(use.controls || {}), ...(data.online ? { m: data } : {}) };
+}
+if (toolCards && typeof ROUTE_MAP !== 'undefined') addEventListener('DOMContentLoaded', () => {
+    const basePublish = publish, baseDraft = draftTask;
+    let map = null;
+    draftTask = (...args) => map ? { ...baseDraft(...args), mp: map } : baseDraft(...args);
+    publish = async (...args) => {
+        if (!publicTask) map = await toolTaskMap(activeRecord());
+        try { return await basePublish(...args); } finally { map = null; }
+    };
+});
 
 // A route prepared in RouteMap (?map=<nonce>) becomes a new unpublished card. It never changes an existing card.
 // Off unless the build has ROUTE_MAP=1; the envelope check and conversion belong to RouteMap (apps/map/handoff.js).
@@ -246,6 +268,8 @@ async function toolReceiveMap(url) {
     sessionStorage.removeItem(key);
     if (!handoff || !(handoff.expires >= Date.now())) throw Error(failed);
     const card = routeMapHandoff.toCard(routeMapHandoff.check(handoff.envelope));
+    // RouteWrite opens tasks with 1-30 legs (validateStudentTask).
+    if (card.refs.length > 30) throw Error(uiLanguage === 'en' ? 'A card can have up to 30 legs. Split the route in RouteMap.' : 'Kartītē var būt līdz 30 posmiem. Sadali maršrutu RouteMap.');
     const before = workspace.activeId;
     await createTask(false, true);
     const created = workspace.activeId;
@@ -341,7 +365,7 @@ async function toolLoadManagedReview(taskId) {
     else {
         // capture globals first; overwrite only the Cards-owned definition, never results.
         captureActive();
-        for (const field of ['title','group','school','refs','cfg','given','graded','published','keys','routeContext','routeReviewRevision','retake','cardId','closed','mapLink']) {
+        for (const field of ['title','group','school','refs','cfg','given','graded','published','keys','routeContext','routeReviewRevision','retake','cardId','closed','mapLink','mapUse']) {
             if (Object.hasOwn(record, field)) saved[field] = cp(record[field]);
             else delete saved[field];
         }

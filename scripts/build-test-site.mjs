@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { scopeRouteWrite, scopedFiles } from './routewrite-scope.mjs';
@@ -10,7 +11,7 @@ const version = '5.13.3';
 // RouteMap preparation (docs/MAP-INTEGRATION.md): off unless ROUTE_MAP=1. Without it the build has no map scripts,
 // engine or entry point. RouteWrite never gets the instructor's map scripts.
 const routeMap = process.env.ROUTE_MAP === '1';
-const mapCode = routeMap ? (await Promise.all(['handoff.js', 'model.js', 'store.js'].map(name => readFile(new URL('apps/map/' + name, root), 'utf8')))).join('\n') + '\n' : '';
+const mapCode = routeMap ? (await Promise.all(['handoff.js', 'model.js', 'store.js', 'participant.js'].map(name => readFile(new URL('apps/map/' + name, root), 'utf8')))).join('\n') + '\n' : '';
 const mapEngineCode = routeMap ? await readMapEngine({ file: process.env.ROUTE_MAP_ENGINE, lock: new URL('engine.lock.json', root) }) : '';
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
 const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
@@ -158,6 +159,12 @@ async function buildRole(path, learner, tool) {
 }`));
     }
     await addFamily(dir, brand, tool);
+    if (learner && mapEngineCode) await addTaskMap(dir);
+    if (tool === 'cards' && routeMap && existsSync(new URL('apps/tools/map-choice.js', root))) {
+        await cp(new URL('apps/tools/map-choice.js', root), join(dir, 'js/ui/map-choice.js'));
+        const after = '<script src="js/ui/route-tool.js?v=' + version + '-ui2"></script>\n';
+        await edit(dir, 'index.html', html => replace(html, after, after + '<script src="js/ui/map-choice.js?v=' + version + '"></script>\n'));
+    }
     if (learner) {
         await cp(new URL('apps/family/student-scope.js', root), join(dir, 'js/core/student-scope.js'));
         await edit(dir, 'index.html', html => replace(html, '<script src="js/ui/route-family.js?v=' + version + '"></script>', '<script src="js/core/student-scope.js?v=' + version + '"></script>\n<script src="js/ui/route-family.js?v=' + version + '"></script>'));
@@ -459,5 +466,21 @@ async function buildMapPage() {
         html = html.replace(/\s*<p [^>]*id="preview-note"[^>]*>[^<]*<\/p>/, '').replaceAll('../family/brand-assets/routemap/logo.svg', 'assets/logo.svg').replaceAll('../../', '../');
         html = replace(html, 'class="brand" href="#"', 'class="brand" href="../"');
         return html.replace(/((?:src|href)="[^"?]+\.(?:js|css|svg))"/g, '$1?v=' + version + '"');
+    });
+}
+
+// RouteWrite: the task map and the map panel, last on the page. The engine has no script tag; the panel loads it only for a task with a map.
+async function addTaskMap(dir) {
+    const scripts = [['apps/map/participant.js', 'js/core/map-participant.js'], ['apps/tools/task-map.js', 'js/core/task-map.js'], ['apps/write-map/panel.js', 'js/ui/write-map.js']]
+        .filter(([from]) => existsSync(new URL(from, root)));
+    for (const [from, to] of scripts) await cp(new URL(from, root), join(dir, to));
+    await writeFile(join(dir, 'js/vendor/map-engine.js'), mapEngineCode);
+    // Available offline like the QR reader.
+    await edit(dir, 'sw.js', code => replace(code, "new URL('js/vendor/jsQR.js', root).href]", "new URL('js/vendor/jsQR.js', root).href, new URL('js/vendor/map-engine.js', root).href]"));
+    const app = '<script src="js/app.js?v=' + version + '"></script>', style = existsSync(new URL('apps/write-map/panel.css', root));
+    if (style) await cp(new URL('apps/write-map/panel.css', root), join(dir, 'css/write-map.css'));
+    await edit(dir, 'index.html', html => {
+        html = replace(html, app, app + scripts.map(([, to]) => '\n<script src="' + to + '?v=' + version + '"></script>').join(''));
+        return style ? replace(html, '</head>', '<link rel="stylesheet" href="css/write-map.css?v=' + version + '"></head>') : html;
     });
 }
