@@ -11,7 +11,7 @@ const version = '5.13.3';
 // RouteMap preparation (docs/MAP-INTEGRATION.md): off unless ROUTE_MAP=1. Without it the build has no map scripts,
 // engine or entry point. RouteWrite never gets the instructor's map scripts.
 const routeMap = process.env.ROUTE_MAP === '1';
-const mapCode = routeMap ? (await Promise.all(['handoff.js', 'participant.js', 'model.js', 'store.js'].filter(name => existsSync(new URL('apps/map/' + name, root))).map(name => readFile(new URL('apps/map/' + name, root), 'utf8')))).join('\n') + '\n' : '';
+const mapCode = routeMap ? (await Promise.all(['handoff.js', 'participant.js', 'model.js', 'store.js', 'assets.js'].filter(name => existsSync(new URL('apps/map/' + name, root))).map(name => readFile(new URL('apps/map/' + name, root), 'utf8')))).join('\n') + '\n' : '';
 const mapEngineCode = routeMap ? await readMapEngine({ file: process.env.ROUTE_MAP_ENGINE, lock: new URL('engine.lock.json', root) }) : '';
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
 const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
@@ -339,7 +339,7 @@ async function specialize(dir, tool, brand) {
         code = replace(code, "let a = el.dataset.a, v = el.dataset.v; notice = ''; noticeTone = '';",
             "let a = el.dataset.a, v = el.dataset.v;\n    if (!toolAllowsAction(a, v)) return;\n    notice = ''; noticeTone = '';");
         code = replace(code, 'switch (a) {\n            case \'tutorialNext\'',
-            "switch (a) {\n            case 'toolReview': toolOfferReview(); return;\n            case 'toolReviewFile': toolExportReview(); return;\n            case 'tutorialNext'");
+            "switch (a) {\n            case 'toolReview': toolOfferReview(); return;\n            case 'toolReviewFile': toolExportReview(); return;\n            " + (routeMap ? "case 'toolMapFile': await toolMapFile(); return;\n            " : '') + "            case 'tutorialNext'");
         if (tool === 'check') {
             code = replace(code, "case 'retakeSetup':\n", "case 'retakeSetup':\n                if (!standalone && !previewMode) { toolOfferRetake(); return; }\n");
         }
