@@ -32,7 +32,7 @@ Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitor
 | `mp {id, h, t, c, m}` | publiskais uzdevums | Tikai digitālai kartei: versija, SHA-256, instrumenti, vadība, tiešsaistes kartes dalībnieka daļa |
 
 - **Saņemšana:** RouteMap ieraksta `sessionStorage` `route-suite:v1:map-handoff:<nonce>` = `{expires, envelope}` un atver `routecards/?map=<nonce>`. Ierakstu nolasa vienreiz. RouteCards vienmēr veido jaunu nepublicētu kartīti; kļūdas gadījumā nepaliek nekas.
-- **Versijas piesaiste:** grupas nodarbība un pārkārtojums saglabā to kartes versiju, ar kuru tie izveidoti. Jaunāka karte vai izmainīta kartīte izdoto darbu nemaina.
+- **Versijas piesaiste:** grupas nodarbība un pārkārtojums saglabā to kartes versiju, ar kuru tie izveidoti. Jaunāka karte vai izmainīta kartīte izdoto darbu nemaina. Pēc izdošanas vadītājs var pārvietot punktus, publicēt nākamo versiju un arhivēt karti; izdotā versija, uzdevuma saite un vērtējums paliek. Karti ar publicētām versijām izdzēst nevar. To klātienē un attālināti pārbauda `map-to-grade` un `map-remote`.
 - **Vērtēšana:** `mapLink` un `mapUse` nav vērtēšanas lauki. Tie atjauno pārbaudes kopiju, bet nepaceļ `reviewRevision` un neaiziet serverim. Tāpēc tos nekad neliek `refs` vai `cfg`.
 - **Vadītāja izvēle:** `apps/tools/map-choice.js` RouteCards iestatījumos; pēc publicēšanas to mainīt nevar. **Kartes panelis:** `apps/write-map/`.
 - **Posmi:** ne vairāk kā 30, jo tik pieņem RouteWrite.
@@ -69,4 +69,4 @@ Kartes paneļa testi `write-map-*`: [ROUTEWRITE-MAP.md](ROUTEWRITE-MAP.md). Viet
 
 ## Izmēģinājums bez publicēšanas
 
-`node scripts/build-path-trial.mjs <engine.js> <jauna mape ārpus repozitorija>` izveido mapi, ko Windows datorā palaiž ar «Palaist.bat». Mazs serveris (`serveris.ps1`) atbild tikai šajā datorā. Mape satur privāto dzinēju, tāpēc to nepublicē. Ar dzinēju 0.6.0 un šo serveri `map-to-grade` iziet Linux vidē ar PowerShell 7; Windows datorā ar PowerShell 5.1 tas nav palaists.
+`node scripts/build-path-trial.mjs <engine.js> <jauna mape ārpus repozitorija>` izveido mapi, ko Windows datorā palaiž ar «Palaist.bat». Mazs serveris (`serveris.ps1`) atbild tikai šajā datorā. Mape satur privāto dzinēju, tāpēc to nepublicē. Ar dzinēju 0.6.1 un šo serveri `map-to-grade` iziet Linux vidē ar PowerShell 7; Windows datorā ar PowerShell 5.1 tas nav palaists.

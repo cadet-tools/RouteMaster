@@ -131,7 +131,7 @@ module.exports = async ({browser, site, extra = {}}) => {
         await learner.waitForFunction(() => startedAt > 0 && tutorialDone);
         const left = await learner.evaluate(() => timeLeft());
         assert.ok(left > 29 * 60000 && left <= 30 * 60000 + 1000, 'personal 30-minute timer: ' + left);
-        await extra.work?.(learner);
+        await extra.work?.(learner, teacher, shortUrl);
         // 6. Name → start notice to Master (encrypted like a submission, server sees only «start»).
         await learner.evaluate(() => { name = 'Rūta Bērziņa'; studentGroup = 'Plūsma B'; studentSchool = 'Testa skola'; studentIns = 'Ilze Ozola'; saveDraft(true); render(); });
         await learner.waitForFunction(() => !!localStorage.getItem('routemaster:routewrite:v1:start-sent:' + attempt), null, {timeout: 20000});
