@@ -125,6 +125,14 @@ const server = http.createServer((req, res) => {
             await press('Izveidot karti no šīs versijas');
             await press('Izveidot');
             await page.getByText('Redakcija 1', { exact: true }).waitFor({ state: 'attached' });
+            // Paziņojums nedrīkst aizsegt kartes autorības norādi apakšējā malā.
+            assert.ok(await page.evaluate(() => {
+                const x = document.querySelector('.map-status'), old = x.textContent;
+                x.textContent = 'Pārbaude';
+                const note = x.getBoundingClientRect(), map = document.querySelector('.map-canvas').getBoundingClientRect();
+                x.textContent = old;
+                return note.top >= 0 && note.bottom < map.bottom - 90;
+            }), 'paziņojums aizsedz autorības norādi');
             await tab('Maršruts');
             await page.locator('.map-order').waitFor();
             assert.deepEqual((await page.locator('.map-order b').allTextContents()).slice(0, 3), ['S', '<b>1</b>', 'KP2']);
