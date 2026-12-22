@@ -30,7 +30,8 @@ body.rwm-card #rwm-pane { visibility:hidden; }
 #rwm-canvas .leaflet-control-attribution a { pointer-events:none; color:inherit; text-decoration:none; }
 #rwm-note { position:absolute; left:10px; right:10px; bottom:24px; margin:0 auto; width:fit-content; padding:8px 14px; border-radius:10px; background:var(--near-soft); color:var(--near); font-weight:600; }
 #rwm-message { position:absolute; inset:0; overflow:auto; padding:28px 24px; background:var(--surface); text-align:center; }
-#rwm-message[hidden], #rwm-note[hidden], #rwm-time[hidden] { display:none; }
+#rwm-scale { position:absolute; top:10px; right:10px; margin:0; padding:3px 9px; border-radius:8px; background:var(--surface); color:var(--ink); font-size:13px; font-weight:600; pointer-events:none; }
+#rwm-message[hidden], #rwm-scale[hidden], #rwm-note[hidden], #rwm-time[hidden] { display:none; }
 .rwm-pick { display:grid; gap:6px; max-width:420px; margin-inline:auto; text-align:left; }
 
 #rwm-divider { position:absolute; top:0; bottom:0; right:-11px; width:21px; cursor:col-resize; touch-action:none; display:grid; place-items:center; z-index:1; }

@@ -91,8 +91,8 @@
             ? tr('Daļa kartes neielādējās. Pārbaudiet internetu.', 'Part of the map did not load. Check the connection.') : error?.message || ''));
         const tools = allowed();
         if (tools.length && typeof mapEngine.createInstruments === 'function') {
-            // `readout: false`: the participant reads the drawn scale; no instrument shows a computed value.
-            own.tools = mapEngine.createInstruments(own.map, { allowed: tools, readout: false });
+            // The participant reads the drawn scale; the engine gives no measured value on screen or in events.
+            own.tools = mapEngine.createInstruments(own.map, { allowed: tools });
             if (ui.tools) try { own.tools.setState(ui.tools); } catch { ui.tools = null; }
             own.tools.on('change', () => { ui.tools = own.tools.getState(); saveUi(); paintTools(); });
         }
@@ -115,7 +115,7 @@
         pane = document.createElement('section');
         pane.id = 'rwm-pane';
         pane.innerHTML = '<div class="rwm-bar"><div class="rwm-tools" id="rwm-tools"></div><span id="rwm-time" class="timer" aria-hidden="true" hidden></span><div class="rwm-views" id="rwm-views"></div></div>' +
-            '<div class="rwm-body"><div id="rwm-canvas"></div><p id="rwm-note" role="status" hidden></p><div id="rwm-message" hidden></div></div>' +
+            '<div class="rwm-body"><div id="rwm-canvas"></div><p id="rwm-scale" hidden></p><p id="rwm-note" role="status" hidden></p><div id="rwm-message" hidden></div></div>' +
             '<div id="rwm-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"></div>';
         const tabs = document.createElement('div');
         tabs.id = 'rwm-tabs';
@@ -172,7 +172,7 @@
         if (event.target.matches('[data-rwm-file]')) { const file = event.target.files[0]; if (file) load(file); }
         else if (event.target.id === 'rwm-layer') { session.ui.layer = event.target.value; saveUi(); session.map.update({ project: shownProject() }); }
     }
-    const isOpen = id => !!session.tools?.isOpen?.(id);
+    const isOpen = id => !!session.tools?.isVisible(id);
 
     // Writes only when the text differs: RouteWrite has observers on the whole page.
     const fill = (element, html) => { if (element.rwmHtml !== html) { element.rwmHtml = html; element.innerHTML = html; } };
@@ -192,6 +192,10 @@
             }
         }
         fill($id('rwm-tools'), html);
+        // The drawn centimetres belong to one scale; the participant has to know which.
+        const scale = $id('rwm-scale'), geographic = !!map && session.project.source.georef !== 'none';
+        scale.hidden = !(isOpen('ruler') || isOpen('compass'));
+        fill(scale, geographic ? tr('Lineāla mērogs 1 : 25 000', 'Ruler scale 1 : 25 000') : tr('Šai kartei nav mēroga: lineāls attālumu dabā nerāda', 'This map has no scale: the ruler does not show ground distance'));
     }
     const askFile = () => '<h2>' + tr('Šim uzdevumam vajag kartes failu', 'This task needs a map file') + '</h2><p class="muted mt-s">' +
         tr('Izvēlieties failu, ko saņēmāt no vadītāja.', 'Choose the file you received from the instructor.') +

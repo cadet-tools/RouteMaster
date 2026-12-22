@@ -668,3 +668,10 @@ Sākumpunkts `main` 407b8bc (V5.13.3). Versija nav mainīta; Apps Script un vēr
 - **Testi**: jauni `map-integration`, `map-flow`, `map-to-grade` (ar dzinēja imitāciju un ar dzinēju 0.2.0). Sekmīgi: v5127-notices, v5124-security, apps-script, server-grading, activity-plan-unit, branding, notification-export, v5128, v5129, v51210. Pilnā regresija nav palaista (V5.11.5).
 - **Nav pārbaudīts**: īsts telefons, īsti karšu serveri, garāka uzdevuma QR skenēšana ar kameru, attālinātā izpilde ar digitālo karti.
 - **Nākamais**: vadītāja izvēle fiziska/digitāla karte un kartes panelis RouteWrite; tad viss ceļš ar tiem. Pirms publicēšanas: fiksēt dzinēja versiju, sinhronizēt būvi ar sakni, pacelt versiju.
+
+## 2026-12-22 — RouteWrite interaktīvā karte (zars `claude/project-thread-anlxb2`, nav publicēts)
+Apraksts: [ROUTEWRITE-MAP.md](ROUTEWRITE-MAP.md). Izslēgts pēc noklusējuma (`ROUTE_MAP=1`); `baseline/` un vērtēšana nav mainīti.
+- **RouteWrite**: kartes panelis pa kreisi no kartītes, maināms platums, paplašināšana; telefonā pārslēgšana ar abu pušu stāvokļa saglabāšanu; kompass, koordinātu noteicējs, lineāls, transportieris bez gataviem mērījumiem.
+- **RouteCards**: «Karte dalībniekam» — fiziska vai digitāla, atļautie instrumenti, kartes vadība, redzamie elementi. Pēc publicēšanas nemaināms.
+- **Testi**: `write-map-none`, `write-map-panel`, `write-map-choice` sekmīgi ar dzinēju 0.5.0. Pilnā regresija nav palaista (V5.11.5).
+- **Nav pārbaudīts**: īsts telefons, īsti karšu serveri, darbs bez interneta.

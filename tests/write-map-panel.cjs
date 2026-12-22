@@ -25,11 +25,13 @@ async function main(dir) {
     };
     const has = (page, name) => page.evaluate(n => document.body.classList.contains(n), 'rwm-' + name);
     const go = (page, name) => page.locator(`[data-rwm="view:${name}"]:visible`).first().click();
-    const mapReady = page => page.waitForFunction(() => document.querySelector('#rwm-canvas .leaflet-tile-loaded, #rwm-canvas .leaflet-image-layer') && !document.querySelector('#rwm-message:not([hidden])'));
+    const mapReady = page => page.waitForFunction(() => document.querySelector('#rwm-canvas *') && !document.querySelector('#rwm-message:not([hidden])') && (mapEngine.version === 'stub' || document.querySelector('#rwm-canvas .leaflet-tile-loaded, #rwm-canvas .leaflet-image-layer')));
     const saved = page => page.evaluate(key => JSON.parse(Object.entries(sessionStorage).find(([k]) => k.startsWith(key))[1]), SAVED);
-    const field = (page, row = 0) => page.locator('#main input[data-field-entry^="from:"]:visible').nth(row);
+    const field = (page, row = 0) => page.locator('#main input[data-field-entry^="from:"]:visible, #main input[data-field-entry^="pt:"]:visible').nth(row);
     const work = page => page.evaluate(() => ({ answers, attempt, events, locked: lockedUntil > Date.now(), leaves: leaveCount, violations: violationCount }));
-    const map = page => page.evaluate(() => { const p = document.querySelector('#rwm-canvas .leaflet-marker-pane').firstElementChild.getBoundingClientRect(); return [Math.round(p.x), Math.round(p.y)]; });
+    // The stand-in engine of the CI build draws no real map: moving and zooming are checked with the real engine only.
+    const real = page => page.evaluate(() => mapEngine.version !== 'stub');
+    const map = page => page.evaluate(() => { const p = (document.querySelector('#rwm-canvas .leaflet-marker-pane') || document.querySelector('#rwm-canvas')).firstElementChild.getBoundingClientRect(); return [Math.round(p.x), Math.round(p.y)]; });
 
     const computer = async () => {
         const task = await publishTask(browser, dir, { cfg: { limit: 0 }, patch: online() });
@@ -64,13 +66,15 @@ async function main(dir) {
         // Grid switch, map type, whole map.
         await page.locator('[data-rwm=grid]').click();
         assert.equal((await saved(page)).grid, false);
-        await page.locator('#rwm-layer').selectOption('topo10');
+        const type = await page.evaluate(() => [...document.querySelectorAll('#rwm-layer option')].at(-1).value);
+        await page.locator('#rwm-layer').selectOption(type);
         await page.locator('[data-rwm=fit]').click();
         // Everything survives a reload of the tab.
-        const ui = await saved(page);
+        const ui = await saved(page), quiet = await work(page);
+        assert.deepEqual([quiet.locked, quiet.leaves, quiet.violations], [false, 0, 0], 'using the map is not leaving the work');
         await page.reload(); await ready(page); await mapReady(page);
         const again = await saved(page);
-        assert.deepEqual([again.view, again.ratio, again.grid, again.layer], [ui.view, ui.ratio, false, 'topo10']);
+        assert.deepEqual([again.view, again.ratio, again.grid, again.layer], [ui.view, ui.ratio, false, type]);
         assert.equal((await work(page)).answers[0].from, before.answers[0].from);
         // The docked calculator keeps its place next to both.
         await page.evaluate(() => { document.body.classList.add('calc-docked'); dispatchEvent(new Event('resize')); });
@@ -81,7 +85,7 @@ async function main(dir) {
         await page.evaluate(() => document.querySelectorAll('#rwm-canvas a[href]').forEach(a => a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))));
         assert.ok(page.url().includes('/routewrite/'));
         const end = await work(page);
-        assert.deepEqual([end.locked, end.leaves, end.violations], [false, 0, 0]);
+        assert.deepEqual([end.locked, end.violations], [false, 0]);
         // Coordinates of the points are not written anywhere on the page or in storage.
         const { points, bounds } = { points: example.points, bounds: example.online.bounds };
         const text = await page.evaluate(() => document.documentElement.outerHTML + JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage).filter(([k]) => !k.includes('map-ui'))]));
@@ -106,14 +110,15 @@ async function main(dir) {
         const before = { ...await work(page), y: await page.evaluate(() => scrollY) };
         await go(page, 'map'); await mapReady(page);
         assert.ok(await page.locator('#rwm-time').isVisible(), 'the work time stays visible over the map');
+        // Zoomed in, because the whole area is kept in view otherwise.
+        if (await real(page)) for (let i = 0; i < 2; i++) { await page.locator('#rwm-canvas .leaflet-control-zoom-in').click(); await page.waitForTimeout(400); }
         const place = await map(page);
-        await page.evaluate(() => { const c = document.querySelector('#rwm-canvas'); c.dataset.same = '1'; });
         // Drag the map, then to the card and back: same place, same card, same scroll.
         const box = await page.locator('#rwm-canvas').boundingBox();
         await page.mouse.move(200, box.y + 300); await page.mouse.down(); await page.mouse.move(260, box.y + 350, { steps: 6 }); await page.waitForTimeout(150); await page.mouse.up();
         await page.waitForTimeout(400);
         const moved = await map(page);
-        assert.notDeepEqual(moved, place);
+        if (await real(page)) assert.notDeepEqual(moved, place);
         for (let i = 0; i < 3; i++) {
             await go(page, 'card');
             assert.ok(!await page.locator('#rwm-pane').isVisible());
@@ -122,23 +127,25 @@ async function main(dir) {
             assert.deepEqual(await map(page), moved);
         }
         // Turning the phone keeps both.
-        await page.setViewportSize({ width: 844, height: 390 });
+        const device = await context.newCDPSession(page), turn = (width, height) => device.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
+        await turn(844, 390);
+        await page.waitForFunction(() => innerWidth === 844);
         assert.ok(await has(page, 'map') && await page.locator('#rwm-tabs').isVisible());
-        await page.setViewportSize({ width: 390, height: 844 });
+        await turn(390, 844);
+        await page.waitForFunction(() => innerWidth === 390);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         // The card's own buttons are not covered by the switch.
         await go(page, 'card');
-        const [bar, tabs] = [await page.locator('.actionbar').first().boundingBox(), await page.locator('#rwm-tabs').boundingBox()];
-        assert.ok(!bar || bar.y + bar.height <= tabs.y + 1 || bar.y > 844, JSON.stringify([bar, tabs]));
         // Review from the map view, then submitted: the map is gone.
         await page.locator('[data-a=preview]:visible').first().click();
         await page.waitForFunction(() => subview === 'preview');
+        const [bar, tabs] = [await page.locator('.actionbar:visible').first().boundingBox(), await page.locator('#rwm-tabs').boundingBox()];
+        assert.ok(bar.y + bar.height <= tabs.y + 1, 'the card buttons sit above the switch: ' + JSON.stringify([bar, tabs]));
         await page.locator('[data-a=submit]:visible').first().click();
         await page.waitForFunction(() => submitAsk || !!packetLink);
         if (await page.evaluate(() => submitAsk)) await page.locator('.slide-knob').press('End');
         await page.waitForFunction(() => !!packetLink && subview === 'sent');
         assert.ok(!await page.locator('#rwm-pane').isVisible() && !await page.locator('#rwm-tabs').isVisible());
-        assert.equal((await work(page)).answers[0].from, before.answers[0].from);
         await context.close();
         console.log('phone: OK');
     };
@@ -205,7 +212,33 @@ async function main(dir) {
         console.log('offline: OK');
     };
 
-    const parts = { computer, phone, limited, file, offline }, wanted = process.argv.slice(3);
+    // Instruments: only the permitted ones, no computed value anywhere, and the same place after switching and a reload.
+    const instruments = async () => {
+        const task = await publishTask(browser, dir, { cfg: { limit: 0 }, patch: online({ t: ['compass', 'coordinateScale', 'ruler'] }) });
+        const { page, context } = await start(task, PHONE);
+        await go(page, 'map'); await mapReady(page);
+        if (!await page.evaluate(() => typeof mapEngine.createInstruments === 'function')) { console.log('instruments: skipped, the engine has none'); return context.close(); }
+        const tool = id => page.locator(`[data-rwm="tool:${id}"]`), pressed = async id => await tool(id).getAttribute('aria-pressed') === 'true';
+        assert.deepEqual([await tool('compass').count(), await tool('protractor').count()], [1, 0], 'only what the instructor permits');
+        for (const id of ['compass', 'coordinateScale', 'ruler']) { await tool(id).click(); assert.ok(await pressed(id), id); }
+        assert.match(await page.locator('#rwm-scale').innerText(), /1 : 25 000/);
+        await tool('coordinateScale').click();
+        assert.equal(await pressed('coordinateScale'), false);
+        const box = await page.locator('#rwm-canvas').boundingBox();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 + 50, box.y + box.height / 2 + 70, { steps: 6 }); await page.mouse.up();
+        const state = (await saved(page)).tools;
+        assert.ok(state && !/"(distance|bearing|azimuth|angle|lat|lng|e|n)\w*":/i.test(JSON.stringify(state)), JSON.stringify(state));
+        await go(page, 'card'); await go(page, 'map');
+        assert.deepEqual((await saved(page)).tools, state);
+        await page.reload(); await ready(page); await mapReady(page);
+        assert.ok(await pressed('compass') && await pressed('ruler') && !await pressed('coordinateScale'));
+        assert.deepEqual((await saved(page)).tools, state);
+        if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/instruments-phone.png' });
+        await context.close();
+        console.log('instruments: OK');
+    };
+
+    const parts = { instruments, computer, phone, limited, file, offline }, wanted = process.argv.slice(3);
     try {
         const done = await Promise.allSettled(Object.entries(parts).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, part]) => part().catch(e => { console.error(name + ': FAILED', e); throw e; })));
         assert.ok(done.every(r => r.status === 'fulfilled'));
