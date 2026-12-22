@@ -28,7 +28,7 @@
       "distance": "grade",
       "legend": "given",
       "notes": "off",
-      "mark": "off"
+      "mark": "grade"
     },
     "pointNames": [
       "S",

@@ -89,7 +89,9 @@ const routeMapParticipant = (() => {
             const lat = s.points.map(p => p.pos.lat), lng = s.points.map(p => p.pos.lng);
             const south = Math.min(...lat), north = Math.max(...lat), west = Math.min(...lng), east = Math.max(...lng);
             const up = Math.max((north - south) * .2, .005), side = Math.max((east - west) * .2, .009);
-            bounds = { south: short(south - up), west: short(west - side), north: short(north + up), east: short(east + side) };
+            // Robežas noapaļo uz āru līdz rupjam tīklam (ap 2 km): citādi no zināmas atkāpes varētu izrēķināt slēpto malējo punktu koordinātas.
+            const out = (v, step, way) => short(Math[way](v / step) * step);
+            bounds = { south: out(south - up, .02, 'floor'), west: out(west - side, .03, 'floor'), north: out(north + up, .02, 'ceil'), east: out(east + side, .03, 'ceil') };
             place = p => toFraction(p.pos, bounds);
         } else place = p => ({ x: short(p.pos.x / source.widthPx), y: short(p.pos.y / source.heightPx) });
         // Pēc vietas, nevis pēc maršruta: citādi slēpta maršruta secību varētu nolasīt no saraksta.

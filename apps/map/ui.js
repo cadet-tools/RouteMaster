@@ -89,7 +89,7 @@ const routeMapUI = (() => {
         }
         async function readMapFile(file, page) {
             let opened;
-            try { opened = await engine.openFile(file, { page }); }
+            try { opened = await engine.openFile(new File([await routeMapFile.clean(file)], file.name, { type: file.type }), { page }); }
             catch { throw Error(t('Šo failu neizdevās atvērt. Izmanto PNG, JPG, WebP vai PDF.', 'This file could not be opened. Use PNG, JPG, WebP or PDF.')); }
             if (page && page > opened.pageCount) throw Error(t('PDF ir tikai lapas: ', 'The PDF only has pages: ') + opened.pageCount);
             const id = await assets.identify(opened.blob), { widthPx, heightPx } = opened.source;
@@ -101,9 +101,11 @@ const routeMapUI = (() => {
             const file = h('input', { type: 'file', accept: 'image/*,application/pdf' });
             form({ title: t('Pievienot kartes failu', 'Attach the map file'), ok: t('Pievienot', 'Attach'), content: [h('p', { class: 'muted' }, project.source.fileName), field(t('Fails', 'File'), file)], run: async () => {
                 if (!file.files[0]) throw Error(t('Izvēlies kartes failu.', 'Choose a map file.'));
-                const id = await assets.identify(file.files[0]);
-                if (id.sha256 !== project.source.sha256) throw Error(t('Tas ir cits fails. Vajag tieši to pašu failu, ar kuru karte veidota.', 'This is a different file. The map needs exactly the file it was made with.'));
-                await assets.put(project.source.assetId, file.files[0]);
+                // Lietotājam ir oriģināls; projekts zina tā attīrīto kopiju (vecāks projekts – pašu oriģinālu).
+                let blob = await routeMapFile.clean(file.files[0]);
+                if ((await assets.identify(blob)).sha256 !== project.source.sha256) blob = file.files[0];
+                if ((await assets.identify(blob)).sha256 !== project.source.sha256) throw Error(t('Tas ir cits fails. Vajag tieši to pašu failu, ar kuru karte veidota.', 'This is a different file. The map needs exactly the file it was made with.'));
+                await assets.put(project.source.assetId, blob);
                 draw();
             } });
         }
@@ -281,14 +283,14 @@ const routeMapUI = (() => {
             rules ||= { ...model.copy(model.DEFAULTS), printScale: project.printProfiles.find(p => p.audience === 'participant' && p.extent.scale)?.extent.scale || 25000 };
             let envelope;
             const version = store.versions(project.id).find(v => v.projectRevision === project.revision);
-            try { if (!r) model.fail('no-route'); if (r.pointIds.length < 2) model.fail('short-route'); envelope = model.buildHandoff(project, r.id, engine.measureRoute(project, r.id), { ...rules, publishedMapId: version?.id }); }
+            try { if (!r) model.fail('no-route'); if (r.pointIds.length < 2) model.fail('short-route'); envelope = model.buildHandoff(project, r.id, engine.measureRoute(project, r.id), { ...rules, fields: undefined, publishedMapId: version?.id }); }
             catch (e) { if (!e.code) throw e; return [h('div', { class: 'card quiet' }, h('h2', {}, t('Vēl nevar nodot', 'Not ready to send')), h('p', { class: 'muted' }, e.code === 'no-route' ? t('Vispirms izveido maršrutu.', 'Create a route first.') : explain(e)))]; }
             const labels = { from: t('No', 'From'), to: t('Uz', 'To'), angle: t('Direkcijas leņķis', 'Grid bearing'), distance: t('Attālums', 'Distance'), legend: t('Leģenda', 'Description'), notes: t('Piezīmes', 'Notes'), mark: t('Marķējums', 'Marking') };
             const choose = (label, value, options, set) => { const s = h('select', { onchange: () => { set(s.value); draw(); } }, options.map(([v, text]) => h('option', { value: v, selected: String(v) === String(value) }, text))); return field(label, s); };
-            const p = envelope?.payload, shown = p && Object.keys(labels).filter(k => rules.fields[k] !== 'off');
+            const p = envelope?.payload, shown = p && Object.keys(labels).filter(k => p.fields[k] !== 'off');
             // Nenoapaļotā vērtība blakus atbildei: tā paliek arī pie kartītes (`mapLink.calc.exact`).
             const exact = (k, i) => k !== 'angle' && k !== 'distance' ? null : h('span', { class: 'map-exact' }, p.exact[i][k].toFixed(k === 'angle' ? 2 : 1).replace('.', ',') + (k === 'angle' ? '°' : ' m'));
-            const gaps = p ? shown.filter(k => rules.fields[k] === 'grade' && p.legs.some(l => l[k] === '')) : [];
+            const gaps = p ? shown.filter(k => p.fields[k] === 'grade' && p.legs.some(l => l[k] === '')) : [];
             const sure = h('input', { type: 'checkbox', onchange: () => { send.disabled = !sure.checked; } });
             const send = button(simulated ? t('Pārbaudīt nodošanu (simulācija)', 'Test the handover (simulation)') : t('Izveidot kartīti RouteCards', 'Create card in RouteCards'), () => { const done = attempt(() => handOver(envelope)); if (done) say(done.value || ''); }, 'primary', { disabled: true });
             const describe = {

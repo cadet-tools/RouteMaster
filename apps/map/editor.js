@@ -88,7 +88,7 @@ const routeMapEditor = (() => {
             const first = p().source.georef === 'none';
             if (!change(d => { d.source = result.source; if (first) { d.grid = { type: 'lks92', stepM: 1000 }; d.participantView.grid = true; } })) return;
             setMode('select'); paintSetup();
-            say(result.residualM === null ? t('Karte ir kalibrēta. Ar diviem punktiem kļūdu nevar noteikt; drošāk ir pievienot trešo.', 'The map is calibrated. Two points cannot show the error; a third is safer.') : t('Karte ir kalibrēta. Vidējā kļūda: ', 'The map is calibrated. Mean error: ') + result.residualM.toFixed(1).replace('.', ',') + ' m.');
+            say(result.residualM === null ? t('Karte ir kalibrēta. Ar diviem punktiem kļūdu nevar noteikt; drošāk ir pievienot trešo.', 'The map is calibrated. Two points cannot show the error; a third is safer.') : t('Karte ir kalibrēta. Lielākā kļūda: ', 'The map is calibrated. Largest error: ') + result.residualM.toFixed(1).replace('.', ',') + ' m.');
         }
         function paintTie() {
             if (mode !== 'calibrate') { tie.replaceChildren(); return; }

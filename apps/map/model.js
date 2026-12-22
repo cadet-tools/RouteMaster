@@ -154,6 +154,8 @@ const routeMapModel = (handoff => {
         need(rules.angleStepDeg > 0 && rules.distanceStepM > 0 && count(rules.printScale), 'rules');
         need(measure.planar.length === total + 1 && measure.legs.length === total && measure.planar.every((p, i) => p.id === route.pointIds[i]), 'measure');
         const points = route.pointIds.map(id => project.points.find(p => p.id === id));
+        // Marķējumu vērtē, ja vadītājs to ievadījis vismaz vienam sasniedzamam punktam; mainīt var RouteCards.
+        const fields = options.fields?.mark || !points.slice(1).some(p => p.code) ? rules.fields : { ...rules.fields, mark: 'grade' };
         const digits = measure.planar.map(p => gridDigits(p.e, p.n, rules.digits));
         return handoff.check({
             schema: 'route-exchange', version: 1, kind: 'map.route',
@@ -164,7 +166,7 @@ const routeMapModel = (handoff => {
                     engine: measure.engine, grid: rules.grid, angleFrom: 'gridNorth', distance: 'gridPlane', digits: rules.digits,
                     coordinateRounding: rules.coordinateRounding, angleStepDeg: rules.angleStepDeg, distanceStepM: rules.distanceStepM, printScale: rules.printScale
                 },
-                fields: rules.fields, pointNames: points.map(p => p.name),
+                fields, pointNames: points.map(p => p.name),
                 planar: measure.planar.map(({ id, e, n }) => ({ id, e, n })),
                 exact: measure.legs.map(({ angle, distance }) => ({ angle, distance })),
                 legs: measure.legs.map((leg, i) => {
