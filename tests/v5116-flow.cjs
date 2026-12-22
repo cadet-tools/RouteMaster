@@ -98,9 +98,19 @@ module.exports = async ({browser, site}) => {
             answers[0] = { ...answers[0], from: refs[0].from, to: refs[0].to, angle: String(refs[0].angle), distance: String(refs[0].distance) };
             saveDraft(true);
         }, refsJson);
+        // The page changes again while the id of the work is still being computed (Firefox and WebKit do this by themselves).
+        await learner.evaluate(() => {
+            const itemId = routeInbox.itemId;
+            routeInbox.itemId = async text => {
+                document.body.append(document.createElement('i'));
+                await new Promise(done => setTimeout(done, 150));
+                return itemId(text);
+            };
+        });
         await learner.evaluate(() => submit());
         await learner.waitForFunction(() => subview === 'sent' && !!packetLink, null, {timeout: 20000});
         await learner.locator('#remote-send .remote-summary-pct').waitFor({timeout: 20000});
+        assert.equal(await learner.locator('[id=remote-send]').count(), 1, 'one summary block');
         const works = server.sent('work.submit'), row0 = server.rows('results').find(r => r[10] === pubId);
         assert.equal(works.length, 1, 'work, answers and grading in one request');
         assert.equal(server.sent('grade.check').length, 0, 'the old grading request is not used');

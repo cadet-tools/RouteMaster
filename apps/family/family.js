@@ -799,8 +799,12 @@ const routePid = (() => {
             if (!remote && (!inbox || !serverOk)) return;
             if (remote && !serverOk) inbox = '';
             const card = document.querySelector('#main .student section.card'); if (!card) return;
+            // The page may change while the id is computed, and this runs once per change: only what is true afterwards counts,
+            // otherwise two passes each add the block (and send the work) — always in Firefox and WebKit.
+            const text = packetLink, key = current?.text === text ? current.key : typeof routeInbox !== 'undefined' ? await routeInbox.itemId(text) : '';
+            if (packetLink !== text || !card.isConnected) return attach();
             let box = card.querySelector('#remote-send');
-            if (current?.text !== packetLink) current = { text: packetLink, inbox, key: typeof routeInbox !== 'undefined' ? await routeInbox.itemId(packetLink) : '', state: null, error: '', remote, ch: mode?.ch || null, who: mode?.who || null, auto: false };
+            if (current?.text !== text) current = { text, inbox, key, state: null, error: '', remote, ch: mode?.ch || null, who: mode?.who || null, auto: false };
             if (!current.state) current.state = load(current.key);
             if (!box) {
                 box = document.createElement('div'); box.id = 'remote-send'; box.className = 'remote-send no-print';
