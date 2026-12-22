@@ -9,6 +9,9 @@ const { run } = require('./map-flow.cjs');
 const published = JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/routemap/examples/published-instructor.json'), 'utf8'));
 const project = JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/routemap/examples/project.json'), 'utf8'));
 
+// A second route on the same map belongs to another group and must not reach this group's participants.
+published.snapshot.routes.push({ ...published.snapshot.routes[0], id: 'rt-other', name: 'Citas grupas maršruts', pointIds: published.snapshot.routes[0].pointIds.slice(0, 3).reverse() });
+
 module.exports = async ({ browser, site }) => {
     let opened = false;
     const sent = [], watch = page => page.context().on('request', r => { if (!r.url().startsWith(site)) sent.push(r.url() + (r.postData() || '')); });
@@ -27,6 +30,7 @@ module.exports = async ({ browser, site }) => {
             assert.ok(await teacher.evaluate(() => JSON.stringify(activeRecord().mapLink).includes('7654321')));
             const held = await learner.evaluate(() => JSON.stringify([publicTask, { ...localStorage }, { ...sessionStorage }]) + location.href);
             assert.ok(!/7654321|mapLink|"exact"/.test(held));
+            assert.equal(await learner.evaluate(() => publicTask.mp.m.routes.length), 1, 'only the route of this card');
             watch(learner);
             await learner.evaluate(() => { name = 'Rūta Bērziņa'; studentGroup = 'Plūsma B'; studentSchool = 'Testa skola'; studentIns = 'Ilze Ozola'; saveDraft(true); render(); });
             await learner.locator('#rwm-tabs [data-rwm="view:map"]').click();

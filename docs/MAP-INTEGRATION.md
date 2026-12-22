@@ -48,7 +48,7 @@ Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitor
 - **PDF karti** digitāli nenodod, jo failā var būt citas lapas.
 - Servera izmaiņas nav vajadzīgas.
 
-**Atbildes.** Dalībnieka daļu veido no atļauto lauku saraksta: tajā nav marķējumu, koordinātu kā gatavu skaitļu, leņķu, attālumu, piezīmju un projekta datu. Punkti nav maršruta secībā. Robeža paliek: redzamu punktu digitālā kartē var precīzi nomērīt arī ar citu programmu, un no kartes robežām koordinātas var aprēķināt. Digitāla karte nav droša pret apzinātu krāpšanos.
+**Atbildes.** Dalībnieka daļu veido no atļauto lauku saraksta: tajā nav marķējumu, koordinātu kā gatavu skaitļu, leņķu, attālumu, piezīmju un projekta datu. Punkti nav maršruta secībā. Ja vadītājs rāda maršruta līniju, dalībnieks saņem tikai savas kartītes maršrutu; citu maršrutu punkti paliek redzami, ja punkti ir ieslēgti. Robeža paliek: redzamu punktu digitālā kartē var precīzi nomērīt arī ar citu programmu, un no kartes robežām koordinātas var aprēķināt. Digitāla karte nav droša pret apzinātu krāpšanos.
 
 ## Glabāšana
 
