@@ -30,3 +30,4 @@ node tests/other-browsers/routemap-real.cjs <vietne ar ROUTE_MAP> [mape PDF fail
 - `module-flow` Firefox: `mobile-suite` 320 px platumā mēra `.top.scrollWidth` 325. Firefox tajā ieskaita labās malas atstarpi; pogas ir ekrānā, un lapa uz sāniem neritinās.
 - WebKit reizēm neatver dalībnieka saiti `?c=`, ja tests pārtver pieprasījumus. Bez pārtveršanas tā atvērās 370 no 370 reizēm. Palaid testu vēlreiz.
 - Smagākos testus palaid pa vienam: paralēli tie reizēm neiekļaujas laikā.
+- `write-map-panel` Firefox: palaid daļas pa vienai (`node tests/write-map-panel.cjs <būves mape> computer`). Tests tās visas atver vienlaikus, un Firefox vilkšanas laikā nodod citā logā veiktu klikšķi logam, kurā velk.
