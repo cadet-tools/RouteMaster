@@ -71,4 +71,4 @@ Kartes paneļa testi `write-map-*`: [ROUTEWRITE-MAP.md](ROUTEWRITE-MAP.md). Viet
 
 ## Izmēģinājums bez publicēšanas
 
-`node scripts/build-path-trial.mjs <engine.js> <jauna mape ārpus repozitorija>` izveido mapi, ko Windows datorā palaiž ar «Palaist.bat». Mazs serveris (`serveris.ps1`) atbild tikai šajā datorā. Mape satur privāto dzinēju, tāpēc to nepublicē. Ar dzinēju 0.13.0 un šo serveri `map-to-grade` iziet Linux vidē ar PowerShell 7; Windows datorā ar PowerShell 5.1 tas nav palaists.
+`node scripts/build-path-trial.mjs <engine.js> <jauna mape ārpus repozitorija>` izveido mapi, ko Windows datorā palaiž ar «Palaist.bat». Mazs serveris (`serveris.ps1`) atbild tikai šajā datorā. Mape satur privāto dzinēju, tāpēc to nepublicē. Ar dzinēju 0.13.1 un šo serveri `map-to-grade` iziet Linux vidē ar PowerShell 7; Windows datorā ar PowerShell 5.1 tas nav palaists.
