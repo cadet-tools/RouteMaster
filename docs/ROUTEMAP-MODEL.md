@@ -193,7 +193,7 @@ RouteMaster vidē RouteMap paliek ar statusu «Izstrādē», līdz tas ir pārba
 
 `tests/routemap-store.cjs` pārbauda glabāšanu, versijas, cilņu konfliktu, pilnu krātuvi, noapaļošanu un dalībnieka datu atlasi. `tests/routemap-ui.cjs` iziet saskarni pārlūkā datora un telefona izmērā.
 
-Ar īsto dzinēju 0.4.1 un aizstātām kartes flīzēm apskatīts: karte, LKS-92 režģis, punkta likšana, maršruta aprēķini un dalībnieka skats datora un telefona izmērā; attēla un PDF karte, kalibrēšana un drukas PDF datorā. PDF mērogā 1:25 000 režģa kvadrāts ir 40,0 mm un kontrolnogrieznis 100,0 mm. Tas ir mērījums failā, nevis uz papīra. Integrācijas zarā (PR 72) `tests/map-to-grade.cjs` ar dzinēju 0.4.1 iziet ceļu no kartes līdz 100 % vērtējumam papīra, tiešsaistes un kalibrēta attēla kartei. Pastāvīgie testi lieto dzinēja imitāciju `tests/routemap-engine-stub.js`, jo dzinējs ir privātā repozitorijā.
+Ar īsto dzinēju 0.5.0 un aizstātām kartes flīzēm apskatīts: karte, LKS-92 režģis, punkta likšana, maršruta aprēķini un dalībnieka skats datora un telefona izmērā; attēla un PDF karte, kalibrēšana un drukas PDF datorā. PDF mērogā 1:25 000 režģa kvadrāts ir 40,0 mm un kontrolnogrieznis 100,0 mm. Tas ir mērījums failā, nevis uz papīra. Integrācijas zarā (PR 72) `tests/map-to-grade.cjs` ar dzinēju 0.4.1 iziet ceļu no kartes līdz 100 % vērtējumam papīra, tiešsaistes un kalibrēta attēla kartei. Pastāvīgie testi lieto dzinēja imitāciju `tests/routemap-engine-stub.js`, jo dzinējs ir privātā repozitorijā.
 
 Nav pārbaudīts: īsti karšu serveri, īsts tālrunis, uz papīra izdrukāta karte. Pilnā regresija nav palaista, jo esošais kods nav mainīts.
 

@@ -64,6 +64,8 @@
 .map-page main:has(.map-print){max-width:1400px}
 .map-print:has(.map-sheet){display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
 .map-sheet{margin-top:16px;overflow:auto}
+.map-sheet.movable{cursor:grab;overflow:hidden}
+.map-sheet.movable:active{cursor:grabbing}
 .map-print-main .map-gap{margin:10px 0}
 .map-print .map-warn{margin:12px 0}
 @media (max-width:900px){

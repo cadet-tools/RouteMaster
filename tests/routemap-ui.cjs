@@ -126,6 +126,13 @@ const server = http.createServer((req, res) => {
             assert.equal(await scale.inputValue(), '25000');
             const profile = await page.evaluate(() => { const id = location.hash.slice(1).split('/')[0]; return JSON.parse(sessionStorage.getItem('route-map-preview:map:' + id)).printProfiles[0]; });
             assert.deepEqual([profile.grid.stepM, profile.routes.ids, profile.audience], [1000, [], 'participant']);
+            // Pavilkšana: 25 mm pa labi mērogā 1:25 000 ir 625 m uz rietumiem; mērogs paliek.
+            await page.locator('.stub-sheet').scrollIntoViewIfNeeded();
+            const paper = await page.locator('.stub-sheet').boundingBox(), px = paper.width / 210;
+            await page.mouse.move(paper.x + 50, paper.y + 50); await page.mouse.down(); await page.mouse.move(paper.x + 50 + 25 * px, paper.y + 50, { steps: 3 }); await page.mouse.up();
+            const moved = await page.evaluate(() => JSON.parse(sessionStorage.getItem('route-map-preview:map:' + location.hash.slice(1).split('/')[0])).printProfiles[0].extent);
+            assert.deepEqual([moved.area, moved.scale, moved.center.n], ['center', 25000, 313000]);
+            assert.ok(Math.abs(moved.center.e - 506375) <= 10, String(moved.center.e));
             await page.evaluate(() => { window.stubMissingTile = true; });
             await press('Izveidot PDF');
             await page.getByText('Daļa kartes attēla neielādējās').waitFor();
