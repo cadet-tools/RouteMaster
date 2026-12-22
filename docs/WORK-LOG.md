@@ -676,3 +676,4 @@ Apraksts: [ROUTEWRITE-MAP.md](ROUTEWRITE-MAP.md). Izslēgts pēc noklusējuma (`
 - **RouteCards**: «Karte dalībniekam» — fiziska vai digitāla, atļautie instrumenti, kartes vadība, redzamie elementi. Pēc publicēšanas nemaināms.
 - **Testi**: `write-map-none`, `write-map-panel`, `write-map-choice` sekmīgi ar dzinēju 0.5.0. Pilnā regresija nav palaista (V5.11.5).
 - **Nav pārbaudīts**: īsts telefons, īsti karšu serveri, darbs bez interneta.
+- **Saderība** (pēc īpašnieka lūguma): RouteCards brīdina, ja kartītes mērogs, režģa solis vai kalibrēšana nesader ar digitālās kartes instrumentiem; tests pārbauda, ka koordinātu noteicējs saglabā kartes mērogu vairākos tālinājumos. Dzinējs 0.6.1.

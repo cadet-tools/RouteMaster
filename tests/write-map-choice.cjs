@@ -39,6 +39,18 @@ async function main(dir) {
         await at('show:route').check();
         assert.match(await page.locator('#mapChoice').innerText(), /punktu secību/);
         await at('show:route').uncheck();
+        // Scale, grid step and instruments that do not fit together are named; the grading is not changed by itself.
+        const notes = () => page.locator('#mapChoice').innerText();
+        const scaleTo = value => page.evaluate(v => { const e = document.getElementById('scaleSel'); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, value);
+        await scaleTo('10000');
+        await page.waitForFunction(() => /1 : 25 000/.test(document.getElementById('mapChoice').innerText));
+        assert.equal(await page.evaluate(() => +cfg.scale), 10000);
+        await scaleTo('25000');
+        await page.waitForFunction(() => !/1 : 25 000/.test(document.getElementById('mapChoice').innerText));
+        assert.ok(!/kilometra kvadrātam/.test(await notes()));
+        const step = m => page.evaluate(([id, stepM]) => { const map = routeSuite.read('map-pub:' + id); map.snapshot.grid.stepM = stepM; routeSuite.write('map-pub:' + id, map); render(); }, [published.id, m]);
+        await step(2000); assert.match(await notes(), /kilometra kvadrātam/);
+        await step(500); assert.ok(!/kilometra kvadrātam/.test(await notes()));
         // Back to paper and again to digital: the settings are still there.
         await at('mode:paper').check();
         assert.equal(await at('tools:compass').count(), 0);

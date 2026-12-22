@@ -4,6 +4,7 @@ addEventListener('DOMContentLoaded', () => {
     const TOOLS = [['compass', 'Kompass', 'Compass'], ['coordinateScale', 'Koordinātu noteicējs', 'Coordinate scale'], ['ruler', 'Lineāls', 'Ruler'], ['protractor', 'Transportieris', 'Protractor']];
     const CONTROLS = [['zoom', 'Tuvināt un tālināt', 'Zoom'], ['pan', 'Pārvietot karti', 'Move the map'], ['grid', 'Ieslēgt un izslēgt režģi', 'Turn the grid on and off'], ['layers', 'Mainīt kartes veidu', 'Change the map type']];
     const SHOW = [['points', 'Kontrolpunktus', 'Control points'], ['names', 'Punktu nosaukumus', 'Point names'], ['route', 'Maršruta līniju', 'Route line'], ['grid', 'Koordinātu režģi', 'Coordinate grid']];
+    const RULER_SCALE = 25000;
     const tr = (lv, en) => uiLanguage === 'en' ? en : lv;
     const mapOf = record => { const id = routeSuite.id(record?.mapLink?.publishedMapId); return id ? routeSuite.read('map-pub:' + id) : null; };
     const fresh = map => ({ mode: 'digital', tools: TOOLS.map(([id]) => id), controls: { zoom: true, pan: true, grid: true, layers: false },
@@ -27,6 +28,13 @@ addEventListener('DOMContentLoaded', () => {
         if (use.show.points) out.push(tr('Redzama punkta vietu var izmērīt arī ar citiem rīkiem ārpus RouteWrite.', 'The place of a visible point can also be measured with other tools outside RouteWrite.'));
         else out.push(tr('Punkti kartē nebūs redzami. Pārliecinies, ka dalībnieks tos var atrast pēc dotajām koordinātām vai apraksta.', 'Points will not be visible. Make sure the participant can find them from the given coordinates or description.'));
         if (coordinates && !use.show.grid) out.push(tr('Dalībniekam jāraksta koordinātas, bet režģis kartē nebūs redzams.', 'The participant must write coordinates, but the grid will not be visible.'));
+        // Scale, grid step and instruments have to fit together: the drawn centimetres are 1 : 25 000, the coordinate scale covers one kilometre square.
+        const grid = map.snapshot.grid, measures = use.tools.includes('ruler') || use.tools.includes('compass'), scale = +cfg.scale || 0;
+        if (map.snapshot.source.georef === 'none') { if (measures || use.tools.includes('coordinateScale')) out.push(tr('Karte nav kalibrēta: attālumu un koordinātas ar instrumentiem noteikt nevar.', 'The map is not calibrated: distance and coordinates cannot be measured with the instruments.')); }
+        else {
+            if (measures && graded.distance && !given.distance && scale !== RULER_SCALE) out.push(tr('Kartītes mērogs ir 1 : ', 'The card scale is 1 : ') + fmtNum(scale) + tr(', bet digitālās kartes lineāls ir 1 : 25 000. Pielaide tagad ir ±', ', but the ruler on the digital map is 1 : 25 000. The tolerance is now ±') + fmtNum(distTol(cfg)) + tr(' m, un 1 mm uz lineāla ir 25 m. Digitālajai kartei izvēlies mērogu 1 : 25 000 vai pārskati pielaidi.', ' m, and 1 mm on the ruler is 25 m. For a digital map choose 1 : 25 000 or review the tolerance.'));
+            if (use.tools.includes('coordinateScale') && use.show.grid && grid.stepM > 1000) out.push(tr('Koordinātu noteicējs der kilometra kvadrātam, bet režģa solis ir ', 'The coordinate scale fits a kilometre square, but the grid step is ') + fmtNum(grid.stepM) + tr(' m. RouteMap izvēlies 1000 m vai mazāku soli.', ' m. In RouteMap choose a step of 1000 m or less.'));
+        }
         if (use.show.route) out.push(tr('Maršruta līnija parāda punktu secību.', 'The route line shows the order of the points.'));
         if (map.snapshot.source.kind === 'image') out.push(tr('Šai kartei dalībniekam vajag arī kartes failu. Pēc publicēšanas to lejupielādē tepat pie uzdevuma QR.', 'The participant also needs the map file. After publishing, download it here next to the task QR.'));
         return out.map(text => '<p class="hint">' + E(text) + '</p>').join('');
@@ -75,6 +83,11 @@ addEventListener('DOMContentLoaded', () => {
         }
     }
     document.addEventListener('change', event => { if (event.target.dataset?.mapUse) change(event.target); });
+    // The notes depend on the scale and tolerance set further down the same page.
+    document.addEventListener('change', event => {
+        if (event.target.id !== 'scaleSel' && !['scale', 'mm'].includes(event.target.dataset?.cfg)) return;
+        setTimeout(() => { const old = document.getElementById('mapChoice'); if (old) old.outerHTML = section(); });
+    });
     const baseRender = render;
     render = function () { const result = baseRender.apply(this, arguments); paint(); return result; };
 });
