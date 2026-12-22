@@ -176,7 +176,7 @@ const server = http.createServer((req, res) => {
             await tab('Nodot RouteCards');
             await page.getByLabel('Koordinātu cipari').waitFor();
             const first = page.locator('tbody tr').first();
-            assert.match(await first.innerText(), /06531307\s+0701131\d\s+79°\s*79,\d\d°\s+490 m\s*48\d,\d m/);
+            assert.match(await first.innerText(), /06531307\s+0701131\d\s+79\.\d°\s*79,\d\d°\s+48\d m\s*48\d,\d m/);
             await page.getByLabel('Koordinātu cipari').selectOption('12');
             assert.match(await first.innerText(), /50653131307\d/);
             await page.getByLabel('Koordinātu cipari').selectOption('8');

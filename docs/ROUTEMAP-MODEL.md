@@ -211,7 +211,7 @@ Nav pārbaudīts: īsts tālrunis, uz papīra izdrukāta karte. Pilnā regresija
 
 | Jautājums | Ieteikums |
 |---|---|
-| Noapaļošana | Koordinātas nogriezt, leņķi līdz 1°, attālumu līdz 10 m |
+| Noapaļošana | Koordinātas nogriezt, leņķi līdz 0,1°, attālumu līdz 1 m, lai noapaļošana nenobīda vērtēšanas pielaidi |
 | Režģis pirmajā versijā | Tikai LKS-92; MGRS, kad ir pilns marķējums |
 | 12 ciparu koordināta | Pilna LKS-92 koordināta, 6 un 6 cipari |
 
