@@ -16,9 +16,9 @@ const server = http.createServer((req, res) => {
     res.end(fs.readFileSync(file));
 });
 (async () => {
+    const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: require('./browser-args.cjs') });
     await new Promise(done => server.listen(0, '127.0.0.1', done));
     const base = 'http://127.0.0.1:' + server.address().port + '/apps/map/index.html';
-    const browser = await chromium.launch({ args: require('./browser-args.cjs') });
     try {
         for (const [name, options] of [['dators', { viewport: { width: 1200, height: 850 }, colorScheme: 'light' }], ['telefons', { viewport: { width: 390, height: 844 }, colorScheme: 'dark' }]]) {
             const context = await browser.newContext(options);
