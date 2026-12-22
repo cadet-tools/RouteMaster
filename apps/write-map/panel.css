@@ -1,7 +1,8 @@
 /* RouteWrite map panel. Every rule needs an rwm- class or id, so a task without a map looks exactly as before. */
 #rwm-pane, #rwm-tabs { display:none; }
 #rwm-file { width:min(600px, calc(100% - 28px)); margin:16px auto 0; }
-#rwm-file[hidden] { display:none; }
+#rwm-credits { margin:12px 16px; text-align:center; }
+#rwm-credits[hidden], #rwm-file[hidden] { display:none; }
 body:is(.rwm-split, .rwm-map, .rwm-card) { --rwm-dock:0px; --rwm-left:calc((100vw - var(--rwm-dock)) * var(--rwm-ratio, .5)); --rwm-tabs:0px; }
 body.calc-docked:is(.rwm-split, .rwm-map, .rwm-card) { --rwm-dock:min(380px, 42vw); }
 body.rwm-narrow { --rwm-tabs:calc(56px + env(safe-area-inset-bottom)); }

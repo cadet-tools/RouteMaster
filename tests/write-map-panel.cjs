@@ -109,6 +109,8 @@ async function main(dir) {
         await page.evaluate(() => scrollTo(0, 260));
         const before = { ...await work(page), y: await page.evaluate(() => scrollY) };
         await go(page, 'map'); await mapReady(page);
+        assert.ok(!await page.locator('#rwm-credits').isVisible(), 'no way out of the page during the work');
+        if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/work-phone.png' });
         assert.ok(await page.locator('#rwm-time').isVisible(), 'the work time stays visible over the map');
         // Zoomed in, because the whole area is kept in view otherwise.
         if (await real(page)) for (let i = 0; i < 2; i++) { await page.locator('#rwm-canvas .leaflet-control-zoom-in').click(); await page.waitForTimeout(400); }
@@ -146,6 +148,8 @@ async function main(dir) {
         if (await page.evaluate(() => submitAsk)) await page.locator('.slide-knob').press('End');
         await page.waitForFunction(() => !!packetLink && subview === 'sent');
         assert.ok(!await page.locator('#rwm-pane').isVisible() && !await page.locator('#rwm-tabs').isVisible());
+        if (await real(page)) assert.ok(await page.locator('#rwm-credits a[href="https://www.openstreetmap.org/copyright"]').isVisible(), 'the licence link opens after the work');
+        if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/sent-phone.png', fullPage: true });
         await context.close();
         console.log('phone: OK');
     };
@@ -229,8 +233,11 @@ async function main(dir) {
         });
         const first = await fit();
         for (const button of ['in', 'in', 'out']) {
-            await page.locator('#rwm-canvas .leaflet-control-zoom-' + button).click(); await page.waitForTimeout(500);
-            const now = await fit();
+            await page.locator('#rwm-canvas .leaflet-control-zoom-' + button).click(); await page.waitForTimeout(300);
+            // A busy machine zooms slowly: read the scale once the movement has ended.
+            await page.waitForFunction(() => !document.querySelector('.leaflet-zoom-anim'));
+            let now = await fit();
+            for (let last = NaN, n = 0; now !== last && n < 20; n++) { last = now; await page.waitForTimeout(200); now = await fit(); }
             assert.ok(Math.abs(now / first - 1) < .01, `scale after zoom ${button}: ${first} → ${now}`);
         }
         // The ruler follows the scale of the card: this task is 1 : 50 000, so it is twice as long on the map as at 1 : 25 000.
