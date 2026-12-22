@@ -20,7 +20,7 @@ window.mapEngine = (() => {
             return needed.widthMm <= size[0] && needed.heightMm <= size[1] ? { ok: true, plan: { size, title: p.text.title } } : { ok: false, reason: 'does-not-fit', needed };
         },
         renderPreview(plan, host) { host.innerHTML = '<div class="stub-sheet" style="background:#fff;color:#000;border:1px solid;width:' + plan.size[0] + 'px;height:' + plan.size[1] + 'px"></div>'; host.firstChild.textContent = plan.title; },
-        async renderPdf(plan, { onProgress }) { onProgress(0.5); if (window.stubMissingTile) throw Object.assign(Error('tile'), { code: 'missing-tile' }); return { pdf: new Blob(['%PDF-1.4 imitācija'], { type: 'application/pdf' }), report: {} }; },
+        async renderPdf(plan, { onProgress }) { onProgress({ done: 1, total: 2 }); if (window.stubMissingTile) throw Object.assign(Error('tile'), { code: 'missing-tile' }); return { pdf: new Blob(['%PDF-1.4 imitācija'], { type: 'application/pdf' }), report: {} }; },
         gridStep: true,
         placeToGrid: (project, pos) => pos.space === 'image' ? { e: project.source.calibration.pairs[0].e + (pos.x - project.source.calibration.pairs[0].x) * 10, n: project.source.calibration.pairs[0].n - (pos.y - project.source.calibration.pairs[0].y) * 10 } : toGrid(pos),
         calibrate(source, pairs) {
