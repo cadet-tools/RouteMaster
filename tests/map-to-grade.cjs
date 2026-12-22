@@ -40,7 +40,7 @@ module.exports = async ({ browser, site }) => {
             version: routeSuite.read('map-pub:' + activeRecord().mapLink.publishedMapId), answers: refs.map(r => Object.fromEntries(fields.map(([k]) => [k, r[k]]))) }));
         assert.deepEqual([card.page, card.template, card.answers.length], ['editor', true, 3]);
         assert.deepEqual([card.version.projectId, card.version.projectRevision, card.version.number], [card.link.projectId, card.link.projectRevision, 1]);
-        for (const leg of card.answers) assert.match(leg.from + leg.to + '|' + leg.angle + '|' + leg.distance, /^\d{16}\|\d+\|\d+$/);
+        for (const leg of card.answers) assert.match(leg.from + leg.to + '|' + leg.angle + '|' + leg.distance, /^\d{16}\|\d+(\.\d)?\|\d+$/);
         // The angle and distance agree with the coordinates of the same leg. Eight digits are cut to
         // 10 m and repeat every 100 km, so a long leg may cross into the next 100 km square.
         for (const leg of card.answers) {
@@ -68,6 +68,17 @@ module.exports = async ({ browser, site }) => {
             await learner.locator('#rwm-tabs [data-rwm="view:card"]').click();
             assert.equal(await learner.evaluate(() => JSON.stringify(answers)), before);
         }
+
+        // The tolerance is measured from the calculated value: rounding moves its edge by at most 0.05° and 0.5 m.
+        const edges = await page.evaluate(() => refs.map((ref, i) => {
+            const exact = activeRecord().mapLink.calc.exact.legs[i], limit = { angle: toler(ref).angle, distance: distTol(toler(ref)) }, slack = { angle: .06, distance: .6 };
+            autoGraded();
+            return ['angle', 'distance'].flatMap(k => [-1, 1].flatMap(way => [-1, 1].map(side => {
+                const value = exact[k] + way * (limit[k] + side * slack[k]);
+                return evaluate(ref, { ...ref, [k]: String(k === 'angle' ? (value + 360) % 360 : value) }, k).score === (side < 0 ? 1 : 0);
+            })));
+        }));
+        assert.ok(edges.flat().every(Boolean), JSON.stringify(edges));
 
         // Paper map: the ordinary task, without any map field.
         const paper = await grade({ browser, page, site, errors, ready }, card.title, 'Fiziska karte', card.answers, card.given);
