@@ -37,7 +37,9 @@ const routeTaskMap = (() => {
         let saved = null;
         try { saved = await database('readonly', s => s.get(task.mp.h)); } catch { }
         if (!saved) fail('missing');
-        return verify(task, saved.data, saved.image);
+        // Records kept before this change hold the image as a Blob.
+        const { image } = saved;
+        return verify(task, saved.data, image && !(image instanceof Blob) ? new Blob([image.bytes], { type: image.type }) : image);
     }
     async function accept(task, file) {
         if (!wants(task) || !file) fail('damaged');
@@ -45,12 +47,13 @@ const routeTaskMap = (() => {
         try { pack = await routeMapParticipant.openFile(file, task.mp.id); } catch (error) { fail(error.code === 'newer' ? 'newer' : 'damaged'); }
         const { data, blob: image } = pack;
         const result = await verify(task, data, image);
-        // A private window or a full disk may refuse: the map still works until the page is closed.
+        // Bytes, not a Blob: WebKit (Safari) refuses a Blob in a private window. A full disk may still refuse: the map still works until the page is closed.
         try {
+            const kept = image && { type: image.type, bytes: await image.arrayBuffer() };
             await database('readwrite', s => {
                 const old = s.openCursor();
                 old.onsuccess = () => { const c = old.result; if (!c) return; if (!(c.value.at > Date.now() - KEEP_MS)) c.delete(); c.continue(); };
-                return s.put({ data, image, at: Date.now() }, task.mp.h);
+                return s.put({ data, image: kept, at: Date.now() }, task.mp.h);
             });
         } catch { }
         return result;

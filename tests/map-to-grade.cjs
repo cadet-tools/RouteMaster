@@ -199,6 +199,16 @@ module.exports = async ({ browser, site }) => {
                 await input.setInputFiles(file);
                 await learner.locator('#rwm-file').waitFor({ state: 'hidden' });
                 assert.equal(await learner.evaluate(async () => (await routeTaskMap.load(publicTask)).image instanceof Blob), true);
+                // Kept as bytes (a WebKit private window refuses a Blob); a record kept as a Blob before that still opens.
+                assert.deepEqual(await learner.evaluate(async () => {
+                    const db = await new Promise(done => { const r = indexedDB.open('route-write-map', 1); r.onsuccess = () => done(r.result); });
+                    const step = (mode, work) => new Promise(done => { const r = work(db.transaction('maps', mode).objectStore('maps')); r.onsuccess = () => done(r.result); });
+                    const kept = await step('readonly', s => s.get(publicTask.mp.h)), { bytes, type } = kept.image;
+                    await step('readwrite', s => s.put({ ...kept, image: new Blob([bytes], { type }) }, publicTask.mp.h));
+                    const old = (await routeTaskMap.load(publicTask)).image;
+                    await step('readwrite', s => s.put(kept, publicTask.mp.h)); db.close();
+                    return [bytes instanceof ArrayBuffer, old.size === bytes.byteLength, old.type === type];
+                }), [true, true, true]);
             },
             working: panel
         });
