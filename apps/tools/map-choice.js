@@ -27,7 +27,7 @@ addEventListener('DOMContentLoaded', () => {
         const out = [], coordinates = ['from', 'to'].some(k => !given[k] && refs.some(r => String(r[k] || '').trim()));
         if (use.show.points) out.push(tr('Redzama punkta vietu var izmērīt arī ar citiem rīkiem ārpus RouteWrite.', 'The place of a visible point can also be measured with other tools outside RouteWrite.'));
         else out.push(tr('Punkti kartē nebūs redzami. Pārliecinies, ka dalībnieks tos var atrast pēc dotajām koordinātām vai apraksta.', 'Points will not be visible. Make sure the participant can find them from the given coordinates or description.'));
-        if (coordinates && !use.show.grid) out.push(tr('Dalībniekam jāraksta koordinātas, bet režģis kartē nebūs redzams.', 'The participant must write coordinates, but the grid will not be visible.'));
+        if ((coordinates || use.tools.includes('coordinateScale')) && !(use.show.grid && map.snapshot.grid.type !== 'none')) out.push(tr('Režģis kartē nebūs redzams, tāpēc koordinātas nolasīt nevar un koordinātu noteicējs neder.', 'The grid will not be visible, so coordinates cannot be read and the coordinate scale does not work.'));
         // Scale, grid step and instruments have to fit together: the drawn centimetres are 1 : 25 000, the coordinate scale covers one kilometre square.
         const grid = map.snapshot.grid, measures = use.tools.includes('ruler') || use.tools.includes('compass'), scale = +cfg.scale || 0;
         if (map.snapshot.source.georef === 'none') { if (measures || use.tools.includes('coordinateScale')) out.push(tr('Karte nav kalibrēta: attālumu un koordinātas ar instrumentiem noteikt nevar.', 'The map is not calibrated: distance and coordinates cannot be measured with the instruments.')); }
