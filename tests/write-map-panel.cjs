@@ -278,7 +278,117 @@ async function main(dir) {
         console.log('instruments: OK');
     };
 
-    const parts = { instruments, computer, phone, limited, file, offline }, wanted = process.argv.slice(3);
+    // The map area changes while the map is still moving: enlarging, the divider and turning the phone must not shift the map.
+    const glide = async () => {
+        const task = await publishTask(browser, dir, { cfg: { limit: 0 }, patch: online() });
+        // Where the first point stands from the middle of the map, in screen pixels, once nothing moves any more.
+        const settled = page => page.evaluate(async () => {
+            const read = () => { const p = document.querySelector('#rwm-canvas .leaflet-marker-pane').firstElementChild.getBoundingClientRect(), c = document.getElementById('rwm-canvas').getBoundingClientRect();
+                return [p.x + p.width / 2 - c.x - c.width / 2, p.y + p.height / 2 - c.y - c.height / 2]; };
+            let last = '', since = performance.now();
+            for (const stop = since + 8000; performance.now() - since < 500;) {
+                if (performance.now() > stop) throw Error('the map does not stop');
+                await new Promise(done => setTimeout(done, 25));
+                const now = JSON.stringify(read());
+                if (now !== last) { last = now; since = performance.now(); }
+            }
+            return read();
+        });
+        const near = (a, b, what) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 4, `${what}: ${a.map(Math.round)} instead of ${b.map(Math.round)}`);
+        // An arrow key moves the map by a fixed step with a short glide; `change` runs in the middle of it.
+        const step = async (page, change) => {
+            const from = await settled(page);
+            const moving = await page.evaluate(async run => {
+                const canvas = document.querySelector('#rwm-canvas.leaflet-container, #rwm-canvas .leaflet-container'), marker = document.querySelector('#rwm-canvas .leaflet-marker-pane').firstElementChild;
+                canvas.focus({ preventScroll: true });
+                canvas.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 39, bubbles: true }));
+                await new Promise(done => setTimeout(done, 60));
+                if (run) document.querySelector(run).click();
+                const a = marker.getBoundingClientRect().x; await new Promise(done => setTimeout(done, 40));
+                return marker.getBoundingClientRect().x !== a;
+            }, typeof change === 'string' ? change : null);
+            if (typeof change === 'function') await change();
+            const to = await settled(page);
+            return { by: [to[0] - from[0], to[1] - from[1]], moving };
+        };
+        const zoom = async page => { for (let i = 0; i < 2; i++) { await page.locator('#rwm-canvas .leaflet-control-zoom-in').click(); await settled(page); } };
+        {
+            const { page, context } = await start(task, PC);
+            await mapReady(page);
+            if (!await real(page)) { console.log('glide: skipped, the stand-in engine does not move'); return context.close(); }
+            await zoom(page);
+            const still = await step(page);
+            assert.ok(Math.abs(still.by[0]) > 40, 'the arrow key moves the map');
+            for (const [name, button] of [['enlarging', '[data-rwm="view:map"]'], ['back to both', '[data-rwm="view:split"]']]) {
+                const result = await step(page, '#rwm-views ' + button);
+                assert.ok(result.moving, name + ': the map was still moving');
+                near(result.by, still.by, name);
+            }
+            near((await step(page, async () => { const g = await page.locator('#rwm-divider').boundingBox(); await page.mouse.move(g.x + g.width / 2, 400); await page.mouse.down(); await page.mouse.move(g.x - 120, 400, { steps: 4 }); await page.mouse.up(); })).by, still.by, 'divider');
+            await context.close();
+        }
+        const { page, context } = await start(task, PHONE);
+        await go(page, 'map'); await mapReady(page); await zoom(page);
+        // A real flick with a finger: it runs on sideways only, and turning the phone meanwhile must not move the map up or down.
+        const device = await context.newCDPSession(page), turn = (width, height) => device.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
+        const touch = (type, x, y) => device.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y, id: 0 }] });
+        const flick = async (y, way, during) => {
+            const from = await settled(page);
+            const x = way < 0 ? 250 : 130;
+            await touch('touchStart', x, y);
+            for (let d = 15; d <= 120; d += 15) { await touch('touchMove', x + way * d, y); await page.waitForTimeout(8); }
+            await touch('touchEnd');
+            if (during) await during();
+            const to = await settled(page);
+            return [to[0] - from[0], to[1] - from[1]];
+        };
+        // To and fro, so that the map stays away from the edge of its area, where it would stop by itself.
+        for (const [y, way, during, name] of [[500, -1, null, 'flick'], [500, 1, () => turn(844, 390), 'turned to landscape'], [240, -1, () => turn(390, 844), 'turned back']]) {
+            const by = await flick(y, way, during);
+            assert.ok(by[0] * way > 80 && Math.abs(by[1]) < 4, `${name}: moved by ${by.map(Math.round)}`);
+        }
+        await context.close();
+        console.log('glide: OK');
+    };
+
+    // An instrument turns with two fingers also when the first one is on the map; the map stays, and the card does not notice.
+    const fingers = async () => {
+        const task = await publishTask(browser, dir, { cfg: { limit: 0, strict: true }, patch: online() });
+        const { page, context } = await start(task, PHONE);
+        await go(page, 'map'); await mapReady(page);
+        if (!await real(page)) { console.log('fingers: skipped, the stand-in engine has no instruments'); return context.close(); }
+        const device = await context.newCDPSession(page), touch = (type, points) => device.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+        // The free place nearest to the middle of the map: on the instrument, or on the map beside it.
+        const spot = (id, inside) => page.evaluate(([name, on]) => {
+            const box = document.getElementById('rwm-canvas').getBoundingClientRect(), tool = document.querySelector('.vci-' + name), cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+            let best = null;
+            for (let x = box.x + 6; x < box.right - 6; x += 6) for (let y = box.y + 6; y < box.bottom - 6; y += 6) {
+                const hit = document.elementFromPoint(x, y), d = Math.hypot(x - cx, y - cy);
+                if ((on ? tool.contains(hit) && !hit.closest('.vci-grip') : document.getElementById('rwm-canvas').contains(hit) && !hit.closest('.vci, .leaflet-control')) && (!best || d < best.d)) best = { d, at: [x, y] };
+            }
+            return best?.at;
+        }, [id, inside]);
+        const rotation = async id => (await saved(page)).tools[id].rotation, before = await work(page);
+        for (const id of ['compass', 'coordinateScale', 'ruler', 'protractor']) {
+            await page.locator(`[data-rwm="tool:${id}"]`).click();
+            const beside = await spot(id, false), hold = await spot(id, true), place = await map(page), was = await rotation(id);
+            assert.ok(beside && hold, id + ': there is room for both fingers');
+            const at = deg => { const a = deg * Math.PI / 180, x = beside[0] - hold[0], y = beside[1] - hold[1]; return [hold[0] + x * Math.cos(a) - y * Math.sin(a), hold[1] + x * Math.sin(a) + y * Math.cos(a)]; };
+            await touch('touchStart', [beside]); await touch('touchStart', [beside, hold]);
+            for (let deg = 5; deg <= 30; deg += 5) await touch('touchMove', [at(deg), hold]);
+            await touch('touchEnd', []);
+            await page.waitForTimeout(400);
+            const by = await rotation(id) - was;
+            assert.ok(Math.abs(by - 30) < 1, `${id}: turned by ${by}`);
+            assert.deepEqual(await map(page), place, id + ': the map stays');
+            await page.locator(`[data-rwm="tool:${id}"]`).click();
+        }
+        assert.deepEqual(await work(page), before, 'the work is untouched and no incident is counted');
+        await context.close();
+        console.log('fingers: OK');
+    };
+
+    const parts = { glide, fingers, instruments, computer, phone, limited, file, offline }, wanted = process.argv.slice(3);
     try {
         const done = await Promise.allSettled(Object.entries(parts).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, part]) => part().catch(e => { console.error(name + ': FAILED', e); throw e; })));
         assert.ok(done.every(r => r.status === 'fulfilled'));
