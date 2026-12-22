@@ -222,6 +222,17 @@ async function main(dir) {
         assert.deepEqual([await tool('compass').count(), await tool('protractor').count()], [1, 0], 'only what the instructor permits');
         for (const id of ['compass', 'coordinateScale', 'ruler']) { await tool(id).click(); assert.ok(await pressed(id), id); }
         assert.match(await page.locator('#rwm-scale').innerText(), /1 : 25 000/);
+        // The coordinate scale keeps the scale of the map at every zoom: its height against the distance between two points.
+        const fit = () => page.evaluate(() => {
+            const [a, b] = [0, 4].map(i => document.querySelector('#rwm-canvas .leaflet-marker-pane').children[i].getBoundingClientRect());
+            return document.querySelector('.vci-coordinateScale .vci-image').getBoundingClientRect().height / Math.hypot(a.x + a.width / 2 - b.x - b.width / 2, a.y + a.height / 2 - b.y - b.height / 2);
+        });
+        const first = await fit();
+        for (const button of ['in', 'in', 'out']) {
+            await page.locator('#rwm-canvas .leaflet-control-zoom-' + button).click(); await page.waitForTimeout(500);
+            const now = await fit();
+            assert.ok(Math.abs(now / first - 1) < .01, `scale after zoom ${button}: ${first} → ${now}`);
+        }
         await tool('coordinateScale').click();
         assert.equal(await pressed('coordinateScale'), false);
         const box = await page.locator('#rwm-canvas').boundingBox();

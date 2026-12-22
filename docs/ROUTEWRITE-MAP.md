@@ -18,6 +18,7 @@ Karte ir papildu panelis blakus nemainītajai RouteWrite darba lapai. Uzdevums b
 - Karte ir redzama tikai tad, kad redzama kartīte: ne pirms sākuma, ne pamācībā, ne apturētā darbā, ne pēc laika beigām vai iesniegšanas.
 - Karte pati neizraisa godīgas izpildes pārkāpumu. Kartes failu (attēla kartei) prasa pirms darba sākuma, jo faila izvēle darba laikā var skaitīties kā iziešana no lapas.
 - Instrumenti nerāda izmērītu vērtību; dalībnieks nolasa zīmēto skalu. Lineāla mērogs ir 1 : 25 000, un tas ir rakstīts kartē.
+- Mērogs, režģis un instrumenti: koordinātu noteicēja kilometrs sakrīt ar režģa kilometru katrā tālinājumā. RouteCards brīdina, ja kartītes mērogs nav 1 : 25 000 (pielaide milimetros tad neatbilst lineālam), ja režģa solis pārsniedz 1000 m vai karte nav kalibrēta. Vērtēšanu brīdinājums nemaina.
 
 ## Ko slēpt nevar
 
