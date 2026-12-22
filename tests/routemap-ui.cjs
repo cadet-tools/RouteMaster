@@ -134,6 +134,20 @@ const server = http.createServer((req, res) => {
             assert.match(pdf.suggestedFilename(), /\.pdf$/);
             await look('druka');
 
+            // Dalībnieka skats: tie paši punkti bez maršruta līnijas; slēptie punkti pazūd pavisam.
+            await tab('Versijas');
+            await press('Apskatīt kā dalībnieks');
+            await page.locator('.map-canvas .stub-point').first().waitFor();
+            await page.getByLabel('Punkti', { exact: true }).uncheck();
+            await press('Apskatīt kā dalībnieks');
+            await page.locator('.map-canvas').waitFor();
+            assert.equal(await page.locator('.map-canvas .stub-point').count(), 0);
+            await page.getByLabel('Punkti', { exact: true }).check();
+            await tab('Nodot RouteCards');
+            await press('Publicēt karti');
+            await page.getByText(/Kartīte būs saistīta ar \d+\. versiju/).waitFor();
+            await tab('Versijas');
+
             // Nodošana prasa apstiprinājumu un pārrēķina noapaļošanu.
             await tab('Nodot RouteCards');
             await page.getByLabel('Koordinātu cipari').waitFor();

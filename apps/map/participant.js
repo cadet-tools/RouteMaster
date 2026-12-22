@@ -1,0 +1,146 @@
+// Dalībnieka karte `map.participant` (docs/ROUTEMAP-MODEL.md, 5. sadaļa). Ielādē viena pati, arī RouteWrite pusē:
+// bez DOM, bez glabātuves un bez citām RouteMap datnēm.
+// Karte ir vai nu `online` (kopīgā dzinēja slānis noteiktās robežās), vai `image` (pievienots attēls).
+// Punkta vieta ir daļa 0–1 no kreisās un augšējās malas; tiešsaistes kartē to mēra Web Mercator plaknē.
+const routeMapParticipant = (() => {
+    const VERSION = 1, MAX_TEXT = 1500, FILE_LIMIT = 40e6, NAMELESS = '·';
+    const MESSAGES = {
+        invalid: 'Uzdevuma karte ir bojāta vai nepilnīga.',
+        newer: 'Uzdevuma karte veidota jaunākā programmas versijā. Atjauno lapu un mēģini vēlreiz.',
+        'participant-too-large': 'Kartē ir pārāk daudz punktu, lai to nodotu ar uzdevuma saiti. Paslēp punktu nosaukumus vai maršruta līniju, vai samazini punktu skaitu.',
+        'no-points': 'Kartē vēl nav punktu.',
+        'participant-pdf': 'PDF karti interaktīvi dalībniekam pagaidām nevar nodot, jo failā var būt arī citas lapas. Izmanto attēlu vai izdrukātu karti.',
+        'file-damaged': 'Kartes fails ir bojāts vai nepilnīgs.',
+        'file-too-large': 'Kartes fails ir par lielu.',
+        'not-map-file': 'Šis nav uzdevuma kartes fails.',
+        'wrong-map': 'Šis kartes fails ir no cita uzdevuma.'
+    };
+    class ParticipantMapError extends Error { constructor(code, detail = '') { super(MESSAGES[code]); this.code = code; this.detail = detail; } }
+    const fail = (code, detail) => { throw new ParticipantMapError(code, detail); };
+    const need = (ok, where) => { if (!ok) fail('invalid', where); };
+    const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+    const shape = (v, keys, where) => need(isObject(v) && Object.keys(v).sort().join() === [...keys].sort().join(), where);
+    const isId = v => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(v) && !['__proto__', 'prototype', 'constructor'].includes(v);
+    const within = (v, a, b) => typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b;
+    const count = v => Number.isSafeInteger(v) && v >= 1;
+    const text = (v, max) => typeof v === 'string' && v.length <= max;
+
+    function validate(data) {
+        need(isObject(data) && data.schema === 'map.participant' && count(data.v), 'schema');
+        if (data.v > VERSION) fail('newer', String(data.v));
+        const online = 'online' in data;
+        shape(data, ['schema', 'v', 'id', online ? 'online' : 'image', 'points', 'routes', 'attribution'], 'participant');
+        need(isId(data.id), 'id');
+        if (online) {
+            const { layerId, overlays, bounds, grid } = data.online || {};
+            shape(data.online, ['layerId', 'overlays', 'bounds', 'grid'], 'online');
+            need(isId(layerId) && Array.isArray(overlays) && overlays.length <= 10 && overlays.every(isId), 'online.layerId');
+            shape(bounds, ['south', 'west', 'north', 'east'], 'online.bounds');
+            need(within(bounds.south, -85, 85) && within(bounds.north, -85, 85) && within(bounds.west, -180, 180) && within(bounds.east, -180, 180) && bounds.south < bounds.north && bounds.west < bounds.east, 'online.bounds');
+            need(isObject(grid) && ['none', 'lks92', 'mgrs'].includes(grid.type), 'online.grid');
+            shape(grid, grid.type === 'none' ? ['type'] : ['type', 'stepM'], 'online.grid');
+            need(grid.type === 'none' || within(grid.stepM, 1, 100000), 'online.grid.stepM');
+        } else {
+            const { image } = data;
+            shape(image, ['assetId', 'sha256', 'widthPx', 'heightPx'], 'image');
+            need(isId(image.assetId) && /^[0-9a-f]{64}$/.test(image.sha256) && count(image.widthPx) && count(image.heightPx), 'image');
+        }
+        need(Array.isArray(data.points) && data.points.length <= 500, 'points');
+        for (const p of data.points) { shape(p, ['name', 'symbol', 'x', 'y'], 'points'); need(text(p.name, 10) && text(p.symbol, 20) && p.symbol && within(p.x, 0, 1) && within(p.y, 0, 1), 'points'); }
+        need(Array.isArray(data.routes) && data.routes.length <= 50 && data.routes.every(r => Array.isArray(r) && r.length <= 61 && r.every(at => Array.isArray(at) && at.length === 2 && at.every(v => within(v, 0, 1)))), 'routes');
+        need(text(data.attribution, 300), 'attribution');
+        return data;
+    }
+
+    const mercator = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+    // Piecas zīmes aiz komata: 10 km platā kartē tas ir 10 cm, tāpēc noapaļošana nemaina ne koordinātu, ne leņķi.
+    const short = v => Math.round(v * 1e5) / 1e5;
+    function toFraction({ lat, lng }, b) {
+        const top = mercator(b.north);
+        return { x: short((lng - b.west) / (b.east - b.west)), y: short((top - mercator(lat)) / (top - mercator(b.south))) };
+    }
+    function fromFraction([x, y], b) {
+        const top = mercator(b.north), m = top - y * (top - mercator(b.south));
+        return { space: 'wgs84', lat: (Math.atan(Math.exp(m)) - Math.PI / 4) * 360 / Math.PI, lng: b.west + x * (b.east - b.west) };
+    }
+
+    // Vadītāja pusē no publicētās versijas: tikai atļautie lauki, katrs nosaukts. Koordinātas neraksta, tikai vietu kartē.
+    // `show` aizstāj projekta `participantView`, jo gala izvēli vadītājs izdara RouteCards. `text` ir tieši tas, ko sūta un kam rēķina kontrolsummu.
+    function from(published, { show = {} } = {}) {
+        need(isObject(published) && published.schema === 'map.published' && published.v === 1, 'published');
+        const { snapshot: s } = published, view = { ...s.participantView, ...show }, { source } = s, online = source.kind === 'online';
+        for (const key of ['points', 'names', 'route', 'grid']) need(typeof view[key] === 'boolean', 'show.' + key);
+        // PDF failā var būt arī citas lapas, tāpēc oriģinālu dalībniekam nedod.
+        if (source.kind === 'pdf') fail('participant-pdf');
+        if (!s.points.length) fail('no-points');
+        let place, bounds;
+        if (online) {
+            const lat = s.points.map(p => p.pos.lat), lng = s.points.map(p => p.pos.lng);
+            const south = Math.min(...lat), north = Math.max(...lat), west = Math.min(...lng), east = Math.max(...lng);
+            const up = Math.max((north - south) * .2, .005), side = Math.max((east - west) * .2, .009);
+            bounds = { south: short(south - up), west: short(west - side), north: short(north + up), east: short(east + side) };
+            place = p => toFraction(p.pos, bounds);
+        } else place = p => ({ x: short(p.pos.x / source.widthPx), y: short(p.pos.y / source.heightPx) });
+        // Pēc vietas, nevis pēc maršruta: citādi slēpta maršruta secību varētu nolasīt no saraksta.
+        const points = view.points ? s.points.map(p => ({ name: view.names ? p.name : '', symbol: p.symbol, ...place(p) })).sort((a, b) => a.x - b.x || a.y - b.y) : [];
+        const data = validate({
+            schema: 'map.participant', v: VERSION, id: published.id,
+            ...(online
+                ? { online: { layerId: source.layerId, overlays: s.layers.filter(l => l.visible && l.id !== source.layerId).map(l => l.id), bounds, grid: view.grid ? { ...s.grid } : { type: 'none' } } }
+                : { image: { assetId: source.assetId, sha256: source.sha256, widthPx: source.widthPx, heightPx: source.heightPx } }),
+            points, routes: view.route ? s.routes.map(r => r.pointIds.map(id => { const { x, y } = place(s.points.find(p => p.id === id)); return [x, y]; })) : [],
+            attribution: source.rights.attribution
+        });
+        const text = JSON.stringify(data);
+        if (online && text.length > MAX_TEXT) fail('participant-too-large', String(text.length));
+        return { data, text };
+    }
+
+    // Projekts atmiņā tieši dzinējam: createMap(el, { project, readOnly: true, assets }). To neglabā un nesūta.
+    function toProject(data) {
+        validate(data);
+        const { online, image } = data, rights = { display: 'unknown', print: 'unknown', export: 'unknown', attribution: data.attribution };
+        const place = at => online ? fromFraction(at, online.bounds) : { space: 'image', x: at[0] * image.widthPx, y: at[1] * image.heightPx };
+        const role = { triangle: 'start', double: 'finish' }, at = new Map(), points = [];
+        const add = (name, symbol, xy) => { const id = 'p-' + (points.length + 1); points.push({ id, name: name || NAMELESS, role: role[symbol] || 'control', symbol, legend: '', code: '', notes: '', pos: place(xy) }); at.set(xy.join(), id); return id; };
+        for (const p of data.points) add(p.name, p.symbol, [p.x, p.y]);
+        const routes = data.routes.map((r, i) => ({ id: 'r-' + (i + 1), name: 'Maršruts ' + (i + 1), pointIds: r.map(xy => at.get(xy.join()) || add('', 'circle', xy)) }));
+        const grid = online ? { ...online.grid } : { type: 'none' }, now = '2000-01-01T00:00:00.000Z';
+        return {
+            schema: 'map.project', v: 1, id: data.id, name: 'Uzdevuma karte', status: 'active', revision: 1, created: now, updated: now, copiedFrom: null,
+            source: online ? { kind: 'online', layerId: online.layerId, georef: 'georeferenced', rights } : { kind: 'image', assetId: image.assetId, sha256: image.sha256, fileName: 'karte', page: null, widthPx: image.widthPx, heightPx: image.heightPx, georef: 'none', calibration: null, rights },
+            grid, layers: online ? [online.layerId, ...online.overlays].map(id => ({ id, visible: true, opacity: 1 })) : [],
+            points, groups: [], routes, view: null,
+            participantView: { points: points.length > 0, names: true, route: routes.length > 0, grid: grid.type !== 'none', instruments: [] }, printProfiles: []
+        };
+    }
+
+    const digest = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('');
+    // Kartes fails dalībniekam (attēla kartei). Tajā ir tikai `map.participant` un attēls.
+    async function packFile(data, blob) {
+        validate(data);
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        if (!data.image || await digest(bytes) !== data.image.sha256) fail('file-damaged');
+        let raw = '';
+        for (let i = 0; i < bytes.length; i += 32768) raw += String.fromCharCode(...bytes.subarray(i, i + 32768));
+        return new Blob([JSON.stringify({ schema: 'map.participant-file', v: 1, data, image: btoa(raw) })], { type: 'application/json' });
+    }
+    // `expectedId`: publicētās kartes id no uzdevuma, lai neatvērtu cita uzdevuma karti.
+    async function openFile(source, expectedId = null) {
+        if (source.size > FILE_LIMIT) fail('file-too-large');
+        let file;
+        try { file = JSON.parse(await source.text()); } catch { fail('not-map-file'); }
+        if (file?.schema !== 'map.participant-file') fail('not-map-file');
+        if (file.v !== 1) fail('newer', String(file.v));
+        shape(file, ['schema', 'v', 'data', 'image'], 'file');
+        const data = validate(file.data);
+        if (expectedId && data.id !== expectedId) fail('wrong-map');
+        let bytes;
+        try { bytes = Uint8Array.from(atob(file.image), c => c.charCodeAt(0)); } catch { fail('file-damaged'); }
+        if (!data.image || await digest(bytes) !== data.image.sha256) fail('file-damaged');
+        const type = bytes[0] === 0x89 && bytes[1] === 0x50 ? 'image/png' : bytes[0] === 0xff && bytes[1] === 0xd8 ? 'image/jpeg' : bytes[0] === 0x52 && bytes[8] === 0x57 ? 'image/webp' : fail('file-damaged');
+        return { data, blob: new Blob([bytes], { type }) };
+    }
+    return { VERSION, MAX_TEXT, ParticipantMapError, from, validate, toProject, packFile, openFile };
+})();
+if (typeof module !== 'undefined') module.exports = routeMapParticipant;

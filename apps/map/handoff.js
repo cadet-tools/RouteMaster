@@ -1,7 +1,8 @@
 // Kartes maršruta nodošana RouteCards (docs/ROUTEMAP-MODEL.md, 4. sadaļa). Bez DOM un glabātuves,
 // tāpēc RouteCards var ielādēt tikai šo datni. Kļūdas teksts ir latviski un paredzēts lietotājam.
 const routeMapHandoff = (() => {
-    const MAX_LEGS = 60, MAX_JSON = 1e6, DIGITS = [4, 6, 8, 10, 12];
+    // RouteWrite neatver uzdevumu ar vairāk nekā 30 posmiem (validateStudentTask), lai gan serveris pieņem 60.
+    const MAX_LEGS = 30, MAX_JSON = 1e6, DIGITS = [4, 6, 8, 10, 12];
     const FIELDS = ['from', 'to', 'angle', 'distance', 'legend', 'notes', 'mark'], MODES = ['grade', 'given', 'off'];
     // Teksts cilvēkam; `code` un `detail` paliek programmai un izstrādātājam.
     const MESSAGES = {
@@ -18,6 +19,7 @@ const routeMapHandoff = (() => {
         unchanged: 'Kopš pēdējās publicētās versijas nekas nav mainīts.',
         'no-route': 'Maršruts kartē nav atrasts.',
         'short-route': 'Maršrutā vajag vismaz divus punktus.',
+        'long-route': 'Kartītē var būt ne vairāk kā 30 posmu. Sadali maršrutu divās daļās.',
         uncalibrated: 'Karte nav kalibrēta, tāpēc leņķus un attālumus nevar aprēķināt.',
         'grid-mismatch': 'Kartes režģis nesakrīt ar aprēķina režģi.',
         'not-map-file': 'Šis nav RouteMap kartes fails.',
@@ -72,7 +74,8 @@ const routeMapHandoff = (() => {
         shape(p.fields, FIELDS, 'fields');
         need(FIELDS.every(k => MODES.includes(p.fields[k])), 'fields');
         if (!FIELDS.some(k => p.fields[k] === 'grade')) fail('nothing-graded');
-        need(Array.isArray(p.legs) && p.legs.length >= 1 && p.legs.length <= MAX_LEGS, 'legs');
+        need(Array.isArray(p.legs) && p.legs.length >= 1, 'legs');
+        if (p.legs.length > MAX_LEGS) fail('long-route', String(p.legs.length));
         need(Array.isArray(p.pointNames) && p.pointNames.length === p.legs.length + 1 && p.pointNames.every(n => text(n, 10) && n.trim() && !/[,;\r\n]/.test(n)), 'pointNames');
         need(Array.isArray(p.planar) && p.planar.length === p.legs.length + 1 && p.planar.every(q => isObject(q) && isId(q.id) && Number.isFinite(q.e) && Number.isFinite(q.n)), 'planar');
         const coordinate = new RegExp('^\\d{' + p.calc.digits + '}$');

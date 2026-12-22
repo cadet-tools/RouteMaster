@@ -21,6 +21,7 @@ window.mapEngine = (() => {
         },
         renderPreview(plan, host) { host.innerHTML = '<div class="stub-sheet" style="background:#fff;color:#000;border:1px solid;width:' + plan.size[0] + 'px;height:' + plan.size[1] + 'px"></div>'; host.firstChild.textContent = plan.title; },
         async renderPdf(plan, { onProgress }) { onProgress(0.5); if (window.stubMissingTile) throw Object.assign(Error('tile'), { code: 'missing-tile' }); return { pdf: new Blob(['%PDF-1.4 imitācija'], { type: 'application/pdf' }), report: {} }; },
+        gridStep: true,
         async openFile(file, { page } = {}) {
             if (file.type === 'application/pdf') return { source: { kind: 'pdf', widthPx: 3000, heightPx: 2000 }, blob: file, pageCount: 3 };
             const image = await createImageBitmap(file);

@@ -7,7 +7,8 @@ const routeMapUI = (() => {
         damaged: 'This map record is damaged and cannot be opened.', missing: 'The map was not found on this device.',
         conflict: 'The map was changed in another tab. Open it again to keep the latest changes.', 'storage-full': 'Not enough storage on this device. The changes were not saved.',
         archived: 'The map is archived. Restore it first.', 'has-versions': 'The map has published versions, so it cannot be deleted.',
-        unchanged: 'Nothing has changed since the last published version.', 'short-route': 'A route needs at least two points.',
+        unchanged: 'Nothing has changed since the last published version.', 'short-route': 'A route needs at least two points.', 'long-route': 'A card can have at most 30 legs. Split the route into two parts.', 'no-points': 'The map has no points yet.',
+        'participant-pdf': 'A PDF map cannot be given to participants as an interactive map yet, because the file may contain other pages. Use an image or a printed map.', 'participant-too-large': 'The map has too many points to travel with the task link. Hide point names or the route line, or use fewer points.',
         uncalibrated: 'The map is not calibrated, so angles and distances cannot be calculated.', 'grid-mismatch': 'The map grid does not match the calculation grid.',
         'no-route': 'The route was not found.', 'not-map-file': 'This is not a RouteMap map file.', 'file-damaged': 'The map file is damaged or incomplete.', 'file-too-large': 'The map file is too large.',
         'nothing-graded': 'Choose at least one graded field.'
@@ -181,7 +182,7 @@ const routeMapUI = (() => {
             if (!props.options) input.value = get(project);
             return input;
         }
-        const TABS = () => [['', t('Karte', 'Map')], ['points', t('Punktu tabula', 'Point table')], ['route', t('Maršruts', 'Route')], ['print', t('Druka', 'Print')], ['versions', t('Versijas', 'Versions')], ['cards', t('Nodot RouteCards', 'Send to RouteCards')]];
+        const TABS = () => [['', t('Karte', 'Map')], ['points', t('Punktu tabula', 'Point table')], ['route', t('Maršruts', 'Route')], ...(engine.planPrint ? [['print', t('Druka', 'Print')]] : []), ['versions', t('Versijas', 'Versions')], ['cards', t('Nodot RouteCards', 'Send to RouteCards')]];
         function detail(tab) {
             readOnly = project.status === 'archived';
             const views = { '': editorView, points, route, versions, cards, print: printView };
@@ -238,12 +239,35 @@ const routeMapUI = (() => {
                     !readOnly && project.points.length > 0 && h('div', { class: 'row map-add' }, add, button(t('Pievienot beigās', 'Add to the end'), () => change(x => x.push(add.value)), '', { disabled: r.pointIds.length > 60 })))
             ];
         }
+        // Tieši tas projekts, ko saņem dalībnieks: vadītājs redz to pašu, nevis savu karti ar paslēptām daļām.
+        function participantPreview() {
+            const place = h('div', {});
+            const show = button(t('Apskatīt kā dalībnieks', 'View as participant'), async () => {
+                show.disabled = true;
+                let map, closed = false;
+                editor?.close();
+                editor = { close() { closed = true; map?.destroy(); map = null; } };
+                try {
+                    const seen = routeMapParticipant.toProject(routeMapParticipant.from(model.publishedFrom(project, { id: 'preview', number: 1, now: project.updated })).data), id = seen.source.assetId;
+                    const blob = id ? await assets.get(id) : null;
+                    if (closed) return;
+                    if (id && !blob) { place.replaceChildren(h('p', { class: 'map-warn' }, t('Kartes fails šajā ierīcē nav atrasts.', 'The map file is not on this device.'))); return; }
+                    const canvas = h('div', { class: 'map-canvas map-gap', role: 'application', 'aria-label': t('Dalībnieka karte', 'Participant map') });
+                    place.replaceChildren(canvas);
+                    map = engine.createMap(canvas, { project: seen, mode: 'select', selectedId: null, readOnly: true, assets: id ? { [id]: blob } : {} });
+                } catch (e) { if (!e.code) console.error(e); if (!closed) say(e.code ? explain(e) : t('Karti neizdevās parādīt.', 'The map could not be shown.'), true); }
+            });
+            return h('div', { class: 'map-gap' }, show, place);
+        }
         function versions() {
             const list = store.versions(project.id), current = list[0]?.projectRevision === project.revision;
             const view = [['points', t('Punkti', 'Points')], ['names', t('Punktu nosaukumi', 'Point names')], ['route', t('Maršruta līnija', 'Route line')], ['grid', t('Režģis', 'Grid')]];
             return [
                 h('div', { class: 'card' }, h('h2', {}, t('Ko redz dalībnieks', 'What the participant sees')), h('p', { class: 'muted' }, t('Marķējums dabā, piezīmes un aprēķini dalībnieka kartē nenonāk nekad.', 'Site markings, notes and calculations never reach the participant map.')),
-                    h('div', { class: 'map-checks' }, view.map(([key, label]) => { const box = h('input', { type: 'checkbox', checked: project.participantView[key], disabled: readOnly || (key === 'grid' && project.source.georef === 'none'), onchange: () => { if (commit(d => { d.participantView[key] = box.checked; })) draw(); else box.checked = !box.checked; } }); return h('label', {}, box, label); }))),
+                    h('p', { class: 'muted' }, t('Tas attiecas uz interaktīvo karti RouteWrite. Drukātajai kartei to nosaka drukas iestatījumi.', 'This applies to the interactive map in RouteWrite. The printed map follows its print setup.')),
+                    h('div', { class: 'map-checks' }, view.map(([key, label]) => { const box = h('input', { type: 'checkbox', checked: project.participantView[key], disabled: readOnly || (key === 'grid' && project.source.georef === 'none'), onchange: () => { if (commit(d => { d.participantView[key] = box.checked; })) draw(); else box.checked = !box.checked; } }); return h('label', {}, box, label); })),
+                    project.participantView.points && h('p', { class: 'muted map-gap' }, t('Ja punkts interaktīvajā kartē ir redzams, zinošs dalībnieks tā koordinātu var izrēķināt arī ar palīgprogrammu. Pārbaudes darbam drošāka ir izdrukāta karte.', 'If a point is visible on the interactive map, a skilled participant could work out its coordinates with a tool. A printed map is safer for a test.')),
+                    participantPreview()),
                 h('div', { class: 'card' }, h('div', { class: 'row' }, h('h2', {}, t('Publicētās versijas', 'Published versions')), h('span', { class: 'spacer' }),
                     button(t('Publicēt ', 'Publish version ') + ((list[0]?.number || 0) + 1) + t('. versiju', ''), () => { if (attempt(() => store.publish(project.id), t('Versija publicēta.', 'Version published.'))) draw(); }, 'primary', { disabled: readOnly || current })),
                     h('p', { class: 'muted' }, !list.length ? t('Publicēšana iesaldē karti. Vēlāki labojumi izdoto darbu nemaina.', 'Publishing freezes the map. Later edits do not change issued work.') : current ? t('Karte sakrīt ar jaunāko versiju.', 'The map matches the latest version.') : t('Karte ir mainīta pēc publicēšanas. Izdotās versijas palikušas, kā bija.', 'The map was changed after publishing. Issued versions are unchanged.')),
@@ -255,7 +279,8 @@ const routeMapUI = (() => {
             const r = currentRoute();
             rules ||= { ...model.copy(model.DEFAULTS), printScale: 10000 };
             let envelope;
-            try { if (!r) model.fail('no-route'); if (r.pointIds.length < 2) model.fail('short-route'); envelope = model.buildHandoff(project, r.id, engine.measureRoute(project, r.id), { ...rules, publishedMapId: store.versions(project.id).find(v => v.projectRevision === project.revision)?.id }); }
+            const version = store.versions(project.id).find(v => v.projectRevision === project.revision);
+            try { if (!r) model.fail('no-route'); if (r.pointIds.length < 2) model.fail('short-route'); envelope = model.buildHandoff(project, r.id, engine.measureRoute(project, r.id), { ...rules, publishedMapId: version?.id }); }
             catch (e) { if (!e.code) throw e; if (e.code !== 'nothing-graded') return [h('div', { class: 'card quiet' }, h('h2', {}, t('Vēl nevar nodot', 'Not ready to send')), h('p', { class: 'muted' }, e.code === 'no-route' ? t('Vispirms izveido maršrutu.', 'Create a route first.') : explain(e)))]; }
             const labels = { from: t('No', 'From'), to: t('Uz', 'To'), angle: t('Direkcijas leņķis', 'Grid bearing'), distance: t('Attālums', 'Distance'), legend: t('Leģenda', 'Description'), notes: t('Piezīmes', 'Notes'), mark: t('Marķējums', 'Marking') };
             const choose = (label, value, options, set) => { const s = h('select', { onchange: () => { set(s.value); draw(); } }, options.map(([v, text]) => h('option', { value: v, selected: String(v) === String(value) }, text))); return field(label, s); };
@@ -265,6 +290,9 @@ const routeMapUI = (() => {
             const send = button(t('Izveidot kartīti RouteCards', 'Create card in RouteCards'), () => { const done = attempt(() => handOver(envelope)); if (done) say(done.value || ''); }, 'primary', { disabled: true });
             return [
                 project.routes.length > 1 && routePicker(),
+                h('div', { class: 'card' }, h('h2', {}, t('Karte dalībniekam', 'Map for the participant')), version
+                    ? h('p', { class: 'muted' }, t('Kartīte būs saistīta ar ' + version.number + '. versiju. Uzdevumu varēs pildīt gan ar fizisku, gan ar interaktīvu karti.', 'The card will be linked to version ' + version.number + '. The task can be done with a physical or an interactive map.'))
+                    : h('div', {}, h('p', { class: 'muted' }, t('Fiziskajai kartei pietiek ar kartīti. Lai uzdevumu varētu pildīt arī ar interaktīvo karti, vispirms publicē šo kartes stāvokli.', 'A card is enough for a physical map. To also allow the interactive map, publish this state of the map first.')), !readOnly && h('div', { class: 'map-gap' }, button(t('Publicēt karti', 'Publish map'), () => { if (attempt(() => store.publish(project.id), t('Versija publicēta.', 'Version published.'))) draw(); })))),
                 h('div', { class: 'card' }, h('h2', {}, t('Noapaļošana', 'Rounding')), h('div', { class: 'map-rules' },
                     choose(t('Koordinātu cipari', 'Coordinate digits'), rules.digits, model.DIGITS.map(d => [d, d + (d === 12 ? t(', pilna koordināta', ', full coordinate') : ', ' + 10 ** (5 - d / 2) + ' m')]), v => { rules.digits = +v; }),
                     choose(t('Leņķis', 'Bearing'), rules.angleStepDeg, [[0.1, '0,1°'], [1, '1°'], [5, '5°']], v => { rules.angleStepDeg = +v; }),
