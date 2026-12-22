@@ -1,5 +1,6 @@
 /* RouteMap; krāsas un pogas no css/main.css */
 .map-page main{max-width:1000px}
+.map-page main:has(.map-editor){max-width:1500px}
 .map-head{margin-bottom:20px}
 .map-list,.map-versions,.map-order{list-style:none;margin:0;padding:0}
 .map-list h2 a{color:inherit;text-decoration:none}
@@ -40,6 +41,29 @@
 .map-dialog form{display:grid;gap:12px}
 .map-dialog .map-actions{justify-content:flex-end;margin-top:4px}
 .map-preview-note{padding:10px 22px;background:var(--near-soft);color:var(--near);font-weight:600;font-size:14px;text-align:center}
+.map-editor{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+.map-side{max-height:calc(100vh - 90px);overflow-y:auto;position:sticky;top:76px}
+.map-tools{margin-bottom:10px}
+.map-canvas{height:min(68vh,760px);min-height:320px;border:1px solid var(--line-strong);border-radius:12px;overflow:hidden;background:var(--surface-2);position:relative;isolation:isolate}
+.map-canvas.adding,.map-canvas.adding *{cursor:crosshair}
+.map-lost{display:grid;gap:12px;place-content:center;justify-items:center;height:100%;padding:20px;text-align:center}
+.map-readout{margin:8px 0;font-size:14px;color:var(--muted);font-family:'IBM Plex Mono',ui-monospace,monospace}
+.map-setup summary{cursor:pointer;font-weight:600;min-height:28px}
+.map-picks{list-style:none;margin:10px 0 0;padding:0;max-height:300px;overflow-y:auto}
+.map-picks button{width:100%;justify-content:flex-start;border-color:transparent;background:transparent;text-align:left}
+.map-picks button.on{background:var(--accent-soft);border-color:var(--accent)}
+.map-picks .muted{font-weight:500;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map-form{display:grid;gap:12px}
+.map-pair{display:grid;grid-template-columns:1fr 1.3fr;gap:12px}
+.map-routes{align-items:flex-end;margin-bottom:16px}
+.map-routes .map-field{min-width:200px}
+.map-side .card{padding:16px;margin-bottom:12px}
+.map-side th,.map-side td{padding:7px 6px}
+@media (max-width:900px){
+    .map-editor{grid-template-columns:minmax(0,1fr)}
+    .map-side{max-height:none;overflow:visible;position:static}
+    .map-canvas{height:56vh}
+}
 @media (max-width:640px){
     .map-page main{padding:20px 16px 48px}
     .map-title{grid-template-columns:1fr;gap:4px}

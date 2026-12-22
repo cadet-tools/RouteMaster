@@ -1,0 +1,44 @@
+// Kartes dzinēja imitācija testiem: tā pati saskarne, bet izdomāta, taisnleņķa «ģeometrija». Īstiem aprēķiniem neder.
+window.mapEngine = (() => {
+    const SCALE_X = 60800, SCALE_Y = 111300, E0 = 506531, N0 = 313079, LAT0 = 56.96126261, LNG0 = 24.10739839;
+    const toGrid = ({ lat, lng }) => ({ e: E0 + (lng - LNG0) * SCALE_X, n: N0 + (lat - LAT0) * SCALE_Y });
+    const open = new Set();
+    return {
+        version: 'stub', open, toGrid,
+        layers: () => [{ id: 'base-a', title: 'Parauga karte', kind: 'base', attribution: '' }, { id: 'base-b', title: 'Otra karte', kind: 'base', attribution: '' }, { id: 'over-1', title: 'Takas', kind: 'overlay', attribution: '' }],
+        measureRoute(project, routeId) {
+            if (project.source.georef === 'none') throw Object.assign(Error('Karte nav kalibrēta, tāpēc leņķus un attālumus nevar aprēķināt.'), { code: 'uncalibrated' });
+            const planar = project.routes.find(r => r.id === routeId).pointIds.map(id => ({ id, ...toGrid(project.points.find(p => p.id === id).pos) }));
+            return { engine: 'stub', grid: 'lks92', planar, legs: planar.slice(1).map((b, i) => ({ angle: (Math.atan2(b.e - planar[i].e, b.n - planar[i].n) * 180 / Math.PI + 360) % 360, distance: Math.hypot(b.e - planar[i].e, b.n - planar[i].n) })) };
+        },
+        async openFile(file, { page } = {}) {
+            if (file.type === 'application/pdf') return { source: { kind: 'pdf', widthPx: 3000, heightPx: 2000 }, blob: file, pageCount: 3 };
+            const image = await createImageBitmap(file);
+            return { source: { kind: 'image', widthPx: image.width, heightPx: image.height }, blob: file, pageCount: 1 };
+        },
+        createMap(host, options) {
+            const on = {}, image = options.project.source.kind !== 'online', emit = (name, data) => on[name]?.(data);
+            let state = { ...options };
+            const size = () => host.getBoundingClientRect(), W = image ? options.project.source.widthPx : 0.05, H = image ? options.project.source.heightPx : 0.02;
+            const place = pos => image ? [pos.x / W, pos.y / H] : [(pos.lng - LNG0) / W + 0.2, 0.6 - (pos.lat - LAT0) / H];
+            const locate = (fx, fy) => image ? { space: 'image', x: fx * W, y: fy * H } : { space: 'wgs84', lat: LAT0 + (0.6 - fy) * H, lng: LNG0 + (fx - 0.2) * W };
+            const fraction = e => { const b = size(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; };
+            function draw() {
+                host.replaceChildren(...state.project.points.map(p => {
+                    const [x, y] = place(p.pos), dot = document.createElement('div');
+                    dot.className = 'stub-point'; dot.dataset.id = p.id; dot.textContent = p.name;
+                    dot.style.cssText = 'position:absolute;transform:translate(-50%,-50%);padding:4px;border-radius:9px;background:' + (p.id === state.selectedId ? '#fc3' : '#fff') + ';color:#000;left:' + x * 100 + '%;top:' + y * 100 + '%';
+                    dot.addEventListener('pointerdown', down => { down.stopPropagation(); let moved = false; const move = e => { moved = true; [dot.style.left, dot.style.top] = fraction(e).map(v => v * 100 + '%'); }, up = e => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); if (moved) emit('pointMoved', { id: p.id, pos: locate(...fraction(e)) }); else emit('pointSelected', { id: p.id }); }; addEventListener('pointermove', move); addEventListener('pointerup', up); });
+                    dot.addEventListener('click', e => e.stopPropagation());
+                    return dot;
+                }));
+            }
+            const click = e => emit('click', { pos: locate(...fraction(e)) });
+            host.addEventListener('click', click);
+            const map = { on: (name, fn) => { on[name] = fn; }, update(next) { state = { ...state, ...next }; draw(); }, fit() {}, destroy() { host.removeEventListener('click', click); open.delete(map); }, emit };
+            open.add(map);
+            draw();
+            return map;
+        }
+    };
+})();

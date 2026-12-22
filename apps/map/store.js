@@ -59,6 +59,11 @@ const create = ({ storage, prefix = PREFIX, now = () => new Date().toISOString()
         return add({ ...copy(from), id: makeId('map'), name: name.trim(), status: 'active', revision: 1, created: at, updated: at, copiedFrom });
     }
     const duplicate = (id, name) => copyOf(get(id), name, id);
+    // Fails no citas ierīces: ja tāda karte te jau ir, izveido kopiju, nevis pārraksta esošo.
+    function importProject(project) {
+        validateProject(project);
+        return storage.getItem(PROJECT + project.id) === null ? add(project) : copyOf(project, project.name, project.id);
+    }
     function setStatus(id, status) {
         const next = { ...get(id), status };
         validateProject(next);
@@ -93,7 +98,7 @@ const create = ({ storage, prefix = PREFIX, now = () => new Date().toISOString()
         if (versions(id).length) fail('has-versions');
         storage.removeItem(PROJECT + id);
     }
-    return { list, get, create, save, duplicate, setStatus, publish, versions, unreadableVersions, fromVersion, remove };
+    return { list, get, create, save, duplicate, importProject, setStatus, publish, versions, unreadableVersions, fromVersion, remove };
 };
 // Rezerves kopijai un Drive: pārbauda pilnu localStorage atslēgu un vērtību. Jaunākas programmas ierakstu pielaiž,
 // citādi viena nezināma versija apturētu visu kopiju; bibliotēka to atver tikai lasīšanai.

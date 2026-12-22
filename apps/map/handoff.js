@@ -20,6 +20,9 @@ const routeMapHandoff = (() => {
         'short-route': 'Maršrutā vajag vismaz divus punktus.',
         uncalibrated: 'Karte nav kalibrēta, tāpēc leņķus un attālumus nevar aprēķināt.',
         'grid-mismatch': 'Kartes režģis nesakrīt ar aprēķina režģi.',
+        'not-map-file': 'Šis nav RouteMap kartes fails.',
+        'file-damaged': 'Kartes fails ir bojāts vai nepilnīgs.',
+        'file-too-large': 'Kartes fails ir par lielu.',
         'nothing-graded': 'Izvēlies vismaz vienu vērtējamu lauku.'
     };
     class MapError extends Error {

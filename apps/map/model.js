@@ -198,6 +198,6 @@ const routeMapModel = (handoff => {
             }
         });
     }
-    return { DEFAULTS, VERSION, DIGITS, MapError, fail, parse, copy, isId, validateProject, validatePublished, sameContent, blankProject, publishedFrom, participantMap, gridDigits, buildHandoff };
+    return { DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, blankProject, publishedFrom, participantMap, gridDigits, buildHandoff };
 })(typeof module !== 'undefined' ? require('./handoff.js') : routeMapHandoff);
 if (typeof module !== 'undefined') module.exports = routeMapModel;

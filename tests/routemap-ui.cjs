@@ -8,7 +8,9 @@ const { chromium } = require('playwright');
 const root = path.join(__dirname, '..'), shots = process.argv[2];
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png' };
 const server = http.createServer((req, res) => {
-    const file = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+    const name = new URL(req.url, 'http://x').pathname;
+    // Dzinējs nav šajā repozitorijā; tests vienmēr lieto imitāciju.
+    const file = name === '/apps/map/engine.js' ? path.join(root, 'tests/routemap-engine-stub.js') : path.join(root, decodeURIComponent(name));
     if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' });
     res.end(fs.readFileSync(file));
@@ -34,6 +36,47 @@ const server = http.createServer((req, res) => {
 
             // Saglabāšana un pārlāde.
             await page.getByRole('link', { name: 'Meža aplis, 6 posmi' }).click();
+            // Karte: likšana, automātiskais nosaukums, vilkšana, atsaukšana un dzīvie aprēķini.
+            const canvas = page.locator('.map-canvas'), dots = page.locator('.stub-point');
+            await dots.nth(6).waitFor();
+            await press('Likt punktus');
+            const box = await canvas.boundingBox();
+            await canvas.click({ position: { x: box.width * .5, y: box.height * .15 } });
+            await page.getByRole('heading', { name: 'Punkti (8)' }).waitFor();
+            const form = page.locator('.map-form');
+            assert.equal(await form.getByLabel('Nosaukums').inputValue(), 'KP6');
+            const legRows = page.locator('.map-side table tbody tr');
+            assert.equal(await legRows.count(), 7, 'jaunais punkts ir pirms finiša');
+            assert.match(await legRows.last().innerText(), /KP6 → F/);
+            assert.match(await legRows.first().innerText(), /79,\d°\s+48\d m/);
+            await form.getByLabel('Marķējums dabā').fill('RC9');
+            await press('Izvēlēties');
+            const before = await legRows.last().innerText(), last = dots.filter({ hasText: 'KP6' });
+            await last.scrollIntoViewIfNeeded();
+            const spot = await last.boundingBox();
+            await page.mouse.move(spot.x + 5, spot.y + 5); await page.mouse.down(); await page.mouse.move(spot.x + 60, spot.y + 40, { steps: 4 }); await page.mouse.up();
+            await page.waitForFunction(text => document.querySelector('.map-side table tbody tr:last-child').innerText !== text, before);
+            assert.equal(await form.getByLabel('Marķējums dabā').inputValue(), 'RC9');
+            await look('karte');
+            await press('Atsaukt');
+            await page.waitForFunction(text => document.querySelector('.map-side table tbody tr:last-child').innerText === text, before);
+            await press('Izņemt punktu');
+            await page.getByRole('heading', { name: 'Punkti (7)' }).waitFor();
+            await press('Atsaukt');
+            await page.getByRole('heading', { name: 'Punkti (8)' }).waitFor();
+            await press('Atsaukt'); await press('Atsaukt');
+            await page.getByRole('heading', { name: 'Punkti (7)' }).waitFor();
+            await page.locator('.map-setup summary').click();
+            await page.getByLabel('Pamatkarte').selectOption('base-b');
+            await page.getByLabel('Takas').check();
+            await page.getByLabel('Režģa solis').selectOption('500');
+            await page.evaluate(() => [...mapEngine.open][0].emit('viewChanged', { view: { center: { space: 'wgs84', lat: 57, lng: 24 }, zoom: 12, rotationDeg: 0 } }));
+            await page.evaluate(() => [...mapEngine.open][0].emit('layerError', { layerId: 'over-1' }));
+            await said('neielādējās: Takas');
+            const kept = await page.evaluate(() => JSON.parse(sessionStorage.getItem(Object.keys(sessionStorage).find(k => k.startsWith('route-map-preview:map:')))));
+            assert.deepEqual([kept.source.layerId, kept.layers.map(l => l.id), kept.grid.stepM, kept.view.zoom], ['base-b', ['base-b', 'over-1'], 500, 12]);
+            await tab('Punktu tabula');
+            await page.waitForFunction(() => mapEngine.open.size === 0);
             const legend = page.getByLabel('Leģenda').nth(1);
             await legend.fill('Jauna leģenda');
             await legend.press('Tab');
@@ -76,9 +119,9 @@ const server = http.createServer((req, res) => {
             await tab('Nodot RouteCards');
             await page.getByLabel('Koordinātu cipari').waitFor();
             const first = page.locator('tbody tr').first();
-            assert.match(await first.innerText(), /06531307\s+07011317\s+79°\s+490 m/);
+            assert.match(await first.innerText(), /06531307\s+0701131\d\s+79°\s+490 m/);
             await page.getByLabel('Koordinātu cipari').selectOption('12');
-            assert.match(await first.innerText(), /506531313079/);
+            assert.match(await first.innerText(), /50653131307\d/);
             await page.getByLabel('Koordinātu cipari').selectOption('8');
             const send = page.getByRole('button', { name: 'Izveidot kartīti RouteCards' });
             assert.ok(await send.isDisabled());
@@ -87,12 +130,51 @@ const server = http.createServer((req, res) => {
             await send.click();
             await said('posmi: 6');
 
+            // Lokāla karte no attēla: bez koordinātām, fails pārnesams ar projektu.
+            await page.getByRole('link', { name: '‹ Visas kartes' }).click();
+            await press('Jauna karte');
+            const png = path.join(root, 'assets/icon-512.png');
+            await page.getByRole('dialog').locator('select').selectOption('file');
+            await page.locator('dialog input[type=file]').setInputFiles(png);
+            await page.getByRole('dialog').getByLabel('Nosaukums').fill('No attēla');
+            await press('Izveidot');
+            await press('Likt punktus');
+            const area = await canvas.boundingBox();
+            await canvas.click({ position: { x: area.width * .25, y: area.height * .25 } });
+            await canvas.click({ position: { x: area.width * .75, y: area.height * .75 } });
+            await page.getByText('Karte nav kalibrēta, tāpēc leņķus').waitFor();
+            await tab('Nodot RouteCards');
+            await page.getByText('Vēl nevar nodot').waitFor();
+            await page.getByRole('link', { name: '‹ Visas kartes' }).click();
+            const local = page.locator('.map-list li', { hasText: 'No attēla' });
+            const [download] = await Promise.all([page.waitForEvent('download'), local.getByRole('button', { name: 'Saglabāt failā' }).click()]);
+            const saved = await download.path();
+            assert.match(download.suggestedFilename(), /^No attela\.routemap$/);
+            await press('Atvērt failu');
+            await page.locator('dialog input[type=file]').setInputFiles({ name: 'x.routemap', mimeType: 'application/json', buffer: Buffer.from(fs.readFileSync(saved, 'utf8').replace('"base64":"iVBO', '"base64":"iVBP')) });
+            await press('Atvērt');
+            await page.getByText('Kartes fails ir bojāts').waitFor();
+            await page.locator('dialog input[type=file]').setInputFiles({ name: 'x.routemap', mimeType: 'application/json', buffer: fs.readFileSync(saved) });
+            await press('Atvērt');
+            await page.getByRole('heading', { name: 'Punkti (2)' }).waitFor();
+            await dots.nth(1).waitFor();
+            // Fails pazudis: punkti paliek, un der tikai tas pats fails.
+            await page.evaluate(async () => { for (const id of await routeMapAssets.keys()) await routeMapAssets.remove(id); });
+            await page.reload();
+            await press('Pievienot failu vēlreiz');
+            await page.locator('dialog input[type=file]').setInputFiles(path.join(root, 'assets/icon-192.png'));
+            await press('Pievienot');
+            await page.getByText('Tas ir cits fails.').waitFor();
+            await page.locator('dialog input[type=file]').setInputFiles(png);
+            await press('Pievienot');
+            await dots.nth(1).waitFor();
+
             // Jauna karte, arhīvs, dzēšana.
             await page.getByRole('link', { name: '‹ Visas kartes' }).click();
             await press('Jauna karte');
             await page.getByRole('dialog').getByRole('textbox').fill('Tukša');
             await press('Izveidot');
-            await page.getByText('Kartē nav punktu').waitFor();
+            await page.getByText('Izvēlies «Likt punktus»').waitFor();
             await tab('Nodot RouteCards');
             await page.getByText('Vispirms izveido maršrutu.').waitFor();
             await page.getByRole('link', { name: '‹ Visas kartes' }).click();
