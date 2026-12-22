@@ -129,7 +129,7 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Dalībnieka ID ir tikai identifikators; autorizācija ir servera sesijas atslēga (ierīcē `routemaster:routewrite:v1:sess:<attempt>`). Dalībniekiem nav kontu, paroļu vai pieteikšanās.
 - Aktivitātes `access` (`codes` — individuālās vienreizējās saites `&k=`), `seats`, `feedback` (`now|end|approve`, noklusējums `end`) aiziet serverim `grade.key` meta.
 - Master pēc atšifrēšanas salīdzina `grade.ah/att/pid/task` ar darbu (`mismatch`) un rāda servera incidentus (`inbox.take` → `incidents`, `inbox.ack` → `incidents`).
-- Mērķētais tests: `tests/v5120-flow.cjs` (imitācija = īstais Code.gs atmiņā); servera drošības tabula — `tests/apps-script.cjs`. `tests/v5116-flow.cjs` un `v5117-flow.cjs` izmanto V5 `grade.check` imitāciju — vecā plūsma, jāpārraksta uz V7, pirms tos palaiž.
+- Mērķētais tests: `tests/v5120-flow.cjs` (imitācija = īstais Code.gs atmiņā); servera drošības tabula — `tests/apps-script.cjs`. `tests/v5116-flow.cjs` (individuālās saites, kopsavilkums uzreiz) un `tests/v5117-flow.cjs` (kopīgā saite, kopsavilkums pēc grupas beigām) lieto to pašu īsto Code.gs caur `tests/remote-server.cjs`; jauniem attālinātās plūsmas testiem ņem šo palīgu, nevis raksti jaunu servera imitāciju.
 
 ## V5.12.7 noteikumi (paziņojumi un iesniegumi)
 - Katram jaunam paziņojumam dod `target` (fokusa atslēgu) un, ja tas attiecas uz attālinātu ierakstu, `ref` (`<iesūtne>:<ieraksts>`). Objektam lapā jābūt `data-focus="<target>"`, lai `routeFocus` to atrastu, atvērtu, aizritinātu un izceltu. Navigācija tikai caur `routeNotices.go()`.
