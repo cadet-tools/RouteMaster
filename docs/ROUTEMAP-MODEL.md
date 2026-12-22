@@ -118,30 +118,28 @@ Kartīte ir kopija. Ja karti vēlāk maina, RouteCards var parādīt «karte ir 
 
 Publicējot rodas nemaināma versija ar kārtas numuru. Labojums ir jauna versija, un izdotais uzdevums paliek pie savējās. Atgriešanās pie versijas izveido jaunu projektu. Karti ar publicētām versijām nevar dzēst, tikai arhivēt. Uz versiju norāda kartītes `mapLink`, tāpēc pati versija uzdevumus neuzskaita.
 
+Vadītājs katram uzdevumam izvēlas fizisku vai interaktīvu karti. Tāpēc viena publicētā versija der abām.
+
 | Dati | Vadītāja daļa `map.published` | Dalībnieka daļa `map.participant` |
 |---|---|---|
-| Kartes attēls un režģis | avota norāde un iestatījumi | gatavs attēls ar iezīmētu režģi |
-| Punktu vieta | koordinātas | tikai vieta attēlā, 0–1 |
-| Punktu nosaukumi, maršruta līnija | ir | tikai tad, ja atļauts |
+| Karte | avota norāde un iestatījumi | `online` (slānis, papildslāņi, robežas, režģis) **vai** `image` (attēls) |
+| Punktu vieta | koordinātas | tikai vieta kartē, 0–1 no kreisās un augšējās malas |
+| Punkti, nosaukumi, maršruta līnija, režģis | ir | tikai tas, ko vadītājs atļāvis |
 | Leģenda | ir | nav; dotie lauki nāk ar uzdevumu |
-| Marķējums dabā, piezīmes | ir | **nekad** |
-| Leņķi, attālumi | aprēķināmi | **nekad** |
-| Projekta nosaukums un identifikators | ir | nav |
+| Marķējums dabā, piezīmes, leņķi, attālumi | ir vai aprēķināmi | **nekad** |
+| Projekta nosaukums, identifikatori, maršruta secība | ir | nav; punkti sakārtoti pēc vietas |
 | Pareizās atbildes un pielaides | nav šeit, ir RouteCards | **nekad** |
+| Atļautie instrumenti | nav | nav; tos nosaka uzdevums RouteCards |
 
-Dalībnieka daļu veido no **atļauto lauku saraksta**, nevis izmetot aizliegtos. Tad jauns projekta lauks nevar nejauši nonākt pie dalībnieka. Vadītāja daļa glabā dalībnieka daļas kontrolsummu vai `null`, ja digitālas dalībnieka kartes nav.
+Dalībnieka daļu veido `apps/map/participant.js` no **atļauto lauku saraksta**. Datne darbojas viena pati, tāpēc RouteWrite to var ielādēt bez pārējā RouteMap:
 
-**Robeža, ko nevar novērst:** ja digitālajā kartē punkts ir redzams, dalībnieks to var precīzi nomērīt arī ar palīgprogrammu. Modelis noslēpj gatavās koordinātas un marķējumus, bet nepadara digitālu karti par drošu pārbaudījumu. Drošākais variants pārbaudes darbam ir izdrukāta karte.
+- `routeMapParticipant.from(published, {show})` → `{data, text}`. `show` ļauj vadītājam RouteCards pusē mainīt redzamību. Kontrolsummu rēķina tieši no `text`.
+- `validate(data)` pārbauda saņemto, `toProject(data)` izveido projektu atmiņā kopīgajam dzinējam.
+- `packFile` un `openFile`: kartes fails dalībniekam (`map.participant-file`), kad karte ir attēls. Tas nav `.routemap` projekta fails, kurā ir atbildes.
 
-### Kā karte nonāk pie dalībnieka
+Vieta noapaļota līdz piecām zīmēm aiz komata (10 km kartē 10 cm). Tiešsaistes karte ceļo uzdevuma saitē, tāpēc `text` nav garāks par 1500 zīmēm. PDF karti interaktīvi pagaidām nenodod, jo failā var būt arī citas lapas. RouteWrite atver ne vairāk kā 30 posmu, tāpēc garāku maršrutu nodot nevar.
 
-Uzdevuma QR un esošajam serverim karte ir par lielu: servera ieraksta robeža ir 60 000 zīmju.
-
-| Variants | Derīgums |
-|---|---|
-| A. Izdrukāta karte vai PDF | Darbojas ar esošo RouteWrite bez izmaiņām. **Ieteikums pirmajai versijai** |
-| B. Atsevišķa failu glabātuve, uzdevumā saite un kontrolsumma | Vajadzīga RouteWrite ar karti, 4. posms. Jāizvēlas glabātuve |
-| C. Esošais serveris | Neder attēliem |
+**Robeža, ko nevar novērst:** ja interaktīvajā kartē punkts ir redzams, zinošs dalībnieks tā koordinātu var izrēķināt arī ar palīgprogrammu. Vadītājs šo brīdinājumu redz pie redzamības izvēles. Drošākais variants pārbaudes darbam ir izdrukāta karte.
 
 ## 6. Drukas profils
 
@@ -167,8 +165,8 @@ Noteikumi:
 | Kas | Kur | Kas jāpapildina |
 |---|---|---|
 | Projekti un publicēto karšu vadītāja daļa | RouteMaster vidē `route-suite:v1:map:<id>` un `route-suite:v1:map-pub:<id>` | Atļauto atslēgu saraksts un pārbaude `apps/master/backup.js`. No tā automātiski izriet arī rezerves kopija un Drive |
-| Kartes attēli un PDF | IndexedDB, jo `localStorage` tiem ir par mazu | Pilnā datu dzēšana un rezerves kopija šobrīd IndexedDB neaptver |
-| Pārnešana uz citu programmu vai ierīci | Kartes projekta fails (JSON un attēli) **[P]** | Kopīgs formāts ar Virtual Compass |
+| Kartes attēli un PDF | IndexedDB `route-suite-map`, krātuve `assets`, jo `localStorage` tiem ir par mazu | Pilnā datu dzēšana un rezerves kopija šobrīd IndexedDB neaptver |
+| Pārnešana uz citu programmu vai ierīci | `.routemap` fails: `map.file` v1 ar projektu un kartes failu | Virtual Compass pusē atvēršana vēl nav |
 
 Pirmajā versijā lokālais kartes fails paliek ierīcē, kurā to pievienoja. Citā ierīcē projekts atveras ar paziņojumu, ka fails jāpievieno vēlreiz, un kontrolsumma pārbauda, vai tas ir tas pats.
 
@@ -193,16 +191,17 @@ RouteMaster vidē RouteMap paliek ar statusu «Izstrādē», līdz tas ir pārba
 
 `tests/routemap-store.cjs` pārbauda glabāšanu, versijas, cilņu konfliktu, pilnu krātuvi, noapaļošanu un dalībnieka datu atlasi. `tests/routemap-ui.cjs` iziet saskarni pārlūkā datora un telefona izmērā.
 
-Nav pārbaudīts: īsta nodošana starp RouteMap un RouteCards, īsts tālrunis, īsta karte, kopīgā dzinēja aprēķini, PDF, kartes failu glabāšana. Pilnā regresija nav palaista, jo esošais kods nav mainīts.
+Ar īsto dzinēju 0.2.0 un aizstātām kartes flīzēm datora un telefona izmērā apskatīts: karte, LKS-92 režģis, punkta likšana, maršruta aprēķini un dalībnieka skats. Pastāvīgie testi lieto dzinēja imitāciju `tests/routemap-engine-stub.js`, jo dzinējs ir privātā repozitorijā.
+
+Nav pārbaudīts: īsti karšu serveri, īsts tālrunis, īsts PDF, PDF kā kartes avots, viss ceļš līdz novērtētai kartītei. Pilnā regresija nav palaista, jo esošais kods nav mainīts.
 
 ## 10. Lēmumi, kas jāpieņem īpašniekam
 
-Īpašnieks tos vēl nav apstiprinājis. Ieteikumi ir darba noklusējumi, un kodā tie ir vienā vietā: `DEFAULTS` datnē `apps/map/model.js`.
+Īpašnieks 22.12.2026. noteica, ka vadītājs katram uzdevumam izvēlas fizisku vai interaktīvu karti. Pārējos jautājumus īpašnieks vēl nav apstiprinājis. Ieteikumi ir darba noklusējumi, un kodā tie ir vienā vietā: `DEFAULTS` datnē `apps/map/model.js`.
 
 | Jautājums | Ieteikums |
 |---|---|
 | Noapaļošana | Koordinātas nogriezt, leņķi līdz 1°, attālumu līdz 10 m |
-| Kā dalībnieks pirmajā versijā saņem karti | Izdrukāta (A) |
 | Režģis pirmajā versijā | Tikai LKS-92; MGRS, kad ir pilns marķējums |
 | 12 ciparu koordināta | Pilna LKS-92 koordināta, 6 un 6 cipari |
 
@@ -214,18 +213,23 @@ Nav pārbaudīts: īsta nodošana starp RouteMap un RouteCards, īsts tālrunis,
 | 2. Karte, LKS-92 režģis, punkti, maršruts | kopīgā dzinēja API, matemātikas testiem | aprēķini sakrīt ar testu paraugiem |
 | 3. Nodošana RouteCards | 1., 2. | kartīte iziet ceļu līdz rezultātam ar sintētiskiem datiem |
 | 4. Drukas profili un PDF | drukas dzinēja | izmērīta fiziska izdruka |
-| 5. Publicētā karte RouteWrite | glabātuves izvēles | dalībnieka datos nav atbilžu, pārbaudīts telefonā |
+| 5. Publicētā karte RouteWrite | RouteWrite kartes paneļa | dalībnieka datos nav atbilžu, pārbaudīts telefonā |
 
 ## 12. Kas ir izstrādāts zarā
 
 | Datne | Saturs |
 |---|---|
 | `apps/map/handoff.js` | `routeMapHandoff`: aploksnes pārbaude un kartītes lauki. Bez DOM un glabātuves |
-| `apps/map/model.js` | Projekta un publicētās versijas pārbaude, noapaļošana, dalībnieka daļas atlase |
+| `apps/map/participant.js` | `routeMapParticipant`: dalībnieka karte. Darbojas viena pati |
+| `apps/map/model.js` | Projekta un publicētās versijas pārbaude, noapaļošana |
 | `apps/map/store.js` | `routeMapStore`: bibliotēka, versijas un `validate(key, raw)` rezerves kopijai |
-| `apps/map/ui.js`, `map.css` | Bibliotēka, punktu dati, maršruta secība, versijas, nodošana; latviski un angliski |
-| `apps/map/preview.js`, `index.html` | Izstrādes priekšskatījums ar izdomātiem datiem un atsevišķu sesijas glabātuvi |
+| `apps/map/assets.js` | Lokālo karšu faili ierīcē un `.routemap` fails |
+| `apps/map/editor.js` | Karte ar punktu likšanu, vilkšanu, maršrutiem, slāņiem un dzīviem aprēķiniem |
+| `apps/map/print.js` | Drukas studija. Cilne parādās, kad dzinējam ir `planPrint` |
+| `apps/map/ui.js`, `map.css` | Bibliotēka, cilnes, versijas, nodošana; latviski un angliski |
+| `apps/map/main.js` | Īstās lapas palaišana RouteMaster vietnē |
+| `apps/map/preview.js`, `index.html` | Izstrādes priekšskatījums ar izdomātiem datiem un atsevišķu glabātuvi |
 
-Skriptus ielādē secībā `handoff.js`, `model.js`, `store.js`, `ui.js`. Punktu likšana kartē, avota izvēle, drukas studija un īsti aprēķini gaida kopīgo dzinēju.
+Skriptus ielādē secībā `handoff.js`, `participant.js`, `model.js`, `store.js`, `assets.js`, `editor.js`, `print.js`, `engine.js`, `ui.js` un beigās `main.js` vai `preview.js`. `engine.js` ir privātā Virtual Compass dzinēja būve. To šajā publiskajā repozitorijā neglabā.
 
 **Pirms apvienošanas:** GitHub Pages publicē visu `main` sakni, tāpēc `apps/map/index.html` pēc apvienošanas būtu atverams ar tiešu adresi, lai gan neviens rīks uz to neved.
