@@ -20,8 +20,17 @@ const routeMapAssets = (() => {
     }
     return {
         NAME,
-        put: (id, blob) => run('readwrite', s => s.put(blob, id)),
-        get: async id => (await run('readonly', s => s.get(id))) || null,
+        // Glabā baitus, nevis Blob: WebKit (Safari) privātajā logā Blob ierakstu IndexedDB noraida, baitus pieņem.
+        async put(id, blob) {
+            const bytes = await blob.arrayBuffer();
+            try { await run('readwrite', s => s.put({ type: blob.type, bytes }, id)); }
+            catch (e) { console.error(e); routeMapHandoff.kit.fail(e?.name === 'QuotaExceededError' ? 'storage-full' : 'asset-store'); }
+        },
+        // Agrāk saglabātie ieraksti ir Blob, un tie paliek derīgi.
+        async get(id) {
+            const kept = await run('readonly', s => s.get(id));
+            return !kept || kept instanceof Blob ? kept || null : new Blob([kept.bytes], { type: kept.type });
+        },
         remove: id => run('readwrite', s => s.delete(id)),
         keys: () => run('readonly', s => s.getAllKeys()),
         // Tas pats fails vienmēr dod to pašu id, tāpēc dublikāts neaizņem vietu divreiz.

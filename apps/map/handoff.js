@@ -13,6 +13,7 @@ const routeMapHandoff = (() => {
         exists: 'Karte ar šādu identifikatoru jau ir.',
         conflict: 'Karte pa šo laiku mainīta citā cilnē. Atver to vēlreiz, lai nepazaudētu jaunākās izmaiņas.',
         'storage-full': 'Ierīces krātuvē nepietiek vietas. Izmaiņas nav saglabātas.',
+        'asset-store': 'Kartes failu šajā pārlūkā neizdevās saglabāt. Atver RouteMap parastā, nevis privātā logā un mēģini vēlreiz.',
         archived: 'Karte ir arhīvā. Vispirms atjauno to.',
         'not-archived': 'Dzēst var tikai arhivētu karti.',
         'has-versions': 'Kartei ir publicētas versijas, tāpēc to nevar dzēst.',

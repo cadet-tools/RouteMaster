@@ -8,7 +8,7 @@ const routeMapUI = (() => {
         conflict: 'The map was changed in another tab. Open it again to keep the latest changes.', 'storage-full': 'Not enough storage on this device. The changes were not saved.',
         archived: 'The map is archived. Restore it first.', 'has-versions': 'The map has published versions, so it cannot be deleted.',
         unchanged: 'Nothing has changed since the last published version.', 'short-route': 'A route needs at least two points.', 'long-route': 'A card can have at most 30 legs. Split the route into two parts.', 'few-points': 'Calibration needs at least two points.', 'bad-calibration': 'These points do not fit together. Check the coordinates and the clicked places.',
-        'no-points': 'The map has no points yet.',
+        'no-points': 'The map has no points yet.', 'asset-store': 'This browser could not store the map file. Open RouteMap in a normal window, not a private one, and try again.',
         'participant-pdf': 'A PDF map cannot be given to participants as an interactive map yet, because the file may contain other pages. Use an image or a printed map.', 'participant-too-large': 'The map has too many points to travel with the task link. Hide point names or the route line, or use fewer points.',
         uncalibrated: 'The map is not calibrated, so angles and distances cannot be calculated.', 'grid-mismatch': 'The map grid does not match the calculation grid.',
         'no-route': 'The route was not found.', 'not-map-file': 'This is not a RouteMap map file.', 'file-damaged': 'The map file is damaged or incomplete.', 'file-too-large': 'The map file is too large.',
@@ -285,7 +285,7 @@ const routeMapUI = (() => {
             rules ||= { ...model.copy(model.DEFAULTS), printScale: project.printProfiles.find(p => p.audience === 'participant' && p.extent.scale)?.extent.scale || 25000 };
             let envelope;
             const version = store.versions(project.id).find(v => v.projectRevision === project.revision);
-            try { if (!r) model.fail('no-route'); if (r.pointIds.length < 2) model.fail('short-route'); envelope = model.buildHandoff(project, r.id, engine.measureRoute(project, r.id), { ...rules, fields: undefined, publishedMapId: version?.id }); }
+            try { if (!r) model.fail('no-route'); if (r.pointIds.length < 2) model.fail('short-route'); envelope = model.buildHandoff(project, r.id, engine.measureRoute(model.answerGrid(project), r.id), { ...rules, fields: undefined, publishedMapId: version?.id }); }
             catch (e) { if (!e.code) throw e; return [h('div', { class: 'card quiet' }, h('h2', {}, t('Vēl nevar nodot', 'Not ready to send')), h('p', { class: 'muted' }, e.code === 'no-route' ? t('Vispirms izveido maršrutu.', 'Create a route first.') : explain(e)))]; }
             const labels = { from: t('No', 'From'), to: t('Uz', 'To'), angle: t('Direkcijas leņķis', 'Grid bearing'), distance: t('Attālums', 'Distance'), legend: t('Leģenda', 'Description'), notes: t('Piezīmes', 'Notes'), mark: t('Marķējums', 'Marking') };
             const choose = (label, value, options, set) => { const s = h('select', { onchange: () => { set(s.value); draw(); } }, options.map(([v, text]) => h('option', { value: v, selected: String(v) === String(value) }, text))); return field(label, s); };
@@ -299,6 +299,7 @@ const routeMapUI = (() => {
                 scale: m => t('Kartītē norādīts mērogs 1:', 'The card says 1:') + m.scale.toLocaleString('lv-LV') + t(', bet dalībnieka drukas karte ir 1:', ', but the printed participant map is 1:') + m.printed.toLocaleString('lv-LV') + '.',
                 digits: m => t('Uz papīra šajā mērogā koordinātu noteicēja mazākā iedaļa ir ', 'On paper at this scale the smallest division of the coordinate reader is ') + m.division + t(' m, tāpēc ', ' m, so ') + m.precision + t(' m precizitāti nolasīt nevar. Izvēlies mazāk ciparu vai citu mērogu.', ' m precision cannot be read. Choose fewer digits or another scale.'),
                 paper: m => t('Drukātā karte: ' + m.message, 'Printed map: the coordinate reader does not fit its grid.'),
+                mgrs: m => (m.on === 'paper' ? t('Drukātajai dalībnieka kartei ir MGRS režģis, bet atbildes ir LKS-92 režģī. ', 'The printed participant map has an MGRS grid, but the answers are in LKS-92. ') : t('Interaktīvajai kartei ir MGRS režģis, bet atbildes ir LKS-92 režģī. ', 'The interactive map has an MGRS grid, but the answers are in LKS-92. ')) + t('Koordinātas nesakritīs, un leņķi var atšķirties par vairāk nekā 2°. Dalībniekam izvēlies LKS-92.', 'Coordinates will not match, and bearings can differ by more than 2°. Choose LKS-92 for the participant.'),
                 screen: m => t('Interaktīvā karte: ' + m.message, 'Interactive map: the coordinate reader needs a grid of 1 km or less.')
             }, conflicts = routeMapPrint.mismatches(project, rules, engine.checkInstruments);
             return [

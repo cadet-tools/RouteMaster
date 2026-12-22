@@ -150,7 +150,7 @@ const routeMapModel = (handoff => {
         if (total > MAX_LEGS) fail('long-route', String(total));
         const rules = { ...DEFAULTS, ...options, fields: { ...DEFAULTS.fields, ...options.fields } };
         if (rules.coordinateRounding !== 'truncate') fail('invalid', 'coordinateRounding');
-        if (measure.grid !== rules.grid || project.grid.type !== rules.grid) fail('grid-mismatch', project.grid.type + '/' + measure.grid);
+        if (measure.grid !== rules.grid || ![rules.grid, 'mgrs'].includes(project.grid.type)) fail('grid-mismatch', project.grid.type + '/' + measure.grid);
         need(rules.angleStepDeg > 0 && rules.distanceStepM > 0 && count(rules.printScale), 'rules');
         need(measure.planar.length === total + 1 && measure.legs.length === total && measure.planar.every((p, i) => p.id === route.pointIds[i]), 'measure');
         const points = route.pointIds.map(id => project.points.find(p => p.id === id));
@@ -181,6 +181,8 @@ const routeMapModel = (handoff => {
             }
         });
     }
-    return { DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, blankProject, publishedFrom, gridDigits, buildHandoff };
+    // MGRS ir tikai kartes režģis: leņķus, attālumus un atbildes vienmēr rēķina LKS-92.
+    const answerGrid = project => project.grid.type === 'mgrs' ? { ...project, grid: { ...project.grid, type: DEFAULTS.grid } } : project;
+    return { answerGrid, DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, blankProject, publishedFrom, gridDigits, buildHandoff };
 })(typeof module !== 'undefined' ? require('./handoff.js') : routeMapHandoff);
 if (typeof module !== 'undefined') module.exports = routeMapModel;

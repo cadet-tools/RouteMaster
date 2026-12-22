@@ -39,7 +39,7 @@
 .map-status:empty{visibility:hidden}
 .map-status.bad{background:var(--bad);color:var(--bg)}
 /* Virs kartes loga augšā: kartes autorības norādei apakšā jābūt redzamai. */
-.map-page main:has(.map-canvas)>.map-status{position:fixed;top:8px;bottom:auto;left:50%;translate:-50% 0;width:max-content;max-width:calc(100vw - 24px);margin:0;z-index:40}
+.map-page main:has(.map-canvas)>.map-status{position:fixed;top:8px;bottom:auto;left:50%;translate:-50% 0;width:max-content;max-width:calc(100vw - 24px);margin:0;z-index:40;pointer-events:none}
 .map-dialog{border:1px solid var(--line-strong);border-radius:16px;padding:22px;width:min(440px,calc(100vw - 32px));background:var(--surface);color:var(--ink)}
 .map-dialog::backdrop{background:rgba(0,0,0,.5)}
 .map-dialog form{display:grid;gap:12px}
