@@ -212,6 +212,43 @@ const server = http.createServer((req, res) => {
             const up = (await stored()).extent.center;
             await page.keyboard.press('Enter');
             assert.equal((await stored()).extent.center.n - up.n, 500);
+            // Īsti pirksta notikumi: izslēgta poga ritina lapu, ieslēgta pārvieto laukumu; mērogs paliek.
+            const byFinger = page.getByRole('button', { name: 'Vilkt ar pirkstu' });
+            assert.equal(await byFinger.count(), name === 'telefons' ? 1 : 0);
+            if (name === 'telefons') {
+                const cdp = await context.newCDPSession(page);
+                const swipe = async (dx, dy) => {
+                    await page.locator('.stub-sheet').evaluate(n => n.scrollIntoView({ block: 'center' }));
+                    const box = await page.locator('.stub-sheet').boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2, before = await page.evaluate(() => scrollY);
+                    const touch = (type, k) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x + dx * k, y: y + dy * k }] });
+                    await touch('touchStart', 0);
+                    for (let i = 1; i <= 8; i++) await touch('touchMove', i / 8);
+                    await touch('touchEnd', 1);
+                    // Ritināšana pēc pirksta atlaišanas vēl slīd: gaida, līdz lapa stāv.
+                    await page.evaluate(async () => { let last, still = 0; while (still < 5) { await new Promise(r => setTimeout(r, 60)); still = scrollY === last ? still + 1 : 0; last = scrollY; } });
+                    await page.locator('.stub-sheet').waitFor();
+                    return { scrolled: await page.evaluate(() => scrollY) - before, mm: 210 / box.width, extent: (await stored()).extent };
+                };
+                await byFinger.scrollIntoViewIfNeeded();
+                const still = (await stored()).extent, off = await swipe(0, 120);
+                assert.ok(off.scrolled < -50, 'pirksts ritina lapu: ' + off.scrolled);
+                assert.deepEqual(off.extent, still);
+                await byFinger.tap();
+                assert.equal(await byFinger.getAttribute('aria-pressed'), 'true');
+                const on = await swipe(40, 80);
+                assert.equal(on.scrolled, 0, 'velkot lapa neritinās');
+                assert.equal(on.extent.scale, still.scale);
+                assert.ok(Math.abs(on.extent.center.e - still.center.e + 40 * on.mm * 25) <= 15 && Math.abs(on.extent.center.n - still.center.n - 80 * on.mm * 25) <= 15, JSON.stringify([still, on]));
+                // Uzreiz nākamais vilciens: paziņojums virs kartes pirkstu neaiztur.
+                const back = await swipe(-40, -80);
+                assert.equal(back.scrolled, 0);
+                assert.ok(Math.abs(back.extent.center.e - still.center.e) <= 2 && Math.abs(back.extent.center.n - still.center.n) <= 2, JSON.stringify([still, back]));
+                await look('druka-pirksts');
+                await byFinger.tap();
+                const again = await swipe(0, 120);
+                assert.ok(again.scrolled < -50, 'izslēgts atkal ritina: ' + again.scrolled);
+                assert.deepEqual(again.extent, back.extent);
+            }
             // Drukas slāņi redaktora slāņus nemaina.
             await page.getByLabel('Tie paši, kas redaktorā').uncheck();
             await page.getByLabel('Pamatkarte drukai').selectOption('base-a');

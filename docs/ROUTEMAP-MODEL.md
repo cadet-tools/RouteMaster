@@ -169,7 +169,7 @@ Noteikumi:
 - `layers: null` nozīmē «tie paši, kas redaktorā» (noklusējums). Citādi tas ir savs saraksts: viena pamatkarte un papildslāņi. Redaktora slāņus tas nemaina: slāni, kura projektā nav, pieliek tikai drukai nodotajai kopijai.
 - Punkti: visi, tikai starts un finišs, izvēlētie (`show: 'selected'` ar `ids`) vai neviens. Izvēlētos var paņemt arī no punktu grupas. Vēlāk grupai pievienots punkts jau sagatavotā lapā neparādās pats.
 - Režģa krāsa un līnijas biezums (0,1 līdz 0,5 mm) ir izvēlami; noklusējums paliek `#1E5F96` un 0,2 mm.
-- Drukas laukumu pārvieto, velkot ar peli vai ar bultiņām, kas der arī telefonā un ar tastatūru. Viens spiediens ir 20 mm lapā.
+- Drukas laukumu pārvieto, velkot ar peli vai ar bultiņām, kas der arī telefonā un ar tastatūru. Viens spiediens ir 20 mm lapā. Skārienekrānā ir arī poga «Vilkt ar pirkstu»: izslēgta (noklusējums) pirksts ritina lapu, ieslēgta tas pārvieto laukumu. Mērogs nemainās.
 - Punkta simbolu izvēlas redaktorā vai punktu tabulā. Veida maiņa nomaina simbolu tikai tad, ja vadītājs to nav izvēlējies pats.
 - Nekalibrētai kartei `scale`, režģis un koordinātu rāmis nav pieejams.
 - `audience: "participant"` brīdina, ja profilā ir maršruta līnija.

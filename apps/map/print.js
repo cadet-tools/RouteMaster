@@ -83,11 +83,11 @@ const routeMapPrint = (() => {
         const { h, t, button, field, commit, ask, say, engine } = ctx, project = () => ctx.project(), readOnly = ctx.readOnly();
         const box = h('div', { class: 'map-print' }), sheet = h('div', { class: 'map-sheet' }), verdict = h('div', {}), out = h('div', {});
         let files = { source: project().source, assets: {} };
-        let own = null, id = project().printProfiles[0]?.id, closed = false, busy = false, turn = 0, movable = null, grip = null;
+        let own = null, id = project().printProfiles[0]?.id, closed = false, busy = false, turn = 0, movable = null, grip = null, finger = false;
         // Karti lapā var pavilkt: mērogs paliek, mainās tikai lapas vidus (vienmēr LKS-92 metros, arī pagrieztai vai MGRS lapai).
         sheet.addEventListener('pointerdown', e => {
             const page = sheet.firstElementChild;
-            if (!movable || busy || e.button || !page || e.pointerType === 'touch') return; // pirksts lapu ritina
+            if (!movable || busy || grip || e.button || !page || e.pointerType === 'touch' && !finger) return; // pirksts lapu ritina, līdz ieslēdz vilkšanu
             grip = { page, plan: movable, id: e.pointerId, x: e.clientX, y: e.clientY, mm: movable.page.widthMm / page.getBoundingClientRect().width };
             sheet.setPointerCapture(e.pointerId);
             e.preventDefault();
@@ -112,7 +112,12 @@ const routeMapPrint = (() => {
             [['←', t('pa kreisi', 'left'), 20, 0], ['↑', t('uz augšu', 'up'), 0, 20], ['↓', t('uz leju', 'down'), 0, -20], ['→', t('pa labi', 'right'), -20, 0]].map(([sign, name, dx, dy]) => {
                 const b = button(sign, () => { if (movable && !busy) { move(movable, dx, dy); b.focus(); } }, 'iconbtn', { 'aria-label': t('Pārvietot laukumu ', 'Move the area ') + name });
                 return b;
-            }));
+            }), navigator.maxTouchPoints > 0 && button(t('Vilkt ar pirkstu', 'Drag with a finger'), e => {
+                finger = !finger;
+                sheet.classList.toggle('finger', finger);
+                e.currentTarget.classList.toggle('on', finger);
+                e.currentTarget.setAttribute('aria-pressed', String(finger));
+            }, '', { 'aria-pressed': 'false' }));
         const current = () => project().printProfiles.find(x => x.id === id);
         const scaleText = s => '1:' + s.toLocaleString('lv-LV');
         const pageText = p => p.size + ' ' + (p.orientation === 'portrait' ? t('stāvus', 'portrait') : t('guļus', 'landscape'));
@@ -184,7 +189,10 @@ const routeMapPrint = (() => {
         }
         function preview() {
             const mine = ++turn;
+            // Kamēr jaunā lapa zīmējas, vieta paliek (izmēru nolasa, pirms kaut ko paslēpj), citādi telefonā lapa aizlec uz augšu.
+            const height = sheet.offsetHeight;
             movable = null; nudge.hidden = true; sheet.classList.remove('movable');
+            sheet.style.minHeight = '';
             sheet.replaceChildren(); verdict.replaceChildren(); out.replaceChildren();
             let result;
             try { result = engine.planPrint(printable(project(), id), id); }
@@ -196,7 +204,8 @@ const routeMapPrint = (() => {
                     h('div', { class: 'row map-actions' }, options.map(o => button(o.scale !== p.extent.scale ? scaleText(o.scale) : o.rotationDeg !== (p.extent.rotationDeg || 0) ? t('Bez pagrieziena', 'No rotation') : pageText(o), () => change(x => { Object.assign(x.page, { size: o.size, orientation: o.orientation }); x.extent.rotationDeg = o.rotationDeg; if (o.scale !== x.extent.scale) setScale(x, o.scale); }))))));
                 return;
             }
-            Promise.resolve(engine.renderPreview(result.plan, sheet, files)).catch(e => { console.error(e); if (!closed && mine === turn) say(t('Priekšskatījumu neizdevās parādīt.', 'The preview could not be shown.'), true); });
+            sheet.style.minHeight = height + 'px';
+            Promise.resolve(engine.renderPreview(result.plan, sheet, files)).catch(e => { console.error(e); if (!closed && mine === turn) say(t('Priekšskatījumu neizdevās parādīt.', 'The preview could not be shown.'), true); }).finally(() => { if (mine === turn) sheet.style.minHeight = ''; });
             if (!readOnly && result.plan.scale && result.plan.center && current().extent.mode === 'fixed') { movable = result.plan; nudge.hidden = false; sheet.classList.add('movable'); }
             const make = button(t('Izveidot PDF', 'Create PDF'), async () => {
                 if (busy) return;
