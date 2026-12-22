@@ -62,6 +62,7 @@ Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitor
 |---|---|
 | `node tests/map-integration.cjs` | Rezerves kopijas saraksts, dzinēja fiksēšana, parastā būve bez kartēm |
 | `node tests/map-flow.cjs <parastā vietne>` | Parasta kartīte un kartīte no kartes līdz vērtējumam; atteiktas nodošanas; versijas piesaiste |
+| `node tests/map-remote.cjs <vietne ar ROUTE_MAP>` | Viss attālinātās izpildes ceļš ar digitālu karti (servera kods atmiņā) un uzdevuma QR nolasīšana |
 | `node tests/map-to-grade.cjs <vietne ar ROUTE_MAP>` | Īstais RouteMap redaktors → RouteCards → RouteWrite → RouteCheck → RouteMaster, trīs veidos: fiziska, tiešsaistes un lokāla karte ar īsto izvēli un paneli |
 
-Vietnei ar `ROUTE_MAP` bez dzinēja der `ROUTE_MAP_ENGINE=tests/routemap-engine-stub.js`. Kartes flīzes testos ir aizstātas ar attēlu. Nav pārbaudīts: īsts telefons, īsti karšu serveri, uzdevuma QR ar karti nolasīšana ar īstu kameru, attālinātā izpilde ar digitālo karti.
+Vietnei ar `ROUTE_MAP` bez dzinēja der `ROUTE_MAP_ENGINE=tests/routemap-engine-stub.js`. Kartes flīzes testos ir aizstātas ar attēlu. Nav pārbaudīts: īsts telefons, īsti karšu serveri, uzdevuma QR ar karti nolasīšana ar īstu kameru (nolasīšana no attēla iziet; septiņu punktu kartei QR ir 117 moduļi malā).
