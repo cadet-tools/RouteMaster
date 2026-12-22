@@ -114,7 +114,7 @@ module.exports = async ({ browser, site }) => {
 
         // Digital map: the task holds the participant's part only, and RouteWrite opens it.
         const digital = await grade({ browser, page, site, errors, ready }, card.title, 'Digitālā karte', card.answers, card.given, {
-            card: page => choose(page, ['tools:coordinateScale', 'tools:protractor'], ['show:route']),
+            async card(page) { await choose(page, ['tools:coordinateScale', 'tools:protractor'], ['show:route']); await page.evaluate(() => { cfg.scale = 50000; saveWorkspace(); }); },
             working: panel,
             published: changeEverything,
             async participant(learner, task) {
@@ -189,7 +189,7 @@ module.exports = async ({ browser, site }) => {
         assert.equal(changed.length, 2);
         assert.deepEqual([picture.public.mp.m, picture.public.mp.t.length], [undefined, 4]);
         const { mp, ...rest } = digital.public;
-        assert.ok(mp);
+        assert.equal(mp.s, 50000, 'the ruler gets the scale of the card');
         assert.deepEqual(Object.keys(rest).sort(), Object.keys(paper.public).sort(), 'only mp is added');
         // Both groups are in the RouteMaster results.
         await page.goto(site + '#results');
