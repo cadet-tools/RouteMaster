@@ -105,6 +105,43 @@ const measure = { engine: 'prototype', grid: 'lks92', planar: handoff.payload.pl
     return { angle, distance: Math.hypot(b.e - a.e, b.n - a.n) };
 }) };
 assert.deepEqual(model.buildHandoff(example, 'rt-1', measure, { printScale: 10000 }), handoff);
+// Atbilde ir noapaļota, bet nenoapaļotās vērtības paliek pie kartītes, un vērtējamos laukos tās nenonāk.
+{
+    const card = handoffs.toCard(handoff), { exact } = card.mapLink.calc;
+    assert.deepEqual(exact.legs, measure.legs);
+    assert.deepEqual(exact.points, measure.planar.map(({ e, n }) => ({ e, n })));
+    assert.ok(!JSON.stringify(card.refs).includes(String(measure.legs[0].distance)));
+    assert.ok(card.refs.every((r, i) => Math.abs(r.distance - exact.legs[i].distance) <= 5));
+}
+// Mērogs, režģa solis un instrumenti.
+{
+    const check = ({ medium, scale, stepM }) => { const need = medium === 'paper' ? 40 * scale / 1000 : 1000, ok = medium === 'paper' ? stepM === need : stepM > 0 && stepM <= need; return [{ status: ok ? 'ok' : 'unusable', message: '', divisionM: ok ? need / 50 : null }]; };
+    const print = require('../apps/map/print.js'), rules = change => ({ ...model.copy(model.DEFAULTS), printScale: 25000, ...change }), p = model.copy(example);
+    p.grid = { type: 'lks92', stepM: 1000 }; p.participantView.grid = true; p.printProfiles = [print.profile(p, 'participant', 'pp-1', 'D')];
+    const codes = (r, change = () => {}) => { const x = model.copy(p); change(x); return print.mismatches(x, rules(r), check).map(m => m.code); };
+    assert.deepEqual(codes(), [], 'noklusējumi ir savstarpēji saderīgi');
+    assert.deepEqual(codes({ printScale: 10000 }), ['scale']);
+    assert.deepEqual(codes({ digits: 10 }), ['digits']);
+    assert.deepEqual(codes({ printScale: 50000 }, x => { print.setScale(x.printProfiles[0], 50000); }), ['digits'], '10 m pie iedaļas 40 m nolasīt nevar');
+    assert.deepEqual(codes({}, x => { x.printProfiles[0].grid.stepM = 500; }), ['paper']);
+    assert.deepEqual(codes({}, x => { x.printProfiles[0].grid = { type: 'none' }; }), ['paper']);
+    assert.deepEqual(codes({}, x => { x.participantView.grid = false; }), ['screen']);
+    assert.deepEqual(codes({}, x => { x.grid.stepM = 2000; }), ['screen']);
+    assert.deepEqual(codes({ fields: { ...model.DEFAULTS.fields, from: 'given', to: 'given' } }, x => { x.participantView.grid = false; }), [], 'bez vērtējamām koordinātām režģis nav obligāts');
+}
+// Izdotā versija: pēc nodošanas karti var pārtaisīt vai arhivēt, bet versija un dalībnieka karte nemainās ne par zīmi.
+{
+    const cell = memory(), s = make(cell), live = s.create({ name: 'Izdota', source: example.source });
+    s.save({ ...live, points: example.points, routes: example.routes, grid: example.grid });
+    const version = s.publish(live.id), key = 'route-suite:v1:map-pub:' + version.id, maps = require('../apps/map/participant.js');
+    const raw = cell.getItem(key), sent = maps.from(s.versions(live.id)[0]).text;
+    const next = s.get(live.id); next.points[1].pos.lat += .01; next.points[2].name = 'CITS'; next.routes[0].pointIds.reverse(); next.grid = { type: 'none' }; next.participantView.grid = false; next.name = 'Cita';
+    s.save(next); s.publish(live.id); s.setStatus(live.id, 'archived');
+    assert.equal(cell.getItem(key), raw);
+    assert.equal(maps.from(s.versions(live.id).find(v => v.id === version.id)).text, sent);
+    assert.equal(s.versions(live.id).length, 2);
+    code(() => s.remove(live.id), 'has-versions');
+}
 assert.equal(model.gridDigits(506529.99999999, 313079, 8), '06531307', 'aprēķina troksnis nemaina kvadrātu');
 assert.equal(model.gridDigits(506529.99, 313079, 8), '06521307', 'nogriež, nevis noapaļo');
 const turned = model.copy(measure);

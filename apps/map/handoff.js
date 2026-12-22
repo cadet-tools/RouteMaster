@@ -64,7 +64,7 @@ const routeMapHandoff = (() => {
         need(x.schema === 'route-exchange' && x.kind === 'map.route', 'schema');
         if (x.version !== 1) fail('newer', String(x.version));
         const p = x.payload;
-        shape(p, ['title', 'map', 'calc', 'fields', 'pointNames', 'planar', 'legs'], 'payload');
+        shape(p, ['title', 'map', 'calc', 'fields', 'pointNames', 'planar', 'exact', 'legs'], 'payload');
         need(text(p.title, 120) && p.title.trim(), 'title');
         shape(p.map, ['projectId', 'projectRevision', 'routeId', 'publishedMapId'], 'map');
         need(isId(p.map.projectId) && isId(p.map.routeId) && count(p.map.projectRevision) && (p.map.publishedMapId === null || isId(p.map.publishedMapId)), 'map');
@@ -78,6 +78,9 @@ const routeMapHandoff = (() => {
         if (p.legs.length > MAX_LEGS) fail('long-route', String(p.legs.length));
         need(Array.isArray(p.pointNames) && p.pointNames.length === p.legs.length + 1 && p.pointNames.every(n => text(n, 10) && n.trim() && !/[,;\r\n]/.test(n)), 'pointNames');
         need(Array.isArray(p.planar) && p.planar.length === p.legs.length + 1 && p.planar.every(q => isObject(q) && isId(q.id) && Number.isFinite(q.e) && Number.isFinite(q.n)), 'planar');
+        // Dzinēja nenoapaļotie posmi: atbilde ir noapaļota, bet sākotnējā precizitāte nepazūd.
+        need(Array.isArray(p.exact) && p.exact.length === p.legs.length, 'exact');
+        p.exact.forEach((x, i) => { shape(x, ['angle', 'distance'], 'exact[' + i + ']'); need(within(x.angle, 0, 360) && within(x.distance, 0, 1e6), 'exact[' + i + ']'); });
         const coordinate = new RegExp('^\\d{' + p.calc.digits + '}$');
         p.legs.forEach((leg, i) => {
             const at = 'legs[' + i + ']';
@@ -99,7 +102,7 @@ const routeMapHandoff = (() => {
             given: Object.fromEntries(FIELDS.map(k => [k, p.fields[k] === 'given'])),
             cfg: { coordDigits: p.calc.digits, scale: p.calc.printScale, ptMode: 'custom', ptCustom: p.pointNames.join(',') },
             // Pie ieraksta, nevis posmos: posmi ietilpst vērtēšanas redakcijā un aiziet serverim.
-            mapLink: { ...p.map, calc: { ...p.calc } }
+            mapLink: { ...p.map, calc: { ...p.calc, exact: { points: p.planar.map(({ e, n }) => ({ e, n })), legs: copy(p.exact) } } }
         };
     }
     return { check, toCard, FIELDS, MODES, kit: { MapError, fail, need, copy, isObject, isId, text, count, within, time, sha, shape, list, parse, MAX_LEGS, MAX_JSON, DIGITS } };

@@ -166,6 +166,7 @@ const routeMapModel = (handoff => {
                 },
                 fields: rules.fields, pointNames: points.map(p => p.name),
                 planar: measure.planar.map(({ id, e, n }) => ({ id, e, n })),
+                exact: measure.legs.map(({ angle, distance }) => ({ angle, distance })),
                 legs: measure.legs.map((leg, i) => {
                     need(within(leg.angle, 0, 360) && within(leg.distance, 0, 1e6), 'measure.legs[' + i + ']');
                     const to = points[i + 1];

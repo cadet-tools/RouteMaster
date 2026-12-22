@@ -11,16 +11,23 @@ const project = JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/routema
 
 module.exports = async ({ browser, site }) => {
     let opened = false;
+    const sent = [], watch = page => page.context().on('request', r => { if (!r.url().startsWith(site)) sent.push(r.url() + (r.postData() || '')); });
     await require('./remote-flow.cjs')({ browser, site, extra: {
         async card(page) {
+            watch(page);
             await page.evaluate(map => {
                 routeSuite.write('map-pub:' + map.id, map);
-                activeRecord().mapLink = { projectId: map.projectId, projectRevision: map.projectRevision, routeId: map.snapshot.routes[0].id, publishedMapId: map.id, calc: null };
+                activeRecord().mapLink = { projectId: map.projectId, projectRevision: map.projectRevision, routeId: map.snapshot.routes[0].id, publishedMapId: map.id, calc: { grid: 'lks92', digits: 8, exact: { points: [{ id: 'p1', e: 506531.7654321, n: 313071.7654321 }], legs: [{ angle: 79.7654321, distance: 490.7654321 }] } } };
                 activeRecord().mapUse = { mode: 'digital', tools: ['compass'], controls: { zoom: true, pan: true }, show: { points: true, names: true, route: true, grid: true } };
                 saveWorkspace(); render();
             }, published);
         },
         async work(learner, teacher, shortUrl) {
+            // The exact values stay on the leader's device: not in the task, not on the participant's device.
+            assert.ok(await teacher.evaluate(() => JSON.stringify(activeRecord().mapLink).includes('7654321')));
+            const held = await learner.evaluate(() => JSON.stringify([publicTask, { ...localStorage }, { ...sessionStorage }]) + location.href);
+            assert.ok(!/7654321|mapLink|"exact"/.test(held));
+            watch(learner);
             await learner.evaluate(() => { name = 'Rūta Bērziņa'; studentGroup = 'Plūsma B'; studentSchool = 'Testa skola'; studentIns = 'Ilze Ozola'; saveDraft(true); render(); });
             await learner.locator('#rwm-tabs [data-rwm="view:map"]').click();
             await learner.locator('#rwm-canvas :visible').first().waitFor();
@@ -65,6 +72,9 @@ module.exports = async ({ browser, site }) => {
         }
     } });
     assert.ok(opened);
+    // Nor is it sent to any server while the task is registered, given out, done and received.
+    assert.ok(sent.some(text => text.startsWith('https://script.google.com/')), 'the server was used');
+    assert.ok(!sent.some(text => /7654321|mapLink|"exact"/.test(text)));
     console.log('map-remote: OK');
 };
 if (require.main === module) run(module.exports);

@@ -55,6 +55,7 @@ const routeMapEdits = (() => {
 const routeMapEditor = (() => {
     const STEPS = [100, 200, 500, 1000, 2000, 5000, 10000];
     // ctx: { h, t, button, field, edit, commit, undo, canUndo, say, explain, engine, assets, project(), route(), readOnly() }
+    let panel = true; // sānu panelis paliek, kā atstāts, arī pārejot starp cilnēm
     function open(ctx) {
         const { h, t, button, field, edit, commit, say, engine } = ctx, edits = routeMapEdits;
         const p = () => ctx.project(), readOnly = ctx.readOnly();
@@ -62,7 +63,7 @@ const routeMapEditor = (() => {
         const sourceKey = () => JSON.stringify([p().source.georef, p().source.calibration]);
         const canvas = h('div', { class: 'map-canvas', role: 'application', 'aria-label': t('Karte', 'Map') });
         const tools = h('div', { class: 'row map-tools' }), readout = h('p', { class: 'map-readout mono' }, '\u00a0');
-        const list = h('div', { class: 'map-side-list' }), form = h('div', {}), tie = h('div', {}), legs = h('div', {}), setup = h('details', { class: 'card map-setup' });
+        const side = h('div', { class: 'map-side' }), list = h('div', { class: 'map-side-list' }), form = h('div', {}), tie = h('div', {}), legs = h('div', {}), setup = h('details', { class: 'card map-setup' });
 
         const km = n => n.toLocaleString('lv-LV');
         function setMode(next) {
@@ -113,8 +114,9 @@ const routeMapEditor = (() => {
                     button(t('Likt punktus', 'Place points'), () => setMode('add'), mode === 'add' ? 'on' : '', { 'aria-pressed': String(mode === 'add') }),
                     engine.calibrate && p().source.kind !== 'online' && button(t('Kalibrēt', 'Calibrate'), () => setMode('calibrate'), mode === 'calibrate' ? 'on' : '', { 'aria-pressed': String(mode === 'calibrate') })),
                 button(t('Atsaukt', 'Undo'), () => { if (ctx.undo()) { sync(); paintForm(); paintSetup(); } }, '', { disabled: !ctx.canUndo() })]),
-                button(t('Rādīt visu', 'Show all'), () => map?.fit(), '', { disabled: !p().points.length }));
+                button(t('Rādīt visu', 'Show all'), () => map?.fit(), '', { disabled: !p().points.length }), button(panel ? t('Paslēpt paneli', 'Hide panel') : t('Rādīt paneli', 'Show panel'), () => togglePanel(!panel), 'map-panel-toggle', { 'aria-expanded': String(panel) }));
         }
+        function togglePanel(next) { panel = next; side.classList.toggle('shut', !panel); paintTools(); }
         function paintList() {
             const order = ctx.route()?.pointIds || [];
             list.replaceChildren(h('h2', {}, t('Punkti', 'Points') + ' (' + p().points.length + ')'), p().points.length
@@ -153,6 +155,10 @@ const routeMapEditor = (() => {
             const g = engine.placeToGrid ? engine.placeToGrid(p(), x.pos, 'lks92') : engine.toGrid(x.pos, 'lks92');
             readout.textContent = x.name + ' · LKS-92 X ' + km(Math.floor(g.e)) + ' Y ' + km(Math.floor(g.n));
         }
+        function screenNote() {
+            const { status, message, suggestedStepM: step } = engine.checkInstruments({ medium: 'screen', stepM: p().grid.stepM, instruments: ['coordinateScale'] })[0];
+            return status !== 'ok' && h('div', { class: 'map-warn map-gap' }, ctx.english() ? 'The coordinate reader needs a grid of 1 km or less.' : message, !readOnly && h('div', { class: 'map-gap' }, button(t('Iestatīt ', 'Set ') + km(step) + ' m', () => { change(d => { d.grid.stepM = step; }); paintSetup(); })));
+        }
         function paintSetup() {
             const layers = engine.layers(), online = p().source.kind === 'online', geo = p().source.georef !== 'none', wasOpen = setup.open;
             const choose = (label, value, options, set) => { const s = h('select', { disabled: readOnly, onchange: () => { if (!change(d => set(d, s.value))) paintSetup(); } }, options.map(([v, x]) => h('option', { value: v, selected: String(v) === String(value) }, x))); return field(label, s); };
@@ -161,7 +167,8 @@ const routeMapEditor = (() => {
             setup.replaceChildren(...[h('summary', {}, t('Kartes slāņi un režģis', 'Map layers and grid')), h('div', { class: 'map-rules' },
                 online && choose(t('Pamatkarte', 'Base map'), p().source.layerId, known, (d, v) => edits.setBase(d, v)),
                 geo && choose(t('Režģis', 'Grid'), p().grid.type, [['none', t('Bez režģa', 'No grid')], ['lks92', 'LKS-92']], (d, v) => { d.grid = v === 'none' ? { type: v } : { type: v, stepM: d.grid.stepM || 1000 }; if (v === 'none') d.participantView.grid = false; setTimeout(paintSetup); }),
-                engine.gridStep && geo && p().grid.type !== 'none' && choose(t('Režģa solis', 'Grid step'), p().grid.stepM, [...new Set([...STEPS, p().grid.stepM])].sort((a, b) => a - b).map(s => [s, km(s) + ' m']), (d, v) => { d.grid.stepM = +v; })),
+                engine.gridStep && geo && p().grid.type !== 'none' && choose(t('Režģa solis', 'Grid step'), p().grid.stepM, [...new Set([...STEPS, p().grid.stepM])].sort((a, b) => a - b).map(s => [s, km(s) + ' m']), (d, v) => { d.grid.stepM = +v; setTimeout(paintSetup); })),
+                geo && p().grid.type !== 'none' && screenNote(),
                 online && layers.some(l => l.kind === 'overlay') && h('div', { class: 'map-checks' }, layers.filter(l => l.kind === 'overlay').map(l => { const box = h('input', { type: 'checkbox', disabled: readOnly, checked: p().layers.some(x => x.id === l.id && x.visible), onchange: () => { if (!change(d => edits.setOverlay(d, l.id, box.checked))) box.checked = !box.checked; } }); return h('label', {}, box, l.title); })),
                 !readOnly && h('div', { class: 'map-checks' }, (() => { const box = h('input', { type: 'checkbox', checked: inRoute, onchange: () => { inRoute = box.checked; } }); return h('label', {}, box, t('Jaunus punktus pievienot maršrutam', 'Add new points to the route')); })()),
                 !geo && h('p', { class: 'muted map-gap' }, t('Karte nav kalibrēta. Punktus var likt un drukāt, bet koordinātas, leņķi un attālumi nav pieejami.', 'The map is not calibrated. Points can be placed and printed, but coordinates, bearings and distances are not available.') + (engine.calibrate && !readOnly ? t(' Izvēlies «Kalibrēt».', ' Choose “Calibrate”.') : ''))].filter(Boolean));
@@ -187,14 +194,27 @@ const routeMapEditor = (() => {
             map.on('pointMoved', ({ id, pos }) => { if (mode === 'calibrate') { Object.assign(pairs[+id.slice(4)], { x: pos.x, y: pos.y }); map.update({ project: shown() }); return; } if (readOnly || !change(d => edits.movePoint(d, id, pos))) map.update({ project: p() }); else select(id); });
             map.on('pointSelected', ({ id }) => { if (mode !== 'calibrate') select(id); });
             map.on('viewChanged', ({ view }) => { if (!readOnly) ctx.saveView(view); });
-            map.on('layerError', ({ layerId }) => say(t('Daļa kartes neielādējās: ', 'Part of the map did not load: ') + (engine.layers().find(l => l.id === layerId)?.title || layerId), true));
+            map.on('layerError', ({ layerId, error }) => {
+                // Slānis dzinējā vairs nav: gaidīt vai pārlādēt nepalīdz, tāpēc uzreiz atver kartes izvēli.
+                if (error?.code !== 'layer-removed') { lost(layerId); return; }
+                setup.open = true;
+                togglePanel(true);
+                setup.scrollIntoView({ block: 'nearest' });
+                say(ctx.english() ? 'This map is no longer available. Choose another base map below.' : error.message, true);
+            });
+            const lost = layerId => say(t('Daļa kartes neielādējās: ', 'Part of the map did not load: ') + (engine.layers().find(l => l.id === layerId)?.title || layerId), true);
         }
         const remount = () => requestAnimationFrame(() => { if (!closed && !map) mount().catch(e => { console.error(e); if (!closed) say(t('Karti neizdevās parādīt.', 'The map could not be shown.'), true); }); });
         paintTools(); paintList(); paintLegs(); paintReadout(); paintSetup();
         remount();
+        togglePanel(panel);
+        side.append(tie, form, setup, h('div', { class: 'card' }, list), legs);
+        // Paneli paslēpjot vai logu mainot, karte aizņem atbrīvoto vietu.
+        const watch = new ResizeObserver(() => map?.resize?.());
+        watch.observe(canvas);
         return {
-            node: h('div', { class: 'map-editor' }, h('div', { class: 'map-main' }, tools, canvas, readout, setup), h('div', { class: 'map-side' }, tie, form, h('div', { class: 'card' }, list), legs)),
-            sync, close() { closed = true; map?.destroy(); map = null; }
+            node: h('div', { class: 'map-editor' }, h('div', { class: 'map-main' }, tools, canvas, readout), side),
+            sync, close() { closed = true; watch.disconnect(); map?.destroy(); map = null; }
         };
     }
     return { open };
