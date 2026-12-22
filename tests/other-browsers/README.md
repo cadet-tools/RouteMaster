@@ -1,0 +1,32 @@
+# Testi Firefox un WebKit
+
+`swap.cjs` palaiž esošos Chromium testus Firefox vai WebKit (Safari dzinējā). Testu failus tas nemaina.
+
+```
+TEST_BROWSER=webkit NODE_OPTIONS="--require $PWD/tests/other-browsers/swap.cjs" node tests/v5120-flow.cjs <vietne>
+TEST_BROWSER=firefox NODE_OPTIONS="--require $PWD/tests/other-browsers/swap.cjs" node tests/map-to-grade.cjs <vietne ar ROUTE_MAP>
+```
+
+- `TEST_PRIVATE=1`: WebKit privātais logs. Tur IndexedDB nepieņem Blob, tāpēc šis režīms ir jāpārbauda atsevišķi.
+- `TEST_SERVICE_WORKERS=1`: WebKit atstāj servisa darbinieku ieslēgtu; testam pašam jāaptur serveris, `setOffline` neko nedara.
+- `TEST_NO_FULLSCREEN=1`: bez pilnekrāna arī datorā. Vajag `module-flow`.
+
+Pārlūkiem jābūt tieši no uzstādītās Playwright versijas: `npx playwright install firefox webkit`. Ja to serveris nav sasniedzams, tie paši faili ir oficiālajā attēlā `mcr.microsoft.com/playwright:v<versija>-noble`, mapē `/ms-playwright`; ceļu norāda ar `PLAYWRIGHT_BROWSERS_PATH`.
+
+`routemap-real.cjs` pārbauda RouteMap ar īsto dzinēju: attēla, PDF un tiešsaistes karti, kalibrēšanu, pārlādi, drukas PDF un kartes failu, datora un telefona izmērā. Vietnei jābūt būvētai ar `ROUTE_MAP=1` un īsto dzinēju.
+
+```
+node tests/other-browsers/routemap-real.cjs <vietne ar ROUTE_MAP> [mape PDF failiem un ekrānattēliem]
+```
+
+## Ko tas nepierāda
+
+- WebKit serverī nav īsts iPhone. Tastatūra, kamera, faila izvēle, „Dalīties” un atmiņas ierobežojumi jāpārbauda telefonā.
+- Vairāku pirkstu žesti ir lapā izveidoti notikumi. Tie pārbauda lietotnes kodu, ne pārlūka paša ritināšanu un tuvināšanu. Vienkāršs pieskāriens ir īsts.
+
+## Zināmās testu atšķirības, ne lietotnes kļūdas
+
+- `module-flow` WebKit: īsā koda solis ar `setOffline` neiziet, jo Playwright bezsaistes režīms aptur arī servisa darbinieku. Ar apturētu serveri RouteWrite bez interneta atveras.
+- `module-flow` Firefox: `mobile-suite` 320 px platumā mēra `.top.scrollWidth` 325. Firefox tajā ieskaita labās malas atstarpi; pogas ir ekrānā, un lapa uz sāniem neritinās.
+- WebKit reizēm neatver dalībnieka saiti `?c=`, ja tests pārtver pieprasījumus. Bez pārtveršanas tā atvērās 370 no 370 reizēm. Palaid testu vēlreiz.
+- Smagākos testus palaid pa vienam: paralēli tie reizēm neiekļaujas laikā.
