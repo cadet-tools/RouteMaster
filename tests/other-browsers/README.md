@@ -19,10 +19,10 @@ Pārlūkiem jābūt tieši no uzstādītās Playwright versijas: `npx playwright
 node tests/other-browsers/routemap-real.cjs <vietne ar ROUTE_MAP> [mape PDF failiem un ekrānattēliem]
 ```
 
-`routemap-print.cjs` pārbauda drukas studiju ar īsto dzinēju: iestatījumus izvēlas lapā un gatavo PDF izmēra. Mērogu, režģa līnijas un skaitļus, punktus un kartes attēlu salīdzina ar koordinātām, ko tests aprēķina pats. Vajag `pdftoppm` un `pdftotext` (Poppler). Bez `swap.cjs` tas strādā Chromium.
+`routemap-print.cjs` pārbauda drukas studiju ar īsto dzinēju: iestatījumus izvēlas lapā un gatavo PDF izmēra. Mērogu, režģa līnijas un skaitļus, punktus un kartes attēlu salīdzina ar koordinātām, ko tests aprēķina pats. Kartes ir trīs: tiešsaistes, šķībi ieskenēts attēls un PDF lapa (`online`, `image`, `pdf`). Vajag `pdftoppm` un `pdftotext` (Poppler). Bez `swap.cjs` tas strādā Chromium.
 
 ```
-node tests/other-browsers/routemap-print.cjs <vietne ar ROUTE_MAP> [mape PDF failiem]
+node tests/other-browsers/routemap-print.cjs <vietne ar ROUTE_MAP> [mape PDF failiem] [online|image|pdf ...]
 ```
 
 ## Ko tas nepierāda
