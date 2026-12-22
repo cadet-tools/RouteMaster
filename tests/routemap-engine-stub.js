@@ -51,7 +51,7 @@ window.mapEngine = (() => {
             }
             const click = e => emit('click', { pos: locate(...fraction(e)) });
             host.addEventListener('click', click);
-            const map = { on: (name, fn) => { on[name] = fn; }, update(next) { state = { ...state, ...next }; draw(); }, fit() {}, destroy() { host.removeEventListener('click', click); open.delete(map); }, emit };
+            const map = { on: (name, fn) => { on[name] = fn; }, update(next) { state = { ...state, ...next }; draw(); }, fit() {}, resize() {}, destroy() { host.removeEventListener('click', click); open.delete(map); }, emit };
             open.add(map);
             draw();
             return map;
