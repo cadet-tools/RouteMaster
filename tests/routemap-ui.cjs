@@ -125,6 +125,14 @@ const server = http.createServer((req, res) => {
             await press('Izveidot karti no šīs versijas');
             await press('Izveidot');
             await page.getByText('Redakcija 1', { exact: true }).waitFor({ state: 'attached' });
+            // Paziņojums nedrīkst aizsegt kartes autorības norādi apakšējā malā.
+            assert.ok(await page.evaluate(() => {
+                const x = document.querySelector('.map-status'), old = x.textContent;
+                x.textContent = 'Pārbaude';
+                const note = x.getBoundingClientRect(), map = document.querySelector('.map-canvas').getBoundingClientRect();
+                x.textContent = old;
+                return note.top >= 0 && note.bottom < map.bottom - 90;
+            }), 'paziņojums aizsedz autorības norādi');
             await tab('Maršruts');
             await page.locator('.map-order').waitFor();
             assert.deepEqual((await page.locator('.map-order b').allTextContents()).slice(0, 3), ['S', '<b>1</b>', 'KP2']);
@@ -176,7 +184,7 @@ const server = http.createServer((req, res) => {
             await tab('Nodot RouteCards');
             await page.getByLabel('Koordinātu cipari').waitFor();
             const first = page.locator('tbody tr').first();
-            assert.match(await first.innerText(), /06531307\s+0701131\d\s+79\.\d°\s*79,\d\d°\s+48\d m\s*48\d,\d m/);
+            assert.match(await first.innerText(), /06531307\s+0701131\d\s+79,\d°\s*79,\d\d°\s+48\d m\s*48\d,\d m/);
             await page.getByLabel('Koordinātu cipari').selectOption('12');
             assert.match(await first.innerText(), /50653131307\d/);
             await page.getByLabel('Koordinātu cipari').selectOption('8');
