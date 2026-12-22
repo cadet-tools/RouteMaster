@@ -128,6 +128,22 @@ assert.deepEqual(model.buildHandoff(example, 'rt-1', measure, { printScale: 1000
     assert.deepEqual(codes({}, x => { x.printProfiles[0].grid = { type: 'none' }; }), ['paper']);
     assert.deepEqual(codes({}, x => { x.participantView.grid = false; }), ['screen']);
     assert.deepEqual(codes({}, x => { x.grid.stepM = 2000; }), ['screen']);
+    // Savs mērogs, ietilpināšana un drukas slāņi.
+    const sheet = change => { const x = model.copy(p); change(x.printProfiles[0], x); return x; };
+    assert.deepEqual([2000, 5000, 12500, 25000, 50000, 100000, 250000].map(print.stepFor), [100, 200, 500, 1000, 2000, 5000, 10000]);
+    const fitted = sheet((q, x) => { q.extent.area = 'center'; print.setFit(q, x); }), q = fitted.printProfiles[0];
+    assert.deepEqual([q.extent.mode, q.extent.scale, q.extent.area, q.grid.stepM], ['fit', null, 'route', null]);
+    assert.deepEqual(print.mismatches(fitted, rules(), check).map(m => m.code), ['fit']);
+    print.setScale(q, 12500);
+    assert.deepEqual([q.extent.mode, q.extent.scale, q.grid.stepM], ['fixed', 12500, 500]);
+    const layered = sheet((x, d) => { d.layers = [{ id: 'a', visible: true, opacity: .5 }, { id: 'b', visible: true, opacity: 1 }]; x.layers = ['c', 'a']; });
+    assert.deepEqual(print.printable(layered, 'pp-1').layers, [{ id: 'c', visible: true, opacity: 1 }, { id: 'a', visible: true, opacity: .5 }]);
+    assert.deepEqual(layered.layers.map(l => l.id), ['a', 'b'], 'redaktora slāņi nemainās');
+    assert.equal(print.printable(p, 'pp-1'), p);
+    const ends = sheet((x, d) => { x.points = { ...x.points, show: 'selected', ids: d.points.filter(y => y.role !== 'control').map(y => y.id) }; });
+    assert.equal(print.shownPoints(ends.printProfiles[0], ends), 'ends');
+    ends.printProfiles[0].points.ids.pop();
+    assert.equal(print.shownPoints(ends.printProfiles[0], ends), 'selected');
     // MGRS karte ar LKS-92 atbildēm: brīdina, kamēr vērtē koordinātas vai leņķi.
     const mgrs = x => { x.grid.type = 'mgrs'; x.printProfiles = [print.profile(x, 'participant', 'pp-1', 'D')]; };
     assert.deepEqual(codes({}, mgrs), ['mgrs', 'mgrs']);
