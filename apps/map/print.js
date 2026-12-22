@@ -9,7 +9,7 @@ const routeMapPrint = (() => {
         return {
             id, name, audience, page: { size: 'A4', orientation: 'portrait', marginsMm: [10, 10, 10, 10] },
             extent: { area: 'route', paddingM: 200, mode: geo ? 'fixed' : 'fit', scale: geo ? 10000 : null, rotationDeg: 0 },
-            layers: project.layers.map(l => l.id),
+            layers: null, // vienmēr kartē redzamie slāņi
             grid: geo ? { type: 'lks92', stepM: STEP[10000], color: '#1E5F96', widthMm: 0.2, labels: true } : { type: 'none' },
             points: { show: 'all', ids: [], names: true, symbolMm: 6 },
             routes: { ids: learner ? [] : project.routes.slice(0, 1).map(r => r.id), widthMm: 0.6 },
@@ -34,6 +34,7 @@ const routeMapPrint = (() => {
     function open(ctx) {
         const { h, t, button, field, commit, ask, say, engine } = ctx, project = () => ctx.project(), readOnly = ctx.readOnly();
         const box = h('div', { class: 'map-print' }), sheet = h('div', { class: 'map-sheet' }), verdict = h('div', {}), out = h('div', {});
+        let files = { source: project().source, assets: {} };
         let id = project().printProfiles[0]?.id, closed = false, busy = false, turn = 0;
         const current = () => project().printProfiles.find(x => x.id === id);
         const scaleText = s => '1:' + s.toLocaleString('lv-LV');
@@ -55,20 +56,20 @@ const routeMapPrint = (() => {
             try { result = engine.planPrint(project(), id); }
             catch (e) { if (!e.code) throw e; verdict.replaceChildren(h('p', { class: 'map-warn' }, ctx.explain(e))); return; }
             if (!result.ok) {
-                if (result.reason !== 'does-not-fit') { verdict.replaceChildren(h('p', { class: 'map-warn' }, t('Šo karti ar šiem iestatījumiem nevar izdrukāt.', 'This map cannot be printed with these settings.'))); return; }
+                if (result.reason !== 'does-not-fit') { verdict.replaceChildren(h('p', { class: 'map-warn' }, !ctx.english() && result.message || t('Šo karti ar šiem iestatījumiem nevar izdrukāt.', 'This map cannot be printed with these settings.'))); return; }
                 const options = readOnly ? [] : alternatives(engine, project(), id), p = current();
                 verdict.replaceChildren(h('div', { class: 'card' }, h('h2', {}, t('Karte neietilpst lapā', 'The map does not fit the page')), h('p', { class: 'muted' }, t('Mērogs nav mainīts. ', 'The scale was not changed. ') + (options.length ? t('Izvēlies, ko mainīt:', 'Choose what to change:') : t('Samazini teritoriju vai izvēlies sīkāku mērogu.', 'Reduce the area or choose a smaller scale.'))),
                     h('div', { class: 'row map-actions' }, options.map(o => button(o.scale !== p.extent.scale ? scaleText(o.scale) : pageText(o), () => change(x => { Object.assign(x.page, { size: o.size, orientation: o.orientation }); if (o.scale !== x.extent.scale) setScale(x, o.scale); }))))));
                 return;
             }
-            Promise.resolve(engine.renderPreview(result.plan, sheet)).catch(e => { console.error(e); if (!closed && mine === turn) say(t('Priekšskatījumu neizdevās parādīt.', 'The preview could not be shown.'), true); });
+            Promise.resolve(engine.renderPreview(result.plan, sheet, files)).catch(e => { console.error(e); if (!closed && mine === turn) say(t('Priekšskatījumu neizdevās parādīt.', 'The preview could not be shown.'), true); });
             const make = button(t('Izveidot PDF', 'Create PDF'), async () => {
                 if (busy) return;
                 busy = true; make.disabled = true;
                 const bar = h('p', { class: 'muted', role: 'status' }, t('Gatavo PDF…', 'Preparing PDF…'));
                 out.replaceChildren(bar);
                 try {
-                    const { pdf } = await engine.renderPdf(result.plan, { onMissingTile: 'fail', onProgress: part => { bar.textContent = t('Gatavo PDF… ', 'Preparing PDF… ') + Math.round(part * 100) + ' %'; } });
+                    const { pdf } = await engine.renderPdf(result.plan, { ...files, onMissingTile: 'fail', onProgress: ({ done, total }) => { bar.textContent = t('Gatavo PDF… ', 'Preparing PDF… ') + Math.round(done / total * 100) + ' %'; } });
                     if (closed) return;
                     const url = URL.createObjectURL(pdf instanceof Blob ? pdf : new Blob([pdf], { type: 'application/pdf' }));
                     const link = h('a', { href: url, download: ctx.fileName(project().name + ' ' + current().name) + '.pdf', class: 'btn' }, t('Lejupielādēt PDF', 'Download PDF'));
@@ -80,7 +81,9 @@ const routeMapPrint = (() => {
                     out.replaceChildren(h('p', { class: 'map-warn' }, e.code === 'missing-tile' ? t('Daļa kartes attēla neielādējās, tāpēc PDF nav izveidots. Pārbaudi internetu un mēģini vēlreiz.', 'Part of the map did not load, so no PDF was made. Check the connection and try again.') : t('PDF neizdevās izveidot.', 'The PDF could not be created.')));
                 } finally { busy = false; make.disabled = false; }
             }, 'primary');
-            verdict.replaceChildren(h('div', { class: 'row' }, make));
+            // Drukas tiesības un maršruta līniju studija jau parāda pati.
+            const notes = ctx.english() ? [] : (result.plan.warnings || []).filter(w => !['rights-unknown', 'route-visible'].includes(w.code));
+            verdict.replaceChildren(h('div', { class: 'row' }, make), ...notes.map(w => h('p', { class: 'muted' }, w.message)));
         }
         function paint() {
             const list = project().printProfiles, p = current() || list[0];
@@ -110,6 +113,15 @@ const routeMapPrint = (() => {
         }
         const choosePlain = (label, value, options, set) => { const s = h('select', { onchange: () => set(s.value) }, options.map(([v, x]) => h('option', { value: v, selected: v === value }, x))); return field(label, s); };
         paint();
+        // Lokālai kartei lapa vajag failu no ierīces; līdz tas ir nolasīts, redzams viss pārējais.
+        const assetId = project().source.assetId;
+        if (assetId) (async () => {
+            const blob = await ctx.assets.get(assetId);
+            if (closed) return;
+            if (!blob) { say(t('Kartes fails šajā ierīcē nav atrasts, tāpēc PDF nevar izveidot.', 'The map file is not on this device, so no PDF can be made.'), true); return; }
+            files = { source: project().source, assets: { [assetId]: blob } };
+            paint();
+        })().catch(e => { console.error(e); if (!closed) say(t('Kartes failu neizdevās nolasīt.', 'The map file could not be read.'), true); });
         return { node: box, close() { closed = true; turn++; } };
     }
     return { open, profile, setScale, alternatives, STEP };

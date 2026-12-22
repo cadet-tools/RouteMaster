@@ -112,7 +112,8 @@ function toolContextBar() {
         ? (toolContext
             ? `<a class="button" href="${E(routeFamily.url('RouteCheck', toolContext, workspace.activeId))}">${uiLanguage === 'en' ? 'Receive and review submissions' : 'Saņemt un pārbaudīt darbus'} ${icon('arrow')}</a>`
             : btn(uiLanguage === 'en' ? 'Open in RouteCheck' : 'Nodot RouteCheck', 'toolReview', '', 'primary')) +
-            btn(uiLanguage === 'en' ? 'Download review file' : 'Lejupielādēt pārbaudes failu', 'toolReviewFile')
+            btn(uiLanguage === 'en' ? 'Download review file' : 'Lejupielādēt pārbaudes failu', 'toolReviewFile') +
+            (typeof ROUTE_MAP !== 'undefined' && publicTask.mp && !publicTask.mp.m ? btn(uiLanguage === 'en' ? 'Map file for participants' : 'Kartes fails dalībniekiem', 'toolMapFile') : '')
         : '';
     const cardActions = !toolCards && toolContext && publicTask && ['home','transfer','review'].includes(page)
         ? `<a class="button" href="${E(routeFamily.url('RouteCards', toolContext, workspace.activeId))}&view=qr">${uiLanguage === 'en' ? 'Assignment and QR' : 'Uzdevums un QR'}</a><a class="button" href="${E(routeFamily.url('RouteCards', toolContext, workspace.activeId))}&view=transfer">${uiLanguage === 'en' ? 'Incidents and permissions' : 'Incidenti un atļaujas'}</a>`
@@ -239,8 +240,21 @@ async function toolTaskMap(record) {
     if (!id) throw Error(en ? 'This card has no published map. Publish the map in RouteMap and send the route again, or choose a paper map.' : 'Šai kartītei nav publicētas kartes. Publicē karti RouteMap un nodod maršrutu vēlreiz vai izvēlies fizisku karti.');
     if (!published) throw Error(en ? 'The published map is not on this device. Sync or restore the data, or choose a paper map.' : 'Publicētā karte nav šajā ierīcē. Sinhronizē vai atjauno datus, vai izvēlies fizisku karti.');
     const { data, text } = routeMapParticipant.from(published, { show: use.show });
+    // Participants get a local map as a file, so its picture must be on this device before the task is given out.
+    if (data.image && !await toolMapImage(data)) throw Error(en ? 'The map picture is not on this device. Open the map in RouteMap and add the file again, or choose a paper map.' : 'Kartes attēls nav šajā ierīcē. Atver karti RouteMap un pievieno failu vēlreiz vai izvēlies fizisku karti.');
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
     return { id, h: [...hash].map(b => b.toString(16).padStart(2, '0')).join(''), t: cp(use.tools || []), c: cp(use.controls || {}), ...(data.online ? { m: data } : {}) };
+}
+async function toolMapImage(data) {
+    try { return await routeMapAssets.get(data.image.assetId); } catch { return null; }
+}
+// The same participant map the task was published with: its checksum is in the task, so a later change is refused here, not at the participant.
+async function toolMapFile() {
+    const record = activeRecord(), task = publicTask, en = uiLanguage === 'en';
+    const map = await toolTaskMap(record);
+    if (map?.h !== task.mp.h) throw Error(en ? 'The map settings were changed after publishing. This task needs the map it was published with.' : 'Kartes iestatījumi pēc publicēšanas ir mainīti. Šim uzdevumam vajag karti, ar kuru tas publicēts.');
+    const { data } = routeMapParticipant.from(routeSuite.read('map-pub:' + map.id), { show: record.mapUse.show });
+    downloadFile(fileSafe(title) + ' karte.json', await routeMapParticipant.packFile(data, await toolMapImage(data)), 'application/json');
 }
 if (toolCards && typeof ROUTE_MAP !== 'undefined') addEventListener('DOMContentLoaded', () => {
     const basePublish = publish, baseDraft = draftTask;

@@ -202,7 +202,7 @@ const routeMapUI = (() => {
             return [editor.node];
         }
         function printView() {
-            editor = routeMapPrint.open({ h, t, button, field, commit, ask, say, explain, engine, fileName, project: () => project, readOnly: () => readOnly });
+            editor = routeMapPrint.open({ h, t, button, field, commit, ask, say, explain, engine, assets, fileName, english: () => lang === 'en', project: () => project, readOnly: () => readOnly });
             return [editor.node];
         }
         function routePicker() {

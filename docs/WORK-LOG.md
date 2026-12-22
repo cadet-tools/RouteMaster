@@ -675,3 +675,7 @@ Apraksts: [ROUTEWRITE-MAP.md](ROUTEWRITE-MAP.md). Izslēgts pēc noklusējuma (`
 - **RouteCards**: «Karte dalībniekam» — fiziska vai digitāla, atļautie instrumenti, kartes vadība, redzamie elementi. Pēc publicēšanas nemaināms.
 - **Testi**: `write-map-none`, `write-map-panel`, `write-map-choice` sekmīgi ar dzinēju 0.5.0. Pilnā regresija nav palaista (V5.11.5).
 - **Nav pārbaudīts**: īsts telefons, īsti karšu serveri, darbs bez interneta.
+- **Kartes izvēle un panelis** (RouteWrite kartes zars) iekļauti; lokālai kartei RouteCards ir poga «Kartes fails dalībniekiem».
+- **Testi**: jauni `map-integration`, `map-flow`, `map-to-grade` (fiziska, tiešsaistes un lokāla karte; ar dzinēja imitāciju un ar dzinēju 0.4.1), `wipe-all` papildināts ar karšu failiem. Sekmīgi atkārtoti: v5127-notices, v5124-security, apps-script, server-grading, activity-plan-unit, branding, notification-export, v5128, v5129, v51210, wipe-all, remote-flow. `module-flow` šajā vidē apstājas `remote-submit` 132. rindā ar Chromium loga izmēra kļūdu; tieši tāpat ar publicēto `main`. Pilnā regresija nav pabeigta (V5.11.5).
+- **Nav pārbaudīts**: īsts telefons, īsti karšu serveri, garāka uzdevuma QR skenēšana ar kameru. Attālinātā izpilde ar digitālo karti iziet ar servera kodu atmiņā (`map-remote`), ne ar īsto serveri.
+- **Pirms publicēšanas**: fiksēt dzinēja versiju, sinhronizēt būvi ar sakni, pacelt versiju; īpašniekam jāizlemj par dzinēja koda publisku redzamību.
