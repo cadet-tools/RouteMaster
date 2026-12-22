@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 
 // The path from a card to the grade, run twice in the real tools (synthetic data, in person, no server):
 // an ordinary card, then a card received from RouteMap (docs/MAP-INTEGRATION.md). Both must behave the same, and the
-// participant's task must hold no answer, control mark or map link. RouteMap's converter is a small stand-in.
+// participant's task must hold no answer, control mark or map link. RouteMap's converter is a small stand-in,
+// so the site must be the ordinary build, without ROUTE_MAP=1; tests/map-to-grade.cjs covers the other one.
 const link = { projectId: 'map-test-1', projectRevision: 3, routeId: 'rt-1', publishedMapId: 'pub-test-1', calc: { grid: 'lks92', digits: 8 } };
 const legs = [
     { from: '06531307', to: '07011317', angle: '79', distance: '490', legend: 'Ceļa krustojums', mark: 'ZQX71', notes: '' },
@@ -11,7 +12,7 @@ const legs = [
 ];
 
 // One group of the activity: publish, participant work, RouteCheck, result in RouteMaster.
-async function grade({ browser, page, site, errors, ready }, cardTitle, groupName, answers, given, { card, participant } = {}) {
+async function grade({ browser, page, site, errors, ready }, cardTitle, groupName, answers, given, { card, published, participant, working } = {}) {
     await page.goto(site + '#activities');
     await page.locator('#activity [name=name]').fill('Kartes tests ' + groupName);
     await page.locator('#activity button[type=submit]').click();
@@ -23,7 +24,7 @@ async function grade({ browser, page, site, errors, ready }, cardTitle, groupNam
     await page.locator('.chosen-card').waitFor();
     await Promise.all([page.waitForURL(/routecards\/.*view=qr/), page.locator('.chosen-card a.button').click()]);
     await ready();
-    if (card) await page.evaluate(card);
+    if (card) await card(page);
     const task = await page.evaluate(async () => {
         await publish(true);
         const record = activeRecord();
@@ -36,6 +37,7 @@ async function grade({ browser, page, site, errors, ready }, cardTitle, groupNam
     }
     assert.ok(!/mapLink|projectId|publishedMapId|map-test-1|pub-test-1/.test(text));
 
+    if (published) await published(page, task);
     const learnerCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     learnerCtx.setDefaultTimeout(15000);
     const learner = await learnerCtx.newPage();
@@ -50,6 +52,7 @@ async function grade({ browser, page, site, errors, ready }, cardTitle, groupNam
         name = 'Testa Dalībnieks'; studentGroup = 'Grupa'; studentSchool = 'Testa skola'; studentIns = 'Testa Vadītājs';
         answers = values.map(row => Object.fromEntries(fields.map(([k]) => [k, String(row[k] || '')]))); saveDraft(true); render();
     }, answers);
+    if (working) await working(learner, task);
     await learner.locator('[data-a=preview]:visible').first().click();
     await learner.locator('[data-a=submit]:visible').first().click();
     await learner.waitForFunction(() => submitAsk || !!packetLink);

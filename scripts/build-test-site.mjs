@@ -339,7 +339,7 @@ async function specialize(dir, tool, brand) {
         code = replace(code, "let a = el.dataset.a, v = el.dataset.v; notice = ''; noticeTone = '';",
             "let a = el.dataset.a, v = el.dataset.v;\n    if (!toolAllowsAction(a, v)) return;\n    notice = ''; noticeTone = '';");
         code = replace(code, 'switch (a) {\n            case \'tutorialNext\'',
-            "switch (a) {\n            case 'toolReview': toolOfferReview(); return;\n            case 'toolReviewFile': toolExportReview(); return;\n            " + (routeMap ? "case 'toolMapFile': await toolMapFile(); return;\n            " : '') + "            case 'tutorialNext'");
+            "switch (a) {\n            case 'toolReview': toolOfferReview(); return;\n            case 'toolReviewFile': toolExportReview(); return;\n            " + (routeMap ? "case 'toolMapFile': await toolMapFile(); return;\n            " : '') + "case 'tutorialNext'");
         if (tool === 'check') {
             code = replace(code, "case 'retakeSetup':\n", "case 'retakeSetup':\n                if (!standalone && !previewMode) { toolOfferRetake(); return; }\n");
         }

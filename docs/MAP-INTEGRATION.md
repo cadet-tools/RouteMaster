@@ -34,6 +34,7 @@ Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitor
 - **Saņemšana:** RouteMap ieraksta `sessionStorage` `route-suite:v1:map-handoff:<nonce>` = `{expires, envelope}` un atver `routecards/?map=<nonce>`. Ierakstu nolasa vienreiz. RouteCards vienmēr veido jaunu nepublicētu kartīti; kļūdas gadījumā nepaliek nekas.
 - **Versijas piesaiste:** grupas nodarbība un pārkārtojums saglabā to kartes versiju, ar kuru tie izveidoti. Jaunāka karte vai izmainīta kartīte izdoto darbu nemaina.
 - **Vērtēšana:** `mapLink` un `mapUse` nav vērtēšanas lauki. Tie atjauno pārbaudes kopiju, bet nepaceļ `reviewRevision` un neaiziet serverim. Tāpēc tos nekad neliek `refs` vai `cfg`.
+- **Vadītāja izvēle:** `apps/tools/map-choice.js` RouteCards iestatījumos; pēc publicēšanas to mainīt nevar. **Kartes panelis:** `apps/write-map/`.
 - **Posmi:** ne vairāk kā 30, jo tik pieņem RouteWrite.
 
 ## Karte pie dalībnieka
@@ -41,7 +42,8 @@ Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitor
 `routeTaskMap` (`apps/tools/task-map.js`) RouteWrite pusē atdod `{data, image}` tikai tad, ja sakrīt kontrolsumma un versija.
 
 - **Tiešsaistes karte** ir pašā uzdevumā (`mp.m`). Septiņiem punktiem tas ir līdz aptuveni 800 zīmēm pirms saspiešanas; robeža ir 1500.
-- **Lokāls attēls** uzdevumā neietilpst. Dalībnieks vienreiz atver vadītāja doto kartes failu, un ierīce to patur 30 dienas. Šobrīd šis ceļš vadītājam vēl nav sasniedzams: no nekalibrētas kartes kartīti izveidot nevar.
+- **Lokāls attēls** uzdevumā neietilpst. Pēc publicēšanas RouteCards rāda pogu «Kartes fails dalībniekiem»; failā ir tikai dalībnieka daļa un attēls. Dalībnieks to atver vienreiz, vēlams pirms sākuma, un ierīce to patur 30 dienas. Ja attēla nav vadītāja ierīcē, uzdevumu ar šo karti nepublicē. Attēla karte vispirms jākalibrē RouteMap, citādi atbildes nevar aprēķināt.
+- **PDF karti** digitāli nenodod, jo failā var būt citas lapas.
 - Servera izmaiņas nav vajadzīgas.
 
 **Atbildes.** Dalībnieka daļu veido no atļauto lauku saraksta: tajā nav marķējumu, koordinātu kā gatavu skaitļu, leņķu, attālumu, piezīmju un projekta datu. Punkti nav maršruta secībā. Robeža paliek: redzamu punktu digitālā kartē var precīzi nomērīt arī ar citu programmu, un no kartes robežām koordinātas var aprēķināt. Digitāla karte nav droša pret apzinātu krāpšanos.
@@ -59,7 +61,7 @@ Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitor
 | Tests | Ko pārbauda |
 |---|---|
 | `node tests/map-integration.cjs` | Rezerves kopijas saraksts, dzinēja fiksēšana, parastā būve bez kartēm |
-| `node tests/map-flow.cjs <vietne>` | Parasta kartīte un kartīte no kartes līdz vērtējumam; atteiktas nodošanas; versijas piesaiste |
-| `node tests/map-to-grade.cjs <vietne ar ROUTE_MAP>` | Īstais RouteMap redaktors → RouteCards → RouteWrite → RouteCheck → RouteMaster, fiziska un digitāla karte |
+| `node tests/map-flow.cjs <parastā vietne>` | Parasta kartīte un kartīte no kartes līdz vērtējumam; atteiktas nodošanas; versijas piesaiste |
+| `node tests/map-to-grade.cjs <vietne ar ROUTE_MAP>` | Īstais RouteMap redaktors → RouteCards → RouteWrite → RouteCheck → RouteMaster, trīs veidos: fiziska, tiešsaistes un lokāla karte ar īsto izvēli un paneli |
 
-Kartes flīzes testos ir aizstātas ar attēlu. Nav pārbaudīts: īsts telefons, īsti karšu serveri, uzdevuma QR ar karti nolasīšana ar īstu kameru, attālinātā izpilde ar digitālo karti.
+Vietnei ar `ROUTE_MAP` bez dzinēja der `ROUTE_MAP_ENGINE=tests/routemap-engine-stub.js`. Kartes flīzes testos ir aizstātas ar attēlu. Nav pārbaudīts: īsts telefons, īsti karšu serveri, uzdevuma QR ar karti nolasīšana ar īstu kameru, attālinātā izpilde ar digitālo karti.
