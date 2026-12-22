@@ -214,6 +214,8 @@ module.exports = async ({browser, site}) => {
         await teacher.waitForFunction(p => !!localStorage.getItem('route-suite:v1:released:' + p), pubId, {timeout: 20000});
         await learner.locator('[data-remote-check]').first().click();
         await learner.locator('[data-remote-summary]').waitFor({timeout: 20000});
+        // In a build with maps the panel arrives late on a slow connection: the page must not be drawn before it is complete.
+        await mobile.route('**/js/ui/write-map.js*', async route => { await new Promise(done => setTimeout(done, 1500)); await route.continue(); });
         await learner.locator('[data-remote-summary]').click();
         await learner.waitForFunction(() => typeof page !== 'undefined' && page === 'result' && !!fbView, null, {timeout: 30000});
         await learner.locator('.fbx-mode', {hasText: 'Izpildīts attālināti'}).waitFor();

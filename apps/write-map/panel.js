@@ -1,5 +1,5 @@
 // RouteWrite: Virtual Compass map as an extra panel beside the unchanged work page (docs/ROUTEWRITE-MAP.md).
-// Loaded after js/app.js and only in a build with maps. Without `mp` in the task it touches nothing on the page.
+// Loaded just before js/app.js and only in a build with maps. Without `mp` in the task it touches nothing on the page.
 // The page itself stays laid out in every view; the map only covers it, so neither side loses its state.
 (() => {
     const SPLIT_MIN = 900, MAP_MIN = 300, CARD_MIN = 360, STEP = 0.04, BASE_SCALE = 25000;

@@ -469,7 +469,8 @@ async function buildMapPage() {
     });
 }
 
-// RouteWrite: the task map and the map panel, last on the page. The engine has no script tag; the panel loads it only for a task with a map.
+// RouteWrite: the task map and the map panel, just before app.js. app.js starts the page and has to stay last: scripts after it
+// would delay DOMContentLoaded, and on a slow connection the page would be drawn before family.js has adapted it. The engine has no script tag; the panel loads it only for a task with a map.
 async function addTaskMap(dir) {
     const scripts = [['apps/map/participant.js', 'js/core/map-participant.js'], ['apps/tools/task-map.js', 'js/core/task-map.js'], ['apps/write-map/panel.js', 'js/ui/write-map.js']]
         .filter(([from]) => existsSync(new URL(from, root)));
@@ -480,7 +481,7 @@ async function addTaskMap(dir) {
     const app = '<script src="js/app.js?v=' + version + '"></script>', style = existsSync(new URL('apps/write-map/panel.css', root));
     if (style) await cp(new URL('apps/write-map/panel.css', root), join(dir, 'css/write-map.css'));
     await edit(dir, 'index.html', html => {
-        html = replace(html, app, app + scripts.map(([, to]) => '\n<script src="' + to + '?v=' + version + '"></script>').join(''));
+        html = replace(html, app, scripts.map(([, to]) => '<script src="' + to + '?v=' + version + '"></script>\n').join('') + app);
         return style ? replace(html, '</head>', '<link rel="stylesheet" href="css/write-map.css?v=' + version + '"></head>') : html;
     });
 }
