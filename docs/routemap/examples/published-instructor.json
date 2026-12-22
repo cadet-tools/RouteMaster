@@ -1,0 +1,293 @@
+{
+  "schema": "map.published",
+  "v": 1,
+  "id": "pub-demo-1",
+  "projectId": "map-demo-1",
+  "projectRevision": 14,
+  "number": 1,
+  "publishedAt": "2026-12-22T12:00:00Z",
+  "engine": "prototype",
+  "snapshot": {
+    "name": "Meža aplis, 6 posmi",
+    "source": {
+      "kind": "online",
+      "layerId": "base-a",
+      "georef": "georeferenced",
+      "rights": {
+        "display": "unknown",
+        "print": "unknown",
+        "export": "unknown",
+        "attribution": ""
+      }
+    },
+    "grid": {
+      "type": "lks92",
+      "stepM": 500
+    },
+    "layers": [
+      {
+        "id": "base-a",
+        "visible": true,
+        "opacity": 1
+      }
+    ],
+    "points": [
+      {
+        "id": "pt-s",
+        "name": "S",
+        "role": "start",
+        "symbol": "triangle",
+        "legend": "Ceļa līkums",
+        "code": "",
+        "notes": "",
+        "pos": {
+          "space": "wgs84",
+          "lat": 56.96126261,
+          "lng": 24.10739839
+        }
+      },
+      {
+        "id": "pt-1",
+        "name": "KP1",
+        "role": "control",
+        "symbol": "circle",
+        "legend": "Ceļa un takas krustojums",
+        "code": "RC1",
+        "notes": "",
+        "pos": {
+          "space": "wgs84",
+          "lat": 56.9620731,
+          "lng": 24.11527777
+        }
+      },
+      {
+        "id": "pt-2",
+        "name": "KP2",
+        "role": "control",
+        "symbol": "circle",
+        "legend": "Meža stūris",
+        "code": "RC2",
+        "notes": "",
+        "pos": {
+          "space": "wgs84",
+          "lat": 56.95837552,
+          "lng": 24.12990075
+        }
+      },
+      {
+        "id": "pt-3",
+        "name": "KP3",
+        "role": "control",
+        "symbol": "circle",
+        "legend": "Takas līkums",
+        "code": "RC3",
+        "notes": "",
+        "pos": {
+          "space": "wgs84",
+          "lat": 56.95917934,
+          "lng": 24.13434329
+        }
+      },
+      {
+        "id": "pt-4",
+        "name": "KP4",
+        "role": "control",
+        "symbol": "circle",
+        "legend": "Paugura virsotne",
+        "code": "RC4",
+        "notes": "",
+        "pos": {
+          "space": "wgs84",
+          "lat": 56.96429547,
+          "lng": 24.13847314
+        }
+      },
+      {
+        "id": "pt-5",
+        "name": "KP5",
+        "role": "control",
+        "symbol": "circle",
+        "legend": "Ezera krasts",
+        "code": "RC5",
+        "notes": "",
+        "pos": {
+          "space": "wgs84",
+          "lat": 56.96161287,
+          "lng": 24.12670532
+        }
+      },
+      {
+        "id": "pt-f",
+        "name": "F",
+        "role": "finish",
+        "symbol": "double",
+        "legend": "Uzkalns",
+        "code": "",
+        "notes": "",
+        "pos": {
+          "space": "wgs84",
+          "lat": 56.95839553,
+          "lng": 24.1089358
+        }
+      }
+    ],
+    "groups": [],
+    "routes": [
+      {
+        "id": "rt-1",
+        "name": "Pamata maršruts",
+        "pointIds": [
+          "pt-s",
+          "pt-1",
+          "pt-2",
+          "pt-3",
+          "pt-4",
+          "pt-5",
+          "pt-f"
+        ]
+      }
+    ],
+    "participantView": {
+      "points": true,
+      "names": true,
+      "route": false,
+      "grid": true,
+      "instruments": [
+        "compass",
+        "protractor",
+        "ruler"
+      ]
+    },
+    "printProfiles": [
+      {
+        "id": "pp-1",
+        "name": "Vadītāja karte",
+        "audience": "instructor",
+        "page": {
+          "size": "A4",
+          "orientation": "landscape",
+          "marginsMm": [
+            10,
+            10,
+            10,
+            10
+          ]
+        },
+        "extent": {
+          "area": "route",
+          "paddingM": 200,
+          "mode": "fixed",
+          "scale": 10000,
+          "rotationDeg": 0
+        },
+        "layers": [
+          "base-a"
+        ],
+        "grid": {
+          "type": "lks92",
+          "stepM": 500,
+          "color": "#1E5F96",
+          "widthMm": 0.2,
+          "labels": true
+        },
+        "points": {
+          "show": "all",
+          "ids": [],
+          "names": true,
+          "symbolMm": 6
+        },
+        "routes": {
+          "ids": [
+            "rt-1"
+          ],
+          "widthMm": 0.6
+        },
+        "frame": {
+          "coordinates": true
+        },
+        "legend": {
+          "north": true,
+          "scaleText": true,
+          "scaleBar": true,
+          "attribution": true
+        },
+        "text": {
+          "title": "Orientēšanās uzdevums",
+          "note": "",
+          "date": ""
+        },
+        "control": {
+          "segmentMm": 100
+        },
+        "output": {
+          "format": "pdf",
+          "minDpi": 300
+        }
+      },
+      {
+        "id": "pp-2",
+        "name": "Dalībnieka karte",
+        "audience": "participant",
+        "page": {
+          "size": "A4",
+          "orientation": "landscape",
+          "marginsMm": [
+            10,
+            10,
+            10,
+            10
+          ]
+        },
+        "extent": {
+          "area": "route",
+          "paddingM": 200,
+          "mode": "fixed",
+          "scale": 10000,
+          "rotationDeg": 0
+        },
+        "layers": [
+          "base-a"
+        ],
+        "grid": {
+          "type": "lks92",
+          "stepM": 500,
+          "color": "#1E5F96",
+          "widthMm": 0.2,
+          "labels": true
+        },
+        "points": {
+          "show": "all",
+          "ids": [],
+          "names": true,
+          "symbolMm": 6
+        },
+        "routes": {
+          "ids": [],
+          "widthMm": 0.6
+        },
+        "frame": {
+          "coordinates": true
+        },
+        "legend": {
+          "north": true,
+          "scaleText": true,
+          "scaleBar": true,
+          "attribution": true
+        },
+        "text": {
+          "title": "Orientēšanās uzdevums",
+          "note": "",
+          "date": ""
+        },
+        "control": {
+          "segmentMm": 100
+        },
+        "output": {
+          "format": "pdf",
+          "minDpi": 300
+        }
+      }
+    ]
+  },
+  "participantSha256": "08ee4a73474b929b0ca92f25a274a086894fe88b9057387462eb596dd0fdf046"
+}

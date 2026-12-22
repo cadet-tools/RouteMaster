@@ -1,0 +1,14 @@
+// Īstā RouteMap lapa RouteMaster vietnē: vadītāja dati localStorage un kartītes nodošana RouteCards tajā pašā cilnē.
+document.addEventListener('DOMContentLoaded', () => {
+    const root = document.getElementById('main'), english = document.documentElement.lang === 'en';
+    if (typeof mapEngine === 'undefined') { root.textContent = english ? 'The map engine is missing.' : 'Kartes dzinējs nav pieejams.'; return; }
+    const source = { kind: 'online', layerId: mapEngine.layers().find(l => l.kind === 'base').id, georef: 'georeferenced', rights: { display: 'unknown', print: 'unknown', export: 'unknown', attribution: '' } };
+    routeMapUI.start({
+        root, model: routeMapModel, store: routeMapStore.create({ storage: localStorage }), engine: mapEngine, assets: routeMapAssets, source, lang: english ? 'en' : 'lv',
+        handOver(envelope) {
+            const nonce = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
+            sessionStorage.setItem('route-suite:v1:map-handoff:' + nonce, JSON.stringify({ expires: Date.now() + 60000, envelope }));
+            location.href = '../routecards/?map=' + nonce;
+        }
+    });
+});

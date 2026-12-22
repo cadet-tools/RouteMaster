@@ -1,0 +1,64 @@
+{
+  "schema": "map.participant",
+  "v": 1,
+  "id": "pub-demo-1",
+  "image": {
+    "assetId": "asset-pub-demo",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "widthPx": 2704,
+    "heightPx": 1252
+  },
+  "scale": 10000,
+  "gridDrawn": true,
+  "points": [
+    {
+      "name": "S",
+      "symbol": "triangle",
+      "x": 0.0874,
+      "y": 0.5104
+    },
+    {
+      "name": "KP1",
+      "symbol": "circle",
+      "x": 0.2966,
+      "y": 0.4245
+    },
+    {
+      "name": "KP2",
+      "symbol": "circle",
+      "x": 0.6855,
+      "y": 0.8113
+    },
+    {
+      "name": "KP3",
+      "symbol": "circle",
+      "x": 0.8034,
+      "y": 0.7264
+    },
+    {
+      "name": "KP4",
+      "symbol": "circle",
+      "x": 0.9126,
+      "y": 0.1887
+    },
+    {
+      "name": "KP5",
+      "symbol": "circle",
+      "x": 0.6003,
+      "y": 0.4717
+    },
+    {
+      "name": "F",
+      "symbol": "double",
+      "x": 0.1284,
+      "y": 0.8113
+    }
+  ],
+  "routes": [],
+  "instruments": [
+    "compass",
+    "protractor",
+    "ruler"
+  ],
+  "attribution": ""
+}

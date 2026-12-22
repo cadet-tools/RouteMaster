@@ -1,0 +1,104 @@
+// Kartes maršruta nodošana RouteCards (docs/ROUTEMAP-MODEL.md, 4. sadaļa). Bez DOM un glabātuves,
+// tāpēc RouteCards var ielādēt tikai šo datni. Kļūdas teksts ir latviski un paredzēts lietotājam.
+const routeMapHandoff = (() => {
+    const MAX_LEGS = 60, MAX_JSON = 1e6, DIGITS = [4, 6, 8, 10, 12];
+    const FIELDS = ['from', 'to', 'angle', 'distance', 'legend', 'notes', 'mark'], MODES = ['grade', 'given', 'off'];
+    // Teksts cilvēkam; `code` un `detail` paliek programmai un izstrādātājam.
+    const MESSAGES = {
+        invalid: 'Kartes dati ir bojāti vai nepilnīgi.',
+        newer: 'Karte veidota jaunākā programmas versijā. Atjauno lapu un mēģini vēlreiz.',
+        damaged: 'Šis kartes ieraksts ir bojāts, un to nevar atvērt.',
+        missing: 'Karte šajā ierīcē nav atrasta.',
+        exists: 'Karte ar šādu identifikatoru jau ir.',
+        conflict: 'Karte pa šo laiku mainīta citā cilnē. Atver to vēlreiz, lai nepazaudētu jaunākās izmaiņas.',
+        'storage-full': 'Ierīces krātuvē nepietiek vietas. Izmaiņas nav saglabātas.',
+        archived: 'Karte ir arhīvā. Vispirms atjauno to.',
+        'not-archived': 'Dzēst var tikai arhivētu karti.',
+        'has-versions': 'Kartei ir publicētas versijas, tāpēc to nevar dzēst.',
+        unchanged: 'Kopš pēdējās publicētās versijas nekas nav mainīts.',
+        'no-route': 'Maršruts kartē nav atrasts.',
+        'short-route': 'Maršrutā vajag vismaz divus punktus.',
+        uncalibrated: 'Karte nav kalibrēta, tāpēc leņķus un attālumus nevar aprēķināt.',
+        'grid-mismatch': 'Kartes režģis nesakrīt ar aprēķina režģi.',
+        'not-map-file': 'Šis nav RouteMap kartes fails.',
+        'file-damaged': 'Kartes fails ir bojāts vai nepilnīgs.',
+        'file-too-large': 'Kartes fails ir par lielu.',
+        'nothing-graded': 'Izvēlies vismaz vienu vērtējamu lauku.'
+    };
+    class MapError extends Error {
+        constructor(code, detail = '') { super(MESSAGES[code] || MESSAGES.invalid); this.code = code; this.detail = detail; }
+    }
+    const fail = (code, detail) => { throw new MapError(code, detail); };
+    const need = (ok, detail) => { if (!ok) fail('invalid', detail); };
+    const copy = value => JSON.parse(JSON.stringify(value));
+    const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+    const isId = v => typeof v === 'string' && /^[\w-]{1,100}$/.test(v) && v !== '__proto__';
+    const text = (v, max) => typeof v === 'string' && v.length <= max;
+    const count = v => Number.isSafeInteger(v) && v >= 1;
+    const within = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
+    const time = v => text(v, 40) && Number.isFinite(Date.parse(v));
+    const sha = v => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v);
+    // Viena `v` nozīmē vienu lauku kopu: nezināms lauks ir kļūda, nevis klusi pazaudēti dati.
+    function shape(value, keys, at) {
+        need(isObject(value), at);
+        for (const key of Object.keys(value)) need(keys.includes(key), at + '.' + key);
+        for (const key of keys) need(key in value, at + '.' + key);
+    }
+    function list(value, max, at) {
+        need(Array.isArray(value) && value.length <= max, at);
+        const ids = new Set();
+        value.forEach((item, i) => { need(isObject(item) && isId(item.id) && !ids.has(item.id), at + '[' + i + '].id'); ids.add(item.id); });
+        return ids;
+    }
+    function parse(raw) {
+        need(typeof raw === 'string' && raw.length <= MAX_JSON, 'json');
+        try {
+            return JSON.parse(raw, (key, value) => { if (['__proto__', 'constructor', 'prototype'].includes(key)) throw Error(); return value; });
+        } catch { fail('invalid', 'json'); }
+    }
+
+    function check(x) {
+        shape(x, ['schema', 'version', 'kind', 'payload'], 'handoff');
+        need(x.schema === 'route-exchange' && x.kind === 'map.route', 'schema');
+        if (x.version !== 1) fail('newer', String(x.version));
+        const p = x.payload;
+        shape(p, ['title', 'map', 'calc', 'fields', 'pointNames', 'planar', 'legs'], 'payload');
+        need(text(p.title, 120) && p.title.trim(), 'title');
+        shape(p.map, ['projectId', 'projectRevision', 'routeId', 'publishedMapId'], 'map');
+        need(isId(p.map.projectId) && isId(p.map.routeId) && count(p.map.projectRevision) && (p.map.publishedMapId === null || isId(p.map.publishedMapId)), 'map');
+        shape(p.calc, ['engine', 'grid', 'angleFrom', 'distance', 'digits', 'coordinateRounding', 'angleStepDeg', 'distanceStepM', 'printScale'], 'calc');
+        need(text(p.calc.engine, 60) && p.calc.engine && ['lks92', 'mgrs'].includes(p.calc.grid) && p.calc.angleFrom === 'gridNorth' && p.calc.distance === 'gridPlane'
+            && DIGITS.includes(p.calc.digits) && p.calc.coordinateRounding === 'truncate' && p.calc.angleStepDeg > 0 && p.calc.distanceStepM > 0 && count(p.calc.printScale), 'calc');
+        shape(p.fields, FIELDS, 'fields');
+        need(FIELDS.every(k => MODES.includes(p.fields[k])), 'fields');
+        if (!FIELDS.some(k => p.fields[k] === 'grade')) fail('nothing-graded');
+        need(Array.isArray(p.legs) && p.legs.length >= 1 && p.legs.length <= MAX_LEGS, 'legs');
+        need(Array.isArray(p.pointNames) && p.pointNames.length === p.legs.length + 1 && p.pointNames.every(n => text(n, 10) && n.trim() && !/[,;\r\n]/.test(n)), 'pointNames');
+        need(Array.isArray(p.planar) && p.planar.length === p.legs.length + 1 && p.planar.every(q => isObject(q) && isId(q.id) && Number.isFinite(q.e) && Number.isFinite(q.n)), 'planar');
+        const coordinate = new RegExp('^\\d{' + p.calc.digits + '}$');
+        p.legs.forEach((leg, i) => {
+            const at = 'legs[' + i + ']';
+            shape(leg, ['fromPoint', 'toPoint', ...FIELDS], at);
+            need(leg.fromPoint === p.planar[i].id && leg.toPoint === p.planar[i + 1].id, at);
+            need(coordinate.test(leg.from) && coordinate.test(leg.to), at + '.from');
+            need(/^\d+(\.\d+)?$/.test(leg.angle) && +leg.angle < 360, at + '.angle');
+            need(/^\d+(\.\d+)?$/.test(leg.distance), at + '.distance');
+            need(text(leg.legend, 120) && text(leg.notes, 200) && text(leg.mark, 20), at + '.legend');
+        });
+        return x;
+    }
+    // Aploksne → lauki jaunai RouteCards kartītei. Ierakstu, pielaides un publicēšanu veido RouteCards.
+    function toCard(handoff) {
+        const { payload: p } = check(handoff);
+        return {
+            title: p.title,
+            refs: p.legs.map(leg => ({ ...Object.fromEntries(FIELDS.map(k => [k, p.fields[k] === 'off' ? '' : leg[k]])), over: {} })),
+            given: Object.fromEntries(FIELDS.map(k => [k, p.fields[k] === 'given'])),
+            cfg: { coordDigits: p.calc.digits, scale: p.calc.printScale, ptMode: 'custom', ptCustom: p.pointNames.join(',') },
+            // Pie ieraksta, nevis posmos: posmi ietilpst vērtēšanas redakcijā un aiziet serverim.
+            mapLink: { ...p.map, calc: { ...p.calc } }
+        };
+    }
+    return { check, toCard, FIELDS, MODES, kit: { MapError, fail, need, copy, isObject, isId, text, count, within, time, sha, shape, list, parse, MAX_LEGS, MAX_JSON, DIGITS } };
+})();
+if (typeof module !== 'undefined') module.exports = routeMapHandoff;
