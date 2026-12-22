@@ -146,6 +146,8 @@ assert.equal(model.gridDigits(506529.99999999, 313079, 8), '06531307', 'aprēķi
 assert.equal(model.gridDigits(506529.99, 313079, 8), '06521307', 'nogriež, nevis noapaļo');
 const turned = model.copy(measure);
 turned.legs[0].angle = 359.7;
+// Bez marķējuma pie sasniedzamiem punktiem lauks ir izslēgts; starta marķējums neskaitās.
+assert.equal(model.buildHandoff({ ...example, points: example.points.map((p, i) => ({ ...p, code: i ? '' : 'S1' })) }, 'rt-1', measure, { printScale: 10000 }).payload.fields.mark, 'off');
 assert.equal(model.buildHandoff(example, 'rt-1', turned, { printScale: 10000 }).payload.legs[0].angle, '0');
 const fine = model.buildHandoff(example, 'rt-1', measure, { printScale: 10000, angleStepDeg: 0.1, distanceStepM: 1, digits: 10 }).payload;
 assert.equal(fine.legs[0].angle, '79.2');
@@ -184,6 +186,14 @@ for (const x of secret.points) {
     const y = returned.points.find(q => q.name === x.name);
     assert.ok(Math.abs(x.pos.lat - y.pos.lat) * 111300 < 0.1 && Math.abs(x.pos.lng - y.pos.lng) * 60800 < 0.1, x.name);
 }
+// Slēptu punktu malējās koordinātas no robežām nevar atgūt: nobīdot visus punktus par 200 m, robežas nemainās.
+{
+    const at = shift => maps.from(given({ points: false }, p => p.points.forEach(x => { x.pos.lat += shift; x.pos.lng += shift; }))).data;
+    assert.deepEqual(at(0).online.bounds, at(0.002).online.bounds);
+    const b = at(0).online.bounds;
+    for (const v of [b.south, b.north]) assert.ok(Math.abs(v / .02 - Math.round(v / .02)) < 1e-6);
+    assert.ok(secret.points.every(x => x.pos.lat > b.south && x.pos.lat < b.north && x.pos.lng > b.west && x.pos.lng < b.east));
+}
 const hidden = maps.from(given({}), { show: { points: false, grid: false } }).data;
 assert.deepEqual([hidden.points, hidden.online.grid], [[], { type: 'none' }], 'show aizstāj projekta izvēli');
 const line = maps.from(given({ points: false, route: true })).data, drawn = model.validateProject(maps.toProject(line));
@@ -197,6 +207,25 @@ code(() => maps.validate({ ...shown, image: {} }), 'invalid');
 code(() => maps.validate({ ...shown, v: 2 }), 'newer');
 maps.validate(JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/routemap/examples/published-participant.json'), 'utf8')));
 const fileChecks = (async () => {
+    // Attēla metadati: GPS, ierīce un pieliktais otrais foto pazūd, pagrieziens un attēla dati paliek.
+    const { clean } = require('../apps/map/assets.js').routeMapFile, bytesOf = async x => Buffer.from(await (await clean(new Blob([x]))).arrayBuffer());
+    const segment = (marker, body) => { const x = Buffer.alloc(4); x[0] = 255; x[1] = marker; x.writeUInt16BE(body.length + 2, 2); return Buffer.concat([x, body]); };
+    const exif = Buffer.concat([Buffer.from('Exif\0\0II*\0\x08\0\0\0\x01\0', 'latin1'), Buffer.from([0x12, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0]), Buffer.from('GPS-SLEPENS')]);
+    const scan = Buffer.concat([segment(0xda, Buffer.from([1, 1, 0])), Buffer.from([1, 0xff, 0, 2, 0xff, 0xd0, 3])]), jpeg = Buffer.concat([Buffer.from([255, 0xd8]), segment(0xe0, Buffer.from('JFIF\0')), segment(0xe1, exif), segment(0xe2, Buffer.from('MPF\0SLEPENS')), segment(0xfe, Buffer.from('SLEPENS')), segment(0xdb, Buffer.from('tabula')), scan, Buffer.from([255, 0xd9]), Buffer.from('SLEPENS')]);
+    const plain = await bytesOf(jpeg), end = jpeg.length - 'SLEPENS'.length;
+    // Parasts foto beidzas tieši ar beigu atzīmi, aprauts – bez tās.
+    assert.deepEqual(await bytesOf(jpeg.subarray(0, end)), plain);
+    assert.ok(!(await bytesOf(jpeg.subarray(0, end - 2))).includes('SLEPENS'));
+    assert.ok(!plain.includes('SLEPENS') && plain.includes('JFIF') && plain.includes('tabula') && plain.includes(scan));
+    assert.equal(plain[plain.indexOf('Exif') + 25], 6, 'pagrieziens paliek');
+    assert.deepEqual(await bytesOf(plain), plain, 'otrreiz attīrot nekas nemainās');
+    const chunk = (kind, body) => { const n = Buffer.alloc(4); n.writeUInt32BE(body.length); return Buffer.concat([n, Buffer.from(kind), Buffer.from(body), Buffer.alloc(4)]); };
+    const png = await bytesOf(Buffer.concat([Buffer.from([0x89, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', 'galva'), chunk('tEXt', 'SLEPENS'), chunk('eXIf', 'SLEPENS'), chunk('IDAT', 'dati'), chunk('IEND', '')]));
+    assert.ok(!png.includes('SLEPENS') && png.includes('galva') && png.includes('dati') && png.includes('IEND'));
+    const riff = (kind, body) => { const n = Buffer.alloc(4); n.writeUInt32LE(body.length); return Buffer.concat([Buffer.from(kind), n, Buffer.from(body), Buffer.alloc(body.length % 2)]); };
+    const webp = await bytesOf(Buffer.concat([Buffer.from('RIFF\0\0\0\0WEBP'), riff('VP8X', Buffer.from([0x0c, 0, 0, 0, 0, 0, 0, 0, 0, 0])), riff('VP8 ', 'dati'), riff('EXIF', 'SLEPENS')]));
+    assert.ok(!webp.includes('SLEPENS') && webp.includes('dati') && webp[20] === 0 && webp.readUInt32LE(4) === webp.length - 8);
+    assert.deepEqual(await bytesOf(Buffer.from('%PDF-1.4')), Buffer.from('%PDF-1.4'));
     const bytes = Buffer.from([0x89, 0x50, 1, 2, 3]), sha256 = require('node:crypto').createHash('sha256').update(bytes).digest('hex');
     const local = maps.from(given({ grid: false }, p => {
         p.source = { kind: 'image', assetId: 'asset-1', sha256, fileName: 'Slepens nosaukums.png', page: null, widthPx: 1000, heightPx: 500, georef: 'none', calibration: null, rights: p.source.rights };
