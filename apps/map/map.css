@@ -48,6 +48,8 @@
 .map-canvas.adding,.map-canvas.adding *{cursor:crosshair}
 .map-lost{display:grid;gap:12px;place-content:center;justify-items:center;height:100%;padding:20px;text-align:center}
 .map-readout{margin:8px 0;font-size:14px;color:var(--muted);font-family:'IBM Plex Mono',ui-monospace,monospace}
+.map-tie th,.map-tie td{padding:4px}
+.map-tie input{width:100%;min-width:0;padding:8px}
 .map-setup summary{cursor:pointer;font-weight:600;min-height:28px}
 .map-picks{list-style:none;margin:10px 0 0;padding:0;max-height:300px;overflow-y:auto}
 .map-picks button{width:100%;justify-content:flex-start;border-color:transparent;background:transparent;text-align:left}

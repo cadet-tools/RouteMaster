@@ -8,7 +8,7 @@ window.mapEngine = (() => {
         layers: () => [{ id: 'base-a', title: 'Parauga karte', kind: 'base', attribution: '' }, { id: 'base-b', title: 'Otra karte', kind: 'base', attribution: '' }, { id: 'over-1', title: 'Takas', kind: 'overlay', attribution: '' }],
         measureRoute(project, routeId) {
             if (project.source.georef === 'none') throw Object.assign(Error('Karte nav kalibrēta, tāpēc leņķus un attālumus nevar aprēķināt.'), { code: 'uncalibrated' });
-            const planar = project.routes.find(r => r.id === routeId).pointIds.map(id => ({ id, ...toGrid(project.points.find(p => p.id === id).pos) }));
+            const planar = project.routes.find(r => r.id === routeId).pointIds.map(id => ({ id, ...window.mapEngine.placeToGrid(project, project.points.find(p => p.id === id).pos) }));
             return { engine: 'stub', grid: 'lks92', planar, legs: planar.slice(1).map((b, i) => ({ angle: (Math.atan2(b.e - planar[i].e, b.n - planar[i].n) * 180 / Math.PI + 360) % 360, distance: Math.hypot(b.e - planar[i].e, b.n - planar[i].n) })) };
         },
         planPrint(project, id) {
@@ -22,6 +22,11 @@ window.mapEngine = (() => {
         renderPreview(plan, host) { host.innerHTML = '<div class="stub-sheet" style="background:#fff;color:#000;border:1px solid;width:' + plan.size[0] + 'px;height:' + plan.size[1] + 'px"></div>'; host.firstChild.textContent = plan.title; },
         async renderPdf(plan, { onProgress }) { onProgress(0.5); if (window.stubMissingTile) throw Object.assign(Error('tile'), { code: 'missing-tile' }); return { pdf: new Blob(['%PDF-1.4 imitācija'], { type: 'application/pdf' }), report: {} }; },
         gridStep: true,
+        placeToGrid: (project, pos) => pos.space === 'image' ? { e: project.source.calibration.pairs[0].e + (pos.x - project.source.calibration.pairs[0].x) * 10, n: project.source.calibration.pairs[0].n - (pos.y - project.source.calibration.pairs[0].y) * 10 } : toGrid(pos),
+        calibrate(source, pairs) {
+            if (pairs[0].e === pairs[1].e && pairs[0].n === pairs[1].n) throw Object.assign(Error('Punkti nesader kopā.'), { code: 'bad-calibration' });
+            return { source: { ...source, georef: 'calibrated', calibration: { grid: 'lks92', pairs, residualM: pairs.length > 2 ? 1.5 : null } }, residualM: pairs.length > 2 ? 1.5 : null, residuals: [] };
+        },
         async openFile(file, { page } = {}) {
             if (file.type === 'application/pdf') return { source: { kind: 'pdf', widthPx: 3000, heightPx: 2000 }, blob: file, pageCount: 3 };
             const image = await createImageBitmap(file);
