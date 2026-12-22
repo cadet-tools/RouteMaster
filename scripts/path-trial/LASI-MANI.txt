@@ -1,0 +1,21 @@
+RouteMaster izmēģinājums: no kartes līdz vērtējumam
+
+SĀKT
+1. Izpako visu ZIP failu (labais klikšķis, «Extract All» jeb «Izvilkt visu»).
+2. Atver «Palaist.bat». Ja Windows brīdina par nezināmu failu, izvēlies «More info» un «Run anyway».
+3. Atveras http://localhost:8765/RouteMaster/ . Melno logu neaizver, kamēr izmēģini. Izvēlies darbu tikai šajā ierīcē (bez Google).
+
+IZMĒĢINĀT
+1. Atver http://localhost:8765/RouteMaster/routemap/ , izveido karti, pietuvini to un saliec punktus maršruta secībā.
+2. Cilnē «Versijas» publicē karti. Cilnē «Nodot RouteCards» pārbaudi atbildes un izveido kartīti.
+3. RouteCards iestatījumos sadaļā «Karte dalībniekam» izvēlies fizisku vai interaktīvu digitālo karti.
+4. RouteMaster izveido nodarbību ar grupu, piešķir šo kartīti un sāc uzdevumu.
+5. Uzdevuma saiti atver šajā pašā datorā citā pārlūkā vai privātajā logā un izpildi darbu kā dalībnieks.
+6. Darba saiti ielīmē RouteCheck. Rezultāts parādās RouteMaster.
+
+ZINĀT
+- Dati glabājas tikai šajā pārlūkā, atsevišķi no publicētā RouteMaster.
+- Izmēģini ar izdomātiem vārdiem. Īsie kodi un attālinātā izpilde sazinās ar īsto serveri; izpildei klātienē tie nav vajadzīgi.
+- Telefonā šo izmēģinājumu atvērt nevar: adrese darbojas tikai šajā datorā.
+- Karšu fonam vajag internetu.
+- Mapi nepublicē un nesūti tālāk: tajā ir privātais kartes dzinējs.

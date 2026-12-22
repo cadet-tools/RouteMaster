@@ -158,7 +158,7 @@ function run(test) {
         browser.newContext = async (options = {}) => {
             const context = await newContext(options);
             // No outside servers: map tiles are one synthetic picture, everything else fails.
-            await context.route(url => url.hostname !== '127.0.0.1' && /^http/.test(url.protocol), route => route.request().resourceType() === 'image'
+            await context.route(url => !['127.0.0.1', 'localhost'].includes(url.hostname) && /^http/.test(url.protocol), route => route.request().resourceType() === 'image'
                 ? route.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#cde"/></svg>' }) : route.abort());
             await context.addInitScript(() => { try { if (!sessionStorage.getItem('route-suite:entry')) sessionStorage.setItem('route-suite:entry', '{"mode":"local","remember":false}'); } catch { } });
             return context;
