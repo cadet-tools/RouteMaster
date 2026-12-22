@@ -2,10 +2,11 @@
 // RouteMap print studio with the real engine: every setting is chosen in the page, and the finished PDF is measured.
 // Scale, grid lines and their numbers, points, map picture and layers are compared with coordinates computed here,
 // not by the engine. Synthetic map: a dot in the middle of every square kilometre of LKS-92. Needs pdftoppm and pdftotext.
-//   node tests/other-browsers/routemap-print.cjs <site built with ROUTE_MAP=1 and the engine> [folder for the results]
+// Three maps: online, a picture scanned 5 degrees askew, and a PDF page turned the other way; the last two are calibrated.
+//   node tests/other-browsers/routemap-print.cjs <site built with ROUTE_MAP=1 and the engine> [folder for the results] [online|image|pdf ...]
 const assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { execFileSync } = require('node:child_process'), { chromium } = require('playwright');
-const [site, out = fs.mkdtempSync(path.join(os.tmpdir(), 'routemap-print-'))] = process.argv.slice(2);
+const [site, out = fs.mkdtempSync(path.join(os.tmpdir(), 'routemap-print-')), ...kinds] = process.argv.slice(2);
 const DEVICES = { desktop: { viewport: { width: 1366, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } };
 
 // --- Coordinates. Transverse Mercator (GRS80, Krüger series); checked against PROJ below.
@@ -60,6 +61,28 @@ function picture(url) {
     return png(256, 256, dots((u, v) => ({ e: e(u / 256, v / 256), n: n(u / 256, v / 256) }), 9 * (b.e - a.e) / 256, over ? .75 : .5, over ? CYAN : ORANGE, over ? null : PAPER));
 }
 
+// Local maps: `at` gives LKS-92 metres for a place in the file, `to` the reverse. The middle of the file is the middle of the points.
+const MIDDLE = { e: 507725, n: 312725 };
+function askew(w, h, metres, degrees) {
+    const c = Math.cos(degrees * RAD) * metres, s = Math.sin(degrees * RAD) * metres, size = metres * metres;
+    return {
+        w, h,
+        at: (x, y) => { const u = x - w / 2, v = h / 2 - y; return { e: MIDDLE.e + u * c + v * s, n: MIDDLE.n + v * c - u * s }; },
+        to: ({ e, n }) => { const u = e - MIDDLE.e, v = n - MIDDLE.n; return { x: w / 2 + (u * c - v * s) / size, y: h / 2 - (v * c + u * s) / size }; }
+    };
+}
+const LOCAL = { image: askew(3600, 3400, 2, 5), pdf: askew(1800, 1700, 4, -5) }, DOT = 40;
+const FILES = {
+    image: () => png(LOCAL.image.w, LOCAL.image.h, dots(LOCAL.image.at, DOT, .5, BLUE, PAPER)),
+    pdf() {
+        const { w, h, to } = LOCAL.pdf, ink = c => c.map(v => (v / 255).toFixed(4)).join(' ');
+        let draw = `${ink(PAPER)} rg 0 0 ${w} ${h} re f ${ink(BLUE)} rg\n`;
+        const r = DOT / 4, k = r * .5523, circle = (x, y) => [[[r, 0]], [[r, k], [k, r], [0, r]], [[-k, r], [-r, k], [-r, 0]], [[-r, -k], [-k, -r], [0, -r]], [[k, -r], [r, -k], [r, 0]]].map((part, i) => part.map(([u, v]) => `${(x + u).toFixed(4)} ${(y + v).toFixed(4)}`).join(' ') + (i ? ' c' : ' m')).join(' ') + ' f\n';
+        for (let e = 502500; e < 513000; e += 1000) for (let n = 307500; n < 318000; n += 1000) { const p = to({ e, n }); if (p.x > 0 && p.x < w && p.y > 0 && p.y < h) draw += circle(p.x, h - p.y); }
+        return Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Contents 4 0 R>>endobj\n4 0 obj<</Length ${draw.length}>>stream\n${draw}endstream endobj\ntrailer<</Root 1 0 R/Size 5>>\n%%EOF`);
+    }
+};
+
 // --- The finished sheet, measured from its pixels.
 const DPI = 400, MM = 25.4 / DPI;
 const INK = {
@@ -98,11 +121,11 @@ function read(pdf) {
 }
 
 // `want`: scale, grid step, what is on the sheet, the moved centre and rotation.
-function measure(pdf, { scale, step, paper = [210, 297], points = POINTS, base = 'blue', overlay = false, move = [0, 0], rotate = 0, plane = 'lks', width = .2, dotsMin = 4, areaPoints = POINTS }) {
+function measure(pdf, { scale, step, paper = [210, 297], points = POINTS, base = 'blue', overlay = false, move = [0, 0], rotate = 0, plane = 'lks', width = .2, dotsMin = 4, local = null }) {
     const sheet = read(pdf), f = { x: 12, y: 21, w: paper[0] - 24, h: paper[1] - 53 }, to = p => plane === 'lks' ? p : utm35(inverse(p));
     near(sheet.w, paper[0], .1, 'paper width'); near(sheet.h, paper[1], .1, 'paper height');
     const c = Math.cos(rotate * RAD), s = Math.sin(rotate * RAD), turned = p => ({ r: p.e * c + p.n * s, u: p.n * c - p.e * s });
-    const all = areaPoints.map(p => turned(to(p))), mid = k => (Math.min(...all.map(p => p[k])) + Math.max(...all.map(p => p[k]))) / 2, centre = { r: mid('r') + move[0], u: mid('u') + move[1] };
+    const all = POINTS.map(p => turned(to(p))), mid = k => (Math.min(...all.map(p => p[k])) + Math.max(...all.map(p => p[k]))) / 2, centre = { r: mid('r') + move[0], u: mid('u') + move[1] };
     const page = p => { const t = turned(p); return { x: f.x + f.w / 2 + (t.r - centre.r) * 1000 / scale, y: f.y + f.h / 2 - (t.u - centre.u) * 1000 / scale }; };
     const inside = (p, d) => p.x > f.x + d && p.x < f.x + f.w - d && p.y > f.y + d && p.y < f.y + f.h - d, off = { point: 0, map: 0, grid: 0 };
     const compare = (kind, seen, p, limit, what) => { assert.ok(seen, what + ' is missing'); const d = Math.hypot(seen.x - p.x, seen.y - p.y); off[kind] = Math.max(off[kind], d); assert.ok(d <= limit, `${what} is ${d.toFixed(2)} mm off`); };
@@ -115,13 +138,14 @@ function measure(pdf, { scale, step, paper = [210, 297], points = POINTS, base =
         if (wanted) { compare('point', seen, p, .2, 'point ' + q.name); symbols[q.name] = seen; } else assert.equal(seen, null, `point ${q.name} must not be printed`);
     }
     // The map picture: the dot of each square kilometre is where the coordinates say.
-    const mean = areaPoints.reduce((a, p) => ({ e: a.e + p.e / areaPoints.length, n: a.n + p.n / areaPoints.length }), { e: 0, n: 0 }), reach = Math.min(12, Math.ceil(scale / 5000));
+    const mean = POINTS.reduce((a, p) => ({ e: a.e + p.e / POINTS.length, n: a.n + p.n / POINTS.length }), { e: 0, n: 0 }), reach = Math.min(12, Math.ceil(scale / 5000));
     for (const [ink, part, needed] of [[base, 500, true], ['cyan', 750, overlay]]) {
         if (!needed) { if (ink === 'cyan') assert.equal(sheet.count('cyan') > 200, false, 'an overlay nobody chose'); continue; }
         let seen = 0;
         for (let i = -reach; i <= reach; i++) for (let j = -reach; j <= reach; j++) {
             const e = Math.floor(mean.e / 1000 + i) * 1000 + part, n = Math.floor(mean.n / 1000 + j) * 1000 + part, p = page(to({ e, n }));
             if (!inside(p, 5) || POINTS.some(q => { const o = page(to(q)); return Math.hypot(o.x - p.x, o.y - p.y) < 13; })) continue;
+            if (local) { const q = local.to({ e, n }); if (Math.min(q.x, q.y, local.w - q.x, local.h - q.y) < local.w / 60) continue; }
             compare('map', sheet.mark(ink, p.x, p.y, 4), p, .35, `map dot ${e} ${n}`); seen++;
         }
         assert.ok(seen >= dotsMin, `only ${seen} ${ink} map dots`);
@@ -152,8 +176,8 @@ function measure(pdf, { scale, step, paper = [210, 297], points = POINTS, base =
     return { note: [square && `square ${square.toFixed(3)} mm`, `points ${off.point.toFixed(2)}`, `map ${off.map.toFixed(2)}`, `grid ${off.grid.toFixed(2)} mm off`].filter(Boolean).join(', '), symbols };
 }
 
-async function check(browser, device) {
-    const context = await browser.newContext({ ...DEVICES[device], acceptDownloads: true }), errors = [], origin = new URL(site).origin;
+async function check(browser, device, kind) {
+    const context = await browser.newContext({ ...DEVICES[device], acceptDownloads: true }), errors = [], label = `${device} ${kind}`, local = LOCAL[kind], origin = new URL(site).origin;
     context.setDefaultTimeout(20000);
     let step = 'open';
     try {
@@ -175,13 +199,22 @@ async function check(browser, device) {
             return JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
         };
         await page.goto(site + 'routemap/');
-        // An online map; the points get exact places in the map file, everything else is done in the page.
-        await press('Jauna karte'); await page.getByRole('dialog').getByLabel('Nosaukums').fill('Druka'); await press('Izveidot');
+        // The points and the calibration get exact places in the map file, everything else is done in the page.
+        await press('Jauna karte'); await page.getByRole('dialog').getByLabel('Nosaukums').fill('Druka');
+        if (local) {
+            await page.getByRole('dialog').locator('select').selectOption('file');
+            await page.getByRole('dialog').locator('input[type=file]').setInputFiles({ name: 'karte.' + (kind === 'pdf' ? 'pdf' : 'png'), mimeType: kind === 'pdf' ? 'application/pdf' : 'image/png', buffer: FILES[kind]() });
+        }
+        await press('Izveidot');
         await page.locator('.map-tabs').waitFor();
         const file = await save();
-        file.project.points = POINTS.map(({ e, n, ...p }) => ({ ...p, legend: '', code: '', notes: '', pos: { space: 'wgs84', ...inverse({ e, n }) } }));
+        const { source } = file.project, unit = local ? source.widthPx / local.w : 1, spot = p => { const { x, y } = local.to(p); return { x: x * unit, y: y * unit }; };
+        file.project.points = POINTS.map(({ e, n, ...p }) => ({ ...p, legend: '', code: '', notes: '', pos: local ? { space: 'image', ...spot({ e, n }) } : { space: 'wgs84', ...inverse({ e, n }) } }));
         file.project.routes = [{ id: 'rt-1', name: 'Maršruts', pointIds: POINTS.map(p => p.id) }];
-        Object.assign(file.project.source, { layerId: 'topo50' }); file.project.layers = [{ id: 'topo50', visible: true, opacity: 1 }];
+        if (local) {
+            const pairs = [[505500, 311000], [510000, 310500], [509500, 315000], [506000, 314500]].map(([e, n]) => ({ ...spot({ e, n }), e, n }));
+            Object.assign(source, { georef: 'calibrated', calibration: { grid: 'lks92', pairs, residualM: 0 } }); file.project.grid = { type: 'lks92', stepM: 1000 };
+        } else { source.layerId = 'topo50'; file.project.layers = [{ id: 'topo50', visible: true, opacity: 1 }]; }
         file.project.name = 'Mērījums';
         await press('Atvērt failu');
         await page.getByRole('dialog').locator('input[type=file]').setInputFiles({ name: 'm.routemap', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
@@ -200,11 +233,11 @@ async function check(browser, device) {
         const sheet = async (name, want) => {
             step = name;
             await page.locator('.map-sheet svg').first().waitFor();
-            const make = page.getByRole('button', { name: 'Izveidot PDF' }), pdf = path.join(out, `${device}-${name}.pdf`);
+            const make = page.getByRole('button', { name: 'Izveidot PDF' }), pdf = path.join(out, `${device}-${kind}-${name}.pdf`);
             const [file] = await Promise.all([page.waitForEvent('download', { timeout: 90000 }), make.click()]);
             await file.saveAs(pdf);
-            const { note, symbols } = measure(pdf, want);
-            console.log(`${device} ${name}: OK (${note})`);
+            const { note, symbols } = measure(pdf, { ...want, local });
+            console.log(`${label} ${name}: OK (${note})`);
             return symbols;
         };
         const own = async text => { await choice('Mērogs').selectOption('own'); const i = page.getByLabel('Savs 1:N'); await i.fill(text); await i.press('Tab'); };
@@ -239,12 +272,15 @@ async function check(browser, device) {
         await sheet('ends', { scale: 25000, step: 1000, points: [POINTS[0], POINTS[3]] });
         await choice('Punkti').selectOption('all');
         step = 'layers';
-        await page.getByLabel('Tie paši, kas redaktorā').uncheck();
-        await choice('Pamatkarte drukai').selectOption('osm-fr'); await page.getByLabel('Pārgājienu takas').check();
-        await sheet('layers', { scale: 25000, step: 1000, base: 'orange', overlay: true });
-        await page.getByLabel('Pārgājienu takas').uncheck();
-        await sheet('base-only', { scale: 25000, step: 1000, base: 'orange' });
-        await page.getByLabel('Tie paši, kas redaktorā').check();
+        if (local) assert.equal(await page.getByRole('heading', { name: 'Drukas slāņi' }).count(), 0, 'a local map has no layers to choose');
+        else {
+            await page.getByLabel('Tie paši, kas redaktorā').uncheck();
+            await choice('Pamatkarte drukai').selectOption('osm-fr'); await page.getByLabel('Pārgājienu takas').check();
+            await sheet('layers', { scale: 25000, step: 1000, base: 'orange', overlay: true });
+            await page.getByLabel('Pārgājienu takas').uncheck();
+            await sheet('base-only', { scale: 25000, step: 1000, base: 'orange' });
+            await page.getByLabel('Tie paši, kas redaktorā').check();
+        }
         if (device === 'desktop') {
             await page.getByLabel('Režģa biezums').selectOption('0.5');
             await sheet('grid-0.5', { scale: 25000, step: 1000, width: .5 });
@@ -254,7 +290,7 @@ async function check(browser, device) {
             await choice('Mērogs').selectOption('50000');
             await sheet('50000', { scale: 50000, step: 2000 });
             await choice('Mērogs').selectOption('100000');
-            await sheet('100000', { scale: 100000, step: 5000, dotsMin: 20 });
+            await sheet('100000', { scale: 100000, step: 5000, dotsMin: local ? 15 : 20 });
             // 1:12 500 does not fit A4: the scale stays and the page offers what helps.
             await own('12500');
             await page.getByRole('heading', { name: 'Karte neietilpst lapā' }).waitFor();
@@ -272,21 +308,21 @@ async function check(browser, device) {
         step = 'after a reload';
         await page.waitForTimeout(500); await page.reload(); await tab('Druka');
         await sheet('reloaded', { scale: 25000, step: 1000 });
-        await page.screenshot({ path: path.join(out, `${device}-studio.png`) });
+        await page.screenshot({ path: path.join(out, `${device}-${kind}-studio.png`) });
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page is wider than the screen');
         step = 'map file';
         const saved = (await save()).project;
-        assert.deepEqual(saved.layers.map(l => l.id), ['topo50'], 'print layers must not change the layers of the editor');
+        if (!local) assert.deepEqual(saved.layers.map(l => l.id), ['topo50'], 'print layers must not change the layers of the editor');
         assert.deepEqual([saved.points.map(p => p.symbol), saved.groups[0].pointIds], [['triangle', 'diamond', 'square', 'double'], ['pt-1', 'pt-3']]);
         assert.deepEqual(errors, []);
-        console.log(`${device}: OK`);
+        console.log(`${label}: OK`);
     } catch (error) {
-        await context.pages().at(-1)?.screenshot({ path: path.join(out, `${device}-failed.png`), fullPage: true }).catch(() => {});
-        console.error(`${device}: FAILED at ${step}`, error.message, errors);
+        await context.pages().at(-1)?.screenshot({ path: path.join(out, `${device}-${kind}-failed.png`), fullPage: true }).catch(() => {});
+        console.error(`${label}: FAILED at ${step}`, error.message, errors);
         process.exitCode = 1;
     } finally { await context.close(); }
 }
 (async () => {
     const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: ['--no-sandbox'] });
-    try { for (const device of Object.keys(DEVICES)) await check(browser, device); console.log('results: ' + out); } finally { await browser.close(); }
+    try { for (const kind of kinds.length ? kinds : ['online', 'image', 'pdf']) for (const device of Object.keys(DEVICES)) await check(browser, device, kind); console.log('results: ' + out); } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
