@@ -4,7 +4,7 @@
 const routeMapModel = (handoff => {
     // Darba noklusējumi, nevis īpašnieka lēmumi. Maina tikai šeit.
     const DEFAULTS = Object.freeze({
-        grid: 'lks92', digits: 8, coordinateRounding: 'truncate', angleStepDeg: 1, distanceStepM: 10,
+        grid: 'lks92', digits: 8, coordinateRounding: 'truncate', angleStepDeg: 0.1, distanceStepM: 1,
         fields: Object.freeze({ from: 'grade', to: 'grade', angle: 'grade', distance: 'grade', legend: 'given', notes: 'off', mark: 'off' })
     });
     const { MapError, fail, need, copy, isObject, isId, text, count, within, time, sha, shape, list, parse, MAX_LEGS, MAX_JSON, DIGITS } = handoff.kit;

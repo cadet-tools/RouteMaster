@@ -104,7 +104,8 @@ const measure = { engine: 'prototype', grid: 'lks92', planar: handoff.payload.pl
     const a = handoff.payload.planar[i], angle = (Math.atan2(b.e - a.e, b.n - a.n) * 180 / Math.PI + 360) % 360;
     return { angle, distance: Math.hypot(b.e - a.e, b.n - a.n) };
 }) };
-assert.deepEqual(model.buildHandoff(example, 'rt-1', measure, { printScale: 10000 }), handoff);
+assert.deepEqual([model.DEFAULTS.angleStepDeg, model.DEFAULTS.distanceStepM], [0.1, 1]);
+assert.deepEqual(model.buildHandoff(example, 'rt-1', measure, { printScale: 10000, angleStepDeg: 1, distanceStepM: 10 }), handoff);
 // Atbilde ir noapaļota, bet nenoapaļotās vērtības paliek pie kartītes, un vērtējamos laukos tās nenonāk.
 {
     const card = handoffs.toCard(handoff), { exact } = card.mapLink.calc;
@@ -148,7 +149,7 @@ const turned = model.copy(measure);
 turned.legs[0].angle = 359.7;
 // Bez marķējuma pie sasniedzamiem punktiem lauks ir izslēgts; starta marķējums neskaitās.
 assert.equal(model.buildHandoff({ ...example, points: example.points.map((p, i) => ({ ...p, code: i ? '' : 'S1' })) }, 'rt-1', measure, { printScale: 10000 }).payload.fields.mark, 'off');
-assert.equal(model.buildHandoff(example, 'rt-1', turned, { printScale: 10000 }).payload.legs[0].angle, '0');
+assert.equal(model.buildHandoff(example, 'rt-1', turned, { printScale: 10000, angleStepDeg: 1 }).payload.legs[0].angle, '0');
 const fine = model.buildHandoff(example, 'rt-1', measure, { printScale: 10000, angleStepDeg: 0.1, distanceStepM: 1, digits: 10 }).payload;
 assert.equal(fine.legs[0].angle, '79.2');
 assert.equal(fine.legs[0].from.length, 10);
