@@ -8,7 +8,7 @@ addEventListener('DOMContentLoaded', () => {
     const tr = (lv, en) => uiLanguage === 'en' ? en : lv;
     const mapOf = record => { const id = routeSuite.id(record?.mapLink?.publishedMapId); return id ? routeSuite.read('map-pub:' + id) : null; };
     const fresh = map => ({ mode: 'digital', tools: TOOLS.map(([id]) => id), controls: { zoom: true, pan: true, grid: true, layers: false },
-        show: Object.fromEntries(SHOW.map(([key]) => [key, map.snapshot.participantView[key] === true])) });
+        show: Object.fromEntries(SHOW.map(([key]) => [key, map.snapshot.participantView[key] === true && (key !== 'route' || map.snapshot.participantView.points === true)])) });
 
     // Fields left out in the record mean what RouteWrite and the publisher take them for: zoom and move on, the rest as set in RouteMap.
     const settled = (use, map) => { const base = fresh(map); return { ...use, tools: use.tools || base.tools, controls: { zoom: true, pan: true, grid: false, layers: false, ...use.controls }, show: { ...base.show, ...use.show } }; };
@@ -26,6 +26,7 @@ addEventListener('DOMContentLoaded', () => {
     function warnings(use, map) {
         const out = [], coordinates = ['from', 'to'].some(k => !given[k] && refs.some(r => String(r[k] || '').trim()));
         if (use.show.points) out.push(tr('Redzama punkta vietu var izmērīt arī ar citiem rīkiem ārpus RouteWrite.', 'The place of a visible point can also be measured with other tools outside RouteWrite.'));
+        else if (use.show.route) out.push(tr('Maršruta līnija parāda arī slēpto punktu vietas. Ja punktiem jāpaliek slēptiem, izslēdz līniju.', 'The route line also shows the places of the hidden points. To keep them hidden, turn the line off.'));
         else out.push(tr('Punkti kartē nebūs redzami. Pārliecinies, ka dalībnieks tos var atrast pēc dotajām koordinātām vai apraksta.', 'Points will not be visible. Make sure the participant can find them from the given coordinates or description.'));
         if ((coordinates || use.tools.includes('coordinateScale')) && !(use.show.grid && map.snapshot.grid.type !== 'none')) out.push(tr('Režģis kartē nebūs redzams, tāpēc koordinātas nolasīt nevar un koordinātu noteicējs neder.', 'The grid will not be visible, so coordinates cannot be read and the coordinate scale does not work.'));
         // Scale, grid step and instruments have to fit together: the ruler follows the card scale, the compass edge is 1 : 25 000, the coordinate scale covers one kilometre square.
@@ -48,7 +49,7 @@ addEventListener('DOMContentLoaded', () => {
             choice('digital', tr('Interaktīva digitālā karte', 'Interactive digital map'), blocked || tr('Karte ar instrumentiem atveras blakus kartītei. Dalībnieks mēra pats, atbildes netiek rādītas.', 'The map with instruments opens beside the card. The participant measures; no answers are shown.'), !!blocked && !digital) +
             (digital && !blocked ? '<div class="grid3 mt"><div><h3>' + tr('Instrumenti', 'Instruments') + '</h3>' + checks('tools', TOOLS, id => use.tools.includes(id)) +
                 '</div><div><h3>' + tr('Kartes vadība', 'Map controls') + '</h3>' + checks('controls', CONTROLS, key => use.controls[key], key => key === 'grid' && !use.show.grid || key === 'layers' && map.snapshot.source.kind !== 'online') +
-                '</div><div><h3>' + tr('Kartē rādīt', 'Show on the map') + '</h3>' + checks('show', SHOW, key => use.show[key], key => key === 'names' && !use.show.points || key === 'grid' && map.snapshot.grid.type === 'none') + '</div></div>' + warnings(use, map) : '') +
+                '</div><div><h3>' + tr('Kartē rādīt', 'Show on the map') + '</h3>' + checks('show', SHOW, key => use.show[key], key => key === 'names' && !use.show.points || key === 'route' && !use.show.points && !use.show.route || key === 'grid' && map.snapshot.grid.type === 'none') + '</div></div>' + warnings(use, map) : '') +
             '</fieldset>' + (off ? '<p class="hint">' + tr('Uzdevums jau ir publicēts, tāpēc kartes izvēli mainīt vairs nevar. Izveido kopiju vai jaunu grupas nodarbību.', 'The task is already published, so the map choice cannot be changed. Make a copy or a new group session.') + '</p>' : '') + '</section>';
     }
     function change(target) {
@@ -63,6 +64,8 @@ addEventListener('DOMContentLoaded', () => {
             const use = record.mapUse = settled(cp(record.mapUse), map);
             if (group === 'tools') use.tools = TOOLS.map(([id]) => id).filter(id => id === key ? target.checked : use.tools.includes(id));
             else use[group][key] = target.checked;
+            // The line goes through every point, so hidden points with a visible line would give their places away.
+            if (group === 'show' && key === 'points' && !target.checked) use.show.route = false;
         } else return;
         saveWorkspace();
         const name = target.dataset.mapUse;

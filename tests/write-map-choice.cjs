@@ -38,7 +38,13 @@ async function main(dir) {
         await at('controls:layers').check();
         await at('show:route').check();
         assert.match(await page.locator('#mapChoice').innerText(), /punktu secību/);
+        // Hiding the points hides the line too: it would show their places.
+        await at('show:points').uncheck();
+        assert.deepEqual([(await use()).show.route, await at('show:route').isDisabled()], [false, true]);
+        await page.evaluate(() => { activeRecord().mapUse.show.route = true; render(); });
+        assert.match(await page.locator('#mapChoice').innerText(), /slēpto punktu vietas/);
         await at('show:route').uncheck();
+        await at('show:points').check();
         // Scale, grid step and instruments that do not fit together are named; the grading is not changed by itself.
         const notes = () => page.locator('#mapChoice').innerText();
         const scaleTo = value => page.evaluate(v => { const e = document.getElementById('scaleSel'); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, value);
