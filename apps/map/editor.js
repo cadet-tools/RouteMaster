@@ -25,7 +25,24 @@ const routeMapEdits = (() => {
     }
     const point = (d, id) => d.points.find(p => p.id === id);
     function movePoint(d, id, pos) { point(d, id).pos = pos; }
-    function setRole(d, id, role) { Object.assign(point(d, id), { role, symbol: SYMBOLS[role] }); }
+    // Vadītāja izvēlētu simbolu veida maiņa nepārraksta; veida paša simbols mainās līdzi.
+    function setRole(d, id, role) { const x = point(d, id); if (x.symbol === SYMBOLS[x.role]) x.symbol = SYMBOLS[role]; x.role = role; }
+    function addGroup(d, name, pointIds = []) {
+        const id = uniqueId(d.groups, 'gr-');
+        d.groups.push({ id, name, pointIds });
+        return id;
+    }
+    function inGroup(d, groupId, id, on) {
+        const g = d.groups.find(x => x.id === groupId);
+        g.pointIds = g.pointIds.filter(x => x !== id);
+        if (on) g.pointIds.push(id);
+    }
+    const ENGLISH = { circle: 'Circle', square: 'Square', diamond: 'Diamond', triangle: 'Triangle', cross: 'Cross', double: 'Double circle' };
+    // Izvēles saraksts; nezināms simbols no cita faila paliek izvēlēts.
+    function symbolOptions(engine, english, now) {
+        const list = engine.symbols.map(s => [s.id, english && ENGLISH[s.id] || s.name]);
+        return list.some(([id]) => id === now) ? list : [[now, now], ...list];
+    }
     function removePoint(d, id) {
         d.points = d.points.filter(p => p.id !== id);
         for (const list of [d.routes, d.groups]) for (const item of list) item.pointIds = item.pointIds.filter(x => x !== id);
@@ -49,7 +66,7 @@ const routeMapEdits = (() => {
         d.layers = d.layers.filter(l => l.id !== layerId);
         if (on) d.layers.push({ id: layerId, visible: true, opacity: 1 });
     }
-    return { addPoint, movePoint, setRole, removePoint, addRoute, removeRoute, setBase, setOverlay };
+    return { addPoint, movePoint, setRole, addGroup, inGroup, symbolOptions, removePoint, addRoute, removeRoute, setBase, setOverlay };
 })();
 
 const routeMapEditor = (() => {
@@ -130,7 +147,8 @@ const routeMapEditor = (() => {
             const roles = [['start', t('Starts', 'Start')], ['control', t('Kontrolpunkts', 'Control')], ['finish', t('Finišs', 'Finish')]];
             const text = (label, key, maxlength, extra) => field(label, edit({ type: 'text', maxlength, ...extra }, x => at(x)[key] ?? '', (d, v) => { at(d)[key] = v; }));
             form.replaceChildren(h('div', { class: 'card map-form' }, h('div', { class: 'row' }, h('h2', {}, t('Izvēlētais punkts', 'Selected point')), h('span', { class: 'spacer' }), button('×', () => select(null), 'iconbtn ghost', { 'aria-label': t('Aizvērt', 'Close') })),
-                h('div', { class: 'map-pair' }, text(t('Nosaukums', 'Name'), 'name', 10, { named: 'point' }), field(t('Veids', 'Type'), edit({ options: roles }, x => at(x).role, (d, v) => edits.setRole(d, selected, v)))),
+                h('div', { class: 'map-pair' }, text(t('Nosaukums', 'Name'), 'name', 10, { named: 'point' }), field(t('Veids', 'Type'), edit({ options: roles }, x => at(x).role, (d, v) => { edits.setRole(d, selected, v); setTimeout(paintForm); }))),
+                field(t('Simbols', 'Symbol'), edit({ options: edits.symbolOptions(engine, ctx.english(), at(p()).symbol) }, x => at(x).symbol, (d, v) => { at(d).symbol = v; })),
                 text(t('Leģenda', 'Description'), 'legend', 120), text(t('Marķējums dabā', 'Marking on site'), 'code', 20), text(t('Piezīmes vadītājam', 'Notes for the instructor'), 'notes', 200),
                 !readOnly && button(t('Izņemt punktu', 'Remove point'), () => { const id = selected; if (change(d => edits.removePoint(d, id))) { paintForm(); say(t('Punkts izņemts. To var atsaukt.', 'Point removed. You can undo this.')); } }, 'sm danger')));
         }

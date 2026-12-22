@@ -165,6 +165,12 @@ Profils ir neatkarīgs no redaktorā ieslēgtajiem slāņiem. Vienam projektam p
 Noteikumi:
 - Ja teritorija izvēlētajā mērogā neietilpst, PDF neveido. Vadītājs izvēlas citu lapu, mērogu vai teritoriju. Mērogu klusām nemaina.
 - Režīmā `fit` rāda aprēķināto mērogu un norāda, ka tas nav apaļš.
+- Mēroga izvēlē ir 1:5000 līdz 1:100 000, savs veselais 1:N (1000 līdz 1 000 000) un «Ietilpināt lapā». Režģa solis seko mērogam pēc tām pašām robežām kā dzinējā. Ietilpinātā lapā soli izvēlas dzinējs, laukumu nepārvieto, un ar vienu pogu aprēķināto mērogu var nofiksēt. Ja visas dalībnieka lapas ir ietilpinātas, pie nodošanas RouteCards par to brīdina, jo kartītes mērogs var nesakrist.
+- `layers: null` nozīmē «tie paši, kas redaktorā» (noklusējums). Citādi tas ir savs saraksts: viena pamatkarte un papildslāņi. Redaktora slāņus tas nemaina: slāni, kura projektā nav, pieliek tikai drukai nodotajai kopijai.
+- Punkti: visi, tikai starts un finišs, izvēlētie (`show: 'selected'` ar `ids`) vai neviens. Izvēlētos var paņemt arī no punktu grupas. Vēlāk grupai pievienots punkts jau sagatavotā lapā neparādās pats.
+- Režģa krāsa un līnijas biezums (0,1 līdz 0,5 mm) ir izvēlami; noklusējums paliek `#1E5F96` un 0,2 mm.
+- Drukas laukumu pārvieto, velkot ar peli vai ar bultiņām, kas der arī telefonā un ar tastatūru. Viens spiediens ir 20 mm lapā.
+- Punkta simbolu izvēlas redaktorā vai punktu tabulā. Veida maiņa nomaina simbolu tikai tad, ja vadītājs to nav izvēlējies pats.
 - Nekalibrētai kartei `scale`, režģis un koordinātu rāmis nav pieejams.
 - `audience: "participant"` brīdina, ja profilā ir maršruta līnija.
 

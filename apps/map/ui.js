@@ -220,11 +220,23 @@ const routeMapUI = (() => {
             return [
                 project.points.length ? h('ul', { class: 'map-list' }, project.points.map((p, i) => h('li', { class: 'card map-point' },
                     field(t('Nosaukums', 'Name'), edit({ type: 'text', maxlength: 10, named: 'point' }, x => x.points[i].name, (d, v) => { d.points[i].name = v; })),
-                    field(t('Veids', 'Type'), edit({ options: roles }, x => x.points[i].role, (d, v) => routeMapEdits.setRole(d, d.points[i].id, v))),
+                    field(t('Veids', 'Type'), edit({ options: roles }, x => x.points[i].role, (d, v) => { routeMapEdits.setRole(d, d.points[i].id, v); setTimeout(draw); })),
+                    field(t('Simbols', 'Symbol'), edit({ options: routeMapEdits.symbolOptions(engine, lang === 'en', p.symbol) }, x => x.points[i].symbol, (d, v) => { d.points[i].symbol = v; })),
                     field(t('Leģenda', 'Description'), edit({ type: 'text', maxlength: 120 }, x => x.points[i].legend, (d, v) => { d.points[i].legend = v; })),
                     field(t('Marķējums dabā', 'Marking on site'), edit({ type: 'text', maxlength: 20 }, x => x.points[i].code, (d, v) => { d.points[i].code = v; })),
-                    field(t('Piezīmes vadītājam', 'Notes for the instructor'), edit({ type: 'text', maxlength: 200 }, x => x.points[i].notes, (d, v) => { d.points[i].notes = v; }))))) : h('div', { class: 'card quiet' }, h('h2', {}, t('Kartē nav punktu', 'The map has no points')))
+                    field(t('Piezīmes vadītājam', 'Notes for the instructor'), edit({ type: 'text', maxlength: 200 }, x => x.points[i].notes, (d, v) => { d.points[i].notes = v; }))))) : h('div', { class: 'card quiet' }, h('h2', {}, t('Kartē nav punktu', 'The map has no points'))),
+                project.points.length > 0 && groups()
             ];
+        }
+        // Grupas ir vadītājam: drukā ar vienu pogu parāda tikai vienas grupas punktus. Dalībnieka kartē tās nenonāk.
+        function groups() {
+            return h('div', { class: 'card map-groups' }, h('div', { class: 'row' }, h('h2', {}, t('Punktu grupas', 'Point groups')), h('span', { class: 'spacer' }),
+                !readOnly && button(t('Jauna punktu grupa', 'New point group'), () => ask({ title: t('Jauna punktu grupa', 'New point group'), value: t('Grupa ', 'Group ') + (project.groups.length + 1), ok: t('Izveidot', 'Create'), run: name => { commit(d => { routeMapEdits.addGroup(d, name); }, true); } }))),
+                h('p', { class: 'muted' }, t('Drukas studijā ar grupu var izvēlēties, kurus punktus rādīt. Viens punkts drīkst būt vairākās grupās.', 'In the print studio a group chooses which points to show. A point can be in several groups.')),
+                project.groups.map(g => h('div', { class: 'map-group', role: 'group', 'aria-label': g.name }, h('div', { class: 'row' }, h('b', {}, g.name), h('span', { class: 'muted' }, String(g.pointIds.length)), h('span', { class: 'spacer' }),
+                    !readOnly && button(t('Pārdēvēt', 'Rename'), () => ask({ title: t('Grupas nosaukums', 'Group name'), value: g.name, ok: t('Saglabāt', 'Save'), run: name => { commit(d => { d.groups.find(x => x.id === g.id).name = name; }, true); } }), 'sm'),
+                    !readOnly && button(t('Dzēst grupu', 'Delete group'), () => commit(d => { d.groups = d.groups.filter(x => x.id !== g.id); }, true), 'sm danger')),
+                    h('div', { class: 'map-checks' }, project.points.map(p => { const box = h('input', { type: 'checkbox', checked: g.pointIds.includes(p.id), disabled: readOnly, onchange: () => { if (!commit(d => routeMapEdits.inGroup(d, g.id, p.id, box.checked), true)) box.checked = !box.checked; } }); return h('label', {}, box, p.name); })))));
         }
         function route() {
             const r = currentRoute(), names = Object.fromEntries(project.points.map(p => [p.id, p.name]));
@@ -298,6 +310,7 @@ const routeMapUI = (() => {
             const send = button(simulated ? t('Pārbaudīt nodošanu (simulācija)', 'Test the handover (simulation)') : t('Izveidot kartīti RouteCards', 'Create card in RouteCards'), () => { const done = attempt(() => handOver(envelope)); if (done) say(done.value || ''); }, 'primary', { disabled: true });
             const describe = {
                 scale: m => t('Kartītē norādīts mērogs 1:', 'The card says 1:') + m.scale.toLocaleString('lv-LV') + t(', bet dalībnieka drukas karte ir 1:', ', but the printed participant map is 1:') + m.printed.toLocaleString('lv-LV') + '.',
+                fit: () => t('Drukātajai dalībnieka kartei mērogs ir ietilpināts lapā. Drukas studijā to nofiksē un kartītē norādi to pašu.', 'The printed participant map has a fitted scale. Fix it in the print studio and use the same scale on the card.'),
                 digits: m => t('Uz papīra šajā mērogā koordinātu noteicēja mazākā iedaļa ir ', 'On paper at this scale the smallest division of the coordinate reader is ') + m.division + t(' m, tāpēc ', ' m, so ') + m.precision + t(' m precizitāti nolasīt nevar. Izvēlies mazāk ciparu vai citu mērogu.', ' m precision cannot be read. Choose fewer digits or another scale.'),
                 paper: m => t('Drukātā karte: ' + m.message, 'Printed map: the coordinate reader does not fit its grid.'),
                 mgrs: m => (m.on === 'paper' ? t('Drukātajai dalībnieka kartei ir MGRS režģis, bet atbildes ir LKS-92 režģī. ', 'The printed participant map has an MGRS grid, but the answers are in LKS-92. ') : t('Interaktīvajai kartei ir MGRS režģis, bet atbildes ir LKS-92 režģī. ', 'The interactive map has an MGRS grid, but the answers are in LKS-92. ')) + t('Koordinātas nesakritīs, un leņķi var atšķirties par vairāk nekā 2°. Dalībniekam izvēlies LKS-92.', 'Coordinates will not match, and bearings can differ by more than 2°. Choose LKS-92 for the participant.'),
@@ -313,7 +326,7 @@ const routeMapUI = (() => {
                     choose(t('Koordinātu cipari', 'Coordinate digits'), rules.digits, model.DIGITS.map(d => [d, d + (d === 12 ? t(', pilna koordināta', ', full coordinate') : ', ' + 10 ** (5 - d / 2) + ' m')]), v => { rules.digits = +v; }),
                     choose(t('Leņķis', 'Bearing'), rules.angleStepDeg, [[0.1, '0,1°'], [1, '1°'], [5, '5°']], v => { rules.angleStepDeg = +v; }),
                     choose(t('Attālums', 'Distance'), rules.distanceStepM, [[1, '1 m'], [10, '10 m'], [50, '50 m']], v => { rules.distanceStepM = +v; }),
-                    choose(t('Kartes mērogs', 'Map scale'), rules.printScale, SCALES.map(s => [s, '1:' + s.toLocaleString('lv-LV')]), v => { rules.printScale = +v; }))),
+                    choose(t('Kartes mērogs', 'Map scale'), rules.printScale, [...new Set([...SCALES, rules.printScale, ...project.printProfiles.map(x => x.extent.scale).filter(Boolean)])].sort((a, b) => a - b).map(s => [s, '1:' + s.toLocaleString('lv-LV')]), v => { rules.printScale = +v; }))),
                 h('div', { class: 'card' }, h('h2', {}, t('Mērogs, režģis un instrumenti', 'Scale, grid and instruments')), conflicts.length
                     ? h('ul', { class: 'map-conflicts' }, conflicts.map(m => h('li', {}, describe[m.code](m))))
                     : h('p', { class: 'muted' }, t('Nesaderību nav: atbildes var nomērīt ar izvēlēto karti.', 'No conflicts: the answers can be measured on the chosen map.'))),

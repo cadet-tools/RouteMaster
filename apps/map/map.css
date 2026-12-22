@@ -19,7 +19,7 @@
 .map-tabs a[aria-current]{color:var(--ink);border-color:var(--accent)}
 .map-gap{margin:0 0 16px}
 .map-scroll+.map-gap{margin:14px 0}
-.map-point{display:grid;grid-template-columns:110px 160px minmax(0,1fr) 150px;gap:12px;padding:16px}
+.map-point{display:grid;grid-template-columns:110px 160px 150px minmax(0,1fr) 150px;gap:12px;padding:16px}
 .map-point>:last-child{grid-column:1/-1}
 .map-order li,.map-versions li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .map-order{counter-reset:p;margin-top:12px}
@@ -70,6 +70,10 @@
 .map-page main:has(.map-print){max-width:1400px}
 .map-print:has(.map-sheet){display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
 .map-sheet{margin-top:16px;overflow:auto}
+.map-nudge{margin-top:16px;gap:8px}
+.map-nudge[hidden]{display:none}
+.map-group{margin-top:16px;padding-top:12px;border-top:1px solid var(--line-strong)}
+.map-field input[type=color]{width:100%;height:46px;padding:4px}
 .map-sheet.movable{cursor:grab;overflow:hidden}
 .map-sheet.movable:active{cursor:grabbing}
 .map-print-main .map-gap{margin:10px 0}
@@ -90,7 +94,7 @@
     .map-title>.muted{padding:0}
     .map-point{grid-template-columns:1fr 1fr}
     .map-point>:nth-child(3){grid-column:1/-1}
-    .map-point>:nth-child(4){grid-column:1/-1}
+    .map-point>:nth-child(4),.map-point>:nth-child(5){grid-column:1/-1}
     .map-rules{grid-template-columns:1fr 1fr}
     .map-send button{width:100%}
 }
