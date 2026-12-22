@@ -126,6 +126,11 @@ module.exports = async ({ browser, site }) => {
                 assert.equal(got.data.points.length, 4);
                 const text = JSON.stringify(task.public);
                 assert.ok(!/ZQX79|"lat"|"lng"|projectId|Ceļa tests"|legend"\s*:\s*"/.test(JSON.stringify(got.data)));
+                // The unrounded answers are on the card only.
+                const exact = card.link.calc.exact.legs.flatMap(l => [l.angle, l.distance]).map(String).filter(v => v.length > 6);
+                assert.ok(exact.length > 0 && !/mapLink|"exact"/.test(text));
+                const held = await learner.evaluate(() => JSON.stringify([publicTask, { ...localStorage }]));
+                for (const value of exact) assert.ok(!text.includes(value) && !held.includes(value));
                 assert.ok(!text.includes('ZQX79') && !text.includes(card.link.projectId));
                 console.log('task link with the map: ' + task.link.length + ' characters, without: ' + paper.link.length);
             }
