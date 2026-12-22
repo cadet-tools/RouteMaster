@@ -35,7 +35,7 @@
 .map-scroll tbody th{color:var(--ink);border-bottom-color:var(--line)}
 .map-scroll .mono{font-family:'IBM Plex Mono',ui-monospace,monospace;white-space:nowrap}
 .map-warn{background:var(--near-soft);color:var(--near);font-weight:600;padding:12px 14px;border-radius:10px;margin:0 0 16px}
-.map-status{position:sticky;bottom:12px;width:fit-content;max-width:100%;margin:16px auto 0;padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600}
+.map-status{position:sticky;bottom:12px;width:fit-content;max-width:100%;margin:16px auto 0;padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;pointer-events:none}
 .map-status:empty{visibility:hidden}
 .map-status.bad{background:var(--bad);color:var(--bg)}
 /* Virs kartes loga augšā: kartes autorības norādei apakšā jābūt redzamai. */
@@ -68,14 +68,21 @@
 .map-side .card{padding:16px;margin-bottom:12px}
 .map-side th,.map-side td{padding:7px 6px}
 .map-page main:has(.map-print){max-width:1400px}
+/* Studija pārzīmējas savā vietā; pārlūka ritināšanas enkurs lapu tad pabīdītu. */
+.map-page main:has(.map-print){overflow-anchor:none}
 .map-print:has(.map-sheet){display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
 .map-sheet{margin-top:16px;overflow:auto}
 .map-nudge{margin-top:16px;gap:8px}
 .map-nudge[hidden]{display:none}
+.map-nudge button.on{background:var(--accent-soft);border-color:var(--accent)}
 .map-group{margin-top:16px;padding-top:12px;border-top:1px solid var(--line-strong)}
 .map-field input[type=color]{width:100%;height:46px;padding:4px}
 .map-sheet.movable{cursor:grab;overflow:hidden}
 .map-sheet.movable:active{cursor:grabbing}
+/* Ieslēgta vilkšana ar pirkstu: lapu ritina ārpus kartes, tuvināt ar diviem pirkstiem joprojām var. */
+/* Lapa pati ir ritināms konteiners, tāpēc aizliegums jāuzliek arī tās saturam. */
+.map-sheet.movable.finger,.map-sheet.movable.finger *{touch-action:pinch-zoom}
+.map-sheet.movable.finger{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:2px solid var(--accent);outline-offset:2px}
 .map-print-main .map-gap{margin:10px 0}
 .map-print .map-warn{margin:12px 0}
 @media (max-width:900px){
