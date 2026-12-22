@@ -1076,6 +1076,11 @@ function startMaster() {
         try { localStorage.setItem('route-suite:wiped', String(Date.now())); localStorage.removeItem('route-suite:wiped'); } catch { }
         return wipeKeys(localStorage).length === 0;
     }
+    // Local map files of RouteMap (images, PDF) are in IndexedDB. A blocked database must not stop the rest of the wipe.
+    const wipeMapFiles = () => new Promise(done => {
+        const timer = setTimeout(() => done(false), 3000), finish = ok => { clearTimeout(timer); done(ok); };
+        try { const request = indexedDB.deleteDatabase('route-suite-map'); request.onsuccess = () => finish(true); request.onerror = () => finish(false); } catch { finish(false); }
+    });
     function wipeDialog() {
         const m = model(), cloud = routeDrive.cloudState();
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', code = Array.from(crypto.getRandomValues(new Uint32Array(5)), n => chars[n % chars.length]).join('');
@@ -1126,6 +1131,7 @@ function startMaster() {
                 }
             }
             wipeLocal();
+            if (!await wipeMapFiles()) routeDev.log('W', 'wipe: map files were not deleted');
             routeDev.log('I', 'wipe: local data cleared' + (alsoCloud?.checked ? ' + drive copy' : ''));
             dialog.close();
             location.replace(location.pathname + '#overview');

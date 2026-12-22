@@ -209,8 +209,65 @@ function toolGradingContent(record) {
     return JSON.stringify({ refs, given, graded, cfg: grading });
 }
 function toolReviewContent(record) {
-    const { title, group, school, refs, cfg, given, graded, published, retake, cardId, closed } = record;
-    return JSON.stringify({ title, group, school, refs, cfg, given, graded, published, retake, cardId, closed });
+    // `mapLink` (docs/MAP-INTEGRATION.md) refreshes the review copy, but it is not a grading input: the revision stays.
+    const { title, group, school, refs, cfg, given, graded, published, retake, cardId, closed, mapLink } = record;
+    return JSON.stringify({ title, group, school, refs, cfg, given, graded, published, retake, cardId, closed, mapLink });
+}
+
+// The map of a card stays on the record, never in `refs` or the published task: refs go to the grading server and the
+// task goes to the participant. Group sessions and retakes keep the map version of the card they were made from.
+{
+    const baseCopy = copyCardSettings, baseDuplicate = duplicateTask;
+    copyCardSettings = (source, record) => {
+        const copy = baseCopy(source, record);
+        if (source.mapLink) copy.mapLink = cp(source.mapLink);
+        return copy;
+    };
+    duplicateTask = async (taskId, options) => {
+        const link = workspace.tasks[taskId]?.mapLink;
+        await baseDuplicate(taskId, options);
+        if (link) { activeRecord().mapLink = cp(link); saveWorkspace(); }
+    };
+}
+
+// A route prepared in RouteMap (?map=<nonce>) becomes a new unpublished card. It never changes an existing card.
+// Off unless the build has ROUTE_MAP=1; the envelope check and conversion belong to RouteMap (apps/map/handoff.js).
+async function toolReceiveMap(url) {
+    const nonce = url.searchParams.get('map');
+    if (nonce === null) return false;
+    url.searchParams.delete('map');
+    history.replaceState(null, '', url.href);
+    const failed = uiLanguage === 'en' ? 'The route was not received. Open RouteMap and send it to RouteCards again.'
+        : 'Maršruts nav saņemts. Atver RouteMap un nodod to RouteCards vēlreiz.';
+    if (!routeSuite.id(nonce)) throw Error(failed);
+    const key = 'route-suite:v1:map-handoff:' + nonce;
+    let handoff = null;
+    try { handoff = JSON.parse(sessionStorage.getItem(key)); } catch { }
+    sessionStorage.removeItem(key);
+    if (!handoff || !(handoff.expires >= Date.now())) throw Error(failed);
+    const card = routeMapHandoff.toCard(routeMapHandoff.check(handoff.envelope));
+    const before = workspace.activeId;
+    await createTask(false, true);
+    const created = workspace.activeId;
+    try {
+        title = availableCardTitle(card.title);
+        refs = cp(card.refs);
+        given = { ...defaultGiven(), ...card.given };
+        cfg = { ...cfg, ...card.cfg };
+        activeRecord().mapLink = cp(card.mapLink);
+        validateRefs();
+        saveWorkspace();
+        if (storageError) throw Error(storageError);
+    } catch (error) {
+        await activate(before);
+        delete workspace.tasks[created];
+        saveWorkspace();
+        throw error;
+    }
+    page = 'editor';
+    notice = uiLanguage === 'en' ? 'A new card was created from the map. Check the answers before giving it to a group.'
+        : 'No kartes izveidota jauna kartīte. Pārbaudi atbildes, pirms dod to grupai.';
+    return true;
 }
 
 function toolAfterSave() {
@@ -244,6 +301,7 @@ function toolAfterSave() {
     snapshot.routeReviewRevision = revision;
     if (changed || !oldSnapshot.routeReviewRevision) routeSuite.write(reviewKey, snapshot);
     const assignment = { task: record.id, title: record.title, publication: publicTask.id, reviewRevision: revision,
+        ...(routeSuite.id(record.mapLink?.publishedMapId) ? { map: record.mapLink.publishedMapId } : {}),
         ...(/^#task=[\w-]+$/.test(learner || '') ? { learner } : {}) };
     if (JSON.stringify(previous) !== JSON.stringify(assignment)) routeSuite.write('assignment:' + suffix, assignment);
 }
@@ -283,7 +341,7 @@ async function toolLoadManagedReview(taskId) {
     else {
         // capture globals first; overwrite only the Cards-owned definition, never results.
         captureActive();
-        for (const field of ['title','group','school','refs','cfg','given','graded','published','keys','routeContext','routeReviewRevision','retake','cardId','closed']) {
+        for (const field of ['title','group','school','refs','cfg','given','graded','published','keys','routeContext','routeReviewRevision','retake','cardId','closed','mapLink']) {
             if (Object.hasOwn(record, field)) saved[field] = cp(record[field]);
             else delete saved[field];
         }
@@ -335,6 +393,7 @@ async function toolStart() {
     if (previewMode || presentWin || feedbackPresent) return;
     if (toolContextInvalid) throw Error(uiLanguage === 'en' ? 'Activity or group unavailable. Return to RouteMaster.' : 'Aktivitāte vai grupa nav pieejama. Atgriezies RouteMaster.');
     const url = new URL(location.href);
+    if (typeof ROUTE_MAP !== 'undefined' && toolCards && await toolReceiveMap(url)) return;
     const requestedView = url.searchParams.get('view');
     if (!toolContext && ['data','prefs','transfer','tasks','review','editor','settings','incidents'].includes(requestedView)
         && toolViews.has(requestedView)) page = requestedView;

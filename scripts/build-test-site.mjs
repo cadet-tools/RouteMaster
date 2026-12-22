@@ -1,14 +1,20 @@
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { scopeRouteWrite, scopedFiles } from './routewrite-scope.mjs';
+import { readMapEngine } from './map-engine.mjs';
 
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
 const version = '5.13.3';
+// RouteMap preparation (docs/MAP-INTEGRATION.md): off unless ROUTE_MAP=1. Without it the build has no map scripts,
+// engine or entry point. RouteWrite never gets the instructor's map scripts.
+const routeMap = process.env.ROUTE_MAP === '1';
+const mapCode = routeMap ? (await Promise.all(['handoff.js', 'model.js', 'store.js'].map(name => readFile(new URL('apps/map/' + name, root), 'utf8')))).join('\n') + '\n' : '';
+const mapEngineCode = routeMap ? await readMapEngine({ file: process.env.ROUTE_MAP_ENGINE, lock: new URL('engine.lock.json', root) }) : '';
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
 const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
-const instructorCode = '\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
+const instructorCode = mapCode+'\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
 const commonCode = await readFile(new URL('js/ui/common.js', source), 'utf8');
 const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];
 if (!icons) throw Error('RouteCheck icon definitions changed');
@@ -35,7 +41,8 @@ function brandLinks(html) {
 // Deployed by the owner on 2026-12-19 (public web app URL, not a secret). ROUTE_SHORTCODE_URL='' builds without it.
 const shortcodeUrl = process.env.ROUTE_SHORTCODE_URL ?? 'https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec';
 const familyCode = 'const ROUTE_FAMILY_VERSION = ' + JSON.stringify(version) + ';\nconst ROUTE_SHORTCODE_URL = ' + JSON.stringify(shortcodeUrl) + ';\n' + 'const ROUTE_FAMILY_ICONS = ' + icons + ';\nconst ROUTE_BRAND_ICONS = ' + JSON.stringify(logos) + ';\n' +
-    await readFile(new URL('apps/family/family.js', root), 'utf8');
+    // The RouteMap page exists only in a build that has the engine.
+    (await readFile(new URL('apps/family/family.js', root), 'utf8')).replace("['RouteMap', null,", () => mapEngineCode ? "['RouteMap', 'routemap/'," : "['RouteMap', null,");
 
 // Build from the frozen source. Fail when a future source update changes an integration point.
 async function edit(dir, path, transform) {
@@ -257,6 +264,7 @@ async function specialize(dir, tool, brand) {
     if (tool === 'cards') await cp(new URL('apps/tools/migration.js', root), join(dir, 'js/ui/route-migration.js'));
     await cp(new URL('apps/tools/context.js', root), join(dir, 'js/core/route-context.js'));
     await cp(new URL('apps/tools/workspace.js', root), join(dir, 'js/ui/route-tool.js'));
+    if (routeMap && tool === 'cards') await edit(dir, 'js/ui/route-tool.js', code => 'const ROUTE_MAP = true;\n' + code);
     // V5.9.5: group rows count the work received in RouteMaster for that group (not only this tool's own copy).
     await edit(dir, 'js/ui/instructor.js', code => code
         .replace('${r.subs?.length || 0} darbi', '${routeWorkCount(r)} darbi')
@@ -395,6 +403,9 @@ await mkdir(target, { recursive: true });
 if ((await readdir(target)).length) throw Error('Izvades mapei jābūt tukšai: ' + target);
 await cp(new URL('apps/master/', root), target, { recursive: true });
 await writeFile(join(target,'sync.js'),syncCode);
+if (routeMap) {
+    await edit(target, 'backup.js', code => mapCode + code);
+}
 await cp(new URL('apps/dev/', root), join(target, 'dev'), { recursive: true });
 await edit(join(target, 'dev'), 'index.html', html => html.replace(/((?:src|href)="(?:\.\.\/assets\/logo\.svg|\.\.\/theme\.js|\.\.\/family\.js|dev\.js|dev\.css|\.\.\/css\/main\.css|\.\.\/css\/route-family\.css))"/g, '$1?v=' + version + '"'));
 await edit(target, 'index.html', html => brandLinks(html)
@@ -433,4 +444,20 @@ await buildRole('routewrite', true);
 await buildRole('test-instructor', false);
 await buildRole('routecards', false, 'cards');
 await buildRole('routecheck', false, 'check');
+if (mapEngineCode) await buildMapPage();
 
+// RouteMap next to the other tools. apps/map/index.html is the source page with a synthetic preview; here it becomes the real page.
+async function buildMapPage() {
+    const dir = join(target, 'routemap');
+    await mkdir(join(dir, 'assets'), { recursive: true });
+    for (const name of await readdir(new URL('apps/map/', root))) if (!['preview.js', 'engine.js'].includes(name)) await cp(new URL('apps/map/' + name, root), join(dir, name), { recursive: true });
+    await writeFile(join(dir, 'engine.js'), mapEngineCode);
+    await installBrand(dir, 'RouteMap');
+    await edit(dir, 'index.html', html => {
+        html = replace(html, 'src="preview.js"', 'src="main.js"');
+        html = replace(html, 'RouteMap priekšskatījums', 'RouteMap');
+        html = html.replace(/\s*<p [^>]*id="preview-note"[^>]*>[^<]*<\/p>/, '').replaceAll('../family/brand-assets/routemap/logo.svg', 'assets/logo.svg').replaceAll('../../', '../');
+        html = replace(html, 'class="brand" href="#"', 'class="brand" href="../"');
+        return html.replace(/((?:src|href)="[^"?]+\.(?:js|css|svg))"/g, '$1?v=' + version + '"');
+    });
+}
