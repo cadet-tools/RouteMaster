@@ -187,8 +187,11 @@ const routeMapEditor = (() => {
             }
             mounted = sourceKey();
             map = engine.createMap(canvas, { project: shown(), mode: mode === 'select' ? 'select' : 'add', selectedId: null, readOnly, assets });
+            // Pēc pieskāriena lauku nefokusē: WebKit aizritinātu lapu prom no kartes un telefons atvērtu tastatūru, un nākamo vietu nevarētu atzīmēt.
+            let touched = false;
+            canvas.addEventListener('pointerdown', e => { touched = e.pointerType === 'touch'; }, true);
             map.on('click', ({ pos }) => {
-                if (mode === 'calibrate') { if (pairs.length < 20) { pairs.push({ x: pos.x, y: pos.y, e: '', n: '' }); map.update({ project: shown() }); paintTie(); tie.querySelector('tbody tr:last-child input')?.focus({ preventScroll: true }); } return; }
+                if (mode === 'calibrate') { if (pairs.length < 20) { pairs.push({ x: pos.x, y: pos.y, e: '', n: '' }); map.update({ project: shown() }); paintTie(); if (!touched) tie.querySelector('tbody tr:last-child input')?.focus({ preventScroll: true }); } return; }
                 if (readOnly || mode !== 'add') { if (selected) select(null); return; }
                 let id;
                 if (change(d => { id = edits.addPoint(d, pos, inRoute ? ctx.route()?.id ?? null : undefined); })) select(id);

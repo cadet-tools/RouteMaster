@@ -20,7 +20,7 @@ const server = http.createServer((req, res) => {
     const base = 'http://127.0.0.1:' + server.address().port + '/apps/map/index.html';
     const browser = await chromium.launch();
     try {
-        for (const [name, options] of [['dators', { viewport: { width: 1200, height: 850 }, colorScheme: 'light' }], ['telefons', { viewport: { width: 390, height: 844 }, colorScheme: 'dark' }]]) {
+        for (const [name, options] of [['dators', { viewport: { width: 1200, height: 850 }, colorScheme: 'light' }], ['telefons', { viewport: { width: 390, height: 844 }, colorScheme: 'dark', hasTouch: true }]]) {
             const context = await browser.newContext(options);
             // Kā WebKit privātajā logā: IndexedDB nepieņem Blob, tikai baitus.
             await context.addInitScript(() => {
@@ -281,7 +281,10 @@ const server = http.createServer((req, res) => {
             await press('Kalibrēt');
             assert.equal(await dots.count(), 0, 'kalibrējot maršruta punkti netraucē');
             const sheet = await canvas.boundingBox();
-            await canvas.click({ position: { x: sheet.width * .3, y: sheet.height * .3 } });
+            // Datorā pēc klikšķa uzreiz var rakstīt; pēc pieskāriena lauku nefokusē, lai karte paliek redzama.
+            await canvas[name === 'telefons' ? 'tap' : 'click']({ position: { x: sheet.width * .3, y: sheet.height * .3 } });
+            await page.getByLabel('1. X').waitFor();
+            assert.equal(await page.evaluate(() => document.activeElement.tagName === 'INPUT'), name === 'dators');
             await canvas.click({ position: { x: sheet.width * .7, y: sheet.height * .7 } });
             await page.getByLabel('1. X').fill('506 000'); await page.getByLabel('1. Y').fill('313000');
             await page.getByLabel('2. X').fill('5065');
