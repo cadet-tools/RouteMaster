@@ -137,7 +137,7 @@ const routeMapFile = (() => {
             head.set(b.subarray(0, 12)); new DataView(head.buffer).setUint32(4, 4 + parts.reduce((n, x) => n + x.length, 0), true);
             return new Blob([head, ...parts], { type: 'image/webp' });
         }
-        return name(0, Math.min(b.length, 1024)).includes('%PDF-') ? blob : refuse();
+        return name(0, Math.min(b.length, 1024)).includes('%PDF-') ? new Blob([b], { type: 'application/pdf' }) : refuse();
     }
     // EXIF pagriezienu (1–8) nolasa no TIFF galvenes; nesaprotamu uzskata par nepagrieztu.
     function orientation(v, tiff, end) {

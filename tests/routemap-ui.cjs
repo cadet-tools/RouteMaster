@@ -248,7 +248,10 @@ const server = http.createServer((req, res) => {
             await press('Jauna karte');
             const png = path.join(root, 'assets/icon-512.png');
             await page.getByRole('dialog').locator('select').selectOption('file');
-            await page.locator('dialog input[type=file]').setInputFiles(png);
+            await page.locator('dialog input[type=file]').setInputFiles({ name: 'KARTE.PDF', mimeType: '', buffer: Buffer.from('%PDF-1.4') });
+            await page.getByRole('dialog').getByLabel('PDF lapa').waitFor();
+            // Fails bez norādīta tipa: atver, un tālāk to var arī saglabāt failā un ielādēt.
+            await page.locator('dialog input[type=file]').setInputFiles({ name: 'karte.png', mimeType: '', buffer: fs.readFileSync(png) });
             await page.getByRole('dialog').getByLabel('Nosaukums').fill('No attēla');
             // Ja krātuve atsaka pavisam, paskaidrojums ir latviski, un karte netiek izveidota.
             await page.evaluate(() => { window.stubStoreBroken = true; });
