@@ -214,7 +214,7 @@ async function main(dir) {
 
     // Instruments: only the permitted ones, no computed value anywhere, and the same place after switching and a reload.
     const instruments = async () => {
-        const task = await publishTask(browser, dir, { cfg: { limit: 0 }, patch: online({ t: ['compass', 'coordinateScale', 'ruler'] }) });
+        const task = await publishTask(browser, dir, { cfg: { limit: 0 }, patch: online({ t: ['compass', 'coordinateScale', 'ruler'], s: 50000 }) });
         const { page, context } = await start(task, PHONE);
         await go(page, 'map'); await mapReady(page);
         if (!await page.evaluate(() => typeof mapEngine.createInstruments === 'function')) { console.log('instruments: skipped, the engine has none'); return context.close(); }
@@ -233,6 +233,15 @@ async function main(dir) {
             const now = await fit();
             assert.ok(Math.abs(now / first - 1) < .01, `scale after zoom ${button}: ${first} → ${now}`);
         }
+        // The ruler follows the scale of the card: this task is 1 : 50 000, so it is twice as long on the map as at 1 : 25 000.
+        const drawn = where => where.evaluate(() => { const r = document.querySelector('.vci-ruler .vci-body').getBoundingClientRect(), k = document.querySelector('.vci-coordinateScale .vci-image').getBoundingClientRect(); return r.width / k.width; });
+        assert.match(await page.locator('#rwm-scale').innerText(), /50 000/);
+        const wide = await drawn(page), other = await start(await publishTask(browser, dir, { cfg: { limit: 0 }, patch: online({ t: ['coordinateScale', 'ruler'] }) }), PHONE);
+        await go(other.page, 'map'); await mapReady(other.page);
+        for (const id of ['coordinateScale', 'ruler']) await other.page.locator(`[data-rwm="tool:${id}"]`).click();
+        const usual = await drawn(other.page);
+        assert.ok(Math.abs(wide / usual - 2) < .02, `ruler 1 : 50 000 against 1 : 25 000: ${wide / usual}`);
+        await other.context.close();
         await tool('coordinateScale').click();
         assert.equal(await pressed('coordinateScale'), false);
         const box = await page.locator('#rwm-canvas').boundingBox();

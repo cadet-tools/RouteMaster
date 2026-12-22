@@ -2,7 +2,7 @@
 // Loaded after js/app.js and only in a build with maps. Without `mp` in the task it touches nothing on the page.
 // The page itself stays laid out in every view; the map only covers it, so neither side loses its state.
 (() => {
-    const SPLIT_MIN = 900, MAP_MIN = 300, CARD_MIN = 360, STEP = 0.04;
+    const SPLIT_MIN = 900, MAP_MIN = 300, CARD_MIN = 360, STEP = 0.04, BASE_SCALE = 25000;
     const TOOLS = {
         compass: ['Kompass', 'Compass', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z'],
         coordinateScale: ['Koordinātu noteicējs', 'Coordinate scale', 'M5 4v15h15M5 8h3M5 12h3M9 19v-3M13 19v-3'],
@@ -91,8 +91,9 @@
             ? tr('Daļa kartes neielādējās. Pārbaudiet internetu.', 'Part of the map did not load. Check the connection.') : error?.message || ''));
         const tools = allowed();
         if (tools.length && typeof mapEngine.createInstruments === 'function') {
+            // `scale` is the scale of the card: one centimetre of the ruler is then the same distance as on a printed map.
             // The participant reads the drawn scale; the engine gives no measured value on screen or in events.
-            own.tools = mapEngine.createInstruments(own.map, { allowed: tools });
+            own.tools = mapEngine.createInstruments(own.map, { allowed: tools, scale: +own.mp.s || BASE_SCALE });
             if (ui.tools) try { own.tools.setState(ui.tools); } catch { ui.tools = null; }
             own.tools.on('change', () => { ui.tools = own.tools.getState(); saveUi(); paintTools(); });
         }
@@ -192,10 +193,12 @@
             }
         }
         fill($id('rwm-tools'), html);
-        // The drawn centimetres belong to one scale; the participant has to know which.
-        const scale = $id('rwm-scale'), geographic = !!map && session.project.source.georef !== 'none';
-        scale.hidden = !(isOpen('ruler') || isOpen('compass'));
-        fill(scale, geographic ? tr('Lineāla mērogs 1 : 25 000', 'Ruler scale 1 : 25 000') : tr('Šai kartei nav mēroga: lineāls attālumu dabā nerāda', 'This map has no scale: the ruler does not show ground distance'));
+        // The drawn centimetres belong to one scale; the participant has to know which. The compass edge is always 1 : 25 000.
+        const note = $id('rwm-scale'), geographic = !!map && session.project.source.georef !== 'none', ruler = tools?.rulerScale || BASE_SCALE;
+        const ratio = value => '1 : ' + String(value).replace(/\B(?=(\d{3})+$)/g, ' ');
+        const lines = [isOpen('ruler') && tr('Lineāla mērogs ', 'Ruler scale ') + ratio(ruler), isOpen('compass') && tr('Kompasa malas mērogs ', 'Compass edge scale ') + ratio(BASE_SCALE)].filter(Boolean);
+        note.hidden = !lines.length;
+        fill(note, geographic ? lines.join('<br>') : tr('Šai kartei nav mēroga: lineāls attālumu dabā nerāda', 'This map has no scale: the ruler does not show ground distance'));
     }
     const askFile = () => '<h2>' + tr('Šim uzdevumam vajag kartes failu', 'This task needs a map file') + '</h2><p class="muted mt-s">' +
         tr('Izvēlieties failu, ko saņēmāt no vadītāja.', 'Choose the file you received from the instructor.') +
