@@ -7,6 +7,7 @@ const { run } = require('./map-flow.cjs');
 // The whole remote path (tests/remote-flow.cjs, imitated server) with a digital online map, and the task QR with that map.
 // The site must be built with ROUTE_MAP=1 and an engine.
 const published = JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/routemap/examples/published-instructor.json'), 'utf8'));
+const project = JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/routemap/examples/project.json'), 'utf8'));
 
 module.exports = async ({ browser, site }) => {
     let opened = false;
@@ -19,12 +20,31 @@ module.exports = async ({ browser, site }) => {
                 saveWorkspace(); render();
             }, published);
         },
-        async work(learner) {
+        async work(learner, teacher, shortUrl) {
             await learner.evaluate(() => { name = 'Rūta Bērziņa'; studentGroup = 'Plūsma B'; studentSchool = 'Testa skola'; studentIns = 'Ilze Ozola'; saveDraft(true); render(); });
             await learner.locator('#rwm-tabs [data-rwm="view:map"]').click();
             await learner.locator('#rwm-canvas :visible').first().waitFor();
             assert.equal(await learner.locator('#rwm-message').isVisible(), false);
             await learner.locator('#rwm-tabs [data-rwm="view:card"]').click();
+            // The leader moves the points and publishes the next version while the remote work goes on.
+            const second = await teacher.evaluate(([project, id]) => {
+                const store = routeMapStore.create({ storage: localStorage }), before = localStorage.getItem('route-suite:v1:map-pub:' + id);
+                store.importProject(project);
+                const changed = store.get(project.id);
+                for (const point of changed.points) point.pos.lat += .002;
+                store.save(changed);
+                const next = store.publish(project.id);
+                return { id: next.id, number: next.number, same: localStorage.getItem('route-suite:v1:map-pub:' + id) === before };
+            }, [project, published.id]);
+            assert.ok(second.number > published.number && second.id !== published.id && second.same);
+            // Another participant with the same short link still gets the first version, and so does this one after a reload.
+            const given = await learner.evaluate(() => JSON.stringify(publicTask.mp));
+            const late = await learner.context().newPage();
+            await late.goto(shortUrl);
+            await late.waitForFunction(() => typeof publicTask !== 'undefined' && !!publicTask?.mp, null, { timeout: 30000 });
+            assert.equal(await late.evaluate(() => JSON.stringify(publicTask.mp)), given);
+            assert.deepEqual(await late.evaluate(async () => { const { data } = await routeTaskMap.load(publicTask); return data.id; }), published.id);
+            await late.close();
             // The QR of this task is read back by the reader RouteWrite itself uses, also from a small blurred picture.
             const link = await learner.evaluate(() => location.href);
             await learner.addScriptTag({ url: site + 'routewrite/js/vendor/jsQR.js' });

@@ -74,10 +74,49 @@ module.exports = async ({ browser, site }) => {
         assert.equal(paper.public.mp, undefined);
         assert.equal(paper.assignment.map, card.link.publishedMapId);
 
+
+        // After the task is given out the leader moves every point, publishes version 2, archives the map and tries to delete it,
+        // and tries to change the card's map choice. The given task, its map version and the grade must stay as they were.
+        const changed = [];
+        async function changeEverything(page, task) {
+            const link = await page.evaluate(() => activeRecord().mapLink), key = 'route-suite:v1:map-pub:' + link.publishedMapId;
+            const look = () => page.evaluate(key => localStorage.getItem(key), key);
+            const before = await look();
+            await page.evaluate(() => { window.page = page = 'settings'; render(); });
+            const inputs = page.locator('#mapChoice input');
+            assert.ok(await inputs.count() > 2);
+            for (const input of await inputs.all()) assert.equal(await input.isDisabled(), true, 'the choice is closed after publishing');
+            const kept = await page.evaluate(() => {
+                const now = () => JSON.stringify([activeRecord().mapUse, activeRecord().mapLink, publicTask]), first = now();
+                for (const input of document.querySelectorAll('#mapChoice input')) { input.disabled = false; input.checked = !input.checked; input.dispatchEvent(new Event('change', { bubbles: true })); }
+                return first === now();
+            });
+            assert.ok(kept, 'a forced change is ignored');
+            await page.goto(site + 'routemap/');
+            const result = await page.evaluate(([id, key]) => {
+                const store = routeMapStore.create({ storage: localStorage }), project = store.get(id);
+                for (const point of project.points) for (const axis of ['lat', 'lng', 'x', 'y']) if (axis in point.pos) point.pos[axis] += axis.length > 1 ? .002 : 5;
+                store.save(project);
+                const second = store.publish(id);
+                store.setStatus(id, 'archived');
+                let removed = 'deleted'; try { store.remove(id); } catch (e) { removed = e.code; }
+                store.setStatus(id, 'active');
+                return { number: second.number, id: second.id, moved: JSON.stringify(second.snapshot.points) !== JSON.stringify(JSON.parse(localStorage.getItem(key)).snapshot.points), removed };
+            }, [link.projectId, key]);
+            assert.ok(result.number >= 2 && result.moved && key !== 'route-suite:v1:map-pub:' + result.id);
+            assert.equal(result.removed, 'has-versions', 'a map with published versions cannot be deleted');
+            assert.equal(await look(), before, 'the given version is byte for byte the same');
+            await page.goto(site + `routecards/?activity=${task.context.activity}&group=${task.context.group}&task=${task.id}&view=qr`); await ready();
+            // Showing the task again gives the same link, so a late participant gets the same map.
+            assert.deepEqual(await page.evaluate(async () => { await publish(true); return [assignmentLink, activeRecord().mapLink.publishedMapId]; }), [task.link, link.publishedMapId]);
+            changed.push(link.publishedMapId);
+        }
+
         // Digital map: the task holds the participant's part only, and RouteWrite opens it.
         const digital = await grade({ browser, page, site, errors, ready }, card.title, 'Digitālā karte', card.answers, card.given, {
             card: page => choose(page, ['tools:coordinateScale', 'tools:protractor'], ['show:route']),
             working: panel,
+            published: changeEverything,
             async participant(learner, task) {
                 const got = await learner.evaluate(async () => {
                     const { data, image } = await routeTaskMap.load(publicTask), code = async change => { try { const t = structuredClone(publicTask); change(t.mp); await routeTaskMap.load(t); return 'opened'; } catch (e) { return e.code; } };
@@ -129,7 +168,9 @@ module.exports = async ({ browser, site }) => {
                 assert.match(refused, /Kartes attēls nav šajā ierīcē/);
                 assert.equal(await page.evaluate(() => publicTask), null);
             },
-            async published(page) {
+            async published(page, task) {
+                await changeEverything(page, task);
+                // The file made after the change is still the map of the given task.
                 await page.evaluate(() => render());
                 const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Kartes fails dalībniekiem' }).click()]);
                 file = { name: download.suggestedFilename(), mimeType: 'application/json', buffer: fs.readFileSync(await download.path()) };
@@ -145,6 +186,7 @@ module.exports = async ({ browser, site }) => {
             },
             working: panel
         });
+        assert.equal(changed.length, 2);
         assert.deepEqual([picture.public.mp.m, picture.public.mp.t.length], [undefined, 4]);
         const { mp, ...rest } = digital.public;
         assert.ok(mp);
