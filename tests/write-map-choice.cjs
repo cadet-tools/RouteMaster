@@ -1,0 +1,77 @@
+'use strict';
+// RouteCards: the instructor's choice of a paper or a digital map (apps/tools/map-choice.js), then the published task in RouteWrite.
+// node tests/write-map-choice.cjs <build with ROUTE_MAP=1 and an engine>   Synthetic data only.
+const assert = require('node:assert/strict');
+const { BASE, serve, ready, finishTutorial, fillPerson, launch } = require('./write-map-lib.cjs');
+const example = require('../docs/routemap/examples/published-instructor.json');
+
+async function main(dir) {
+    const browser = await launch();
+    try {
+        const { context } = await serve(browser, dir, { viewport: { width: 1280, height: 900 } }), errors = [];
+        const page = await context.newPage();
+        page.on('pageerror', e => errors.push(e.message));
+        await page.goto(BASE + 'routecards/'); await ready(page);
+        const published = structuredClone(example);
+        published.snapshot.source.layerId = published.snapshot.layers[0].id = 'topo50';
+        published.snapshot.points[1].code = 'ZQX71';
+        const settings = () => page.evaluate(() => { page = 'settings'; render(); });
+        const use = () => page.evaluate(() => activeRecord().mapUse), at = name => page.locator(`[data-map-use="${name}"]`);
+
+        // An ordinary card: the page offers the choice, says why a digital map is not possible, and writes nothing into the card.
+        await page.evaluate(async () => { await createTask(false, true); title = 'Meža aplis'; refs = sampleRefs(8).slice(0, 5); saveWorkspace(); });
+        await settings();
+        assert.ok(await at('mode:paper').isChecked() && await at('mode:digital').isDisabled());
+        assert.match(await page.locator('#mapChoice').innerText(), /RouteMap/);
+        assert.equal(await use(), undefined);
+
+        // The card of a published map.
+        await page.evaluate(map => {
+            routeSuite.write('map-pub:' + map.id, map);
+            activeRecord().mapLink = { projectId: map.projectId, projectRevision: map.projectRevision, routeId: 'rt-1', publishedMapId: map.id, calc: { grid: 'lks92', digits: 8 } };
+            saveWorkspace();
+        }, published);
+        await settings();
+        await at('mode:digital').check();
+        assert.deepEqual([(await use()).mode, (await use()).tools.length, await at('controls:zoom').isChecked()], ['digital', 4, true]);
+        await at('tools:protractor').uncheck();
+        await at('controls:layers').check();
+        await at('show:route').check();
+        assert.match(await page.locator('#mapChoice').innerText(), /punktu secību/);
+        await at('show:route').uncheck();
+        // Back to paper and again to digital: the settings are still there.
+        await at('mode:paper').check();
+        assert.equal(await at('tools:compass').count(), 0);
+        await at('mode:digital').check();
+        assert.deepEqual((await use()).tools, ['compass', 'coordinateScale', 'ruler']);
+        await page.reload(); await ready(page); await settings();
+        assert.ok(await at('mode:digital').isChecked() && !await at('tools:protractor').isChecked() && await at('controls:layers').isChecked());
+        for (const [name, width] of [['computer', 1280], ['phone', 390]]) {
+            await page.setViewportSize({ width, height: 900 });
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing sticks out: ' + name);
+            if (process.env.SHOTS) { await page.locator('#mapChoice').scrollIntoViewIfNeeded(); await page.locator('#mapChoice').screenshot({ path: process.env.SHOTS + '/choice-' + name + '.png' }); }
+        }
+        await page.setViewportSize({ width: 1280, height: 900 });
+
+        // A group session takes the choice over from the card. Publishing takes exactly the instructor's choice; afterwards it is fixed.
+        const task = await page.evaluate(async () => { await createGroupSession(workspace.activeId, 'Grupa A', ''); await publish(true); return { link: link('task', await packObj(publicTask)), mp: publicTask.mp, text: JSON.stringify(publicTask), refs }; });
+        assert.deepEqual([task.mp.t, task.mp.c.layers, task.mp.m.routes], [['compass', 'coordinateScale', 'ruler'], true, []]);
+        await settings();
+        assert.ok(await at('mode:paper').isDisabled(), 'fixed after publishing');
+
+        // Nothing in the task gives an answer away.
+        for (const leg of task.refs) for (const key of ['from', 'to', 'mark']) if (String(leg[key] || '').length > 4) assert.ok(!task.text.includes(leg[key]), key);
+        assert.ok(!/ZQX71|"lat"|"lng"|projectId|publishedMapId/.test(task.text));
+
+        // RouteWrite opens it with the same permissions.
+        const learner = await serve(browser, dir, { viewport: { width: 1366, height: 768 } }), work = await learner.context.newPage();
+        work.on('pageerror', e => errors.push(e.message));
+        await work.goto(BASE + 'routewrite/' + task.link.slice(task.link.indexOf('#'))); await ready(work);
+        await finishTutorial(work); await fillPerson(work);
+        await work.locator('#rwm-canvas .leaflet-container, #rwm-canvas.leaflet-container').first().waitFor();
+        assert.equal(await work.locator('#rwm-layer').count(), 1);
+        assert.deepEqual(errors, []);
+        console.log('write-map-choice: OK');
+    } finally { await browser.close(); }
+}
+main(process.argv[2]).catch(error => { console.error(error); process.exit(1); });

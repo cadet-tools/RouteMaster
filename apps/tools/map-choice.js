@@ -9,6 +9,9 @@ addEventListener('DOMContentLoaded', () => {
     const fresh = map => ({ mode: 'digital', tools: TOOLS.map(([id]) => id), controls: { zoom: true, pan: true, grid: true, layers: false },
         show: Object.fromEntries(SHOW.map(([key]) => [key, map.snapshot.participantView[key] === true])) });
 
+    // Fields left out in the record mean what RouteWrite and the publisher take them for: zoom and move on, the rest as set in RouteMap.
+    const settled = (use, map) => { const base = fresh(map); return { ...use, tools: use.tools || base.tools, controls: { zoom: true, pan: true, grid: false, layers: false, ...use.controls }, show: { ...base.show, ...use.show } }; };
+
     // Why a digital map cannot be chosen for this card, or ''.
     function obstacle(record, map) {
         if (!record.mapLink) return tr('Digitālajai kartei maršruts jāsagatavo RouteMap un jānodod RouteCards.', 'For a digital map, prepare the route in RouteMap and send it to RouteCards.');
@@ -18,18 +21,20 @@ addEventListener('DOMContentLoaded', () => {
         return '';
     }
     const locked = () => settingsLocked() || !!publicTask;
-    const checks = (group, list, on, off) => list.map(([key, lv, en]) => '<label class="check mt-s"><input type="checkbox" data-map-use="' + group + ':' + key + '"' + (on(key) ? ' checked' : '') + (off?.(key) ? ' disabled' : '') + '><span>' + tr(lv, en) + '</span></label>').join('');
+    const checks = (group, list, on, off) => list.map(([key, lv, en]) => '<label class="check" style="padding:7px 0"><input type="checkbox" data-map-use="' + group + ':' + key + '"' + (on(key) ? ' checked' : '') + (off?.(key) ? ' disabled' : '') + '><span>' + tr(lv, en) + '</span></label>').join('');
     function warnings(use, map) {
         const out = [], coordinates = ['from', 'to'].some(k => !given[k] && refs.some(r => String(r[k] || '').trim()));
-        if (!use.show.points) out.push(tr('Punkti kartē nebūs redzami. Pārliecinies, ka dalībnieks tos var atrast pēc dotajām koordinātām vai apraksta.', 'Points will not be visible. Make sure the participant can find them from the given coordinates or description.'));
+        if (use.show.points) out.push(tr('Redzama punkta vietu var izmērīt arī ar citiem rīkiem ārpus RouteWrite.', 'The place of a visible point can also be measured with other tools outside RouteWrite.'));
+        else out.push(tr('Punkti kartē nebūs redzami. Pārliecinies, ka dalībnieks tos var atrast pēc dotajām koordinātām vai apraksta.', 'Points will not be visible. Make sure the participant can find them from the given coordinates or description.'));
         if (coordinates && !use.show.grid) out.push(tr('Dalībniekam jāraksta koordinātas, bet režģis kartē nebūs redzams.', 'The participant must write coordinates, but the grid will not be visible.'));
         if (use.show.route) out.push(tr('Maršruta līnija parāda punktu secību.', 'The route line shows the order of the points.'));
-        if (map.snapshot.source.kind === 'image') out.push(tr('Šai kartei dalībniekam jāiedod arī kartes fails no RouteMap.', 'The participant also needs the map file from RouteMap.'));
+        if (map.snapshot.source.kind === 'image') out.push(tr('Šai kartei dalībniekam vajag arī kartes failu. Pēc publicēšanas to lejupielādē tepat pie uzdevuma QR.', 'The participant also needs the map file. After publishing, download it here next to the task QR.'));
         return out.map(text => '<p class="hint">' + E(text) + '</p>').join('');
     }
     function section() {
-        const record = activeRecord(), map = mapOf(record), use = record.mapUse, digital = use?.mode === 'digital', blocked = obstacle(record, map), off = locked();
-        const choice = (mode, label, hint, disabled) => '<label class="check mt-s"><input type="radio" name="mapMode" data-map-use="mode:' + mode + '"' + ((mode === 'digital') === digital ? ' checked' : '') + (disabled ? ' disabled' : '') + '><span>' + label + '<small class="hint" style="display:block">' + E(hint) + '</small></span></label>';
+        const record = activeRecord(), map = mapOf(record), digital = record.mapUse?.mode === 'digital', blocked = obstacle(record, map), off = locked();
+        const use = digital && map ? settled(record.mapUse, map) : null;
+        const choice = (mode, label, hint, disabled) => '<label class="check" style="padding:7px 0"><input type="radio" name="mapMode" data-map-use="mode:' + mode + '"' + ((mode === 'digital') === digital ? ' checked' : '') + (disabled ? ' disabled' : '') + '><span>' + label + '<small class="hint" style="display:block">' + E(hint) + '</small></span></label>';
         return '<section class="card" id="mapChoice"><h2>' + tr('Karte dalībniekam', 'Map for the participant') + '</h2><fieldset class="session-settings"' + (off ? ' disabled' : '') + '>' +
             choice('paper', tr('Fiziska karte', 'Paper map'), tr('Dalībnieks strādā ar izdrukātu karti un savā ierīcē aizpilda tikai kartīti.', 'The participant works with a printed map and fills in only the card on the device.')) +
             choice('digital', tr('Interaktīva digitālā karte', 'Interactive digital map'), blocked || tr('Karte ar instrumentiem atveras blakus kartītei. Dalībnieks mēra pats, atbildes netiek rādītas.', 'The map with instruments opens beside the card. The participant measures; no answers are shown.'), !!blocked && !digital) +
@@ -46,7 +51,8 @@ addEventListener('DOMContentLoaded', () => {
             // The earlier digital settings stay with the card, so switching back does not lose them.
             record.mapUse = key === 'digital' ? { ...(record.mapUse?.tools ? record.mapUse : fresh(map)), mode: 'digital' } : { ...record.mapUse, mode: 'paper' };
         } else if (record.mapUse?.mode === 'digital') {
-            const use = record.mapUse = cp(record.mapUse);
+            if (!map) return;
+            const use = record.mapUse = settled(cp(record.mapUse), map);
             if (group === 'tools') use.tools = TOOLS.map(([id]) => id).filter(id => id === key ? target.checked : use.tools.includes(id));
             else use[group][key] = target.checked;
         } else return;
