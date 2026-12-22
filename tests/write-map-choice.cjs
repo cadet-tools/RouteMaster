@@ -50,6 +50,8 @@ async function main(dir) {
         assert.ok(!/kilometra kvadrātam/.test(await notes()));
         const step = m => page.evaluate(([id, stepM]) => { const map = routeSuite.read('map-pub:' + id); map.snapshot.grid.stepM = stepM; routeSuite.write('map-pub:' + id, map); render(); }, [published.id, m]);
         await step(2000); assert.match(await notes(), /kilometra kvadrātam/);
+        await at('show:grid').uncheck(); assert.match(await notes(), /koordinātu noteicējs neder/);
+        await at('show:grid').check(); assert.ok(!/koordinātu noteicējs neder/.test(await notes()));
         await step(500); assert.ok(!/kilometra kvadrātam/.test(await notes()));
         // Back to paper and again to digital: the settings are still there.
         await at('mode:paper').check();
