@@ -58,17 +58,50 @@ const routeMapEditor = (() => {
     function open(ctx) {
         const { h, t, button, field, edit, commit, say, engine } = ctx, edits = routeMapEdits;
         const p = () => ctx.project(), readOnly = ctx.readOnly();
-        let mode = 'select', selected = null, inRoute = true, map = null, closed = false;
+        let mode = 'select', selected = null, inRoute = true, map = null, closed = false, pairs = [], mounted = '';
+        const sourceKey = () => JSON.stringify([p().source.georef, p().source.calibration]);
         const canvas = h('div', { class: 'map-canvas', role: 'application', 'aria-label': t('Karte', 'Map') });
         const tools = h('div', { class: 'row map-tools' }), readout = h('p', { class: 'map-readout mono' }, '\u00a0');
-        const list = h('div', { class: 'map-side-list' }), form = h('div', {}), legs = h('div', {}), setup = h('details', { class: 'card map-setup' });
+        const list = h('div', { class: 'map-side-list' }), form = h('div', {}), tie = h('div', {}), legs = h('div', {}), setup = h('details', { class: 'card map-setup' });
 
         const km = n => n.toLocaleString('lv-LV');
-        function setMode(next) { mode = next; canvas.classList.toggle('adding', mode === 'add'); map?.update({ mode }); paintTools(); }
-        function select(id) { selected = id; map?.update({ selectedId: id }); paintList(); paintForm(); }
+        function setMode(next) {
+            if (next === 'calibrate' && mode !== next) { selected = null; pairs = (p().source.calibration?.pairs || []).map(({ x, y, e, n }) => ({ x, y, e: String(e), n: String(n) })); paintForm(); }
+            mode = next;
+            canvas.classList.toggle('adding', mode !== 'select');
+            map?.update({ project: shown(), mode: mode === 'select' ? 'select' : 'add', selectedId: selected });
+            paintTools(); paintTie();
+        }
+        // Kalibrēšanas laikā kartē redzami tikai kalibrēšanas krusti; projektā tos neraksta.
+        function shown() {
+            if (mode !== 'calibrate') return p();
+            return { ...p(), routes: [], groups: [], points: pairs.map((x, i) => ({ id: 'cal-' + i, name: String(i + 1), role: 'control', symbol: 'cross', legend: '', code: '', notes: '', pos: { space: 'image', x: x.x, y: x.y } })) };
+        }
+        const metres = v => /^\d{6}([.,]\d+)?$/.test(v = v.replace(/\s/g, '')) ? +v.replace(',', '.') : NaN;
+        function calibrate() {
+            const ready = pairs.map(({ x, y, e, n }) => ({ x, y, e: metres(e), n: metres(n) }));
+            if (ready.some(x => Number.isNaN(x.e) || Number.isNaN(x.n))) { say(t('Katram punktam ieraksti pilnu LKS-92 koordinātu: 6 cipari X un 6 cipari Y.', 'Enter a full LKS-92 coordinate for every point: 6 digits for X and 6 for Y.'), true); return; }
+            let result;
+            try { result = engine.calibrate({ ...p().source, georef: 'none', calibration: null }, ready); }
+            catch (e) { if (!e.code) throw e; say(ctx.explain(e), true); return; }
+            const first = p().source.georef === 'none';
+            if (!change(d => { d.source = result.source; if (first) { d.grid = { type: 'lks92', stepM: 1000 }; d.participantView.grid = true; } })) return;
+            setMode('select'); paintSetup();
+            say(result.residualM === null ? t('Karte ir kalibrēta. Ar diviem punktiem kļūdu nevar noteikt; drošāk ir pievienot trešo.', 'The map is calibrated. Two points cannot show the error; a third is safer.') : t('Karte ir kalibrēta. Vidējā kļūda: ', 'The map is calibrated. Mean error: ') + result.residualM.toFixed(1).replace('.', ',') + ' m.');
+        }
+        function paintTie() {
+            if (mode !== 'calibrate') { tie.replaceChildren(); return; }
+            const input = (x, key, label) => { const i = h('input', { type: 'text', inputmode: 'decimal', maxlength: 12, value: x[key], 'aria-label': label, oninput: () => { x[key] = i.value; } }); return i; };
+            tie.replaceChildren(h('div', { class: 'card' }, h('h2', {}, t('Kalibrēšana', 'Calibration')), h('p', { class: 'muted' }, t('Klikšķini kartē vietās, kurām zini koordinātu, piemēram, režģa krustpunktos. Vislabāk der četri punkti pie kartes stūriem.', 'Click places on the map whose coordinates you know, such as grid crossings. Four points near the corners work best.')),
+                pairs.length > 0 && h('table', { class: 'map-tie' }, h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, 'X'), h('th', {}, 'Y'), h('th', {}, ''))), h('tbody', {}, pairs.map((x, i) => h('tr', {}, h('th', { scope: 'row' }, String(i + 1)), h('td', {}, input(x, 'e', (i + 1) + '. X')), h('td', {}, input(x, 'n', (i + 1) + '. Y')),
+                    h('td', {}, button('×', () => { pairs.splice(i, 1); map?.update({ project: shown() }); paintTie(); }, 'iconbtn ghost', { 'aria-label': t('Izņemt ', 'Remove ') + (i + 1) })))))),
+                h('div', { class: 'row map-gap' }, button(t('Saglabāt kalibrēšanu', 'Save calibration'), calibrate, 'primary', { disabled: pairs.length < 2 }), button(t('Atcelt', 'Cancel'), () => setMode('select')))));
+        }
+        function select(id) { selected = id; map?.update({ selectedId: id }); paintList(); paintForm(); paintReadout(); }
         function sync() {
             if (selected && !p().points.some(x => x.id === selected)) { selected = null; paintForm(); }
-            map?.update({ project: p(), selectedId: selected });
+            if (map && mounted !== sourceKey()) { map.destroy(); map = null; remount(); }
+            else map?.update({ project: shown(), selectedId: selected });
             paintTools(); paintList(); paintLegs(); paintReadout();
         }
         function change(work) { const ok = commit(work); if (ok) sync(); return ok; }
@@ -77,7 +110,8 @@ const routeMapEditor = (() => {
             tools.replaceChildren(...(readOnly ? [] : [
                 h('div', { class: 'seg', role: 'group', 'aria-label': t('Kartes režīms', 'Map mode') },
                     button(t('Izvēlēties', 'Select'), () => setMode('select'), mode === 'select' ? 'on' : '', { 'aria-pressed': String(mode === 'select') }),
-                    button(t('Likt punktus', 'Place points'), () => setMode('add'), mode === 'add' ? 'on' : '', { 'aria-pressed': String(mode === 'add') })),
+                    button(t('Likt punktus', 'Place points'), () => setMode('add'), mode === 'add' ? 'on' : '', { 'aria-pressed': String(mode === 'add') }),
+                    engine.calibrate && p().source.kind !== 'online' && button(t('Kalibrēt', 'Calibrate'), () => setMode('calibrate'), mode === 'calibrate' ? 'on' : '', { 'aria-pressed': String(mode === 'calibrate') })),
                 button(t('Atsaukt', 'Undo'), () => { if (ctx.undo()) { sync(); paintForm(); paintSetup(); } }, '', { disabled: !ctx.canUndo() })]),
                 button(t('Rādīt visu', 'Show all'), () => map?.fit(), '', { disabled: !p().points.length }));
         }
@@ -115,8 +149,8 @@ const routeMapEditor = (() => {
         function paintReadout() {
             const x = p().points.find(y => y.id === selected);
             if (!x) { readout.textContent = '\u00a0'; return; }
-            if (x.pos.space !== 'wgs84') { readout.textContent = x.name + ' · ' + t('karte nav kalibrēta', 'the map is not calibrated'); return; }
-            const g = engine.toGrid(x.pos, 'lks92');
+            if (p().source.georef === 'none') { readout.textContent = x.name + ' · ' + t('karte nav kalibrēta', 'the map is not calibrated'); return; }
+            const g = engine.placeToGrid ? engine.placeToGrid(p(), x.pos, 'lks92') : engine.toGrid(x.pos, 'lks92');
             readout.textContent = x.name + ' · LKS-92 X ' + km(Math.floor(g.e)) + ' Y ' + km(Math.floor(g.n));
         }
         function paintSetup() {
@@ -130,7 +164,7 @@ const routeMapEditor = (() => {
                 engine.gridStep && geo && p().grid.type !== 'none' && choose(t('Režģa solis', 'Grid step'), p().grid.stepM, [...new Set([...STEPS, p().grid.stepM])].sort((a, b) => a - b).map(s => [s, km(s) + ' m']), (d, v) => { d.grid.stepM = +v; })),
                 online && layers.some(l => l.kind === 'overlay') && h('div', { class: 'map-checks' }, layers.filter(l => l.kind === 'overlay').map(l => { const box = h('input', { type: 'checkbox', disabled: readOnly, checked: p().layers.some(x => x.id === l.id && x.visible), onchange: () => { if (!change(d => edits.setOverlay(d, l.id, box.checked))) box.checked = !box.checked; } }); return h('label', {}, box, l.title); })),
                 !readOnly && h('div', { class: 'map-checks' }, (() => { const box = h('input', { type: 'checkbox', checked: inRoute, onchange: () => { inRoute = box.checked; } }); return h('label', {}, box, t('Jaunus punktus pievienot maršrutam', 'Add new points to the route')); })()),
-                !geo && h('p', { class: 'muted map-gap' }, t('Karte nav kalibrēta. Punktus var likt un drukāt, bet koordinātas, leņķi un attālumi nav pieejami.', 'The map is not calibrated. Points can be placed and printed, but coordinates, bearings and distances are not available.'))].filter(Boolean));
+                !geo && h('p', { class: 'muted map-gap' }, t('Karte nav kalibrēta. Punktus var likt un drukāt, bet koordinātas, leņķi un attālumi nav pieejami.', 'The map is not calibrated. Points can be placed and printed, but coordinates, bearings and distances are not available.') + (engine.calibrate && !readOnly ? t(' Izvēlies «Kalibrēt».', ' Choose “Calibrate”.') : ''))].filter(Boolean));
             setup.open = wasOpen;
         }
         // Karti veido tikai tad, kad tās vieta jau ir lapā un tai ir izmērs.
@@ -142,21 +176,24 @@ const routeMapEditor = (() => {
                 if (!blob) { canvas.replaceChildren(h('div', { class: 'map-lost' }, h('p', {}, t('Kartes fails šajā ierīcē nav atrasts: ', 'The map file is not on this device: ') + p().source.fileName), h('p', { class: 'muted' }, t('Punkti un maršruts ir saglabāti.', 'Points and the route are kept.')), ctx.relink && button(t('Pievienot failu vēlreiz', 'Attach the file again'), ctx.relink, 'primary'))); return; }
                 assets = { [p().source.assetId]: blob };
             }
-            map = engine.createMap(canvas, { project: p(), mode, selectedId: null, readOnly, assets });
+            mounted = sourceKey();
+            map = engine.createMap(canvas, { project: shown(), mode: mode === 'select' ? 'select' : 'add', selectedId: null, readOnly, assets });
             map.on('click', ({ pos }) => {
+                if (mode === 'calibrate') { if (pairs.length < 20) { pairs.push({ x: pos.x, y: pos.y, e: '', n: '' }); map.update({ project: shown() }); paintTie(); tie.querySelector('tbody tr:last-child input')?.focus({ preventScroll: true }); } return; }
                 if (readOnly || mode !== 'add') { if (selected) select(null); return; }
                 let id;
                 if (change(d => { id = edits.addPoint(d, pos, inRoute ? ctx.route()?.id ?? null : undefined); })) select(id);
             });
-            map.on('pointMoved', ({ id, pos }) => { if (readOnly || !change(d => edits.movePoint(d, id, pos))) map.update({ project: p() }); else select(id); });
-            map.on('pointSelected', ({ id }) => select(id));
+            map.on('pointMoved', ({ id, pos }) => { if (mode === 'calibrate') { Object.assign(pairs[+id.slice(4)], { x: pos.x, y: pos.y }); map.update({ project: shown() }); return; } if (readOnly || !change(d => edits.movePoint(d, id, pos))) map.update({ project: p() }); else select(id); });
+            map.on('pointSelected', ({ id }) => { if (mode !== 'calibrate') select(id); });
             map.on('viewChanged', ({ view }) => { if (!readOnly) ctx.saveView(view); });
             map.on('layerError', ({ layerId }) => say(t('Daļa kartes neielādējās: ', 'Part of the map did not load: ') + (engine.layers().find(l => l.id === layerId)?.title || layerId), true));
         }
+        const remount = () => requestAnimationFrame(() => { if (!closed && !map) mount().catch(e => { console.error(e); if (!closed) say(t('Karti neizdevās parādīt.', 'The map could not be shown.'), true); }); });
         paintTools(); paintList(); paintLegs(); paintReadout(); paintSetup();
-        requestAnimationFrame(() => { if (!closed) mount().catch(e => { console.error(e); if (!closed) say(t('Karti neizdevās parādīt.', 'The map could not be shown.'), true); }); });
+        remount();
         return {
-            node: h('div', { class: 'map-editor' }, h('div', { class: 'map-main' }, tools, canvas, readout, setup), h('div', { class: 'map-side' }, form, h('div', { class: 'card' }, list), legs)),
+            node: h('div', { class: 'map-editor' }, h('div', { class: 'map-main' }, tools, canvas, readout, setup), h('div', { class: 'map-side' }, tie, form, h('div', { class: 'card' }, list), legs)),
             sync, close() { closed = true; map?.destroy(); map = null; }
         };
     }

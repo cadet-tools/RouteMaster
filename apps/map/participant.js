@@ -25,6 +25,11 @@ const routeMapParticipant = (() => {
     const count = v => Number.isSafeInteger(v) && v >= 1;
     const text = (v, max) => typeof v === 'string' && v.length <= max;
 
+    function checkGrid(grid, where) {
+        need(isObject(grid) && ['none', 'lks92', 'mgrs'].includes(grid.type), where);
+        shape(grid, grid.type === 'none' ? ['type'] : ['type', 'stepM'], where);
+        need(grid.type === 'none' || within(grid.stepM, 1, 100000), where);
+    }
     function validate(data) {
         need(isObject(data) && data.schema === 'map.participant' && count(data.v), 'schema');
         if (data.v > VERSION) fail('newer', String(data.v));
@@ -37,13 +42,19 @@ const routeMapParticipant = (() => {
             need(isId(layerId) && Array.isArray(overlays) && overlays.length <= 10 && overlays.every(isId), 'online.layerId');
             shape(bounds, ['south', 'west', 'north', 'east'], 'online.bounds');
             need(within(bounds.south, -85, 85) && within(bounds.north, -85, 85) && within(bounds.west, -180, 180) && within(bounds.east, -180, 180) && bounds.south < bounds.north && bounds.west < bounds.east, 'online.bounds');
-            need(isObject(grid) && ['none', 'lks92', 'mgrs'].includes(grid.type), 'online.grid');
-            shape(grid, grid.type === 'none' ? ['type'] : ['type', 'stepM'], 'online.grid');
-            need(grid.type === 'none' || within(grid.stepM, 1, 100000), 'online.grid.stepM');
+            checkGrid(grid, 'online.grid');
         } else {
             const { image } = data;
-            shape(image, ['assetId', 'sha256', 'widthPx', 'heightPx'], 'image');
+            shape(image, ['assetId', 'sha256', 'widthPx', 'heightPx', 'calibration', 'grid'], 'image');
             need(isId(image.assetId) && /^[0-9a-f]{64}$/.test(image.sha256) && count(image.widthPx) && count(image.heightPx), 'image');
+            const c = image.calibration;
+            if (c !== null) {
+                shape(c, ['grid', 'pairs', 'residualM'], 'image.calibration');
+                need(c.grid === 'lks92' && (c.residualM === null || within(c.residualM, 0, 1e6)) && Array.isArray(c.pairs) && c.pairs.length >= 2 && c.pairs.length <= 20, 'image.calibration');
+                for (const x of c.pairs) { shape(x, ['x', 'y', 'e', 'n'], 'image.calibration'); need(Object.values(x).every(v => within(v, -1e7, 1e7)), 'image.calibration'); }
+            }
+            checkGrid(image.grid, 'image.grid');
+            need(c !== null || image.grid.type === 'none', 'image.grid');
         }
         need(Array.isArray(data.points) && data.points.length <= 500, 'points');
         for (const p of data.points) { shape(p, ['name', 'symbol', 'x', 'y'], 'points'); need(text(p.name, 10) && text(p.symbol, 20) && p.symbol && within(p.x, 0, 1) && within(p.y, 0, 1), 'points'); }
@@ -83,11 +94,12 @@ const routeMapParticipant = (() => {
         } else place = p => ({ x: short(p.pos.x / source.widthPx), y: short(p.pos.y / source.heightPx) });
         // Pēc vietas, nevis pēc maršruta: citādi slēpta maršruta secību varētu nolasīt no saraksta.
         const points = view.points ? s.points.map(p => ({ name: view.names ? p.name : '', symbol: p.symbol, ...place(p) })).sort((a, b) => a.x - b.x || a.y - b.y) : [];
+        const grid = view.grid && source.georef !== 'none' ? { ...s.grid } : { type: 'none' };
         const data = validate({
             schema: 'map.participant', v: VERSION, id: published.id,
             ...(online
-                ? { online: { layerId: source.layerId, overlays: s.layers.filter(l => l.visible && l.id !== source.layerId).map(l => l.id), bounds, grid: view.grid ? { ...s.grid } : { type: 'none' } } }
-                : { image: { assetId: source.assetId, sha256: source.sha256, widthPx: source.widthPx, heightPx: source.heightPx } }),
+                ? { online: { layerId: source.layerId, overlays: s.layers.filter(l => l.visible && l.id !== source.layerId).map(l => l.id), bounds, grid } }
+                : { image: { assetId: source.assetId, sha256: source.sha256, widthPx: source.widthPx, heightPx: source.heightPx, calibration: source.georef === 'calibrated' ? JSON.parse(JSON.stringify(source.calibration)) : null, grid } }),
             points, routes: view.route ? s.routes.map(r => r.pointIds.map(id => { const { x, y } = place(s.points.find(p => p.id === id)); return [x, y]; })) : [],
             attribution: source.rights.attribution
         });
@@ -105,10 +117,10 @@ const routeMapParticipant = (() => {
         const add = (name, symbol, xy) => { const id = 'p-' + (points.length + 1); points.push({ id, name: name || NAMELESS, role: role[symbol] || 'control', symbol, legend: '', code: '', notes: '', pos: place(xy) }); at.set(xy.join(), id); return id; };
         for (const p of data.points) add(p.name, p.symbol, [p.x, p.y]);
         const routes = data.routes.map((r, i) => ({ id: 'r-' + (i + 1), name: 'Maršruts ' + (i + 1), pointIds: r.map(xy => at.get(xy.join()) || add('', 'circle', xy)) }));
-        const grid = online ? { ...online.grid } : { type: 'none' }, now = '2000-01-01T00:00:00.000Z';
+        const grid = { ...(online || image).grid }, now = '2000-01-01T00:00:00.000Z';
         return {
             schema: 'map.project', v: 1, id: data.id, name: 'Uzdevuma karte', status: 'active', revision: 1, created: now, updated: now, copiedFrom: null,
-            source: online ? { kind: 'online', layerId: online.layerId, georef: 'georeferenced', rights } : { kind: 'image', assetId: image.assetId, sha256: image.sha256, fileName: 'karte', page: null, widthPx: image.widthPx, heightPx: image.heightPx, georef: 'none', calibration: null, rights },
+            source: online ? { kind: 'online', layerId: online.layerId, georef: 'georeferenced', rights } : { kind: 'image', assetId: image.assetId, sha256: image.sha256, fileName: 'karte', page: null, widthPx: image.widthPx, heightPx: image.heightPx, georef: image.calibration ? 'calibrated' : 'none', calibration: image.calibration, rights },
             grid, layers: online ? [online.layerId, ...online.overlays].map(id => ({ id, visible: true, opacity: 1 })) : [],
             points, groups: [], routes, view: null,
             participantView: { points: points.length > 0, names: true, route: routes.length > 0, grid: grid.type !== 'none', instruments: [] }, printProfiles: []

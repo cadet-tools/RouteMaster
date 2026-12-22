@@ -191,6 +191,31 @@ const server = http.createServer((req, res) => {
             await press('Atvērt');
             await page.getByRole('heading', { name: 'Punkti (2)' }).waitFor();
             await dots.nth(1).waitFor();
+            // Kalibrēšana: nepilnu koordinātu nepieņem; pēc tās ir leņķi un nodošana; atsaukšana atgriež nekalibrētu karti.
+            await press('Kalibrēt');
+            assert.equal(await dots.count(), 0, 'kalibrējot maršruta punkti netraucē');
+            const sheet = await canvas.boundingBox();
+            await canvas.click({ position: { x: sheet.width * .3, y: sheet.height * .3 } });
+            await canvas.click({ position: { x: sheet.width * .7, y: sheet.height * .7 } });
+            await page.getByLabel('1. X').fill('506 000'); await page.getByLabel('1. Y').fill('313000');
+            await page.getByLabel('2. X').fill('5065');
+            await press('Saglabāt kalibrēšanu');
+            await said('6 cipari X');
+            await page.getByLabel('2. X').fill('508000'); await page.getByLabel('2. Y').fill('311000');
+            await look('kalibresana');
+            await press('Saglabāt kalibrēšanu');
+            await said('Karte ir kalibrēta');
+            await page.locator('.map-side table tbody tr').first().waitFor();
+            await dots.nth(1).waitFor();
+            await page.locator('.map-point, .map-picks button').first().click();
+            assert.match(await page.locator('.map-readout').innerText(), /LKS-92 X/);
+            await tab('Nodot RouteCards');
+            await page.getByText('Aprēķinātās atbildes', { exact: true }).waitFor();
+            await tab('Karte');
+            await dots.nth(1).waitFor();
+            await press('Atsaukt');
+            await page.getByText('Karte nav kalibrēta, tāpēc leņķus').waitFor();
+            await dots.nth(1).waitFor();
             // Fails pazudis: punkti paliek, un der tikai tas pats fails.
             await page.evaluate(async () => { for (const id of await routeMapAssets.keys()) await routeMapAssets.remove(id); });
             await page.reload();

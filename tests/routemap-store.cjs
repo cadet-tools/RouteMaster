@@ -167,6 +167,13 @@ const fileChecks = (async () => {
     })).data;
     assert.ok(!/Slepens/.test(JSON.stringify(local)));
     assert.equal(model.validateProject(maps.toProject(local)).points[1].pos.x, 100);
+    const pairs = [{ x: 0, y: 0, e: 506000, n: 313000 }, { x: 1000, y: 500, e: 507000, n: 312500 }];
+    const scaled = maps.from(given({}, p => {
+        p.source = { kind: 'image', assetId: 'asset-1', sha256, fileName: 'a.png', page: null, widthPx: 1000, heightPx: 500, georef: 'calibrated', calibration: { grid: 'lks92', pairs, residualM: null }, rights: p.source.rights };
+        p.layers = []; p.points.forEach((x, i) => { x.pos = { space: 'image', x: i * 100, y: 250 }; });
+    })).data, project = model.validateProject(maps.toProject(scaled));
+    assert.deepEqual([project.source.georef, project.source.calibration.pairs, project.grid.type], ['calibrated', pairs, 'lks92']);
+    code(() => maps.validate({ ...local, image: { ...local.image, grid: { type: 'lks92', stepM: 100 } } }), 'invalid');
     const packed = await maps.packFile(local, new Blob([bytes])), opened = await maps.openFile(packed, 'pub-x');
     assert.deepEqual(opened.data, local);
     assert.deepEqual(Buffer.from(await opened.blob.arrayBuffer()), bytes);
