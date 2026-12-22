@@ -75,7 +75,7 @@ const routeMapUI = (() => {
             const name = h('input', { type: 'text', maxlength: 120, value: t('Jauna karte', 'New map') }), file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,application/pdf', 'aria-label': t('Kartes fails', 'Map file') });
             const page = h('input', { type: 'number', min: 1, value: 1 }), pageField = field(t('PDF lapa', 'PDF page'), page), fileField = h('div', { class: 'fields' }, field(t('Attēls vai PDF', 'Image or PDF'), file), pageField);
             const kind = h('select', { onchange: () => { fileField.hidden = kind.value === 'online'; } }, h('option', { value: 'online' }, t('Tiešsaistes karte', 'Online map')), h('option', { value: 'file' }, t('Attēls vai PDF no ierīces', 'Image or PDF from this device')));
-            const isPdf = () => file.files[0]?.type === 'application/pdf';
+            const isPdf = () => { const f = file.files[0]; return !!f && (f.type ? f.type === 'application/pdf' : /\.pdf$/i.test(f.name)); };
             file.addEventListener('change', () => { pageField.hidden = !isPdf(); });
             fileField.hidden = pageField.hidden = true;
             form({ title: t('Jauna karte', 'New map'), ok: t('Izveidot', 'Create'), content: [field(t('Nosaukums', 'Name'), name), field(t('Karte', 'Map'), kind), fileField], run: async () => {
@@ -89,7 +89,8 @@ const routeMapUI = (() => {
         }
         async function readMapFile(file, page) {
             let opened;
-            try { opened = await engine.openFile(new File([await routeMapFile.clean(file)], file.name, { type: file.type }), { page }); }
+            // Tipu nosaka pēc satura: dažas ierīces to nenorāda, un bez tā kartes failu vēlāk nevarētu pārnest.
+            try { const safe = await routeMapFile.clean(file); opened = await engine.openFile(new File([safe], file.name, { type: safe.type }), { page }); }
             catch { throw Error(t('Šo failu neizdevās atvērt. Izmanto PNG, JPG, WebP vai PDF.', 'This file could not be opened. Use PNG, JPG, WebP or PDF.')); }
             if (page && page > opened.pageCount) throw Error(t('PDF ir tikai lapas: ', 'The PDF only has pages: ') + opened.pageCount);
             const id = await assets.identify(opened.blob), { widthPx, heightPx } = opened.source;
