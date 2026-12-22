@@ -168,6 +168,14 @@ const server = http.createServer((req, res) => {
 
             // Dalībnieka skats: tie paši punkti bez maršruta līnijas; slēptie punkti pazūd pavisam.
             await tab('Versijas');
+            // Paslēpti punkti: maršruta līnija izslēdzas līdzi, jo tā atklātu to vietas.
+            const seen = name => page.locator('.map-checks').getByLabel(name, { exact: true });
+            if (!await seen('Maršruta līnija').isChecked()) await seen('Maršruta līnija').click();
+            await seen('Punkti').click();
+            assert.equal(await seen('Maršruta līnija').isChecked(), false);
+            assert.equal(await seen('Maršruta līnija').isDisabled(), true);
+            await seen('Punkti').click();
+            assert.equal(await seen('Maršruta līnija').isDisabled(), false);
             await press('Apskatīt kā dalībnieks');
             await page.locator('.map-canvas .stub-point').first().waitFor();
             await page.getByLabel('Punkti', { exact: true }).uncheck();

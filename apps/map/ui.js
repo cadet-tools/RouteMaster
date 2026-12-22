@@ -102,7 +102,7 @@ const routeMapUI = (() => {
             form({ title: t('Pievienot kartes failu', 'Attach the map file'), ok: t('Pievienot', 'Attach'), content: [h('p', { class: 'muted' }, project.source.fileName), field(t('Fails', 'File'), file)], run: async () => {
                 if (!file.files[0]) throw Error(t('Izvēlies kartes failu.', 'Choose a map file.'));
                 // Lietotājam ir oriģināls; projekts zina tā attīrīto kopiju (vecāks projekts – pašu oriģinālu).
-                let blob = await routeMapFile.clean(file.files[0]);
+                let blob = await routeMapFile.clean(file.files[0]).catch(() => file.files[0]);
                 if ((await assets.identify(blob)).sha256 !== project.source.sha256) blob = file.files[0];
                 if ((await assets.identify(blob)).sha256 !== project.source.sha256) throw Error(t('Tas ir cits fails. Vajag tieši to pašu failu, ar kuru karte veidota.', 'This is a different file. The map needs exactly the file it was made with.'));
                 await assets.put(project.source.assetId, blob);
@@ -251,7 +251,7 @@ const routeMapUI = (() => {
                 editor?.close();
                 editor = { close() { closed = true; map?.destroy(); map = null; } };
                 try {
-                    const seen = routeMapParticipant.toProject(routeMapParticipant.from(model.publishedFrom(project, { id: 'preview', number: 1, now: project.updated })).data), id = seen.source.assetId;
+                    const seen = routeMapParticipant.toProject(routeMapParticipant.from(model.publishedFrom(project, { id: 'preview', number: 1, now: project.updated }), { routeId: currentRoute()?.id || null }).data), id = seen.source.assetId;
                     const blob = id ? await assets.get(id) : null;
                     if (closed) return;
                     if (id && !blob) { place.replaceChildren(h('p', { class: 'map-warn' }, t('Kartes fails šajā ierīcē nav atrasts.', 'The map file is not on this device.'))); return; }
@@ -268,7 +268,9 @@ const routeMapUI = (() => {
             return [
                 h('div', { class: 'card' }, h('h2', {}, t('Ko redz dalībnieks', 'What the participant sees')), h('p', { class: 'muted' }, t('Marķējums dabā, piezīmes un aprēķini dalībnieka kartē nenonāk nekad.', 'Site markings, notes and calculations never reach the participant map.')),
                     h('p', { class: 'muted' }, t('Tas attiecas uz interaktīvo karti RouteWrite. Drukātajai kartei to nosaka drukas iestatījumi.', 'This applies to the interactive map in RouteWrite. The printed map follows its print setup.')),
-                    h('div', { class: 'map-checks' }, view.map(([key, label]) => { const box = h('input', { type: 'checkbox', checked: project.participantView[key], disabled: readOnly || (key === 'grid' && project.source.georef === 'none'), onchange: () => { if (commit(d => { d.participantView[key] = box.checked; })) draw(); else box.checked = !box.checked; } }); return h('label', {}, box, label); })),
+                    // Maršruta līnija iet caur visiem punktiem, tāpēc ar paslēptiem punktiem tā atklātu to vietas.
+                    h('div', { class: 'map-checks' }, view.map(([key, label]) => { const box = h('input', { type: 'checkbox', checked: project.participantView[key], disabled: readOnly || (key === 'route' && !project.participantView.points && !project.participantView.route) || (key === 'grid' && project.source.georef === 'none'), onchange: () => { if (commit(d => { d.participantView[key] = box.checked; if (key === 'points' && !box.checked) d.participantView.route = false; })) draw(); else box.checked = !box.checked; } }); return h('label', {}, box, label); })),
+                    !project.participantView.points && h('p', { class: project.participantView.route ? 'map-warn' : 'muted map-gap' }, project.participantView.route ? t('Maršruta līnija atklāj paslēpto punktu vietas. Izslēdz to.', 'The route line reveals where the hidden points are. Turn it off.') : t('Kamēr punkti ir paslēpti, maršruta līniju nerāda: tā atklātu punktu vietas.', 'While points are hidden, the route line stays off: it would reveal where they are.')),
                     project.participantView.points && h('p', { class: 'muted map-gap' }, t('Ja punkts interaktīvajā kartē ir redzams, zinošs dalībnieks tā koordinātu var izrēķināt arī ar palīgprogrammu. Pārbaudes darbam drošāka ir izdrukāta karte.', 'If a point is visible on the interactive map, a skilled participant could work out its coordinates with a tool. A printed map is safer for a test.')),
                     participantPreview()),
                 h('div', { class: 'card' }, h('div', { class: 'row' }, h('h2', {}, t('Publicētās versijas', 'Published versions')), h('span', { class: 'spacer' }),

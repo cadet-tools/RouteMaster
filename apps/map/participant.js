@@ -9,6 +9,7 @@ const routeMapParticipant = (() => {
         newer: 'Uzdevuma karte veidota jaunākā programmas versijā. Atjauno lapu un mēģini vēlreiz.',
         'participant-too-large': 'Kartē ir pārāk daudz punktu, lai to nodotu ar uzdevuma saiti. Paslēp punktu nosaukumus vai maršruta līniju, vai samazini punktu skaitu.',
         'no-points': 'Kartē vēl nav punktu.',
+        'no-route': 'Maršruts kartē nav atrasts.',
         'participant-pdf': 'PDF karti interaktīvi dalībniekam pagaidām nevar nodot, jo failā var būt arī citas lapas. Izmanto attēlu vai izdrukātu karti.',
         'file-damaged': 'Kartes fails ir bojāts vai nepilnīgs.',
         'file-too-large': 'Kartes fails ir par lielu.',
@@ -77,13 +78,16 @@ const routeMapParticipant = (() => {
 
     // Vadītāja pusē no publicētās versijas: tikai atļautie lauki, katrs nosaukts. Koordinātas neraksta, tikai vietu kartē.
     // `show` aizstāj projekta `participantView`, jo gala izvēli vadītājs izdara RouteCards. `text` ir tieši tas, ko sūta un kam rēķina kontrolsummu.
-    function from(published, { show = {} } = {}) {
+    // `routeId`: kartītes maršruts. Tad citu grupu maršrutus dalībniekam nedod. Bez tā dod visus, kā agrāk izsniegtajos uzdevumos.
+    function from(published, { show = {}, routeId = null } = {}) {
         need(isObject(published) && published.schema === 'map.published' && published.v === 1, 'published');
         const { snapshot: s } = published, view = { ...s.participantView, ...show }, { source } = s, online = source.kind === 'online';
         for (const key of ['points', 'names', 'route', 'grid']) need(typeof view[key] === 'boolean', 'show.' + key);
         // PDF failā var būt arī citas lapas, tāpēc oriģinālu dalībniekam nedod.
         if (source.kind === 'pdf') fail('participant-pdf');
         if (!s.points.length) fail('no-points');
+        const routes = routeId === null ? s.routes : s.routes.filter(r => r.id === routeId);
+        if (routeId !== null && !routes.length) fail('no-route', routeId);
         let place, bounds;
         if (online) {
             const lat = s.points.map(p => p.pos.lat), lng = s.points.map(p => p.pos.lng);
@@ -102,7 +106,7 @@ const routeMapParticipant = (() => {
             ...(online
                 ? { online: { layerId: source.layerId, overlays: s.layers.filter(l => l.visible && l.id !== source.layerId).map(l => l.id), bounds, grid } }
                 : { image: { assetId: source.assetId, sha256: source.sha256, widthPx: source.widthPx, heightPx: source.heightPx, calibration: source.georef === 'calibrated' ? JSON.parse(JSON.stringify(source.calibration)) : null, grid } }),
-            points, routes: view.route ? s.routes.map(r => r.pointIds.map(id => { const { x, y } = place(s.points.find(p => p.id === id)); return [x, y]; })) : [],
+            points, routes: view.route ? routes.map(r => r.pointIds.map(id => { const { x, y } = place(s.points.find(p => p.id === id)); return [x, y]; })) : [],
             attribution: source.rights.attribution
         });
         const text = JSON.stringify(data);

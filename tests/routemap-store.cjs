@@ -195,6 +195,15 @@ for (const x of secret.points) {
     for (const v of [b.south, b.north]) assert.ok(Math.abs(v / .02 - Math.round(v / .02)) < 1e-6);
     assert.ok(secret.points.every(x => x.pos.lat > b.south && x.pos.lat < b.north && x.pos.lng > b.west && x.pos.lng < b.east));
 }
+// Dalībnieks saņem tikai savas kartītes maršrutu; bez `routeId` rezultāts ir tāds pats kā agrāk izsniegtajiem uzdevumiem.
+{
+    const two = given({ route: true }, p => p.routes.push({ ...p.routes[0], id: 'rt-2', pointIds: p.routes[0].pointIds.slice(0, 3).reverse() }));
+    const all = maps.from(two), one = maps.from(two, { routeId: 'rt-2' });
+    assert.equal(all.data.routes.length, 2);
+    assert.deepEqual(one.data.routes, [all.data.routes[1]]);
+    assert.deepEqual(one.data.online.bounds, all.data.online.bounds);
+    code(() => maps.from(two, { routeId: 'rt-9' }), 'no-route');
+}
 const hidden = maps.from(given({}), { show: { points: false, grid: false } }).data;
 assert.deepEqual([hidden.points, hidden.online.grid], [[], { type: 'none' }], 'show aizstāj projekta izvēli');
 const line = maps.from(given({ points: false, route: true })).data, drawn = model.validateProject(maps.toProject(line));
@@ -220,6 +229,9 @@ const fileChecks = (async () => {
     assert.ok(!plain.includes('SLEPENS') && plain.includes('JFIF') && plain.includes('tabula') && plain.includes(scan));
     assert.equal(plain[plain.indexOf('Exif') + 25], 6, 'pagrieziens paliek');
     assert.deepEqual(await bytesOf(plain), plain, 'otrreiz attīrot nekas nemainās');
+    // Lieki baiti starp daļām neaptur attīrīšanu; failu, kuru nevar saprast, atsaka.
+    assert.deepEqual(await bytesOf(Buffer.concat([jpeg.subarray(0, 2), Buffer.from([7, 7]), jpeg.subarray(2)])), plain);
+    for (const bad of [Buffer.from('GIF89a SLEPENS'), jpeg.subarray(0, 40), Buffer.concat([jpeg.subarray(0, 2), Buffer.from([255, 0xe1, 255, 255]), Buffer.from('SLEPENS')])]) await assert.rejects(clean(new Blob([bad])), /image-not-clean/);
     const chunk = (kind, body) => { const n = Buffer.alloc(4); n.writeUInt32BE(body.length); return Buffer.concat([n, Buffer.from(kind), Buffer.from(body), Buffer.alloc(4)]); };
     const png = await bytesOf(Buffer.concat([Buffer.from([0x89, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', 'galva'), chunk('tEXt', 'SLEPENS'), chunk('eXIf', 'SLEPENS'), chunk('IDAT', 'dati'), chunk('IEND', '')]));
     assert.ok(!png.includes('SLEPENS') && png.includes('galva') && png.includes('dati') && png.includes('IEND'));
