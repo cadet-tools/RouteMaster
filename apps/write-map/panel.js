@@ -123,6 +123,9 @@
         const file = document.createElement('section');
         file.id = 'rwm-file'; file.className = 'card'; file.hidden = true;
         $id('layout').before(file);
+        const credits = document.createElement('p');
+        credits.id = 'rwm-credits'; credits.className = 'hint'; credits.hidden = true;
+        $id('layout').after(credits);
         $id('layout').after(pane, tabs);
         for (const element of [pane, tabs, file]) {
             element.addEventListener('click', onClick);
@@ -247,7 +250,21 @@
         if (source && time.textContent !== source.textContent) { time.textContent = source.textContent; time.className = source.className; }
     }
 
+    // During the work the credits on the map are plain text; the licence link opens once the work is sent.
+    // RouteWrite clears the task by then, so the page remembers whether its map could show OpenStreetMap data.
+    let osm = false;
+    function paintCredits() {
+        const credits = $id('rwm-credits');
+        if (!credits) return;
+        const { data } = session || {};
+        if (data) osm = !!data.online && mapEngine.layers().some(l => (l.id === data.online.layerId || data.online.overlays.includes(l.id) || control('layers')) && /OpenStreetMap/.test(l.attribution));
+        else if (publicTask) osm = false;
+        const sent = osm && standalone && page === 'student' && subview === 'sent';
+        credits.hidden = !sent;
+        fill(credits, sent ? tr('Kartes dati: ', 'Map data: ') + '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>' : '');
+    }
     function sync() {
+        paintCredits();
         const task = taskWithMap();
         if (session && (!task || session.id !== task.id || session.ui.attempt !== attempt)) {
             dropMap(); session = null; seen = '';
