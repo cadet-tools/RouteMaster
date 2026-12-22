@@ -17,7 +17,7 @@ window.mapEngine = (() => {
             if (!pts.length) throw Object.assign(Error('Kartē nav punktu.'), { code: 'no-points' });
             const span = k => p.extent.scale ? (Math.max(...pts.map(x => x[k])) - Math.min(...pts.map(x => x[k])) + 2 * p.extent.paddingM) * 1000 / p.extent.scale : 0;
             const needed = { widthMm: span('e') + 20, heightMm: span('n') + 20 };
-            return needed.widthMm <= size[0] && needed.heightMm <= size[1] ? { ok: true, plan: { size, title: p.text.title } } : { ok: false, reason: 'does-not-fit', needed };
+            return needed.widthMm <= size[0] && needed.heightMm <= size[1] ? { ok: true, plan: { size, title: p.text.title, page: { widthMm: size[0], heightMm: size[1] }, scale: p.extent.scale, plane: 'EPSG:3059', center: p.extent.area === 'center' ? p.extent.center : { e: 507000, n: 313000 } } } : { ok: false, reason: 'does-not-fit', needed };
         },
         renderPreview(plan, host) { host.innerHTML = '<div class="stub-sheet" style="background:#fff;color:#000;border:1px solid;width:' + plan.size[0] + 'px;height:' + plan.size[1] + 'px"></div>'; host.firstChild.textContent = plan.title; },
         async renderPdf(plan, { onProgress }) { onProgress({ done: 1, total: 2 }); if (window.stubMissingTile) throw Object.assign(Error('tile'), { code: 'missing-tile' }); return { pdf: new Blob(['%PDF-1.4 imitācija'], { type: 'application/pdf' }), report: {} }; },
