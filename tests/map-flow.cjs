@@ -10,6 +10,67 @@ const legs = [
     { from: '07011317', to: '07901276', angle: '115', distance: '980', legend: 'Purva mala', mark: 'ZQX72', notes: '' }
 ];
 
+// One group of the activity: publish, participant work, RouteCheck, result in RouteMaster.
+async function grade({ browser, page, site, errors, ready }, cardTitle, groupName, answers, given, { card, participant } = {}) {
+    await page.goto(site + '#activities');
+    await page.locator('#activity [name=name]').fill('Kartes tests ' + groupName);
+    await page.locator('#activity button[type=submit]').click();
+    await page.waitForURL(/#activities\//);
+    await page.locator('#assign [name=newGroup]').fill(groupName);
+    await page.locator('#assign button[type=submit]').click();
+    await page.locator('#give-card select').selectOption(await page.locator('#give-card select option', { hasText: cardTitle }).getAttribute('value'));
+    await page.locator('#give-card button[type=submit]').click();
+    await page.locator('.chosen-card').waitFor();
+    await Promise.all([page.waitForURL(/routecards\/.*view=qr/), page.locator('.chosen-card a.button').click()]);
+    await ready();
+    if (card) await page.evaluate(card);
+    const task = await page.evaluate(async () => {
+        await publish(true);
+        const record = activeRecord();
+        return { id: record.id, link: assignmentLink, public: publicTask, mapLink: record.mapLink,
+            assignment: routeSuite.read('assignment:' + routeSuite.suffix(toolContext) + ':' + record.id), context: toolContext };
+    });
+    const text = JSON.stringify(task.public);
+    for (const leg of answers) for (const [field, value] of Object.entries(leg)) {
+        if (value && !given.includes(field) && value.length > 4) assert.ok(!text.includes(value), 'the task holds the answer ' + field);
+    }
+    assert.ok(!/mapLink|projectId|publishedMapId|map-test-1|pub-test-1/.test(text));
+
+    const learnerCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    learnerCtx.setDefaultTimeout(15000);
+    const learner = await learnerCtx.newPage();
+    learner.on('pageerror', e => errors.push(e.message));
+    await learner.goto(task.link);
+    await learner.waitForFunction(async () => { if (typeof appReady === 'undefined') return false; await appReady; return true; });
+    const received = await learner.evaluate(() => JSON.stringify(publicTask) + JSON.stringify(Object.entries(localStorage)));
+    for (const leg of answers) if (leg.mark?.length > 4) assert.ok(!received.includes(leg.mark), 'the participant device holds a control mark');
+    if (participant) await participant(learner, task);
+    await learner.evaluate(values => {
+        for (let s = 0; s < 20 && !tutorialDone; s++) { tutorialSolve(); tutorialNext(); }
+        name = 'Testa Dalībnieks'; studentGroup = 'Grupa'; studentSchool = 'Testa skola'; studentIns = 'Testa Vadītājs';
+        answers = values.map(row => Object.fromEntries(fields.map(([k]) => [k, String(row[k] || '')]))); saveDraft(true); render();
+    }, answers);
+    await learner.locator('[data-a=preview]:visible').first().click();
+    await learner.locator('[data-a=submit]:visible').first().click();
+    await learner.waitForFunction(() => submitAsk || !!packetLink);
+    if (await learner.evaluate(() => submitAsk)) await learner.locator('.slide-knob').press('End');
+    await learner.waitForFunction(() => !!packetLink);
+    const submission = await learner.evaluate(() => packetLink);
+    await learnerCtx.close();
+
+    await page.goto(site + `routecheck/?activity=${task.context.activity}&group=${task.context.group}&task=${task.id}`);
+    await page.waitForFunction(async () => { if (typeof appReady === 'undefined') return false; await appReady; return page === 'transfer' && !!encPrivate; });
+    await page.locator('#importText').fill(submission);
+    await page.locator('[data-a=import]').click();
+    await page.waitForFunction(() => subs.length === 1);
+    const checked = await page.evaluate(() => ({ pct: assess(subs[0]).pct, mapLink: activeRecord().mapLink, revision: activeRecord().routeReviewRevision,
+        delivery: routeSuite.read('results:' + routeSuite.suffix(toolContext) + ':' + workspace.activeId) }));
+    assert.equal(checked.revision, 1);
+    assert.deepEqual([checked.delivery.reviewRevision, checked.delivery.results.length, checked.delivery.results[0].percent], [1, 1, checked.pct]);
+    assert.equal(checked.pct, 100);
+    return { ...task, checked };
+}
+
 module.exports = async ({ browser, site }) => {
     const teacher = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const errors = [];
@@ -26,65 +87,6 @@ module.exports = async ({ browser, site }) => {
     };
     const soon = () => Date.now() + 60000;
 
-    // One group of the activity: publish, participant work, RouteCheck, result in RouteMaster.
-    async function grade(cardTitle, groupName, answers, given) {
-        await page.goto(site + '#activities');
-        await page.locator('#activity [name=name]').fill('Kartes tests ' + groupName);
-        await page.locator('#activity button[type=submit]').click();
-        await page.waitForURL(/#activities\//);
-        await page.locator('#assign [name=newGroup]').fill(groupName);
-        await page.locator('#assign button[type=submit]').click();
-        await page.locator('#give-card select').selectOption(await page.locator('#give-card select option', { hasText: cardTitle }).getAttribute('value'));
-        await page.locator('#give-card button[type=submit]').click();
-        await page.locator('.chosen-card').waitFor();
-        await Promise.all([page.waitForURL(/routecards\/.*view=qr/), page.locator('.chosen-card a.button').click()]);
-        await ready();
-        const task = await page.evaluate(async () => {
-            await publish(true);
-            const record = activeRecord();
-            return { id: record.id, link: assignmentLink, public: publicTask, mapLink: record.mapLink,
-                assignment: routeSuite.read('assignment:' + routeSuite.suffix(toolContext) + ':' + record.id), context: toolContext };
-        });
-        const text = JSON.stringify(task.public);
-        for (const leg of answers) for (const [field, value] of Object.entries(leg)) {
-            if (value && !given.includes(field) && value.length > 4) assert.ok(!text.includes(value), 'the task holds the answer ' + field);
-        }
-        assert.ok(!/mapLink|projectId|publishedMapId|map-test-1|pub-test-1/.test(text));
-
-        const learnerCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-        learnerCtx.setDefaultTimeout(15000);
-        const learner = await learnerCtx.newPage();
-        learner.on('pageerror', e => errors.push(e.message));
-        await learner.goto(task.link);
-        await learner.waitForFunction(async () => { if (typeof appReady === 'undefined') return false; await appReady; return true; });
-        const received = await learner.evaluate(() => JSON.stringify(publicTask) + JSON.stringify(Object.entries(localStorage)));
-        for (const leg of answers) if (leg.mark?.length > 4) assert.ok(!received.includes(leg.mark), 'the participant device holds a control mark');
-        await learner.evaluate(values => {
-            for (let s = 0; s < 20 && !tutorialDone; s++) { tutorialSolve(); tutorialNext(); }
-            name = 'Testa Dalībnieks'; studentGroup = 'Grupa'; studentSchool = 'Testa skola'; studentIns = 'Testa Vadītājs';
-            answers = values.map(row => Object.fromEntries(fields.map(([k]) => [k, String(row[k] || '')]))); saveDraft(true); render();
-        }, answers);
-        await learner.locator('[data-a=preview]:visible').first().click();
-        await learner.locator('[data-a=submit]:visible').first().click();
-        await learner.waitForFunction(() => submitAsk || !!packetLink);
-        if (await learner.evaluate(() => submitAsk)) await learner.locator('.slide-knob').press('End');
-        await learner.waitForFunction(() => !!packetLink);
-        const submission = await learner.evaluate(() => packetLink);
-        await learnerCtx.close();
-
-        await page.goto(site + `routecheck/?activity=${task.context.activity}&group=${task.context.group}&task=${task.id}`);
-        await page.waitForFunction(async () => { if (typeof appReady === 'undefined') return false; await appReady; return page === 'transfer' && !!encPrivate; });
-        await page.locator('#importText').fill(submission);
-        await page.locator('[data-a=import]').click();
-        await page.waitForFunction(() => subs.length === 1);
-        const checked = await page.evaluate(() => ({ pct: assess(subs[0]).pct, mapLink: activeRecord().mapLink, revision: activeRecord().routeReviewRevision,
-            delivery: routeSuite.read('results:' + routeSuite.suffix(toolContext) + ':' + workspace.activeId) }));
-        assert.equal(checked.revision, 1);
-        assert.deepEqual([checked.delivery.reviewRevision, checked.delivery.results.length, checked.delivery.results[0].percent], [1, 1, checked.pct]);
-        assert.equal(checked.pct, 100);
-        return { ...task, checked };
-    }
-
     try {
         // 1. Ordinary card, as today. The switch is off: a map request does nothing.
         await page.goto(site + 'routecards/'); await ready();
@@ -93,7 +95,7 @@ module.exports = async ({ browser, site }) => {
         const givenPlain = await page.evaluate(() => Object.keys(given).filter(k => given[k]));
         const off = await open('off1', { expires: soon(), envelope: { ok: true } });
         assert.deepEqual(Object.keys(off.after).sort(), Object.keys(off.before).sort(), 'switched off: no card is created');
-        const first = await grade('Parasta kartīte', 'Bez kartes', plain, givenPlain);
+        const first = await grade({ browser, page, site, errors, ready }, 'Parasta kartīte', 'Bez kartes', plain, givenPlain);
         assert.equal(first.mapLink, undefined);
         assert.ok(!('map' in first.assignment) && first.checked.mapLink === undefined, 'no map fields appear in an ordinary card');
 
@@ -119,7 +121,7 @@ module.exports = async ({ browser, site }) => {
         assert.equal(Object.keys(again.after).length, Object.keys(got.after).length);
 
         // 3. The same path to the grade; the map version travels beside it.
-        const second = await grade('Kartīte no kartes', 'Ar karti', legs, ['legend']);
+        const second = await grade({ browser, page, site, errors, ready }, 'Kartīte no kartes', 'Ar karti', legs, ['legend']);
         assert.deepEqual([second.mapLink, second.assignment.map, second.checked.mapLink], [link, 'pub-test-1', link]);
         assert.deepEqual(Object.keys(second.public).sort(), Object.keys(first.public).sort(), 'the published task has the same fields');
 
@@ -142,17 +144,23 @@ module.exports = async ({ browser, site }) => {
     } finally { await teacher.close(); }
 };
 
-if (require.main === module) {
+module.exports.grade = grade;
+module.exports.run = run;
+
+function run(test) {
     (async () => {
         const { chromium } = require('playwright');
         const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: ['--no-sandbox'] });
         const newContext = browser.newContext.bind(browser);
         browser.newContext = async (options = {}) => {
             const context = await newContext(options);
-            await context.route(/^https:\/\/script\.google(usercontent)?\.com\//, route => route.abort());
+            // No outside servers: map tiles are one synthetic picture, everything else fails.
+            await context.route(url => url.hostname !== '127.0.0.1' && /^http/.test(url.protocol), route => route.request().resourceType() === 'image'
+                ? route.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#cde"/></svg>' }) : route.abort());
             await context.addInitScript(() => { try { if (!sessionStorage.getItem('route-suite:entry')) sessionStorage.setItem('route-suite:entry', '{"mode":"local","remember":false}'); } catch { } });
             return context;
         };
-        try { await module.exports({ browser, site: process.argv[2] || 'http://127.0.0.1:3036/RouteMaster/' }); } finally { await browser.close(); }
+        try { await test({ browser, site: process.argv[2] || 'http://127.0.0.1:3036/RouteMaster/' }); } finally { await browser.close(); }
     })().catch(error => { console.error(error); process.exit(1); });
 }
+if (require.main === module) run(module.exports);

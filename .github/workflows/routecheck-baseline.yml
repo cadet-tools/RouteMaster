@@ -38,6 +38,9 @@ jobs:
           node tests/server-grading.cjs
           node tests/activity-plan-unit.cjs
           node tests/v5124-security.cjs
+          node tests/map-integration.cjs
+          node tests/routemap-contract.cjs
+          node tests/routemap-store.cjs
       - name: Build and verify RouteMaster test site
         working-directory: .
         run: |
@@ -112,3 +115,4 @@ jobs:
           node tests/v51211-cloud.cjs "$route_test_site"
           node tests/v51215-avail.cjs "$route_test_site"
           node tests/v5131-auto.cjs "$route_test_site"
+          node tests/map-flow.cjs "$route_test_site"

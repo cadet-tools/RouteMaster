@@ -2,7 +2,7 @@
 // map version, SHA-256 of the participant map, instruments, controls and - for an online map only - the participant map itself.
 // A local image or PDF does not fit into a QR: the participant opens the leader's map file once and this device keeps it.
 const routeTaskMap = (() => {
-    const NAME = 'route-write-map', STORE = 'maps', MAX_FILE = 60e6, KEEP_MS = 30 * 86400000;
+    const NAME = 'route-write-map', STORE = 'maps', KEEP_MS = 30 * 86400000;
     const texts = {
         missing: ['Šim uzdevumam vajag kartes failu. Izvēlieties failu, ko Jums iedeva vadītājs.', 'This task needs a map file. Choose the file your instructor gave you.'],
         damaged: ['Kartes fails neatbilst šim uzdevumam vai ir bojāts. Palūdziet vadītājam pareizo failu.', 'The map file does not match this task or is damaged. Ask your instructor for the right file.'],
@@ -40,15 +40,10 @@ const routeTaskMap = (() => {
         return verify(task, saved.data, saved.image);
     }
     async function accept(task, file) {
-        if (!wants(task) || !file || file.size > MAX_FILE) fail('damaged');
-        let data, image;
-        try {
-            const pack = JSON.parse(await file.text());
-            if (pack.schema !== 'map.participant-file') throw Error();
-            if (pack.v > 1) fail('newer');
-            data = pack.data;
-            image = new Blob([Uint8Array.from(atob(pack.image), c => c.charCodeAt(0))], { type: 'image/png' });
-        } catch (error) { fail(error.code === 'newer' ? 'newer' : 'damaged'); }
+        if (!wants(task) || !file) fail('damaged');
+        let pack;
+        try { pack = await routeMapParticipant.openFile(file, task.mp.id); } catch (error) { fail(error.code === 'newer' ? 'newer' : 'damaged'); }
+        const { data, blob: image } = pack;
         const result = await verify(task, data, image);
         // A private window or a full disk may refuse: the map still works until the page is closed.
         try {

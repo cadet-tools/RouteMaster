@@ -1,0 +1,65 @@
+# Karšu integrācija RouteMaster moduļos
+
+Statuss (2026-12-22): izstrādāts zarā, **nav publicēts**. Parastā būvē nekas no šī nav ieslēgts. Kartes datu modelis: [ROUTEMAP-MODEL.md](ROUTEMAP-MODEL.md).
+
+```mermaid
+flowchart LR
+    M[RouteMap<br/>karte un maršruts] -->|map.route aploksne| C[RouteCards<br/>jauna kartīte]
+    M -->|publicēta versija map-pub| C
+    C -->|uzdevums; digitālai kartei arī mp| W[RouteWrite]
+    W -->|šifrēts darbs, bez izmaiņām| K[RouteCheck]
+    C -->|pārbaudes kopija ar mapLink| K
+    K -->|rezultāti, bez izmaiņām| R[RouteMaster]
+```
+
+## Slēdzis un būve
+
+| Būve | Rezultāts |
+|---|---|
+| `node scripts/build-test-site.mjs dist` | Kā līdz šim. Nav RouteMap lapas, dzinēja un saņemšanas |
+| `ROUTE_MAP=1` | RouteCards pieņem maršrutu no RouteMap |
+| `ROUTE_MAP=1 ROUTE_MAP_ENGINE=<engine.js>` | Papildus `routemap/` lapa un karte RouteWrite |
+
+Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitorijā. `engine.lock.json` fiksē versiju un SHA-256; ja fails atšķiras vai trūkst, būve apstājas. Kamēr `version` ir `null`, der jebkurš dzinējs, bet tikai testa būvei. **Pirms publicēšanas versija jāfiksē.** Publicētā lapā dzinēja kods ir redzams ikvienam, tāpat kā jebkurai tīmekļa lietotnei.
+
+## Datu līgums
+
+| Lauks | Kur | Nozīme |
+|---|---|---|
+| `mapLink {projectId, projectRevision, routeId, publishedMapId, calc}` | kartītes ieraksts | No kuras kartes versijas radās atbildes |
+| `mapUse {mode, tools, controls, show}` | kartītes ieraksts | Vadītāja izvēle: `paper` vai `digital`. Nav lauka: kā līdz šim |
+| `map` | `assignment:` ieraksts | Publicētās kartes versija Master pusē |
+| `mp {id, h, t, c, m}` | publiskais uzdevums | Tikai digitālai kartei: versija, SHA-256, instrumenti, vadība, tiešsaistes kartes dalībnieka daļa |
+
+- **Saņemšana:** RouteMap ieraksta `sessionStorage` `route-suite:v1:map-handoff:<nonce>` = `{expires, envelope}` un atver `routecards/?map=<nonce>`. Ierakstu nolasa vienreiz. RouteCards vienmēr veido jaunu nepublicētu kartīti; kļūdas gadījumā nepaliek nekas.
+- **Versijas piesaiste:** grupas nodarbība un pārkārtojums saglabā to kartes versiju, ar kuru tie izveidoti. Jaunāka karte vai izmainīta kartīte izdoto darbu nemaina.
+- **Vērtēšana:** `mapLink` un `mapUse` nav vērtēšanas lauki. Tie atjauno pārbaudes kopiju, bet nepaceļ `reviewRevision` un neaiziet serverim. Tāpēc tos nekad neliek `refs` vai `cfg`.
+- **Posmi:** ne vairāk kā 30, jo tik pieņem RouteWrite.
+
+## Karte pie dalībnieka
+
+`routeTaskMap` (`apps/tools/task-map.js`) RouteWrite pusē atdod `{data, image}` tikai tad, ja sakrīt kontrolsumma un versija.
+
+- **Tiešsaistes karte** ir pašā uzdevumā (`mp.m`). Septiņiem punktiem tas ir līdz aptuveni 800 zīmēm pirms saspiešanas; robeža ir 1500.
+- **Lokāls attēls** uzdevumā neietilpst. Dalībnieks vienreiz atver vadītāja doto kartes failu, un ierīce to patur 30 dienas. Šobrīd šis ceļš vadītājam vēl nav sasniedzams: no nekalibrētas kartes kartīti izveidot nevar.
+- Servera izmaiņas nav vajadzīgas.
+
+**Atbildes.** Dalībnieka daļu veido no atļauto lauku saraksta: tajā nav marķējumu, koordinātu kā gatavu skaitļu, leņķu, attālumu, piezīmju un projekta datu. Punkti nav maršruta secībā. Robeža paliek: redzamu punktu digitālā kartē var precīzi nomērīt arī ar citu programmu, un no kartes robežām koordinātas var aprēķināt. Digitāla karte nav droša pret apzinātu krāpšanos.
+
+## Glabāšana
+
+| Dati | Rezerves kopija un Drive | «Notīrīt visus datus» |
+|---|---|---|
+| `route-suite:v1:map:<id>`, `map-pub:<id>` | jā, ar RouteMap pārbaudi; jaunāku `v` pielaiž | jā |
+| IndexedDB `route-suite-map` (attēli, PDF) | nē, failu pievieno vēlreiz | jā |
+| IndexedDB `route-write-map` (dalībnieka ierīcē) | nē | nē, dzēš pēc 30 dienām, kad atver nākamo karti |
+
+## Testi
+
+| Tests | Ko pārbauda |
+|---|---|
+| `node tests/map-integration.cjs` | Rezerves kopijas saraksts, dzinēja fiksēšana, parastā būve bez kartēm |
+| `node tests/map-flow.cjs <vietne>` | Parasta kartīte un kartīte no kartes līdz vērtējumam; atteiktas nodošanas; versijas piesaiste |
+| `node tests/map-to-grade.cjs <vietne ar ROUTE_MAP>` | Īstais RouteMap redaktors → RouteCards → RouteWrite → RouteCheck → RouteMaster, fiziska un digitāla karte |
+
+Kartes flīzes testos ir aizstātas ar attēlu. Nav pārbaudīts: īsts telefons, īsti karšu serveri, uzdevuma QR ar karti nolasīšana ar īstu kameru, attālinātā izpilde ar digitālo karti.

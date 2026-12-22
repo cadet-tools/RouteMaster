@@ -192,3 +192,7 @@ Izstrādātāja panelis nolasa route-suite:v1:notices tikai pēc eksporta piepra
 - **Identiska saglabāta darba kopija** (piem., darba īsais kods pēc servera piegādes) bez servera vērtējuma ir dublikāts, nevis karantīna; citas atbildes, cita versija vai nesaglabāts darbs — karantīna kā līdz šim.
 - **Iesniegumi** (`#inbox`, `#inbox/<ieraksts>`): «Gaida izskatīšanu» (ieskaitot «Serverī gaida saņemšanu» no pēdējās servera pārbaudes), «Karantīna un drošības notikumi», «Saņemtie darbi» (visi, pa aktivitātēm, meklēšana un filtri: aktivitāte, grupa, uzticamība), «Arhivētie ieraksti». Fona atjaunošana saglabā filtrus, atvērtās sadaļas un izcēlumu.
 - **Rezerves kopija**: iekļauj `route-suite:v1:notices` (paziņojumi, izskatīšanas ieraksti ar vēsturi, dzēsto paziņojumu signatūras) un `starts:` sarakstus; validācija pēc formas. Atjaunošana nesazinās ar serveri un neko nesūta atkārtoti; jau apstrādāti iesūtnes ieraksti serverī ir `ack` un vairs netiek piegādāti.
+
+## Kartes (izstrādē, nav publicēts)
+
+Kartes ceļš no RouteMap līdz vērtējumam, jaunie ieraksta un uzdevuma lauki un glabāšana: [MAP-INTEGRATION.md](MAP-INTEGRATION.md).

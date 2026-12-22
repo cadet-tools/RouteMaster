@@ -11,7 +11,7 @@ const version = '5.13.3';
 // RouteMap preparation (docs/MAP-INTEGRATION.md): off unless ROUTE_MAP=1. Without it the build has no map scripts,
 // engine or entry point. RouteWrite never gets the instructor's map scripts.
 const routeMap = process.env.ROUTE_MAP === '1';
-const mapCode = routeMap ? (await Promise.all(['handoff.js', 'model.js', 'store.js', 'participant.js'].map(name => readFile(new URL('apps/map/' + name, root), 'utf8')))).join('\n') + '\n' : '';
+const mapCode = routeMap ? (await Promise.all(['handoff.js', 'participant.js', 'model.js', 'store.js'].filter(name => existsSync(new URL('apps/map/' + name, root))).map(name => readFile(new URL('apps/map/' + name, root), 'utf8')))).join('\n') + '\n' : '';
 const mapEngineCode = routeMap ? await readMapEngine({ file: process.env.ROUTE_MAP_ENGINE, lock: new URL('engine.lock.json', root) }) : '';
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
 const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
