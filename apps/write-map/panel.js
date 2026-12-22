@@ -20,6 +20,7 @@
     // The map is part of the work: it is hidden whenever the card is hidden (before the start, stopped, time over, sent).
     const working = task => tutorialDone && ['form', 'preview'].includes(subview) && lockedUntil <= Date.now() && !foreignWarn &&
         phaseOf(task) !== 'before' && !timeUp() && !whoError() && !submitting && !studentReviewDue();
+    const touch = () => matchMedia('(any-pointer: coarse)').matches;
     const wide = () => innerWidth >= SPLIT_MIN;
     const allowed = () => (Array.isArray(session.mp.t) ? session.mp.t : []).filter(id => Object.hasOwn(TOOLS, id));
     const control = name => (session.mp.c || {})[name] ?? ['zoom', 'pan'].includes(name);
@@ -32,7 +33,7 @@
         if (saved?.attempt !== attempt) saved = null;
         return { attempt, view: ['split', 'map', 'card'].includes(saved?.view) ? saved.view : wide() ? 'split' : 'card',
             ratio: saved?.ratio > 0 && saved.ratio < 1 ? saved.ratio : 0.5, map: saved?.map || null, tools: saved?.tools || null,
-            layer: saved?.layer || null, grid: saved?.grid !== false };
+            layer: saved?.layer || null, twist: ['base', 'scale'].includes(saved?.twist) ? saved.twist : null, grid: saved?.grid !== false };
     }
     function saveUi() { try { sessionStorage.setItem(uiKey(), JSON.stringify(session.ui)); } catch { } }
     const view = () => session.ui.view === 'split' && !wide() ? 'card' : session.ui.view;
@@ -95,6 +96,7 @@
             // The participant reads the drawn scale; the engine gives no measured value on screen or in events.
             own.tools = mapEngine.createInstruments(own.map, { allowed: tools, scale: +own.mp.s || BASE_SCALE });
             if (ui.tools) try { own.tools.setState(ui.tools); } catch { ui.tools = null; }
+            if (ui.twist && own.tools.setTwistTarget) own.tools.setTwistTarget(ui.twist);
             own.tools.on('change', () => { ui.tools = own.tools.getState(); saveUi(); paintTools(); });
         }
     }
@@ -168,12 +170,14 @@
         if (action === 'view') setView(value);
         else if (action === 'fit') { if (session.data.online) session.map.setView(startView(session.data.online, $id('rwm-canvas'))); else session.map.fit(); }
         else if (action === 'grid') { session.ui.grid = !session.ui.grid; saveUi(); session.map.update({ project: shownProject() }); paintTools(); }
+        else if (action === 'compass-fit') { session.tools.fit('compass'); session.ui.tools = session.tools.getState(); saveUi(); }
         else if (action === 'retry') load();
         else if (action === 'tool' && session.tools) { session.tools[isOpen(value) ? 'hide' : 'show'](value); session.ui.tools = session.tools.getState(); saveUi(); paintTools(); }
     }
     function onChange(event) {
         if (!session) return;
         if (event.target.matches('[data-rwm-file]')) { const file = event.target.files[0]; if (file) load(file); }
+        else if (event.target.id === 'rwm-twist') { session.ui.twist = event.target.value; session.tools.setTwistTarget(session.ui.twist); saveUi(); }
         else if (event.target.id === 'rwm-layer') { session.ui.layer = event.target.value; saveUi(); session.map.update({ project: shownProject() }); }
     }
     const isOpen = id => !!session.tools?.isVisible(id);
@@ -187,6 +191,12 @@
         let html = '';
         if (map) {
             if (tools) for (const id of allowed()) html += button('tool:' + id, tr(TOOLS[id][0], TOOLS[id][1]), glyph(TOOLS[id][2]), isOpen(id));
+            if (isOpen('compass')) {
+                // Two fingers may enlarge the compass; this brings it back to the size that fits the map.
+                if (session.project.source.georef !== 'none') html += button('compass-fit', tr('Kompass kartes mērogā', 'Compass to map scale'), glyph('M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3M12 5v14'));
+                if (touch() && tools.setTwistTarget) html += '<label class="rwm-layer"><span>' + tr('Divi pirksti griež', 'Two fingers turn') + '</span><select id="rwm-twist">' + [['both', 'visu kompasu', 'the whole compass'], ['base', 'tikai bāzi', 'only the base'], ['scale', 'tikai skalu', 'only the dial']]
+                    .map(([id, lv, en]) => '<option value="' + id + '"' + (id === tools.twistTarget ? ' selected' : '') + '>' + tr(lv, en) + '</option>').join('') + '</select></label>';
+            }
             if (control('grid') && session.project.grid.type !== 'none') html += button('grid', tr('Režģis', 'Grid'), glyph('M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16'), ui.grid);
             if (control('pan') || control('zoom')) html += button('fit', tr('Visa karte', 'Whole map'), glyph('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'));
             if (control('layers') && data.online) {

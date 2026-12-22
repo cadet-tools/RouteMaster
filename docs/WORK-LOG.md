@@ -678,3 +678,4 @@ Apraksts: [ROUTEWRITE-MAP.md](ROUTEWRITE-MAP.md). Izslēgts pēc noklusējuma (`
 - **Nav pārbaudīts**: īsts telefons, īsti karšu serveri, darbs bez interneta.
 - **Saderība** (pēc īpašnieka lūguma): RouteCards brīdina, ja kartītes mērogs, režģa solis vai kalibrēšana nesader ar digitālās kartes instrumentiem; tests pārbauda, ka koordinātu noteicējs saglabā kartes mērogu vairākos tālinājumos. Dzinējs 0.6.1.
 - **Lineāls kartītes mērogā**: 1 cm uz lineāla ir tikpat, cik uz drukātas kartes šajā mērogā; pielaide milimetros atbilst. Kompasa malai paliek 1 : 25 000, par to RouteCards brīdina. Dzinējs 0.9.0.
+- **Kompass telefonā**: poga izmēra atjaunošanai un izvēle, ko griež divi pirksti. Slēpjot punktus, izslēdzas arī maršruta līnija. OpenStreetMap licences saite pēc iesniegšanas. Dzinējs 0.13.0.

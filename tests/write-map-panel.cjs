@@ -253,6 +253,18 @@ async function main(dir) {
         assert.equal(await pressed('coordinateScale'), false);
         const box = await page.locator('#rwm-canvas').boundingBox();
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 + 50, box.y + box.height / 2 + 70, { steps: 6 }); await page.mouse.up();
+        // An enlarged compass goes back to the scale of the map; what two fingers turn is kept over a reload.
+        const compass = () => page.evaluate(() => document.querySelector('.vci-compass').getBoundingClientRect && [...document.querySelectorAll('.vci-compass img')].reduce((w, e) => Math.max(w, e.getBoundingClientRect().width), 0));
+        const usualSize = await compass();
+        await page.evaluate(() => { const c = document.querySelector('.vci-compass .vci-body'), b = document.getElementById('rwm-canvas').getBoundingClientRect(), y = b.y + b.height / 2, x = b.x + b.width / 2;
+            const send = (type, id, dx) => c.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 11, button: 0, buttons: 1, clientX: x + dx, clientY: y, bubbles: true, cancelable: true }));
+            const capture = Element.prototype.setPointerCapture; Element.prototype.setPointerCapture = () => {};
+            send('pointerdown', 11, -30); send('pointerdown', 12, 30); send('pointermove', 11, -55); send('pointermove', 12, 55); send('pointerup', 11, -55); send('pointerup', 12, 55); Element.prototype.setPointerCapture = capture; });
+        assert.ok(await compass() > usualSize * 1.2, 'two fingers enlarge the compass');
+        await page.locator('[data-rwm="compass-fit"]').click();
+        assert.ok(Math.abs(await compass() / usualSize - 1) < .02, 'back to the scale of the map');
+        const twist = await page.locator('#rwm-twist').count();
+        if (twist) await page.locator('#rwm-twist').selectOption('base');
         const state = (await saved(page)).tools;
         assert.ok(state && !/"(distance|bearing|azimuth|angle|lat|lng|e|n)\w*":/i.test(JSON.stringify(state)), JSON.stringify(state));
         await go(page, 'card'); await go(page, 'map');
@@ -260,6 +272,7 @@ async function main(dir) {
         await page.reload(); await ready(page); await mapReady(page);
         assert.ok(await pressed('compass') && await pressed('ruler') && !await pressed('coordinateScale'));
         assert.deepEqual((await saved(page)).tools, state);
+        if (twist) assert.equal(await page.locator('#rwm-twist').inputValue(), 'base');
         if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/instruments-phone.png' });
         await context.close();
         console.log('instruments: OK');
