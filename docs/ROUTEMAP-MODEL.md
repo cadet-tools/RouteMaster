@@ -1,10 +1,10 @@
 # RouteMap datu modelis un funkcionālā arhitektūra
 
-Datums: 2026-12-22. Statuss: **priekšlikums saskaņošanai**. RouteMap kods nav sākts, un šis dokuments neko nemaina esošajos rīkos. Pamats ir Masterplan 1.0 4., 5.1. un 10. sadaļa, kā arī īpašnieka 22.12.2026. precizējums, ka Virtual Compass paliek patstāvīgs produkts.
+Datums: 2026-12-22. Statuss: **priekšlikums saskaņošanai**. Zarā ir izstrādātas daļas, kurām nevajag kartes ģeometriju (12. sadaļa). Tās nav iekļautas būvē un neko nemaina esošajos rīkos. Pamats ir Masterplan 1.0 4., 5.1. un 10. sadaļa, kā arī īpašnieka 22.12.2026. precizējums, ka Virtual Compass paliek patstāvīgs produkts.
 
 Ar **[P]** atzīmētas pagaidu daļas. Tās precizē, kad ir saskaņota kopīgā kartes dzinēja vai drukas dzinēja arhitektūra.
 
-Piemēri: [docs/routemap/examples](routemap/examples). Saderības tests: `node tests/routemap-contract.cjs`.
+Piemēri: [docs/routemap/examples](routemap/examples). Pārbaudes gadījumi jebkurai realizācijai: [conformance.json](routemap/conformance.json). Testi: `node tests/routemap-contract.cjs`, `node tests/routemap-store.cjs`, `node tests/routemap-ui.cjs`.
 
 ## 1. Galvenie lēmumi
 
@@ -37,17 +37,19 @@ flowchart LR
 
 ## 3. Kartes projekts
 
+Viena `v` nozīmē vienu lauku kopu. Nezināms lauks ir kļūda, un jaunam laukam vajag jaunu `v`. Izņēmums ir [P] daļu saturs (`layers`, `view`, `calibration`, `printProfiles`), kur pārbauda tikai identifikatoru, nosaukumu un mērķauditoriju.
+
 `schema: "map.project"`, `v: 1`. Pilns piemērs: [project.json](routemap/examples/project.json).
 
 | Lauks | Nozīme |
 |---|---|
 | `id` | Pastāvīgs identifikators. Dublējot projekts saņem jaunu, avotu norāda `copiedFrom` |
 | `name`, `status` | `active` vai `archived`. Arhivēšana neko nedzēš |
-| `revision` | Pieaug ar katru saglabātu satura izmaiņu |
+| `revision` | Pieaug ar katru saglabātu satura izmaiņu. Skata maiņa un arhivēšana to nemaina |
 | `source` | Kartes avots, sk. 3.1. |
 | `grid` | `none`, `lks92`, vēlāk `mgrs`; solis metros **[P]** |
 | `layers[]` | Ekrānā redzamie slāņi, secība un caurspīdība **[P]** |
-| `points[]`, `groups[]` | Kontrolpunkti un to grupas |
+| `points[]`, `groups[]` | Kontrolpunkti un to grupas `{id, name, pointIds[]}` |
 | `routes[]` | Viens vai vairāki maršruti |
 | `view` | Pēdējais skats. Neietekmē ne druku, ne aprēķinus **[P]** |
 | `participantView` | Ko drīkst redzēt dalībnieks: punkti, nosaukumi, maršruta līnija, režģis, instrumenti |
@@ -63,7 +65,7 @@ flowchart LR
 
 Lokālam failam glabā `assetId`, kontrolsummu, izmēru pikseļos un PDF lapu. Faila nosaukums vien neidentificē karti, jo diviem dažādiem failiem tas var sakrist. Kalibrācija satur koordinātu sistēmu, punktu pārus un atlikumu **[P]**.
 
-`rights` katram avotam glabā atbildi, vai to drīkst rādīt, drukāt un eksportēt, un autortiesību tekstu. Noklusējums ir `unknown`, un tad druka prasa brīdinājumu. Konkrētie avoti vēl jāpārbauda.
+`rights` katram avotam glabā atbildi (`unknown`, `allowed` vai `denied`), vai to drīkst rādīt, drukāt un eksportēt, un autortiesību tekstu. Noklusējums ir `unknown`, un tad druka prasa brīdinājumu. Konkrētie avoti vēl jāpārbauda.
 
 ### 3.2. Kontrolpunkts
 
@@ -100,6 +102,10 @@ Izmanto [arhitektūrā](ARCHITECTURE.md) jau paredzēto aploksni `route-exchange
 | `cfg.coordDigits`, `cfg.scale` | Ciparu skaits un drukātās kartes mērogs. No mēroga RouteCards jau rēķina attāluma pielaidi |
 | `cfg.ptMode`, `cfg.ptCustom` | Punktu nosaukumi |
 
+Nodošana notiek tajā pašā cilnē: aploksne ir `sessionStorage` atslēgā `route-suite:v1:map-handoff:<nejaušs kods>` ar 60 sekunžu termiņu, un RouteCards to nolasa vienreiz pēc adreses `routecards/?map=<nejaušs kods>`. Saņemšanu veido RouteCards pusē, izmantojot `routeMapHandoff.check()` un `toCard()`.
+
+Dzinējs vienam maršrutam iedod nenoapaļotas vērtības: `{engine, grid, planar:[{id,e,n}], legs:[{angle,distance}]}`. Noapaļo tikai RouteMap. Pirms koordinātu nogriešanas vērtību noapaļo līdz milimetram, lai aprēķina troksnis nepārceltu punktu blakus kvadrātā.
+
 ### Trīs riski, kas jāievēro
 
 - **Režģa izvēle maina pareizo leņķi.** Latvijā LKS-92 un UTM (MGRS) režģa ziemeļi atšķiras par aptuveni 2,5°, bet kartītes noklusējuma pielaide ir 2°. Ja vadītājs rēķina vienā režģī un dalībnieks mēra otrā, visi leņķi ir kļūdaini. Tāpēc režģis ir obligāta nodošanas daļa, un izdrukātajai kartei jābūt ar to pašu režģi.
@@ -110,7 +116,7 @@ Kartīte ir kopija. Ja karti vēlāk maina, RouteCards var parādīt «karte ir 
 
 ## 5. Publicētā karte
 
-Publicējot rodas nemaināma versija ar kārtas numuru. Labojums ir jauna versija, un izdotais uzdevums paliek pie savējās.
+Publicējot rodas nemaināma versija ar kārtas numuru. Labojums ir jauna versija, un izdotais uzdevums paliek pie savējās. Atgriešanās pie versijas izveido jaunu projektu. Karti ar publicētām versijām nevar dzēst, tikai arhivēt. Uz versiju norāda kartītes `mapLink`, tāpēc pati versija uzdevumus neuzskaita.
 
 | Dati | Vadītāja daļa `map.published` | Dalībnieka daļa `map.participant` |
 |---|---|---|
@@ -123,7 +129,7 @@ Publicējot rodas nemaināma versija ar kārtas numuru. Labojums ir jauna versij
 | Projekta nosaukums un identifikators | ir | nav |
 | Pareizās atbildes un pielaides | nav šeit, ir RouteCards | **nekad** |
 
-Dalībnieka daļu veido no **atļauto lauku saraksta**, nevis izmetot aizliegtos. Tad jauns projekta lauks nevar nejauši nonākt pie dalībnieka. Vadītāja daļa glabā dalībnieka daļas kontrolsummu.
+Dalībnieka daļu veido no **atļauto lauku saraksta**, nevis izmetot aizliegtos. Tad jauns projekta lauks nevar nejauši nonākt pie dalībnieka. Vadītāja daļa glabā dalībnieka daļas kontrolsummu vai `null`, ja digitālas dalībnieka kartes nav.
 
 **Robeža, ko nevar novērst:** ja digitālajā kartē punkts ir redzams, dalībnieks to var precīzi nomērīt arī ar palīgprogrammu. Modelis noslēpj gatavās koordinātas un marķējumus, bet nepadara digitālu karti par drošu pārbaudījumu. Drošākais variants pārbaudes darbam ir izdrukāta karte.
 
@@ -166,7 +172,9 @@ Noteikumi:
 
 Pirmajā versijā lokālais kartes fails paliek ierīcē, kurā to pievienoja. Citā ierīcē projekts atveras ar paziņojumu, ka fails jāpievieno vēlreiz, un kontrolsumma pārbauda, vai tas ir tas pats.
 
-Versijas: programma atver savu un vecāku `v`. Jaunāku `v` atver tikai lasīšanai, lai nepazaudētu nezināmus laukus.
+Versijas: programma atver savu un vecāku `v`. Jaunākas `v` ierakstu bibliotēka parāda ar paziņojumu, bet neatver un nepārraksta, lai nepazaudētu nezināmus laukus. Rezerves kopija šādu ierakstu pielaiž.
+
+Saglabājot pārbauda redakciju: ja karti pa to laiku mainīja cita cilne, saglabāšana apstājas ar paziņojumu. Bojātu ierakstu parāda, bet neizdzēš.
 
 ## 8. Saskarne
 
@@ -183,9 +191,13 @@ RouteMaster vidē RouteMap paliek ar statusu «Izstrādē», līdz tas ir pārba
 - dalībnieka kartes piemērā ir tikai atļautie lauki;
 - kartes projektā nav RouteMaster aktivitātes, grupas, konta vai servera lauku.
 
-Nav pārbaudīts: pārlūka plūsma, īsta karte, kopīgā dzinēja aprēķini, PDF, kartes failu glabāšana. Pilnā regresija nav palaista, jo esošais kods nav mainīts.
+`tests/routemap-store.cjs` pārbauda glabāšanu, versijas, cilņu konfliktu, pilnu krātuvi, noapaļošanu un dalībnieka datu atlasi. `tests/routemap-ui.cjs` iziet saskarni pārlūkā datora un telefona izmērā.
+
+Nav pārbaudīts: īsta nodošana starp RouteMap un RouteCards, īsts tālrunis, īsta karte, kopīgā dzinēja aprēķini, PDF, kartes failu glabāšana. Pilnā regresija nav palaista, jo esošais kods nav mainīts.
 
 ## 10. Lēmumi, kas jāpieņem īpašniekam
+
+Īpašnieks tos vēl nav apstiprinājis. Ieteikumi ir darba noklusējumi, un kodā tie ir vienā vietā: `DEFAULTS` datnē `apps/map/model.js`.
 
 | Jautājums | Ieteikums |
 |---|---|
@@ -203,3 +215,17 @@ Nav pārbaudīts: pārlūka plūsma, īsta karte, kopīgā dzinēja aprēķini, 
 | 3. Nodošana RouteCards | 1., 2. | kartīte iziet ceļu līdz rezultātam ar sintētiskiem datiem |
 | 4. Drukas profili un PDF | drukas dzinēja | izmērīta fiziska izdruka |
 | 5. Publicētā karte RouteWrite | glabātuves izvēles | dalībnieka datos nav atbilžu, pārbaudīts telefonā |
+
+## 12. Kas ir izstrādāts zarā
+
+| Datne | Saturs |
+|---|---|
+| `apps/map/handoff.js` | `routeMapHandoff`: aploksnes pārbaude un kartītes lauki. Bez DOM un glabātuves |
+| `apps/map/model.js` | Projekta un publicētās versijas pārbaude, noapaļošana, dalībnieka daļas atlase |
+| `apps/map/store.js` | `routeMapStore`: bibliotēka, versijas un `validate(key, raw)` rezerves kopijai |
+| `apps/map/ui.js`, `map.css` | Bibliotēka, punktu dati, maršruta secība, versijas, nodošana; latviski un angliski |
+| `apps/map/preview.js`, `index.html` | Izstrādes priekšskatījums ar izdomātiem datiem un atsevišķu sesijas glabātuvi |
+
+Skriptus ielādē secībā `handoff.js`, `model.js`, `store.js`, `ui.js`. Punktu likšana kartē, avota izvēle, drukas studija un īsti aprēķini gaida kopīgo dzinēju.
+
+**Pirms apvienošanas:** GitHub Pages publicē visu `main` sakni, tāpēc `apps/map/index.html` pēc apvienošanas būtu atverams ar tiešu adresi, lai gan neviens rīks uz to neved.
