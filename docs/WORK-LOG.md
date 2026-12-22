@@ -665,9 +665,10 @@ Apps Script V10 nav mainīts.
 Sākumpunkts `main` 407b8bc (V5.13.3). Versija nav mainīta; Apps Script un vērtēšana nav mainīti. Apraksts: [MAP-INTEGRATION.md](MAP-INTEGRATION.md).
 - **Izslēgts pēc noklusējuma** (`ROUTE_MAP=1`): RouteCards pieņem maršrutu no RouteMap kā jaunu kartīti; RouteMap lapa un dzinējs testa būvē; digitālās kartes dati uzdevumā (`mp`) un to atvēršana RouteWrite.
 - **Parastā būvē mainās** tikai: rezerves kopija un Drive pazīst kartes ierakstus, `mapLink`/`mapUse` tiek pārnesti uz grupas nodarbību, pārkārtojumu un pārbaudes kopiju, un «Notīrīt visus datus» dzēš arī karšu failu datubāzi. Bez kartēm datos nekas nemainās.
-- **Testi**: jauni `map-integration`, `map-flow`, `map-to-grade` (ar dzinēja imitāciju un ar dzinēju 0.2.0). Sekmīgi: v5127-notices, v5124-security, apps-script, server-grading, activity-plan-unit, branding, notification-export, v5128, v5129, v51210. Pilnā regresija nav palaista (V5.11.5).
-- **Nav pārbaudīts**: īsts telefons, īsti karšu serveri, garāka uzdevuma QR skenēšana ar kameru, attālinātā izpilde ar digitālo karti.
-- **Nākamais**: vadītāja izvēle fiziska/digitāla karte un kartes panelis RouteWrite; tad viss ceļš ar tiem. Pirms publicēšanas: fiksēt dzinēja versiju, sinhronizēt būvi ar sakni, pacelt versiju.
+- **Kartes izvēle un panelis** (RouteWrite kartes zars) iekļauti; lokālai kartei RouteCards ir poga «Kartes fails dalībniekiem».
+- **Testi**: jauni `map-integration`, `map-flow`, `map-to-grade` (fiziska, tiešsaistes un lokāla karte; ar dzinēja imitāciju un ar dzinēju 0.4.1), `wipe-all` papildināts ar karšu failiem. Sekmīgi atkārtoti: v5127-notices, v5124-security, apps-script, server-grading, activity-plan-unit, branding, notification-export, v5128, v5129, v51210, wipe-all, remote-flow. `module-flow` šajā vidē apstājas `remote-submit` 132. rindā ar Chromium loga izmēra kļūdu; tieši tāpat ar publicēto `main`. Pilnā regresija nav pabeigta (V5.11.5).
+- **Nav pārbaudīts**: īsts telefons, īsti karšu serveri, garāka uzdevuma QR skenēšana ar kameru. Attālinātā izpilde ar digitālo karti iziet ar servera kodu atmiņā (`map-remote`), ne ar īsto serveri.
+- **Pirms publicēšanas**: fiksēt dzinēja versiju, sinhronizēt būvi ar sakni, pacelt versiju; īpašniekam jāizlemj par dzinēja koda publisku redzamību.
 
 ## 2026-12-22 — RouteWrite interaktīvā karte (zars `claude/project-thread-anlxb2`, nav publicēts)
 Apraksts: [ROUTEWRITE-MAP.md](ROUTEWRITE-MAP.md). Izslēgts pēc noklusējuma (`ROUTE_MAP=1`); `baseline/` un vērtēšana nav mainīti.
@@ -675,7 +676,3 @@ Apraksts: [ROUTEWRITE-MAP.md](ROUTEWRITE-MAP.md). Izslēgts pēc noklusējuma (`
 - **RouteCards**: «Karte dalībniekam» — fiziska vai digitāla, atļautie instrumenti, kartes vadība, redzamie elementi. Pēc publicēšanas nemaināms.
 - **Testi**: `write-map-none`, `write-map-panel`, `write-map-choice` sekmīgi ar dzinēju 0.5.0. Pilnā regresija nav palaista (V5.11.5).
 - **Nav pārbaudīts**: īsts telefons, īsti karšu serveri, darbs bez interneta.
-- **Kartes izvēle un panelis** (RouteWrite kartes zars) iekļauti; lokālai kartei RouteCards ir poga «Kartes fails dalībniekiem».
-- **Testi**: jauni `map-integration`, `map-flow`, `map-to-grade` (fiziska, tiešsaistes un lokāla karte; ar dzinēja imitāciju un ar dzinēju 0.4.1), `wipe-all` papildināts ar karšu failiem. Sekmīgi atkārtoti: v5127-notices, v5124-security, apps-script, server-grading, activity-plan-unit, branding, notification-export, v5128, v5129, v51210, wipe-all, remote-flow. `module-flow` šajā vidē apstājas `remote-submit` 132. rindā ar Chromium loga izmēra kļūdu; tieši tāpat ar publicēto `main`. Pilnā regresija nav pabeigta (V5.11.5).
-- **Nav pārbaudīts**: īsts telefons, īsti karšu serveri, garāka uzdevuma QR skenēšana ar kameru. Attālinātā izpilde ar digitālo karti iziet ar servera kodu atmiņā (`map-remote`), ne ar īsto serveri.
-- **Pirms publicēšanas**: fiksēt dzinēja versiju, sinhronizēt būvi ar sakni, pacelt versiju; īpašniekam jāizlemj par dzinēja koda publisku redzamību.
