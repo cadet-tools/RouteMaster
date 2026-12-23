@@ -159,7 +159,7 @@ body.leaflet-dragging .map-canvas,body.leaflet-dragging .map-canvas :is(.leaflet
 @container (max-width:859px){
     .studio-quick{display:grid;grid-template-columns:auto auto;justify-content:end;justify-items:end}
     .quick-scale{grid-column:1/-1}
-    .studio-pop{top:118px;max-height:calc(100% - 170px)}
+    .studio-stage .studio-pop{top:118px;max-height:calc(100% - 170px)}
     .studio-stage .map-canvas.map-canvas .leaflet-top.leaflet-right{margin-top:108px}
 }
 .studio-quick button.on{border-color:var(--accent);background:var(--accent-soft)}
