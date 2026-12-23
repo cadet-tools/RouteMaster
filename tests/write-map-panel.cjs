@@ -45,6 +45,8 @@ async function main(dir) {
         const boxes = () => page.evaluate(() => ['rwm-pane', 'main'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
         let [pane, main] = await boxes();
         assert.ok(pane[0] === 0 && pane[1] <= main[0] + 1 && main[1] <= 1366, JSON.stringify([pane, main]));
+        // Beside the map a whole coordinate is still visible in its field.
+        assert.ok(await field(page).evaluate(el => { const was = el.value; el.value = '02158932'; const fits = el.scrollWidth <= el.clientWidth; el.value = was; return fits; }), 'all digits of a coordinate fit the field');
         // Width by dragging and by keys, within limits.
         const grip = await page.locator('#rwm-divider').boundingBox();
         await page.mouse.move(grip.x + grip.width / 2, 400); await page.mouse.down(); await page.mouse.move(520, 400, { steps: 5 }); await page.mouse.up();

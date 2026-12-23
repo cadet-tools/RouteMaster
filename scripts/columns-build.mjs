@@ -102,7 +102,7 @@ const uiEdits = {
         ["<span>${E(COL_SHORT[c.k])}</span>", "<span>${E(columnShort(c))}</span>"],
         ["<th scope=\"col\">${E(label)}${t.given[k] ? `<small>${E(uiText('Dots uzdevumā'))}</small>` : ''}</th>", "<th scope=\"col\">${E(label)}${columnGivenNote(t, k)}</th>"],
         ["`<td>${t.given[k] ? `<span class=\"muted\">${E(row[k] ?? '')}</span>` : cellInput(k, i)}</td>`", "`<td>${cellGiven(t, k, i) ? `<span class=\"cell-given\">${E(row[k] ?? '')}</span>` : cellInput(k, i)}</td>`"],
-        ["<table class=\"cf-table\">", "<table class=\"cf-table\" style=\"min-width:${columnFormWidth()}px\">"],
+        ["<table class=\"cf-table\">", "<table class=\"cf-table\" style=\"min-width:${columnFormWidth(t)}px\">${columnFormGroup(t)}"],
         ["<span class=\"muted\">${E(c.hint)}</span></div>${Array", "<span class=\"muted\">${E(c.hint)}</span>${columnGivenNote(t, c.k)}</div>${Array"],
         ["    if (t.given[k]) return E(value);", "    if (cellGiven(t, ...answerLocation(k, j, t))) return E(value);"]
     ]).replace(/function cardCols\(t = task\(\)\) \{[\s\S]*?\n\}\n/, () => 'const cardCols = (t = task()) => columnCardCols(t);\n'),
