@@ -136,3 +136,11 @@ Lietotāja (Jānis) aprobācijās minētais un tā stāvoklis. ✅ — izstrād�
 
 ## Audita noslēgums (V5.13.3, 2026-12-22)
 V5.13.0 audita konstatējumi novērsti (V5.13.1–V5.13.3). Pilnā automātiskā regresija GitHub sekmīga; Apps Script V10 izvietots. Atvērti tikai praktiskie novērojumi: reāli tālruņi, reāls Google konts, pilna V10 grupa īstā serverī.
+
+## 2026-12-23 — pilna ceļa izmēģinājums (kartītes)
+
+| # | Novērojums | Stāvoklis |
+|---|---|---|
+| 4 | «dots» kolonna bez vērtībām pazūd vai nav aizpildāma | ⏳ izlabots zarā, gaida apvienošanu un publicēšanu |
+| 5 | RouteCards kā universāls kartīšu redaktors | ⏳ izstrādāts zarā; attālināti ar pievienotām kolonnām vajag Apps Script V11 |
+| 10 | Statusu maiņa un «nevērtē» pārklāšanās | ⏳ izlabots zarā |

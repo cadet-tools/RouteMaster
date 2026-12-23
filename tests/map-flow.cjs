@@ -123,6 +123,10 @@ module.exports = async ({ browser, site }) => {
         const again = await open('good1', null);
         assert.equal(Object.keys(again.after).length, Object.keys(got.after).length);
 
+        // A route without legends: the column is not marked as given, otherwise the participant would get it empty and closed.
+        const bare = await open('bare1', { expires: soon(), envelope: { ok: true, patch: { title: 'Bez leģendas', refs: legs.map(l => ({ ...l, legend: '', over: {} })) } } });
+        assert.equal(Object.entries(bare.after).find(([id]) => !(id in again.after))[1].given.legend, false);
+
         // 3. The same path to the grade; the map version travels beside it.
         const second = await grade({ browser, page, site, errors, ready }, 'Kartīte no kartes', 'Ar karti', legs, ['legend']);
         assert.deepEqual([second.mapLink, second.assignment.map, second.checked.mapLink], [link, 'pub-test-1', link]);

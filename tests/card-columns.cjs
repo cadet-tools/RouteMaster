@@ -4,7 +4,7 @@
 // node tests/card-columns.cjs <build> [folder for screenshots]   Synthetic data only.
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { BASE, serve, ready, finishTutorial, launch } = require('./write-map-lib.cjs');
+const { BASE, serve, ready, publishTask, finishTutorial, fillPerson, launch } = require('./write-map-lib.cjs');
 
 const sent = async page => {
     await page.locator('[data-a=preview]:visible').first().click();
@@ -31,6 +31,19 @@ async function main(dir, shots) {
     const browser = await launch(), errors = [];
     const shot = async (page, name, target) => { if (shots) await (target ? page.locator(target).first() : page).screenshot({ path: path.join(shots, name + '.png') }); };
     try {
+        // 0. The fault of the trial: a task issued before this change says that the legend is given, but holds no legend.
+        // The column must be there and accept entries, on a phone and on a computer.
+        const old = await publishTask(browser, dir, { patch: { given: { from: false, to: false, angle: false, distance: false, legend: true, notes: false, mark: false } } });
+        for (const options of [{ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true }, { viewport: { width: 1280, height: 900 } }]) {
+            const { context: ctx } = await serve(browser, dir, options), learner = await ctx.newPage();
+            learner.on('pageerror', e => errors.push('old task: ' + e.stack));
+            await learner.goto(old.link); await ready(learner); await finishTutorial(learner); await fillPerson(learner);
+            await learner.evaluate(() => { fillMode = 'card'; render(); });
+            assert.deepEqual(await learner.locator('[id^="c-legend-"]').evaluateAll(all => all.map(e => e.readOnly)), Array(5).fill(false), 'the legend can be filled in');
+            assert.equal(await learner.evaluate(() => 'cols' in publicTask), false);
+            await ctx.close();
+        }
+
         const { context } = await serve(browser, dir, { viewport: { width: 1280, height: 900 } });
         const page = await context.newPage();
         page.on('pageerror', e => errors.push(e.stack));
@@ -202,6 +215,12 @@ async function main(dir, shots) {
         assert.deepEqual(wrong, ['2:' + own.number], 'only the value outside the tolerance is wrong');
         assert.ok(one('Jānis Testa').a.pct < 100);
         assert.deepEqual(one('Anna Testa').data.cl.map(c => c.id), await page.evaluate(() => fields.map(([k]) => k)));
+        // The server (Code.gs) grades the same card and answers in the same way.
+        const vm = require('node:vm'), server = vm.createContext({});
+        vm.runInContext(require('node:fs').readFileSync(path.join(__dirname, '../server/apps-script/Code.gs'), 'utf8'), server);
+        const remote = await page.evaluate(() => ({ spec: { fields: fields.map(([k]) => k), refs, cfg, given }, rows: subs.map(s => [s.name, s.answers.map(a => fields.map(([k]) => String(a[k] ?? '')))]) }));
+        assert.ok(server.gradeFields(remote.spec));
+        for (const [name, rows] of remote.rows) { const strip = o => { const { exp, name, rev, dur, rm, ...rest } = JSON.parse(JSON.stringify(o)); return rest; }; assert.deepEqual(strip(server.routeGrade(remote.spec, rows)), strip(one(name).data), 'server: ' + name); }
         const delivery = await page.evaluate(() => routeSuite.read('results:' + routeSuite.suffix(toolContext) + ':' + workspace.activeId));
         assert.equal(delivery.results.length, 2);
         // Export: the names of this card; a value that could be a formula stays text.

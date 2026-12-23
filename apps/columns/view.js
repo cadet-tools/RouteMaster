@@ -23,6 +23,8 @@ function columnHead(k, digits) {
     const c = columnDef(k), kind = columnKind(k);
     const small = kind === 'coord' ? digitLabel(digits) : { angle: columnTr('grādi', 'degrees'), distance: columnTr('metri', 'metres'), number: c?.unit || columnTr('skaitlis', 'number'), time: 'HH:MM', text: '' }[kind];
     if (c?.label) return E(columnText(c.label, 40)) + `<small>${E(small)}</small>`;
+    const hint = { legend: ['objekts', 'feature'], notes: ['orientieris', 'landmark'], mark: ['kods', 'code'] }[k];
+    if (hint) return SHORT_LABEL[k].replace(/<small>.*<\/small>/, `<small>${columnTr(...hint)}</small>`);
     return k === 'from' ? uiText('No') + `<small>${E(small)}</small>` : k === 'to' ? uiText('Uz') + `<small>${E(small)}</small>` : SHORT_LABEL[k] || E(k);
 }
 // The least widths in pixels: a column is never narrower than its status chip or its entry. The standard card fits a 1280 px screen.

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 // publish (task carries inbox id) → participant submits on the phone → short code appears by itself → "send remotely"
 // gives a receipt (resend = same receipt) → Master "Iesniegumi" takes, saves and acknowledges → the participant sees
 // "received"; the submission short code entered in Master is resolved and recognised as already received.
-module.exports = async ({browser, site}) => {
+module.exports = async ({browser, site, card}) => {
     // V5.12.7: the participant flow, inboxes, sessions and grading run on the real server/apps-script/Code.gs (V9) in memory —
     // the earlier V2 imitation could not register remote access, so the remote message never appeared. Only short codes
     // (with the slow / V2 switches), and the e-mail confirmation (fixed code 482913) stay imitated here.
@@ -81,6 +81,7 @@ module.exports = async ({browser, site}) => {
         await Promise.all([teacher.waitForURL(/routecards\//), teacher.locator('#give-card a.button').click()]);
         await teacher.waitForFunction(() => typeof page === 'string' && page === 'editor');
         await teacher.evaluate(() => { title = 'Attālinātā kartīte'; refs = sampleRefs(coordinateDigits(cfg.coordDigits)).slice(0, 3); saveWorkspace(); });
+        if (card) await card(teacher); // tests/card-columns-remote.cjs
         // RouteCards prepares the inbox in the background when it opens; publishing itself never waits for the network.
         await teacher.waitForFunction(() => !!routeInbox.current());
         await teacher.locator('[data-a=showQr]').first().click();

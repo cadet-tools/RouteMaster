@@ -687,3 +687,12 @@ Apraksts: [ROUTEWRITE-MAP.md](ROUTEWRITE-MAP.md). Izslēgts pēc noklusējuma (`
 - **Saderība** (pēc īpašnieka lūguma): RouteCards brīdina, ja kartītes mērogs, režģa solis vai kalibrēšana nesader ar digitālās kartes instrumentiem; tests pārbauda, ka koordinātu noteicējs saglabā kartes mērogu vairākos tālinājumos. Dzinējs 0.6.1.
 - **Lineāls kartītes mērogā**: 1 cm uz lineāla ir tikpat, cik uz drukātas kartes šajā mērogā; pielaide milimetros atbilst. Kompasa malai paliek 1 : 25 000, par to RouteCards brīdina. Dzinējs 0.9.0.
 - **Kompass telefonā**: poga izmēra atjaunošanai un izvēle, ko griež divi pirksti. Slēpjot punktus, izslēdzas arī maršruta līnija. OpenStreetMap licences saite pēc iesniegšanas. Dzinējs 0.13.0.
+
+## 2026-12-23 — Pielāgojamas RouteCards kartītes (izmēģinājuma 4., 5. un 10. punkts; nav publicēts)
+Zars `claude/project-thread-7stusl`, no PR 72. Apraksts, cēloņi un robežas: [CARD-COLUMNS.md](CARD-COLUMNS.md). `baseline/` nav mainīts.
+- **«dots»**: pieder rindai, nevis visai kolonnai; bez vērtībām to nevar izvēlēties; kolonna nepazūd arī jau izdotos uzdevumos. Statusi vienā izvēlnē.
+- **Kartītes redaktors**: kolonnu nosaukumi, pievienošana, noņemšana, secība, veids, pielaide; savas veidnes; publicētam uzdevumam jauna versija.
+- **Posmu tabula**: kolonna nav šaurāka par statusu, pogas vairs nepārklāj laukus; šaurākā logā tabula ritinās savā rāmī.
+- **Serveris**: sagatavots V11, nav izvietots; V10 kods saglabāts `Code-V10.gs`.
+- **Testi**: jauni `card-columns`, `card-columns-look`, `card-columns-remote`; sekmīgi arī RouteCheck bāzes 162, module-flow un pārējās plūsmas, ar kartēm (dzinējs 0.16.0) un bez tām. `write-map-panel` vienreiz neizdevās paralēlā slodzē (kartes slīdēšanas laiks), atsevišķi sekmīgs.
+- **Nav pārbaudīts**: īsts telefons, īsts Apps Script V11, Firefox un Safari.
