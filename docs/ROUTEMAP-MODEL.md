@@ -83,6 +83,18 @@ Lokālam failam glabā `assetId`, kontrolsummu, izmēru pikseļos un PDF lapu. F
 
 `{id, name, pointIds[]}`. Punktu var iekļaut vairākos maršrutos un vienā maršrutā atkārtot, piemēram, ja starts un finišs sakrīt. Posmu skaits ir 1 līdz 60, jo tik pieņem esošais vērtēšanas serveris.
 
+### 3.4. Punktu noformējums (`look`)
+
+Projekts bez noformējuma ir 1. shēma. Ar noformējumu tas ir 2. shēma (`v: 2`) ar vienu papildu lauku `look`; tāpat publicētā versija un dalībnieka karte. Vecākie dati paliek derīgi un nemainās.
+
+| Lauks | Nozīme |
+|---|---|
+| `look.base` | Visu punktu noformējums vai `null` |
+| `look.points[punkta id]` | Viena punkta atšķirības |
+| `look.symbols` | Līdz 20 pašu zīmētiem simboliem: `{id: 'own-1', name, strokes: [{color, width, points: [{x, y}]}]}` laukumā 36 × 36 |
+
+Noformējums ir `{color, labelColor, labelOutline, sizeMm, lineMm}`. `null` nozīmē nākamo līmeni: punkts, `base`, parastais izskats. `sizeMm` (3–20) un `lineMm` (0,1–2) ir milimetri uz papīra. Tukšu noformējumu saglabājot izņem. Dalībnieka datos nonāk tikai redzamo punktu noformējums, bez punktu id un simbolu nosaukumiem.
+
 ## 4. Nodošana RouteCards
 
 Izmanto [arhitektūrā](ARCHITECTURE.md) jau paredzēto aploksni `route-exchange`, veids `map.route`. `activityId` un `groupId` šim veidam nav obligāti, jo kartīti var veidot arī bez aktivitātes. Piemērs: [handoff.json](routemap/examples/handoff.json).
@@ -188,7 +200,30 @@ Versijas: programma atver savu un vecāku `v`. Jaunākas `v` ierakstu bibliotēk
 
 Saglabājot pārbauda redakciju: ja karti pa to laiku mainīja cita cilne, saglabāšana apstājas ar paziņojumu. Bojātu ierakstu parāda, bet neizdzēš.
 
-## 8. Saskarne
+## 8. Saskarne: RouteMap Studio
+
+Karte ir darba laukums, un lapa neritinās. Karte, Maršruts un Noformējums ir vienas atvērtas kartes režīmi: mainās tikai panelis, karte paliek savā vietā. Druka, Versijas un Nodošana ir atsevišķas sadaļas.
+
+| Vieta | Saturs |
+|---|---|
+| Uz kartes augšā | Meklētājs (adrese, LKS-92, MGRS, WGS-84), «Slāņi» un «Režģis» |
+| Rīkjosla (datorā pa kreisi, telefonā apakšā) | Izvēlēties, Likt punktus, Savienot, Kalibrēt, Atsaukt, Rādīt visu, Pilnekrāns, Panelis |
+| Josla kartes apakšā | Punktu likšanas laikā: cik pievienots, kas būs nākamais, Starts/KP/Finišs, Pabeigt (arī Esc) |
+| Panelis (telefonā lapa no apakšas) | Tikai tas, kas vajadzīgs šajā režīmā: punkts, maršruta secība ar posmiem vai noformējums |
+| Statusa josla | Izvēlētā punkta koordinātas un ekrāna mērogs |
+
+Adresi ārējam meklētājam sūta tikai pēc «Meklēt»; koordinātas nolasa uz vietas.
+
+### Saites no citiem moduļiem
+
+| Saite | Atver |
+|---|---|
+| `#version/<publishedMapId>` | Tieši šo publicēto versiju, bez labošanas |
+| `#version/<id>/participant`, `/instructor` | Šīs versijas druku. Ja drukas iestatījuma nav, lieto noklusējumu; izmaiņas attiecas tikai uz izdruku |
+| `#version/<id>/edit` | Saistīto projektu; ja tā ierīcē nav, no versijas izveido jaunu |
+| `#<projekta id>`, `#<projekta id>/print` | Projektu vai tā druku |
+
+Izdotā versija nemainās: pēc labojumiem publicē jaunu. Veidojot kartīti no nepublicēta stāvokļa, to publicē automātiski, tāpēc `publishedMapId` vienmēr ir norādīts.
 
 Prototipā ir pieci skati: Bibliotēka, Redaktors, Drukas studija, Nodot RouteCards, Publicētā karte. Karte tajā ir zīmējums ar izdomātiem datiem. Prototips nav šajā repozitorijā, jo no `main` tiek publicēta dzīvā vietne.
 
@@ -207,7 +242,7 @@ RouteMaster vidē RouteMap paliek ar statusu «Izstrādē», līdz tas ir pārba
 
 Īpašnieks 22.12.2026. savā Chrome pārbaudīja izmēģinājuma failu ar īsto LVM Topo 1:50 000 karti: redaktors, režģis, punkti, maršruts, drukas priekšskatījums, dalībnieka skats un versijas darbojas. PDF failu un papīra izdruku īpašnieks vēl nav apstiprinājis.
 
-Ar īsto dzinēju 0.16.0 un aizstātām kartes flīzēm apskatīts: karte, LKS-92 režģis, punkta likšana, maršruta aprēķini un dalībnieka skats datora un telefona izmērā; attēla un PDF karte, kalibrēšana un drukas PDF datorā. PDF mērogā 1:25 000 režģa kvadrāts ir 40,0 mm un kontrolnogrieznis 100,0 mm. Tāds pats kvadrāts ir MGRS lapai un lapām, kas pagrieztas par 30° un −47,5°; velkot pagrieztu lapu, vidus kļūda ir zem 1 m. Ar MGRS režģi 100 km kvadrātu burti (piemēram, 35V LD) redzami ekrānā un drukā, arī kad karte šķērso 24. meridiānu un ir divas zonas. Tie ir mērījumi failā, nevis uz papīra. Integrācijas zarā (PR 72) `tests/map-to-grade.cjs` ar dzinēju 0.4.1 iziet ceļu no kartes līdz 100 % vērtējumam papīra, tiešsaistes un kalibrēta attēla kartei. Pastāvīgie testi lieto dzinēja imitāciju `tests/routemap-engine-stub.js`, jo dzinējs ir privātā repozitorijā.
+Ar īsto dzinēju 0.16.0 un aizstātām kartes flīzēm apskatīts: karte, LKS-92 režģis, punkta likšana, maršruta aprēķini un dalībnieka skats datora un telefona izmērā; attēla un PDF karte, kalibrēšana un drukas PDF datorā. PDF mērogā 1:25 000 režģa kvadrāts ir 40,0 mm un kontrolnogrieznis 100,0 mm. Tāds pats kvadrāts ir MGRS lapai un lapām, kas pagrieztas par 30° un −47,5°; velkot pagrieztu lapu, vidus kļūda ir zem 1 m. Ar MGRS režģi 100 km kvadrātu burti (piemēram, 35V LD) redzami ekrānā un drukā, arī kad karte šķērso 24. meridiānu un ir divas zonas. Tie ir mērījumi failā, nevis uz papīra. Integrācijas zarā (PR 72) `tests/map-to-grade.cjs` ar dzinēju 0.4.1 iziet ceļu no kartes līdz 100 % vērtējumam papīra, tiešsaistes un kalibrēta attēla kartei. Studija ar dzinēju 0.17.0 apskatīta 16 ekrāna izmēros (pārlūka tālummaiņa 67–200 %, planšete, telefons 360–430 px stāvus un guļus) gaišā un tumšā izskatā: lapa nepārplūst, un vadīklas nepārklājas. Punktu krāsa, izmērs, līnija un pašu zīmēts simbols PDF failā ir tādi paši kā ekrānā. Pastāvīgie testi lieto dzinēja imitāciju `tests/routemap-engine-stub.js`, jo dzinējs ir privātā repozitorijā.
 
 Nav pārbaudīts: īsts tālrunis, uz papīra izdrukāta karte. Pilnā regresija nav palaista, jo esošais kods nav mainīts.
 
@@ -241,11 +276,12 @@ Nav pārbaudīts: īsts tālrunis, uz papīra izdrukāta karte. Pilnā regresija
 | `apps/map/store.js` | `routeMapStore`: bibliotēka, versijas un `validate(key, raw)` rezerves kopijai |
 | `apps/map/assets.js` | Lokālo karšu faili ierīcē un `.routemap` fails |
 | `apps/map/editor.js` | Karte ar punktu likšanu, vilkšanu, maršrutiem, slāņiem un dzīviem aprēķiniem |
+| `apps/map/look.js` | Punktu noformējums un simbolu zīmēšana |
 | `apps/map/print.js` | Drukas studija. Cilne parādās, kad dzinējam ir `planPrint` |
 | `apps/map/ui.js`, `map.css` | Bibliotēka, cilnes, versijas, nodošana; latviski un angliski |
 | `apps/map/main.js` | Īstās lapas palaišana RouteMaster vietnē |
 | `apps/map/preview.js`, `index.html` | Izstrādes priekšskatījums ar izdomātiem datiem un atsevišķu glabātuvi |
 
-Skriptus ielādē secībā `handoff.js`, `participant.js`, `model.js`, `store.js`, `assets.js`, `editor.js`, `print.js`, `engine.js`, `ui.js` un beigās `main.js` vai `preview.js`. `engine.js` ir privātā Virtual Compass dzinēja būve. To šajā publiskajā repozitorijā neglabā.
+Skriptus ielādē secībā `handoff.js`, `participant.js`, `model.js`, `store.js`, `assets.js`, `editor.js`, `look.js`, `print.js`, `engine.js`, `ui.js` un beigās `main.js` vai `preview.js`. `engine.js` ir privātā Virtual Compass dzinēja būve. To šajā publiskajā repozitorijā neglabā.
 
 **Pirms apvienošanas:** GitHub Pages publicē visu `main` sakni, tāpēc `apps/map/index.html` pēc apvienošanas būtu atverams ar tiešu adresi, lai gan neviens rīks uz to neved.

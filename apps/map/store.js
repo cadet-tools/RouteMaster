@@ -48,7 +48,7 @@ const create = ({ storage, prefix = PREFIX, now = () => new Date().toISOString()
         const stored = get(project.id);
         if (stored.revision !== project.revision) fail('conflict', String(stored.revision));
         const changed = !model.sameContent(stored, project);
-        const next = { ...copy(project), status: stored.status, created: stored.created, copiedFrom: stored.copiedFrom,
+        const next = { ...model.tidy(copy(project)), status: stored.status, created: stored.created, copiedFrom: stored.copiedFrom,
             revision: stored.revision + (changed ? 1 : 0), updated: changed ? now() : stored.updated };
         validateProject(next);
         if (JSON.stringify(next) !== JSON.stringify(stored)) write(PROJECT + next.id, next);
@@ -71,6 +71,12 @@ const create = ({ storage, prefix = PREFIX, now = () => new Date().toISOString()
         return next;
     }
     const allVersions = () => keys(PUBLISHED).map(key => inspect(key, PUBLISHED, model.validatePublished));
+    function version(id) {
+        if (!model.isId(id) || storage.getItem(PUBLISHED + id) === null) fail('missing');
+        const entry = inspect(PUBLISHED + id, PUBLISHED, model.validatePublished);
+        if (entry.state !== 'ok') fail(entry.state, entry.detail);
+        return entry.value;
+    }
     const versions = projectId => allVersions().filter(e => e.state === 'ok' && e.value.projectId === projectId).map(e => e.value).sort((a, b) => b.number - a.number);
     // Bojātās vai jaunākas versijas nevar piesaistīt projektam, tāpēc tās uzskaita atsevišķi.
     const unreadableVersions = () => allVersions().filter(e => e.state !== 'ok');
@@ -86,10 +92,8 @@ const create = ({ storage, prefix = PREFIX, now = () => new Date().toISOString()
     }
     // Atgriešanās pie versijas ir jauns projekts. Ne esošais projekts, ne versija nemainās.
     function fromVersion(publishedId, name) {
-        const entry = model.isId(publishedId) && storage.getItem(PUBLISHED + publishedId) !== null ? inspect(PUBLISHED + publishedId, PUBLISHED, model.validatePublished) : fail('missing');
-        if (entry.state !== 'ok') fail(entry.state, entry.detail);
-        const { snapshot, projectId } = entry.value;
-        return copyOf({ schema: 'map.project', v: model.VERSION, ...snapshot, view: null }, name, projectId);
+        const { snapshot, projectId } = version(publishedId);
+        return copyOf({ schema: 'map.project', v: model.versionOf(snapshot), ...snapshot, view: null }, name, projectId);
     }
     // Dzēš tikai arhivētu projektu bez publicētām versijām: izdotam darbam karte vēl var būt vajadzīga.
     function remove(id) {
@@ -98,7 +102,7 @@ const create = ({ storage, prefix = PREFIX, now = () => new Date().toISOString()
         if (versions(id).length) fail('has-versions');
         storage.removeItem(PROJECT + id);
     }
-    return { list, get, create, save, duplicate, importProject, setStatus, publish, versions, unreadableVersions, fromVersion, remove };
+    return { list, get, create, save, duplicate, importProject, setStatus, publish, version, versions, unreadableVersions, fromVersion, remove };
 };
 // Rezerves kopijai un Drive: pārbauda pilnu localStorage atslēgu un vērtību. Jaunākas programmas ierakstu pielaiž,
 // citādi viena nezināma versija apturētu visu kopiju; bibliotēka to atver tikai lasīšanai.

@@ -7,6 +7,7 @@ const routeMapPrint = (() => {
     const STEPS = [100, 200, 500, 1000, 2000, 5000, 10000];
     // Tās pašas robežas kā dzinējam (`gridStepForScale`), lai arī savam mērogam solis būtu samērīgs.
     const stepFor = scale => scale <= 2500 ? 100 : scale <= 7500 ? 200 : scale <= 15000 ? 500 : scale <= 30000 ? 1000 : scale <= 60000 ? 2000 : scale <= 120000 ? 5000 : 10000;
+    const OPTIONS = { brand: 'RouteMaster · RouteMap Studio · cadet.lv' };
     function profile(project, audience, id, name) {
         const geo = project.source.georef !== 'none', learner = audience === 'participant';
         return {
@@ -72,13 +73,15 @@ const routeMapPrint = (() => {
         const tryOut = change => {
             const copy = JSON.parse(JSON.stringify(project)), p = copy.printProfiles.find(x => x.id === id);
             change(p);
-            if (engine.planPrint(printable(copy, id), id).ok) found.push({ size: p.page.size, orientation: p.page.orientation, scale: p.extent.scale, rotationDeg: p.extent.rotationDeg || 0 });
+            if (engine.planPrint(printable(copy, id), id, OPTIONS).ok) found.push({ size: p.page.size, orientation: p.page.orientation, scale: p.extent.scale, rotationDeg: p.extent.rotationDeg || 0 });
         };
         for (const [size, orientation] of PAGES) if (size !== now.page.size || orientation !== now.page.orientation) tryOut(p => Object.assign(p.page, { size, orientation }));
         if (now.extent.rotationDeg) tryOut(p => { p.extent.rotationDeg = 0; });
         for (const scale of SCALES) if (scale > now.extent.scale && now.extent.mode === 'fixed') tryOut(p => setScale(p, scale));
         return found.slice(0, 5);
     }
+    // Kuras iestatījumu grupas atvērtas: paliek arī pēc pārzīmēšanas un citā kartē.
+    const opened = { page: typeof innerWidth === 'undefined' || innerWidth > 900 };
     function open(ctx) {
         const { h, t, button, field, commit, ask, say, engine } = ctx, project = () => ctx.project(), readOnly = ctx.readOnly();
         const box = h('div', { class: 'map-print' }), sheet = h('div', { class: 'map-sheet' }), verdict = h('div', {}), out = h('div', {});
@@ -118,6 +121,8 @@ const routeMapPrint = (() => {
                 e.currentTarget.classList.toggle('on', finger);
                 e.currentTarget.setAttribute('aria-pressed', String(finger));
             }, '', { 'aria-pressed': 'false' }));
+        // Datorā lapa ietilpst loga augstumā; sīkumu apskatei to var parādīt visā platumā.
+        const zoom = button(t('Palielināt lapu', 'Enlarge the page'), () => zoom.setAttribute('aria-pressed', String(sheet.classList.toggle('wide'))), 'sm map-zoom', { 'aria-pressed': 'false' });
         const current = () => project().printProfiles.find(x => x.id === id);
         const scaleText = s => '1:' + s.toLocaleString('lv-LV');
         const pageText = p => p.size + ' ' + (p.orientation === 'portrait' ? t('stāvus', 'portrait') : t('guļus', 'landscape'));
@@ -146,6 +151,7 @@ const routeMapPrint = (() => {
             const i = h('input', { type: 'color', value: p.grid.color, disabled: readOnly, onchange: () => change(x => { x.grid.color = i.value; }) });
             return field(t('Režģa krāsa', 'Grid colour'), i);
         }
+        const section = (key, name, ...content) => h('details', { class: 'card map-section', open: !!opened[key], ontoggle: e => { opened[key] = e.currentTarget.open; } }, h('summary', {}, h('h2', {}, name)), content);
         // Drukai var būt citi slāņi nekā vadītāja ekrānā. Lokālai kartei slāņu nav.
         function layerCard(p) {
             const { source, layers } = project();
@@ -154,7 +160,7 @@ const routeMapPrint = (() => {
             const base = all.filter(l => l.kind === 'base').map(l => [l.id, l.title]), now = on.find(x => !overlays.some(l => l.id === x)) || source.layerId;
             if (!base.some(([x]) => x === now)) base.unshift([now, t('Nepieejams slānis', 'Unavailable layer')]);
             const same = h('input', { type: 'checkbox', checked: !p.layers, disabled: readOnly, onchange: () => change(x => { x.layers = same.checked ? null : [now, ...on.filter(l => l !== now)]; }) });
-            return h('div', { class: 'card' }, h('h2', {}, t('Drukas slāņi', 'Print layers')), h('div', { class: 'map-checks' }, h('label', {}, same, t('Tie paši, kas redaktorā', 'Same as in the editor'))),
+            return section('layers', t('Drukas slāņi', 'Print layers'), h('div', { class: 'map-checks' }, h('label', {}, same, t('Tie paši, kas redaktorā', 'Same as in the editor'))),
                 p.layers && h('div', { class: 'map-rules' }, choose(t('Pamatkarte drukai', 'Base map for print'), now, base, (x, v) => { x.layers = [v, ...x.layers.filter(l => l !== now && l !== v)]; })),
                 p.layers && overlays.length > 0 && h('div', { class: 'map-checks' }, overlays.map(l => tick(l.title, p.layers.includes(l.id), (x, v) => { x.layers = x.layers.filter(q => q !== l.id); if (v) x.layers.push(l.id); }))));
         }
@@ -195,7 +201,7 @@ const routeMapPrint = (() => {
             sheet.style.minHeight = '';
             sheet.replaceChildren(); verdict.replaceChildren(); out.replaceChildren();
             let result;
-            try { result = engine.planPrint(printable(project(), id), id); }
+            try { result = engine.planPrint(printable(project(), id), id, OPTIONS); }
             catch (e) { if (!e.code) throw e; verdict.replaceChildren(h('p', { class: 'map-warn' }, ctx.explain(e))); return; }
             if (!result.ok) {
                 if (result.reason !== 'does-not-fit') { verdict.replaceChildren(h('p', { class: 'map-warn' }, !ctx.english() && result.message || t('Šo karti ar šiem iestatījumiem nevar izdrukāt.', 'This map cannot be printed with these settings.'))); return; }
@@ -205,6 +211,7 @@ const routeMapPrint = (() => {
                 return;
             }
             sheet.style.minHeight = height + 'px';
+            sheet.style.setProperty('--page-ratio', result.plan.page.widthMm / result.plan.page.heightMm);
             Promise.resolve(engine.renderPreview(result.plan, sheet, files)).catch(e => { console.error(e); if (!closed && mine === turn) say(t('Priekšskatījumu neizdevās parādīt.', 'The preview could not be shown.'), true); }).finally(() => { if (mine === turn) sheet.style.minHeight = ''; });
             if (!readOnly && result.plan.scale && result.plan.center && current().extent.mode === 'fixed') { movable = result.plan; nudge.hidden = false; sheet.classList.add('movable'); }
             const make = button(t('Izveidot PDF', 'Create PDF'), async () => {
@@ -227,20 +234,23 @@ const routeMapPrint = (() => {
             }, 'primary');
             // Drukas tiesības un maršruta līniju studija jau parāda pati.
             const notes = ctx.english() ? [] : (result.plan.warnings || []).filter(w => !['rights-unknown', 'route-visible', 'fit-scale'].includes(w.code)), fitted = result.plan.scale && current().extent.mode === 'fit' ? result.plan.scale : 0;
-            verdict.replaceChildren(h('div', { class: 'row' }, make), ...(fitted ? [h('div', { class: 'map-warn' }, t('Lai teritorija ietilptu lapā, mērogs ir ', 'To fit the area on the page, the scale is ') + scaleText(fitted) + t('. Koordinātu noteicējs šim mērogam var nederēt.', '. The coordinate reader may not fit this scale.'),
+            verdict.replaceChildren(h('div', { class: 'row map-print-do' }, make, zoom, nudge), ...(fitted ? [h('div', { class: 'map-warn' }, t('Lai teritorija ietilptu lapā, mērogs ir ', 'To fit the area on the page, the scale is ') + scaleText(fitted) + t('. Koordinātu noteicējs šim mērogam var nederēt.', '. The coordinate reader may not fit this scale.'),
                 !readOnly && h('div', { class: 'map-gap' }, button(t('Nofiksēt mērogu ', 'Fix the scale ') + scaleText(fitted), () => change(x => setScale(x, fitted)))))] : []), ...notes.map(w => h('p', { class: 'muted' }, w.message)));
         }
+        const controls = () => [...box.querySelectorAll('.map-print-side :is(input,select,button,summary)')];
         function paint() {
             const list = project().printProfiles, p = current() || list[0];
-            const add = !readOnly && h('div', { class: 'row' }, button(t('Jauna dalībnieka karte', 'New participant map'), () => create('participant')), button(t('Jauna vadītāja karte', 'New instructor map'), () => create('instructor')));
+            const focus = controls().indexOf(document.activeElement), tag = document.activeElement?.tagName, top = box.querySelector('.map-print-side')?.scrollTop;
+            const add = !readOnly && !ctx.fixed && h('div', { class: 'row' }, button(t('Jauna dalībnieka karte', 'New participant map'), () => create('participant'), 'sm'), button(t('Jauna vadītāja karte', 'New instructor map'), () => create('instructor'), 'sm'));
             if (!p) { box.replaceChildren(h('div', { class: 'card quiet' }, h('h2', {}, t('Vēl nav drukas iestatījumu', 'No print setup yet')), h('p', { class: 'muted map-gap' }, t('Dalībnieka kartē maršruta līnija pēc noklusējuma nav redzama.', 'The route line is hidden on the participant map by default.')), add)); return; }
             id = p.id;
             const fit = p.extent.mode === 'fit', custom = !fit && (own === id || !SCALES.includes(p.extent.scale));
             const geo = project().source.georef !== 'none', gridOn = p.grid.type !== 'none', side = h('div', { class: 'map-print-side' },
                 h('div', { class: 'card' }, choosePlain(t('Drukas iestatījums', 'Print setup'), id, list.map(x => [x.id, x.name]), v => { id = v; paint(); }), h('div', { class: 'row map-actions' }, add,
-                    !readOnly && button(t('Pārdēvēt', 'Rename'), () => ask({ title: t('Nosaukums', 'Name'), value: p.name, ok: t('Saglabāt', 'Save'), run: name => change(x => { x.name = name; }) })),
-                    !readOnly && button(t('Dzēst', 'Delete'), () => { if (commit(d => { d.printProfiles = d.printProfiles.filter(x => x.id !== id); })) { id = null; paint(); } }, 'danger'))),
-                h('div', { class: 'card' }, h('h2', {}, t('Lapa un mērogs', 'Page and scale')), h('div', { class: 'map-rules' },
+                    !readOnly && !ctx.fixed && button(t('Pārdēvēt', 'Rename'), () => ask({ title: t('Nosaukums', 'Name'), value: p.name, ok: t('Saglabāt', 'Save'), run: name => change(x => { x.name = name; }) }), 'sm'),
+                    !readOnly && !ctx.fixed && button(t('Dzēst', 'Delete'), () => { if (commit(d => { d.printProfiles = d.printProfiles.filter(x => x.id !== id); })) { id = null; paint(); } }, 'sm danger')),
+                    ctx.fixed && h('p', { class: 'muted map-gap' }, t('Izmaiņas šeit attiecas tikai uz šo izdruku. Izdotā karte nemainās.', 'Changes here apply to this printout only. The issued map stays as it is.'))),
+                section('page', t('Lapa un mērogs', 'Page and scale'), h('div', { class: 'map-rules' },
                     choose(t('Lapa', 'Page'), p.page.size + ' ' + p.page.orientation, PAGES.map(([size, orientation]) => [size + ' ' + orientation, pageText({ size, orientation })]), (x, v) => { [x.page.size, x.page.orientation] = v.split(' '); }),
                     geo && scaleChoice(p, fit, custom),
                     geo && custom && ownScale(p),
@@ -249,7 +259,7 @@ const routeMapPrint = (() => {
                     geo && !fit && !readOnly && h('p', { class: 'muted map-gap' }, t('Karti priekšskatījumā var pavilkt ar peli vai pārvietot ar bultiņām. Mērogs nemainās.', 'You can drag the map in the preview with a mouse or move it with the arrows. The scale does not change.')),
                     geo && gridOn && !fit && readerNote(p)),
                 layerCard(p),
-                h('div', { class: 'card' }, h('h2', {}, t('Kas redzams kartē', 'What the map shows')), h('div', { class: 'map-rules' },
+                section('shows', t('Kas redzams kartē', 'What the map shows'), h('div', { class: 'map-rules' },
                     choose(t('Punkti', 'Points'), shownPoints(p, project()), [['all', t('Visi', 'All')], ['ends', t('Tikai starts un finišs', 'Start and finish only')], ['selected', t('Izvēlētie', 'Chosen')], ['none', t('Nerādīt', 'None')]], (x, v) => {
                         x.points.ids = v === 'ends' ? ends(project()) : v === 'selected' ? project().points.map(q => q.id) : [];
                         x.points.show = v === 'ends' ? 'selected' : v;
@@ -268,8 +278,11 @@ const routeMapPrint = (() => {
                         gridOn && tick(t('Koordinātas rāmī', 'Coordinates on the frame'), p.frame.coordinates, (x, v) => { x.frame.coordinates = v; }), tick(t('Ziemeļu bulta', 'North arrow'), p.legend.north, (x, v) => { x.legend.north = v; }),
                         geo && tick(t('Mēroga josla', 'Scale bar'), p.legend.scaleBar, (x, v) => { x.legend.scaleBar = v; })),
                     p.audience === 'participant' && p.routes.ids.length > 0 && h('p', { class: 'map-warn' }, t('Dalībnieks redzēs maršruta līniju.', 'The participant will see the route line.'))),
-                h('div', { class: 'card' }, h('h2', {}, t('Teksti', 'Texts')), h('div', { class: 'fields' }, write(t('Virsraksts', 'Title'), p.text.title, 80, (x, v) => { x.text.title = v; }), write(t('Piezīme', 'Note'), p.text.note, 160, (x, v) => { x.text.note = v; }), write(t('Datums', 'Date'), p.text.date, 30, (x, v) => { x.text.date = v; }))));
-            box.replaceChildren(h('div', { class: 'map-print-main' }, project().source.rights.print !== 'allowed' && h('p', { class: 'map-warn' }, t('Šīs kartes drukas tiesības nav apstiprinātas. Pirms izdales pārbaudi kartes lietošanas noteikumus.', 'Print rights for this map are not confirmed. Check its terms before handing it out.')), verdict, out, nudge, sheet), side);
+                section('texts', t('Teksti', 'Texts'), h('div', { class: 'fields' }, write(t('Virsraksts', 'Title'), p.text.title, 80, (x, v) => { x.text.title = v; }), write(t('Piezīme', 'Note'), p.text.note, 160, (x, v) => { x.text.note = v; }), write(t('Datums', 'Date'), p.text.date, 30, (x, v) => { x.text.date = v; }))));
+            box.replaceChildren(h('div', { class: 'map-print-main' }, project().source.rights.print !== 'allowed' && h('p', { class: 'map-warn' }, t('Šīs kartes drukas tiesības nav apstiprinātas. Pirms izdales pārbaudi kartes lietošanas noteikumus.', 'Print rights for this map are not confirmed. Check its terms before handing it out.')), verdict, out, sheet), side);
+            const next = controls()[focus];
+            side.scrollTop = top || 0;
+            if (focus >= 0 && next?.tagName === tag) next.focus({ preventScroll: true });
             preview();
         }
         const choosePlain = (label, value, options, set) => { const s = h('select', { onchange: () => set(s.value) }, options.map(([v, x]) => h('option', { value: v, selected: v === value }, x))); return field(label, s); };
