@@ -524,8 +524,8 @@ function startMaster() {
             const hit = items.filter(i => i.incidents > 0).sort((a, b) => b.incidents - a.incidents), calm = items.filter(i => !i.incidents);
             const total = hit.reduce((n, i) => n + i.incidents, 0);
             return heading(t('Incidenti','Incidents'), t('Darbi, kas apturēti godīgas izpildes dēļ. Atveriet uzdevumu, lai izskatītu.','Work stopped for fair-play reasons. Open the assignment to inspect.')) + '<div id="assignment-list">' +
-                section(t('Uzdevumi ar incidentiem','Assignments with incidents') + ` <span class="chip ${total ? 'bad' : ''}">${total}</span>`,
-                    hit.length ? list(hit, '', 'inc-list') : `<p class="muted">${t('Incidentu nav.','No incidents.')}</p>`) +
+                section(t('Uzdevumi ar incidentiem','Assignments with incidents'),
+                    hit.length ? list(hit, '', 'inc-list') : `<p class="muted">${t('Incidentu nav.','No incidents.')}</p>`).replace('</h2>', ` <span class="chip ${total ? 'bad' : ''}">${total}</span></h2>`) +
                 (calm.length ? `<details class="card inc-calm"><summary>${t('Uzdevumi bez incidentiem','Assignments without incidents')} (${calm.length})</summary>${list(calm, '', 'inc-calm-list')}</details>` : '') + '</div>';
         }
         return heading(...config[kind]) + receive + '<div id="assignment-list">' +

@@ -308,6 +308,9 @@ const routeSearch = {
     addEventListener('DOMContentLoaded', () => {
         const main = document.querySelector('#main') || document.body;
         new MutationObserver(queue).observe(main, {childList:true, subtree:true});
+        // Folding the side menu changes the width without a window resize. Only the width counts: a stack changes the height.
+        let width = 0;
+        if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (main.clientWidth !== width) { width = main.clientWidth; queue(); } }).observe(main);
         queue();
     });
 })();

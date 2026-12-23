@@ -199,7 +199,7 @@ html[data-tool] .pend-option > :last-child { flex:none; min-width:12rem; justify
 #main .btn-stack > * { width:100%; max-width:none; margin:0; justify-content:center; text-align:center; white-space:normal; }
 #main .btn-stack > * { min-height:44px; }
 @media (max-width:600px) {
-    #main :is(a.button, button, .btn):not(.cell):not([data-a="detail"]) { white-space:normal; height:auto; text-align:center; overflow-wrap:anywhere; }
+    #main :is(a.button, button, .btn):not(.cell):not([data-a="detail"]):not(.kp):not(.course-arrow) { white-space:normal; height:auto; text-align:center; overflow-wrap:anywhere; }
 }
 html[data-tool] #main .actions { align-items:stretch; }
 
@@ -537,3 +537,40 @@ details.grp-ended-kind > summary { justify-content:flex-start; min-height:40px; 
 .cf-table td input, .cf-table td .field-box { width:100%; min-width:0; box-sizing:border-box; }
 /* V5.13.1 tutorial step 5 («Noteikšanas punkts»): one progress indicator — the single-round pip under the step bar is hidden. */
 .tutorial .cz-pips:has(> .cz-pip:only-child) { display:none; }
+
+/* Layout at every browser zoom and window size (practical trial 2026-12-23, points 10 and 11).
+   Browser zoom only makes the window narrower and lower in CSS pixels: 200 % on a 1366 px laptop is 683 × 325. */
+/* In a stack the main axis is vertical, so a width basis (220px) became the button's height. */
+#main .btn-stack > * { flex:0 0 auto; }
+/* Wider than a phone, a row that does not fit becomes equal columns instead of four bars across the whole window. */
+@media (min-width:601px) { #main .btn-stack { display:grid !important; grid-template-columns:repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); } }
+/* RouteCheck review: list and work stand side by side only when both have room; otherwise the list goes above the work. */
+@container (max-width:820px) {
+    html[data-tool=check] .rs-grid { grid-template-columns:minmax(0,1fr); }
+    html[data-tool=check] body.instructor:not(.present,.preview,.standalone) .rs-list { position:static; max-height:min(50dvh, 420px); }
+}
+html[data-tool=check] .pp { grid-template-columns:auto minmax(0,1fr) auto; }
+html[data-tool=check] .pp-main { overflow:hidden; }
+html[data-tool] :is(.rs-coordinate, .rs-table td:first-child > b) { white-space:nowrap; overflow-wrap:normal; }
+html[data-tool] .rs-table :is(.cell, .cell *) { overflow-wrap:break-word; } /* a column is at least as wide as its longest word */
+/* RouteCards group row: its contents may shrink, so the QR and long names stay inside a 360 px screen. */
+html[data-tool] :is(.grp-block, .task-session, .grp-row, .grp-qr) { min-width:0; }
+html[data-tool] :is(.grp-block, .grp-qr) { grid-template-columns:minmax(0,1fr); }
+@media (max-width:700px) { html[data-tool] .grp-row { grid-template-columns:minmax(0,1fr); } }
+/* On a phone the QR block uses the space under the checkbox too; two narrow columns broke «izglītojamais» into letters. */
+@media (max-width:600px) { html[data-tool] .grp-row.has-pick > .grp-qr { margin-left:-36px; } }
+/* Low windows (a phone on its side, or a laptop at 175–200 %): fixed bars take one third of the height at most. */
+@media screen and (max-height:480px) and (max-width:900px) {
+    :is(body.instructor, body.route-master) .top { min-height:46px; padding-block:2px; }
+    :is(body.instructor, body.route-master) .top :is(.iconbtn, .profbtn) { min-height:40px; height:40px; }
+    :is(body.instructor, body.route-master) .tabbar button { flex-direction:row; justify-content:center; gap:6px; min-height:40px; padding:2px 4px; }
+    :is(body.instructor, body.route-master) .tabbar button svg { width:18px; height:18px; flex:none; }
+    body.instructor .tabbar, .route-master .tabbar { padding-block:2px calc(2px + env(safe-area-inset-bottom)); }
+    body.instructor .mobile-instructor-nav:has(.instructor-controls) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.9fr); align-items:center; }
+    .mobile-instructor-nav .instructor-controls { margin:0 0 0 8px; padding:2px 0; }
+    .mobile-instructor-nav:has(.instructor-controls) .tabbar { border-top:0; }
+    body.instructor .mobile-instructor-nav:has(.instructor-controls) .tabbar button { flex-direction:column; gap:0; font-size:11px; }
+    body.student-home .foot { padding-block:4px max(4px, env(safe-area-inset-bottom)); flex-direction:row; justify-content:space-between; }
+    body.student-home .foot .dev-logo { flex-direction:row; gap:8px; }
+    body.student-home .top { min-height:46px; padding-block:2px; }
+}
