@@ -86,7 +86,7 @@ const routeMapEdits = (() => {
 const routeMapIcon = (() => {
     const PATHS = {
         select: 'M5 3l6 17 2.5-7L20 10.500z', add: 'M12 21s-7-6.200-7-11.500a7 7 0 0114 0C19 14.800 12 21 12 21zM12 6.500v6M9 9.500h6', calibrate: 'M12 3v18M3 12h18M12 7a5 5 0 100 10 5 5 0 000-10z', undo: 'M9 7L4 12l5 5M4 12h10a6 6 0 016 6', fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', full: 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',
-        layers: 'M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5', grid: 'M4 9h16M4 15h16M9 4v16M15 4v16', search: 'M10.500 4a6.500 6.500 0 100 13 6.500 6.500 0 000-13zM15.500 15.500L21 21', panel: 'M4 5h16v14H4zM14.500 5v14', close: 'M6 6l12 12M18 6L6 18', back: 'M15 5l-7 7 7 7', table: 'M4 5h16v14H4zM4 10h16M10 10v9', style: 'M4 20c3 0 4-1.500 4-3.500a2.500 2.500 0 015 0C13 19 10 21 4 20zM12 14L20 4l1 1-7 11', link: 'M5 19l5-9 4 5 5-10'
+        layers: 'M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5', grid: 'M4 9h16M4 15h16M9 4v16M15 4v16', search: 'M10.500 4a6.500 6.500 0 100 13 6.500 6.500 0 000-13zM15.500 15.500L21 21', scale: 'M3 15.500L15.500 3 21 8.500 8.500 21zM7 11.500l2 2M10 8.500l3 3M13 5.500l2 2', panel: 'M4 5h16v14H4zM14.500 5v14', close: 'M6 6l12 12M18 6L6 18', back: 'M15 5l-7 7 7 7', table: 'M4 5h16v14H4zM4 10h16M10 10v9', style: 'M4 20c3 0 4-1.500 4-3.500a2.500 2.500 0 015 0C13 19 10 21 4 20zM12 14L20 4l1 1-7 11', link: 'M5 19l5-9 4 5 5-10'
     };
     return name => { const box = document.createElement('span'); box.className = 'icon'; box.setAttribute('aria-hidden', 'true'); box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + PATHS[name] + '"/></svg>'; return box; };
 })();
@@ -96,6 +96,7 @@ const routeMapIcon = (() => {
 const routeMapEditor = (() => {
     const STEPS = [100, 200, 500, 1000, 2000, 5000, 10000];
     const SCALES = [5000, 10000, 25000, 50000, 75000, 100000];
+    // Uzdevuma mērogs: ctx.taskScale(), ctx.taskScales(), ctx.setTaskScale(n); izdotas versijas skatā to nav.
     // ctx: { h, t, button, field, edit, commit, undo, canUndo, say, explain, engine, assets, tab, go, routePanel, project(), route(), readOnly() }
     let panel = null, styleTarget = 'all'; // panelis paliek, kā atstāts, arī pārejot starp režīmiem
     function open(ctx) {
@@ -105,7 +106,7 @@ const routeMapEditor = (() => {
         panel ??= innerWidth > 900;
         const sourceKey = () => JSON.stringify([p().source.georef, p().source.calibration]);
         const canvas = h('div', { class: 'map-canvas', role: 'application', 'aria-label': t('Karte', 'Map') });
-        const tools = h('div', { class: 'studio-rail', role: 'toolbar', 'aria-label': t('Kartes rīki', 'Map tools') }), readout = h('p', { class: 'map-readout mono' }), scale = h('div', { class: 'studio-scale' });
+        const tools = h('div', { class: 'studio-rail', role: 'toolbar', 'aria-label': t('Kartes rīki', 'Map tools') }), readout = h('p', { class: 'map-readout mono' }), scale = h('p', { class: 'studio-task' });
         const hint = h('div', { class: 'studio-hint', role: 'status', hidden: true }), quick = h('div', { class: 'studio-quick' }), pop = h('div', { class: 'studio-pop', hidden: true }), search = h('form', { class: 'studio-search', role: 'search' });
         const side = h('div', { class: 'studio-panel map-side' }), title = h('h2', {}), body = h('div', { class: 'studio-panel-body' });
         const km = n => n.toLocaleString('lv-LV');
@@ -122,8 +123,10 @@ const routeMapEditor = (() => {
         }
         // Kalibrēšanas laikā kartē redzami tikai kalibrēšanas krusti; projektā tos neraksta.
         function shown() {
-            if (mode !== 'calibrate') return p();
-            const { look, ...rest } = p();
+            // Uzdevuma mērogs projekta skatā ir Studio pašas atzīme; dzinējam nodod tikai skatu.
+            const { taskScale, ...seen } = p().view || {}, project = { ...p(), view: seen.center ? seen : null };
+            if (mode !== 'calibrate') return project;
+            const { look, ...rest } = project;
             return { ...rest, v: 1, routes: [], groups: [], points: pairs.map((x, i) => ({ id: 'cal-' + i, name: String(i + 1), role: 'control', symbol: 'cross', legend: '', code: '', notes: '', pos: { space: 'image', x: x.x, y: x.y } })) };
         }
         const metres = v => /^\d{6}([.,]\d+)?$/.test(v = v.replace(/\s/g, '')) ? +v.replace(',', '.') : NaN;
@@ -143,7 +146,7 @@ const routeMapEditor = (() => {
             if (selected && !p().points.some(x => x.id === selected)) selected = null;
             if (map && mounted !== sourceKey()) { map.destroy(); map = null; remount(); }
             else map?.update({ project: shown(), selectedId: selected });
-            paintTools(); paintHint(); paintQuick(); paintReadout(); panelSoon();
+            paintTools(); paintHint(); paintQuick(); paintReadout(); paintTask(); panelSoon();
         }
         const change = work => commit(work); // pēc saglabāšanas saskarne pati izsauc sync()
         const undo = () => { if (ctx.undo()) sync(); };
@@ -185,9 +188,16 @@ const routeMapEditor = (() => {
         function openPop(name) { popup = popup === name ? '' : name; paintQuick(); if (popup) pop.querySelector('input,select,button')?.focus({ preventScroll: true }); }
         function paintQuick() {
             const badge = { none: t('izsl.', 'off'), lks92: 'LKS-92', mgrs: 'MGRS' }[p().grid.type], b = (name, label) => button([icon(name), h('span', {}, label)], () => openPop(name), popup === name ? 'on' : '', { 'aria-expanded': String(popup === name), 'aria-haspopup': 'true' });
-            quick.replaceChildren(...[online() && b('layers', t('Slāņi', 'Layers')), geo() && b('grid', t('Režģis: ', 'Grid: ') + badge)].filter(Boolean));
+            quick.replaceChildren(...[online() && b('layers', t('Slāņi', 'Layers')), geo() && b('grid', t('Režģis: ', 'Grid: ') + badge),
+                near() && button([icon('scale'), h('span', {}, t('Skata mērogs', 'View scale')), h('b', {}, '1:' + km(near()))], () => openPop('scale'), 'quick-scale' + (popup === 'scale' ? ' on' : ''), { 'aria-expanded': String(popup === 'scale'), 'aria-haspopup': 'true' })].filter(Boolean));
+            paintPop();
+        }
+        function paintPop() {
+            const views = { layers: [t('Kartes slāņi', 'Map layers'), layersPop], grid: [t('Režģis', 'Grid'), gridPop], scale: [t('Kartes skata mērogs', 'Map view scale'), scalePop] };
+            const at = [...pop.querySelectorAll('button,input,select')].indexOf(document.activeElement);
             pop.hidden = !popup;
-            pop.replaceChildren(...(popup ? [h('div', { class: 'row' }, h('h2', {}, popup === 'layers' ? t('Kartes slāņi', 'Map layers') : t('Režģis', 'Grid')), h('span', { class: 'spacer' }), button(icon('close'), () => openPop(popup), 'iconbtn ghost', { 'aria-label': t('Aizvērt', 'Close') })), ...(popup === 'layers' ? layersPop() : gridPop())] : []).filter(Boolean));
+            pop.replaceChildren(...(popup ? [h('div', { class: 'row' }, h('h2', {}, views[popup][0]), h('span', { class: 'spacer' }), button(icon('close'), () => openPop(popup), 'iconbtn ghost', { 'aria-label': t('Aizvērt', 'Close') })), ...views[popup][1]()] : []).filter(Boolean));
+            if (at >= 0) pop.querySelectorAll('button,input,select')[at]?.focus({ preventScroll: true });
         }
         const radio = (name, value, label, on, set) => { const box = h('input', { type: 'radio', name, value, checked: on, disabled: readOnly, onchange: () => { if (!change(d => set(d))) paintQuick(); } }); return h('label', {}, box, label); };
         function layersPop() {
@@ -317,18 +327,31 @@ const routeMapEditor = (() => {
         }
         function paintReadout() {
             const x = p().points.find(y => y.id === selected);
+            scale.classList.toggle('yield', !!x); // telefonā vietu vajag punkta koordinātām
             if (!x) { readout.textContent = geo() ? p().points.length + t(' punkti · režģis ', ' points · grid ') + (p().grid.type === 'none' ? t('izslēgts', 'off') : { lks92: 'LKS-92', mgrs: 'MGRS' }[p().grid.type]) : t('Karte nav kalibrēta', 'The map is not calibrated'); return; }
             if (!geo()) { readout.textContent = x.name + ' · ' + t('karte nav kalibrēta', 'the map is not calibrated'); return; }
             const g = lks(x);
             readout.textContent = x.name + ' · LKS-92 X ' + km(Math.floor(g.e)) + ' Y ' + km(Math.floor(g.n)) + (p().grid.type === 'mgrs' && engine.toMgrs ? ' · MGRS ' + engine.toMgrs(wgs(x, g), 5) : '');
         }
+        // Skata mērogs ir tikai šim ekrānam. Uzdevuma mērogu nosaka vadītājs, un tuvināšana to nekad nemaina.
+        const near = () => { const now = map?.getScale?.(); return now ? +now.toPrecision(3) : null; };
         function paintScale() {
-            const now = map?.getScale?.();
-            if (!now) { scale.replaceChildren(); return; }
-            const near = +now.toPrecision(3), pick = h('select', { 'aria-label': t('Mērogs ekrānā', 'Scale on screen'), title: t('Mērogs ekrānā ar 96 dpi, nevis uz papīra', 'Scale on a 96 dpi screen, not on paper'), onchange: () => { map.setScale(+pick.value); paintScale(); } }, [...(SCALES.includes(near) ? [] : [near]), ...SCALES].map(s => h('option', { value: s, selected: s === near }, '1:' + km(s))));
-            scale.replaceChildren(pick);
+            const now = near(), button = quick.querySelector('.quick-scale');
+            if (!!now !== !!button) { paintQuick(); return; }
+            if (button) button.querySelector('b').textContent = '1:' + km(now);
+            if (popup === 'scale') paintPop();
         }
-        function paint() { paintTools(); paintHint(); paintQuick(); paintPanel(); paintReadout(); }
+        function scalePop() {
+            // Robežas zina dzinējs: katram kartes avotam tās ir citas.
+            const now = near(), limits = map?.getScaleLimits?.(), closer = s => limits && s < limits.min * .995, farther = s => limits && s > limits.max * 1.005, task = ctx.taskScale?.();
+            return [h('p', { class: 'muted' }, t('Tagad 1:', 'Now 1:') + km(now) + t('. Maina tikai to, cik tuvu karti redzi tu. Ekrānā mērogs ir aptuvens.', '. Changes only how close you see the map. On a screen the scale is approximate.')),
+                h('div', { class: 'scale-list', role: 'group', 'aria-label': t('Standarta mērogi', 'Standard scales') }, SCALES.map(s => button('1:' + km(s), () => { map.setScale(s); paintScale(); }, 'sm' + (s === now ? ' on' : ''), { 'aria-pressed': String(s === now), disabled: !!(closer(s) || farther(s)) }))),
+                SCALES.some(closer) && h('p', { class: 'muted' }, t('Šo pamatkarti tuvāk par 1:', 'This base map is not available closer than 1:') + km(+limits.min.toPrecision(2)) + t(' parādīt nevar.', '.')),
+                task && h('div', { class: 'scale-task' }, field(t('Uzdevuma mērogs', 'Task scale'), h('select', { disabled: readOnly, onchange: e => { ctx.setTaskScale(+e.target.value); paintTask(); } }, ctx.taskScales().map(s => h('option', { value: s, selected: s === task }, '1:' + km(s))))),
+                    h('p', { class: 'muted' }, t('Pēc tā dalībnieks mēra attālumus. Kartes tuvināšana to nemaina.', 'The participant measures distances by it. Zooming the map does not change it.')))];
+        }
+        function paintTask() { const task = ctx.taskScale?.(); scale.textContent = task && geo() ? t('Uzdevuma mērogs 1:', 'Task scale 1:') + km(task) : ''; }
+        function paint() { paintTools(); paintHint(); paintQuick(); paintPanel(); paintReadout(); paintTask(); }
 
         // ---- Karti veido tikai tad, kad tās vieta jau ir lapā un tai ir izmērs.
         async function mount() {
@@ -347,7 +370,7 @@ const routeMapEditor = (() => {
                 if (readOnly || mode !== 'add') { if (selected) select(null); return; }
                 place(pos);
             });
-            map.on('pointMoved', ({ id, pos }) => { if (mode === 'calibrate') { Object.assign(pairs[+id.slice(4)], { x: pos.x, y: pos.y }); map.update({ project: shown() }); return; } if (readOnly || !change(d => edits.movePoint(d, id, pos))) map.update({ project: p() }); else select(id); });
+            map.on('pointMoved', ({ id, pos }) => { if (mode === 'calibrate') { Object.assign(pairs[+id.slice(4)], { x: pos.x, y: pos.y }); map.update({ project: shown() }); return; } if (readOnly || !change(d => edits.movePoint(d, id, pos))) map.update({ project: shown() }); else select(id); });
             map.on('pointSelected', ({ id }) => {
                 if (mode === 'calibrate') return;
                 if (mode !== 'link') { select(id); if (view !== 'route') togglePanel(true); return; }
@@ -371,7 +394,7 @@ const routeMapEditor = (() => {
         canvas.addEventListener('pointerdown', e => { touched = e.pointerType === 'touch'; }, true);
         const remount = () => requestAnimationFrame(() => { if (!closed && !map) mount().catch(e => { console.error(e); if (!closed) say(t('Karti neizdevās parādīt.', 'The map could not be shown.'), true); }); });
         const key = e => {
-            if (e.defaultPrevented || document.querySelector('dialog[open]') || e.target.closest?.('input,select,textarea')) return;
+            if (e.defaultPrevented || document.querySelector('dialog[open]') || (e.target.closest?.('input,select,textarea') && !(e.key === 'Escape' && pop.contains(e.target)))) return;
             if (e.key === 'Escape') { if (popup) openPop(''); else if (mode !== 'select') setMode('select'); else if (selected) select(null); }
             else if (!readOnly && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
             else if (!readOnly && e.key === 'Delete' && selected && mode !== 'calibrate') remove(selected);

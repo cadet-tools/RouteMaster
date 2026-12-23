@@ -84,7 +84,7 @@ module.exports = async ({browser, site, extra = {}}) => {
         await teacher.locator('.grp-row.on .meta', {hasText: 'Katram: 30 min'}).waitFor();
         assert.equal(await teacher.evaluate(() => cfg.limit), 30);
         // 3. Remote «Sākt»: published with the work time but without a common start; message with …/routewrite/?c=.
-        await teacher.locator('.grp-row.on [data-a=grpStart]').click();
+        await require('./start-group.cjs').press(teacher, teacher.locator('.grp-row.on [data-a=grpStart]'));
         await teacher.waitForFunction(() => !!publicTask && !!assignmentLink);
         assert.deepEqual(await teacher.evaluate(() => ({rm: publicTask.rm, limit: publicTask.limit, start: publicTask.start || 0})), {rm: 1, limit: 30, start: 0}, 'personal time, no common start');
         // V5.12.x: the access registration notice may come first; the start notice itself names no QR.

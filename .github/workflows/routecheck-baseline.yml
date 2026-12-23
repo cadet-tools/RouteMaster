@@ -122,6 +122,7 @@ jobs:
           node tests/card-columns.cjs "$RUNNER_TEMP/route-site/RouteMaster"
           node tests/card-columns-look.cjs "$RUNNER_TEMP/route-site/RouteMaster"
           node tests/card-columns-remote.cjs "$route_test_site"
+          node tests/card-prepare.cjs "$route_test_site"
           node tests/layout-zoom.cjs "$route_test_site"
           # The same path with maps switched on; the engine is a stand-in because its code is private.
           ROUTE_MAP=1 ROUTE_MAP_ENGINE_UNPINNED=1 ROUTE_MAP_ENGINE=tests/routemap-engine-stub.js node scripts/build-test-site.mjs "$RUNNER_TEMP/map-site/RouteMaster"
@@ -130,9 +131,11 @@ jobs:
           trap 'kill "$route_test_server" "$route_map_server"' EXIT
           curl --retry 5 --retry-connrefused --fail --silent http://127.0.0.1:3037/RouteMaster/ -o /dev/null
           node tests/routemap-ui.cjs
+          node tests/map-same-version.cjs
           node tests/map-to-grade.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/map-remote.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/activity-modes.cjs http://127.0.0.1:3037/RouteMaster/
+          node tests/intake-recovery.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/write-answer-edit.cjs "$RUNNER_TEMP/route-site/RouteMaster"
           node tests/write-map-none.cjs "$RUNNER_TEMP/route-site/RouteMaster" "$RUNNER_TEMP/map-site/RouteMaster"
           node tests/write-map-choice.cjs "$RUNNER_TEMP/map-site/RouteMaster"

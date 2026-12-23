@@ -27,7 +27,7 @@ module.exports = async ({browser, site}) => {
         await page.waitForFunction(() => page === 'editor' && !!workspace.activeId);
         const cardTask = await page.evaluate(() => { title = 'Plūsmas kartīte'; refs = sampleRefs(coordinateDigits(cfg.coordDigits)); saveWorkspace(); return workspace.activeId; });
         // Publish for group A (“Sākt” in the group list).
-        await page.locator('[data-a=showQr]').first().click();
+        await require('./start-group.cjs').fromCard(page);
         await page.waitForFunction(id => !!publicTask && !!assignmentLink && workspace.activeId === id, cardTask);
         // The tool registers the published assignment for the activity group; leave only after that.
         await page.waitForFunction(() => routeSuite.assignments(toolContext).some(a => /^#task=/.test(a.learner || '')));
@@ -80,6 +80,7 @@ module.exports = async ({browser, site}) => {
         await page.locator('.card-time-note').waitFor();
         assert.equal(await page.locator('#main #limit').count(), 0, 'no work time on a card');
         await page.goto(site + 'routecards/?task=' + encodeURIComponent(templates[0].id) + '&view=qr');
+        await page.locator('[data-grp-mode][value=person]').check(); await page.locator('.grp-quick summary').click();
         assert.equal(await page.locator('#grpLimit').inputValue(), '', 'a new group starts without a limit');
         // The overview counts library cards, not their sessions or retakes.
         await page.goto(site + '#overview');

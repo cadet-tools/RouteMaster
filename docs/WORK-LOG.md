@@ -1,5 +1,30 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-23 — sinhronizācija un paziņojumi (aprobācijas 13. un 14. punkts)
+
+- Testa vides iemesli, nevis kļūdas: e-pasta kvota tur bija 0 un Google konts izslēgts. Tagad vēstules ir vides pastkastē `/pasts`, un būve pieņem atsevišķa Google Cloud projekta klientu (`ROUTE_TEST_GOOGLE_ID`). Sīkāk: [TEST-ENV.md](TEST-ENV.md).
+- Kā paredzēts: klātienes darbs, kas nav attālinātā aktivitātē, neveido servera notikumu, paziņojumu vai e-pastu.
+- Labots `apps/master/sync.js`: ja divas atvērtas ierīces katra saņēma jaunus darbus, sinhronizācija prasīja izvēlēties versiju. Tagad saņemtos darbus, sākumus, incidentus un pieprasījumus apvieno pēc ID (`joinArrivals`). Izvēli prasa tikai tad, ja abās ierīcēs mainīts vadītāja darbs, viens ieraksts atšķiras vai ieraksts vienā ierīcē dzēsts.
+- Labots `apps/family/family.js`: par darbu, kam jau ir paziņojums, pēc sinhronizācijas vairs nerodas otrs «Jauni darbi no citas ierīces». Apstiprinātā e-pasta adrese tagad ir kopā ar iesūtnēm (`inbox.mail`), tāpēc tā ir arī otrā ierīcē; vecākas versijas šo lauku ignorē.
+- Jauns tests `tests/notices-devices.cjs`: dators un telefons, īstais Code.gs, imitēts Google.
+- Nav pārbaudīts: īsta Google pieteikšanās, īsts telefons, vēstules piegāde īstā pastkastē.
+- Nākamais: īpašnieks izveido testa Google projektu.
+## 2026-12-23 — praktiskās aprobācijas 9.–12. un 15. punkts: darbs nepazūd starp kodu un rezultātiem
+
+**Atkārtotā kļūda.** Kartīte no RouteMap, nodarbība sākta RouteCards bez aktivitātes, dalībnieka darbs ievadīts ar īso kodu divas reizes. Pirmā reize izlietoja vienreizējo kodu un ielika laukā garu saiti, otrā atbildēja «Kods nav atrasts», un nākamais mēģinājums izdzēsa vienīgo darba kopiju (tā bija tikai cilnes atmiņā).
+
+**Labots**
+- `apps/master/intake.js`: koda nolasīšana un darba saglabāšana ir divi atsevišķi soļi. Nolasītais (joprojām šifrētais) saturs paliek ierīcē (`route-suite:v1:intake-kept`) līdz darbs ir saglabāts; ievadot to pašu kodu, lieto paturēto saturu. Saglabāta darba kods 48 stundas rāda «Jau saņemts». Dublikātu nav, jo saglabā tas pats RouteCheck saņēmējs.
+- «Iesniegumi» rāda bloku «Saņemti, bet vēl nav pabeigti» ar iemeslu un nākamo soli. «Sasaistīt un saņemt» ar vienu pogu piesaista nodarbību jaunai vai izvēlētai klātienes aktivitātei (`linkCardFromMaster`, tas pats sasaistes kods `apps/tools/migration.js`) un saņem visus darbus, kas uz to gaidīja. Vecā sasaiste sadaļā «Dati un kopija» paliek. Garo saiti lauka vietā vairs neieliek.
+- Pārlūka kļūdas numurs vairs neparādās kā «Nezināma kļūda», ja RouteCheck neatbild.
+- Vienreizēju atbloķēšanas, labošanas un rezultāta kodu tajā pašā lapā var mēģināt vēlreiz, ja tā izmantošana neizdevās (`routeShortcode.provider.get`).
+- RouteMaster nolasa RouteCards izvēlēto izpildes veidu (`?card=…&mode=person|remote#activities`) kā jaunās aktivitātes sākuma izvēli un brīdina, ja atvērtā aktivitāte notiek citādi.
+- Izstrādātāja žurnāls: saņemšanas sākums, īsā koda rezultāts, aktivitātes un grupas atrašana, saglabāšana, paziņojums, sinhronizācija un posms, kurā saņemšana apstājās. Kodu, saišu, vārdu, atbilžu un atslēgu tur nav.
+
+**Testi**: `tests/intake-recovery.cjs` (jauns) iet pa cilvēka ceļu: kods divreiz, cits darbs pa vidu, pārlāde, sasaiste, dublikāti, saglabāšanas kļūme un atkārtojums, incidents, atļauja un labošanas pieprasījums ar īsajiem kodiem, QR attēls, žurnāls. `tests/activity-modes.cjs` atjaunināts.
+
+**Robežas**: ja serveris kodu izsniedz, bet atbilde pa ceļam pazūd, kods ir izlietots; dalībnieka darbs paliek viņa ierīcē, un viņš var izveidot jaunu kodu. Paturētie darbi nav rezerves kopijā un sinhronizācijā: tie pieder ierīcei, kas tos nolasīja. Nav pārbaudīts ar īstu kameru un īstu Apps Script.
+
 ## 2026-12-23 — tiešsaistes testa vide (darbojas)
 
 - Īpašnieka lūgums: testēt, atverot pastāvīgu saiti, nevis lejupielādējot ZIP un HTML failus. Risinājums, datu nodalīšana un pieslēgšana: [TEST-ENV.md](TEST-ENV.md).
@@ -760,3 +785,12 @@ Zars `claude/project-thread-anlxb2`. `baseline/` nav mainīts. Apraksts: [ROUTEW
 - **Vajag** dzinēju pēc 0.18.0 (V2 PR 40). Ar 0.17.2 metodes logs rāda skatus zem cita un kompass atveras kā iepriekš.
 - **Testi**: `write-map-panel` (jaunas daļas `frame`, `orient`, `permissions`) ar 0.18.0 un PR 40, `write-map-choice`, `write-map-none` ar 0.17.2, Chromium, zīmētas kartes flīzes.
 - **Nav pārbaudīts**: īsts telefons, īstās LVM kartes, Firefox un Safari pēc šīm izmaiņām.
+## 2026-12-23 — RouteCards sagatavošanas soļi un izpildes veids (32 punktu 5., 6., 7. un 8. punkts; nav publicēts)
+Zars `claude/project-thread-7stusl`, no c2d52b1. Apraksts: [CARD-PREPARE.md](CARD-PREPARE.md). `baseline/` nav mainīts, serveris nav mainīts.
+- **Soļu josla** kartītei, vērtēšanai un uzdevumu sākšanai; vērtēšanu apstiprina pirms pirmās publicēšanas, atkārtoti tikai pēc tās maiņas.
+- **Pogas** kartītes un vērtēšanas lapas augšā un apakšā; atbilžu poga abās vietās rāda vienu stāvokli.
+- **Izpildes veids** jāizvēlas ar vārdiem pirms grupas; kartes veids ir atsevišķi. Pirms «Sākt» rindā redzams abi un RouteMaster aktivitāte.
+- **Cēlonis nemanāmai klātienes nodarbībai**: «Uz uzdevumu sākšanu» publicēja uzreiz, un ātrā grupa bija redzamākā forma lapā. Tagad poga tikai atver lapu, ātrā grupa ir aizvērtā blokā.
+- **Testi** (automātiski, imitēts serveris ar īsto Code.gs): jauns `card-prepare`; `activity-modes` sešas kombinācijas; module-flow, map-flow, map-to-grade, map-remote, v5116–v5131, card-columns (3), write-map-choice, layout-zoom, activity-plan.
+- **Nav pārbaudīts**: īsts telefons, īsts serveris, Firefox un Safari šīm izmaiņām.
+- **Nākamais**: RouteMaster nolasa `mode` (integrācijas zars), apvienošana, tiešsaistes pārbaude.

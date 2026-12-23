@@ -43,8 +43,10 @@ const instructorBackup = (() => {
             if (item?.schema !== (type === 'map' ? 'map.project' : 'map.published') || item.id !== map || !Number.isSafeInteger(item.v) || item.v < 1 || raw.length > 2e6) throw Error();
             if (typeof routeMapStore !== 'undefined') routeMapStore.validate(key,raw);
         } else if (id === 'inbox') {
-            // Remote submission inboxes: ids and keys only (no participant data).
-            if (!Array.isArray(item.boxes) || item.boxes.length > 6 || item.boxes.some(b => !/^[a-f0-9]{20}$/.test(b?.id) || !/^[a-f0-9]{32}$/.test(b?.key) || !Number.isSafeInteger(b?.expires))) throw Error();
+            // Remote submission inboxes: ids and keys, and the leader's own confirmed
+            // address for e-mail notices (no participant data).
+            if (!Array.isArray(item.boxes) || item.boxes.length > 6 || item.boxes.some(b => !/^[a-f0-9]{20}$/.test(b?.id) || !/^[a-f0-9]{32}$/.test(b?.key) || !Number.isSafeInteger(b?.expires)) ||
+                (item.mail !== undefined && (typeof item.mail?.email !== 'string' || item.mail.email.length > 254 || !/^[a-f0-9]{32}$/.test(item.mail.secret)))) throw Error();
         } else if (id === 'card-templates') {
             // RouteCards templates: column definitions and grading settings, no legs, answers or participants.
             if (!Array.isArray(item) || item.length > 40 || item.some(x => !routeSuite.id(x?.id) || typeof x.name !== 'string' || x.name.length > 60 || !x.cfg || !x.modes || (x.columns !== null && !Array.isArray(x.columns))) || raw.length > 5e5) throw Error();

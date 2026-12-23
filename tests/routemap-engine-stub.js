@@ -70,7 +70,9 @@ window.mapEngine = (() => {
             const map = { on: (name, fn) => { on[name] = fn; }, update(next) { state = { ...state, ...next }; draw(); }, fit() {}, resize() {}, getView: () => state.project?.view ?? null, setView(view) { state = { ...state, project: { ...state.project, view } }; draw(); }, destroy() { host.removeEventListener('click', click); open.delete(map); }, emit };
             open.add(map);
             draw();
-            Object.assign(map, { getScale: () => scale, setScale(n) { scale = n; }, showPlace(place) { map.shown = place; } });
+            // Otrajai kartei robeža ir tālāk, kā īstajiem avotiem.
+            const limits = () => ({ min: state.project.source.layerId === 'base-b' ? 20000 : 2000, max: 5e6 });
+            Object.assign(map, { project: () => state.project, getScale: () => scale, getScaleLimits: limits, setScale(n) { scale = Math.min(Math.max(n, limits().min), limits().max); }, showPlace(place) { map.shown = place; } });
             return map;
         }
     };
