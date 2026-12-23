@@ -104,7 +104,10 @@
 .map-bar .map-field input{font-weight:700;min-height:44px;padding:6px 10px;border-color:transparent;background:transparent;text-overflow:ellipsis}
 .map-bar .map-title .map-field input:is(:hover,:focus){border-color:var(--line-strong);background:var(--surface)}
 .map-bar .map-tabs{margin:0;border:0;max-width:100%}
-.map-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Versijas skats: nosaukums saīsinās, versijas žetons paliek tajā pašā rindā arī šaurā vai zemā logā. */
+.map-bar .map-title:has(>.map-name){display:flex;min-width:11.5rem;align-items:center;gap:8px}
+.map-title>.chip{flex:none}
 .icon{display:inline-grid;place-items:center;flex:none}
 .icon svg{width:20px;height:20px;display:block}
 .flip .icon{transform:scaleX(-1)}

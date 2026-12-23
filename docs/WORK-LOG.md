@@ -726,3 +726,11 @@ Zars `claude/project-thread-7stusl`, no PR 72. Apraksts, cēloņi un robežas: [
 - **Serveris**: sagatavots V11, nav izvietots; V10 kods saglabāts `Code-V10.gs`.
 - **Testi**: jauni `card-columns`, `card-columns-look`, `card-columns-remote`; sekmīgi arī RouteCheck bāzes 162, module-flow un pārējās plūsmas, ar kartēm (dzinējs 0.16.0) un bez tām. `write-map-panel` vienreiz neizdevās paralēlā slodzē (kartes slīdēšanas laiks), atsevišķi sekmīgs.
 - **Nav pārbaudīts**: īsts telefons, īsts Apps Script V11, Firefox un Safari.
+
+## 2026-12-23 — Izkārtojuma audits apvienotajā versijā (izmēģinājuma 10. un 11. punkts; nav publicēts)
+Zars `claude/project-thread-og5ktd`, virs apvienotā `claude/project-thread-yow1nj` ar dzinēju 0.17.0. `baseline/` nav mainīts.
+- **RouteMap, kartes versijas skats**: šaurā vai zemā logā (150–200 %, telefons guļus) nosaukums pārklājās ar cilnēm. Tagad nosaukums saīsinās, versijas žetons paliek tajā pašā rindā, cilnes ritinās.
+- **RouteWrite tabula blakus kartei**: koordinātes laukā nebija redzams pēdējais cipars, jo visas kolonnas bija vienādi platas. Koordinātu kolonnas platumu tagad nosaka ciparu skaits.
+- **RouteCards «Dot kartīti aktivitātes grupai»**: poga stāvēja 6 px zemāk par izvēlni.
+- **Tests**: `layout-zoom` ar kartēm pārbauda 35 skatus (bez kartēm 33) × 33 loga izmērus, arī kartes saites, kartītes došanu grupai un versijas lapas. `write-map-panel` pārbauda, ka blakus kartei redzama visa koordināte.
+- **Nav pārbaudīts**: īsts telefons, šīs izmaiņas Firefox un Safari, pilnā regresija pēc šī commit.

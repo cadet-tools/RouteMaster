@@ -38,7 +38,10 @@ function columnGroup(locked) {
 }
 
 /* ---------- The participant's form ---------- */
-const columnFormWidth = () => 110 + fields.reduce((sum, [k]) => sum + (columnKind(k) === 'coord' ? 124 : 104), 0);
+// A coordinate column has room for every digit and is not shared out evenly: beside the map the last digit was cut off.
+const columnFormCoordinate = t => 40 + coordinateDigits(t.digits) * 11;
+const columnFormWidth = t => 136 + fields.reduce((sum, [k]) => sum + (columnKind(k) === 'coord' ? columnFormCoordinate(t) : 104), 0);
+const columnFormGroup = t => `<colgroup><col style="width:136px">${fields.map(([k]) => columnKind(k) === 'coord' ? `<col style="width:${columnFormCoordinate(t)}px">` : '<col>').join('')}</colgroup>`;
 // Short fields stand in pairs, as on the standard card; text takes the whole line.
 function columnLegFields(fieldHtml) {
     const out = [], short = k => columnKind(k) !== 'text';

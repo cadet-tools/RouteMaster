@@ -376,7 +376,7 @@ body.route-remote .student.card > p.mt:has(#receiptTimer), body.route-remote .st
 .map-links { grid-column:1 / -1; flex:1 1 100%; min-width:0; } .map-links > .hint { margin:8px 0 0; } #mapLinks { padding-block:8px; }
 .grp-give { border-top:1px solid var(--line); padding-top:14px; }
 .grp-give h3 { margin:0 0 4px; font-size:16px; } .grp-give .row { align-items:flex-end; margin-top:10px; } .grp-add > p.muted { margin:0 0 10px; }
-.grp-give-pick { flex:1 1 260px; min-width:0; } .grp-give-pick select { width:100%; min-width:0; margin-top:4px; }
+.grp-give .grp-give-pick { flex:1 1 260px; min-width:0; margin-bottom:0; } .grp-give-pick select { width:100%; min-width:0; margin-top:4px; }
 @media (max-width:560px) { .grp-give .row > * { flex:1 1 100%; } }
 .grp-add-grid { grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.7fr) minmax(0,.7fr) auto; }
 .grp-add-grid > div { min-width:0; }

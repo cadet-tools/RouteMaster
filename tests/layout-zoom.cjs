@@ -4,7 +4,7 @@ const { grade, run } = require('./map-flow.cjs');
 
 // Layout of the instructor and participant screens at browser zoom 67–200 % on three laptop screens, on tablets and on phones
 // (upright and on their side). Browser zoom only changes the window size in CSS pixels, so each zoom is a window size here.
-// Run: node tests/layout-zoom.cjs <site>   (ordinary build, or ROUTE_MAP=1). RouteMap has its own tests.
+// Run: node tests/layout-zoom.cjs <site>   (ordinary build, or ROUTE_MAP=1). RouteMap has its own tests; with ROUTE_MAP=1 only the pages of a card's published map are checked here.
 const sizes = {};
 for (const [w, h] of [[1366, 650], [1536, 730], [1920, 950]]) for (const zoom of [67, 80, 90, 100, 125, 150, 200]) sizes[`${w} px ${zoom} %`] = [Math.round(w * 100 / zoom), Math.round(h * 100 / zoom)];
 for (const [w, h] of [[360, 740], [375, 667], [390, 844], [430, 932], [768, 1024], [820, 1180]]) { sizes[`${w}×${h}`] = [w, h]; sizes[`${h}×${w}`] = [h, w]; }
@@ -16,7 +16,7 @@ const measure = () => {
     if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`page ${document.documentElement.scrollWidth} > ${innerWidth}`);
     const main = document.querySelector('#main');
     if (main && getComputedStyle(main).overflowX !== 'visible' && main.scrollWidth > main.clientWidth + 2) out.push(`#main ${main.scrollWidth} > ${main.clientWidth}`);
-    for (const el of document.querySelectorAll('button, a.button, .btn, .gtag, .chip, th, td, .card, summary')) {
+    for (const el of document.querySelectorAll('button, a.button, .btn, .gtag, .chip, th, td, .card, summary, .map-title')) {
         if (!seen(el) || el.closest(skip)) continue;
         const box = el.getBoundingClientRect(), walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
         if (box.width < 3) continue;
@@ -26,7 +26,7 @@ const measure = () => {
         for (let node; (node = walk.nextNode());) {
             if (!node.textContent.trim() || !seen(node.parentElement) || node.parentElement.closest(skip + ', option')) continue;
             let own = true;
-            for (let p = node.parentElement; p && p !== el; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.overflowX !== 'visible' || cs.position === 'absolute') own = false; }
+            for (let p = node.parentElement; p && p !== el; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.overflowX !== 'visible' && cs.display !== 'inline' || cs.position === 'absolute') own = false; }
             if (!own) continue;
             const range = document.createRange(); range.selectNodeContents(node);
             if ([...range.getClientRects()].some(r => r.width > 1 && (r.right > box.right + 2 || r.left < box.left - 2))) { out.push('text outside ' + name(el)); break; }
@@ -64,6 +64,16 @@ module.exports = async ({ browser, site }) => {
     const task = await grade({ browser, page, site, errors, ready }, long, 'Jaunsargu 101. nodaļa, vecākā grupa', answers, given, {
         working: async learner => { work = { url: learner.url(), state: await learner.context().storageState({ indexedDB: true }) }; }
     });
+    // The card gets a published map, so that the map links and the version pages are drawn too.
+    await page.goto(site + 'routecards/'); await ready();
+    const map = await page.evaluate(map => {
+        if (typeof ROUTE_MAP === 'undefined') return '';
+        const mapLink = { projectId: map.projectId, projectRevision: map.projectRevision, routeId: map.snapshot.routes[0].id, publishedMapId: map.id };
+        routeSuite.write('map-pub:' + map.id, map); captureActive();
+        for (const task of Object.values(workspace.tasks)) task.mapLink = mapLink;
+        saveWorkspace(); return map.id;
+    }, require('../docs/routemap/examples/published-instructor.json'));
+    const card = await page.evaluate(() => Object.keys(workspace.tasks).find(id => workspace.tasks[id].cardTemplate));
     const state = await teacher.storageState({ indexedDB: true });
     await teacher.close();
 
@@ -71,6 +81,10 @@ module.exports = async ({ browser, site }) => {
     const screens = [
         ...['overview', 'activities', 'activities/' + task.context.activity, 'assignments', 'inbox', 'results', 'incidents', 'simulations', 'groups', 'people', 'data', 'settings', 'about', 'tools'].map(h => [site + '#' + h]),
         ...['home', 'qr', 'tasks', 'editor', 'settings', 'move', 'data', 'prefs', 'about'].map(p => [`${site}routecards/?${q}&view=qr`, draw(p)]),
+        // Giving the card to a group, and the links to its map.
+        [`${site}routecards/?view=qr`, `activate('${card}').then(() => { page = 'qr'; render(); })`],
+        [`${site}#activities/${task.context.activity}/${task.context.group}`, "document.querySelectorAll('.map-links').forEach(d => { d.open = true; })"],
+        ...(map ? ['', '/participant'].map(p => [`${site}routemap/#version/${map}${p}`]) : []),
         ...['home', 'transfer', 'review', 'prefs'].map(p => [`${site}routecheck/?${q}&view=review`, (p === 'review' ? 'active = 0; ' : '') + draw(p)]),
         [site + 'routewrite/', '', null], [task.link, '', null], [work.url, '', work.state], [work.url, "fillMode = 'table'; render()", work.state]
     ];
