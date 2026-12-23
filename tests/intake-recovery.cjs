@@ -84,6 +84,9 @@ module.exports = async ({ browser, site }) => {
         await page.locator('#intake-kept li', { hasText: 'Anna Pirmā' }).locator('[data-intake-link]').click();
         await saved('Anna Pirmā'); await saved('Bruno Otrais');
         await page.waitForFunction(() => !document.querySelector('#intake-kept'));
+        // The menu counts and the note about unlinked cards follow at once, without a reload.
+        assert.deepEqual(await page.evaluate(() => ['activities', 'results'].map(x => document.querySelector(`#nav a[href="#${x}"] .count`).textContent)), ['1', '2']);
+        assert.equal(await page.locator('[data-loose-note]').count(), 0);
         await shot(page, 'kept-linked');
         assert.match(await enter(annaCode), /Jau saņemts/);
         assert.match(await enter(brunoWork), /Jau saņemts/);
@@ -138,8 +141,24 @@ module.exports = async ({ browser, site }) => {
         await page.goto(site + '#inbox'); await page.locator('#intake [name=code]').fill(requestCode); await page.locator('#intake button').click();
         await page.waitForURL(/routecards\/.*view=permissions/);
         await page.waitForFunction(() => typeof page === 'string' && page === 'permissions' && permissions.length === 1);
+        // Leaving the page does not lose the request: it waits in «Iesniegumi», in the bell and in the overview.
+        await page.goto(site + '#overview'); await page.locator('.mod-figure', { hasText: 'gaida atļauju' }).waitFor();
+        assert.equal(await page.locator('.mod-figure', { hasText: 'gaida atļauju' }).locator('b').innerText(), '1');
+        assert.deepEqual(await page.evaluate(() => routeNotices.read().items.filter(x => /Labošanas pieprasījums/.test(x.title)).map(x => [x.title, /klātienē/.test(x.detail)])), [['Labošanas pieprasījums: Elza Piektā', true]]);
+        await page.locator('.mod-figure', { hasText: 'gaida atļauju' }).click();
+        await page.locator('#assignment-list h2', { hasText: 'Gaida izskatīšanu · 1' }).waitFor();
+        await shot(page, 'request-waits');
+        await page.locator('[data-focus^="request:"]', { hasText: 'Elza Piektā' }).waitFor();
+        await page.locator('[data-request]').click();
+        await page.waitForURL(/routecards\/.*view=permissions/);
+        await page.waitForFunction(() => typeof page === 'string' && page === 'permissions' && permissions.length === 1);
+        await page.locator('[data-a=selectPermission]').first().click(); await page.locator('[data-a=issueReturnPermission]').click();
+        await page.locator('.unlock-card').waitFor(); await page.locator('.inc-bar').waitFor();
+        assert.equal(await page.locator('.inc-bar').evaluate(x => getComputedStyle(x).position), 'static', 'the bar does not cover the QR');
+        await shot(page, 'permission-qr');
         const grant = await code(await page.evaluate(async () => { return link('unlock', await signWorkPermission(permissions[0], await makeReceiptGrant(permissions[0]))); }), 'unlock');
         await page.goto(site + '#inbox');
+        await page.locator('#assignment-list h2', { hasText: 'Gaida izskatīšanu · 0' }).waitFor();
         await elza.page.evaluate(() => { receiptReturnOpen = true; completionView = completionView || readCompletion(task().id); render(); });
         await elza.page.locator('[data-unlock-code] input[name=code]').fill(grant);
         await elza.page.locator('[data-unlock-code] button').click();

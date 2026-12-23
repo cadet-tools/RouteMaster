@@ -252,6 +252,9 @@ const masterIntake = (() => {
             action.id = 'intake-action';
             action.classList.add('lg', 'mt-s');
             status.after(action);
+            // A correction request handed over in person leaves the same notice as a remote one: it waits for a decision.
+            // (An incident is announced by the bell itself, which watches the incident counters.)
+            if (result.kind === 'permission' && !result.duplicate && !screen.remoteItem) notifyArrival({match, result, at:0, id:'request:' + (result.permissionId || result.incidentId || Date.now()), remote:false});
             if (screen.manualRun && !result.duplicate) location.assign(result.href);
         }
         log.prepend(row);
@@ -591,7 +594,7 @@ const masterIntake = (() => {
             receipt:/^[A-Za-z0-9_-]{8,}$/.test(item.sha || '') ? item.sha.slice(0, 8) : '', sentAt:+item.at || 0, hint:item.hint || '', graded:!!g, late:!!g?.late};
     }
     // One notification per participant: who, what result, which card / group / activity — and a link to that work.
-    function notifyArrival({match,result,at,id}) {
+    function notifyArrival({match,result,at,id,remote = true}) {
         if (typeof routeNotices === 'undefined') return;
         const t = backgroundScreen().t;
         const who = result.name || t('Bez vārda', 'No name'), pct = Number.isFinite(result.pct) ? ' · ' + result.pct + '%' : '';
@@ -610,7 +613,7 @@ const masterIntake = (() => {
             : result.kind === 'permission' ? (result.incidentId || result.permissionId ? 'permission:' + (result.incidentId || result.permissionId) : 'view:permissions')
             : result.submissionId ? 'work:' + result.submissionId : '';
         return routeNotices.add({kind: result.kind === 'incident' || result.kind === 'permission' ? 'incident' : 'remote',
-            category:result.kind === 'incident' ? 'incident' : result.kind === 'permission' ? 'review' : 'submission', group:match.group, id:'received:' + id, at, title: head, detail: [match.title, match.group, match.activity].filter(Boolean).join(' · ') + ' · ' + t('attālināti', 'remotely') + sent, href: result.href, target});
+            category:result.kind === 'incident' ? 'incident' : result.kind === 'permission' ? 'review' : 'submission', group:match.group, id:'received:' + id, at, title: head, detail: [match.title, match.group, match.activity].filter(Boolean).join(' · ') + ' · ' + (remote ? t('attālināti', 'remotely') : t('klātienē', 'in person')) + sent, href: result.href, target});
     }
     // V5.12.8: the tools' «entries waiting» notice follows what Master sees on the server: updated in place, or removed
     // when everything was received (or is gone from the server). Entries that already have a review record are not counted.
@@ -839,6 +842,11 @@ const masterIntake = (() => {
             start:el('scan-start'),live:el('scan-live'),hint:el('camera-status'),video:el('scan-video')};
         screen.start.onclick = () => start(screen);
         form.elements.code?.addEventListener('input', event => paintCode(event.target));
+        form.elements.photo?.addEventListener('change', event => {
+            if (!event.target.files[0]) return;
+            screen.status.dataset.state = '';
+            screen.status.textContent = t('Attēls izvēlēts. Spiediet «Saņemt», lai to nolasītu.','Image chosen. Press “Receive” to read it.');
+        });
         if (typeof routeInbox !== 'undefined' && routeInbox.live().length) {
             screen.remote = document.createElement('p');
             screen.remote.className = 'hint';

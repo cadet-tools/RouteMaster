@@ -227,6 +227,7 @@ async function main(dir) {
             const { page, context } = await start(task, screen);
             if (screen !== PC) await go(page, 'map');
             await mapReady(page);
+            if (!await page.evaluate(() => typeof mapEngine.createInstruments === 'function')) { console.log('orient: skipped, the engine has no instruments'); return context.close(); }
             const tool = page.locator('[data-rwm="tool:compass"]'), state = async () => (await saved(page)).tools.compass;
             await tool.click();
             const first = await state(), box = await page.locator('.vci-compass .vci-body').boundingBox(), area = await page.locator('#rwm-canvas').boundingBox(), short = Math.min(area.width, area.height);
@@ -262,8 +263,11 @@ async function main(dir) {
             const { page, context } = await start(await publishTask(browser, dir, { cfg: { limit: 0 }, patch }), PC), at = 'without ' + off + ': ';
             await mapReady(page).catch(async e => { throw Error(at + await page.locator('#rwm-message').innerText(), { cause: e }); });
             const count = selector => page.locator(selector).count();
+            // The stand-in engine has no instruments, so there RouteWrite offers none of them.
+            const instruments = await page.evaluate(() => typeof mapEngine.createInstruments === 'function');
+            assert.ok(instruments || !await real(page), 'the real engine has instruments');
             for (const id of ALL.tools) {
-                assert.equal(await count(`[data-rwm="tool:${id}"]`), +on('tools', id), at + id);
+                assert.equal(await count(`[data-rwm="tool:${id}"]`), +(instruments && on('tools', id)), at + id);
                 if (!on('tools', id)) assert.equal(await count('.vci-' + id), 0, at + 'not on the page at all');
             }
             assert.equal(await count('[data-rwm=grid]'), +(on('controls', 'grid') && show.grid), at + 'grid switch');

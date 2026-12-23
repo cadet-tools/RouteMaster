@@ -90,7 +90,7 @@ async function check() {
     // V5.12.7: a deep link shows the whole «Iesniegumi» page; the selected record carries its focus key and opens its details.
     const inboxCtx=vm.createContext({routeNotices:notices,location:{hash:'#inbox/'+encodeURIComponent(caseId)},t:x=>x,en:false,escape:String,section:(title,body)=>title+body,actions:(href,title)=>'<a href="'+href+'">'+title+'</a>',
         masterIntake:{snapshot:()=>null},inboxResults:()=>'',filterBar:()=>'',list:items=>items.map(i=>i.html).join('')});
-    vm.runInContext(slice(master,'    function inboxCases()','    function inboxResults()'),inboxCtx);
+    vm.runInContext(slice(master,'    function inboxCases(','    function inboxResults()'),inboxCtx);
     const caseView=vm.runInContext('inboxCases()',inboxCtx);
     assert.ok(caseView.includes('New mismatch') && caseView.includes('data-focus="case:'+caseId+'"') && caseView.includes('Old security event'),'deep link keeps the full page and marks the selected record');
     assert.match(caseView,new RegExp('data-focus="case:'+caseId.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'"[\\s\\S]*?<details class="case-more" open>'),'selected record details open');

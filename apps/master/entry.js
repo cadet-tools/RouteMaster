@@ -90,8 +90,9 @@ function startMaster() {
         // V5.11.2: a retake (pārkārtojums) is a session of its card, not another card — same count as RouteCards «Visi uzdevumi».
         const cards = Object.values(records).filter(r => r && !r.cardId && !r.retake);
         const loose = Object.values(records).filter(r => r && !r.routeContext && !r.routeDetached && !(r.cardTemplate && !r.published) && ((Array.isArray(r.subs) && r.subs.length) || r.published));
-        const permissions = Object.values(records).reduce((n, r) => n + (Array.isArray(r.permissions) ? r.permissions.filter(p => !p?.granted && !p?.issued).length : 0), 0);
-        return {rows, works, cards, loose, permissions, records};
+        // Correction requests that still wait for the instructor: no permission given and the request has not expired.
+        const requests = Object.values(records).filter(r => !data.activities.find(a => a.id === r?.routeContext?.activity)?.archived).flatMap(r => (Array.isArray(r?.permissions) ? r.permissions : []).filter(p => p?.incidentId && !p.issuedAt && p.until > Date.now()).map(p => ({...p, record:r})));
+        return {rows, works, cards, loose, requests, records};
     }
     // Opens one participant's work in the RouteCheck detailed review (same table as RouteCheck “Rezultāti”).
     const workHref = (activity, group, task, id, origin = 'results') => toolPath('routecheck', activity, group, task, origin) + '&view=review&work=' + encodeURIComponent(id);
@@ -279,7 +280,7 @@ function startMaster() {
     function looseNote(m) {
         if (!m.loose.length) return '';
         const n = m.loose.reduce((k, r) => k + (Array.isArray(r.subs) ? r.subs.length : 0), 0);
-        return `<div class="notice warn"><span>${t(`RouteCards ir ${m.loose.length} kartītes ar ${n} darbiem, kas nav sasaistītas ar RouteMaster, tāpēc tās šeit neredz.`,`RouteCards has ${m.loose.length} cards with ${n} works not linked to RouteMaster, so they are not shown here.`)}</span>${actions('routecards/?view=data&return=overview',t('Sasaistīt','Link'))}</div>`;
+        return `<div class="notice warn" data-loose-note><span>${t(`RouteCards ir ${m.loose.length} kartītes ar ${n} darbiem, kas nav sasaistītas ar RouteMaster, tāpēc tās šeit neredz.`,`RouteCards has ${m.loose.length} cards with ${n} works not linked to RouteMaster, so they are not shown here.`)}</span>${actions('routecards/?view=data&return=overview',t('Sasaistīt','Link'))}</div>`;
     }
 
     function overview() {
@@ -371,7 +372,7 @@ function startMaster() {
                 `<div class="mod-figures">${figure(data.activities.length, t('aktivitātes','activities'), '#activities')}${figure(data.groups.length, t('grupas','groups'), '#groups')}${figure(names.size, t('dalībnieki','participants'), '#people')}${figure(pending, t('gaida apstiprinājumu','awaiting approval'), '#results')}</div>` +
                 links([[t('Aktivitātes','Activities'),'#activities'],[t('Grupas','Groups'),'#groups'],[t('Dalībnieki','Participants'),'#people'],[t('Dati un kopija','Data and backup'),'#data']])) +
             card('RouteCards', 'routecards/?return=overview', 'table', t('Maršruta kartīšu sagatavošana, publicēšana grupām, pārkāpumi un atļaujas.','Route card preparation, publishing to groups, incidents and permissions.'),
-                `<div class="mod-figures">${figure(m.cards.length, t('kartītes','cards'), 'routecards/?view=tasks&return=overview')}${figure(live.length, t('publicētas nodarbības','published sessions'), '#assignments')}${figure(incidents, t('pārkāpumi','incidents'), '#incidents')}${figure(m.permissions, t('gaida atļauju','awaiting permission'), '#incidents')}</div>` +
+                `<div class="mod-figures">${figure(m.cards.length, t('kartītes','cards'), 'routecards/?view=tasks&return=overview')}${figure(live.length, t('publicētas nodarbības','published sessions'), '#assignments')}${figure(incidents, t('pārkāpumi','incidents'), '#incidents')}${figure(m.requests.length, t('gaida atļauju','awaiting permission'), '#inbox')}</div>` +
                 links([[t('Visi uzdevumi','All tasks'),'routecards/?view=tasks&return=overview'],[t('Jauna kartīte','New card'),'routecards/?view=editor&return=overview'],[t('Pārkāpumi','Incidents'),'#incidents'],[t('Simulācijas','Simulations'),'#simulations']])) +
             card('RouteCheck', 'routecheck/?return=overview', 'scan', t('Darbu saņemšana, vērtēšana, rezultātu QR, CSV, drukāšana un prezentācija.','Receiving, grading, result QR, CSV, printing and presentation.'),
                 `<div class="mod-figures">${figure(m.works.length, t('saņemti darbi','works received'), '#results')}${figure(avg === null ? '–' : avg + '%', t('vidējais','average'), '#results')}${figure(checkPending, t('gaida atšifrēšanu','awaiting decryption'), '#inbox')}${figure(m.loose.length, t('nesaistītas kartītes','unlinked cards'), 'routecards/?view=data&return=overview')}</div>` +
@@ -394,7 +395,7 @@ function startMaster() {
     // V5.12.7 «Iesniegumi»: four sections — awaiting review (incl. entries still waiting on the server), quarantine and
     // security events, received work (all of it, grouped, searchable and filterable) and archived records.
     // Each record carries data-focus so a notification can open, reveal and highlight exactly that object.
-    function inboxCases() {
+    function inboxCases(requests = []) {
         const records = routeNotices.cases();
         const when = at => at ? new Date(at).toLocaleString(en ? 'en-GB' : 'lv-LV', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}) : '';
         const missing = `<span class="muted">${t('nav pieejams','not available')}</span>`;
@@ -433,7 +434,11 @@ function startMaster() {
             `<p class="muted">${snap ? t('Pēdējā pārbaude','Last check') + ' ' + escape(when(snap.at)) + (snap.errors.length ? ' · ' + t('serveris neatbildēja','server did not answer') : '') + '. ' : ''}${t('Jaunie ieraksti tiek saglabāti automātiski ik pēc 30 s.','New entries are saved automatically every 30 s.')}</p></div>`;
         const empty = `<p class="muted">${t('Nav ierakstu.','No entries.')}</p>`;
         const block = (id, rows) => rows.length ? filterBar(id, rows.length, t('Vārds, ID, kvīts, kartīte vai grupa','Name, ID, receipt, card or group')) + list(rows.map(row), '', id) : empty;
-        return section(t('Gaida izskatīšanu','Awaiting review') + ' · ' + (waiting.length + onServer.length), serverList + block('inbox-waiting', waiting)) +
+        // Correction requests, in person and remote, stay here until the instructor decides in RouteCards or they expire.
+        const requestList = requests.length ? `<div data-focus="section:requests"><h3>${t('Labošanas pieprasījumi','Correction requests')} · ${requests.length}</h3>` +
+            list(requests.map(p => `<div data-focus="request:${escape(p.incidentId)}"><strong>${escape(p.name || t('Bez vārda','No name'))}</strong><small>${escape([p.record.title, p.group || p.record.group].filter(Boolean).join(' · '))}</small><small>${t('atļauju var dot līdz','permission can be given until')} ${escape(when(p.until))}</small></div>` +
+                `<div class="tools"><a class="button primary" data-request="${escape(p.incidentId)}" href="${escape(routeFamily.url('RouteCards', p.record.routeContext, p.record.id) + '&view=permissions')}">${t('Izskatīt pieprasījumu','Review request')}</a></div>`), '') + '</div>' : '';
+        return section(t('Gaida izskatīšanu','Awaiting review') + ' · ' + (waiting.length + onServer.length + requests.length), requestList + serverList + (waiting.length || !requests.length ? block('inbox-waiting', waiting) : '')) +
             section(t('Karantīna un drošības notikumi','Quarantine and security events') + ' · ' + quarantine.length,
                 `<p class="muted">${t('Šie ieraksti nav iekļauti rezultātos un nav apstiprināti gala vērtējumā. Arhivēšana tikai paslēpj ierakstu šajā ierīcē; tā neapstiprina darbu un nedzēš servera pierādījumus.','These entries are not in results and are not approved for final grading. Archiving hides the local entry only; it does not approve work or delete server evidence.')}</p>` + block('inbox-security', quarantine)) +
             inboxResults() +
@@ -518,7 +523,7 @@ function startMaster() {
             <p class="muted">${t('Parādi iesnieguma, incidenta vai labošanas pieprasījuma QR. Ja kods mainās, turi telefonu kameras priekšā līdz visu daļu saņemšanai.',
                 'Show a submission, incident or correction request QR. Keep animated codes in view until all parts are received.')}</p>
             <ol id="scan-log" class="rows" aria-label="${t('Pēdējie skenējumi','Recent scans')}"></ol>`);
-        if (kind === 'inbox') return heading(...config[kind]) + looseNote(model()) + receive + '<div id="assignment-list">' + inboxCases() + '</div>';
+        if (kind === 'inbox') { const m = model(); return heading(...config[kind]) + looseNote(m) + receive + '<div id="assignment-list">' + inboxCases(m.requests.sort((a, b) => a.until - b.until)) + '</div>'; }
         if (kind === 'simulations') return heading(...config[kind]) + simulations(items, itemFilter('sim-items'));
         if (kind === 'incidents') {
             const hit = items.filter(i => i.incidents > 0).sort((a, b) => b.incidents - a.incidents), calm = items.filter(i => !i.incidents);
@@ -569,6 +574,13 @@ function startMaster() {
         const fresh = template.content.querySelector('#assignment-list');
         for (const d of fresh.querySelectorAll('details')) if (opened.has(label(d))) d.open = true;
         list.replaceWith(fresh);
+        // What has just been linked or received is also counted at once in the note above and in the menu.
+        const note = main.querySelector('[data-loose-note]'), newNote = template.content.querySelector('[data-loose-note]');
+        if (note && newNote) note.replaceWith(newNote); else if (note) note.remove(); else if (newNote) main.querySelector('section').before(newNote);
+        for (const [url, n] of Object.entries(navCounts())) {
+            const count = document.querySelector(`#nav a[href="#${url}"] .count`);
+            if (count) { count.textContent = n; count.classList.toggle('alert', url === 'incidents' && n > 0); }
+        }
         for (const [k, v] of values) { const [target, key] = k.split('|'); const c = fresh.querySelector(`[data-filter="${CSS.escape(target)}"]${key ? `[data-filter-key="${CSS.escape(key)}"]` : ':not([data-filter-key])'}`); if (c) c.value = v; }
         for (const target of new Set(values.map(([k]) => k.split('|')[0]))) window.routeFilterApply?.(target);
         if (focused) fresh.querySelector(`[data-focus="${CSS.escape(focused)}"]`)?.classList.add('route-focus');
@@ -1271,6 +1283,17 @@ function startMaster() {
             t('Atsevišķās ierīcēs izmanto rīku pārsūtīšanas skatus vai rezerves kopiju.', 'Use the tool’s transfer screens or a backup on a different device.') + '</p>');
     }
 
+    // Counters as in RouteCheck navigation (V5.7.5): incidents are highlighted.
+    function navCounts() {
+        const out = {activities:(routeSuite.read('master')?.activities || []).filter(a => !a.archived).length, assignments:0, results:0, incidents:0};
+        for (let k = 0; k < localStorage.length; k++) {
+            const key = localStorage.key(k) || '';
+            if (key.startsWith('route-suite:v1:assignment:')) out.assignments++;
+            else if (key.startsWith('route-suite:v1:results:')) { try { out.results += (JSON.parse(localStorage.getItem(key))?.results || []).length; } catch { } }
+            else if (key.startsWith('route-suite:v1:incidents:')) { try { out.incidents += +JSON.parse(localStorage.getItem(key))?.count || 0; } catch { } }
+        }
+        return out;
+    }
     function render() {
         masterIntake.close();
         document.documentElement.lang = en ? 'en' : 'lv';
@@ -1347,17 +1370,7 @@ function startMaster() {
         profileLink.setAttribute('data-tooltip', profileLabel);
         language.setAttribute('aria-label', t('Mainīt valodu', 'Change language'));
         const groupLabels = {overview:'RouteMaster',groups:t('Lietotāju pārvaldība','User management'),tools:t('Vispārīgi','General')};
-        // Counters as in RouteCheck navigation (V5.7.5): incidents are highlighted.
-        const navCounts = (() => {
-            const out = {activities:(routeSuite.read('master')?.activities || []).filter(a => !a.archived).length, assignments:0, results:0, incidents:0};
-            for (let k = 0; k < localStorage.length; k++) {
-                const key = localStorage.key(k) || '';
-                if (key.startsWith('route-suite:v1:assignment:')) out.assignments++;
-                else if (key.startsWith('route-suite:v1:results:')) { try { out.results += (JSON.parse(localStorage.getItem(key))?.results || []).length; } catch { } }
-                else if (key.startsWith('route-suite:v1:incidents:')) { try { out.incidents += +JSON.parse(localStorage.getItem(key))?.count || 0; } catch { } }
-            }
-            return out;
-        })();
+        const counts = navCounts();
         // V5.9.0: one menu for the whole instructor workspace — module pages sit next to Master sections.
         const moduleLinks = `<div class="nav-title">${t('Moduļi','Modules')}</div>` + [
             ['routecards/?view=tasks&return=overview', 'route', 'RouteCards · ' + t('Visi uzdevumi','All tasks')],
@@ -1366,7 +1379,7 @@ function startMaster() {
         ].map(([href, icon, label]) => `<a class="btn nav-item nav-module" href="${href}" title="${label}" data-tooltip="${label}">${routeFamily.brandIcon(label.split(" · ")[0])}<span>${label}</span></a>`).join('');
         document.querySelector('#nav').innerHTML = routes.filter(([url]) => url !== 'privacy').map(([url, label, , icon]) =>
             (url === 'groups' ? moduleLinks : '') + (groupLabels[url] ? `<div class="nav-title">${groupLabels[url]}</div>` : '') +
-            `<a class="btn nav-item ${url === current[0] ? 'active' : ''}" href="#${url}" ${url === current[0] ? 'aria-current="page"' : ''} title="${label}" data-tooltip="${label}">${routeFamily.icon(icon)}<span>${label}</span>${navCounts[url] !== undefined ? `<span class="count${url === 'incidents' && navCounts[url] ? ' alert' : ''}" aria-hidden="true">${navCounts[url]}</span>` : ''}</a>`
+            `<a class="btn nav-item ${url === current[0] ? 'active' : ''}" href="#${url}" ${url === current[0] ? 'aria-current="page"' : ''} title="${label}" data-tooltip="${label}">${routeFamily.icon(icon)}<span>${label}</span>${counts[url] !== undefined ? `<span class="count${url === 'incidents' && counts[url] ? ' alert' : ''}" aria-hidden="true">${counts[url]}</span>` : ''}</a>`
         ).join('');
         document.querySelector('#navControls .nav-heading').textContent = t('Izvēlne','Menu');
         const tabs = [routes[0], routes[1], routes[3], routes[4], menu];
