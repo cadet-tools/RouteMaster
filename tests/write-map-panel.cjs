@@ -621,7 +621,10 @@ async function main(dir) {
 
     const parts = { frame, orient, permissions, methods, glide, fingers, instruments, computer, phone, limited, file, offline }, wanted = process.argv.slice(3);
     try {
-        const done = await Promise.allSettled(Object.entries(parts).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, part]) => part().catch(e => { console.error(name + ': FAILED', e); throw e; })));
+        const run = list => Promise.allSettled(list.map(([name, part]) => part().catch(e => { console.error(name + ': FAILED', e); throw e; })));
+        const chosen = Object.entries(parts).filter(([name]) => !wanted.length || wanted.includes(name));
+        // `glide` looks at the middle of a quarter-second movement, so it runs after the others, not beside eleven browsers.
+        const done = [...await run(chosen.filter(([name]) => name !== 'glide')), ...await run(chosen.filter(([name]) => name === 'glide'))];
         assert.ok(done.every(r => r.status === 'fulfilled'));
         assert.deepEqual(errors, []);
         console.log('write-map-panel: OK');

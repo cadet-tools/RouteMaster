@@ -20,7 +20,7 @@ flowchart LR
 - **Serveris:** `server/apps-script/Code.gs` bez izmaiņām, bet uz Cloudflare krātuves (`test-env/server.mjs`), adresē `/server/exec`. Tāpēc īsie kodi un attālinātās aktivitātes strādā, un servera izmaiņas nonāk testā kopā ar pārējo kodu.
 - **Atjaunināšana:** `.github/workflows/test-env.yml` pēc katras izmaiņas integrācijas zarā palaiž ātros testus, uzbūvē, izvieto un pārbauda vietni. V2 un dzinēju tāpat izvieto privātais repozitorijs. Pēc tam ar īstu pārlūku vidē iziet `map-to-grade`, `activity-modes` un `notices-devices`. Ja kāds solis neizdodas pirms izvietošanas, paliek iepriekšējā versija.
 - **Zars:** pašlaik `claude/project-thread-yow1nj`. Ja integrācijas zars mainās, nomaini `branches` darbplūsmā.
-- **Versija:** `5.13.3` vietā ir `5.13.3NNNNN`, kur pēdējie cipari ir izmaiņu skaits. Bez tā atvērtās lapas nepiedāvātu jauno versiju.
+- **Versija:** `5.14.0` vietā ir `5.14.0NNNNN`, kur pēdējie cipari ir izmaiņu skaits. Bez tā atvērtās lapas nepiedāvātu jauno versiju.
 
 ## Datu nodalīšana
 

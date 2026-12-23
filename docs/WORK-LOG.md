@@ -1,5 +1,12 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-23 · V5.14.0 — praktiskās aprobācijas 32 punktu apvienošana (tikai testa vidē)
+
+- Apvienoti pavedienu darbi: RouteMap Studio (2., 3., 4.), RouteCards sagatavošanas soļi, vērtēšanas apstiprināšana un izpildes veids (5.–9.), saņemšana, incidenti un žurnāls (9.–12., 15.), divu ierīču paziņojumi (13., 14.), RouteWrite karte un instrumenti (16., 17., 19., 21., 24.–28.). Piesprausts dzinējs 0.19.0 (instrumenti 17.–23., 24., 25.).
+- Versija 5.14.0: savietojamas jaunas funkcijas; datu, QR un servera formāts nemainās. Code.gs nav mainīts.
+- `write-map-panel` daļu `glide` tagad laiž pēc pārējām: tā skatās kustības vidū un blakus vienpadsmit pārlūkiem reizēm nokavēja.
+- Produkcijā nekas nav publicēts; publicēšanu izlemj īpašnieks pēc atkārtotās praktiskās aprobācijas.
+
 ## 2026-12-23 — sinhronizācija un paziņojumi (aprobācijas 13. un 14. punkts)
 
 - Testa vides iemesli, nevis kļūdas: e-pasta kvota tur bija 0 un Google konts izslēgts. Tagad vēstules ir vides pastkastē `/pasts`, un būve pieņem atsevišķa Google Cloud projekta klientu (`ROUTE_TEST_GOOGLE_ID`). Sīkāk: [TEST-ENV.md](TEST-ENV.md).
