@@ -404,9 +404,12 @@ async function main(dir) {
             await tool.click();
             assert.ok(await menu.isVisible(), name + ': the button opens the choice');
             assert.ok(!await shown(), 'nothing is on the map before the choice');
-            assert.equal(await menu.locator('.rwm-method img').count(), 2);
+            assert.equal(await menu.locator('.rwm-method').count(), 2, 'two methods');
+            const [ways, texts] = await page.evaluate(() => [mapEngine.coordinateMethods.flatMap(m => m.ways || [m]).map(w => w.text), mapEngine.coordinateMethods.map(m => m.title)]);
+            assert.equal(await menu.locator('.rwm-method img').count(), ways.length, 'a picture for every way of use');
+            for (const text of [...ways, ...texts]) assert.ok(await menu.getByText(text).first().isVisible(), text);
             assert.equal(await menu.locator('[data-rwm="method:free"]').count(), 0, 'only the two exact positions are offered');
-            assert.ok(await menu.locator('img').evaluateAll(all => all.every(i => i.complete && i.naturalWidth > 0)), 'both examples are drawn');
+            assert.ok(await menu.locator('img').evaluateAll(all => all.every(i => i.complete && i.naturalWidth > 0)), 'the examples are drawn');
             const inside = await page.evaluate(() => { const m = document.getElementById('rwm-methods'), a = m.getBoundingClientRect(), b = document.getElementById('rwm-canvas').getBoundingClientRect(); return a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom && m.scrollWidth <= m.clientWidth; });
             assert.ok(inside, name + ': the choice fits on the map');
             if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/methods-${name.replaceAll(' ', '-')}.png` });
