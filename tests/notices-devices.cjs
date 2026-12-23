@@ -66,6 +66,16 @@ module.exports = async ({ browser, site }) => {
         const state = await page.evaluate(() => document.querySelector('header.top .route-cloud')?.getAttribute('aria-label') || '');
         assert.doesNotMatch(state, /Atšķirīgas/, 'no version conflict');
     };
+    // Both devices keep synchronising by themselves; here until they hold the same.
+    const settle = async (...pages) => {
+        for (let i = 0; i < 15; i++) {
+            for (const p of pages) await sync(p);
+            const [a, b] = await Promise.all(pages.map(p => p.evaluate(() => JSON.stringify(instructorBackup.keys().sort().map(k => [k, localStorage.getItem(k)])))));
+            if (a === b) return;
+            await pages[0].waitForTimeout(500);
+        }
+        assert.fail('the devices do not reach the same state');
+    };
     const work = async (url, who) => {
         const page = await open(phoneSize);
         await page.goto(url);
@@ -132,7 +142,7 @@ module.exports = async ({ browser, site }) => {
         await (await work(url, 'Anna Telefons'))();
         await arrived(phone, 'Anna Telefons'); await one(phone, 'Anna Telefons', 'phone'); await sync(phone);
         await pc.goto(site + '#overview'); await arrived(pc, 'Anna Telefons');
-        await pc.reload(); await sync(pc); await sync(phone); await sync(pc);
+        await pc.reload(); await settle(pc, phone);
         await one(pc, 'Anna Telefons', 'computer'); await one(phone, 'Anna Telefons', 'phone after synchronisation');
         console.log('Work received on the phone is on the computer, one notice on each: ok');
         const sent = (await mails(pc)).filter(m => /jauns attālināts ieraksts/.test(m.subject));
@@ -155,9 +165,9 @@ module.exports = async ({ browser, site }) => {
         await Promise.all(submits.map(submit => submit()));
         // Both ask the server in the same moment.
         await Promise.all([pc, phone].map(p => p.evaluate(() => masterIntake.remote())));
-        for (let i = 0; i < 3; i++) for (const p of [pc, phone]) await sync(p);
+        await settle(pc, phone);
         for (const who of both) for (const [p, where] of [[pc, 'computer'], [phone, 'phone']]) { await arrived(p, who); await one(p, who, where); }
-        await pc.reload(); await phone.reload(); await sync(pc); await sync(phone);
+        await pc.reload(); await phone.reload(); await settle(pc, phone);
         for (const who of ['Anna Telefons', ...both]) { await one(pc, who, 'computer, reopened'); await one(phone, who, 'phone, reopened'); }
         console.log('Both devices open at once, no conflict and no repeated notices: ok');
 
@@ -165,21 +175,21 @@ module.exports = async ({ browser, site }) => {
         const apart = ['Dace Dators', 'Edgars Telefons'], later = [];
         for (const who of apart) later.push(await work(url, who));
         await pc.waitForTimeout(3000); for (const p of [pc, phone]) await p.evaluate(() => masterIntake.remote());
-        for (const p of [pc, phone, pc]) await sync(p);
+        await settle(pc, phone);
         const offline = (p, off) => p.context().setOffline(off);
         await offline(phone, true); await later[0](); await arrived(pc, 'Dace Dators'); await offline(pc, true);
         await offline(phone, false); await later[1](); await arrived(phone, 'Edgars Telefons'); await offline(pc, false);
-        for (let i = 0; i < 3; i++) for (const p of [phone, pc]) await sync(p);
+        await settle(phone, pc);
         for (const who of apart) for (const [p, where] of [[pc, 'computer'], [phone, 'phone']]) { await arrived(p, who); await one(p, who, where); }
         console.log('Each device received a different work, both are on both: ok');
 
         // The leader's own change on one device and a new work on the other are both kept.
         const [kept, last] = [await work(url, 'Fricis Jaunais'), await work(url, 'Guna Jauna')];
         await pc.waitForTimeout(3000); for (const p of [pc, phone]) await p.evaluate(() => masterIntake.remote());
-        for (const p of [pc, phone, pc]) await sync(p);
+        await settle(pc, phone);
         await offline(pc, true); await pc.evaluate(() => { const m = routeSuite.read('master'); m.groups.push({ id: 'vaditaja-grupa', name: 'Vadītāja grupa' }); routeSuite.write('master', m); });
         await kept(); await arrived(phone, 'Fricis Jaunais'); await sync(phone); await offline(pc, false);
-        for (let i = 0; i < 2; i++) for (const p of [pc, phone]) await sync(p);
+        await settle(pc, phone);
         for (const [p, where] of [[pc, 'computer'], [phone, 'phone']]) {
             await one(p, 'Fricis Jaunais', where); assert.ok(await p.evaluate(() => routeSuite.read('master').groups.some(g => g.id === 'vaditaja-grupa')), where);
         }

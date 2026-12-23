@@ -360,7 +360,9 @@ const routeDrive = (() => {
         const now = clock[m.device] || 0, {ids,text} = split(entries), known = {};
         for (const id of ids) known[id] = m.ids?.[id] ?? now;
         const gone = Object.keys(m.ids || {}).some(id => !(id in known)) ? now : m.gone || 0;
-        return {rest:await hash(text),ids:known,gone};
+        // What the leader's own work was at each of the latest own uploads: the copy says which of them it has seen.
+        const rests = [...(m.rests || []).filter(([n]) => n !== now),[now,await hash(text)]].slice(-20);
+        return {rests,ids:known,gone};
     }
     const without = (x,...names) => JSON.stringify(Object.fromEntries(Object.entries(x).filter(([k]) => !names.includes(k))));
     // The same record with a different content is not joined: null, and the leader decides.
@@ -382,9 +384,9 @@ const routeDrive = (() => {
         if (Object.entries(m.ids).some(([id,n]) => n <= seen && (!here.has(id) || !there.has(id)))) return null;
         let base = theirs;
         if (mine.text !== theirs.text) {
-            if (!covers(copy.clock,m.clock)) return null;
-            if (await hash(theirs.text) === m.rest) base = mine;
-            else if (await hash(mine.text) !== m.rest) return null;
+            const before = m.rests?.find(([n]) => n === seen)?.[1];
+            if (await hash(theirs.text) === before) base = mine;
+            else if (await hash(mine.text) !== before) return null;
         }
         const entries = [...base.rest];
         for (const key of new Set([...theirs.all.keys(),...mine.all.keys()])) if (arrivalKey.test(key)) {
