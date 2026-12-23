@@ -33,7 +33,9 @@
         if (saved?.attempt !== attempt) saved = null;
         return { attempt, view: ['split', 'map', 'card'].includes(saved?.view) ? saved.view : wide() ? 'split' : 'card',
             ratio: saved?.ratio > 0 && saved.ratio < 1 ? saved.ratio : 0.5, map: saved?.map || null, tools: saved?.tools || null,
-            layer: saved?.layer || null, twist: ['base', 'scale'].includes(saved?.twist) ? saved.twist : null, grid: saved?.grid !== false };
+            layer: saved?.layer || null, twist: ['base', 'scale'].includes(saved?.twist) ? saved.twist : null, grid: saved?.grid !== false,
+            // How far the compass dial is turned away at first: the participant orients it. One number for the whole attempt, so opening it again gives nothing away.
+            dial: Number.isInteger(saved?.dial) ? saved.dial : 40 + Math.floor(Math.random() * 281) };
     }
     function saveUi() { try { sessionStorage.setItem(uiKey(), JSON.stringify(session.ui)); } catch { } }
     const view = () => session.ui.view === 'split' && !wide() ? 'card' : session.ui.view;
@@ -94,7 +96,7 @@
         if (tools.length && typeof mapEngine.createInstruments === 'function') {
             // `scale` is the scale of the card: one centimetre of the ruler is then the same distance as on a printed map.
             // The participant reads the drawn scale; the engine gives no measured value on screen or in events.
-            own.tools = mapEngine.createInstruments(own.map, { allowed: tools, scale: +own.mp.s || BASE_SCALE });
+            own.tools = mapEngine.createInstruments(own.map, { allowed: tools, scale: +own.mp.s || BASE_SCALE, compassStart: { dialDeg: ui.dial, size: 'panel' } });
             if (ui.tools) try { own.tools.setState(ui.tools); } catch { ui.tools = null; }
             if (ui.twist && own.tools.setTwistTarget) own.tools.setTwistTarget(ui.twist);
             own.tools.on('change', () => { ui.tools = own.tools.getState(); saveUi(); paintTools(); });
