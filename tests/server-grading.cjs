@@ -15,6 +15,13 @@ module.exports = async () => {
     const server = vm.createContext({});
     vm.runInContext(read('server/apps-script/Code.gs'), server);
 
+    // V11: which columns the server accepts; tests/card-columns.cjs compares the grades of added columns.
+    const std = ['from', 'to', 'angle', 'distance', 'legend', 'notes', 'mark'], own = { id: 'cabc1', label: 'Laiks', type: 'time' };
+    const fits = (fields, columns) => server.gradeFields({ fields, cfg: columns === undefined ? {} : { columns } });
+    assert.ok(fits(std) && fits(['to', 'from']) && fits(['from', 'cabc1'], [{ id: 'from', label: 'Sākums' }, own]));
+    for (const [fields, columns] of [[['cabc1']], [['from', 'from']], [['cabc1'], [{ ...own, type: 'code' }]], [['cabc1'], [{ ...own, label: 'x'.repeat(41) }]], [['__proto__'], [{ id: '__proto__', type: 'text' }]],
+        [['cabc1', 'from'], [{ id: 'from' }, own]], [['cabc1'], [own, { id: 'from' }]], [['cabc1'], [null]], [['cabc1'], 'x']]) assert.equal(!!fits(fields, columns), false, JSON.stringify([fields, columns]));
+
     // Baseline side: the real files with the few globals they need.
     const base = vm.createContext({ console });
     vm.runInContext(`var uiText = (s, ...v) => Array.isArray(s) ? s.reduce((a, x, i) => a + x + (i < v.length ? v[i] : ''), '') : s;

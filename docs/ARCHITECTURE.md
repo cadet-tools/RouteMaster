@@ -197,3 +197,7 @@ Izstrādātāja panelis nolasa route-suite:v1:notices tikai pēc eksporta piepra
 ## Kartes (izstrādē, nav publicēts)
 
 Kartes ceļš no RouteMap līdz vērtējumam, jaunie ieraksta un uzdevuma lauki un glabāšana: [MAP-INTEGRATION.md](MAP-INTEGRATION.md).
+
+## Kartītes kolonnas (izstrādē, nav publicēts)
+
+`cfg.columns`, uzdevuma `cols`, iesnieguma `cf`, rezultāta `cl` un veidnes `route-suite:v1:card-templates`: [CARD-COLUMNS.md](CARD-COLUMNS.md).

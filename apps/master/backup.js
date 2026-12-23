@@ -13,7 +13,7 @@ const instructorBackup = (() => {
         if (workspace.test(key)) return true;
         if (!key.startsWith(prefix)) return false;
         const id = key.slice(prefix.length);
-        return id === 'master' || id === 'inbox' || id === 'notices' || preferences.test(id) || records.test(id) || maps.test(id) || /^managed-draft:[\w-]{1,100}:[\w-]{1,100}$/.test(id);
+        return id === 'master' || id === 'inbox' || id === 'notices' || id === 'card-templates' || preferences.test(id) || records.test(id) || maps.test(id) || /^managed-draft:[\w-]{1,100}:[\w-]{1,100}$/.test(id);
     };
     const keys = () => Object.keys(localStorage).filter(permitted);
     const hasWork = () => keys().some(key => { const id = key.slice(prefix.length); return !preferences.test(id) && id !== 'inbox' && id !== 'notices'; });
@@ -45,6 +45,9 @@ const instructorBackup = (() => {
         } else if (id === 'inbox') {
             // Remote submission inboxes: ids and keys only (no participant data).
             if (!Array.isArray(item.boxes) || item.boxes.length > 6 || item.boxes.some(b => !/^[a-f0-9]{20}$/.test(b?.id) || !/^[a-f0-9]{32}$/.test(b?.key) || !Number.isSafeInteger(b?.expires))) throw Error();
+        } else if (id === 'card-templates') {
+            // RouteCards templates: column definitions and grading settings, no legs, answers or participants.
+            if (!Array.isArray(item) || item.length > 40 || item.some(x => !routeSuite.id(x?.id) || typeof x.name !== 'string' || x.name.length > 60 || !x.cfg || !x.modes || (x.columns !== null && !Array.isArray(x.columns))) || raw.length > 5e5) throw Error();
         } else if (id === 'notices') {
             // V5.12.7: notifications and review records (with their history) - metadata only, no work content or keys.
             // Restoring them never contacts the server or re-sends anything; deleted notices stay deleted (dismissed list).

@@ -717,3 +717,12 @@ Praktiskās aprobācijas 11. punkts (un 10. punkta tālummaiņas daļa). Sākump
 **Testi**: `tests/activity-modes.cjs` (jauns): klātiene un attālināti (kopīgā, individuālā saite) × fiziska un interaktīva karte, vadītāja ceļš ar pogām, īsais kods un pilnā saite, grupa bez aktivitātes. `v5129-flow` un `v51210-flow` jauno kartīti sāk no grupas rindas, jo «Publicēt bez grupas» aktivitātes grupai vairs nerāda.
 
 **Nav pārbaudīts**: īstais Apps Script serveris, īsts tālrunis.
+
+## 2026-12-23 — Pielāgojamas RouteCards kartītes (izmēģinājuma 4., 5. un 10. punkts; nav publicēts)
+Zars `claude/project-thread-7stusl`, no PR 72. Apraksts, cēloņi un robežas: [CARD-COLUMNS.md](CARD-COLUMNS.md). `baseline/` nav mainīts.
+- **«dots»**: pieder rindai, nevis visai kolonnai; bez vērtībām to nevar izvēlēties; kolonna nepazūd arī jau izdotos uzdevumos. Statusi vienā izvēlnē.
+- **Kartītes redaktors**: kolonnu nosaukumi, pievienošana, noņemšana, secība, veids, pielaide; savas veidnes; publicētam uzdevumam jauna versija.
+- **Posmu tabula**: kolonna nav šaurāka par statusu, pogas vairs nepārklāj laukus; šaurākā logā tabula ritinās savā rāmī.
+- **Serveris**: sagatavots V11, nav izvietots; V10 kods saglabāts `Code-V10.gs`.
+- **Testi**: jauni `card-columns`, `card-columns-look`, `card-columns-remote`; sekmīgi arī RouteCheck bāzes 162, module-flow un pārējās plūsmas, ar kartēm (dzinējs 0.16.0) un bez tām. `write-map-panel` vienreiz neizdevās paralēlā slodzē (kartes slīdēšanas laiks), atsevišķi sekmīgs.
+- **Nav pārbaudīts**: īsts telefons, īsts Apps Script V11, Firefox un Safari.

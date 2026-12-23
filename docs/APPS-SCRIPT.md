@@ -142,3 +142,11 @@ Jaunais režīms «Automātiski, kad visi dalībnieki iesnieguši darbus, vai p�
 7. Izmēģini ar 2 vietām: pēc pirmā iesnieguma RouteCards rāda «Iesnieguši 1 no 2…», pēc otrā — «Detalizētais kopsavilkums pieejams · datums · visi dalībnieki iesnieguši darbus». Vadītājam nav jābūt pie datora.
 
 **Atgriešanās pie V9:** Apps Script → Pārvaldīt izvietošanas → rediģē izvietojumu → izvēlies iepriekšējo versiju (V9) → Izvietot (vai ielīmē [Code-V9.gs](../server/apps-script/Code-V9.gs)). RouteMaster V5.13.0 strādā ar V9: režīms «kad visi iesnieguši» tad darbojas kā «pēc grupas beigām vai saites termiņa», un Master/RouteCards rāda brīdinājumu. V10 jau pierakstītās izsniegšanas V9 joprojām uzskata par izsniegtām (detalizētais); kopīgās saites īsais kopsavilkums V9 gaida grupas beigas vai termiņu.
+
+## V11 (sagatavots, nav izvietots) — kartītes ar pievienotām kolonnām
+
+Vajadzīgs tikai attālinātam darbam ar kartītēm, kurām vadītājs pievienojis savas kolonnas ([CARD-COLUMNS.md](CARD-COLUMNS.md)). Pārējais darbojas kā V10; tabulas un termiņi nemainās.
+
+**Secība:** vispirms publicē RouteMaster versiju ar pielāgojamām kolonnām (tā strādā ar V10 un V11), tad izvieto V11: aizstāj visu `Code.gs` ar [V11 kodu](../server/apps-script/Code.gs), saglabā, Izvietot → Pārvaldīt izvietošanas → rediģēt → Jauna versija → Izvietot. Atverot servera adresi, atbildē jābūt `"version":11`.
+
+**Atgriešanās pie V10:** tajā pašā logā izvēlies iepriekšējo versiju vai ielīmē [Code-V10.gs](../server/apps-script/Code-V10.gs). Kartītes ar pievienotām kolonnām attālināti tad vairs nevar izdot.
