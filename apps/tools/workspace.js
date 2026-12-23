@@ -1086,9 +1086,10 @@ addEventListener('DOMContentLoaded', () => {
     const remoteAllowed = () => activityOf()?.remote === true;
     // «Sākt» can publish a session that was not open before, so any prepared session of a remote activity needs the inbox.
     const remotePlanned = () => remoteAllowed() || Object.values(workspace?.tasks || {}).some(r => r && !r.published && !r.closed && routeSuite.isRegistered(r.routeContext) && toolActivity(r)?.remote === true);
+    let asking = null;   // one request at a time: two at once would create two inboxes
     const prepare = () => {
         if (previewMode || standalone || navigator.onLine === false || routeInbox.current() || !remotePlanned()) return;
-        routeInbox.ensure().catch(() => {});
+        asking = asking || routeInbox.ensure().catch(() => {}).finally(() => { asking = null; });
     };
     addEventListener('storage', e => { if (e.key === 'route-suite:v1:master') prepare(); });
     prepare();

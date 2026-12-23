@@ -6,16 +6,21 @@ SĀKT
 3. Atveras http://localhost:8765/RouteMaster/ . Melno logu neaizver, kamēr izmēģini. Izvēlies darbu tikai šajā ierīcē (bez Google).
 
 IZMĒĢINĀT
-1. Atver http://localhost:8765/RouteMaster/routemap/ , izveido karti, pietuvini to un saliec punktus maršruta secībā.
-2. Cilnē «Versijas» publicē karti. Cilnē «Nodot RouteCards» pārbaudi atbildes un izveido kartīti.
-3. RouteCards iestatījumos sadaļā «Karte dalībniekam» izvēlies fizisku vai interaktīvu digitālo karti.
-4. RouteMaster izveido nodarbību ar grupu, piešķir šo kartīti un sāc uzdevumu.
-5. Uzdevuma saiti atver šajā pašā datorā citā pārlūkā vai privātajā logā un izpildi darbu kā dalībnieks.
-6. Darba saiti ielīmē RouteCheck. Rezultāts parādās RouteMaster.
+1. KARTE. Atver http://localhost:8765/RouteMaster/routemap/ , izveido karti, pietuvini to un saliec punktus maršruta secībā.
+2. KARTĪTE. Pārbaudi atbildes un nodod maršrutu RouteCards. RouteCards sadaļā «Vērtēšana un laiks» → «Karte dalībniekam» izvēlies fizisku vai interaktīvu digitālo karti.
+   Karti no kartītes var atvērt, drukāt un rediģēt arī vēlāk: bloks «Karte · versija N».
+3. IZPILDES VEIDS. RouteCards «Uzdevumu sākšana» spied «Jauna aktivitāte: klātienē vai attālināti». Aktivitātē izvēlies «Klātienē» vai «Attālināti», saglabā un pievieno grupu. Kartīte jau ir izvēlēta: spied «Atvērt uzdevuma lapu», apstiprini laiku un spied «Sākt».
+   Kartes veids (fiziska vai interaktīva) un izpildes veids (klātienē vai attālināti) ir divas atsevišķas izvēles. Izmēģini visas četras kombinācijas.
+4. DALĪBNIEKS. Uzdevuma saiti atver šajā pašā datorā citā pārlūkā vai privātajā logā un izpildi darbu.
+5. SAŅEMŠANA.
+   Klātienē: RouteMaster → «Iesniegumi» ieraksti dalībnieka īso kodu vai ielīmē pilno iesnieguma saiti.
+   Attālināti: darbs RouteMaster pienāk pats līdz 30 sekundēs, ja RouteMaster ir atvērts. QR un īsā koda dalībniekam nav.
+6. REZULTĀTI. RouteMaster → «Rezultāti».
 
 ZINĀT
-- Dati glabājas tikai šajā pārlūkā, atsevišķi no publicētā RouteMaster.
-- Izmēģini ar izdomātiem vārdiem. Īsie kodi un attālinātā izpilde sazinās ar īsto serveri; izpildei klātienē tie nav vajadzīgi.
-- Telefonā šo izmēģinājumu atvērt nevar: adrese darbojas tikai šajā datorā.
+- Dati glabājas tikai šajā pārlūkā, atsevišķi no publicētā RouteMaster. Darbu saņem tajā pašā pārlūkā, kurā uzdevums izsniegts.
+- «Ātra klātienes grupa bez aktivitātes» RouteCards vienmēr ir klātienē ar QR. Ja tās darbu ievadi RouteMaster, tas piedāvā grupu sasaistīt un pēc tam darbu saņem.
+- Īsie kodi un attālinātā izpilde sazinās ar īsto RouteMaster serveri, tāpēc vajag internetu. Izmēģini ar izdomātiem vārdiem.
+- Īso kodu var izmantot vienu reizi 30 minūšu laikā. Izmēģinājumā telefonā saite neatveras: adrese darbojas tikai šajā datorā.
 - Karšu fonam vajag internetu.
 - Mapi nepublicē un nesūti tālāk: tajā ir privātais kartes dzinējs.

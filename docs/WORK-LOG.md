@@ -698,3 +698,22 @@ Praktiskās aprobācijas 11. punkts (un 10. punkta tālummaiņas daļa). Sākump
 - **Pogu rindas**, kas neietilpst, platākā logā veido vienādas kolonnas, nevis četras joslas visā platumā; tās pārrēķina arī pēc sānu izvēlnes sakļaušanas.
 - **Tests**: jauns `tests/layout-zoom.cjs` — 31 skats × 33 loga izmēri (67–200 % uz 1366, 1536 un 1920 px ekrāna; 360, 375, 390 un 430 px telefons un planšetes abās orientācijās). Ar e6d3009 būvi neiziet, ar labojumu iziet. Sekmīgi arī `visual-quality` un `mobile-suite`. Pilnā regresija šajā zarā nav palaista (V5.11.5).
 - **Nav šajā zarā**: RouteCards kartītes tabula («nevērtē»), RouteMap Studio un RouteWrite kartes panelis — tos labo savos zaros; pēc apvienošanas pārbaudi atkārto. Īsts telefons nav pārbaudīts.
+
+## 2026-12-23 · Praktiskās pārbaudes labojumi: aktivitātes veids, saņemšana, karte pie kartītes (nav publicēts)
+
+**Cēloņi (vadītāja pārbaude ar Windows komplektu, 12., 13., 14., 16. punkts).** Programmas kļūdas, nevis komplekta ierobežojumi.
+- RouteCards logs «Pievienot grupu» vienmēr veidoja klātienes grupu ārpus RouteMaster un to neteica, tāpēc attālinātam darbam bija QR.
+- Aktivitātes grupa, kas atvērta no RouteCards izvēlnes (bez `activity`/`group` adresē), pazaudēja aktivitāti: izpildes veidu lasīja no adreses, nevis no nodarbības.
+- RouteMaster nepazina ārpus aktivitātes izsniegta uzdevuma darbu un rādīja tikai «nav vadītāja datu»; vienreizējais īsais kods pirmajā mēģinājumā bija iztērēts.
+
+**Paveikts**
+- `toolActivityContext()` / `toolActivity()`: izpildes veidu, iesūtni un nosacījumus nosaka nodarbības pašas aktivitāte, tad adrese. Iesūtni RouteCards sagatavo fonā arī tad, ja kāda sagatavota nodarbība pieder attālinātai aktivitātei (viens pieprasījums vienlaikus).
+- Aktivitātē izveidota jauna kartīte «Uzdevumu sākšanā» uzreiz ir savas grupas rinda ar laiku, veidu un «Sākt».
+- «Dot kartīti aktivitātes grupai»: esoša grupa vai jauna aktivitāte; kartīte uz RouteMaster aiziet līdzi (`?card=<id>`). Ātrā grupa paliek un ir nosaukta par klātienes grupu bez aktivitātes.
+- Saņemšana: nesasaistīta uzdevuma darbs tiek atpazīts, izskaidrots un pēc «Sasaistīt un saņemt» saņemts bez jauna koda (`route-suite:v1:intake-waiting` cilnes glabātuvē, saturs šifrēts).
+- 7. punkts: `routeSuite.mapLinks()` — atvērt, drukāt dalībnieka un vadītāja karti, rediģēt (jauna versija), atvērt projektu; RouteCards kartītē, iestatījumos un «Uzdevumu sākšanā», RouteMaster pie uzdevuma. Izsniegtā versija nemainās.
+- Dzinējs 0.17.0.
+
+**Testi**: `tests/activity-modes.cjs` (jauns): klātiene un attālināti (kopīgā, individuālā saite) × fiziska un interaktīva karte, vadītāja ceļš ar pogām, īsais kods un pilnā saite, grupa bez aktivitātes. `v5129-flow` un `v51210-flow` jauno kartīti sāk no grupas rindas, jo «Publicēt bez grupas» aktivitātes grupai vairs nerāda.
+
+**Nav pārbaudīts**: īstais Apps Script serveris, īsts tālrunis.
