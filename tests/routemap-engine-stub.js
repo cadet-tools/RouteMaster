@@ -67,7 +67,7 @@ window.mapEngine = (() => {
             }
             const click = e => emit('click', { pos: locate(...fraction(e)) });
             host.addEventListener('click', click);
-            const map = { on: (name, fn) => { on[name] = fn; }, update(next) { state = { ...state, ...next }; draw(); }, fit() {}, resize() {}, getView: () => state.project?.view ?? null, setView(view) { state = { ...state, project: { ...state.project, view } }; draw(); }, destroy() { host.removeEventListener('click', click); open.delete(map); }, emit };
+            const map = { on: (name, fn) => { on[name] = fn; }, update(next) { state = { ...state, ...next }; draw(); }, fit() {}, resize() {}, getView: () => state.project?.view ?? { center: { lat: LAT0, lng: LNG0 }, zoom: 12 }, setView(view) { state = { ...state, project: { ...state.project, view } }; draw(); }, destroy() { host.removeEventListener('click', click); open.delete(map); }, emit };
             open.add(map);
             draw();
             // Otrajai kartei robeža ir tālāk, kā īstajiem avotiem.
