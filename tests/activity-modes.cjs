@@ -8,6 +8,17 @@ const fs = require('node:fs'), path = require('node:path');
 const { createServer, runAlone } = require('./remote-server.cjs');
 const published = JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/routemap/examples/published-instructor.json'), 'utf8'));
 
+// The mode choices and the remote settings stand under each other, each as wide as the block they are in.
+async function formLayout(page, mode) {
+    const wide = await page.evaluate(() => {
+        const pick = document.querySelector('#activity fieldset.mode-pick'), css = getComputedStyle(pick);
+        const room = pick.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+        return [...pick.children].filter(x => x.tagName !== 'LEGEND' && x.getClientRects().length).map(x => ({ part: x.className, share: x.getBoundingClientRect().width / room }));
+    });
+    assert.ok(wide.length >= (mode === 'person' ? 2 : 3), JSON.stringify(wide));
+    for (const { part, share } of wide) assert.ok(share > .97, `«${part}» is squeezed in the activity form: ${share.toFixed(2)}`);
+}
+
 module.exports = async ({ browser, site }) => {
     const errors = [], shots = process.env.ROUTE_SHOTS;
     const shot = (page, name) => shots ? page.screenshot({ path: path.join(shots, name + '.png'), fullPage: true }) : null;
@@ -79,6 +90,7 @@ module.exports = async ({ browser, site }) => {
             assert.equal(new URL(page.url()).searchParams.get('mode'), mode === 'person' ? 'person' : 'remote');
             await page.locator('[data-brought-card]', { hasText: 'Kartīte ' + name }).waitFor();
             await page.locator('#activity [name=name]').fill('Aktivitāte ' + name);
+            await formLayout(page, mode); await shot(page, name + '-1b-form');
             if (mode !== 'person') {
                 assert.ok(await page.locator('#activity [name=remote][value="1"]').isChecked(), 'the mode chosen in RouteCards is already set here');
                 await page.locator('#activity [name=access]').selectOption(mode);

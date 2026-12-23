@@ -5,6 +5,8 @@
 - Apvienoti pavedienu darbi: RouteMap Studio (2., 3., 4.), RouteCards sagatavošanas soļi, vērtēšanas apstiprināšana un izpildes veids (5.–9.), saņemšana, incidenti un žurnāls (9.–12., 15.), divu ierīču paziņojumi (13., 14.), RouteWrite karte un instrumenti (16., 17., 19., 21., 24.–28.). Piesprausts dzinējs 0.19.0 (instrumenti 17.–23., 24., 25.).
 - Versija 5.14.0: savietojamas jaunas funkcijas; datu, QR un servera formāts nemainās. Code.gs nav mainīts.
 - `write-map-panel` daļu `glide` tagad laiž pēc pārējām: tā skatās kustības vidū un blakus vienpadsmit pārlūkiem reizēm nokavēja.
+- Gala pārbaudē atrasts: RouteCards izpildes veida stils saspieda arī RouteMaster aktivitātes formu šaurās kolonnās. Stils tagad attiecas tikai uz RouteCards bloku; `activity-modes` mēra, ka formas daļas ir pilnā platumā.
+- Testa vides pārbaude pēc izvietošanas tagad pagaida, līdz jaunā versija ir sasniegusi visus serverus.
 - Produkcijā nekas nav publicēts; publicēšanu izlemj īpašnieks pēc atkārtotās praktiskās aprobācijas.
 
 ## 2026-12-23 — sinhronizācija un paziņojumi (aprobācijas 13. un 14. punkts)
