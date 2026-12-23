@@ -221,7 +221,7 @@
         if (action === 'view') setView(value);
         else if (action === 'fit') wholeMap();
         else if (action === 'grid') { session.ui.grid = !session.ui.grid; saveUi(); session.map.update({ project: shownProject() }); paintTools(); }
-        else if (action === 'compass-fit') { session.tools.fit('compass'); session.ui.tools = session.tools.getState(); saveUi(); }
+        else if (action === 'compass-fit') { session.tools.fit('compass'); session.ui.tools = session.tools.getState(); saveUi(); paintTools(); }
         else if (action === 'retry') load();
         else if (action === 'methods') { if ($id('rwm-methods').hidden) openMethods(); else closeMethods(true); }
         else if (action === 'method' && session.tools) {
@@ -267,7 +267,10 @@
         fill($id('rwm-tools'), html);
         // The ruler follows the scale of the task, which always stands above the map. The compass edge is always 1 : 25 000.
         const note = $id('rwm-scale'), geographic = !!map && session.project.source.georef !== 'none', scale = +session.mp.s || BASE_SCALE;
-        const line = geographic ? isOpen('compass') && scale !== BASE_SCALE && tr('Kompasa malas mērogs ', 'Compass edge scale ') + ratio(BASE_SCALE)
+        // A compass that is larger or smaller than the map's scale turns true bearings, but its centimetres and its coordinate corner measure nothing.
+        const fitted = isOpen('compass') && tools.getState().compass.fitted !== false;
+        const line = geographic ? isOpen('compass') && !fitted ? tr('Kompasa malas mēri der tikai kartes mērogā. Lai ar tiem mērītu, nospiediet «Kompass kartes mērogā».', 'The compass edge measures only in the map scale. To use it, press “Compass to map scale”.')
+            : fitted && scale !== BASE_SCALE && tr('Kompasa malas mērogs ', 'Compass edge scale ') + ratio(BASE_SCALE)
             : (isOpen('ruler') || isOpen('compass')) && tr('Šai kartei nav mēroga: lineāls attālumu dabā nerāda', 'This map has no scale: the ruler does not show ground distance');
         note.hidden = !line;
         fill(note, line || '');

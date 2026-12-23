@@ -380,7 +380,10 @@ async function main(dir) {
         const tool = id => page.locator(`[data-rwm="tool:${id}"]`), pressed = async id => await tool(id).getAttribute('aria-pressed') === 'true';
         assert.deepEqual([await tool('compass').count(), await tool('protractor').count()], [1, 0], 'only what the instructor permits');
         for (const id of ['compass', 'coordinateScale', 'ruler']) { await press(page, id); assert.ok(await pressed(id), id); }
-        assert.match(await page.locator('#rwm-scale').innerText(), /Kompasa malas mērogs 1:25 000/, 'the compass edge has a scale of its own');
+        const edge = () => page.locator('#rwm-scale').innerText();
+        if ((await saved(page)).tools.compass.fitted === false) assert.match(await edge(), /tikai kartes mērogā/, 'a compass in the size of the panel does not measure distance');
+        await page.locator('[data-rwm="compass-fit"]').click();
+        assert.match(await edge(), /Kompasa malas mērogs 1:25 000/, 'the compass edge has a scale of its own');
         // The coordinate scale keeps the scale of the map at every zoom: its height against the distance between two points.
         const fit = () => page.evaluate(() => {
             const [a, b] = [0, 4].map(i => document.querySelector('#rwm-canvas .leaflet-marker-pane').children[i].getBoundingClientRect());
@@ -417,6 +420,7 @@ async function main(dir) {
             const capture = Element.prototype.setPointerCapture; Element.prototype.setPointerCapture = () => {};
             send('pointerdown', 11, -30); send('pointerdown', 12, 30); send('pointermove', 11, -55); send('pointermove', 12, 55); send('pointerup', 11, -55); send('pointerup', 12, 55); Element.prototype.setPointerCapture = capture; });
         assert.ok(await compass() > usualSize * 1.2, 'two fingers enlarge the compass');
+        assert.match(await edge(), /tikai kartes mērogā/);
         await page.locator('[data-rwm="compass-fit"]').click();
         assert.ok(Math.abs(await compass() / usualSize - 1) < .02, 'back to the scale of the map');
         const twist = await page.locator('#rwm-twist').count();
