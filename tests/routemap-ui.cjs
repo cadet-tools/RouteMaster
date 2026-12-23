@@ -48,57 +48,157 @@ const server = http.createServer((req, res) => {
             // Karte: likšana, automātiskais nosaukums, vilkšana, atsaukšana un dzīvie aprēķini.
             const canvas = page.locator('.map-canvas'), dots = page.locator('.stub-point');
             await dots.nth(6).waitFor();
+const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-point').length === n, n);
+            const panel = async open => { await page.locator('.studio').waitFor(); if (await page.locator('.studio-panel').isVisible() !== open) await press('Panelis'); };
             await press('Likt punktus');
+            await page.getByText('Klikšķini kartē: nākamais ir KP6').waitFor();
             const box = await canvas.boundingBox();
-            await canvas.click({ position: { x: box.width * .5, y: box.height * .15 } });
-            await page.getByRole('heading', { name: 'Punkti (8)' }).waitFor();
+            await canvas.click({ position: { x: box.width * .5, y: box.height * .38 } });
+            await count(8);
+            // Josla visu laiku pasaka, cik pievienots, kas būs nākamais un kā pabeigt.
+            await page.getByText('Pievienoti: 1. Klikšķini kartē: nākamais ir KP7').waitFor();
+            await look('likt');
+            await page.getByRole('group', { name: 'Nākamā punkta veids' }).getByRole('button', { name: 'Finišs' }).click();
+            await page.getByText('nākamais ir F2').waitFor();
+            await page.keyboard.press('Escape');
+            assert.equal(await page.locator('.studio-hint').isVisible(), false, 'Esc beidz punktu likšanu');
+            await panel(true);
             const form = page.locator('.map-form');
             assert.equal(await form.getByLabel('Nosaukums').inputValue(), 'KP6');
-            const legRows = page.locator('.map-side table tbody tr');
+            await form.getByLabel('Marķējums dabā').fill('RC9');
+            // Pāreja ar Tab: panelis pārzīmējas, bet fokuss paliek nākamajā laukā.
+            await form.getByLabel('Marķējums dabā').press('Tab');
+            await said('Saglabāts.');
+            await page.waitForTimeout(50);
+            assert.equal(await form.getByLabel('Piezīmes vadītājam').evaluate(x => x === document.activeElement), true, 'fokuss paliek');
+            // Režīmu maiņa karti nepārzīmē: tas pats kartes objekts un tas pats punkts.
+            await page.evaluate(() => { window.sameMap = [...mapEngine.open][0]; });
+            await tab('Maršruts');
+            const legRows = page.locator('.studio-legs tbody tr');
+            await legRows.first().waitFor();
+            assert.ok(await page.evaluate(() => mapEngine.open.size === 1 && mapEngine.open.has(window.sameMap)), 'karte paliek atvērta');
             assert.equal(await legRows.count(), 7, 'jaunais punkts ir pirms finiša');
             assert.match(await legRows.last().innerText(), /KP6 → F/);
             assert.match(await legRows.first().innerText(), /79,\d°\s+48\d m/);
-            await form.getByLabel('Marķējums dabā').fill('RC9');
-            await press('Izvēlēties');
             const before = await legRows.last().innerText(), last = dots.filter({ hasText: 'KP6' });
-            await last.scrollIntoViewIfNeeded();
             const spot = await last.boundingBox();
-            await page.mouse.move(spot.x + 5, spot.y + 5); await page.mouse.down(); await page.mouse.move(spot.x + 60, spot.y + 40, { steps: 4 }); await page.mouse.up();
-            await page.waitForFunction(text => document.querySelector('.map-side table tbody tr:last-child').innerText !== text, before);
-            assert.equal(await form.getByLabel('Marķējums dabā').inputValue(), 'RC9');
-            await look('karte');
-            // Datorā redaktors aizņem visu logu bez lapas ritināšanas, un paslēptu paneļa vietu iegūst karte.
-            if (name === 'dators') {
-                const size = () => page.evaluate(() => { const c = document.querySelector('.map-canvas').getBoundingClientRect(); return { share: c.width * c.height / innerWidth / innerHeight, width: c.width, scroll: document.documentElement.scrollHeight - innerHeight }; });
-                const open = await size();
-                await press('Paslēpt paneli');
-                const wide = await size();
-                assert.ok(open.scroll <= 0 && open.share > .45, JSON.stringify(open));
-                assert.ok(wide.width > open.width + 300 && wide.share > .68, JSON.stringify(wide));
-                await press('Rādīt paneli');
-            }
+            await page.mouse.move(spot.x + 5, spot.y + 5); await page.mouse.down(); await page.mouse.move(spot.x + 40, spot.y + 30, { steps: 4 }); await page.mouse.up();
+            await page.waitForFunction(text => document.querySelector('.studio-legs tbody tr:last-child').innerText !== text, before);
+            await look('marsruts-karte');
+            // Lapa pati neritinās nevienā ekrānā, un paslēpta paneļa vietu iegūst karte.
+            const size = () => page.evaluate(() => { const c = document.querySelector('.map-canvas').getBoundingClientRect(); return { share: c.width * c.height / innerWidth / innerHeight, width: c.width, scroll: document.documentElement.scrollHeight - innerHeight }; });
+            const open = await size();
+            await panel(false);
+            const wide = await size();
+            assert.ok(open.scroll <= 0 && wide.scroll <= 0, JSON.stringify([open, wide]));
+            assert.ok(wide.share > open.share + .15 && wide.share > .68, JSON.stringify([open, wide]));
+            await panel(true);
             await press('Atsaukt');
-            await page.waitForFunction(text => document.querySelector('.map-side table tbody tr:last-child').innerText === text, before);
+            await page.waitForFunction(text => document.querySelector('.studio-legs tbody tr:last-child').innerText === text, before);
+            // Savienošana kartē: klikšķis uz punkta to pieliek maršruta beigās.
+            await press('Savienot');
+            await dots.filter({ hasText: 'KP1' }).click();
+            await page.waitForFunction(() => document.querySelectorAll('.studio-legs tbody tr').length === 8);
+            await press('Pabeigt');
+            await press('Atsaukt');
+            await page.waitForFunction(() => document.querySelectorAll('.studio-legs tbody tr').length === 7);
+            // Pārdēvēšana pēc secības, atsaucama ar vienu soli.
+            await press('Pārdēvēt punktus pēc secības');
+            await page.getByRole('dialog').getByLabel('Kontrolpunkti').selectOption('letters');
+            await page.getByRole('dialog').getByLabel('Teksts pirms tā').fill('');
+            await page.getByRole('dialog').getByRole('button', { name: 'Pārdēvēt' }).click();
+            await page.waitForFunction(() => [...document.querySelectorAll('.map-order b')].map(x => x.textContent).join() === 'S,A,B,C,D,E,F,F' || [...document.querySelectorAll('.map-order b')].map(x => x.textContent).join() === 'S,A,B,C,D,E,F');
+            await press('Atsaukt');
+            await tab('Karte');
+            await panel(true);
+            await dots.filter({ hasText: 'KP6' }).click();
             await press('Izņemt punktu');
-            await page.getByRole('heading', { name: 'Punkti (7)' }).waitFor();
+            await count(7);
             await press('Atsaukt');
-            await page.getByRole('heading', { name: 'Punkti (8)' }).waitFor();
+            await count(8);
             await press('Atsaukt'); await press('Atsaukt');
-            await page.getByRole('heading', { name: 'Punkti (7)' }).waitFor();
-            await page.locator('.map-setup summary').click();
-            await page.getByLabel('Pamatkarte').selectOption('base-b');
-            await page.getByLabel('Takas').check();
-            await page.getByLabel('Režģa solis').selectOption('500');
+            await count(7);
+
+            // Meklētājs: koordinātas nolasa uz vietas, adresi sūta tikai pēc «Meklēt», rezultātu var pārvērst punktā.
+            const field = page.getByRole('searchbox', { name: 'Meklēt vietu' }), find = async text => { await field.fill(text); await press('Meklēt'); };
+            const asked = () => page.evaluate(() => window.stubAsked || 0);
+            await find('507000 313200');
+            await page.getByRole('button', { name: 'Likt punktu šeit' }).waitFor();
+            assert.deepEqual([await asked(), await page.evaluate(() => !!sameMap.shown)], [0, true]);
+            await press('Likt punktu šeit');
+            await count(8);
+            await press('Atsaukt');
+            await field.fill('Meža iela');
+            assert.equal(await asked(), 0);
+            await find('Meža iela');
+            await page.locator('.studio-hit').first().waitFor();
+            await look('meklet');
+            await page.locator('.studio-hit').nth(1).click();
+            await page.locator('.studio-place', { hasText: 'Meža iela 2' }).waitFor();
+            await page.evaluate(() => { window.stubNoNetwork = true; });
+            await find('cita');
+            await page.getByText('Adrešu meklēšana neatbild').waitFor();
+            await field.press('Escape');
+            assert.equal(await page.evaluate(() => sameMap.shown), null);
+
+            // Slāņi un režģis ir uz kartes.
+            const pop = page.locator('.studio-pop');
+            await press('Slāņi');
+            await pop.getByLabel('Otra karte').check();
+            await pop.getByLabel('Takas').check();
+            await look('slani');
+            await page.getByRole('button', { name: /^Režģis: LKS-92/ }).click();
+            await pop.getByLabel('Režģa solis').selectOption('500');
+            await page.keyboard.press('Escape');
+            await page.locator('.map-canvas').click({ position: { x: 5, y: 200 } });
+            assert.equal(await pop.isVisible(), false);
+            await page.getByLabel('Mērogs ekrānā').selectOption('50000');
+            assert.equal(await page.evaluate(() => sameMap.getScale()), 50000);
             await page.evaluate(() => [...mapEngine.open][0].emit('viewChanged', { view: { center: { space: 'wgs84', lat: 57, lng: 24 }, zoom: 12, rotationDeg: 0 } }));
             await page.evaluate(() => [...mapEngine.open][0].emit('layerError', { layerId: 'over-1' }));
             await said('neielādējās: Takas');
             // Izņemts slānis: dzinēja skaidrojums un atvērta karšu izvēle.
-            await page.evaluate(() => { document.querySelector('.map-setup').open = false; [...mapEngine.open][0].emit('layerError', { layerId: 'vecs', error: { code: 'layer-removed', message: 'Karte „Vecā” vairs nav pieejama.' } }); });
+            await page.evaluate(() => [...mapEngine.open][0].emit('layerError', { layerId: 'vecs', error: { code: 'layer-removed', message: 'Karte „Vecā” vairs nav pieejama.' } }));
             await said('Karte „Vecā” vairs nav pieejama.');
-            assert.ok(await page.locator('.map-setup').evaluate(x => x.open));
+            await pop.getByText('Kartes slāņi').waitFor();
+            await page.keyboard.press('Escape');
+
+            // Noformējums: visiem, vienam, savs simbols; saglabājas pēc pārlādes un ir atsaucams.
+            await tab('Noformējums');
+            const style = page.locator('.studio-panel'), looks = () => dots.evaluateAll(list => list.map(x => x.dataset.look));
+            await style.getByText('Simbols', { exact: true }).click();
+            await style.getByRole('button', { name: '#0070c0' }).first().click();
+            await page.waitForFunction(() => [...document.querySelectorAll('.stub-point')].every(x => x.dataset.look.includes('#0070c0')));
+            await dots.nth(1).click();
+            assert.equal(await style.getByLabel('Ko noformēt').inputValue(), 'id:pt-1');
+            await style.getByLabel('Simbola izmērs').fill('10');
+            await style.getByRole('button', { name: 'Rombs' }).click();
+            await page.waitForFunction(() => document.querySelectorAll('.stub-point')[1].dataset.look === 'diamond #0070c0 10');
+            await look('noformejums');
+            await style.getByRole('button', { name: 'Zīmēt jaunu simbolu' }).click();
+            const dialog = page.getByRole('dialog'), pad = await dialog.locator('canvas').boundingBox();
+            await dialog.getByRole('button', { name: 'Notīrīt' }).click();
+            await page.mouse.move(pad.x + 40, pad.y + 40); await page.mouse.down(); await page.mouse.move(pad.x + 200, pad.y + 200, { steps: 9 }); await page.mouse.up();
+            await dialog.getByLabel('Nosaukums').fill('Tornis');
+            await look('zimet');
+            await dialog.getByRole('button', { name: 'Saglabāt simbolu' }).click();
+            await page.waitForFunction(() => document.querySelectorAll('.stub-point')[1].dataset.look.startsWith('own-1'));
+            const styled = await looks();
+            await page.reload();
+            await count(7);
+            assert.deepEqual(await looks(), styled);
+            await panel(true);
+            await style.getByLabel('Ko noformēt').selectOption('id:pt-1');
+            await press('Dzēst simbolu');
+            await page.waitForFunction(() => document.querySelectorAll('.stub-point')[1].dataset.look.startsWith('circle'));
+            await press('Atsaukt');
+            await page.waitForFunction(() => document.querySelectorAll('.stub-point')[1].dataset.look.startsWith('own-1'));
+            await tab('Karte');
+            await look('karte');
             const kept = await page.evaluate(() => JSON.parse(sessionStorage.getItem(Object.keys(sessionStorage).find(k => k.startsWith('route-map-preview:map:')))));
             assert.deepEqual([kept.source.layerId, kept.layers.map(l => l.id), kept.grid.stepM, kept.view.zoom], ['base-b', ['base-b', 'over-1'], 500, 12]);
-            await tab('Punktu tabula');
+            const table = async () => { await tab('Karte'); await panel(true); if (await page.getByRole('button', { name: 'Visi punkti' }).count()) await press('Visi punkti'); await page.getByRole('link', { name: 'Tabula un punktu grupas' }).click(); };
+            await table();
             await page.waitForFunction(() => mapEngine.open.size === 0);
             const legend = page.getByLabel('Leģenda').nth(1);
             await legend.fill('Jauna leģenda');
@@ -122,6 +222,7 @@ const server = http.createServer((req, res) => {
             await page.getByText('Karte sakrīt ar jaunāko versiju.').waitFor();
             assert.ok(await page.getByRole('button', { name: 'Publicēt 2. versiju' }).isDisabled());
             await tab('Maršruts');
+            await panel(true);
             await page.locator('.map-order').waitFor();
             assert.equal(await page.locator('.map-order b b').count(), 0, 'nosaukums ir teksts, nevis HTML');
             await page.getByRole('button', { name: 'KP2: agrāk' }).click();
@@ -143,12 +244,15 @@ const server = http.createServer((req, res) => {
                 return note.top >= 0 && note.bottom < map.bottom - 90;
             }), 'paziņojums aizsedz autorības norādi');
             await tab('Maršruts');
+            await panel(true);
             await page.locator('.map-order').waitFor();
             assert.deepEqual((await page.locator('.map-order b').allTextContents()).slice(0, 3), ['S', '<b>1</b>', 'KP2']);
 
             // Drukas studija: mērogu nemaina klusām, piedāvā derīgus variantus, trūkstoša flīze aptur PDF.
             await tab('Druka');
+            const sections = () => page.evaluate(() => { for (const d of document.querySelectorAll('.map-section')) d.open = true; });
             await press('Jauna dalībnieka karte');
+            await sections();
             const scale = page.locator('.map-print-side .map-field', { hasText: 'Mērogs' }).locator('select');
             assert.equal(await scale.inputValue(), '25000');
             await scale.selectOption('10000');
@@ -273,7 +377,7 @@ const server = http.createServer((req, res) => {
             assert.deepEqual([(await stored()).grid.widthMm, (await stored()).grid.color], [0.5, '#aa0000']);
             await look('druka-izveles');
             // Punkta simbols un grupas; veida maiņa vadītāja izvēlētu simbolu nepārraksta.
-            await tab('Punktu tabula');
+            await table();
             const project = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('route-map-preview:map:' + location.hash.slice(1).split('/')[0])));
             await page.getByLabel('Simbols').nth(1).selectOption('diamond');
             await page.getByLabel('Veids').nth(1).selectOption('finish');
@@ -300,6 +404,32 @@ const server = http.createServer((req, res) => {
             const [pdf] = await Promise.all([page.waitForEvent('download'), press('Izveidot PDF')]);
             assert.match(pdf.suggestedFilename(), /\.pdf$/);
             await look('druka');
+
+            // Saite no kartītes: tieši izdotā versija, tās druka un labošana projektā. Vēlāki labojumi to nemaina.
+            const link = await page.evaluate(() => { const id = location.hash.slice(1).split('/')[0], origin = JSON.parse(sessionStorage.getItem('route-map-preview:map:' + id)).copiedFrom; return Object.keys(sessionStorage).filter(k => k.startsWith('route-map-preview:map-pub:')).map(k => JSON.parse(sessionStorage.getItem(k)))[0]; }), here = await page.evaluate(() => location.hash);
+            await page.evaluate(id => { location.hash = '#version/' + id; }, link.id);
+            await page.getByText('1. versija', { exact: true }).waitFor();
+            await count(7);
+            assert.equal(await page.getByRole('button', { name: 'Likt punktus' }).count(), 0, 'izdotu versiju nevar labot');
+            await look('versija');
+            const raw = () => page.evaluate(id => sessionStorage.getItem('route-map-preview:map-pub:' + id), link.id), frozen = await raw();
+            for (const who of ['Drukāt vadītājam', 'Drukāt dalībniekam']) {
+                await page.getByRole('link', { name: who }).click();
+                await page.locator('.stub-sheet').waitFor();
+                await sections();
+                await page.locator('.map-print-side .map-field', { hasText: 'Mērogs' }).locator('select').first().selectOption('50000');
+                const [file] = await Promise.all([page.waitForEvent('download'), press('Izveidot PDF')]);
+                assert.match(file.suggestedFilename(), who.includes('vad') ? /Vaditaja/ : /Dalibnieka/);
+            }
+            await look('versija-druka');
+            assert.equal(await raw(), frozen);
+            await page.getByRole('link', { name: 'Labot projektā' }).click();
+            await said('Izdotā versija nemainās');
+            assert.equal(await page.evaluate(() => location.hash), '#' + link.projectId);
+            await page.evaluate(() => { location.hash = '#version/pub-nav'; });
+            await page.getByText('Karti nevar atvērt').waitFor();
+            await page.evaluate(hash => { location.hash = hash; }, here);
+            await page.locator('.stub-sheet').waitFor();
 
             // Dalībnieka skats: tie paši punkti bez maršruta līnijas; slēptie punkti pazūd pavisam.
             await tab('Versijas');
@@ -365,7 +495,7 @@ const server = http.createServer((req, res) => {
             const area = await canvas.boundingBox();
             await canvas.click({ position: { x: area.width * .25, y: area.height * .25 } });
             await canvas.click({ position: { x: area.width * .75, y: area.height * .75 } });
-            await page.getByText('Karte nav kalibrēta, tāpēc leņķus').waitFor();
+            await tab('Maršruts'); await panel(true); await page.getByText('Karte nav kalibrēta, tāpēc leņķus').waitFor();
             await tab('Nodot RouteCards');
             await page.getByText('Vēl nevar nodot').waitFor();
             await page.getByRole('link', { name: '‹ Visas kartes' }).click();
@@ -379,7 +509,7 @@ const server = http.createServer((req, res) => {
             await page.getByText('Kartes fails ir bojāts').waitFor();
             await page.locator('dialog input[type=file]').setInputFiles({ name: 'x.routemap', mimeType: 'application/json', buffer: fs.readFileSync(saved) });
             await press('Atvērt');
-            await page.getByRole('heading', { name: 'Punkti (2)' }).waitFor();
+            await count(2);
             await dots.nth(1).waitFor();
             // Kalibrēšana: nepilnu koordinātu nepieņem; pēc tās ir leņķi un nodošana; atsaukšana atgriež nekalibrētu karti.
             await press('Kalibrēt');
@@ -398,9 +528,9 @@ const server = http.createServer((req, res) => {
             await look('kalibresana');
             await press('Saglabāt kalibrēšanu');
             await said('Karte ir kalibrēta');
-            await page.locator('.map-side table tbody tr').first().waitFor();
+            await tab('Maršruts'); await page.locator('.studio-legs tbody tr').first().waitFor(); await tab('Karte');
             await dots.nth(1).waitFor();
-            await page.locator('.map-point, .map-picks button').first().click();
+            await panel(true); await page.locator('.map-picks button').first().click();
             assert.match(await page.locator('.map-readout').innerText(), /LKS-92 X/);
             await tab('Nodot RouteCards');
             await page.getByText('Aprēķinātās atbildes', { exact: true }).waitFor();
@@ -411,7 +541,7 @@ const server = http.createServer((req, res) => {
             await tab('Karte');
             await dots.nth(1).waitFor();
             await press('Atsaukt'); await press('Atsaukt'); await press('Atsaukt');
-            await page.getByText('Karte nav kalibrēta, tāpēc leņķus').waitFor();
+            await tab('Maršruts'); await panel(true); await page.getByText('Karte nav kalibrēta, tāpēc leņķus').waitFor();
             await dots.nth(1).waitFor();
             // Fails pazudis: punkti paliek, un der tikai tas pats fails.
             await page.evaluate(async () => { for (const id of await routeMapAssets.keys()) await routeMapAssets.remove(id); });
@@ -429,7 +559,7 @@ const server = http.createServer((req, res) => {
             await press('Jauna karte');
             await page.getByRole('dialog').getByRole('textbox').fill('Tukša');
             await press('Izveidot');
-            await page.getByText('Izvēlies «Likt punktus»').waitFor();
+            await page.getByRole('button', { name: 'Sākt likt punktus' }).waitFor();
             await tab('Nodot RouteCards');
             await page.getByText('Vispirms izveido maršrutu.').waitFor();
             await page.getByRole('link', { name: '‹ Visas kartes' }).click();

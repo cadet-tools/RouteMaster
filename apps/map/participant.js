@@ -3,11 +3,12 @@
 // Karte ir vai nu `online` (kopīgā dzinēja slānis noteiktās robežās), vai `image` (pievienots attēls).
 // Punkta vieta ir daļa 0–1 no kreisās un augšējās malas; tiešsaistes kartē to mēra Web Mercator plaknē.
 const routeMapParticipant = (() => {
-    const VERSION = 1, MAX_TEXT = 1500, FILE_LIMIT = 40e6, NAMELESS = '·';
+    const VERSION = 2, MAX_TEXT = 1500, FILE_LIMIT = 40e6, NAMELESS = '·';
     const MESSAGES = {
         invalid: 'Uzdevuma karte ir bojāta vai nepilnīga.',
         newer: 'Uzdevuma karte veidota jaunākā programmas versijā. Atjauno lapu un mēģini vēlreiz.',
         'participant-too-large': 'Kartē ir pārāk daudz punktu, lai to nodotu ar uzdevuma saiti. Paslēp punktu nosaukumus vai maršruta līniju, vai samazini punktu skaitu.',
+        'look-too-large': 'Pašu zīmētie simboli ir par lielu, lai tos nodotu ar uzdevuma saiti. Izmanto gatavās formas vai uzzīmē vienkāršāku simbolu.',
         'no-points': 'Kartē vēl nav punktu.',
         'no-route': 'Maršruts kartē nav atrasts.',
         'participant-pdf': 'PDF karti interaktīvi dalībniekam pagaidām nevar nodot, jo failā var būt arī citas lapas. Izmanto attēlu vai izdrukātu karti.',
@@ -31,11 +32,36 @@ const routeMapParticipant = (() => {
         shape(grid, grid.type === 'none' ? ['type'] : ['type', 'stepM'], where);
         need(grid.type === 'none' || within(grid.stepM, 1, 100000), where);
     }
+    // Noformējums (tikai v2): stili pēc punkta kārtas numura sarakstā; vilkumi īsā pierakstā [krāsa, biezums, [x, y, x, y …]].
+    const STYLE = ['color', 'labelColor', 'labelOutline', 'sizeMm', 'lineMm'], hex = v => v === null || typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+    const checkStyle = s => need(Array.isArray(s) && s.length === 5 && s.slice(0, 3).every(hex) && (s[3] === null || within(s[3], 3, 20)) && (s[4] === null || within(s[4], .1, 2)), 'look');
+    function checkLook(look, points) {
+        shape(look, ['base', 'points', 'symbols'], 'look');
+        if (look.base !== null) checkStyle(look.base);
+        need(Array.isArray(look.points) && look.points.every(x => Array.isArray(x) && x.length === 2 && Number.isSafeInteger(x[0]) && x[0] >= 0 && x[0] < points), 'look.points');
+        for (const [, style] of look.points) checkStyle(style);
+        need(Array.isArray(look.symbols) && look.symbols.length <= 20, 'look.symbols');
+        for (const s of look.symbols) {
+            shape(s, ['id', 'strokes'], 'look.symbols');
+            need(/^own-\d{1,6}$/.test(s.id) && Array.isArray(s.strokes) && s.strokes.length >= 1 && s.strokes.length <= 20, 'look.symbols');
+            for (const x of s.strokes) need(Array.isArray(x) && x.length === 3 && hex(x[0]) && within(x[1], .1, 12) && Array.isArray(x[2]) && x[2].length >= 2 && x[2].length % 2 === 0 && x[2].length <= 600 && x[2].every(v => within(v, 0, 36)), 'look.symbols');
+        }
+    }
+    const packStyle = s => STYLE.map(key => s[key]), openStyle = s => Object.fromEntries(STYLE.map((key, i) => [key, s[i]]));
+    // Dalībniekam nodod tikai to noformējumu, ko viņa kartē tiešām izmanto.
+    function packLook(look, points) {
+        const used = new Set(points.map(p => p.symbol));
+        const out = { base: look.base && packStyle(look.base), points: points.flatMap((p, i) => look.points[p.id] ? [[i, packStyle(look.points[p.id])]] : []),
+            symbols: look.symbols.filter(s => used.has(s.id)).map(({ id, strokes }) => ({ id, strokes: strokes.map(x => [x.color, x.width, x.points.flatMap(({ x: a, y: b }) => [a, b])]) })) };
+        return out.base || out.points.length || out.symbols.length ? out : null;
+    }
+    const openLook = look => ({ base: look.base && openStyle(look.base), points: Object.fromEntries(look.points.map(([i, s]) => ['p-' + (i + 1), openStyle(s)])),
+        symbols: look.symbols.map(({ id, strokes }) => ({ id, name: id, strokes: strokes.map(([color, width, v]) => ({ color, width, points: v.flatMap((x, i) => i % 2 ? [] : [{ x, y: v[i + 1] }]) })) })) });
     function validate(data) {
         need(isObject(data) && data.schema === 'map.participant' && count(data.v), 'schema');
         if (data.v > VERSION) fail('newer', String(data.v));
         const online = 'online' in data;
-        shape(data, ['schema', 'v', 'id', online ? 'online' : 'image', 'points', 'routes', 'attribution'], 'participant');
+        shape(data, ['schema', 'v', 'id', online ? 'online' : 'image', 'points', 'routes', 'attribution', ...(data.v > 1 ? ['look'] : [])], 'participant');
         need(isId(data.id), 'id');
         if (online) {
             const { layerId, overlays, bounds, grid } = data.online || {};
@@ -61,6 +87,7 @@ const routeMapParticipant = (() => {
         for (const p of data.points) { shape(p, ['name', 'symbol', 'x', 'y'], 'points'); need(text(p.name, 10) && text(p.symbol, 20) && p.symbol && within(p.x, 0, 1) && within(p.y, 0, 1), 'points'); }
         need(Array.isArray(data.routes) && data.routes.length <= 50 && data.routes.every(r => Array.isArray(r) && r.length <= 61 && r.every(at => Array.isArray(at) && at.length === 2 && at.every(v => within(v, 0, 1)))), 'routes');
         need(text(data.attribution, 300), 'attribution');
+        if (data.v > 1) checkLook(data.look, data.points.length);
         return data;
     }
 
@@ -80,7 +107,7 @@ const routeMapParticipant = (() => {
     // `show` aizstāj projekta `participantView`, jo gala izvēli vadītājs izdara RouteCards. `text` ir tieši tas, ko sūta un kam rēķina kontrolsummu.
     // `routeId`: kartītes maršruts. Tad citu grupu maršrutus dalībniekam nedod. Bez tā dod visus, kā agrāk izsniegtajos uzdevumos.
     function from(published, { show = {}, routeId = null } = {}) {
-        need(isObject(published) && published.schema === 'map.published' && published.v === 1, 'published');
+        need(isObject(published) && published.schema === 'map.published' && [1, 2].includes(published.v), 'published');
         const { snapshot: s } = published, view = { ...s.participantView, ...show }, { source } = s, online = source.kind === 'online';
         for (const key of ['points', 'names', 'route', 'grid']) need(typeof view[key] === 'boolean', 'show.' + key);
         // PDF failā var būt arī citas lapas, tāpēc oriģinālu dalībniekam nedod.
@@ -99,18 +126,19 @@ const routeMapParticipant = (() => {
             place = p => toFraction(p.pos, bounds);
         } else place = p => ({ x: short(p.pos.x / source.widthPx), y: short(p.pos.y / source.heightPx) });
         // Pēc vietas, nevis pēc maršruta: citādi slēpta maršruta secību varētu nolasīt no saraksta.
-        const points = view.points ? s.points.map(p => ({ name: view.names ? p.name : '', symbol: p.symbol, ...place(p) })).sort((a, b) => a.x - b.x || a.y - b.y) : [];
+        const placed = view.points ? s.points.map(p => ({ id: p.id, name: view.names ? p.name : '', symbol: p.symbol, ...place(p) })).sort((a, b) => a.x - b.x || a.y - b.y) : [];
+        const points = placed.map(({ id, ...p }) => p), look = s.look && points.length ? packLook(s.look, placed) : null;
         const grid = view.grid && source.georef !== 'none' ? { ...s.grid } : { type: 'none' };
         const data = validate({
-            schema: 'map.participant', v: VERSION, id: published.id,
+            schema: 'map.participant', v: look ? 2 : 1, id: published.id,
             ...(online
                 ? { online: { layerId: source.layerId, overlays: s.layers.filter(l => l.visible && l.id !== source.layerId).map(l => l.id), bounds, grid } }
                 : { image: { assetId: source.assetId, sha256: source.sha256, widthPx: source.widthPx, heightPx: source.heightPx, calibration: source.georef === 'calibrated' ? JSON.parse(JSON.stringify(source.calibration)) : null, grid } }),
             points, routes: view.route ? routes.map(r => r.pointIds.map(id => { const { x, y } = place(s.points.find(p => p.id === id)); return [x, y]; })) : [],
-            attribution: source.rights.attribution
+            attribution: source.rights.attribution, ...(look && { look })
         });
         const text = JSON.stringify(data);
-        if (online && text.length > MAX_TEXT) fail('participant-too-large', String(text.length));
+        if (online && text.length > MAX_TEXT) fail(look?.symbols.length && text.length - JSON.stringify(look.symbols).length <= MAX_TEXT ? 'look-too-large' : 'participant-too-large', String(text.length));
         return { data, text };
     }
 
@@ -125,11 +153,11 @@ const routeMapParticipant = (() => {
         const routes = data.routes.map((r, i) => ({ id: 'r-' + (i + 1), name: 'Maršruts ' + (i + 1), pointIds: r.map(xy => at.get(xy.join()) || add('', 'circle', xy)) }));
         const grid = { ...(online || image).grid }, now = '2000-01-01T00:00:00.000Z';
         return {
-            schema: 'map.project', v: 1, id: data.id, name: 'Uzdevuma karte', status: 'active', revision: 1, created: now, updated: now, copiedFrom: null,
+            schema: 'map.project', v: data.v, id: data.id, name: 'Uzdevuma karte', status: 'active', revision: 1, created: now, updated: now, copiedFrom: null,
             source: online ? { kind: 'online', layerId: online.layerId, georef: 'georeferenced', rights } : { kind: 'image', assetId: image.assetId, sha256: image.sha256, fileName: 'karte', page: null, widthPx: image.widthPx, heightPx: image.heightPx, georef: image.calibration ? 'calibrated' : 'none', calibration: image.calibration, rights },
             grid, layers: online ? [online.layerId, ...online.overlays].map(id => ({ id, visible: true, opacity: 1 })) : [],
             points, groups: [], routes, view: null,
-            participantView: { points: points.length > 0, names: true, route: routes.length > 0, grid: grid.type !== 'none', instruments: [] }, printProfiles: []
+            participantView: { points: points.length > 0, names: true, route: routes.length > 0, grid: grid.type !== 'none', instruments: [] }, printProfiles: [], ...(data.v > 1 && { look: openLook(data.look) })
         };
     }
 

@@ -30,6 +30,9 @@ window.mapEngine = (() => {
             return { e: center.e + right * Math.cos(a) - up * Math.sin(a), n: center.n + right * Math.sin(a) + up * Math.cos(a) };
         },
         symbols: [['circle', 'Aplis'], ['square', 'Kvadrāts'], ['diamond', 'Rombs'], ['triangle', 'Trīsstūris'], ['cross', 'Krusts'], ['double', 'Dubultaplis']].map(([id, name]) => ({ id, name })),
+        symbolSvg: (id, { style, strokes } = {}) => '<svg viewBox="0 0 36 36" data-symbol="' + id + '" data-strokes="' + (strokes?.length || 0) + '"><circle cx="18" cy="18" r="12" fill="none" stroke="' + (style?.color || '#ff3b3b') + '" stroke-width="3"/></svg>',
+        findPlace: text => { const m = text.match(/^(\d{6}) (\d{6})$/); return m ? { space: 'wgs84', lat: LAT0 + (m[2] - N0) / SCALE_Y, lng: LNG0 + (m[1] - E0) / SCALE_X } : null; },
+        async searchAddress(text) { window.stubAsked = (window.stubAsked || 0) + 1; if (window.stubNoNetwork) throw Error('network'); return text === 'nekas' ? [] : ['Meža iela 1', 'Meža iela 2'].map((title, i) => ({ title, pos: { space: 'wgs84', lat: LAT0 + .002 * i, lng: LNG0 + .01 } })); },
         toMgrs: () => '35V LD 00000 00000',
         renderPreview(plan, host) { host.innerHTML = '<div class="stub-sheet" style="background:#fff;color:#000;border:1px solid;width:' + plan.size[0] + 'px;height:' + plan.size[1] + 'px"></div>'; host.firstChild.textContent = plan.title; },
         async renderPdf(plan, { onProgress }) { onProgress({ done: 1, total: 2 }); if (window.stubMissingTile) throw Object.assign(Error('tile'), { code: 'missing-tile' }); return { pdf: new Blob(['%PDF-1.4 imitācija'], { type: 'application/pdf' }), report: {} }; },
@@ -46,7 +49,7 @@ window.mapEngine = (() => {
         },
         createMap(host, options) {
             const on = {}, image = options.project.source.kind !== 'online', emit = (name, data) => on[name]?.(data);
-            let state = { ...options };
+            let state = { ...options }, scale = 25000, shown = null;
             const size = () => host.getBoundingClientRect(), W = image ? options.project.source.widthPx : 0.05, H = image ? options.project.source.heightPx : 0.02;
             const place = pos => image ? [pos.x / W, pos.y / H] : [(pos.lng - LNG0) / W + 0.2, 0.6 - (pos.lat - LAT0) / H];
             const locate = (fx, fy) => image ? { space: 'image', x: fx * W, y: fy * H } : { space: 'wgs84', lat: LAT0 + (0.6 - fy) * H, lng: LNG0 + (fx - 0.2) * W };
@@ -54,7 +57,8 @@ window.mapEngine = (() => {
             function draw() {
                 host.replaceChildren(...state.project.points.map(p => {
                     const [x, y] = place(p.pos), dot = document.createElement('div');
-                    dot.className = 'stub-point'; dot.dataset.id = p.id; dot.textContent = p.name;
+                    const look = state.project.look, style = { ...look?.base }; for (const [k, v] of Object.entries(look?.points[p.id] || {})) if (v !== null) style[k] = v;
+                    dot.className = 'stub-point'; dot.dataset.id = p.id; dot.dataset.look = p.symbol + ' ' + (style.color || '-') + ' ' + (style.sizeMm || '-'); dot.textContent = p.name;
                     dot.style.cssText = 'position:absolute;transform:translate(-50%,-50%);padding:4px;border-radius:9px;background:' + (p.id === state.selectedId ? '#fc3' : '#fff') + ';color:#000;left:' + x * 100 + '%;top:' + y * 100 + '%';
                     dot.addEventListener('pointerdown', down => { down.stopPropagation(); let moved = false; const move = e => { moved = true; [dot.style.left, dot.style.top] = fraction(e).map(v => v * 100 + '%'); }, up = e => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); if (moved) emit('pointMoved', { id: p.id, pos: locate(...fraction(e)) }); else emit('pointSelected', { id: p.id }); }; addEventListener('pointermove', move); addEventListener('pointerup', up); });
                     dot.addEventListener('click', e => e.stopPropagation());
@@ -63,7 +67,7 @@ window.mapEngine = (() => {
             }
             const click = e => emit('click', { pos: locate(...fraction(e)) });
             host.addEventListener('click', click);
-            const map = { on: (name, fn) => { on[name] = fn; }, update(next) { state = { ...state, ...next }; draw(); }, fit() {}, resize() {}, destroy() { host.removeEventListener('click', click); open.delete(map); }, emit };
+            const map = { on: (name, fn) => { on[name] = fn; }, update(next) { state = { ...state, ...next }; draw(); }, fit() {}, resize() {}, getScale: () => scale, setScale(n) { scale = n; }, showPlace(place) { shown = place; }, get shown() { return shown; }, destroy() { host.removeEventListener('click', click); open.delete(map); }, emit };
             open.add(map);
             draw();
             return map;

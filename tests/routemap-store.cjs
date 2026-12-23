@@ -80,7 +80,7 @@ code(() => store.remove(p.id), 'has-versions');
 store.setStatus(p.id, 'active');
 
 // 6. Bojāts un jaunākas programmas ieraksts ir redzams, bet netiek aiztikts.
-const newer = JSON.stringify({ ...example, id: 'map-new', v: 2, future: true });
+const newer = JSON.stringify({ ...example, id: 'map-new', v: 3, future: true });
 storage.setItem('route-suite:v1:map:map-new', newer);
 storage.setItem('route-suite:v1:map:map-bad', '{nav json');
 storage.setItem('route-suite:v1:master', '{}');
@@ -238,7 +238,7 @@ code(() => maps.from(given({}, p => { p.points = Array.from({ length: 60 }, (_, 
 code(() => maps.from(given({}, p => { p.points = []; p.routes = []; p.groups = []; })), 'no-points');
 code(() => maps.validate({ ...shown, answers: [] }), 'invalid');
 code(() => maps.validate({ ...shown, image: {} }), 'invalid');
-code(() => maps.validate({ ...shown, v: 2 }), 'newer');
+code(() => maps.validate({ ...shown, v: 3 }), 'newer');
 maps.validate(JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/routemap/examples/published-participant.json'), 'utf8')));
 const fileChecks = (async () => {
     // Attēla metadati: GPS, ierīce un pieliktais otrais foto pazūd, pagrieziens un attēla dati paliek.
@@ -303,5 +303,43 @@ assert.deepEqual(Object.keys(vm.runInContext('routeMapHandoff.toCard(routeMapHan
 assert.equal(vm.runInContext('typeof routeMapStore.validate + typeof routeMapStore.create', load(['handoff.js', 'participant.js', 'model.js', 'store.js'])), 'functionfunction');
 
 assert.equal(vm.runInContext('typeof routeMapParticipant.toProject', load(['participant.js'])), 'function');
+
+// Punktu noformējums (`look`): saglabājas, atsaucas, nonāk versijā un dalībnieka kartē; bez tā dati paliek 1. shēmā.
+globalThis.routeMapEdits = require('../apps/map/editor.js').routeMapEdits;
+{
+    const looks = require('../apps/map/look.js'), s = make(memory()), first = s.create({ name: 'Izskats', source: example.source });
+    let q = s.save({ ...first, points: model.copy(example.points), routes: model.copy(example.routes) });
+    assert.equal(q.v, 1);
+    const plainMap = q, draft = model.copy(q), [a, b] = q.points.map(x => x.id);
+    looks.setStyle(draft, [a, b], 'color', '#0070c0'); looks.setStyle(draft, [a], 'sizeMm', 9);
+    const long = Array.from({ length: 900 }, (_, i) => ({ x: i / 25, y: 18 + 15 * Math.sin(i / 9) })), own = looks.saveSymbol(draft, { name: 'Tornis', strokes: looks.tidyStrokes([{ color: null, width: 2, points: long }, { color: '#c00000', width: 4, points: [{ x: 1, y: 1 }] }]) });
+    assert.equal(own, 'own-1');
+    looks.setSymbol(draft, [b], own);
+    q = s.save(draft);
+    assert.deepEqual([q.v, looks.styleOf(q, a).sizeMm, looks.styleOf(q, b).color, q.points[1].symbol], [2, 9, '#0070c0', 'own-1']);
+    assert.deepEqual(s.get(q.id), q, 'pārlādēts projekts ir tas pats');
+    const given = maps.from(s.publish(q.id)), opened = maps.toProject(JSON.parse(given.text)), byName = (p, name) => p.points.find(x => x.name === name);
+    model.validateProject(opened);
+    assert.ok(given.text.length <= maps.MAX_TEXT);
+    assert.deepEqual(looks.styleOf(opened, byName(opened, q.points[0].name).id), looks.styleOf(q, a));
+    assert.deepEqual(looks.strokesOf(opened, byName(opened, q.points[1].name).symbol), looks.strokesOf(q, 'own-1'));
+    assert.ok(!given.text.includes('Tornis') || looks.strokesOf(opened, 'own-1').length, 'nosaukums dalībniekam nav vajadzīgs');
+    // Izvēle «visiem» iedarbojas arī uz atsevišķi noformētiem punktiem; izņemta punkta noformējums nepaliek.
+    const all = model.copy(q); looks.setStyle(all, null, 'color', '#000000'); routeMapEdits.removePoint(all, a);
+    q = s.save(all);
+    assert.deepEqual([looks.styleOf(q, b).color, a in q.look.points], ['#000000', false]);
+    const gone = model.copy(q); looks.removeSymbol(gone, own); assert.equal(gone.points[0].symbol, routeMapEdits.SYMBOLS[gone.points[0].role]);
+    // Atsaukšana līdz stāvoklim bez noformējuma un karte no versijas.
+    q = s.save(model.withContent(q, plainMap));
+    assert.deepEqual([q.v, 'look' in q], [1, false]);
+    const [version] = s.versions(q.id), again = s.fromVersion(version.id, 'No versijas');
+    assert.deepEqual([again.v, again.look.symbols.length, s.version(version.id).number], [2, 1, 1]);
+    code(() => s.version('pub-nav'), 'missing');
+    // Nosaukumi pēc maršruta secības, kā Virtual Compass V2.
+    const named = model.copy(again), order = [...again.routes[0].pointIds].reverse();
+    routeMapEdits.rename(named, order, { style: 'letters', prefix: '' });
+    assert.deepEqual(new Set(named.points.map(x => x.name)).size, named.points.length);
+    assert.ok(named.points.some(x => x.name === 'A') && named.points.some(x => x.name === 'S'));
+}
 
 fileChecks.then(() => console.log('routemap-store: OK (' + cases.length + ' kopīgie gadījumi)'), e => { console.error(e); process.exit(1); });

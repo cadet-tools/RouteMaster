@@ -44,7 +44,7 @@
    "name": "jaunāka shēma",
    "base": "project.json",
    "set": {
-    "v": 2
+    "v": 3
    },
    "expect": "newer"
   },
@@ -274,6 +274,460 @@
    "base": "project.json",
    "set": {
     "revision": 0
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "punktu noformējums",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": "#0070c0",
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": null,
+       "labelColor": "#000000",
+       "labelOutline": "#ffffff",
+       "sizeMm": null,
+       "lineMm": 0.6
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Tornis",
+       "strokes": [
+        {
+         "color": null,
+         "width": 2.5,
+         "points": [
+          {
+           "x": 6,
+           "y": 30
+          },
+          {
+           "x": 18,
+           "y": 6
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "points.1.symbol": "own-1"
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "2. shēma bez noformējuma",
+   "base": "project.json",
+   "set": {
+    "v": 2
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "1. shēma ar noformējumu",
+   "base": "project.json",
+   "set": {
+    "look": {
+     "base": {
+      "color": "#0070c0",
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": null,
+       "labelColor": "#000000",
+       "labelOutline": "#ffffff",
+       "sizeMm": null,
+       "lineMm": 0.6
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Tornis",
+       "strokes": [
+        {
+         "color": null,
+         "width": 2.5,
+         "points": [
+          {
+           "x": 6,
+           "y": 30
+          },
+          {
+           "x": 18,
+           "y": 6
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "noformējums neesošam punktam",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": "#0070c0",
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": null,
+       "labelColor": "#000000",
+       "labelOutline": "#ffffff",
+       "sizeMm": null,
+       "lineMm": 0.6
+      },
+      "pt-x": {
+       "color": "#0070c0",
+       "labelColor": null,
+       "labelOutline": null,
+       "sizeMm": 8,
+       "lineMm": null
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Tornis",
+       "strokes": [
+        {
+         "color": null,
+         "width": 2.5,
+         "points": [
+          {
+           "x": 6,
+           "y": 30
+          },
+          {
+           "x": 18,
+           "y": 6
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "noformējumā nederīga krāsa",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": "red",
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": null,
+       "labelColor": "#000000",
+       "labelOutline": "#ffffff",
+       "sizeMm": null,
+       "lineMm": 0.6
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Tornis",
+       "strokes": [
+        {
+         "color": null,
+         "width": 2.5,
+         "points": [
+          {
+           "x": 6,
+           "y": 30
+          },
+          {
+           "x": 18,
+           "y": 6
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "noformējumā par lielu simbols",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": "#0070c0",
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 21,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": null,
+       "labelColor": "#000000",
+       "labelOutline": "#ffffff",
+       "sizeMm": null,
+       "lineMm": 0.6
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Tornis",
+       "strokes": [
+        {
+         "color": null,
+         "width": 2.5,
+         "points": [
+          {
+           "x": 6,
+           "y": 30
+          },
+          {
+           "x": 18,
+           "y": 6
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "noformējumā trūkst lauka",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": "#0070c0",
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8
+     },
+     "points": {
+      "pt-1": {
+       "color": null,
+       "labelColor": "#000000",
+       "labelOutline": "#ffffff",
+       "sizeMm": null,
+       "lineMm": 0.6
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Tornis",
+       "strokes": [
+        {
+         "color": null,
+         "width": 2.5,
+         "points": [
+          {
+           "x": 6,
+           "y": 30
+          },
+          {
+           "x": 18,
+           "y": 6
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "divi savi simboli ar vienu id",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": "#0070c0",
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": null,
+       "labelColor": "#000000",
+       "labelOutline": "#ffffff",
+       "sizeMm": null,
+       "lineMm": 0.6
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Tornis",
+       "strokes": [
+        {
+         "color": null,
+         "width": 2.5,
+         "points": [
+          {
+           "x": 6,
+           "y": 30
+          },
+          {
+           "x": 18,
+           "y": 6
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "own-1",
+       "name": "Tornis",
+       "strokes": [
+        {
+         "color": null,
+         "width": 2.5,
+         "points": [
+          {
+           "x": 6,
+           "y": 30
+          },
+          {
+           "x": 18,
+           "y": 6
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "sava simbola vilkums ārpus laukuma",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": "#0070c0",
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": null,
+       "labelColor": "#000000",
+       "labelOutline": "#ffffff",
+       "sizeMm": null,
+       "lineMm": 0.6
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Tornis",
+       "strokes": [
+        {
+         "color": null,
+         "width": 2.5,
+         "points": [
+          {
+           "x": 37,
+           "y": 30
+          },
+          {
+           "x": 18,
+           "y": 6
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
    },
    "expect": "invalid"
   }

@@ -8,7 +8,7 @@ const routeMapModel = (handoff => {
         fields: Object.freeze({ from: 'grade', to: 'grade', angle: 'grade', distance: 'grade', legend: 'given', notes: 'off', mark: 'off' })
     });
     const { MapError, fail, need, copy, isObject, isId, text, count, within, time, sha, shape, list, parse, MAX_LEGS, MAX_JSON, DIGITS } = handoff.kit;
-    const VERSION = 1, MAX_POINTS = 500, GRIDS = ['none', 'lks92', 'mgrs'];
+    const VERSION = 2, MAX_POINTS = 500, GRIDS = ['none', 'lks92', 'mgrs'];
 
     function checkSource(source) {
         need(isObject(source) && ['online', 'image', 'pdf'].includes(source.kind), 'source.kind');
@@ -29,6 +29,37 @@ const routeMapModel = (handoff => {
         shape(source.rights, ['display', 'print', 'export', 'attribution'], 'source.rights');
         for (const use of ['display', 'print', 'export']) need(['unknown', 'allowed', 'denied'].includes(source.rights[use]), 'source.rights.' + use);
         need(text(source.rights.attribution, 300), 'source.rights.attribution');
+    }
+    // Punktu noformējums `look` ir tikai v2: projekts bez tā paliek v1, tāpēc vecās kartes un izdotās versijas nemainās.
+    // Stila vērtība null nozīmē nākamo līmeni: punkts → visi punkti (`base`) → dzinēja noklusējums.
+    const STYLE = ['color', 'labelColor', 'labelOutline', 'sizeMm', 'lineMm'], hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+    const LOOK = Object.freeze({ symbols: 20, strokes: 20, dots: 300, area: 36, sizeMm: [3, 20], lineMm: [0.1, 2] });
+    function checkStyle(style, at) {
+        shape(style, STYLE, at);
+        for (const key of ['color', 'labelColor', 'labelOutline']) need(style[key] === null || hex(style[key]), at + '.' + key);
+        for (const key of ['sizeMm', 'lineMm']) need(style[key] === null || within(style[key], ...LOOK[key]), at + '.' + key);
+    }
+    function checkLook(look, points) {
+        shape(look, ['base', 'points', 'symbols'], 'look');
+        if (look.base !== null) checkStyle(look.base, 'look.base');
+        need(isObject(look.points), 'look.points');
+        for (const [id, style] of Object.entries(look.points)) { need(points.has(id), 'look.points.' + id); checkStyle(style, 'look.points.' + id); }
+        list(look.symbols, LOOK.symbols, 'look.symbols');
+        look.symbols.forEach((symbol, i) => {
+            const at = 'look.symbols[' + i + ']';
+            shape(symbol, ['id', 'name', 'strokes'], at);
+            need(/^own-\d{1,6}$/.test(symbol.id), at + '.id');
+            need(text(symbol.name, 40) && symbol.name.trim(), at + '.name');
+            need(Array.isArray(symbol.strokes) && symbol.strokes.length >= 1 && symbol.strokes.length <= LOOK.strokes, at + '.strokes');
+            let dots = 0;
+            for (const stroke of symbol.strokes) {
+                shape(stroke, ['color', 'width', 'points'], at + '.strokes');
+                need((stroke.color === null || hex(stroke.color)) && within(stroke.width, 0.1, 12) && Array.isArray(stroke.points) && stroke.points.length >= 1, at + '.strokes');
+                for (const dot of stroke.points) { shape(dot, ['x', 'y'], at + '.strokes'); need(within(dot.x, 0, LOOK.area) && within(dot.y, 0, LOOK.area), at + '.strokes'); }
+                dots += stroke.points.length;
+            }
+            need(dots <= LOOK.dots, at + '.strokes');
+        });
     }
     // Kopīgā daļa projektam un publicētās versijas momentuzņēmumam.
     function checkContent(p) {
@@ -71,11 +102,14 @@ const routeMapModel = (handoff => {
         for (const key of ['points', 'names', 'route', 'grid']) need(typeof p.participantView[key] === 'boolean', 'participantView.' + key);
         need(!(raw && p.participantView.grid), 'participantView.grid');
         need(Array.isArray(p.participantView.instruments) && p.participantView.instruments.length <= 10 && p.participantView.instruments.every(x => ['compass', 'protractor', 'ruler'].includes(x)), 'participantView.instruments');
+        if ('look' in p) checkLook(p.look, points);
         // Drukas profila saturu nosaka drukas dzinējs; šeit pārbauda tikai to, kas vajadzīgs sarakstam.
         list(p.printProfiles, 30, 'printProfiles');
         p.printProfiles.forEach((x, i) => need(text(x.name, 120) && ['instructor', 'participant'].includes(x.audience), 'printProfiles[' + i + ']'));
     }
     const CONTENT = ['name', 'source', 'grid', 'layers', 'points', 'groups', 'routes', 'participantView', 'printProfiles'];
+    const contentKeys = p => 'look' in p ? [...CONTENT, 'look'] : CONTENT;
+    const versionOf = p => 'look' in p ? 2 : 1;
     function header(value, schema) {
         need(isObject(value) && value.schema === schema, 'schema');
         need(count(value.v), 'v');
@@ -83,7 +117,7 @@ const routeMapModel = (handoff => {
     }
     function validateProject(p) {
         header(p, 'map.project');
-        shape(p, ['schema', 'v', 'id', 'status', 'revision', 'created', 'updated', 'copiedFrom', 'view', ...CONTENT], 'project');
+        shape(p, ['schema', 'v', 'id', 'status', 'revision', 'created', 'updated', 'copiedFrom', 'view', ...CONTENT, ...(p.v > 1 ? ['look'] : [])], 'project');
         need(isId(p.id), 'id');
         need(['active', 'archived'].includes(p.status), 'status');
         need(count(p.revision), 'revision');
@@ -101,20 +135,33 @@ const routeMapModel = (handoff => {
         need(count(p.projectRevision) && count(p.number), 'number');
         need(time(p.publishedAt), 'publishedAt');
         need(p.engine === null || text(p.engine, 60), 'engine');
-        shape(p.snapshot, CONTENT, 'snapshot');
+        shape(p.snapshot, [...CONTENT, ...(p.v > 1 ? ['look'] : [])], 'snapshot');
         checkContent(p.snapshot);
         need(p.participantSha256 === null || sha(p.participantSha256), 'participantSha256');
         need(JSON.stringify(p).length <= MAX_JSON, 'size');
         return p;
     }
 
-    const content = p => Object.fromEntries(CONTENT.map(key => [key, p[key]]));
+    const content = p => Object.fromEntries(contentKeys(p).map(key => [key, p[key]]));
+    // Projekts ar citu saturu (atsaukšana, atgriešanās pie versijas): tukšu noformējumu izņem, un `v` atbilst laukiem.
+    function withContent(project, source) {
+        const next = { ...copy(project), ...copy(content(source)) };
+        if (!('look' in source)) delete next.look;
+        return tidy(next);
+    }
+    function tidy(p) {
+        if (p.look && p.look.base && STYLE.every(key => p.look.base[key] === null)) p.look.base = null;
+        for (const [id, style] of Object.entries(p.look?.points || {})) if (STYLE.every(key => style[key] === null) || !p.points.some(x => x.id === id)) delete p.look.points[id];
+        if (p.look && !p.look.base && !Object.keys(p.look.points).length && !p.look.symbols.length) delete p.look;
+        p.v = versionOf(p);
+        return p;
+    }
     const sameContent = (a, b) => JSON.stringify(content(a)) === JSON.stringify(content(b));
 
     function blankProject({ id, name, source, now }) {
         const geo = source.georef !== 'none';
         return validateProject({
-            schema: 'map.project', v: VERSION, id, name: name.trim(), status: 'active', revision: 1, created: now, updated: now, copiedFrom: null,
+            schema: 'map.project', v: 1, id, name: name.trim(), status: 'active', revision: 1, created: now, updated: now, copiedFrom: null,
             source: copy(source), grid: geo ? { type: DEFAULTS.grid, stepM: 1000 } : { type: 'none' }, layers: source.kind === 'online' ? [{ id: source.layerId, visible: true, opacity: 1 }] : [],
             points: [], groups: [], routes: [], view: null,
             participantView: { points: true, names: true, route: false, grid: geo, instruments: [] }, printProfiles: []
@@ -122,7 +169,7 @@ const routeMapModel = (handoff => {
     }
     function publishedFrom(project, { id, number, now, engine = null, participantSha256 = null }) {
         return validatePublished({
-            schema: 'map.published', v: VERSION, id, projectId: project.id, projectRevision: project.revision, number, publishedAt: now,
+            schema: 'map.published', v: versionOf(project), id, projectId: project.id, projectRevision: project.revision, number, publishedAt: now,
             engine, snapshot: copy(content(project)), participantSha256
         });
     }
@@ -183,6 +230,6 @@ const routeMapModel = (handoff => {
     }
     // MGRS ir tikai kartes režģis: leņķus, attālumus un atbildes vienmēr rēķina LKS-92.
     const answerGrid = project => project.grid.type === 'mgrs' ? { ...project, grid: { ...project.grid, type: DEFAULTS.grid } } : project;
-    return { answerGrid, DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, blankProject, publishedFrom, gridDigits, buildHandoff };
+    return { answerGrid, withContent, tidy, versionOf, STYLE, LOOK, DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, blankProject, publishedFrom, gridDigits, buildHandoff };
 })(typeof module !== 'undefined' ? require('./handoff.js') : routeMapHandoff);
 if (typeof module !== 'undefined') module.exports = routeMapModel;
