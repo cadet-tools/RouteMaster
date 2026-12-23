@@ -121,7 +121,7 @@ function read(pdf) {
 }
 
 // `want`: scale, grid step, what is on the sheet, the moved centre and rotation.
-function measure(pdf, { scale, step, paper = [210, 297], points = POINTS, base = 'blue', overlay = false, move = [0, 0], rotate = 0, plane = 'lks', width = .2, dotsMin = 4, local = null }) {
+function measure(pdf, { scale, step, paper = [210, 297], points = POINTS, base = 'blue', overlay = false, move = [0, 0], rotate = 0, plane = 'lks', width = .2, dotsMin = 4, letters = null, local = null }) {
     const sheet = read(pdf), f = { x: 12, y: 21, w: paper[0] - 24, h: paper[1] - 53 }, to = p => plane === 'lks' ? p : utm35(inverse(p));
     near(sheet.w, paper[0], .1, 'paper width'); near(sheet.h, paper[1], .1, 'paper height');
     const c = Math.cos(rotate * RAD), s = Math.sin(rotate * RAD), turned = p => ({ r: p.e * c + p.n * s, u: p.n * c - p.e * s });
@@ -171,6 +171,14 @@ function measure(pdf, { scale, step, paper = [210, 297], points = POINTS, base =
             if (square) near(square, step * 1000 / scale, .03, 'grid square');
         }
     } else if (!step) assert.equal(sheet.lines(true, f).length, 0, 'no grid');
+    // Letters of the 100 km squares: at 24 E each stands on its own side of the meridian, and all are named below the map.
+    if (letters) {
+        const meridian = page(to(lks({ lat: 56.96, lng: 24 }))).x, found = sheet.words.map((l, i) => ({ ...l, text: l.text + ' ' + sheet.words[i + 1]?.text })).filter(l => /^\d\d[A-Z] [A-Z]{2}$/.test(l.text));
+        const onMap = found.filter(l => l.y < f.y + f.h);
+        assert.deepEqual(onMap.map(l => l.text).sort(), letters.length > 1 ? letters : [], 'letters on the map');
+        for (const l of onMap) assert.ok(l.text.startsWith('34') === l.x < meridian, `${l.text} is on the wrong side of 24 E`);
+        assert.deepEqual(found.filter(l => l.y > f.y + f.h).map(l => l.text).sort(), letters, 'letters below the map');
+    }
     const words = sheet.words.map(l => l.text).join(' ').replace(/[\s\u00a0\u202f]/g, '');
     assert.ok(words.includes('1:' + scale), `1:${scale} is not written on the sheet`);
     return { note: [square && `square ${square.toFixed(3)} mm`, `points ${off.point.toFixed(2)}`, `map ${off.map.toFixed(2)}`, `grid ${off.grid.toFixed(2)} mm off`].filter(Boolean).join(', '), symbols };
@@ -264,6 +272,29 @@ async function check(browser, device, kind) {
             await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y + dy, { steps: 6 }); await page.mouse.up();
             await sheet('dragged', { scale: 25000, step: 1000, move: [Math.round(500 - dx / mm * 25), Math.round(1000 + dy / mm * 25)] });
         }
+        if (device === 'phone') {
+            // The browser's own scrolling is not tested here; the page has to forbid it on the map only while dragging is on.
+            step = 'finger';
+            const finger = page.getByRole('button', { name: 'Vilkt ar pirkstu' }), paper = page.locator('.map-sheet > *').first(), cdp = await context.newCDPSession(page);
+            const swipe = async (dx, dy) => {
+                await page.waitForTimeout(300); await paper.evaluate(n => n.scrollIntoView({ block: 'center' }));
+                const box = await paper.boundingBox(), mm = box.width / 210, x = Math.round(box.x + box.width / 2), y = Math.round(box.y + box.height / 2), touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+                await touch('touchStart', [{ x, y }]);
+                for (let i = 1; i <= 8; i++) await touch('touchMove', [{ x: x + dx * i / 8, y: y + dy * i / 8 }]);
+                await touch('touchEnd', []); await page.waitForTimeout(300);
+                return [Math.round(500 - dx / mm * 25), Math.round(1000 + dy / mm * 25)];
+            };
+            const action = () => paper.evaluate(n => getComputedStyle(n).touchAction);
+            assert.notEqual(await action(), 'pinch-zoom');
+            await swipe(30, 50);
+            await sheet('finger-off', { scale: 25000, step: 1000, move: [500, 1000] });
+            await finger.tap();
+            assert.deepEqual([await finger.getAttribute('aria-pressed'), await action()], ['true', 'pinch-zoom']);
+            const move = await swipe(32, 48);
+            await sheet('finger-on', { scale: 25000, step: 1000, move });
+            await finger.tap();
+            assert.notEqual(await action(), 'pinch-zoom');
+        }
         await choice('Teritorija').selectOption('points');
         step = 'group';
         await choice('Punkti').selectOption('selected'); await press('Tikai grupa Grupa 1');
@@ -302,7 +333,10 @@ async function check(browser, device, kind) {
             await sheet('rotated-30', { scale: 25000, step: 1000, rotate: 30 });
             await turn.fill('0'); await turn.press('Tab');
             await choice('Režģis').selectOption('mgrs');
-            await sheet('mgrs', { scale: 25000, step: 1000, plane: 'utm' });
+            await sheet('mgrs', { scale: 25000, step: 1000, plane: 'utm', letters: ['35V LD'] });
+            await choice('Mērogs').selectOption('100000');
+            await sheet('mgrs-100000', { scale: 100000, step: 5000, plane: 'utm', dotsMin: local ? 15 : 20, letters: ['34V FJ', '35V LD'] });
+            await choice('Mērogs').selectOption('25000');
             await choice('Režģis').selectOption('lks92');
         }
         step = 'after a reload';

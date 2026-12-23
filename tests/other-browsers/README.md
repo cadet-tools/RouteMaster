@@ -37,3 +37,5 @@ node tests/other-browsers/routemap-print.cjs <vietne ar ROUTE_MAP> [mape PDF fai
 - WebKit reizēm neatver dalībnieka saiti `?c=`, ja tests pārtver pieprasījumus. Bez pārtveršanas tā atvērās 370 no 370 reizēm. Palaid testu vēlreiz.
 - Smagākos testus palaid pa vienam: paralēli tie reizēm neiekļaujas laikā.
 - `write-map-panel` Firefox: palaid daļas pa vienai (`node tests/write-map-panel.cjs <būves mape> computer`). Tests tās visas atver vienlaikus, un Firefox vilkšanas laikā nodod citā logā veiktu klikšķi logam, kurā velk.
+- `routemap-ui`: pirksta ritināšanu veic pats pārlūks, un šeit to imitēt nevar, tāpēc solis „pirksts ritina lapu” ārpus Chromium neiziet. Pārējais tests iziet; Firefox konsolē kļūdas objektu raksta kā `JSHandle@object`, nevis tā tekstu.
+- `v5120-flow` Firefox: palaid vienu pašu. Kad vienlaikus gāja vairāki pārlūki, 6 no 44 reizēm kāds solis neiekļāvās laikā; vienatnē 6 no 6 izdevās. Trīs reizēs tests bija ielicis mākslīgu paziņojumu `remote-pending`, un tā zvaniņā vairs nebija.
