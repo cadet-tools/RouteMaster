@@ -360,6 +360,7 @@ const routeShortcode = (() => {
         } finally { clearTimeout(timer); }
     };
     const message = error => ({ busy:'Īsā koda serveris pašlaik aizņemts. Mēģini pēc minūtes vai izmanto QR.', 'bad-text':'Šo saturu nevar nodot ar īso kodu. Izmanto QR vai saiti.', full:'Īsā koda serveris ir pilns. Izmanto QR vai saiti.' })[error] || 'Īsā koda serveris neatbild. Izmanto QR vai saiti.';
+    const used = new Map();
     const provider = {
         async put(text, { kind } = {}) {
             const out = await call({ action:'put', kind, text });
@@ -368,8 +369,10 @@ const routeShortcode = (() => {
         },
         async get(code) {
             const out = await call({ action:'get', code });
-            if (out?.ok) return out.text;
-            if (out?.error === 'not-found') return '';
+            // A one-time code is gone from the server after the first reading. If using its content failed, the same page can
+            // try the same code again (an unlock, a permission, a result); nothing is read from the server twice.
+            if (out?.ok) { used.set(code, out.text); return out.text; }
+            if (out?.error === 'not-found') return used.get(code) || '';
             routeDev.log('W', 'Īsais kods netika nolasīts: ' + (out?.error || 'nav atbildes'));
             throw Error(message(out?.error));
         }

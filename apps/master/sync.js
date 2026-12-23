@@ -462,6 +462,7 @@ const routeDrive = (() => {
             window.dispatchEvent(new Event('route-drive-change'));
         }
     }
+    let logged = '';
     async function run(action = 'now',auto = false) {
         if (busy || window.top !== window || (auto && (document.hidden || pending || !meta()))) return;
         if (auto && !live(session())) {
@@ -501,8 +502,8 @@ const routeDrive = (() => {
             if (next === 'account') forget();
         } finally {
             busy = false;
+            if (next !== logged) { logged = next; routeDev.log(['ok','local'].includes(next) ? 'I' : 'W', 'Sinhronizācija: ' + (next === 'ok' ? 'izdevās' : next)); }
             paint(next);
-            
         }
     }
     function start() {

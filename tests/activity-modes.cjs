@@ -166,10 +166,8 @@ module.exports = async ({ browser, site }) => {
         await receive(page, code);
         await page.locator('#intake-status', { hasText: 'bez RouteMaster aktivitātes' }).waitFor();
         await shot(page, 'loose-1-explained');
-        assert.ok(await page.locator('#intake [name=code]').evaluate(el => el.value.length <= 8 || getComputedStyle(el).textTransform === 'none'), 'a link is shown as it is, not in capitals');
-        await page.locator('[data-intake-link]').click(); await page.waitForURL(/routecards\/.*view=data/); await ready(page);
-        await page.locator('#link-cards-run').click();
-        await page.waitForURL(/#inbox/);
+        assert.equal(await page.locator('#intake [name=code]').inputValue(), '', 'no technical link instead of the code');
+        await page.locator('[data-intake-link]').click();
         await received(page, 'Berta Kods');
         await receive(page, await learners[1].page.evaluate(() => packetLink));
         await received(page, 'Carl Saite');

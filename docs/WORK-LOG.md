@@ -1,5 +1,21 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-23 — praktiskās aprobācijas 9.–12. un 15. punkts: darbs nepazūd starp kodu un rezultātiem
+
+**Atkārtotā kļūda.** Kartīte no RouteMap, nodarbība sākta RouteCards bez aktivitātes, dalībnieka darbs ievadīts ar īso kodu divas reizes. Pirmā reize izlietoja vienreizējo kodu un ielika laukā garu saiti, otrā atbildēja «Kods nav atrasts», un nākamais mēģinājums izdzēsa vienīgo darba kopiju (tā bija tikai cilnes atmiņā).
+
+**Labots**
+- `apps/master/intake.js`: koda nolasīšana un darba saglabāšana ir divi atsevišķi soļi. Nolasītais (joprojām šifrētais) saturs paliek ierīcē (`route-suite:v1:intake-kept`) līdz darbs ir saglabāts; ievadot to pašu kodu, lieto paturēto saturu. Saglabāta darba kods 48 stundas rāda «Jau saņemts». Dublikātu nav, jo saglabā tas pats RouteCheck saņēmējs.
+- «Iesniegumi» rāda bloku «Saņemti, bet vēl nav pabeigti» ar iemeslu un nākamo soli. «Sasaistīt un saņemt» ar vienu pogu piesaista nodarbību jaunai vai izvēlētai klātienes aktivitātei (`linkCardFromMaster`, tas pats sasaistes kods `apps/tools/migration.js`) un saņem visus darbus, kas uz to gaidīja. Vecā sasaiste sadaļā «Dati un kopija» paliek. Garo saiti lauka vietā vairs neieliek.
+- Pārlūka kļūdas numurs vairs neparādās kā «Nezināma kļūda», ja RouteCheck neatbild.
+- Vienreizēju atbloķēšanas, labošanas un rezultāta kodu tajā pašā lapā var mēģināt vēlreiz, ja tā izmantošana neizdevās (`routeShortcode.provider.get`).
+- RouteMaster nolasa RouteCards izvēlēto izpildes veidu (`?card=…&mode=person|remote#activities`) kā jaunās aktivitātes sākuma izvēli un brīdina, ja atvērtā aktivitāte notiek citādi.
+- Izstrādātāja žurnāls: saņemšanas sākums, īsā koda rezultāts, aktivitātes un grupas atrašana, saglabāšana, paziņojums, sinhronizācija un posms, kurā saņemšana apstājās. Kodu, saišu, vārdu, atbilžu un atslēgu tur nav.
+
+**Testi**: `tests/intake-recovery.cjs` (jauns) iet pa cilvēka ceļu: kods divreiz, cits darbs pa vidu, pārlāde, sasaiste, dublikāti, saglabāšanas kļūme un atkārtojums, incidents, atļauja un labošanas pieprasījums ar īsajiem kodiem, QR attēls, žurnāls. `tests/activity-modes.cjs` atjaunināts.
+
+**Robežas**: ja serveris kodu izsniedz, bet atbilde pa ceļam pazūd, kods ir izlietots; dalībnieka darbs paliek viņa ierīcē, un viņš var izveidot jaunu kodu. Paturētie darbi nav rezerves kopijā un sinhronizācijā: tie pieder ierīcei, kas tos nolasīja. Nav pārbaudīts ar īstu kameru un īstu Apps Script.
+
 ## 2026-12-23 — tiešsaistes testa vide (darbojas)
 
 - Īpašnieka lūgums: testēt, atverot pastāvīgu saiti, nevis lejupielādējot ZIP un HTML failus. Risinājums, datu nodalīšana un pieslēgšana: [TEST-ENV.md](TEST-ENV.md).
