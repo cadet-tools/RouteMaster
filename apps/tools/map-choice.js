@@ -75,8 +75,12 @@ addEventListener('DOMContentLoaded', () => {
     function paint() {
         if (standalone || previewMode || presentWin) return;
         const record = activeRecord();
-        if (!record || document.getElementById('mapChoice') || document.getElementById('mapChoiceNote')) return;
         const main = document.getElementById('main');
+        if (record?.mapLink && ['editor', 'settings', 'qr'].includes(page) && !presentMode && !main.querySelector('.map-links')) {
+            const links = routeSuite.mapLinks(record.mapLink, { en: uiLanguage === 'en', open: page !== 'qr' });
+            if (links) main.querySelector('section.card')?.insertAdjacentHTML('beforebegin', '<section class="card no-present no-print" id="mapLinks">' + links + '</section>');
+        }
+        if (!record || document.getElementById('mapChoice') || document.getElementById('mapChoiceNote')) return;
         if (page === 'settings') {
             const tools = main.querySelector('[data-cfg=allowCalculator]')?.closest('section');
             tools?.insertAdjacentHTML('beforebegin', section());

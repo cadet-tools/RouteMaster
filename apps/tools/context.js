@@ -14,6 +14,26 @@ const routeSuite = {
     isRegistered(context) {
         return !!context && !!this.context(new URLSearchParams(context));
     },
+    // The map of a card (docs/MAP-INTEGRATION.md): open, print and edit it without looking for the project in RouteMap. The card
+    // keeps its exact version; editing goes to the project and makes a new version, so tasks already given out do not change.
+    mapLinks(link, { base = '../', en = false, open = false } = {}) {
+        const version = this.id(link?.publishedMapId), project = this.id(link?.projectId);
+        if (typeof routeMapStore === 'undefined' || !version && !project) return '';
+        const map = version ? this.read('map-pub:' + version) : null, at = hash => base + 'routemap/#' + hash;
+        const list = version ? [
+            ['open', at('version/' + version), en ? 'Open the map' : 'Atvērt karti'],
+            ['participant', at('version/' + version + '/participant'), en ? 'Print the participant map' : 'Drukāt dalībnieka karti'],
+            ['instructor', at('version/' + version + '/instructor'), en ? 'Print the instructor map' : 'Drukāt vadītāja karti'],
+            ['edit', at('version/' + version + '/edit'), en ? 'Edit (new version)' : 'Rediģēt (jauna versija)']
+        ] : [['print', at(project + '/print'), en ? 'Print the map' : 'Drukāt karti']];
+        if (project && (!version || this.read('map:' + project))) list.push(['project', at(project), en ? 'Open the project in RouteMap Studio' : 'Atvērt projektu RouteMap Studio']);
+        const title = (en ? 'Map' : 'Karte') + (map?.number ? (en ? ' · version ' : ' · versija ') + map.number : '');
+        const note = !version ? (en ? 'This card was made before map versions were kept: the links open the project as it is now.' : 'Kartīte veidota, pirms saglabāja kartes versijas: saites atver projektu tādu, kāds tas ir tagad.')
+            : !map ? (en ? 'The map is not on this device. Sync or restore the data.' : 'Karte nav šajā ierīcē. Sinhronizē vai atjauno datus.')
+            : en ? 'The card and its tasks stay with this version. After editing, publish the map and send the route to RouteCards again: a new card is made.'
+            : 'Kartīte un tās uzdevumi paliek pie šīs versijas. Pēc labošanas publicē karti un nodod maršrutu RouteCards vēlreiz — tiks izveidota jauna kartīte.';
+        return `<details class="map-links"${open ? ' open' : ''}><summary>${title}</summary><div class="row">${version && !map ? '' : list.map(([key, href, label]) => `<a class="button sm" data-map-link="${key}" href="${href}">${label}</a>`).join('')}</div><p class="hint">${note}</p></details>`;
+    },
     suffix(context) { return context ? context.activity + ':' + context.group : ''; },
     assignments(context) {
         const key = 'assignment:' + this.suffix(context) + ':';

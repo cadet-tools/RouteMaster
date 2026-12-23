@@ -8,8 +8,8 @@ function legacyPanel() {
     const linkBlock = loose.length ? `<section class="card" id="link-cards"><h2>${en ? 'Link cards to RouteMaster' : 'Sasaistīt kartītes ar RouteMaster'}</h2>
         <p>${en ? `${loose.length} cards with ${looseWorks} submissions are in RouteCards but not linked to a RouteMaster activity, so RouteMaster shows no results for them.`
             : `RouteCards ir ${loose.length} kartītes ar ${looseWorks} darbiem, kas nav sasaistītas ar RouteMaster aktivitāti, tāpēc RouteMaster rezultātos tās neredz.`}</p>
-        <p class="muted">${en ? 'Creates the activity “RouteCheck import” with groups by the card group name, assignments and results. Cards and submissions stay unchanged.'
-            : 'Izveido aktivitāti «Pārcelts no RouteCheck» ar grupām pēc kartītes grupas nosaukuma, uzdevumiem un rezultātiem. Kartītes un darbi netiek mainīti.'}</p>
+        <p class="muted">${en ? 'Creates the in-person activity “Linked from RouteCards” with groups by the card group name, assignments and results. Cards and submissions stay unchanged.'
+            : 'Izveido klātienes aktivitāti «Sasaistīts no RouteCards» ar grupām pēc kartītes grupas nosaukuma, uzdevumiem un rezultātiem. Kartītes un darbi netiek mainīti.'}</p>
         <button type="button" class="primary" id="link-cards-run">${en ? 'Link and show results' : 'Sasaistīt un rādīt rezultātus'}</button>
         <p id="link-status" role="status"></p></section>` : '';
     return linkBlock + `<section class="card"><h2>${en ? 'Move from RouteCheck' : 'Pārcelšana no RouteCheck'}</h2>
@@ -153,7 +153,7 @@ async function linkToMaster(old, fromCards) {
     const source = fromCards ? Object.fromEntries(unlinkedCards(cards.tasks).map(r => [r.id, r])) : old.tasks;
     // A Google Drive copy also carries deleted tasks (tomb) and older records; skip those instead of failing all.
     const tomb = !fromCards && old.tomb && typeof old.tomb === 'object' ? old.tomb : {};
-    const activity = {id:crypto.randomUUID(),name:en ? 'RouteCheck import' : 'Pārcelts no RouteCheck',groups:[],tool:'RouteCards',finalApproval:true};
+    const activity = {id:crypto.randomUUID(),name:fromCards ? (en ? 'Linked from RouteCards' : 'Sasaistīts no RouteCards') : en ? 'RouteCheck import' : 'Pārcelts no RouteCheck',groups:[],tool:'RouteCards',finalApproval:true};
     const groups = new Map();
     const union = (a, b, key) => { const out = [...(a || [])], seen = new Set(out.map(x => x?.[key])); for (const x of b || []) if (x && !seen.has(x[key])) { out.push(x); seen.add(x[key]); } return out; };
     let count = 0, works = 0, skipped = 0, linked = 0, repaired = 0;
@@ -274,7 +274,8 @@ async function linkToMaster(old, fromCards) {
         }
         throw error;
     }
-    location.replace('../' + (activity.groups.length || repaired ? '#results' : 'routecards/'));
+    // Work that waits in this tab for the link (apps/master/intake.js) is received next.
+    location.replace('../' + (fromCards && sessionStorage.getItem('route-suite:v1:intake-waiting') ? '#inbox' : activity.groups.length || repaired ? '#results' : 'routecards/'));
     return '';
 }
 

@@ -53,8 +53,7 @@ const masterIntake = (() => {
         bar.firstElementChild.style.width = (n ? Math.round(got/n*100) : 0) + '%';
     }
     async function routeWrite(token) {
-        const master = routeSuite.read('master');
-        if (!master) throw fail('no-data');
+        const master = routeSuite.read('master') || {activities:[],groups:[]};
         let match;
         staleMatch = false;
         for (const activity of master.activities) for (const group of activity.groups) {
@@ -87,8 +86,27 @@ const masterIntake = (() => {
                     publication:item.publication, revision:item.reviewRevision};
             }
         }
+        if (!match) {
+            // The task can be on this device but outside RouteMaster (a quick group made in RouteCards). Say so and offer to link it.
+            const outside = await unlinkedTask(token);
+            if (outside) throw Object.assign(fail('unlinked'), {task:outside});
+            if (!master.activities.length) throw fail('no-data');
+        }
         return match;
     }
+    const looseTasks = () => (typeof routeData !== 'undefined' ? routeData.cards() : []).filter(r => r?.published && !r.routeContext && !r.routeDetached && r.keys?.encPriv);
+    async function unlinkedTask(token) {
+        for (const record of looseTasks()) {
+            try {
+                const key = await crypto.subtle.importKey('jwk', record.keys.encPriv, EC, false, ['deriveBits']);
+                if ((await decryptPacket(token,key))?.task === record.published.id) return record;
+            } catch { }
+        }
+        return null;
+    }
+    // A one-time short code is already used up when the work turns out to be unlinked: its (still encrypted) content waits in
+    // this tab, and is received by itself when the leader comes back from linking.
+    const WAITING = 'route-suite:v1:intake-waiting';
 
     // Only installed handlers can interpret codes. Never open a scanned URL.
     const handlers = [{
@@ -281,7 +299,8 @@ const masterIntake = (() => {
         for (const handler of handlers) {
             const token = handler.parse(value);
             if (!token || token.length > 100000) continue;
-            const match = await handler.match(token);
+            let match;
+            try { match = await handler.match(token); } catch (error) { throw Object.assign(error, {source:value}); }
             if (!match) throw fail(staleMatch ? 'task-changed' : 'no-task');
             if (!alive(screen)) throw fail('closed');
             let result;
@@ -322,6 +341,15 @@ const masterIntake = (() => {
             // A one-time code is already used: keep its content in the field so nothing is lost.
             if (screen.resolved && form.elements.code) { form.elements.code.value = screen.resolved; status.textContent += ' ' + t('Koda saturs ir ielikts laukā — vari mēģināt vēlreiz.', 'The code content is in the field — you can try again.'); }
             flash('bad',t('Neizdevās saņemt','Not received'),status.textContent);
+            if (error?.code === 'unlinked') {
+                const {title,group} = error.task, link = document.createElement('a');
+                status.textContent = t(`Darbs ir atpazīts, bet nav saņemts: uzdevums „${title}”${group ? ` (grupa „${group}”)` : ''} izsniegts RouteCards bez RouteMaster aktivitātes. Sasaisti to, un darbs tiks saņemts bez jauna koda.`,
+                    `The work is recognised but not received: “${title}”${group ? ` (group “${group}”)` : ''} was given out in RouteCards without a RouteMaster activity. Link it and the work will be received without a new code.`);
+                try { sessionStorage.setItem(WAITING, error.source || screen.resolved); } catch { }
+                link.className = 'button primary'; link.dataset.intakeLink = ''; link.href = 'routecards/?view=data&return=inbox';
+                link.textContent = t('Sasaistīt un saņemt','Link and receive');
+                status.append(' ', link);
+            }
         } finally { busy = false; button.disabled = false; }
     }
 
@@ -371,7 +399,8 @@ const masterIntake = (() => {
             'bad-packet': t('Datu neatbilstība: atšifrētais ieraksts nav derīgs darbs.', 'Data mismatch: the decrypted entry is not valid work.'),
             'conflict': t('Datu neatbilstība: ieraksts atbilst vairākiem uzdevumiem.', 'Data mismatch: the entry matches several assignments.'),
             'save-failed': t('Darbu neizdevās saglabāt (RouteCheck neatbildēja vai krātuve nav pieejama).', 'The work could not be saved (RouteCheck did not answer or storage is unavailable).'),
-            'no-data': t('Šajā ierīcē nav vadītāja datu.', 'No instructor data on this device.'),
+            'no-data': t('Šajā pārlūkā nav uzdevuma, kuram darbs pieder. Atver RouteMaster tajā ierīcē un pārlūkā, kur uzdevumu izsniedzi, vai ieslēdz sinhronizāciju.', 'This browser does not have the task this work belongs to. Open RouteMaster on the device and in the browser where you gave out the task, or turn on sync.'),
+            'unlinked': t('Uzdevums izsniegts RouteCards bez RouteMaster aktivitātes. Sasaisti to RouteCards sadaļā «Dati un kopija».', 'The task was given out in RouteCards without a RouteMaster activity. Link it in RouteCards → Data and backup.'),
             'closed': t('Pārbaude tika pārtraukta (lapa aizvērta).', 'The check was interrupted (page closed).')
         })[code] || t('Nezināma kļūda saņemšanā.', 'Unknown reception error.');
     }
@@ -643,6 +672,14 @@ const masterIntake = (() => {
             const bitmap = await createImageBitmap(file);
             try { return await detect(bitmap); } finally { bitmap.close(); }
         };
+        setTimeout(() => { if (panel === screen) receiveWaiting(screen); }, 0);
+    }
+    function receiveWaiting(screen) {
+        const text = sessionStorage.getItem(WAITING);
+        if (!text || !screen.form?.elements.code) return;
+        sessionStorage.removeItem(WAITING);
+        screen.form.elements.code.value = text;
+        read(screen,screen.manual);
     }
     // One timer for the whole page: every 30 s (and when the tab returns or goes online) take remote work.
     // Several RouteMaster tabs: only one takes remote work at a time (Web Locks), the others skip that round.

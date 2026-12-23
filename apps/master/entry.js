@@ -256,7 +256,7 @@ function startMaster() {
             (row.live && row.activity.remote !== true ? actions(check, t('Saņemt darbus','Receive work')) : '') +
             (row.assignment.publication || row.results.length ? `<a class="button${row.results.length ? ' primary' : ''}" href="${escape(check + '&view=review')}">${t('Rezultāti','Results')} (${row.results.length})</a>` : '') +
             (row.results.length && row.assignment.publication ? actions(check + '&view=review&do=retake', t('Pārkārtot','Retake')) : '') +
-            actions(cards + '&view=editor', t('Kartīte','Card')) + `</div>`;
+            actions(cards + '&view=editor', t('Kartīte','Card')) + `</div>` + routeSuite.mapLinks(row.card?.mapLink, {base:'', en});
     }
     // V5.11.3 remote: who started the work (start notices from RouteWrite), when, until when; repeated starts flagged.
     function startsBlock(row) {
@@ -333,7 +333,7 @@ function startMaster() {
             section(t('Nodarbības','Sessions'), m.rows.length ? sessBar(m.rows.length, 'ov') + '<div class="dash-list" data-sess-list="ov">' + m.rows.slice().sort((a, b) => b.results.length - a.results.length || (b.live - a.live)).map(row => rowLine(row, 'overview')).join('') + '</div>'
                 : `<p class="muted">${t('Vēl nav nevienas nodarbības. Izveido kartīti un piesaisti to grupai ar «Ātrais sākums».','No sessions yet. Create a card and assign it to a group with “Quick start”.')}</p>`) +
             `<details class="card" ${m.rows.length ? '' : 'open'}><summary><strong>${t('Ātrais sākums ar maršruta kartīti','Quick start with a route card')}</strong></summary>
-                <p class="muted mt-s">${t('Izveido aktivitāti un grupu vienā solī un atver RouteCards, lai sagatavotu kartīti šai grupai.','Create an activity and group in one step and open RouteCards to prepare the card for that group.')}</p>
+                <p class="muted mt-s">${t('Izveido aktivitāti un grupu vienā solī un atver RouteCards, lai sagatavotu kartīti šai grupai. Ātrais sākums veido klātienes aktivitāti; attālinātu izveido sadaļā «Aktivitātes».','Create an activity and group in one step and open RouteCards to prepare the card for that group. Quick start makes an in-person activity; create a remote one in “Activities”.')}</p>
                 <form id="quick-card" class="mt">${field('name',t('Aktivitāte','Activity'))}
                 ${data.groups.length ? `<label>${t('Grupa','Group')}<select name="group"><option value="">${t('Jauna grupa','New group')}</option>${selections(data.groups)}</select></label>` : ''}
                 <label>${t('Jaunās grupas nosaukums','New group name')}<input required maxlength="60" name="newGroup"></label>
@@ -518,7 +518,7 @@ function startMaster() {
             <p class="muted">${t('Parādi iesnieguma, incidenta vai labošanas pieprasījuma QR. Ja kods mainās, turi telefonu kameras priekšā līdz visu daļu saņemšanai.',
                 'Show a submission, incident or correction request QR. Keep animated codes in view until all parts are received.')}</p>
             <ol id="scan-log" class="rows" aria-label="${t('Pēdējie skenējumi','Recent scans')}"></ol>`);
-        if (kind === 'inbox') return heading(...config[kind]) + receive + '<div id="assignment-list">' + inboxCases() + '</div>';
+        if (kind === 'inbox') return heading(...config[kind]) + looseNote(model()) + receive + '<div id="assignment-list">' + inboxCases() + '</div>';
         if (kind === 'simulations') return heading(...config[kind]) + simulations(items, itemFilter('sim-items'));
         if (kind === 'incidents') {
             const hit = items.filter(i => i.incidents > 0).sort((a, b) => b.incidents - a.incidents), calm = items.filter(i => !i.incidents);
@@ -659,10 +659,13 @@ function startMaster() {
         return path + '/?' + params;
     }
 
+    // «Jauna aktivitāte» or «Jauna grupa» in RouteCards brings its card here (?card=<id>): it stays chosen until a group gets it.
+    const broughtCard = m => { const id = routeSuite.id(new URLSearchParams(location.search).get('card')); return m.cards.find(r => r.id === id && String(r.title || '').trim()) || null; };
+    const broughtNote = (m, text) => { const card = broughtCard(m); return card ? `<div class="notice" data-brought-card="${escape(card.id)}"><span><b>${t('Kartīte','Card')}: ${escape(card.title)}.</b> ${text}</span></div>` : ''; };
     function activities() {
         const m = model();
         return heading(t('Aktivitātes', 'Activities'), t('Aktivitāte ir apmācību pasākums: tajā apvieno grupas, uzdevumus un rezultātus. Kartīte ir atkārtoti izmantojams uzdevums RouteCards bibliotēkā. Kad kartīti dod grupai un publicē, grupa saņem savu QR, saiti un īso kodu, un tās darbi kļūst par rezultātiem.', 'An activity is a training event that brings together groups, assignments and results. A card is a reusable assignment in the RouteCards library. When you give a card to a group and publish it, the group gets its own QR, link and short code, and its work becomes results.')) +
-            looseNote(m) +
+            looseNote(m) + broughtNote(m, t('Izveido jaunu aktivitāti un izvēlies, vai tā notiek klātienē vai attālināti, vai atver esošu. Kad pievienosi grupu, kartīte jau būs izvēlēta.','Create a new activity and choose whether it is in person or remote, or open an existing one. When you add a group, the card is already chosen.')) +
             section(t('Aktivitāšu saraksts', 'Activity list'), filterBar('activity-list', liveActivities().length, t('Aktivitāte vai grupa','Activity or group')) + (() => {
                 // V5.12.9: newest first (creation time; older records by their stored order). Active and prepared are shown;
                 // completed ones (every group's sessions ended or unpublished, nothing chosen and waiting) are folded below.
@@ -714,6 +717,7 @@ function startMaster() {
             `<section class="hero"><div class="row"><span class="chip">${activity.groups.length} ${t('grupas','groups')}</span><span class="chip">${rows.length} ${t('uzdevumi','assignments')}</span>${activity.finalApproval === false ? '' : `<span class="chip">${t('Gala vērtējumu apstiprina vadītājs','Instructor approves final grade')}</span>`}</div>
                 <h1 class="mt-s">${escape(activity.name)}</h1><p class="meta">${works.length} ${t('saņemti darbi','works received')}${avg === null ? '' : ' · ' + t('vidējais rezultāts','average') + ' ' + avg + '%'}</p>
                 <div class="actions">${validGroup && groupRows.length ? `<a class="button primary lg" href="${escape(toolPath('routecards', activity, validGroup, groupRows.at(-1).assignment.task) + '&view=qr')}">${routeFamily.icon('play')}${t('Atvērt uzdevuma lapu','Open the assignment page')}</a>` : ''}<a class="button lg" href="#inbox">${routeFamily.icon('scan')}${t('Saņemt darbus','Receive work')}</a><a class="button lg" href="#results">${routeFamily.icon('results')}${t('Visi rezultāti','All results')}</a></div></section>` +
+            broughtNote(m, validGroup ? t('Pievieno jaunu grupu vai izvēlies esošu un zemāk spied «Atvērt uzdevuma lapu».','Add a new group or choose an existing one, then press “Open the assignment page” below.') : t('Tagad pievieno grupu.','Now add a group.')) +
             section(t('Aktivitātes iestatījumi','Activity settings'),
                 `<p class="muted">${t('Iestati izpildes veidu (klātienē vai attālināti), kanālu un saites termiņu pirms kartītes došanas grupai — tie attiecas uz uzdevumiem, ko publicē pēc saglabāšanas.','Change the name or approval. When the activity is over, archive it — it disappears from lists and results but can be restored.')}</p>
                 <form data-activity="${activity.id}" class="mt"><label>${t('Nosaukums', 'Name')}<input required maxlength="120" name="name" value="${escape(activity.name)}"></label>
@@ -750,7 +754,8 @@ function startMaster() {
         const library = m.cards.filter(r => !r.retake && String(r.title || '').trim())
             .sort((a, b) => String(a.title).localeCompare(String(b.title), 'lv'));
         // V5.11.3: «Izmantot šo kartīti» only saves the choice; the RouteCards page is opened with a separate, clear button.
-        const chosenId = routeSuite.read('chosen-card:' + routeSuite.suffix({ activity: activity.id, group })) || '';
+        const brought = broughtCard(m);
+        const chosenId = brought && !used.has(brought.id) ? brought.id : routeSuite.read('chosen-card:' + routeSuite.suffix({ activity: activity.id, group })) || '';
         const chosen = library.find(r => r.id === chosenId);
         const chosenOpen = chosen && !used.has(chosen.id);
         const options = library.map(r => `<option value="${escape(r.id)}" ${r.id === chosenId ? 'selected' : ''}>${escape(r.title)} · ${(r.refs || []).length} ${t('posmi','stages')}${used.has(r.id) ? ' · ' + t('jau šai grupai','already for this group') : ''}</option>`).join('');
