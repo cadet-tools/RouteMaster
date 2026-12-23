@@ -62,31 +62,25 @@ body.rwm-card #rwm-pane { visibility:hidden; }
 .rwm-view { display:grid; grid-template-columns:112px 1fr; gap:10px; align-items:center; color:var(--muted); }
 .rwm-view img { display:block; width:100%; max-height:150px; object-fit:contain; border-radius:8px; }
 .rwm-view strong { display:block; color:var(--ink); }
-/* All pictures lie in one cell, so the window keeps its size while they change. */
-.rwm-slides { display:grid; touch-action:pan-y; }
-.rwm-slides .rwm-view { grid-area:1 / 1; visibility:hidden; opacity:0; }
-.rwm-slides .rwm-view.is-shown { visibility:visible; opacity:1; transition:opacity .35s; }
-.rwm-slider-bar { display:flex; align-items:center; justify-content:center; margin-top:2px; }
-.rwm-slider-bar button { min-height:44px; padding:0; border-color:transparent; background:none; justify-content:center; }
-.rwm-step { width:44px; }
-.rwm-step svg { width:20px; height:20px; }
-.rwm-dot { width:28px; min-width:28px; }
-.rwm-dot::before { content:''; width:9px; height:9px; border-radius:50%; border:1.5px solid var(--muted); }
-.rwm-dot[aria-current=true]::before { border-color:var(--accent); background:var(--accent); }
+/* The slider with the views of a method comes from the engine; here it gets the colours and the layout. */
+.rwm-slides { --vci-slides-direction:row; --vci-slides-picture:112px; --vci-slides-ink:var(--ink); --vci-slides-muted:var(--muted); --vci-slides-accent:var(--accent); min-width:0; }
+.rwm-slides p { margin:0; }
 .rwm-choose { min-height:44px; padding-inline:12px; justify-content:center; font-weight:600; }
 .rwm-choose:is([aria-pressed=true], :hover) { border-color:var(--accent); background:var(--accent); color:var(--accent-ink); }
 .rwm-method-free { display:block; min-height:44px; margin:4px auto -8px; border-color:transparent; background:none; color:var(--muted); font-size:14px; text-decoration:underline; text-underline-offset:3px; }
 @container (min-width:520px) {
     .rwm-methods-list { grid-template-columns:1fr 1fr; }
     .rwm-view { grid-template-columns:1fr; align-content:start; justify-items:center; }
+    .rwm-slides { --vci-slides-direction:column; --vci-slides-picture:150px; }
+    .rwm-slides img { align-self:center; }
 }
 /* A low screen: the pictures stand beside the text again. */
 @media (max-height:560px) {
     #rwm-methods { padding-top:2px; }
     .rwm-method { padding:6px 8px; gap:2px 8px; font-size:13px; }
     .rwm-view { grid-template-columns:88px 1fr; align-content:center; }
+    .rwm-slides { --vci-slides-direction:row; --vci-slides-picture:88px; }
 }
-@media (prefers-reduced-motion:reduce) { .rwm-slides .rwm-view.is-shown { transition:none; } }
 #rwm-methods[hidden], #rwm-message[hidden], #rwm-scale[hidden], #rwm-task-scale[hidden], #rwm-screen-scale[hidden], #rwm-note[hidden], #rwm-time[hidden] { display:none; }
 .rwm-pick { display:grid; gap:6px; max-width:420px; margin-inline:auto; text-align:left; }
 

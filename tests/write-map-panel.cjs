@@ -220,6 +220,35 @@ async function main(dir) {
         console.log('frame: OK');
     };
 
+    // The compass opens small enough for the map panel, with its dial turned away; only the participant orients it.
+    const orient = async () => {
+        const task = await publishTask(browser, dir, { cfg: { limit: 0 }, patch: online({ t: ['compass'] }) });
+        for (const [name, screen] of [['computer', PC], ['phone 360', { ...PHONE, viewport: { width: 360, height: 800 } }]]) {
+            const { page, context } = await start(task, screen);
+            if (screen !== PC) await go(page, 'map');
+            await mapReady(page);
+            const tool = page.locator('[data-rwm="tool:compass"]'), state = async () => (await saved(page)).tools.compass;
+            await tool.click();
+            const first = await state(), box = await page.locator('.vci-compass .vci-body').boundingBox(), area = await page.locator('#rwm-canvas').boundingBox(), short = Math.min(area.width, area.height);
+            if (first.dial === undefined || !first.screen) { console.log('orient: skipped, the engine has no start position'); return context.close(); }
+            assert.ok(box.width <= Math.max(302, short * .56) && box.width >= Math.min(290, short * .8), name + ': size ' + box.width + ' on ' + short);
+            assert.ok(box.x >= area.x && box.x + box.width <= area.x + area.width && box.y >= area.y && box.y + box.height <= area.y + area.height, name + ': the whole compass is on the map');
+            const away = d => { const x = ((d % 90) + 90) % 90; return Math.min(x, 90 - x); };
+            assert.ok(away(first.dial) >= 16, name + ': the dial is turned away: ' + first.dial);
+            // Closing and opening, the scale of the map, zooming and a reload do not orient it.
+            await tool.click(); await tool.click();
+            assert.equal((await state()).dial, first.dial, 'opened again');
+            await page.locator('#rwm-canvas .leaflet-control-zoom-in').click(); await page.waitForTimeout(500);
+            await page.locator('[data-rwm="compass-fit"]').click();
+            assert.equal((await state()).dial, first.dial, 'in the scale of the map');
+            await page.reload(); await ready(page); await mapReady(page);
+            assert.equal((await state()).dial, first.dial, 'after a reload');
+            assert.ok(!/ziemeļ|orientē|azimut/i.test(await page.locator('#rwm-pane').innerText()), 'no hint of the right position');
+            await context.close();
+        }
+        console.log('orient: OK');
+    };
+
     // Each of the twelve choices of the instructor in RouteCards, switched off alone: that one is gone and the rest stays.
     const permissions = async () => {
         const published = structuredClone(require('../docs/routemap/examples/published-instructor.json'));
@@ -381,6 +410,7 @@ async function main(dir) {
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 + 50, box.y + box.height / 2 + 70, { steps: 6 }); await page.mouse.up();
         // An enlarged compass goes back to the scale of the map; what two fingers turn is kept over a reload.
         const compass = () => page.evaluate(() => document.querySelector('.vci-compass').getBoundingClientRect && [...document.querySelectorAll('.vci-compass img')].reduce((w, e) => Math.max(w, e.getBoundingClientRect().width), 0));
+        await page.locator('[data-rwm="compass-fit"]').click();
         const usualSize = await compass();
         await page.evaluate(() => { const c = document.querySelector('.vci-compass .vci-body'), b = document.getElementById('rwm-canvas').getBoundingClientRect(), y = b.y + b.height / 2, x = b.x + b.width / 2;
             const send = (type, id, dx) => c.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 11, button: 0, buttons: 1, clientX: x + dx, clientY: y, bubbles: true, cancelable: true }));
@@ -537,14 +567,14 @@ async function main(dir) {
             assert.ok(await menu.locator('.rwm-method').evaluateAll(all => all.every(m => m.getBoundingClientRect().width <= 280 || m.getBoundingClientRect().height <= 330)), name + ': small');
             await slide(1).waitFor({ timeout: 25000 });
             for (let i = 0; i < views[1].length; i++) {
-                await menu.locator(`[data-rwm="slide:${i}"]`).click();
-                assert.ok(await slide(i).isVisible() && await menu.locator('.rwm-slides .is-shown').count() === 1);
+                await menu.locator('.vci-slides-dot').nth(i).click();
+                assert.ok(await slide(i).isVisible() && await menu.locator('.vci-slide.is-shown').count() === 1);
                 assert.equal(await size(), tall, 'the window does not jump');
             }
-            assert.ok(await menu.locator('.rwm-slider-bar button').evaluateAll(all => all.every(b => b.offsetHeight >= 44)));
-            await menu.locator('[data-rwm="slide:next"]').click();
+            assert.ok(await menu.locator('.vci-slides-bar button').evaluateAll(all => all.every(b => b.offsetHeight >= 44)));
+            await menu.locator('.vci-slides-arrow').nth(1).click();
             assert.ok(await slide(0).isVisible(), 'after the last picture comes the first');
-            assert.match(await menu.locator('[data-rwm="slide:play"]').getAttribute('aria-label'), /automātiski/, 'paused by hand');
+            assert.match(await menu.locator('.vci-slides-play').getAttribute('aria-label'), /pēc kārtas/, 'paused by hand');
             assert.equal(await menu.locator('[data-rwm="method:free"]').count(), 0, 'only the two exact positions are offered');
             assert.ok(await menu.locator('img').evaluateAll(all => all.every(i => i.complete && i.naturalWidth > 0)), 'the examples are drawn');
             const inside = await page.evaluate(() => { const m = document.getElementById('rwm-methods'), a = m.getBoundingClientRect(), b = document.getElementById('rwm-canvas').getBoundingClientRect(); return a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom && m.scrollWidth <= m.clientWidth; });
@@ -585,7 +615,7 @@ async function main(dir) {
         console.log('methods: OK');
     };
 
-    const parts = { frame, permissions, methods, glide, fingers, instruments, computer, phone, limited, file, offline }, wanted = process.argv.slice(3);
+    const parts = { frame, orient, permissions, methods, glide, fingers, instruments, computer, phone, limited, file, offline }, wanted = process.argv.slice(3);
     try {
         const done = await Promise.allSettled(Object.entries(parts).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, part]) => part().catch(e => { console.error(name + ': FAILED', e); throw e; })));
         assert.ok(done.every(r => r.status === 'fulfilled'));

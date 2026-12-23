@@ -754,6 +754,9 @@ Zars `claude/project-thread-anlxb2`. `baseline/` nav mainīts. Apraksts: [ROUTEW
 - **26**: lielāks, pulsējošs robežas rokturis ar 30 px (skārienekrānā 40 px) satveršanas laukumu.
 - **27**: kājene centrēta pēc kartītes paneļa platuma. Cēlonis: centrēšana bija piesaistīta loga, nevis paneļa platumam.
 - **28**: visas 12 izvēles jau darbojās. Atrasta un novērsta viena nepilnība: «Visa karte» mainīja tuvinājumu arī bez tālummaiņas atļaujas.
-- **21**: metodes izvēle ir mazs logs; otrajai metodei attēli mainās pa vienam. Trīs atsevišķie attēli būs ar nākamo dzinēju.
-- **Testi**: `write-map-panel` (jaunas daļas `frame`, `permissions`), `write-map-choice`, `write-map-none` ar dzinēju 0.17.2, Chromium, zīmētas kartes flīzes.
+- **21**: metodes izvēle ir mazs logs; otrajai metodei trīs skati mainās pa vienam (dzinēja slīdnis).
+- **17, 19**: kompass atveras mazāks un ar nejauši pagrieztu skalu; atkārtota atvēršana to neorientē.
+- **3, 24, 25**: dara dzinējs; RouteWrite pārbaudīts, ka, mainot kartes veidu, karte nepazūd un robeža ir katram slānim sava.
+- **Vajag** dzinēju pēc 0.18.0 (V2 PR 40). Ar 0.17.2 metodes logs rāda skatus zem cita un kompass atveras kā iepriekš.
+- **Testi**: `write-map-panel` (jaunas daļas `frame`, `orient`, `permissions`) ar 0.18.0 un PR 40, `write-map-choice`, `write-map-none` ar 0.17.2, Chromium, zīmētas kartes flīzes.
 - **Nav pārbaudīts**: īsts telefons, īstās LVM kartes, Firefox un Safari pēc šīm izmaiņām.

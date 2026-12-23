@@ -35,7 +35,8 @@
             ratio: saved?.ratio > 0 && saved.ratio < 1 ? saved.ratio : 0.5, map: saved?.map || null, tools: saved?.tools || null,
             layer: saved?.layer || null, twist: ['base', 'scale'].includes(saved?.twist) ? saved.twist : null, grid: saved?.grid !== false,
             // How far the compass dial is turned away at first: the participant orients it. One number for the whole attempt, so opening it again gives nothing away.
-            dial: Number.isInteger(saved?.dial) ? saved.dial : 40 + Math.floor(Math.random() * 281) };
+            // Never near a right angle: turning the base by 90° together with the coordinate method would then orient the dial by chance.
+            dial: Number.isInteger(saved?.dial) ? saved.dial : 90 * Math.floor(Math.random() * 4) + 20 + Math.floor(Math.random() * 51) };
     }
     function saveUi() { try { sessionStorage.setItem(uiKey(), JSON.stringify(session.ui)); } catch { } }
     const view = () => session.ui.view === 'split' && !wide() ? 'card' : session.ui.view;
@@ -140,7 +141,6 @@
         pane.addEventListener('click', event => { if (event.target.closest('a[href]:not([href="#"])')) event.preventDefault(); }, true);
         // The choice closes with Esc or a press beside it, and the instrument stays as it was.
         $id('rwm-methods').addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); closeMethods(true); } });
-        swipeSlides($id('rwm-methods'));
         document.addEventListener('pointerdown', event => {
             if (!$id('rwm-methods').hidden && !event.target.closest('#rwm-methods, [data-rwm="tool:coordinateScale"], [data-rwm="methods"]')) closeMethods();
         }, true);
@@ -181,67 +181,36 @@
     }
     const hasMethods = () => typeof session.tools?.setMethod === 'function' && Array.isArray(mapEngine.coordinateMethods);
     const words = item => uiLanguage === 'en' && item.en || item;
+    let slides = [];        // the engine's slider of a method with several views
     function openMethods() {
         const menu = $id('rwm-methods'), now = isOpen('coordinateScale') ? session.tools.method('coordinateScale') : null;
-        const picture = view => '<span class="rwm-view"><img src="' + E(view.image) + '" alt="" draggable="false"><span>' + (words(view).title ? '<strong>' + E(words(view).title) + '</strong> ' : '') + E(words(view).text) + '</span></span>';
+        const views = method => method.views || method.ways || [{ image: method.image, text: words(method).text }], sliding = list => list.length > 1 && typeof mapEngine.createMethodSlides === 'function';
+        const picture = view => '<span class="rwm-view"><img src="' + E(view.image) + '" alt=""><span>' + (words(view).title ? '<strong>' + E(words(view).title) + '</strong> ' : '') + E(words(view).text) + '</span></span>';
         fill(menu, '<div class="rwm-methods-head"><h2 id="rwm-methods-title">' + tr('Kā noteiksiet koordinātas?', 'How will you read the coordinates?') + '</h2>' +
             '<button type="button" class="rwm-btn" data-rwm="methods" aria-label="' + tr('Aizvērt', 'Close') + '">' + glyph('M6 6l12 12M18 6L6 18') + '</button></div><div class="rwm-methods-list">' +
             // Names, explanations and pictures come from the engine, so that Virtual Compass and RouteWrite say the same.
             mapEngine.coordinateMethods.map((method, i) => {
-                const views = method.views || method.ways || [{ image: method.image, text: words(method).text }], id = 'rwm-method-' + i;
+                const id = 'rwm-method-' + i;
                 return '<section class="rwm-method' + (now === method.id ? ' is-chosen' : '') + '" aria-labelledby="' + id + '"><h3 id="' + id + '">' + (i + 1) + '. ' + E(words(method).title) + '</h3>' +
                     '<button type="button" class="rwm-choose" data-rwm="method:' + E(method.id) + '" aria-pressed="' + (now === method.id) + '" aria-describedby="' + id + '">' + (now === method.id ? tr('Izvēlēta', 'Chosen') : tr('Izvēlēties', 'Choose')) + '</button>' +
-                    (views.length > 1 ? slider(views, picture) : picture(views[0])) + '</section>';
+                    (sliding(views(method)) ? '<div class="rwm-slides"></div>' : views(method).map(picture).join('')) + '</section>';
             }).join('') + '</div>' +
             // The two exact positions are the standard. As in V1, only a chosen position can be unlocked for turning by hand.
             (now ? '<button type="button" class="rwm-method-free" data-rwm="method:free">' + tr('Atbloķēt griešanu', 'Unlock turning') + '</button>' : ''));
+        slides = mapEngine.coordinateMethods.map(views).filter(sliding).map(list => mapEngine.createMethodSlides(list, { lang: uiLanguage === 'en' ? 'en' : 'lv' }));
+        menu.querySelectorAll('.rwm-slides').forEach((place, i) => place.append(slides[i].element));
         menu.hidden = false;
         paintTools();
-        slide = 0; turnSlides(!matchMedia('(prefers-reduced-motion: reduce)').matches);
         menu.querySelector('.rwm-choose[aria-pressed=true], .rwm-choose')?.focus({ preventScroll: true });
     }
 
-    // One picture of a method at a time. The pictures follow by themselves until the participant takes over.
-    let slide = 0, slideTimer = 0;
-    const slides = () => [...$id('rwm-methods').querySelectorAll('.rwm-slides .rwm-view')];
-    const slider = (views, picture) => '<div class="rwm-slider"><div class="rwm-slides">' + views.map(picture).join('') + '</div><div class="rwm-slider-bar">' +
-        '<button type="button" class="rwm-step" data-rwm="slide:back" aria-label="' + tr('Iepriekšējais attēls', 'Previous picture') + '">' + glyph('M15 5l-7 7 7 7') + '</button>' +
-        views.map((_, i) => '<button type="button" class="rwm-dot" data-rwm="slide:' + i + '" aria-label="' + tr('Attēls ', 'Picture ') + (i + 1) + tr(' no ', ' of ') + views.length + '"></button>').join('') +
-        '<button type="button" class="rwm-step" data-rwm="slide:next" aria-label="' + tr('Nākamais attēls', 'Next picture') + '">' + glyph('M9 5l7 7-7 7') + '</button>' +
-        '<button type="button" class="rwm-step" data-rwm="slide:play"></button></div></div>';
-    // Time to look at the picture and to read the text under it.
-    const readingTime = view => 3500 + 70 * view.textContent.length;
-    function turnSlides(auto) {
-        clearTimeout(slideTimer); slideTimer = 0;
-        const all = slides();
-        if (!all.length) return;
-        slide = (slide + all.length) % all.length;
-        all.forEach((view, i) => view.classList.toggle('is-shown', i === slide));
-        $id('rwm-methods').querySelectorAll('.rwm-dot').forEach((dot, i) => dot.setAttribute('aria-current', i === slide));
-        const play = $id('rwm-methods').querySelector('[data-rwm="slide:play"]');
-        play.setAttribute('aria-label', auto ? tr('Apturēt attēlu maiņu', 'Pause the pictures') : tr('Mainīt attēlus automātiski', 'Play the pictures'));
-        fill(play, auto ? glyph('M9 6v12M15 6v12') : glyph('M8 5l11 7-11 7z'));
-        if (auto) slideTimer = setTimeout(() => { slide++; turnSlides(true); }, readingTime(all[slide]));
-    }
-    function onSlide(value) {
-        if (value === 'play') return turnSlides(!slideTimer);
-        slide = value === 'next' ? slide + 1 : value === 'back' ? slide - 1 : +value;
-        turnSlides(false);
-    }
-    function swipeSlides(menu) {
-        let from = null;
-        menu.addEventListener('pointerdown', event => { from = event.target.closest('.rwm-slides') && event.isPrimary ? event.clientX : null; });
-        menu.addEventListener('pointerup', event => {
-            const by = from === null ? 0 : event.clientX - from;
-            from = null;
-            if (Math.abs(by) > 30) onSlide(by < 0 ? 'next' : 'back');
-        });
-    }
     function closeMethods(focus) {
         const menu = $id('rwm-methods');
         if (!menu || menu.hidden) return;
         menu.hidden = true;
-        clearTimeout(slideTimer); slideTimer = 0;
+        for (const slider of slides) slider.destroy();
+        slides = [];
+        fill(menu, '');
         if (session?.map) paintTools();
         if (focus) $id('rwm-tools').querySelector('[data-rwm="tool:coordinateScale"]')?.focus({ preventScroll: true });
     }
@@ -255,7 +224,6 @@
         else if (action === 'compass-fit') { session.tools.fit('compass'); session.ui.tools = session.tools.getState(); saveUi(); }
         else if (action === 'retry') load();
         else if (action === 'methods') { if ($id('rwm-methods').hidden) openMethods(); else closeMethods(true); }
-        else if (action === 'slide') onSlide(value);
         else if (action === 'method' && session.tools) {
             session.tools.setMethod('coordinateScale', value === 'free' ? null : value);
             session.tools.show('coordinateScale');
