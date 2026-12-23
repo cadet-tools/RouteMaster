@@ -580,3 +580,35 @@ html[data-tool] :is(.grp-block, .grp-qr) { grid-template-columns:minmax(0,1fr); 
     body.student-home .foot .dev-logo { flex-direction:row; gap:8px; }
     body.student-home .top { min-height:46px; padding-block:2px; }
 }
+
+/* RouteCards: preparation steps, navigation between the card, its grading and the start, execution mode (docs/CARD-PREPARE.md). */
+.prep-steps { margin:0 0 18px; }
+.prep-steps ol { display:flex; gap:6px; margin:0; padding:0; list-style:none; }
+.prep-steps li { flex:1 1 0; min-width:0; }
+.prep-steps li > * { display:flex; align-items:center; justify-content:flex-start; gap:8px; width:100%; min-height:44px; padding:6px 8px; border:0; border-top:3px solid var(--line); border-radius:0; background:none; box-shadow:none; color:var(--muted); font:inherit; font-size:14px; line-height:1.25; text-align:left; white-space:normal; box-sizing:border-box; }
+.prep-steps i { flex:none; display:grid; place-items:center; width:24px; height:24px; border:1px solid var(--line-strong); border-radius:50%; font-style:normal; font-size:13px; font-weight:700; }
+.prep-steps li.done > * { border-top-color:var(--ok); color:var(--ink); }
+.prep-steps li.done i { border-color:var(--ok); color:var(--ok); }
+.prep-steps li.now > * { border-top-color:var(--accent); color:var(--ink); font-weight:700; }
+.prep-steps li.now i { border-color:var(--accent); background:var(--accent); color:var(--accent-ink); }
+.prep-steps p { margin:8px 0 0; }
+.prep-nav { display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; margin:18px 0; }
+.prep-nav > :first-child { margin-right:auto; }
+.prep-approve { border-color:var(--accent); }
+.prep-approve.ok { border-color:var(--line); }
+.prep-approve dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); gap:10px 20px; margin:12px 0; }
+.prep-approve dt { color:var(--muted); font-size:14px; } .prep-approve dd { margin:0; font-weight:600; overflow-wrap:anywhere; }
+.prep-approve .prep-nav { margin:14px 0 0; }
+.mode-pick { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); gap:10px; margin-top:10px; }
+.mode-card { display:flex; align-items:flex-start; gap:10px; margin:0; padding:12px; border:1px solid var(--line-strong); border-radius:10px; cursor:pointer; }
+.mode-card.on { border-color:var(--accent); background:var(--accent-soft); }
+.mode-card b { color:var(--ink); font-size:16px; } .mode-card small { font-size:14px; }
+.mode-card input { flex:none; width:20px; height:20px; margin:1px 0 0; } .mode-card small { display:block; margin-top:2px; color:var(--muted); font-weight:400; }
+.grp-give .mode-pick + h3 { margin-top:18px; }
+.grp-quick { margin-top:14px; } .grp-quick summary { cursor:pointer; padding:8px 0; }
+.grp-facts { display:flex; flex-wrap:wrap; gap:2px 14px; margin:4px 0 0; font-size:14px; color:var(--muted); } .grp-facts b { color:var(--ink); }
+@media (max-width:760px) {
+    .prep-steps li > * { flex-direction:column; justify-content:flex-start; gap:4px; padding:6px 2px; }
+    .prep-steps li > button { justify-content:flex-start; } .prep-steps li span { display:none; }
+    .prep-nav > * { flex:1 1 100%; margin:0; }
+}

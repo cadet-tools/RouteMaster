@@ -57,7 +57,7 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('.grp-row.on [data-route-time-form] [name=limit]').fill('20');
         await teacher.locator('.grp-row.on [data-route-time-form] button[type=submit]').click();
         await teacher.locator('.grp-row.on [data-route-time-form].ok').waitFor();
-        await teacher.locator('.grp-row.on [data-a=grpStart]').click();
+        await require('./start-group.cjs').press(teacher, teacher.locator('.grp-row.on [data-a=grpStart]'));
         await teacher.waitForFunction(() => !!publicTask && publicTask.rm === 1 && !!assignmentLink);
         const [taskId, pub] = await teacher.evaluate(() => [workspace.activeId, {strict: publicTask.strict, alarm: publicTask.alarm, nr: publicTask.nr, id: publicTask.id}]);
         assert.deepEqual([pub.strict, pub.alarm, pub.nr], [false, 0, 1], 'incidents and correction requests off for this remote task');

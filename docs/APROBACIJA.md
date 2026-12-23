@@ -144,3 +144,12 @@ V5.13.0 audita konstatējumi novērsti (V5.13.1–V5.13.3). Pilnā automātiskā
 | 4 | «dots» kolonna bez vērtībām pazūd vai nav aizpildāma | ⏳ izlabots zarā, gaida apvienošanu un publicēšanu |
 | 5 | RouteCards kā universāls kartīšu redaktors | ⏳ izstrādāts zarā; attālināti ar pievienotām kolonnām vajag Apps Script V11 |
 | 10 | Statusu maiņa un «nevērtē» pārklāšanās | ⏳ izlabots zarā |
+
+## 2026-12-23 — tiešsaistes testa vides izmēģinājums, 32 punkti (kartītes)
+
+| # | Novērojums | Stāvoklis |
+|---|---|---|
+| 5 | Uzdevumu var sākt, nepārskatot vērtēšanu | ⏳ izstrādāts zarā: soļi un apstiprināšana |
+| 6 | Pogas kartītes lapas augšā un apakšā | ⏳ izstrādāts zarā |
+| 7 | Pogas lapā «Vērtēšana un laiks» | ⏳ izstrādāts zarā |
+| 8 | Kartes veids un izpildes veids ir neatkarīgi | ⏳ izstrādāts zarā (RouteCards puse) |

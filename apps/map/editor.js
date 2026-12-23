@@ -394,7 +394,7 @@ const routeMapEditor = (() => {
         canvas.addEventListener('pointerdown', e => { touched = e.pointerType === 'touch'; }, true);
         const remount = () => requestAnimationFrame(() => { if (!closed && !map) mount().catch(e => { console.error(e); if (!closed) say(t('Karti neizdevās parādīt.', 'The map could not be shown.'), true); }); });
         const key = e => {
-            if (e.defaultPrevented || document.querySelector('dialog[open]') || e.target.closest?.('input,select,textarea')) return;
+            if (e.defaultPrevented || document.querySelector('dialog[open]') || (e.target.closest?.('input,select,textarea') && !(e.key === 'Escape' && pop.contains(e.target)))) return;
             if (e.key === 'Escape') { if (popup) openPop(''); else if (mode !== 'select') setMode('select'); else if (selected) select(null); }
             else if (!readOnly && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
             else if (!readOnly && e.key === 'Delete' && selected && mode !== 'calibrate') remove(selected);

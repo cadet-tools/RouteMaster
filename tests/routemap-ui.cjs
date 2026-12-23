@@ -155,6 +155,7 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             await page.getByRole('button', { name: /^Režģis: LKS-92/ }).click();
             await pop.getByLabel('Režģa solis').selectOption('500');
             await page.keyboard.press('Escape');
+            assert.equal(await pop.isVisible(), false, 'Esc aizver logu arī no lauka');
             await page.locator('.map-canvas').click({ position: { x: 5, y: 200 } });
             assert.equal(await pop.isVisible(), false);
             // Skata mērogs ir augšā blakus slāņiem un režģim; uzdevuma mērogu tas nemaina, un robežu nosaka pamatkarte.

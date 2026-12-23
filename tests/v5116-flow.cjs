@@ -56,7 +56,7 @@ module.exports = async ({browser, site}) => {
         assert.equal(await form.locator('[name=prep]').count(), 0, 'remote group: no common preparation time');
         assert.equal(await row.locator('[data-a=grpStart]').isDisabled(), true, 'Sākt disabled before the time is confirmed');
         // Even if the button is reached some other way (old page, keyboard), nothing starts before the time is confirmed.
-        await teacher.evaluate(() => { const b = document.querySelector('.grp-row.on [data-a=grpStart]'); b.removeAttribute('disabled'); b.click(); });
+        await teacher.evaluate(() => { toolConfirmGrading(); const b = document.querySelector('.grp-row.on [data-a=grpStart]'); b.removeAttribute('disabled'); b.click(); });
         await teacher.locator('#main .notice', {hasText: 'apstipriniet grupas laiku'}).waitFor();
         assert.equal(await teacher.evaluate(() => !!publicTask), false, 'nothing started');
         await shot(teacher, 'v5116-time');
