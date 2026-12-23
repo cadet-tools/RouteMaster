@@ -50,7 +50,8 @@ module.exports = async ({ browser, site }) => {
         await page.locator('[data-prep-approve]').click(); await at(page, 'qr');
         assert.match(await now(page), /Publicēšana/);
         await first.locator('[data-a=grpStart]').click(); await page.waitForFunction(() => !!publicTask);
-        assert.equal(await page.locator('#prepSteps').count(), 0, 'a running session has no preparation steps');
+        // The task is ready a moment before the page is drawn again. A running session has no preparation steps.
+        await page.locator('#prepSteps').waitFor({ state: 'detached' });
         await ctx.close();
     }
     { // A reusable card: approved once, asked again only after a change of the grading.
