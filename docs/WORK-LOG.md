@@ -726,7 +726,7 @@ Praktiskās aprobācijas 11. punkts (un 10. punkta tālummaiņas daļa). Sākump
 
 **Testi**: `tests/activity-modes.cjs` (jauns): klātiene un attālināti (kopīgā, individuālā saite) × fiziska un interaktīva karte, vadītāja ceļš ar pogām, īsais kods un pilnā saite, grupa bez aktivitātes. `v5129-flow` un `v51210-flow` jauno kartīti sāk no grupas rindas, jo «Publicēt bez grupas» aktivitātes grupai vairs nerāda.
 
-**Pilnā regresija** (Chromium, f9ee076, dzinējs 0.17.1): visi 54 testi izgāja, bez kartēm un ar kartēm. Pēc tās mainīts tikai augšējais punkts «Pēdējie atradumi», RouteMap izskats (11c1876: pilns loga augstums, sarkans kursors), dzinējs 0.17.2 un testi. Gala versijas testu rezultāts ir PR 72 aprakstā.
+**Pilnā regresija** uz gala versijas ced2e67 (dzinējs 0.17.2): Chromium visi 54 testi bez kartēm un ar kartēm; GitHub pilnais komplekts [51339294126](https://github.com/cadet-tools/RouteMaster/actions/runs/51339294126) sekmīgs; Firefox un WebKit šodien mainītās daļas bez lietotnes kļūdām (daļa pārbaužu uz 1f8f215). Pēc tam mainīta tikai divu testu gaidīšana. Izmēģinājuma ZIP ir no ced2e67.
 
 **Nav pārbaudīts**: īstais Apps Script serveris, īsts tālrunis.
 
