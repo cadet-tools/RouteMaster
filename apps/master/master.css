@@ -376,8 +376,11 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 #intake.intake-code { display:flex; flex-wrap:wrap; gap:.6rem; align-items:flex-end; }
 #intake.intake-code > label:first-child { flex:1 1 12rem; }
 #intake.intake-code input[name=code] { font-size:1.15rem; letter-spacing:.12em; text-transform:uppercase; min-height:46px; }
+#intake.intake-code input[name=code].is-link { font-size:1rem; letter-spacing:normal; text-transform:none; }
 #intake.intake-code input[name=code]::placeholder { letter-spacing:normal; text-transform:none; }
 #intake.intake-code > button { min-height:46px; }
+/* «Visas aktivitātes» above the activity: a gap before the card under it. */
+.route-master main > a.button:first-child { margin-bottom:12px; }
 #intake.intake-code .intake-photo { flex:1 1 100%; font-size:.85rem; color:var(--muted); font-weight:500; }
 #intake.intake-code .intake-photo input { font-size:.85rem; }
 .route-master form > .master-check-hint { flex:1 1 100%; margin-top:-4px; }

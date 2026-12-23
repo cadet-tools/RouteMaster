@@ -43,6 +43,11 @@ const PC = { viewport: { width: 1366, height: 900 } }, PHONE = { viewport: { wid
             assert.equal(await open.entry(key, 1).inputValue(), '12345_78');
             await open.page.keyboard.type('9');
             assert.equal(await open.entry(key, 1).inputValue(), '12345978');
+            // WebKit drops a digit typed into a full field, so the field has room for it, yet a ninth digit never stays.
+            assert.ok(await open.entry(key, 1).evaluate(el => el.maxLength > el.value.length), name + ': room for the corrected digit');
+            await open.page.keyboard.press('End'); await open.page.keyboard.type('5');
+            assert.equal(await open.entry(key, 1).inputValue(), '12345978', name + ': no ninth digit');
+            await open.entry(key, 1).evaluate(el => el.setSelectionRange(6, 6));
             // A second digit in the same visit, typed over.
             await back(open.page, 6); await open.page.keyboard.type('0');
             await open.page.waitForTimeout(2600);

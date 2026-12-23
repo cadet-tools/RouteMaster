@@ -80,6 +80,8 @@ module.exports = async ({ browser, site }) => {
                 await page.locator('#activity [name=confirmPlan]').check();
             }
             await page.locator('#activity button[type=submit]').click(); await page.waitForURL(/#activities\/./);
+            await page.locator('main .hero').waitFor();
+            assert.ok(await page.evaluate(() => document.querySelector('main .hero').getBoundingClientRect().top - document.querySelector('main > a.button').getBoundingClientRect().bottom) >= 8, 'a gap under «Visas aktivitātes»');
             await page.locator('#assign [name=newGroup]').fill('Grupa ' + name); await page.locator('#assign button[type=submit]').click();
             await page.locator('.chosen-card', { hasText: 'Kartīte ' + name }).waitFor();
             await shot(page, name + '-2-activity');
@@ -164,6 +166,7 @@ module.exports = async ({ browser, site }) => {
         await receive(page, code);
         await page.locator('#intake-status', { hasText: 'bez RouteMaster aktivitātes' }).waitFor();
         await shot(page, 'loose-1-explained');
+        assert.ok(await page.locator('#intake [name=code]').evaluate(el => el.value.length <= 8 || getComputedStyle(el).textTransform === 'none'), 'a link is shown as it is, not in capitals');
         await page.locator('[data-intake-link]').click(); await page.waitForURL(/routecards\/.*view=data/); await ready(page);
         await page.locator('#link-cards-run').click();
         await page.waitForURL(/#inbox/);

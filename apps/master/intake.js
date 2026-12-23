@@ -342,7 +342,7 @@ const masterIntake = (() => {
             status.textContent = error?.userText || (error?.code && error.code !== 'bad-format' ? reasonText(error.code, t) : t('Neizdevās atrast vai saglabāt darbu. Pārbaudi QR, publicēto uzdevumu un šīs ierīces datus.',
                 'Could not match or save this code. Check the QR, published assignment and data on this device.'));
             // A one-time code is already used: keep its content in the field so nothing is lost.
-            if (screen.resolved && form.elements.code) { form.elements.code.value = screen.resolved; status.textContent += ' ' + t('Koda saturs ir ielikts laukā — vari mēģināt vēlreiz.', 'The code content is in the field — you can try again.'); }
+            if (screen.resolved && form.elements.code) { form.elements.code.value = screen.resolved; paintCode(form.elements.code); status.textContent += ' ' + t('Koda saturs ir ielikts laukā — vari mēģināt vēlreiz.', 'The code content is in the field — you can try again.'); }
             flash('bad',t('Neizdevās saņemt','Not received'),status.textContent);
             if (error?.code === 'unlinked') {
                 const {title,group} = error.task, link = document.createElement('a');
@@ -657,6 +657,7 @@ const masterIntake = (() => {
         const screen = panel = {t,refresh,form,status:el('intake-status'),log:el('scan-log'),
             start:el('scan-start'),live:el('scan-live'),hint:el('camera-status'),video:el('scan-video')};
         screen.start.onclick = () => start(screen);
+        form.elements.code?.addEventListener('input', event => paintCode(event.target));
         if (typeof routeInbox !== 'undefined' && routeInbox.live().length) {
             screen.remote = document.createElement('p');
             screen.remote.className = 'hint';
@@ -677,11 +678,14 @@ const masterIntake = (() => {
         };
         setTimeout(() => receiveWaiting(screen), 0);
     }
+    // Capitals and wide letters suit a short code. A full link is shown exactly as it is.
+    const paintCode = field => field.classList.toggle('is-link', field.value.trim().length > 8);
     function receiveWaiting(screen) {
         const text = sessionStorage.getItem(WAITING);
         if (!text || panel !== screen || !screen.form?.elements.code) return;
         if (busy) { setTimeout(() => receiveWaiting(screen), 300); return; }
         screen.form.elements.code.value = text;
+        paintCode(screen.form.elements.code);
         read(screen,screen.manual);
     }
     // One timer for the whole page: every 30 s (and when the tab returns or goes online) take remote work.

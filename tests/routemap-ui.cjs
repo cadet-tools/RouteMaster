@@ -231,6 +231,8 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             await page.locator('.map-order').waitFor();
             assert.equal(await page.locator('.map-order b b').count(), 0, 'nosaukums ir teksts, nevis HTML');
             await page.getByRole('button', { name: 'KP2: agrāk' }).click();
+            // «Saglabāts.» var būt vēl no iepriekšējās darbības, tāpēc gaida pašu secību.
+            await page.waitForFunction(() => document.querySelectorAll('.map-order b')[1]?.textContent === 'KP2');
             await said('Saglabāts.');
             assert.deepEqual((await page.locator('.map-order b').allTextContents()).slice(0, 3), ['S', 'KP2', '<b>1</b>']);
             await look('marsruts');

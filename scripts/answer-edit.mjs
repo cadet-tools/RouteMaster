@@ -14,7 +14,14 @@ function replaceOne(code, from, to) {
     return code.replace(from, () => to);
 }
 
-const OPEN = `// Atver iepriekšējo vērtību labošanai. Aizsegtā laukā to redz tikpat ilgi un tikpat reižu, cik ar acs pogu; pēc tam paliek punkti.
+const OPEN = `// Safari pilnā laukā ievadīto ciparu apstrādātājam vispār nenodod, un „_” dzēstā vietā arī aizņem vietu, tāpēc labojot
+// koordinātu, laukā ir brīva vieta. Ciparu skaitu ierobežo apstrādātājs.
+function roomForDigit(entry, value) {
+    if (!entry.classList.contains('mono') || entry.maxLength < 1) return;
+    entry._maxLength ||= entry.maxLength;
+    entry.maxLength = Math.max(entry._maxLength, value.length + 2);
+}
+// Atver iepriekšējo vērtību labošanai. Aizsegtā laukā to redz tikpat ilgi un tikpat reižu, cik ar acs pogu; pēc tam paliek punkti.
 async function openAnswerCorrection(entry) {
     const [k, j] = entry.dataset.fieldEntry.split(':');
     delete entry._earlier;
@@ -27,6 +34,7 @@ async function openAnswerCorrection(entry) {
         const reveal = consumeReveal(k, +j), symbols = Array.from(value);
         if (reveal) showRevealsLeft(allowance.key, reveal.remaining);
         maskTyping();
+        roomForDigit(entry, value);
         entry.value = entry._cePrev = entry._earlier = value;
         activeTyping = { entry, symbols, until: symbols.map(() => reveal ? Date.now() + answerRevealDuration(task()) : 0) };
         paintTyping(activeTyping);
@@ -114,7 +122,7 @@ export function editAnswers(path, code) {
         code = replaceOne(code, "document.addEventListener('click', async e => {\n    const target = e.target.closest?.('[data-field-reveal], [data-field-edit], [data-field-unlock]');",
             OPEN + "document.addEventListener('click', async e => {\n    const target = e.target.closest?.('[data-field-reveal], [data-field-edit], [data-field-unlock]');");
         code = replaceOne(code, "        entry.value = cellGet(k, +j);\n    }\n    answerFieldMode(field.querySelector('.field-box'), 'edit');\n    entry.focus();",
-            "        entry.value = entry._earlier = String(cellGet(k, +j));\n    }\n    answerFieldMode(field.querySelector('.field-box'), 'edit');\n    // Fokuss uzreiz pieskārienā, citādi telefonā neatveras tastatūra.\n    entry.focus();\n    if (entry.hasAttribute('data-field-masked')) await openAnswerCorrection(entry);\n    else entry.setSelectionRange(entry.value.length, entry.value.length);");
+            "        entry.value = entry._earlier = String(cellGet(k, +j));\n        roomForDigit(entry, entry.value);\n    }\n    answerFieldMode(field.querySelector('.field-box'), 'edit');\n    // Fokuss uzreiz pieskārienā, citādi telefonā neatveras tastatūra.\n    entry.focus();\n    if (entry.hasAttribute('data-field-masked')) await openAnswerCorrection(entry);\n    else entry.setSelectionRange(entry.value.length, entry.value.length);");
         // Corrections are saved on leaving the field or with Enter: the timer would end them after the first corrected digit.
         code = replaceOne(code, "    if (isCoordinateField(field) && validCoordinate(entry.value, coordinateDigits(t.digits))) {\n        edit.commitTimer",
             "    entry._corrected = true;\n    if (!entry._earlier && isCoordinateField(field) && validCoordinate(entry.value, coordinateDigits(t.digits))) {\n        edit.commitTimer");
@@ -122,7 +130,7 @@ export function editAnswers(path, code) {
         code = replaceOne(code, "if (!entry.hasAttribute('data-field-masked') || !raw.trim()) {",
             "if (!entry.hasAttribute('data-field-masked') || !raw.trim() || /^_+$/.test(raw) || (entry._earlier && !entry._corrected)) {");
         code = replaceOne(code, "        entry.value = '';\n        if (entry.nextElementSibling)",
-            "        entry.value = '';\n        delete entry._earlier;\n        field.classList.remove('correcting');\n        if (entry.nextElementSibling)");
+            "        entry.value = '';\n        delete entry._earlier;\n        if (entry._maxLength) entry.maxLength = entry._maxLength;\n        field.classList.remove('correcting');\n        if (entry.nextElementSibling)");
         code = replaceOne(code, "    answerFieldMode(field.querySelector('.field-box'), 'edit');\n", "    answerFieldMode(field.querySelector('.field-box'), 'edit');\n    field.classList.add('correcting');\n");
         return replaceOne(code, "            ${fieldReadOnly(field, label)}\n        </div>\n        <p class=\"field-err\" data-field-error",
             "            ${fieldReadOnly(field, label)}\n            <button type=\"button\" class=\"field-cancel\" data-field-cancel tabindex=\"-1\" title=\"Esc\">${E(uiText('Atcelt'))}</button>\n        </div>\n        <p class=\"field-err\" data-field-error");
