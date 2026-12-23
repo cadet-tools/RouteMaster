@@ -1,0 +1,82 @@
+// The test environment (docs/TEST-ENV.md): one address with an access phrase in front of everything. Behind it are the
+// RouteMaster build, Virtual Compass V2 (its own Worker, not reachable from outside) and the test server.
+import { TestServer } from './server.mjs';
+import { loginPage } from './login.mjs';
+export { TestServer };
+
+const COOKIE = 'route_test', DAYS = 180, encoder = new TextEncoder();
+// Browsers ask for these without cookies. They hold only names and icons.
+const OPEN = /\/(?:manifest\.webmanifest|(?:assets|icons)\/(?:icon|apple-touch-icon)[\w-]*\.png)$/;
+
+const headers = (extra = {}) => ({ 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'same-origin', ...extra });
+const hmac = secret => crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('');
+const unhex = text => new Uint8Array(text.match(/../g).map(pair => parseInt(pair, 16)));
+
+async function ticket(phrase) {
+    const until = String(Date.now() + DAYS * 864e5);
+    return until + '.' + hex(await crypto.subtle.sign('HMAC', await hmac(phrase), encoder.encode(until)));
+}
+// Signed with the phrase itself: a new phrase signs every device out.
+async function allowed(request, phrase) {
+    const [, until, signature] = (request.headers.get('cookie') || '').match(new RegExp('(?:^|;\\s*)' + COOKIE + '=(\\d+)\\.([a-f0-9]{64})(?:;|$)')) || [];
+    return !!until && Number(until) > Date.now() && crypto.subtle.verify('HMAC', await hmac(phrase), unhex(signature), encoder.encode(until));
+}
+// Compares without revealing by timing how much of the phrase was right.
+async function same(a, b) {
+    const key = await crypto.subtle.generateKey({ name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+    return crypto.subtle.verify('HMAC', key, await crypto.subtle.sign('HMAC', key, encoder.encode(a)), encoder.encode(b));
+}
+
+async function login(request, env, server) {
+    if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: headers() });
+    const who = request.headers.get('cf-connecting-ip') || 'local';
+    if (await server.loginBlocked(who)) return Response.json({ error: 'wait' }, { status: 429, headers: headers() });
+    const { phrase = '' } = await request.json().catch(() => ({}));
+    if (!await same(String(phrase).trim(), env.TEST_PHRASE)) {
+        await server.loginFailed(who);
+        return Response.json({ error: 'wrong' }, { status: 403, headers: headers() });
+    }
+    return new Response(null, { status: 204, headers: headers({
+        'set-cookie': `${COOKIE}=${await ticket(env.TEST_PHRASE)}; Path=/; Max-Age=${DAYS * 86400}; HttpOnly; Secure; SameSite=Lax` }) });
+}
+
+async function file(request, env, url) {
+    // Folders work as on GitHub Pages: /x/ is /x/index.html, /x goes to /x/. No redirect from index.html: service workers
+    // may not answer a page with a redirected response.
+    const v2 = url.pathname.startsWith('/v2/'), from = v2 ? env.V2 : env.ASSETS;
+    const get = path => { const to = new URL(url); to.pathname = v2 ? path.slice(3) : path; return from.fetch(new Request(to, request)); };
+    let response = await get(url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname);
+    if (response.status === 404 && !/\.[\w]+$|\/$/.test(url.pathname) && (url.pathname === '/v2' || (await get(url.pathname + '/index.html')).ok))
+        return new Response(null, { status: 302, headers: headers({ location: url.pathname + '/' + url.search }) });
+    response = new Response(response.body, response);
+    response.headers.set('cache-control', 'private, no-cache');
+    response.headers.set('x-robots-tag', 'noindex, nofollow');
+    return response;
+}
+
+export default {
+    async fetch(request, env) {
+        const url = new URL(request.url);
+        // Without a phrase nothing is served: a wrong setup must not open the private code.
+        if ((env.TEST_PHRASE || '').length < 12) return new Response('Testa videi nav iestatīta piekļuves frāze.', { status: 503, headers: headers() });
+        const server = env.SERVER.get(env.SERVER.idFromName('test'));
+        if (url.pathname === '/ieeja') return login(request, env, server);
+        if (!OPEN.test(url.pathname) && !await allowed(request, env.TEST_PHRASE)) {
+            // The page keeps the address, so a task link or QR (everything after #) continues after the phrase.
+            return request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html')
+                ? new Response(loginPage, { status: 401, headers: headers({ 'content-type': 'text/html; charset=utf-8' }) })
+                : new Response('Vajag piekļuves frāzi', { status: 401, headers: headers() });
+        }
+        if (url.pathname === '/server/exec') {
+            if (request.method === 'POST') {
+                const body = await request.text();
+                if (body.length > 1e6) return Response.json({ ok: false, error: 'bad-text' }, { headers: headers() });
+                return new Response(await server.post(body), { headers: headers({ 'content-type': 'application/json' }) });
+            }
+            return new Response(await server.info(), { headers: headers({ 'content-type': 'application/json' }) });
+        }
+        if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: headers() });
+        return file(request, env, url);
+    }
+};

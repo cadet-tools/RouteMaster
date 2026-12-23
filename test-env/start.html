@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="lv">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>RouteMaster testa vide</title>
+<style>
+:root{color-scheme:light dark}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:light-dark(#f3f5f2,#0f1311);color:light-dark(#17201b,#e8eeea)}
+main{max-width:44rem;margin:0 auto;padding:2rem 1rem}
+h1{font-size:1.5rem;margin:0 0 .25rem}p{margin:0 0 1rem}
+ul{list-style:none;margin:1.5rem 0;padding:0;border-top:1px solid light-dark(#d5dcd6,#303a34)}
+li a{display:flex;flex-wrap:wrap;gap:0 1rem;align-items:baseline;padding:.9rem .25rem;border-bottom:1px solid light-dark(#d5dcd6,#303a34);color:inherit;text-decoration:none}
+li a:hover b,li a:focus-visible b{text-decoration:underline}
+li b{min-width:11rem;color:light-dark(#22613f,#8fd3ac)}
+@media(max-width:34rem){li b{min-width:100%}}
+small{color:light-dark(#4e5b53,#a8b5ad)}
+</style>
+</head>
+<body><main>
+<h1>RouteMaster testa vide</h1>
+<p>Šeit ir jaunākā izstrādes versija. Dati ir nošķirti no publiskās versijas, tāpēc izmanto izdomātus vārdus.</p>
+<ul>
+<li><a href="RouteMaster/"><b>RouteMaster</b><span>Aktivitātes, grupas un rezultāti</span></a></li>
+<li><a href="RouteMaster/routemap/"><b>RouteMap Studio</b><span>Karte, kontrolpunkti, maršruts un druka</span></a></li>
+<li><a href="RouteMaster/routecards/"><b>RouteCards</b><span>Kartīšu izveide un publicēšana</span></a></li>
+<li><a href="RouteMaster/routewrite/"><b>RouteWrite</b><span>Dalībnieka darbs</span></a></li>
+<li><a href="RouteMaster/routecheck/"><b>RouteCheck</b><span>Darbu pārbaude</span></a></li>
+<li><a href="v2/"><b>Virtual Compass V2</b><span>Karte un instrumenti kā atsevišķa lietotne</span></a></li>
+</ul>
+<p><small id="versions"></small></p>
+<script>
+const when = iso => new Date(iso).toLocaleString('lv-LV', { dateStyle: 'short', timeStyle: 'short' });
+const read = path => fetch(path, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+Promise.all([read('versija.json'), read('v2/versija.json')]).then(([route, compass]) => {
+    document.querySelector('#versions').textContent = [
+        route && `RouteMaster ${route.version} (${route.commit}), karšu dzinējs ${route.engine}, atjaunots ${when(route.built)}.`,
+        compass && `Virtual Compass V2 ${compass.commit}, atjaunots ${when(compass.built)}.`
+    ].filter(Boolean).join(' ');
+});
+</script>
+</main></body>
+</html>

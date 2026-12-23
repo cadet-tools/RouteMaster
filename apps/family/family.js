@@ -343,7 +343,8 @@ const routeShortcode = (() => {
     const rule = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]{10,}\/exec$/;
     let override = '';
     try { override = routeDev.on() ? localStorage.getItem('route-suite:dev:shortcode-url') || '' : ''; } catch { }
-    const url = rule.test(override) ? override : typeof ROUTE_SHORTCODE_URL === 'string' && rule.test(ROUTE_SHORTCODE_URL) ? ROUTE_SHORTCODE_URL : '';
+    // The test environment always uses its own server, so test work can never reach the public one.
+    const url = typeof ROUTE_TEST_SITE !== 'undefined' ? ROUTE_SHORTCODE_URL : rule.test(override) ? override : typeof ROUTE_SHORTCODE_URL === 'string' && rule.test(ROUTE_SHORTCODE_URL) ? ROUTE_SHORTCODE_URL : '';
     const offline = 'Nav savienojuma ar īso kodu serveri. QR un saite darbojas arī bez interneta — izmanto tos.';
     // Every call has a time limit: a missing network must never block the QR, the link or the work.
     const call = async body => {

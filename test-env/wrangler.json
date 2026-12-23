@@ -1,0 +1,13 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "routemaster-tests",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "../dist-test/site", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none", "not_found_handling": "none" },
+  "services": [{ "binding": "V2", "service": "virtual-compass-v2-tests" }],
+  "durable_objects": { "bindings": [{ "name": "SERVER", "class_name": "TestServer" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TestServer"] }]
+}
