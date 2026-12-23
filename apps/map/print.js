@@ -9,12 +9,12 @@ const routeMapPrint = (() => {
     const stepFor = scale => scale <= 2500 ? 100 : scale <= 7500 ? 200 : scale <= 15000 ? 500 : scale <= 30000 ? 1000 : scale <= 60000 ? 2000 : scale <= 120000 ? 5000 : 10000;
     const OPTIONS = { brand: 'RouteMaster · RouteMap Studio · cadet.lv' };
     function profile(project, audience, id, name) {
-        const geo = project.source.georef !== 'none', learner = audience === 'participant';
+        const geo = project.source.georef !== 'none', learner = audience === 'participant', scale = project.view?.taskScale || 25000; // uzdevuma mērogs, ja vadītājs to izvēlējies
         return {
             id, name, audience, page: { size: 'A4', orientation: 'portrait', marginsMm: [10, 10, 10, 10] },
-            extent: { area: 'route', paddingM: 200, mode: geo ? 'fixed' : 'fit', scale: geo ? 25000 : null, rotationDeg: 0 },
+            extent: { area: 'route', paddingM: 200, mode: geo ? 'fixed' : 'fit', scale: geo ? scale : null, rotationDeg: 0 },
             layers: null, // null: tie paši, kas redaktorā; citādi savs saraksts
-            grid: geo ? { type: project.grid.type === 'mgrs' ? 'mgrs' : 'lks92', stepM: stepFor(25000), ...GRID } : { type: 'none' },
+            grid: geo ? { type: project.grid.type === 'mgrs' ? 'mgrs' : 'lks92', stepM: stepFor(scale), ...GRID } : { type: 'none' },
             points: { show: 'all', ids: [], names: true, symbolMm: 6 },
             routes: { ids: learner ? [] : project.routes.slice(0, 1).map(r => r.id), widthMm: 0.6 },
             frame: { coordinates: geo }, legend: { north: true, scaleText: geo, scaleBar: geo, attribution: true },
