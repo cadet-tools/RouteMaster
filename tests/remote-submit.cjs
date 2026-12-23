@@ -84,7 +84,7 @@ module.exports = async ({browser, site, card}) => {
         if (card) await card(teacher); // tests/card-columns-remote.cjs
         // RouteCards prepares the inbox in the background when it opens; publishing itself never waits for the network.
         await teacher.waitForFunction(() => !!routeInbox.current());
-        await teacher.locator('[data-a=showQr]').first().click();
+        await require('./start-group.cjs').fromCard(teacher);
         await teacher.waitForFunction(() => !!publicTask && !!assignmentLink && routeSuite.assignments(toolContext).some(a => /^#task=/.test(a.learner || '')));
         const lesson = await teacher.evaluate(() => ({url: assignmentLink, ib: publicTask.ib, task: workspace.activeId, ctx: toolContext, inbox: JSON.parse(localStorage.getItem('route-suite:v1:inbox')),
             answers: refs.map(record => Object.fromEntries(fields.map(([key]) => [key, String(record[key] || '')])))}));

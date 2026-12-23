@@ -135,13 +135,13 @@ let stage = 'starting Chromium';
         await teacher.locator('#title').press('Tab');
         // UI editor, not injected application state. Read the old test fixture only.
         const examples = await teacher.evaluate(() => sampleRefs().slice(0, 3));
-        if (!await teacher.evaluate(() => showAnswers)) await teacher.locator('[data-a=ansToggle]').click();
+        if (!await teacher.evaluate(() => showAnswers)) await teacher.locator('[data-a=ansToggle]').first().click();
         for (const [i, row] of examples.entries()) {
             for (const key of ['from','to','angle','distance','legend','notes','mark']) {
                 await teacher.locator(`input[data-ref="${i}"][data-k="${key}"]`).fill(String(row[key] ?? ''));
             }
         }
-        await teacher.locator('[data-a=showQr]').click();
+        await require('./start-group.cjs').fromCard(teacher);
         await teacher.waitForFunction(() => !!assignmentLink && !!publicTask);
         const lesson = await teacher.evaluate(() => {
             if (group !== 'Testa grupa') throw Error('RouteMaster group not assigned');

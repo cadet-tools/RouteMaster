@@ -773,3 +773,12 @@ Zars `claude/project-thread-anlxb2`. `baseline/` nav mainīts. Apraksts: [ROUTEW
 - **21**: metodes izvēle ir mazs logs; otrajai metodei attēli mainās pa vienam. Trīs atsevišķie attēli būs ar nākamo dzinēju.
 - **Testi**: `write-map-panel` (jaunas daļas `frame`, `permissions`), `write-map-choice`, `write-map-none` ar dzinēju 0.17.2, Chromium, zīmētas kartes flīzes.
 - **Nav pārbaudīts**: īsts telefons, īstās LVM kartes, Firefox un Safari pēc šīm izmaiņām.
+## 2026-12-23 — RouteCards sagatavošanas soļi un izpildes veids (32 punktu 5., 6., 7. un 8. punkts; nav publicēts)
+Zars `claude/project-thread-7stusl`, no c2d52b1. Apraksts: [CARD-PREPARE.md](CARD-PREPARE.md). `baseline/` nav mainīts, serveris nav mainīts.
+- **Soļu josla** kartītei, vērtēšanai un uzdevumu sākšanai; vērtēšanu apstiprina pirms pirmās publicēšanas, atkārtoti tikai pēc tās maiņas.
+- **Pogas** kartītes un vērtēšanas lapas augšā un apakšā; atbilžu poga abās vietās rāda vienu stāvokli.
+- **Izpildes veids** jāizvēlas ar vārdiem pirms grupas; kartes veids ir atsevišķi. Pirms «Sākt» rindā redzams abi un RouteMaster aktivitāte.
+- **Cēlonis nemanāmai klātienes nodarbībai**: «Uz uzdevumu sākšanu» publicēja uzreiz, un ātrā grupa bija redzamākā forma lapā. Tagad poga tikai atver lapu, ātrā grupa ir aizvērtā blokā.
+- **Testi** (automātiski, imitēts serveris ar īsto Code.gs): jauns `card-prepare`; `activity-modes` sešas kombinācijas; module-flow, map-flow, map-to-grade, map-remote, v5116–v5131, card-columns (3), write-map-choice, layout-zoom, activity-plan.
+- **Nav pārbaudīts**: īsts telefons, īsts serveris, Firefox un Safari šīm izmaiņām.
+- **Nākamais**: RouteMaster nolasa `mode` (integrācijas zars), apvienošana, tiešsaistes pārbaude.
