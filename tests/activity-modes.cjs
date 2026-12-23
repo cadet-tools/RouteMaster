@@ -80,7 +80,7 @@ module.exports = async ({ browser, site }) => {
             await page.locator('[data-brought-card]', { hasText: 'Kartīte ' + name }).waitFor();
             await page.locator('#activity [name=name]').fill('Aktivitāte ' + name);
             if (mode !== 'person') {
-                await page.locator('#activity [name=remote][value="1"]').check();
+                assert.ok(await page.locator('#activity [name=remote][value="1"]').isChecked(), 'the mode chosen in RouteCards is already set here');
                 await page.locator('#activity [name=access]').selectOption(mode);
                 await page.locator('#activity [name=seats]').fill('2');
                 await page.locator('#activity [name=confirmPlan]').check();
