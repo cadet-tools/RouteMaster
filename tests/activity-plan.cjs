@@ -31,9 +31,13 @@ assert.ok(start > 0 && end > start);
         assert.equal(await submit.isEnabled(),true,'in-person unchanged');
         await page.locator('[name=remote][value="1"]').check();
         assert.equal(await submit.isEnabled(),false);
-        assert.equal(await page.locator('[name=feedback] option[value=now]').isDisabled(),true);
+        // V5.12.15: a shared link does not offer the immediate summary at all. The property is read directly: Playwright's
+        // isDisabled() answers false for an option that is also hidden.
+        const now = () => page.locator('[name=feedback] option[value=now]').evaluate(o => [o.disabled, o.hidden]);
+        assert.deepEqual(await now(),[true,true],'shared link: no immediate summary');
         assert.match(await summary.innerText(),/Viena kopīga saite, līdz 30/);
         await page.locator('[name=access]').selectOption('codes');
+        assert.deepEqual(await now(),[false,false],'individual links: immediate summary can be chosen');
         await page.locator('[name=feedback]').selectOption('now');
         assert.match(await summary.innerText(),/30 individuālas vienreizējas saites/);
         assert.match(await summary.innerText(),/Uzreiz pēc derīga iesnieguma/);
@@ -44,6 +48,7 @@ assert.ok(start > 0 && end > start);
         await check.check();
         await page.locator('[name=access]').selectOption('shared');
         assert.equal(await page.locator('[name=feedback]').inputValue(),'end');
+        assert.deepEqual(await now(),[true,true],'back to a shared link: withdrawn again');
         assert.equal(await check.isChecked(),false);
         await page.locator('[name=feedback]').selectOption('approve');
         assert.match(await summary.innerText(),/Pēc grupas beigām un vadītāja atļaujas/);
