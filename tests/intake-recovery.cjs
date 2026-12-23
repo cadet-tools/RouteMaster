@@ -143,7 +143,7 @@ module.exports = async ({ browser, site }) => {
         await elza.page.evaluate(() => { receiptReturnOpen = true; completionView = completionView || readCompletion(task().id); render(); });
         await elza.page.locator('[data-unlock-code] input[name=code]').fill(grant);
         await elza.page.locator('[data-unlock-code] button').click();
-        await elza.page.waitForFunction(() => subview !== 'sent');
+        await elza.page.waitForFunction(() => subview !== 'sent').catch(async e => { throw Error('not reopened: ' + await elza.page.evaluate(() => [subview, receiptReturnOpen, document.querySelector('.unlock-code-msg')?.textContent, document.querySelector('#main').innerText.slice(0, 400)].join(' | '))); });
 
         // 6. The developer log shows each stage, and nothing of the works themselves.
         const log = await page.evaluate(() => routeDev.read().filter(x => /^Saņemšana/.test(x.msg)));
