@@ -41,7 +41,7 @@ body.rwm-card #rwm-pane { visibility:hidden; }
 #rwm-scale { position:absolute; top:10px; right:10px; margin:0; padding:3px 9px; border-radius:8px; background:var(--surface); color:var(--ink); font-size:13px; font-weight:600; pointer-events:none; }
 /* The choice of the coordinate method: over the map, under the tools. Every way of use has its picture beside the text;
    with room enough the pictures stand above it, one method beside the other. */
-#rwm-methods { position:absolute; z-index:2; left:10px; top:10px; width:min(800px, calc(100% - 20px)); max-height:calc(100% - 20px); overflow:auto; padding:12px 14px 14px; border:1px solid var(--line-strong); border-radius:16px; background:var(--surface); color:var(--ink); box-shadow:0 12px 36px rgb(0 0 0 / .28); }
+#rwm-methods { position:absolute; z-index:2; left:10px; top:10px; width:min(880px, calc(100% - 20px)); max-height:calc(100% - 20px); overflow:auto; padding:12px 14px 14px; border:1px solid var(--line-strong); border-radius:16px; background:var(--surface); color:var(--ink); box-shadow:0 12px 36px rgb(0 0 0 / .28); }
 .rwm-methods-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .rwm-methods-head h2 { margin:0; font-size:18px; }
 .rwm-methods-head .rwm-btn { margin-right:-6px; border-color:transparent; background:none; justify-content:center; }
@@ -51,22 +51,26 @@ body.rwm-card #rwm-pane { visibility:hidden; }
 .rwm-method strong { display:block; color:var(--ink); }
 .rwm-about, .rwm-way { color:var(--muted); }
 .rwm-ways { display:grid; gap:10px; }
-.rwm-way { display:grid; grid-template-columns:112px 1fr; gap:10px; align-items:center; }
-.rwm-way img { width:100%; aspect-ratio:1; border-radius:8px; }
+.rwm-way { display:grid; grid-template-columns:96px 1fr; gap:10px; align-items:center; }
+.rwm-way img { display:block; width:100%; height:auto; border-radius:8px; }
+.rwm-way.is-wide { grid-template-columns:1fr; gap:6px; }
+.rwm-way.is-wide img { max-width:260px; }
 .rwm-method:is([aria-pressed=true], :hover, :focus-visible) { border-color:var(--accent); }
 .rwm-method[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--accent); }
 .rwm-method-free { display:block; min-height:44px; margin:6px auto 0; border-color:transparent; background:none; color:var(--muted); font-size:14px; text-decoration:underline; text-underline-offset:3px; }
 @container (min-width:600px) {
-    .rwm-methods-list { grid-template-columns:1fr 2fr; }
-    .rwm-method[data-ways="2"] .rwm-ways { grid-template-columns:1fr 1fr; }
+    .rwm-methods-list { grid-template-columns:1fr 3fr; }
+    .rwm-method[data-ways="2"] .rwm-ways { grid-template-columns:1fr 2fr; }
     .rwm-way { grid-template-columns:1fr; align-content:start; gap:6px; }
+    .rwm-way.is-wide img { max-width:none; }
 }
 /* A low screen: small pictures beside the text again. */
-@media (max-height:640px) {
+@media (max-height:500px) {
     #rwm-methods { width:calc(100% - 20px); padding:6px 12px 10px; }
     .rwm-methods-list { margin-top:0; }
     .rwm-method { padding:8px; gap:4px; font-size:13px; }
     .rwm-way { grid-template-columns:76px 1fr; align-items:center; gap:8px; }
+    .rwm-way.is-wide { grid-template-columns:152px 1fr; }
     .rwm-method-free { margin-top:0; }
 }
 #rwm-methods[hidden], #rwm-message[hidden], #rwm-scale[hidden], #rwm-note[hidden], #rwm-time[hidden] { display:none; }

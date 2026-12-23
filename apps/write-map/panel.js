@@ -184,6 +184,11 @@
             }).join('') + '</div>' +
             // The two exact positions are the standard. As in V1, only a chosen position can be unlocked for turning by hand.
             (now ? '<button type="button" class="rwm-method-free" data-rwm="method:free">' + tr('Atbloķēt griešanu', 'Unlock turning') + '</button>' : ''));
+        // A picture that shows two positions side by side is twice as wide and gets more room.
+        for (const image of menu.querySelectorAll('img')) {
+            const measure = () => image.closest('.rwm-way').classList.toggle('is-wide', image.naturalWidth > image.naturalHeight * 1.5);
+            if (image.complete) measure(); else image.addEventListener('load', measure, { once: true });
+        }
         menu.hidden = false;
         paintTools();
         menu.querySelector('.rwm-method[aria-pressed=true], .rwm-method')?.focus({ preventScroll: true });
