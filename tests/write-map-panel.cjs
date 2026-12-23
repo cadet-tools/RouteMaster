@@ -26,6 +26,8 @@ async function main(dir) {
     const has = (page, name) => page.evaluate(n => document.body.classList.contains(n), 'rwm-' + name);
     const go = (page, name) => page.locator(`[data-rwm="view:${name}"]:visible`).first().click();
     const mapReady = page => page.waitForFunction(() => document.querySelector('#rwm-canvas *') && !document.querySelector('#rwm-message:not([hidden])') && (mapEngine.version === 'stub' || document.querySelector('#rwm-canvas .leaflet-tile-loaded, #rwm-canvas .leaflet-image-layer')));
+    // Opens or closes an instrument. The coordinate scale first asks for the method: here it stays free to turn.
+    const press = async (page, id) => { await page.locator(`[data-rwm="tool:${id}"]`).click(); const free = page.locator('[data-rwm="method:free"]'); if (await free.isVisible()) await free.click(); };
     const saved = page => page.evaluate(key => JSON.parse(Object.entries(sessionStorage).find(([k]) => k.startsWith(key))[1]), SAVED);
     const field = (page, row = 0) => page.locator('#main input[data-field-entry^="from:"]:visible, #main input[data-field-entry^="pt:"]:visible').nth(row);
     const work = page => page.evaluate(() => ({ answers, attempt, events, locked: lockedUntil > Date.now(), leaves: leaveCount, violations: violationCount }));
@@ -224,7 +226,7 @@ async function main(dir) {
         if (!await page.evaluate(() => typeof mapEngine.createInstruments === 'function')) { console.log('instruments: skipped, the engine has none'); return context.close(); }
         const tool = id => page.locator(`[data-rwm="tool:${id}"]`), pressed = async id => await tool(id).getAttribute('aria-pressed') === 'true';
         assert.deepEqual([await tool('compass').count(), await tool('protractor').count()], [1, 0], 'only what the instructor permits');
-        for (const id of ['compass', 'coordinateScale', 'ruler']) { await tool(id).click(); assert.ok(await pressed(id), id); }
+        for (const id of ['compass', 'coordinateScale', 'ruler']) { await press(page, id); assert.ok(await pressed(id), id); }
         assert.match(await page.locator('#rwm-scale').innerText(), /1 : 25 000/);
         // The coordinate scale keeps the scale of the map at every zoom: its height against the distance between two points.
         const fit = () => page.evaluate(() => {
@@ -245,11 +247,11 @@ async function main(dir) {
         assert.match(await page.locator('#rwm-scale').innerText(), /50 000/);
         const wide = await drawn(page), other = await start(await publishTask(browser, dir, { cfg: { limit: 0 }, patch: online({ t: ['coordinateScale', 'ruler'] }) }), PHONE);
         await go(other.page, 'map'); await mapReady(other.page);
-        for (const id of ['coordinateScale', 'ruler']) await other.page.locator(`[data-rwm="tool:${id}"]`).click();
+        for (const id of ['coordinateScale', 'ruler']) await press(other.page, id);
         const usual = await drawn(other.page);
         assert.ok(Math.abs(wide / usual - 2) < .02, `ruler 1 : 50 000 against 1 : 25 000: ${wide / usual}`);
         await other.context.close();
-        await tool('coordinateScale').click();
+        await press(page, 'coordinateScale');
         assert.equal(await pressed('coordinateScale'), false);
         const box = await page.locator('#rwm-canvas').boundingBox();
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 + 50, box.y + box.height / 2 + 70, { steps: 6 }); await page.mouse.up();
@@ -370,7 +372,7 @@ async function main(dir) {
         }, [id, inside]);
         const rotation = async id => (await saved(page)).tools[id].rotation, before = await work(page);
         for (const id of ['compass', 'coordinateScale', 'ruler', 'protractor']) {
-            await page.locator(`[data-rwm="tool:${id}"]`).click();
+            await press(page, id);
             const beside = await spot(id, false), hold = await spot(id, true), place = await map(page), was = await rotation(id);
             assert.ok(beside && hold, id + ': there is room for both fingers');
             const at = deg => { const a = deg * Math.PI / 180, x = beside[0] - hold[0], y = beside[1] - hold[1]; return [hold[0] + x * Math.cos(a) - y * Math.sin(a), hold[1] + x * Math.sin(a) + y * Math.cos(a)]; };
@@ -381,14 +383,55 @@ async function main(dir) {
             const by = await rotation(id) - was;
             assert.ok(Math.abs(by - 30) < 1, `${id}: turned by ${by}`);
             assert.deepEqual(await map(page), place, id + ': the map stays');
-            await page.locator(`[data-rwm="tool:${id}"]`).click();
+            await press(page, id);
         }
         assert.deepEqual(await work(page), before, 'the work is untouched and no incident is counted');
         await context.close();
         console.log('fingers: OK');
     };
 
-    const parts = { glide, fingers, instruments, computer, phone, limited, file, offline }, wanted = process.argv.slice(3);
+    // The coordinate scale asks how it will be used, with an example of each way, as Virtual Compass V1 did.
+    const methods = async () => {
+        const task = await publishTask(browser, dir, { cfg: { limit: 0, strict: true }, patch: online() });
+        for (const [name, screen] of [['computer', PC], ['phone', PHONE], ['phone on its side', { ...PHONE, viewport: { width: 844, height: 390 } }]]) {
+            const { page, context } = await start(task, screen);
+            if (screen !== PC) await go(page, 'map');
+            await mapReady(page);
+            if (!await page.evaluate(() => Array.isArray(mapEngine.coordinateMethods))) { console.log('methods: skipped, the engine has none'); return context.close(); }
+            const tool = page.locator('[data-rwm="tool:coordinateScale"]'), menu = page.locator('#rwm-methods'), before = await work(page);
+            const shown = () => page.locator('.vci-coordinateScale').isVisible(), kept = async () => (await saved(page)).tools?.coordinateScale;
+            await tool.click();
+            assert.ok(await menu.isVisible(), name + ': the button opens the choice');
+            assert.ok(!await shown(), 'nothing is on the map before the choice');
+            assert.equal(await menu.locator('.rwm-method img').count(), 2);
+            assert.ok(await menu.locator('img').evaluateAll(all => all.every(i => i.complete && i.naturalWidth > 0)), 'both examples are drawn');
+            const inside = await page.evaluate(() => { const m = document.getElementById('rwm-methods'), a = m.getBoundingClientRect(), b = document.getElementById('rwm-canvas').getBoundingClientRect(); return a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom && m.scrollWidth <= m.clientWidth; });
+            assert.ok(inside, name + ': the choice fits on the map');
+            if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/methods-${name.replaceAll(' ', '-')}.png` });
+            await page.keyboard.press('Escape');
+            assert.ok(!await menu.isVisible() && !await shown(), 'Esc leaves everything as it was');
+            for (const id of ['point', 'corner']) {
+                if (await shown()) await page.locator('[data-rwm="methods"]:not(#rwm-methods *)').click(); else await tool.click();
+                await menu.locator(`[data-rwm="method:${id}"]`).click();
+                assert.ok(await shown() && !await menu.isVisible(), id);
+                assert.equal((await kept()).method, id);
+                if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/method-${id}-${name.replaceAll(' ', '-')}.png` });
+            }
+            await page.reload(); await ready(page); await mapReady(page);
+            assert.ok(await shown() && (await kept()).method === 'corner', name + ': kept over a reload');
+            await page.locator('[data-rwm="methods"]:not(#rwm-methods *)').click();
+            assert.equal(await menu.locator('[aria-pressed=true]').getAttribute('data-rwm'), 'method:corner', 'the choice shows the present way');
+            await menu.locator('[data-rwm="method:free"]').click();
+            assert.ok(!(await kept()).method, 'free turning again');
+            await tool.click();
+            assert.ok(!await shown() && !await menu.isVisible(), 'the button puts the scale away');
+            assert.deepEqual((({ answers, violations }) => ({ answers, violations }))(await work(page)), (({ answers, violations }) => ({ answers, violations }))(before));
+            await context.close();
+        }
+        console.log('methods: OK');
+    };
+
+    const parts = { methods, glide, fingers, instruments, computer, phone, limited, file, offline }, wanted = process.argv.slice(3);
     try {
         const done = await Promise.allSettled(Object.entries(parts).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, part]) => part().catch(e => { console.error(name + ': FAILED', e); throw e; })));
         assert.ok(done.every(r => r.status === 'fulfilled'));

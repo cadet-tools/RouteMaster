@@ -9,6 +9,11 @@
         ruler: ['Lineāls', 'Ruler', 'M3 9h18v6H3zM7 9v3M11 9v3M15 9v3M19 9v3'],
         protractor: ['Transportieris', 'Protractor', 'M3 17a9 9 0 0 1 18 0zM12 17v-3M7 12l1.5 1.5M17 12l-1.5 1.5']
     };
+    // The two ways of Virtual Compass V1 to read coordinates. The engine turns the scale, locks the turning and draws the example.
+    const METHODS = {
+        point: ['Nulle uz punkta', 'Zero on the point', 'Nolasi, kur skalas šķērso kvadrāta kreiso un apakšējo līniju.', 'Read where the scales cross the left and the bottom line of the square.'],
+        corner: ['Nulle kvadrāta stūrī', 'Zero in the corner of the square', 'Skalas noliec uz kreisās un apakšējās līnijas un nolasi punkta vietu pret tām.', 'Lay the scales on the left and the bottom line and read the point against them.']
+    };
     const tr = (lv, en) => uiLanguage === 'en' ? en : lv;
     const glyph = path => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
     const $id = id => document.getElementById(id);
@@ -101,6 +106,7 @@
         }
     }
     function dropMap() {
+        closeMethods();
         session?.tools?.destroy?.();
         session?.map?.destroy();
         if (session) session.tools = session.map = null;
@@ -118,7 +124,7 @@
         pane = document.createElement('section');
         pane.id = 'rwm-pane';
         pane.innerHTML = '<div class="rwm-bar"><div class="rwm-tools" id="rwm-tools"></div><span id="rwm-time" class="timer" aria-hidden="true" hidden></span><div class="rwm-views" id="rwm-views"></div></div>' +
-            '<div class="rwm-body"><div id="rwm-canvas"></div><p id="rwm-scale" hidden></p><p id="rwm-note" role="status" hidden></p><div id="rwm-message" hidden></div></div>' +
+            '<div class="rwm-body"><div id="rwm-canvas"></div><p id="rwm-scale" hidden></p><p id="rwm-note" role="status" hidden></p><div id="rwm-methods" role="dialog" aria-labelledby="rwm-methods-title" hidden></div><div id="rwm-message" hidden></div></div>' +
             '<div id="rwm-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"></div>';
         const tabs = document.createElement('div');
         tabs.id = 'rwm-tabs';
@@ -135,6 +141,11 @@
         }
         // Map credits link to other sites; following one would leave the work page.
         pane.addEventListener('click', event => { if (event.target.closest('a[href]:not([href="#"])')) event.preventDefault(); }, true);
+        // The choice closes with Esc or a press beside it, and the instrument stays as it was.
+        $id('rwm-methods').addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); closeMethods(true); } });
+        document.addEventListener('pointerdown', event => {
+            if (!$id('rwm-methods').hidden && !event.target.closest('#rwm-methods, [data-rwm="tool:coordinateScale"], [data-rwm="methods"]')) closeMethods();
+        }, true);
         const divider = $id('rwm-divider');
         divider.addEventListener('pointerdown', event => { event.preventDefault(); divider.setPointerCapture(event.pointerId); divider.classList.add('is-dragged'); });
         divider.addEventListener('pointermove', event => { if (divider.hasPointerCapture(event.pointerId)) setRatio(event.clientX / areaWidth()); });
@@ -163,6 +174,26 @@
         if (next !== 'map') return;
         $id('rwm-tabs').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
     }
+    const hasMethods = () => typeof session.tools?.setMethod === 'function' && Array.isArray(mapEngine.coordinateMethods);
+    function openMethods() {
+        const menu = $id('rwm-methods'), now = isOpen('coordinateScale') ? session.tools.method('coordinateScale') : undefined;
+        fill(menu, '<div class="rwm-methods-head"><h2 id="rwm-methods-title">' + tr('Kā noteiksi koordinātas?', 'How will you read the coordinates?') + '</h2>' +
+            '<button type="button" class="rwm-btn" data-rwm="methods" aria-label="' + tr('Aizvērt', 'Close') + '">' + glyph('M6 6l12 12M18 6L6 18') + '</button></div><div class="rwm-methods-list">' +
+            mapEngine.coordinateMethods.filter(item => Object.hasOwn(METHODS, item.id)).map(item => {
+                const [lv, en, textLv, textEn] = METHODS[item.id];
+                return '<button type="button" class="rwm-method" data-rwm="method:' + item.id + '" aria-pressed="' + (now === item.id) + '"><img src="' + E(item.image) + '" alt=""><b>' + tr(lv, en) + '</b><span>' + tr(textLv, textEn) + '</span></button>';
+            }).join('') + '</div><button type="button" class="rwm-method-free" data-rwm="method:free" aria-pressed="' + (now === null) + '">' + tr('Griezt brīvi', 'Turn it freely') + '</button>');
+        menu.hidden = false;
+        paintTools();
+        menu.querySelector('.rwm-method[aria-pressed=true], .rwm-method')?.focus({ preventScroll: true });
+    }
+    function closeMethods(focus) {
+        const menu = $id('rwm-methods');
+        if (!menu || menu.hidden) return;
+        menu.hidden = true;
+        if (session?.map) paintTools();
+        if (focus) $id('rwm-tools').querySelector('[data-rwm="tool:coordinateScale"]')?.focus({ preventScroll: true });
+    }
     function onClick(event) {
         const button = event.target.closest('[data-rwm]');
         if (!button || !session) return;
@@ -172,6 +203,13 @@
         else if (action === 'grid') { session.ui.grid = !session.ui.grid; saveUi(); session.map.update({ project: shownProject() }); paintTools(); }
         else if (action === 'compass-fit') { session.tools.fit('compass'); session.ui.tools = session.tools.getState(); saveUi(); }
         else if (action === 'retry') load();
+        else if (action === 'methods') { if ($id('rwm-methods').hidden) openMethods(); else closeMethods(true); }
+        else if (action === 'method' && session.tools) {
+            session.tools.setMethod('coordinateScale', value === 'free' ? null : value);
+            session.tools.show('coordinateScale');
+            session.ui.tools = session.tools.getState(); saveUi(); closeMethods(true);
+        }
+        else if (action === 'tool' && value === 'coordinateScale' && hasMethods() && !isOpen(value)) { if ($id('rwm-methods').hidden) openMethods(); else closeMethods(true); }
         else if (action === 'tool' && session.tools) { session.tools[isOpen(value) ? 'hide' : 'show'](value); session.ui.tools = session.tools.getState(); saveUi(); paintTools(); }
     }
     function onChange(event) {
@@ -191,6 +229,7 @@
         let html = '';
         if (map) {
             if (tools) for (const id of allowed()) html += button('tool:' + id, tr(TOOLS[id][0], TOOLS[id][1]), glyph(TOOLS[id][2]), isOpen(id));
+            if (isOpen('coordinateScale') && hasMethods()) html += button('methods', tr('Noteikšanas metode', 'Reading method'), glyph('M4 4h7v7H4zM13 13h7v7h-7zM13 4h7v7h-7M4 13h7v7H4z'), !$id('rwm-methods').hidden);
             if (isOpen('compass')) {
                 // Two fingers may enlarge the compass; this brings it back to the size that fits the map.
                 if (session.project.source.georef !== 'none') html += button('compass-fit', tr('Kompass kartes mērogā', 'Compass to map scale'), glyph('M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3M12 5v14'));
@@ -222,6 +261,7 @@
         const task = publicTask, on = working(task), now = on ? view() : 'off', body = document.body.classList;
         for (const name of ['split', 'map', 'card']) body.toggle('rwm-' + name, now === name);
         body.toggle('rwm-narrow', on && !wide());
+        if (now === 'off' || now === 'card') closeMethods();
         const covered = now === 'map';
         for (const id of ['main', 'foot']) $id(id).inert = covered;
         // Pre-start is the safe moment to choose a file: fair-work supervision is not counting yet.
