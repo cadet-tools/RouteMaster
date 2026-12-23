@@ -334,6 +334,91 @@ const routeDrive = (() => {
         check(entries);
         return entries;
     }
+    // Remote work reaches every open device by itself, so two devices can hold different new works, starts or requests
+    // although nobody edited anything. These records are only ever added: they are taken out here and joined by id. What
+    // is left (`rest`) is the leader's own work, where at most one device may have changed something since the last sync.
+    const checkKey = 'routemaster:routecheck:v1:v4:workspace', lists = {subs:'id',incidents:'incidentId',permissions:'incidentId'};
+    const arrivalKey = /^route-suite:v1:(starts|results):/;
+    const checkRest = w => ({base:w?.base || '',pending:w?.pending || [],insDefault:w?.insDefault || [],tomb:w?.tomb || {},
+        profile:{name:w?.profile?.name || '',check:w?.profile?.check !== false,sound:w?.profile?.sound !== false}});
+    const blank = r => !r.published && !r.routeContext && Object.keys(lists).every(k => !r[k]?.length) && (r.refs || []).every(x => !x.from && !x.to && !x.angle && !x.distance);
+    function split(entries) {
+        const all = new Map(entries), saved = JSON.parse(all.get(checkKey) || 'null'), ids = [];
+        for (const [key,raw] of entries) if (arrivalKey.test(key)) {
+            const value = JSON.parse(raw), task = key.split(':').pop();
+            for (const x of Array.isArray(value) ? value : value.results) ids.push((Array.isArray(value) ? 'starts:' : 'results:')+task+':'+x.id);
+        }
+        for (const r of Object.values(saved?.tasks || {})) {
+            if (!blank(r)) ids.push('task:'+r.id);
+            for (const [list,id] of Object.entries(lists)) for (const x of r[list] || []) ids.push(list+':'+r.id+':'+x[id]);
+        }
+        const rest = entries.filter(([k]) => k !== noticeKey && k !== checkKey && !arrivalKey.test(k));
+        return {all,saved,ids,rest,text:JSON.stringify([rest,checkRest(saved)])};
+    }
+    // The records known at each own upload (`ids`: record → own clock) tell a new record from one deleted elsewhere.
+    async function remember(m,clock,entries) {
+        const now = clock[m.device] || 0, {ids,text} = split(entries), known = {};
+        for (const id of ids) known[id] = m.ids?.[id] ?? now;
+        const gone = Object.keys(m.ids || {}).some(id => !(id in known)) ? now : m.gone || 0;
+        return {rest:await hash(text),ids:known,gone};
+    }
+    const without = (x,...names) => JSON.stringify(Object.fromEntries(Object.entries(x).filter(([k]) => !names.includes(k))));
+    // The same record with a different content is not joined: null, and the leader decides.
+    function union(a = [],b = [],id = 'id') {
+        const out = [...a];
+        for (const y of b) {
+            const i = out.findIndex(x => x[id] === y[id]);
+            if (i < 0) out.push(y);
+            // Every device notes the moment of reception by its own clock.
+            else if (without(out[i],'received') !== without(y,'received')) return null;
+        }
+        return out;
+    }
+    async function joinArrivals(m,local,copy) {
+        if (!m.ids) return null;
+        const mine = split(local), theirs = split(copy.entries), seen = copy.clock[m.device] || 0;
+        if ((m.gone || 0) > seen) return null;
+        const here = new Set(mine.ids), there = new Set(theirs.ids);
+        if (Object.entries(m.ids).some(([id,n]) => n <= seen && (!here.has(id) || !there.has(id)))) return null;
+        let base = theirs;
+        if (mine.text !== theirs.text) {
+            if (!covers(copy.clock,m.clock)) return null;
+            if (await hash(theirs.text) === m.rest) base = mine;
+            else if (await hash(mine.text) !== m.rest) return null;
+        }
+        const entries = [...base.rest];
+        for (const key of new Set([...theirs.all.keys(),...mine.all.keys()])) if (arrivalKey.test(key)) {
+            const [a,b] = [theirs,mine].map(x => JSON.parse(x.all.get(key) || 'null'));
+            if (!a || !b) { entries.push([key,JSON.stringify(a || b)]); continue; }
+            const list = Array.isArray(a) ? union(a,b) : a.reviewRevision === b.reviewRevision && union(a.results,b.results);
+            if (!list) return null;
+            entries.push([key,JSON.stringify(Array.isArray(a) ? list : {...a,results:list})]);
+        }
+        if (theirs.saved || mine.saved) {
+            const tasks = {...theirs.saved?.tasks};
+            for (const [id,r] of Object.entries(mine.saved?.tasks || {})) {
+                const old = tasks[id];
+                // Opening RouteCheck makes an empty card on each device; one is enough.
+                if (!old) { if (!theirs.saved || !blank(r)) tasks[id] = r; continue; }
+                if (without(old,'mt',...Object.keys(lists)) !== without(r,'mt',...Object.keys(lists))) return null;
+                const joined = {...old,mt:Math.max(old.mt || 0,r.mt || 0)};
+                for (const [list,key] of Object.entries(lists)) {
+                    const items = union(old[list],r[list],key);
+                    if (!items) return null;
+                    joined[list] = items;
+                }
+                tasks[id] = joined;
+            }
+            const from = theirs.saved || mine.saved;
+            entries.push([checkKey,JSON.stringify({...from,...checkRest(base.saved),profile:{...from.profile,...checkRest(base.saved).profile},tasks,activeId:tasks[from.activeId] ? from.activeId : Object.keys(tasks)[0]})]);
+        }
+        const notices = joinNotices(noticesOf(local),noticesOf(copy.entries));
+        if (notices === null) return null;
+        if (notices) entries.push([noticeKey,notices]);
+        entries.sort(([a],[b]) => a < b ? -1 : 1);
+        check(entries);
+        return entries;
+    }
     const canPull = () => master && !masterIntake.active() && !document.querySelector('#main form:focus-within, #main form[data-editing]');
     async function sync(choice) {
         const s = session(), m = meta();
@@ -355,24 +440,26 @@ const routeDrive = (() => {
         if (m.digest && !copies.some(c=>covers(c.clock,m.clock))) fail('error');
         if (choice && (conflicts?.raw !== raw || conflicts?.signature !== signature)) fail('wait');
         const differs = changed && !!newest && dirty && raw !== JSON.stringify(newest.entries) && !choice;
-        const joined = differs ? await join(m,local,newest.entries) : null;
-        if (changed && (!newest || (differs && !joined)) && !choice) {
+        // Both devices saved at the same moment: neither copy knows the other one.
+        const ahead = copies.filter(c => !covers(m.clock,c.clock)), apart = changed && !newest && !choice && ahead.length === 1 ? ahead[0] : null;
+        const joined = apart ? await joinArrivals(m,local,apart) : differs ? await join(m,local,newest.entries) || await joinArrivals(m,local,newest) : null;
+        if (changed && !joined && (!newest || differs) && !choice) {
             conflicts = {raw,signature,newest};
             fail('conflict');
         }
         let final = raw, pulled = false, own = false;
         if (changed && choice !== 'local') {
-            if (!newest || !canPull()) fail('wait');
+            if (!(newest || joined) || !canPull()) fail('wait');
             final = JSON.stringify(joined || newest.entries);
             pulled = true;
             // The other device gets the joined notices (and this device's work) too.
-            own = !!joined && final !== JSON.stringify(newest.entries);
+            own = !!joined && (!!apart || final !== JSON.stringify(newest.entries));
             if (own) clock[m.device] = (clock[m.device] || 0)+1;
         } else if (dirty || !files.length || choice === 'local') {
             clock[m.device] = (clock[m.device] || 0)+1;
             await upload(s,m,files,clock,local);
         }
-        const updated = {...m,clock,digest:await hash(final),work:await hash(work(JSON.parse(final))),time:Date.now()};
+        const updated = {...m,clock,digest:await hash(final),work:await hash(work(JSON.parse(final))),...await remember(m,clock,JSON.parse(final)),time:Date.now()};
         if (!live(s) || JSON.stringify(meta()) !== JSON.stringify(m)) fail('wait');
         if (pulled) {
             await navigator.locks.request(metaKey+':editor',{ifAvailable:true},async lock => {
