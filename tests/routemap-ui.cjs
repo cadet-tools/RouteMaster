@@ -38,7 +38,12 @@ const server = http.createServer((req, res) => {
                 if (shots) await page.screenshot({ path: path.join(shots, name + '-' + step + '.png'), fullPage: true });
             };
             const press = text => page.getByRole('button', { name: text, exact: true }).click();
-            const tab = text => page.locator('.map-tabs').getByRole('link', { name: text, exact: true }).click();
+            const tab = async text => {
+                const link = page.locator('.map-tabs').getByRole('link', { name: text, exact: true });
+                await link.click();
+                // Skatu pārzīmē pēc klikšķa; līdz tam redzams vēl iepriekšējais panelis.
+                await page.locator('.map-tabs a[aria-current=page]', { hasText: text }).waitFor();
+            };
             const said = text => page.locator('.map-status', { hasText: text }).waitFor();
             await page.goto(base);
             await look('biblioteka');
@@ -264,6 +269,14 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             assert.equal(await scale.inputValue(), '25000');
             const profile = await page.evaluate(() => { const id = location.hash.slice(1).split('/')[0]; return JSON.parse(sessionStorage.getItem('route-map-preview:map:' + id)).printProfiles[0]; });
             assert.deepEqual([profile.grid.stepM, profile.routes.ids, profile.audience], [1000, [], 'participant']);
+            // Zemā datora logā (pārlūka tālummaiņa) lapa paliek salasāma, un visa lapa neritinās.
+            if (name === 'dators') {
+                for (const height of [560, 657]) {
+                    await page.setViewportSize({ width: 1200, height });
+                    assert.ok(await page.evaluate(() => document.querySelector('.map-sheet').clientHeight >= 380 && document.documentElement.scrollHeight <= innerHeight), 'zems logs ' + height);
+                }
+                await page.setViewportSize(options.viewport);
+            }
             // Pavilkšana: 25 mm pa labi mērogā 1:25 000 ir 625 m uz rietumiem; mērogs paliek.
             await page.locator('.stub-sheet').scrollIntoViewIfNeeded();
             const paper = await page.locator('.stub-sheet').boundingBox(), px = paper.width / 210;
