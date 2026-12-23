@@ -511,6 +511,7 @@ const routeInbox = (() => {
         const box = { id: out.inbox, key: out.key, expires: out.expires };
         const data = read();
         data.boxes = [...data.boxes.filter(b => b.expires > Date.now()), box].slice(-6);
+        if (!data.mail && mail()) data.mail = { email: mail(), secret: secret() };
         localStorage.setItem(storeKey, JSON.stringify(data));
         routeDev.log('I', 'Izveidota attālināto darbu iesūtne');
         // A new inbox gets the instructor's e-mail address too (V3); an older server simply refuses — nothing breaks.
@@ -532,13 +533,15 @@ const routeInbox = (() => {
     }
     // V5.11.0 e-mail notices for the inbox owner (server V3). The address is set on every live inbox of this workspace.
     const mailKey = 'route-suite:v1:mail';
-    const mail = () => { try { return localStorage.getItem(mailKey) || ''; } catch { return ''; } };
+    // The confirmed pair is kept with the inboxes, so an inbox made on another device gets the address too. The two separate
+    // keys are the earlier place (this device only) and still hold a pair that is not confirmed yet.
+    const mail = () => { const saved = read().mail; if (saved) return saved.email; try { return localStorage.getItem(mailKey) || ''; } catch { return ''; } };
     // V5.11.2 (server V4): the address is confirmed with a code the server e-mails. The confirmed pair is
     // e-mail + this workspace's random secret (synced with the instructor data; the server keeps only a hash).
     const secretKey = 'route-suite:v1:mail-secret';
     const secret = () => {
         try {
-            let v = localStorage.getItem(secretKey) || '';
+            let v = read().mail?.secret || localStorage.getItem(secretKey) || '';
             if (!/^[a-f0-9]{32}$/.test(v)) { v = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(secretKey, v); }
             return v;
         } catch { return ''; }
@@ -568,7 +571,7 @@ const routeInbox = (() => {
             results.push(out?.ok ? 'ok' : out?.error || 'no-response');
         }
         // Saved on this device also before an inbox exists (it is added to inboxes RouteCards creates later).
-        if (results.includes('ok') || !email || !results.length) { try { email ? localStorage.setItem(mailKey, email) : localStorage.removeItem(mailKey); } catch { } }
+        if (results.includes('ok') || !email || !results.length) { try { localStorage.setItem(storeKey, JSON.stringify({ ...read(), mail: { email, secret: secret() } })); email ? localStorage.setItem(mailKey, email) : localStorage.removeItem(mailKey); } catch { } }
         if (!email) { try { localStorage.removeItem(pendingKey); } catch { } }
         return results;
     }
@@ -1213,11 +1216,13 @@ const routeNotices = (() => {
             const inc = (typeof routeSuite !== 'undefined' && routeSuite.read('incidents:' + suffix)?.count) || 0;
             const res = d.results.length;
             const old = seen[suffix];
+            // The device that received a work has written its notice, which arrives together with the work.
+            const more = old ? d.results.slice(old.r).filter(x => !v.items.some(n => n.target === 'work:' + x.id)).length : 0;
             if (old && announce) {
                 if (inc > old.i) fresh.push({kind: 'incident', category:'incident', group:routeData.groupName(d.group), id: 'incident:' + suffix + ':' + inc, title: tr('Jauns incidents', 'New incident') + (inc - old.i > 1 ? ' · ' + (inc - old.i) : ''),
                     detail: [d.assignment?.title, routeData.groupName(d.group), routeData.activityName(d.activity)].filter(Boolean).join(' · '),
                     href: routeFamily.url('RouteCards', {activity: d.activity, group: d.group}, d.task) + '&view=incidents'});
-                if (res > old.r && drivePulled) fresh.push({kind: 'work', category:'sync', group:routeData.groupName(d.group), id: 'work:' + suffix + ':' + res, title: tr('Jauni darbi no citas ierīces', 'New work from another device') + ': ' + (res - old.r),
+                if (more && drivePulled) fresh.push({kind: 'work', category:'sync', group:routeData.groupName(d.group), id: 'work:' + suffix + ':' + res, title: tr('Jauni darbi no citas ierīces', 'New work from another device') + ': ' + more,
                     detail: [d.assignment?.title, routeData.groupName(d.group)].filter(Boolean).join(' · '), href: '#results'});
             }
             if (!old || old.i !== inc || old.r !== res) { seen[suffix] = {i: inc, r: res}; changed = true; }

@@ -2,6 +2,7 @@
 // RouteMaster build, Virtual Compass V2 (its own Worker, not reachable from outside) and the test server.
 import { TestServer } from './server.mjs';
 import { loginPage } from './login.mjs';
+import { mailboxPage } from './mailbox.mjs';
 export { TestServer };
 
 const COOKIE = 'route_test', DAYS = 180, encoder = new TextEncoder();
@@ -79,6 +80,8 @@ export default {
             return new Response(await server.info(), { headers: headers({ 'content-type': 'application/json' }) });
         }
         if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: headers() });
+        if (url.pathname === '/pasts') return new Response(mailboxPage(await server.mails()), { headers: headers({ 'content-type': 'text/html; charset=utf-8' }) });
+        if (url.pathname === '/pasts.json') return Response.json(await server.mails(), { headers: headers() });
         return file(request, env, url);
     }
 };

@@ -1,5 +1,14 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-23 — sinhronizācija un paziņojumi (aprobācijas 13. un 14. punkts)
+
+- Testa vides iemesli, nevis kļūdas: e-pasta kvota tur bija 0 un Google konts izslēgts. Tagad vēstules ir vides pastkastē `/pasts`, un būve pieņem atsevišķa Google Cloud projekta klientu (`ROUTE_TEST_GOOGLE_ID`). Sīkāk: [TEST-ENV.md](TEST-ENV.md).
+- Kā paredzēts: klātienes darbs, kas nav attālinātā aktivitātē, neveido servera notikumu, paziņojumu vai e-pastu.
+- Labots `apps/master/sync.js`: ja divas atvērtas ierīces katra saņēma jaunus darbus, sinhronizācija prasīja izvēlēties versiju. Tagad saņemtos darbus, sākumus, incidentus un pieprasījumus apvieno pēc ID (`joinArrivals`). Izvēli prasa tikai tad, ja abās ierīcēs mainīts vadītāja darbs, viens ieraksts atšķiras vai ieraksts vienā ierīcē dzēsts.
+- Labots `apps/family/family.js`: par darbu, kam jau ir paziņojums, pēc sinhronizācijas vairs nerodas otrs «Jauni darbi no citas ierīces». Apstiprinātā e-pasta adrese tagad ir kopā ar iesūtnēm (`inbox.mail`), tāpēc tā ir arī otrā ierīcē; vecākas versijas šo lauku ignorē.
+- Jauns tests `tests/notices-devices.cjs`: dators un telefons, īstais Code.gs, imitēts Google.
+- Nav pārbaudīts: īsta Google pieteikšanās, īsts telefons, vēstules piegāde īstā pastkastē.
+- Nākamais: īpašnieks izveido testa Google projektu.
 ## 2026-12-23 — praktiskās aprobācijas 9.–12. un 15. punkts: darbs nepazūd starp kodu un rezultātiem
 
 **Atkārtotā kļūda.** Kartīte no RouteMap, nodarbība sākta RouteCards bez aktivitātes, dalībnieka darbs ievadīts ar īso kodu divas reizes. Pirmā reize izlietoja vienreizējo kodu un ielika laukā garu saiti, otrā atbildēja «Kods nav atrasts», un nākamais mēģinājums izdzēsa vienīgo darba kopiju (tā bija tikai cilnes atmiņā).

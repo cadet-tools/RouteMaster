@@ -28,6 +28,16 @@ for (const entry of await readdir(site, { recursive: true })) {
     await writeFile(path, html.replace('</head>', () => mark));
 }
 
+// E-mails stay in the test mailbox, so the e-mail settings lead there.
+const master = join(site, 'RouteMaster/index.html');
+await writeFile(master, (await readFile(master, 'utf8')).replace('</body>', () => `<script>new MutationObserver(() => {
+    const status = document.querySelector('#mail-status');
+    if (!status || document.querySelector('#test-mailbox')) return;
+    const note = document.createElement('p'), link = document.createElement('a');
+    note.id = 'test-mailbox'; link.href = '/pasts'; link.target = '_blank'; link.textContent = 'testa pastkastē';
+    note.append('Testa vidē vēstules un savienošanas kods ir ', link, ', nevis īstajā e-pastā.'); status.after(note);
+}).observe(document.documentElement, { childList: true, subtree: true })</script></body>`));
+
 // Code.gs as a module: the same text, with Google's services as parameters.
 const code = await readFile(join(root, 'server/apps-script/Code.gs'), 'utf8');
 await writeFile(join(out, 'code-gs.mjs'), 'export function createServer({ SpreadsheetApp, PropertiesService, LockService, CacheService, Utilities, MailApp, ContentService, ScriptApp }) {\n' +
