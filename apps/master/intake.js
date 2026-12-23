@@ -333,8 +333,11 @@ const masterIntake = (() => {
             if (panel !== screen) return;
             screen.manualRun = source === screen.manual;
             await process(screen,value,source !== screen.manual);
-            if (source === screen.manual) form.reset();
+            if (source === screen.manual) { form.reset(); sessionStorage.removeItem(WAITING); }
         } catch (error) {
+            // The page was drawn again meanwhile: the work that waits for its link is tried once more in the new form.
+            if (error?.code === 'closed') setTimeout(() => { if (panel && panel !== screen) receiveWaiting(panel); }, 0);
+            else if (source === screen.manual) sessionStorage.removeItem(WAITING);
             status.dataset.state = 'error';
             status.textContent = error?.userText || (error?.code && error.code !== 'bad-format' ? reasonText(error.code, t) : t('Neizdevās atrast vai saglabāt darbu. Pārbaudi QR, publicēto uzdevumu un šīs ierīces datus.',
                 'Could not match or save this code. Check the QR, published assignment and data on this device.'));
@@ -672,12 +675,12 @@ const masterIntake = (() => {
             const bitmap = await createImageBitmap(file);
             try { return await detect(bitmap); } finally { bitmap.close(); }
         };
-        setTimeout(() => { if (panel === screen) receiveWaiting(screen); }, 0);
+        setTimeout(() => receiveWaiting(screen), 0);
     }
     function receiveWaiting(screen) {
         const text = sessionStorage.getItem(WAITING);
-        if (!text || !screen.form?.elements.code) return;
-        sessionStorage.removeItem(WAITING);
+        if (!text || panel !== screen || !screen.form?.elements.code) return;
+        if (busy) { setTimeout(() => receiveWaiting(screen), 300); return; }
         screen.form.elements.code.value = text;
         read(screen,screen.manual);
     }

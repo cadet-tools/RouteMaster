@@ -41,7 +41,9 @@ module.exports = async ({browser, site}) => {
         await Promise.all([page.waitForURL(/routecards\//), page.locator('#give-card a.button').click()]); await toolReady(page);
         await page.waitForFunction(() => page === 'editor' && !!workspace.activeId);
         await page.evaluate(() => { title = 'Kartīte V51210'; refs = sampleRefs(coordinateDigits(cfg.coordDigits)).slice(0, 4); saveWorkspace(); page = 'qr'; render(); });
-        await page.locator('[data-a=publish]').first().click();
+        // A new card made in the activity is the group's own session: its row has the time and «Sākt».
+        await page.locator('[data-route-time-form] button[type=submit]').first().click(); await page.locator('[data-route-time-form].ok').first().waitFor();
+        await page.locator('[data-a=grpStart]').first().click();
         await page.waitForFunction(() => !!publicTask && !!assignmentLink && routeSuite.assignments(toolContext).some(a => /^#task=/.test(a.learner || '')));
         // Answers with precise, empty, wrong and (searched) imprecise fields; expected tally from the result payload.
         const plan = await page.evaluate(() => {

@@ -50,7 +50,7 @@ module.exports = async ({ browser, site }) => {
         await learner.evaluate(who => { name = who; studentGroup = 'Grupa'; studentSchool = 'Testa skola'; studentIns = 'Ilze Ozola'; saveDraft(true); submit(); }, who);
         await learner.waitForFunction(() => subview === 'sent' && !!packetLink);
     };
-    const received = (page, who) => page.waitForFunction(who => Object.keys(localStorage).some(k => k.startsWith('route-suite:v1:results:') && localStorage[k].includes(who)), who, { timeout: 60000 });
+    const received = (page, who) => page.waitForFunction(who => Object.keys(localStorage).some(k => k.startsWith('route-suite:v1:results:') && localStorage[k].includes(who)), who, { timeout: 40000 }).catch(async e => { await shot(page, 'fail'); console.log(page.url(), await page.evaluate(() => [document.querySelector('#main').innerText.slice(0, 1200), document.querySelector('#intake-status')?.innerText, Object.keys(localStorage).filter(k => /results|assignment/.test(k))])); throw e; });
     const receive = async (page, text) => {
         await page.goto(site + '#inbox'); await page.reload();
         await page.locator('#intake [name=code]').fill(text);

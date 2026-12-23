@@ -372,7 +372,7 @@ body.route-remote .student:has(#route-request-sent.ok) :is(.qr, .qr-part, .short
 .starts-block { margin:6px 0 2px; } .starts-block ul { margin:6px 0 0; padding-left:18px; } .starts-block li { margin:3px 0; }
 body.route-remote .student.card > p.mt:has(#receiptTimer), body.route-remote .student:has(#route-request-sent) [data-a=scanUnlock] { display:none !important; }
 /* V5.11.3: «Pievienot grupu» row never wider than the card (it overflowed by a few px with classic scrollbars at ~1040 px). */
-.map-links > summary { cursor:pointer; font-weight:650; min-height:44px; display:flex; align-items:center; gap:8px; } .map-links > .row { flex-wrap:wrap; gap:8px; }
+.map-links > summary { cursor:pointer; font-weight:650; padding:10px 0; display:list-item; list-style:revert; } .map-links > .row { flex-wrap:wrap; gap:8px; }
 .map-links { grid-column:1 / -1; flex:1 1 100%; min-width:0; } .map-links > .hint { margin:8px 0 0; } #mapLinks { padding-block:8px; }
 .grp-give { border-top:1px solid var(--line); padding-top:14px; }
 .grp-give h3 { margin:0 0 4px; font-size:16px; } .grp-give .row { align-items:flex-end; margin-top:10px; } .grp-add > p.muted { margin:0 0 10px; }
