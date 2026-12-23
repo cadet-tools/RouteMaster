@@ -202,10 +202,17 @@ const routeMapUI = (() => {
                 ...(views[tab] || (() => editorView(STUDIO.includes(tab) ? tab : '')))()
             ];
         }
+        const keepView = (view, tell) => { try { project = store.save({ ...project, view }); } catch (e) { if (!e.code) throw e; if (tell) say(explain(e), true); } };
+        // Uzdevuma mērogs, pēc kura dalībnieks mēra: vadītāja izvēle, citādi dalībnieka drukas kartes mērogs.
+        // Izdotajā kartītē tas iesalst (`cfg.scale`); kartes tuvināšana to nemaina.
+        const taskScale = () => project.view?.taskScale || project.printProfiles.find(p => p.audience === 'participant' && p.extent.scale)?.extent.scale || 25000;
+        const taskScales = () => [...new Set([...SCALES, taskScale(), ...project.printProfiles.map(x => x.extent.scale).filter(Boolean)])].sort((a, b) => a - b);
+        const setTaskScale = n => keepView({ ...project.view, taskScale: n }, true);
         function editorView(tab) {
             editor = routeMapEditor.open({ h, t, english: () => lang === 'en', button, field, edit, commit, undo, canUndo: () => history.length > 0, say, explain, engine, assets, relink, tab, routePanel, project: () => project, route: currentRoute, readOnly: () => readOnly,
                 // Skats nav satura izmaiņa: neveido redakciju un nerāda paziņojumu.
-                saveView: view => { try { project = store.save({ ...project, view }); } catch (e) { if (!e.code) throw e; } } });
+                saveView: view => keepView({ ...view, ...(project.view?.taskScale && { taskScale: project.view.taskScale }) }),
+                taskScale, taskScales, setTaskScale });
             return [editor.node];
         }
         function printView() {
@@ -338,7 +345,7 @@ const routeMapUI = (() => {
         }
         function cards() {
             const r = currentRoute();
-            rules ||= { ...model.copy(model.DEFAULTS), printScale: project.printProfiles.find(p => p.audience === 'participant' && p.extent.scale)?.extent.scale || 25000 };
+            rules = { ...(rules || model.copy(model.DEFAULTS)), printScale: taskScale() };
             let envelope;
             const version = store.versions(project.id).find(v => v.projectRevision === project.revision);
             try { if (!r) model.fail('no-route'); if (r.pointIds.length < 2) model.fail('short-route'); envelope = model.buildHandoff(project, r.id, engine.measureRoute(model.answerGrid(project), r.id), { ...rules, fields: undefined, publishedMapId: version?.id }); }
@@ -375,7 +382,7 @@ const routeMapUI = (() => {
                     choose(t('Koordinātu cipari', 'Coordinate digits'), rules.digits, model.DIGITS.map(d => [d, d + (d === 12 ? t(', pilna koordināta', ', full coordinate') : ', ' + 10 ** (5 - d / 2) + ' m')]), v => { rules.digits = +v; }),
                     choose(t('Leņķis', 'Bearing'), rules.angleStepDeg, [[0.1, '0,1°'], [1, '1°'], [5, '5°']], v => { rules.angleStepDeg = +v; }),
                     choose(t('Attālums', 'Distance'), rules.distanceStepM, [[1, '1 m'], [10, '10 m'], [50, '50 m']], v => { rules.distanceStepM = +v; }),
-                    choose(t('Kartes mērogs', 'Map scale'), rules.printScale, [...new Set([...SCALES, rules.printScale, ...project.printProfiles.map(x => x.extent.scale).filter(Boolean)])].sort((a, b) => a - b).map(s => [s, '1:' + s.toLocaleString('lv-LV')]), v => { rules.printScale = +v; }))),
+                    choose(t('Uzdevuma mērogs', 'Task scale'), rules.printScale, taskScales().map(s => [s, '1:' + s.toLocaleString('lv-LV')]), v => setTaskScale(+v)))),
                 h('div', { class: 'card' }, h('h2', {}, t('Mērogs, režģis un instrumenti', 'Scale, grid and instruments')), conflicts.length
                     ? h('ul', { class: 'map-conflicts' }, conflicts.map(m => h('li', {}, describe[m.code](m))))
                     : h('p', { class: 'muted' }, t('Nesaderību nav: atbildes var nomērīt ar izvēlēto karti.', 'No conflicts: the answers can be measured on the chosen map.'))),

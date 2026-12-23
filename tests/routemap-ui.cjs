@@ -157,9 +157,25 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             await page.keyboard.press('Escape');
             await page.locator('.map-canvas').click({ position: { x: 5, y: 200 } });
             assert.equal(await pop.isVisible(), false);
-            await page.getByLabel('Mērogs ekrānā').selectOption('50000');
+            // Skata mērogs ir augšā blakus slāņiem un režģim; uzdevuma mērogu tas nemaina, un robežu nosaka pamatkarte.
+            const view = page.getByRole('button', { name: /^Skata mērogs 1:/ }), whole = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('route-map-preview:map:' + location.hash.slice(1).split('/')[0])));
+            await view.click();
+            assert.ok(await pop.getByRole('button', { name: /^1:10\s000$/ }).isDisabled(), 'Otra karte tik tuvu neiet');
+            await pop.getByText(/^Šo pamatkarti tuvāk par 1:20\s000/).waitFor();
+            await pop.getByRole('button', { name: /^1:50\s000$/ }).click();
             assert.equal(await page.evaluate(() => sameMap.getScale()), 50000);
+            await page.getByRole('button', { name: /^Skata mērogs 1:50\s000$/ }).waitFor();
+            assert.match(await page.locator('.studio-task').textContent(), /1:25\s000$/, 'uzdevuma mērogs paliek');
+            const revision = (await whole()).revision;
+            await pop.getByLabel('Uzdevuma mērogs').selectOption('10000');
+            assert.match(await page.locator('.studio-task').textContent(), /1:10\s000$/);
+            assert.equal(await page.evaluate(() => sameMap.getScale()), 50000, 'karte paliek, kur bija');
+            await look('merogs');
+            await page.keyboard.press('Escape');
             await page.evaluate(() => [...mapEngine.open][0].emit('viewChanged', { view: { center: { space: 'wgs84', lat: 57, lng: 24 }, zoom: 12, rotationDeg: 0 } }));
+            const zoomed = await whole();
+            assert.deepEqual([zoomed.view.zoom, zoomed.view.taskScale, zoomed.revision], [12, 10000, revision], 'tuvināšana uzdevuma mērogu nemaina');
+            assert.equal(await page.evaluate(() => 'taskScale' in ([...mapEngine.open][0].project().view || {})), false);
             await page.evaluate(() => [...mapEngine.open][0].emit('layerError', { layerId: 'over-1' }));
             await said('neielādējās: Takas');
             // Izņemts slānis: dzinēja skaidrojums un atvērta karšu izvēle.
@@ -167,6 +183,12 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             await said('Karte „Vecā” vairs nav pieejama.');
             await pop.getByText('Kartes slāņi').waitFor();
             await page.keyboard.press('Escape');
+
+            await tab('Nodot RouteCards');
+            assert.equal(await page.getByLabel('Uzdevuma mērogs').inputValue(), '10000');
+            await page.getByLabel('Uzdevuma mērogs').selectOption('25000');
+            await tab('Karte');
+            assert.match(await page.locator('.studio-task').textContent(), /1:25\s000$/);
 
             // Noformējums: visiem, vienam, savs simbols; saglabājas pēc pārlādes un ir atsaucams.
             await tab('Noformējums');
@@ -495,9 +517,9 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             await page.getByLabel('Esmu pārbaudījis aprēķinātās atbildes').check();
             await page.getByText('Šis ir izmēģinājums').waitFor();
             await page.getByText('Nesaderību nav').waitFor();
-            await page.getByLabel('Kartes mērogs').selectOption('50000');
+            await page.getByLabel('Uzdevuma mērogs').selectOption('50000');
             await page.getByText('Kartītē norādīts mērogs 1:50').waitFor();
-            await page.getByLabel('Kartes mērogs').selectOption('25000');
+            await page.getByLabel('Uzdevuma mērogs').selectOption('25000');
             await page.getByLabel('Esmu pārbaudījis aprēķinātās atbildes').check();
             await look('nodosana');
             await send.click();
