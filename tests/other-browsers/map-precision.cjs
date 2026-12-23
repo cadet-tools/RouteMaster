@@ -4,7 +4,7 @@
 // on the points with the mouse, as a participant does. The truth is computed here, not by the engine.
 // Path: RouteMap -> version -> RouteCards -> activity -> RouteWrite, once per scale. Synthetic data, blank map tiles.
 //   node tests/other-browsers/map-precision.cjs <site built with ROUTE_MAP=1 and the engine> [folder for the results]
-// Needs pdftoppm. Prints the largest errors. FLOW=<folder of the tests> takes map-flow.cjs from another checkout.
+// Needs pdftoppm. Prints the largest errors. OLD_COMPASS=1 for an engine before 0.18.1. FLOW=<folder of the tests> takes map-flow.cjs from another checkout.
 const assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib');
 const { execFileSync } = require('node:child_process'), { chromium } = require('playwright');
 const { grade } = require(path.join(process.env.FLOW || path.join(__dirname, '..'), 'map-flow.cjs'));
@@ -153,6 +153,7 @@ async function interactive(browser, link, scale, errors) {
             await turn(page, 'ruler', 'body', async () => (await ruler())[0], async () => screenAngle(...await ruler()), screenAngle(a, b));
             await put(page, 'ruler', zero, a);
             const [o, e] = await ruler(), mm = Math.hypot(e[0] - o[0], e[1] - o[1]) / 100, along = ((b[0] - o[0]) * (e[0] - o[0]) + (b[1] - o[1]) * (e[1] - o[1])) / Math.hypot(e[0] - o[0], e[1] - o[1]);
+            if (leg === LEGS[1]) await page.screenshot({ path: path.join(out, `ruler-${scale}.png`) });
             result.distance.push(along / mm * scale / 1000 - leg.distance);
         }
         await tool('ruler').click();
@@ -174,6 +175,9 @@ async function interactive(browser, link, scale, errors) {
         await tool('compass').click();
         const centre = async () => (await spots(page, '.vci-compass-scale', [[.5, .5]]))[0], base = () => top(page, '.vci-compass-base'), dial = () => top(page, '.vci-compass-scale');
         result.compass = [];
+        // The participant turns the dial: it must not open already pointing north.
+        const opened = wrap(await dial() - north); if (process.env.OLD_COMPASS !== '1') assert.ok(Math.abs(opened) > 20, `the compass opens with its dial ${opened.toFixed(1)} degrees from north`);
+        await page.screenshot({ path: path.join(out, `compass-${scale}.png`) });
         for (const leg of LEGS) {
             await turn(page, 'compass', 'body', centre, base, screenAngle(place[leg.a.id], place[leg.b.id]) - 270);
             await turn(page, 'compass', 'dial', centre, dial, north);
