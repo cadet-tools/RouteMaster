@@ -687,3 +687,14 @@ Apraksts: [ROUTEWRITE-MAP.md](ROUTEWRITE-MAP.md). Izslēgts pēc noklusējuma (`
 - **Saderība** (pēc īpašnieka lūguma): RouteCards brīdina, ja kartītes mērogs, režģa solis vai kalibrēšana nesader ar digitālās kartes instrumentiem; tests pārbauda, ka koordinātu noteicējs saglabā kartes mērogu vairākos tālinājumos. Dzinējs 0.6.1.
 - **Lineāls kartītes mērogā**: 1 cm uz lineāla ir tikpat, cik uz drukātas kartes šajā mērogā; pielaide milimetros atbilst. Kompasa malai paliek 1 : 25 000, par to RouteCards brīdina. Dzinējs 0.9.0.
 - **Kompass telefonā**: poga izmēra atjaunošanai un izvēle, ko griež divi pirksti. Slēpjot punktus, izslēdzas arī maršruta līnija. OpenStreetMap licences saite pēc iesniegšanas. Dzinējs 0.13.0.
+
+## 2026-12-23 — izkārtojums visās pārlūka tālummaiņās (zars `claude/project-thread-og5ktd`, nav publicēts)
+Praktiskās aprobācijas 11. punkts (un 10. punkta tālummaiņas daļa). Sākumpunkts PR 72 zars e6d3009. Versija, dati un `baseline/` nav mainīti. Kļūdas ir arī publicētajā V5.13.3.
+- **Kopīgais cēlonis**: pārlūka tālummaiņa padara logu šaurāku un zemāku CSS pikseļos (1366×650 ekrāns pie 200 % ir 683×325). Izkārtojuma robežas bija pārbaudītas telefonam un pilnam datora platumam, bet ne platumam starp tiem.
+- **RouteCheck «Rezultāti»**: divas pogas virs darba kļuva 220 px augstas (platuma pamats kolonnā kļuva par augstumu); saraksts un darbs spiedās blakus, lai gan vietas nebija, un koordinātas lūza pa cipariem. Tagad šaurā logā saraksts ir virs darba.
+- **Master**: «Uzdevumi» nosaukums lūza pa zilbēm, jo četras pogas atņēma platumu; «Rezultāti» poga «Atvērt» 1367–1520 px logā zaudēja rāmi un uzdevuma nosaukums bija pa vārdam rindā; «Nodarbības gaita» pogas izgāja no kartītes; «Incidenti» virsrakstā bija redzams HTML; dzēšanas pogas teksts tumšajā režīmā bija grūti salasāms.
+- **RouteCards** grupas lapa 360 px ekrānā bija platāka par telefonu. **RouteWrite** kontrolpunktu apļi telefonā bija saplacināti ovālos.
+- **Zemi logi** (telefons guļus, 175–200 %): galvene, uzdevuma izvēle un cilnes kopā aizņēma vairāk nekā pusi ekrāna; tagad uzdevuma izvēle un cilnes ir vienā rindā.
+- **Pogu rindas**, kas neietilpst, platākā logā veido vienādas kolonnas, nevis četras joslas visā platumā; tās pārrēķina arī pēc sānu izvēlnes sakļaušanas.
+- **Tests**: jauns `tests/layout-zoom.cjs` — 31 skats × 33 loga izmēri (67–200 % uz 1366, 1536 un 1920 px ekrāna; 360, 375, 390 un 430 px telefons un planšetes abās orientācijās). Ar e6d3009 būvi neiziet, ar labojumu iziet. Sekmīgi arī `visual-quality` un `mobile-suite`. Pilnā regresija šajā zarā nav palaista (V5.11.5).
+- **Nav šajā zarā**: RouteCards kartītes tabula («nevērtē»), RouteMap Studio un RouteWrite kartes panelis — tos labo savos zaros; pēc apvienošanas pārbaudi atkārto. Īsts telefons nav pārbaudīts.

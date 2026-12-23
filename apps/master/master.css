@@ -182,7 +182,7 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
     .route-master .dash-row .tools { width:100%; justify-content:flex-start; }
 }
 .route-master .danger-card { border-color:color-mix(in srgb, var(--bad) 40%, var(--line)); }
-.route-master button.danger, .danger-dialog button.danger { background:var(--bad); border-color:var(--bad); color:#fff; }
+.route-master button.danger, .danger-dialog button.danger { background:var(--bad); border-color:var(--bad); color:var(--accent-ink, #fff); }
 .danger-dialog .danger-step input { width:20px; height:20px; }
 
 /* Result tables: links into the detailed RouteCheck review; on phones each row becomes a card (no sideways overflow). */
@@ -526,3 +526,25 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
   .route-master .res-actions > * { justify-content:center; text-align:center; }
   .route-master .res-actions .res-code-none { display:none; }
 }
+
+/* Layout at every browser zoom and window size (practical trial 2026-12-23, point 11): the name of an assignment keeps its
+   width; its four buttons go below it when they do not fit beside it (they squeezed the name to a few letters per line). */
+@media (min-width:681px) and (max-width:1366px) {
+    .route-master .dash-row.has-pick, .route-master ul.rows > li:has(> .sess-pick) { grid-template-columns:auto minmax(0, 1fr); }
+    .route-master .dash-row.has-pick > .tools, .route-master ul.rows > li:has(> .sess-pick) > .tools { grid-column:2; justify-content:flex-start; }
+}
+/* «Nodarbības gaita» beside another card: the button goes below the text before it leaves the card. */
+@media (min-width:681px) and (max-width:1180px) {
+    .route-master .checklist li { grid-template-columns:34px minmax(0, 1fr); }
+    .route-master .checklist li > .button { grid-column:2; justify-self:start; }
+}
+/* The results table scrolls inside its own card with readable columns instead of one word per line. */
+@media (min-width:681px) {
+    .route-master .res-table [data-label="Uzdevums"], .route-master .res-table [data-label="Assignment"], .route-master .res-table [data-label="Task"] { min-width:15rem; }
+    .route-master .res-table [data-label="Vārds"], .route-master .res-table [data-label="Name"] { min-width:11rem; }
+    .route-master .res-table [data-label="Iesniegts"], .route-master .res-table [data-label="Submitted"] { min-width:6.5rem; }
+}
+@media (max-width:680px) { .route-master table.results td > :is(.chip, .lvl) { flex:0 0 auto; width:fit-content; } .route-master table.results td > .lvl { margin-left:auto; } }
+/* The row's three buttons never shrink below their text (between 1367 and 1520 px «Atvērt» lost its frame). */
+.route-master .res-table .res-actions { width:max-content; }
+.route-master .res-table .res-actions > .button { box-sizing:border-box; }
