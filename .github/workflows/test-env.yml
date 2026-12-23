@@ -11,6 +11,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -63,3 +65,24 @@ jobs:
           EXPECT_COMMIT: ${{ github.sha }}
           SITE: ${{ steps.deploy.outputs.url }}
         run: node test-env/smoke.mjs "$SITE"
+  # Īsts lietotāja ceļš izvietotajā vidē ar tās serveri: no kartes izveides līdz vērtējumam, klātienē un attālināti.
+  path:
+    needs: deploy
+    if: needs.deploy.outputs.url
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [map-to-grade, activity-modes]
+    env:
+      TEST_PHRASE: ${{ secrets.TEST_PHRASE }}
+      SITE: ${{ needs.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm install --no-save --no-package-lock playwright@1.58.2
+      - run: ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium) node test-env/run-test.cjs "$SITE" "tests/${{ matrix.test }}.cjs"

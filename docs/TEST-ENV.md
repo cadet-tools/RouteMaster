@@ -1,6 +1,6 @@
 # Tiešsaistes testa vide
 
-Statuss (2026-12-23): sagatavota un pārbaudīta lokāli, **vēl nav pieslēgta**. Vajag īpašnieka Cloudflare kontu. Publisko versiju šī vide nemaina: to publicē tikai `main`.
+Statuss (2026-12-23): **darbojas**, <https://routemaster-tests.cadet-latvia.workers.dev>. Publisko versiju šī vide nemaina: to publicē tikai `main`.
 
 ```mermaid
 flowchart LR
@@ -15,10 +15,10 @@ flowchart LR
 
 ## Kā tā darbojas
 
-- **Viena saite:** `https://routemaster-tests.<konts>.workers.dev`. Sākumlapa ved uz visiem moduļiem un rāda versiju un atjaunināšanas laiku.
+- **Viena saite:** <https://routemaster-tests.cadet-latvia.workers.dev>. Sākumlapa ved uz visiem moduļiem un rāda versiju un atjaunināšanas laiku.
 - **Ieeja:** viss, izņemot ikonas un `manifest.webmanifest`, ir aiz piekļuves frāzes. Ierīce to atceras 180 dienas. Uzdevuma saite vai QR pēc frāzes turpinās tajā pašā adresē. Dalībniekiem testā frāze jāievada vienreiz. Mainot `TEST_PHRASE`, visas ierīces tiek izrakstītas. Pēc 10 nepareiziem mēģinājumiem no vienas adreses ieeja apstājas uz 10 minūtēm.
 - **Serveris:** `server/apps-script/Code.gs` bez izmaiņām, bet uz Cloudflare krātuves (`test-env/server.mjs`), adresē `/server/exec`. Tāpēc īsie kodi un attālinātās aktivitātes strādā, un servera izmaiņas nonāk testā kopā ar pārējo kodu.
-- **Atjaunināšana:** `.github/workflows/test-env.yml` pēc katras izmaiņas integrācijas zarā palaiž ātros testus, uzbūvē, izvieto un pārbauda vietni. V2 un dzinēju tāpat izvieto privātais repozitorijs. Ja kāds solis neizdodas pirms izvietošanas, paliek iepriekšējā versija.
+- **Atjaunināšana:** `.github/workflows/test-env.yml` pēc katras izmaiņas integrācijas zarā palaiž ātros testus, uzbūvē, izvieto un pārbauda vietni. V2 un dzinēju tāpat izvieto privātais repozitorijs. Pēc tam ar īstu pārlūku vidē iziet `map-to-grade` un `activity-modes`. Ja kāds solis neizdodas pirms izvietošanas, paliek iepriekšējā versija.
 - **Zars:** pašlaik `claude/project-thread-yow1nj`. Ja integrācijas zars mainās, nomaini `branches` darbplūsmā.
 - **Versija:** `5.13.3` vietā ir `5.13.3NNNNN`, kur pēdējie cipari ir izmaiņu skaits. Bez tā atvērtās lapas nepiedāvātu jauno versiju.
 
@@ -33,7 +33,7 @@ flowchart LR
 
 Pārlūkam piegādātu kodu nevar noslēpt: kas var atvērt lapu, var to izlasīt. Tāpēc aizsargā ieeju, nevis kodu. Dzinējs ir saspiests un bez avota kartēm. Tas nav ne publiskajā repozitorijā, ne Actions artefaktos vai žurnālos. Kam iedod frāzi, tam dzinēja būve ir pieejama. Pirmkods ar komentāriem un vēsturi paliek privātajā repozitorijā. Publiskai produkcijas versijai šīs ieejas nebūs, tāpēc lēmums par dzinēja publicēšanu paliek atsevišķs.
 
-## Pieslēgšana (vienreiz)
+## Pieslēgšana (jau izdarīta)
 
 1. Cloudflare bezmaksas konts; panelī atver «Workers & Pages», lai kontam rodas `workers.dev` adrese.
 2. API atslēga no veidnes «Edit Cloudflare Workers».

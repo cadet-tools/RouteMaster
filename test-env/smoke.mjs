@@ -1,16 +1,39 @@
 // Checks a running test environment: closed without the phrase, open with it. TEST_PHRASE=… node test-env/smoke.mjs <address>
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 
 const site = process.argv[2].replace(/\/$/, ''), phrase = process.env.TEST_PHRASE;
 const ask = (path, options) => fetch(site + path, { redirect: 'manual', ...options });
-// A new version can take a moment to reach every Cloudflare location.
-for (let i = 0; i < 20 && (await ask('/').catch(() => ({ status: 0 }))).status !== 401; i++) await new Promise(done => setTimeout(done, 3000));
+const local = site.startsWith('http://localhost');
+// A new address or version takes a while to reach every Cloudflare server, so wait for ten good answers in a row.
+for (let good = 0, tries = 0; good < 10 && tries < 90; tries++) {
+    const status = (await ask('/').catch(() => ({ status: 0 }))).status;
+    good = status === 401 ? good + 1 : 0;
+    await new Promise(done => setTimeout(done, status === 401 ? 200 : 2000));
+}
 
 for (const path of ['/', '/versija.json', '/RouteMaster/', '/RouteMaster/routemap/engine.js', '/RouteMaster/routecards/', '/v2/', '/v2/versija.json', '/server/exec'])
     assert.equal((await ask(path)).status, 401, path + ' must be closed');
 assert.equal((await ask('/server/exec', { method: 'POST', body: '{"action":"inbox.create"}' })).status, 401);
 assert.equal((await ask('/', { headers: { cookie: 'route_test=9999999999999.' + '0'.repeat(64) } })).status, 401, 'a made-up ticket');
+// Every published file is closed, except the names and icons that browsers ask for without cookies.
+const folder = new URL('../dist-test/site/', import.meta.url), open = /\/(manifest\.webmanifest|assets\/icon-[\w-]+\.png)$/;
+const files = (await readdir(folder, { recursive: true, withFileTypes: true })).filter(f => f.isFile())
+    .map(f => '/' + (f.parentPath + '/' + f.name).split('/dist-test/site/')[1].replace(/^\/+/, ''));
+assert.ok(files.length > 300, 'the build is complete');
+for (let i = 0; i < files.length; i += 25) await Promise.all(files.slice(i, i + 25).map(async path => {
+    const { status } = await ask(path.split('/').map(encodeURIComponent).join('/'));
+    assert.equal(status, open.test(path) ? 200 : 401, path);
+}));
+// Addresses made to look like an open file do not open a closed one.
+for (const path of ['/RouteMaster/family.js/manifest.webmanifest', '/RouteMaster/family.js%3F/manifest.webmanifest', '/RouteMaster/family.js%23/assets/icon-1.png', '/v2/index.html%00/icons/icon-1.png', '/RouteMaster/manifest.webmanifest%2F..%2Ffamily.js'])
+    assert.notEqual((await ask(path)).status, 200, path);
+if (!local) {
+    const plain = await fetch(site.replace('https:', 'http:') + '/', { redirect: 'manual' });
+    assert.ok([301, 308].includes(plain.status) && plain.headers.get('location').startsWith(site), 'only https');
+    const direct = await fetch(site.replace('routemaster-tests', 'virtual-compass-v2-tests') + '/', { redirect: 'manual' }).catch(() => ({ status: 0 }));
+    assert.ok(direct.status === 404 || direct.status === 0, 'V2 has no address of its own: ' + direct.status);
+}
 const enter = phrase => ask('/ieeja', { method: 'POST', body: JSON.stringify({ phrase }) });
 assert.equal((await enter('nepareiza-fraze')).status, 403);
 const entered = await enter(phrase);
@@ -28,4 +51,5 @@ for (const path of ['/', '/RouteMaster/', '/RouteMaster/routemap/', '/RouteMaste
 assert.equal((await (await ask('/server/exec', { headers })).json()).service, 'route-shortcode');
 const family = await (await ask('/RouteMaster/family.js', { headers })).text();
 assert.ok(family.includes("const ROUTE_SHORTCODE_URL = \"/server/exec\"") && !family.includes('/macros/s/AK'), 'only the test server');
+console.log(files.length + ' files closed without the phrase');
 console.log('Test environment works: ' + version.version + ' (' + version.commit + ')');
