@@ -96,6 +96,14 @@
 .map-page main:has(.studio)>.map-warn{margin:0;border-radius:0;padding:8px 16px}
 .map-bar{display:flex;align-items:center;gap:0 18px;flex-wrap:wrap}
 .map-bar:not(:has(~:is(.studio,.map-print))){margin-bottom:16px;border-bottom:1px solid var(--line)}
+/* Galvene visās kartes sadaļās ir vienā vietā, lai cilnes nelēktu; saturs paliek lasāmā platumā. */
+@media (min-width:901px) and (min-height:560px){
+    .map-page:has(.map-bar)>.top{min-height:52px;padding-block:4px}
+    .map-page:has(.map-bar)>.map-preview-note{padding-block:4px}
+    .map-page main:has(>.map-bar){max-width:none;width:100%;padding:0 0 48px}
+    .map-page main>.map-bar:not(:has(~:is(.studio,.map-print))){padding:4px 16px;margin-bottom:20px;background:var(--surface)}
+    .map-page main:has(>.map-bar)>:not(.map-bar,.studio,.map-print,.map-status){width:min(956px,100% - 44px);margin-inline:auto}
+}
 .map-back{white-space:nowrap}
 .map-bar:has(~.studio){padding:4px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
 .map-bar .map-title{flex:1 1 240px;max-width:460px;align-items:center}
@@ -248,7 +256,11 @@
     .studio{grid-template-columns:64px minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr)}
     .studio-stage,.studio-rail{grid-row:auto}
     .studio-rail{flex-direction:column;border-top:0;border-right:1px solid var(--line);padding:4px;overflow-x:hidden;overflow-y:auto}
-    .studio-tool{flex:none;min-width:0;min-height:46px;font-size:11px}
+    .studio-rail{gap:0}
+    .studio-tool{flex:none;min-width:0;min-height:38px;padding:3px 1px;gap:1px;font-size:10.5px}
+    .studio-tool svg{width:17px;height:17px}
+    .studio-rail .tool-panel{position:sticky;bottom:0;background:var(--surface)}
+    .studio-rail .tool-panel.on{background:var(--accent-soft)}
     .studio-panel{grid-row:auto;width:290px;max-height:none;border-top:0;border-left:1px solid var(--line);border-radius:0}
     .studio-hint{bottom:58px}
     .studio-foot{min-height:30px}

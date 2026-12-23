@@ -275,6 +275,15 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
                     await page.setViewportSize({ width: 1200, height });
                     assert.ok(await page.evaluate(() => document.querySelector('.map-sheet').clientHeight >= 380 && document.documentElement.scrollHeight <= innerHeight), 'zems logs ' + height);
                 }
+                // Cilnes visās sadaļās ir vienā vietā.
+                await page.setViewportSize({ width: 1366, height: 768 });
+                const places = new Set();
+                for (const name of ['Karte', 'Versijas', 'Nodot RouteCards', 'Druka']) {
+                    await tab(name);
+                    const box = await page.locator('.map-tabs a').first().boundingBox();
+                    places.add(Math.round(box.x) + ',' + Math.round(box.y));
+                }
+                assert.equal(places.size, 1, 'cilnes lec: ' + [...places].join(' '));
                 await page.setViewportSize(options.viewport);
             }
             // Pavilkšana: 25 mm pa labi mērogā 1:25 000 ir 625 m uz rietumiem; mērogs paliek.
