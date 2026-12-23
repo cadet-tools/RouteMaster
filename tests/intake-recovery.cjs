@@ -74,11 +74,11 @@ module.exports = async ({ browser, site }) => {
         assert.equal(await page.locator('#intake-kept li').count(), 2, 'both works survive leaving and reloading');
         assert.equal(await page.locator('#intake-status').innerText(), '', 'no error on every visit');
         for (const width of [360, 1366]) for (const theme of ['light', 'dark']) {
-            await page.setViewportSize({ width, height: 900 }); await page.emulateMedia({ colorScheme: theme });
+            await page.setViewportSize({ width, height: 900 }); await page.evaluate(theme => { localStorage.setItem('route-suite:v1:appearance', theme); applyTheme(); }, theme);
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no overflow at ' + width);
             await shot(page, `kept-${width}-${theme}`);
         }
-        await page.emulateMedia({ colorScheme: 'light' });
+        await page.evaluate(() => { localStorage.setItem('route-suite:v1:appearance', 'light'); applyTheme(); });
 
         // 2. One press links the session and receives everything that waited for it. The same code again: already received.
         await page.locator('#intake-kept li', { hasText: 'Anna Pirmā' }).locator('[data-intake-link]').click();
