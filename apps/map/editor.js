@@ -203,6 +203,7 @@ const routeMapEditor = (() => {
             const { type, stepM } = p().grid, kinds = [['lks92', 'LKS-92'], ['mgrs', 'MGRS'], ['none', t('Bez režģa', 'No grid')]];
             return [h('div', { class: 'pop-list', role: 'radiogroup', 'aria-label': t('Režģis', 'Grid') }, kinds.map(([id, name]) => radio('map-grid', id, name, id === type, d => { d.grid = id === 'none' ? { type: id } : { type: id, stepM: d.grid.stepM || 1000 }; if (id === 'none') d.participantView.grid = false; }))),
                 engine.gridStep && type !== 'none' && field(t('Režģa solis', 'Grid step'), h('select', { disabled: readOnly, onchange: e => { const v = +e.target.value; change(d => { d.grid.stepM = v; }); } }, [...new Set([...STEPS, stepM])].sort((a, b) => a - b).map(s => h('option', { value: s, selected: s === stepM }, km(s) + ' m')))),
+                type !== 'none' && h('p', { class: 'muted' }, t('Tālā skatā līnijas ir retākas, lai karte paliktu salasāma.', 'When zoomed out, lines are sparser so the map stays readable.')),
                 type !== 'none' && screenNote(),
                 type === 'mgrs' && h('p', { class: 'muted' }, t('MGRS režģis ir tikai kartē. Leņķi, attālumi un kartītes atbildes paliek LKS-92 režģī.', 'The MGRS grid is on the map only. Bearings, distances and card answers stay in LKS-92.'))];
         }
@@ -316,7 +317,7 @@ const routeMapEditor = (() => {
         }
         function paintReadout() {
             const x = p().points.find(y => y.id === selected);
-            if (!x) { readout.textContent = geo() ? p().points.length + t(' punkti · režģis ', ' points · grid ') + (p().grid.type === 'none' ? t('izslēgts', 'off') : { lks92: 'LKS-92', mgrs: 'MGRS' }[p().grid.type] + ', ' + km(p().grid.stepM) + ' m') : t('Karte nav kalibrēta', 'The map is not calibrated'); return; }
+            if (!x) { readout.textContent = geo() ? p().points.length + t(' punkti · režģis ', ' points · grid ') + (p().grid.type === 'none' ? t('izslēgts', 'off') : { lks92: 'LKS-92', mgrs: 'MGRS' }[p().grid.type]) : t('Karte nav kalibrēta', 'The map is not calibrated'); return; }
             if (!geo()) { readout.textContent = x.name + ' · ' + t('karte nav kalibrēta', 'the map is not calibrated'); return; }
             const g = lks(x);
             readout.textContent = x.name + ' · LKS-92 X ' + km(Math.floor(g.e)) + ' Y ' + km(Math.floor(g.n)) + (p().grid.type === 'mgrs' && engine.toMgrs ? ' · MGRS ' + engine.toMgrs(wgs(x, g), 5) : '');
