@@ -299,8 +299,8 @@ const masterIntake = (() => {
         for (const handler of handlers) {
             const token = handler.parse(value);
             if (!token || token.length > 100000) continue;
-            let match;
-            try { match = await handler.match(token); } catch (error) { throw Object.assign(error, {source:value}); }
+            screen.token = value;
+            const match = await handler.match(token);
             if (!match) throw fail(staleMatch ? 'task-changed' : 'no-task');
             if (!alive(screen)) throw fail('closed');
             let result;
@@ -348,7 +348,7 @@ const masterIntake = (() => {
                 const {title,group} = error.task, link = document.createElement('a');
                 status.textContent = t(`Darbs ir atpazīts, bet nav saņemts: uzdevums „${title}”${group ? ` (grupa „${group}”)` : ''} izsniegts RouteCards bez RouteMaster aktivitātes. Sasaisti to, un darbs tiks saņemts bez jauna koda.`,
                     `The work is recognised but not received: “${title}”${group ? ` (group “${group}”)` : ''} was given out in RouteCards without a RouteMaster activity. Link it and the work will be received without a new code.`);
-                try { sessionStorage.setItem(WAITING, error.source || screen.resolved); } catch { }
+                try { sessionStorage.setItem(WAITING, screen.token); } catch { }
                 link.className = 'button primary'; link.dataset.intakeLink = ''; link.href = 'routecards/?view=data&return=inbox';
                 link.textContent = t('Sasaistīt un saņemt','Link and receive');
                 status.append(' ', link);
