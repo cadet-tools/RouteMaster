@@ -264,6 +264,8 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             assert.equal(await scale.inputValue(), '25000');
             await scale.selectOption('10000');
             await page.getByText('Karte neietilpst lapā').waitFor();
+            // Lēnā datorā «toggle» notikums atnāk pēc pārzīmēšanas, un tikko atvērtās sadaļas atkal ir ciet.
+            await sections();
             await page.getByRole('button', { name: 'Iestatīt mērogu 1:25' }).waitFor();
             assert.equal(await scale.inputValue(), '10000');
             await press('1:25 000');

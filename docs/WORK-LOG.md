@@ -714,11 +714,11 @@ Praktiskās aprobācijas 11. punkts (un 10. punkta tālummaiņas daļa). Sākump
 - 7. punkts: `routeSuite.mapLinks()` — atvērt, drukāt dalībnieka un vadītāja karti, rediģēt (jauna versija), atvērt projektu; RouteCards kartītē, iestatījumos un «Uzdevumu sākšanā», RouteMaster pie uzdevuma. Izsniegtā versija nemainās.
 - Kartes bloks un kartes izvēle kartītē ir redzami uzreiz pēc nodošanas no RouteMap, nevis tikai pēc nākamās pārzīmēšanas (`map-choice.js`; pārbauda `map-to-grade`).
 - Pēdējie atradumi: Safari dzinējā (WebKit) nevarēja izlabot vienu koordinātes ciparu, jo pilns lauks ciparu nepieņēma (`answer-edit.mjs`); «Iesniegumi» pilnu saiti vairs nerāda ar lielajiem burtiem; atstarpe zem «Visas aktivitātes».
-- Dzinējs 0.17.1: otrā koordinātu metode «Nulle kvadrāta stūrī vai pie malas» ar diviem paņēmieniem tekstā un attēlos; punktu nosaukumi PDF nepārklājas.
+- Dzinējs 0.17.2 (punktu likšanas režīmā dubultskāriens karti netuvina), kopš 0.17.1: otrā koordinātu metode «Nulle kvadrāta stūrī vai pie malas» ar diviem paņēmieniem tekstā un attēlos; punktu nosaukumi PDF nepārklājas.
 
 **Testi**: `tests/activity-modes.cjs` (jauns): klātiene un attālināti (kopīgā, individuālā saite) × fiziska un interaktīva karte, vadītāja ceļš ar pogām, īsais kods un pilnā saite, grupa bez aktivitātes. `v5129-flow` un `v51210-flow` jauno kartīti sāk no grupas rindas, jo «Publicēt bez grupas» aktivitātes grupai vairs nerāda.
 
-**Pilnā regresija** (Chromium, f9ee076, dzinējs 0.17.1): visi 54 testi izgāja, bez kartēm un ar kartēm. Pēc tās mainīts tikai augšējais punkts «Pēdējie atradumi», RouteMap izkārtojums (625ba49) un testi; skartie testi atkārtoti.
+**Pilnā regresija** (Chromium, f9ee076, dzinējs 0.17.1): visi 54 testi izgāja, bez kartēm un ar kartēm. Pēc tās mainīts tikai augšējais punkts «Pēdējie atradumi», RouteMap izskats (11c1876: pilns loga augstums, sarkans kursors), dzinējs 0.17.2 un testi. Gala versijas testu rezultāts ir PR 72 aprakstā.
 
 **Nav pārbaudīts**: īstais Apps Script serveris, īsts tālrunis.
 
