@@ -100,7 +100,8 @@
 @media (min-width:901px) and (min-height:560px){
     .map-page:has(.map-bar)>.top{min-height:52px;padding-block:4px}
     .map-page:has(.map-bar)>.map-preview-note{padding-block:4px}
-    .map-page main:has(>.map-bar){max-width:none;width:100%;padding:0 0 48px}
+    .map-page main:has(>.map-bar){max-width:none;width:100%}
+    .map-page main:has(>.map-bar):not(:has(.studio,.map-print)){padding:0 0 48px}
     .map-page main>.map-bar:not(:has(~:is(.studio,.map-print))){padding:4px 16px;margin-bottom:20px;background:var(--surface)}
     .map-page main:has(>.map-bar)>:not(.map-bar,.studio,.map-print,.map-status){width:min(956px,100% - 44px);margin-inline:auto}
 }
