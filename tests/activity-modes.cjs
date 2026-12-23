@@ -17,6 +17,11 @@ async function formLayout(page, mode) {
     });
     assert.ok(wide.length >= (mode === 'person' ? 2 : 3), JSON.stringify(wide));
     for (const { part, share } of wide) assert.ok(share > .97, `«${part}» is squeezed in the activity form: ${share.toFixed(2)}`);
+    // On a phone the text wraps, and every row has to grow with it.
+    const size = page.viewportSize(); await page.setViewportSize({ width: 390, height: 844 });
+    const over = await page.evaluate(() => [...document.querySelectorAll('#activity fieldset.mode-pick label.master-check')].filter(x => x.getClientRects().length && x.querySelector('span').getBoundingClientRect().bottom > x.getBoundingClientRect().bottom + 1).map(x => x.innerText.slice(0, 40)));
+    await page.setViewportSize(size);
+    assert.deepEqual(over, [], 'text runs over the next row on a phone');
 }
 
 module.exports = async ({ browser, site }) => {

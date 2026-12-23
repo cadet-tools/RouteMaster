@@ -6,6 +6,7 @@
 - Versija 5.14.0: savietojamas jaunas funkcijas; datu, QR un servera formāts nemainās. Code.gs nav mainīts.
 - `write-map-panel` daļu `glide` tagad laiž pēc pārējām: tā skatās kustības vidū un blakus vienpadsmit pārlūkiem reizēm nokavēja.
 - Gala pārbaudē atrasts: RouteCards izpildes veida stils saspieda arī RouteMaster aktivitātes formu šaurās kolonnās. Stils tagad attiecas tikai uz RouteCards bloku; `activity-modes` mēra, ka formas daļas ir pilnā platumā.
+- Tajā pašā formā telefonā teksti pārklājās (rindām bija nemainīgs 46 px augstums). Rindas tagad aug līdzi tekstam; to pārbauda tas pats tests.
 - Testa vides pārbaude pēc izvietošanas tagad pagaida, līdz jaunā versija ir sasniegusi visus serverus.
 - Produkcijā nekas nav publicēts; publicēšanu izlemj īpašnieks pēc atkārtotās praktiskās aprobācijas.
 

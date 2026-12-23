@@ -391,6 +391,8 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master form:has(> fieldset.mode-pick) > button.primary, .route-master form:has(> fieldset.mode-pick) > .save-row, .route-master form:has(> fieldset.mode-pick) > button[type=submit] { order:6; }
 .route-master form:has(> fieldset.mode-pick) > .tools { order:7; flex-basis:100%; }
 .route-master fieldset.mode-pick .master-check { display:flex; align-items:flex-start; gap:10px; font-size:16px; }
+/* The text wraps on a phone, so a row grows with it instead of the 46px of a one-line form row. */
+.route-master form fieldset.mode-pick label.master-check { height:auto; min-height:46px; }
 .route-master fieldset.mode-pick .master-check input { margin-top:3px; }
 .route-master fieldset.mode-pick small, .route-master fieldset.mode-pick .master-check-hint { font-size:14px; line-height:1.45; color:var(--muted); opacity:1; }
 .route-master fieldset.mode-pick .master-check small { display:block; margin-top:2px; }
