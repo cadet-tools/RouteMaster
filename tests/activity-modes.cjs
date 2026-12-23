@@ -68,9 +68,15 @@ module.exports = async ({ browser, site }) => {
             await page.evaluate(() => routeSuite.write('master-profile', 'Ilze Ozola'));
             // RouteCards sends the leader to an activity, where the mode is chosen; the card comes along.
             await page.goto(site + 'routecards/?view=qr&task=' + card); await ready(page);
-            assert.match(await page.locator('.grp-add').innerText(), /klātienes grupa bez aktivitātes/i, 'the quick form says it is in person');
+            // The mode is chosen first and in words; nothing leads to a group before that. The first card also needs its grading approved.
+            assert.equal(await page.locator('[data-grp-mode]:checked, [data-grp-give-new], #grpName').count(), 0, 'no mode is chosen silently');
+            await page.locator(`[data-grp-mode][value=${mode === 'person' ? 'person' : 'remote'}]`).check();
+            assert.equal(await page.locator('.grp-quick').count(), mode === 'person' ? 1 : 0, 'the quick group is only in person');
             await shot(page, name + '-1-card');
-            await page.locator('[data-grp-give-new]').click(); await page.waitForURL(/\?card=.*#activities/);
+            await page.locator('[data-grp-give-new]').click();
+            await page.locator('[data-prep-approve]').click();
+            await Promise.all([page.waitForURL(/\?card=.*#activities/), page.locator('[data-grp-give-new]').click()]);
+            assert.equal(new URL(page.url()).searchParams.get('mode'), mode === 'person' ? 'person' : 'remote');
             await page.locator('[data-brought-card]', { hasText: 'Kartīte ' + name }).waitFor();
             await page.locator('#activity [name=name]').fill('Aktivitāte ' + name);
             if (mode !== 'person') {
@@ -95,6 +101,10 @@ module.exports = async ({ browser, site }) => {
             const kind = mode === 'person' ? 'person' : 'remote', row = page.locator(`[data-grp-kind="${kind}"] [data-grp-row="${session}"]`);
             await row.waitFor({ timeout: 8000 }).catch(async e => { await shot(page, 'fail'); console.log(await page.evaluate(() => [location.href, page, workspace.activeId, JSON.stringify(Object.values(workspace.tasks).map(r => [r.id, r.title, r.cardTemplate, r.cardId, r.group, r.routeContext])), document.querySelector('#main').innerText.slice(0, 900)])); throw e; });
             assert.equal(await row.locator('.remote-chip').count(), mode === 'person' ? 0 : 1);
+            const facts = await row.locator('[data-grp-facts]').innerText();
+            assert.match(facts, mode === 'person' ? /klātienē/ : /attālināti/, 'the mode is shown before publishing');
+            assert.match(facts, digital === 'digital' ? /interaktīva digitālā karte/ : /fiziska karte/, 'the map kind is shown before publishing');
+            assert.match(facts, new RegExp('Aktivitāte ' + name + ' · Grupa ' + name));
             if (mode !== 'person') await page.waitForFunction(() => !!routeInbox.current());
             await row.locator('[data-route-time-form] button[type=submit]').click();
             await row.locator('[data-route-time-form].ok').waitFor();
@@ -154,10 +164,15 @@ module.exports = async ({ browser, site }) => {
     try {
         const card = await makeCard(page, 'Bez aktivitātes', 'paper');
         await page.goto(site + 'routecards/?view=qr&task=' + card); await ready(page);
+        await page.locator('[data-grp-mode][value=person]').check(); await page.locator('.grp-quick summary').click();
+        assert.match(await page.locator('.grp-quick').innerText(), /tikai klātienē[\s\S]*RouteMaster nav redzami/, 'the quick form says what it is');
         await page.locator('#grpName').fill('testa grupa'); await page.locator('[data-a=grpAdd]').click();
         const row = page.locator('[data-grp-row]', { hasText: 'testa grupa' });
         await row.locator('[data-route-time-form] button[type=submit]').click();
         await row.locator('[data-route-time-form].ok').waitFor();
+        assert.match(await row.locator('[data-grp-facts]').innerText(), /klātienē[\s\S]*nav sasaistīta/);
+        await row.locator('[data-a=grpStart]').click();
+        await page.locator('[data-prep-approve]').click();
         await row.locator('[data-a=grpStart]').click();
         await page.waitForFunction(() => !!publicTask && !!assignmentLink);
         const url = await page.evaluate(() => assignmentLink), learners = [];

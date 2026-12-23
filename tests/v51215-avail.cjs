@@ -61,7 +61,7 @@ module.exports = async ({browser, site}) => {
         await settled();
         await page.locator('.grp-row.on [data-route-time-form] button[type=submit]').click();
         await page.locator('.grp-row.on [data-route-time-form].ok').waitFor();
-        await page.locator('.grp-row.on [data-a=grpStart]').click();
+        await require('./start-group.cjs').press(page, page.locator('.grp-row.on [data-a=grpStart]'));
         await page.waitForFunction(() => !!publicTask && !!assignmentLink);
     }
     try {

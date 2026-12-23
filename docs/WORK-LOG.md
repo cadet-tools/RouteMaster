@@ -747,3 +747,13 @@ Zars `claude/project-thread-og5ktd`, virs apvienotā `claude/project-thread-yow1
 - **RouteCards «Dot kartīti aktivitātes grupai»**: poga stāvēja 6 px zemāk par izvēlni.
 - **Tests**: `layout-zoom` ar kartēm pārbauda 35 skatus (bez kartēm 33) × 33 loga izmērus, arī kartes saites, kartītes došanu grupai un versijas lapas. `write-map-panel` pārbauda, ka blakus kartei redzama visa koordināte.
 - **Nav pārbaudīts**: īsts telefons, šīs izmaiņas Firefox un Safari, pilnā regresija pēc šī commit.
+
+## 2026-12-23 — RouteCards sagatavošanas soļi un izpildes veids (32 punktu 5., 6., 7. un 8. punkts; nav publicēts)
+Zars `claude/project-thread-7stusl`, no c2d52b1. Apraksts: [CARD-PREPARE.md](CARD-PREPARE.md). `baseline/` nav mainīts, serveris nav mainīts.
+- **Soļu josla** kartītei, vērtēšanai un uzdevumu sākšanai; vērtēšanu apstiprina pirms pirmās publicēšanas, atkārtoti tikai pēc tās maiņas.
+- **Pogas** kartītes un vērtēšanas lapas augšā un apakšā; atbilžu poga abās vietās rāda vienu stāvokli.
+- **Izpildes veids** jāizvēlas ar vārdiem pirms grupas; kartes veids ir atsevišķi. Pirms «Sākt» rindā redzams abi un RouteMaster aktivitāte.
+- **Cēlonis nemanāmai klātienes nodarbībai**: «Uz uzdevumu sākšanu» publicēja uzreiz, un ātrā grupa bija redzamākā forma lapā. Tagad poga tikai atver lapu, ātrā grupa ir aizvērtā blokā.
+- **Testi** (automātiski, imitēts serveris ar īsto Code.gs): jauns `card-prepare`; `activity-modes` sešas kombinācijas; module-flow, map-flow, map-to-grade, map-remote, v5116–v5131, card-columns (3), write-map-choice, layout-zoom, activity-plan.
+- **Nav pārbaudīts**: īsts telefons, īsts serveris, Firefox un Safari šīm izmaiņām.
+- **Nākamais**: RouteMaster nolasa `mode` (integrācijas zars), apvienošana, tiešsaistes pārbaude.

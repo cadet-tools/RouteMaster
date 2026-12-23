@@ -169,6 +169,12 @@ async function buildRole(path, learner, tool) {
     }
     await addFamily(dir, brand, tool);
     if (learner && mapEngineCode) await addTaskMap(dir);
+    // Preparation steps, grading approval and the buttons between the card, its grading and the start (docs/CARD-PREPARE.md).
+    if (tool === 'cards') {
+        await cp(new URL('apps/tools/prepare-flow.js', root), join(dir, 'js/ui/prepare-flow.js'));
+        const after = '<script src="js/ui/route-tool.js?v=' + version + '-ui2"></script>\n';
+        await edit(dir, 'index.html', html => replace(html, after, after + '<script src="js/ui/prepare-flow.js?v=' + version + '"></script>\n'));
+    }
     if (tool === 'cards' && routeMap && existsSync(new URL('apps/tools/map-choice.js', root))) {
         await cp(new URL('apps/tools/map-choice.js', root), join(dir, 'js/ui/map-choice.js'));
         const after = '<script src="js/ui/route-tool.js?v=' + version + '-ui2"></script>\n';

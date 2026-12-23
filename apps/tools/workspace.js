@@ -1504,7 +1504,7 @@ addEventListener('DOMContentLoaded', () => {
             const sec = [...document.querySelectorAll('#main section.card')].find(el => /^(Laiks|Time)$/.test(el.querySelector('h2')?.textContent.trim() || '') && !el.classList.contains('card-time-note'));
             if (sec) {
                 sec.classList.add('card-time-note');
-                sec.innerHTML = `<h2>${en ? 'Time' : 'Laiks'}</h2><p class="muted">${en ? 'Work time is set for each group when you add it (Assignment QR → Groups).' : 'Darba laiku iestata katrai grupai, to pievienojot («Uzdevuma QR» → «Grupas»).'}</p>`;
+                sec.innerHTML = `<h2>${en ? 'Time' : 'Laiks'}</h2><p class="muted">${en ? 'Work time is set for each group when you add it (Starting assignments → the row of the group).' : 'Darba laiku iestata katrai grupai, «Uzdevumu sākšana» grupas rindā.'}</p>`;
                 const sub = document.querySelector('#main .page-head .sub');
                 if (sub) sub.textContent = en ? 'Tolerances, points and grades' : 'Pielaides, punkti un vērtējums';
             }
@@ -1950,30 +1950,48 @@ addEventListener('DOMContentLoaded', () => {
 // A session made directly for an activity group (new card from the activity): the record has no separate library card.
 const toolOwnSession = r => !!r && !r.cardTemplate && !r.cardId && !r.retake && routeSuite.isRegistered(r.routeContext);
 const toolSessionWaits = r => !r.closed && !(r.id === workspace.activeId ? publicTask : r.published);
-// How a group gets a card: through a RouteMaster activity (which decides in person or remotely), or as a quick in-person
-// group without an activity. The second way stays, but says what it is: such a group is never remote and is not in RouteMaster.
+// How a group gets a card. First the execution mode, in words the leader chooses themselves; then an activity group of that
+// mode or a new activity (which keeps the mode). A quick in-person group without an activity stays, folded and only under
+// «Klātienē»: it is never remote and RouteMaster does not show it until it is linked.
+let toolGiveMode = '';
 function toolGivePanel(html, cardId) {
-    const card = workspace.tasks[cardId];
-    if (standalone || previewMode || !card) return html;
+    const card = workspace.tasks[cardId], at = html.indexOf('<div class="grp-add mt">'), end = html.lastIndexOf('</section>');
+    if (standalone || previewMode || !card || at < 0 || end < at) return html;
     const tr = (lv, english) => uiLanguage === 'en' ? english : lv;
-    const master = routeSuite.read('master'), here = toolActivityContext();
-    const activities = (master?.activities || []).filter(a => !a.archived && a.groups?.length);
-    const options = [[true, tr('Attālināti', 'Remote')], [false, tr('Klātienē', 'In person')]].map(([remote, label]) => {
-        const list = activities.filter(a => (a.remote === true) === remote).flatMap(a => a.groups.map(id => [a, master.groups?.find(g => g.id === id)]).filter(([, g]) => g));
-        return list.length ? `<optgroup label="${label}">${list.map(([a, g]) => `<option value="${E(a.id + ':' + g.id)}">${E(a.name + ' · ' + g.name)}</option>`).join('')}</optgroup>` : '';
-    }).join('');
-    const target = here ? '#activities/' + here.activity : '#activities';
-    const give = `<div class="grp-give mt" data-grp-give="${E(cardId)}"><h3>${tr('Dot kartīti aktivitātes grupai', 'Give the card to an activity group')}</h3>
-        <p class="muted">${tr('Aktivitāte nosaka, vai grupa strādā klātienē (QR) vai attālināti (ziņa ar saiti). Darbi un rezultāti nonāk RouteMaster.', 'The activity decides whether the group works in person (QR) or remotely (a message with the link). Work and results reach RouteMaster.')}</p>
-        <div class="row">${options ? `<label class="grp-give-pick">${tr('Aktivitāte un grupa', 'Activity and group')}<select id="grpGive">${options}</select></label><button type="button" class="primary" data-grp-give-run>${tr('Dot šai grupai', 'Give to this group')}</button>` : ''}
-        <a class="button${options ? '' : ' primary'}" href="../?card=${encodeURIComponent(cardId)}${E(target)}" data-grp-give-new>${icon('plus')}${here ? tr('Jauna grupa šajā aktivitātē', 'New group in this activity') : tr('Jauna aktivitāte: klātienē vai attālināti', 'New activity: in person or remote')}</a></div></div>`;
-    const at = html.indexOf('<div class="grp-add mt">');
-    if (at < 0) return html;
-    // Inside an activity a group is added to the activity, so that it keeps the activity's mode; the quick form is one step away.
-    if (toolContext) return html.slice(0, at) + give + `<p class="hint"><a href="?view=qr&task=${encodeURIComponent(cardId)}" data-grp-quick>${tr('Ātra klātienes grupa bez aktivitātes', 'Quick in-person group without an activity')}</a></p></section>`;
-    return html.slice(0, at) + give + html.slice(at).replace(/<h3>[^<]*<\/h3>/, `<h3>${tr('Ātra klātienes grupa bez aktivitātes', 'Quick in-person group without an activity')}</h3>
-        <p class="muted">${tr('Šāda grupa strādā tikai klātienē ar QR un nav redzama RouteMaster, līdz to sasaista. Attālinātam darbam izvēlies aktivitātes grupu augstāk.', 'Such a group works only in person with a QR and is not shown in RouteMaster until linked. For remote work choose an activity group above.')}</p>`);
+    const master = routeSuite.read('master'), here = toolActivityContext(), hereActivity = here && master?.activities?.find(a => a.id === here.activity);
+    const mode = toolGiveMode || (hereActivity ? hereActivity.remote === true ? 'remote' : 'person' : ''), remote = mode === 'remote';
+    const pick = (value, title, hint) => `<label class="mode-card${mode === value ? ' on' : ''}"><input type="radio" name="grpMode" value="${value}" data-grp-mode${mode === value ? ' checked' : ''}><span><b>${title}</b><small>${hint}</small></span></label>`;
+    let next = '';
+    if (mode) {
+        const options = (master?.activities || []).filter(a => !a.archived && (a.remote === true) === remote)
+            .flatMap(a => (a.groups || []).map(id => [a, master.groups?.find(g => g.id === id)]).filter(([, g]) => g))
+            .map(([a, g]) => `<option value="${E(a.id + ':' + g.id)}">${E(a.name + ' · ' + g.name)}</option>`).join('');
+        const same = hereActivity && !hereActivity.archived && (hereActivity.remote === true) === remote;
+        const label = same ? tr('Jauna grupa šajā aktivitātē', 'New group in this activity') : remote ? tr('Jauna attālināta aktivitāte', 'New remote activity') : tr('Jauna klātienes aktivitāte', 'New in-person activity');
+        next = `<h3 class="mt">${tr('RouteMaster aktivitāte un grupa', 'RouteMaster activity and group')}</h3>
+            <p class="muted">${options ? tr('Izvēlies grupu vai izveido jaunu. Kartīte un tās iestatījumi saglabājas, darbi un rezultāti nonāk RouteMaster.', 'Choose a group or create a new one. The card and its settings are kept; work and results reach RouteMaster.')
+                : tr('Šāda veida aktivitātes ar grupu vēl nav. Izveido to RouteMaster: kartīte un tās iestatījumi saglabājas.', 'There is no activity of this kind with a group yet. Create it in RouteMaster: the card and its settings are kept.')}</p>
+            <div class="row">${options ? `<label class="grp-give-pick">${tr('Aktivitāte un grupa', 'Activity and group')}<select id="grpGive">${options}</select></label><button type="button" class="primary" data-grp-give-run>${tr('Dot šai grupai', 'Give to this group')}</button>` : ''}
+            <a class="button${options ? '' : ' primary'}" href="../?card=${encodeURIComponent(cardId)}&mode=${mode}#activities${same ? '/' + E(here.activity) : ''}" data-grp-give-new>${icon('plus')}${label}</a></div>`;
+        if (!remote) {
+            const loose = !toolContext && cardId === workspace.activeId && !card.cardTemplate && !card.cardId && !publicTask;
+            next += `<details class="grp-quick"><summary>${tr('Ātra klātienes grupa bez RouteMaster aktivitātes', 'Quick in-person group without a RouteMaster activity')}</summary>
+                <p class="muted">${tr('Šāda grupa strādā tikai klātienē ar QR. Tās darbi RouteMaster nav redzami, līdz grupu ar roku sasaista.', 'Such a group works only in person with a QR. RouteMaster does not show its work until the group is linked by hand.')}</p>` +
+                (toolContext ? `<p><a href="?view=qr&task=${encodeURIComponent(cardId)}" data-grp-quick>${tr('Atvērt kartīti ārpus šīs aktivitātes', 'Open the card outside this activity')}</a></p>`
+                    : html.slice(at, end).replace(/<h3>[^<]*<\/h3>/, '') + (loose ? `<p class="mt">${btn(tr('Publicēt klātienei bez grupas', 'Publish in person without a group'), 'publish', '', 'ghost')}</p>` : '')) + '</details>';
+        }
+    }
+    return html.slice(0, at) + `<div class="grp-give mt" data-grp-give="${E(cardId)}"><h3>${tr('Izpildes veids jaunai grupai', 'How the new group will work')}</h3>
+        <p class="muted">${tr('Izpildes veids nav atkarīgs no kartes veida: abi der gan fiziskai, gan interaktīvai kartei.', 'It does not depend on the map: both ways work with a paper map and with an interactive map.')}</p>
+        <div class="mode-pick" role="radiogroup" aria-label="${tr('Izpildes veids', 'Execution mode')}">` +
+        pick('person', tr('Klātienē', 'In person'), tr('Nodarbībā rādi QR vai īso kodu', 'Show a QR or a short code in the session')) +
+        pick('remote', tr('Attālināti', 'Remote'), tr('Dalībnieki saņem kopīgu vai individuālu saiti', 'Participants get a shared or an individual link')) + `</div>${next}</div>` + html.slice(end);
 }
+addEventListener('change', e => {
+    if (!e.target.matches?.('[data-grp-mode]')) return;
+    toolGiveMode = e.target.value; render();
+    document.querySelector('[data-grp-mode]:checked')?.focus({ preventScroll: true });
+});
 addEventListener('DOMContentLoaded', () => {
     if (!toolCards || typeof qrPage !== 'function') return;
     const tr = (lv, english) => uiLanguage === 'en' ? english : lv, base = qrPage;
@@ -1982,7 +2000,13 @@ addEventListener('DOMContentLoaded', () => {
         // Not started yet: the group's own row has the time, the mode and «Sākt».
         if (!standalone && !previewMode && toolOwnSession(r) && toolSessionWaits(r)) return header(uiText('Uzdevuma QR'), E(title) + (r.group || group ? ', ' + E(r.group || group) : '')) + groupsPanel(r.id) +
             uiText`<p class="note">QR satur uzdevuma struktūru, laiku un tavu publisko atslēgu, bet ne pareizās atbildes.</p>`;
-        return base().replace(uiText('Publicēt bez grupas') + '</button>', tr('Publicēt klātienei bez grupas', 'Publish in person without a group') + '</button>');
+        // Without an activity this button silently made an unlinked in-person session; it is now under «Klātienē» in the panel below.
+        const html = base(), label = uiText('Publicēt bez grupas') + '</button>';
+        if (standalone || previewMode || !html.includes(label)) return html;
+        const activity = toolContext && toolActivity(r);
+        return activity ? html.replace(label, (activity.remote === true ? tr('Publicēt attālināti šai grupai', 'Publish remotely for this group') : tr('Publicēt klātienē šai grupai', 'Publish in person for this group')) + '</button>')
+            : html.replace(/<button(?:(?!<button)[\s\S])*?data-a="publish"[\s\S]*?<\/button>/, '')
+                .replace(uiText('Pievieno grupu zemāk un spied „Sākt” — katrai grupai būs savs QR un rezultāti. Publicējot rīks pārbauda pareizās atbildes.'), tr('Izvēlies zemāk, vai grupa strādās klātienē vai attālināti. Publicējot rīks pārbauda pareizās atbildes.', 'Choose below whether the group works in person or remotely. Publishing checks the correct answers.'));
     };
     document.addEventListener('click', e => {
         if (!e.target.closest('[data-grp-give-run]')) return;

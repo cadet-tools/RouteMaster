@@ -53,7 +53,7 @@ module.exports = async ({browser, site}) => {
         const form = page.locator('[data-route-time-form]').first();
         if (await form.count()) { await form.locator('button[type=submit]').click(); await page.locator('[data-route-time-form].ok').first().waitFor(); }
         await page.evaluate(() => scrollTo(0, document.scrollingElement.scrollHeight));
-        await page.locator('[data-a=grpStart], [data-a=publish]').first().click();
+        await require('./start-group.cjs').press(page, page.locator('[data-a=grpStart], [data-a=publish]').first());
     };
     try {
         // 1a. In person, phone: the QR appears in the group's block, which is scrolled to and highlighted.
