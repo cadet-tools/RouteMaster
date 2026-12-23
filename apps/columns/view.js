@@ -26,12 +26,13 @@ function columnHead(k, digits) {
     return k === 'from' ? uiText('No') + `<small>${E(small)}</small>` : k === 'to' ? uiText('Uz') + `<small>${E(small)}</small>` : SHORT_LABEL[k] || E(k);
 }
 // The least widths in pixels: a column is never narrower than its status chip or its entry. The standard card fits a 1280 px screen.
-const COLUMN_WIDTH = { coord: 112, angle: 95, distance: 95, number: 95, time: 95, text: 95 };
+const COLUMN_WIDTH = { coord: 112, angle: 93, distance: 93, number: 93, time: 93, text: 93 };
 const columnWidth = k => COLUMN_WIDTH[columnKind(k)] + (columnKind(k) === 'coord' ? Math.max(0, coordinateDigits(cfg.coordDigits) - 8) * 10 : 0);
-const columnTableWidth = locked => 92 + fields.reduce((sum, [k]) => sum + columnWidth(k), 0) + (locked ? 0 : 112);
+const columnTableWidth = locked => 98 + fields.reduce((sum, [k]) => sum + columnWidth(k), 0) + (locked ? 0 : 112);
+// Text columns have no width of their own: on a wide screen they take the space that is left.
 function columnGroup(locked) {
-    const whole = columnTableWidth(locked), col = px => `<col style="width:${(px / whole * 100).toFixed(2)}%">`;
-    return `<colgroup>${col(92)}${fields.map(([k]) => col(columnWidth(k))).join('')}${locked ? '' : '<col style="width:112px">'}</colgroup>`;
+    const col = px => `<col style="width:${px}px">`;
+    return `<colgroup>${col(98)}${fields.map(([k]) => columnKind(k) === 'text' ? '<col>' : col(columnWidth(k))).join('')}${locked ? '' : col(112)}</colgroup>`;
 }
 
 /* ---------- The participant's form ---------- */

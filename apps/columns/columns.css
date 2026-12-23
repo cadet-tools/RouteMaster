@@ -7,8 +7,10 @@
 .gtag.col-mode svg{width:13px;height:13px}
 .gtag.col-mode .gtx{min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* The table is as wide as its columns need and scrolls inside its own frame, so a status never covers its neighbour. */
-.editor-scroll{overflow-x:auto;max-width:100%;container-type:inline-size}
-@container (max-width:1040px){table.editor thead .col-caret{display:none}}
+.editor-scroll{overflow-x:auto;max-width:100%}
+/* In the narrow heading the arrow, which shows that the status can be changed, replaces the dot. */
+table.editor thead .gtag.col-mode .gdot{display:none}
+table.editor thead .gtag.col-mode{padding:0 8px 0 9px}
 table.editor,table.editor.editor-table{min-width:var(--columns-width,900px)}
 table.editor th{overflow:hidden}
 /* A pinned button column would lie over the entries next to it. */
@@ -55,11 +57,16 @@ table.editor td.leg{white-space:normal}
 .col-save>div{display:flex;flex-wrap:wrap;gap:8px}
 .col-save input{flex:1 1 200px;min-width:0}
 @container (max-width:860px){
- .col-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
- .col-order{order:-2}.col-remove{order:-1;justify-content:flex-end}
- .col-name,.col-extra{grid-column:1/-1}
+ .col-row{display:flex;flex-wrap:wrap}
+ .col-order{order:-3}.col-name{order:-2;flex:1 1 calc(100% - 200px)}.col-remove{order:-1}
+ .col-type,.col-status,.col-limit{flex:1 1 140px}
+ .col-extra{flex:1 1 100%}
 }
-@container (max-width:380px){.col-row .col-type,.col-row .col-limit,.col-row .col-status{grid-column:1/-1}}
+@container (max-width:460px){
+ .col-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+ .col-remove{order:-2;justify-content:flex-end}
+ .col-name,.col-limit,.col-extra{grid-column:1/-1}
+}
 .cell-given{display:inline-block;padding:6px 4px;font-weight:600;overflow-wrap:anywhere}
 .col-note{display:block;font-size:12px;font-weight:500;color:var(--muted);white-space:normal}
 .cf-row input[data-given-cell]{background:var(--surface-2);font-weight:600}

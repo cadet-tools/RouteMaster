@@ -204,6 +204,19 @@ async function main(dir, shots) {
         assert.deepEqual(one('Anna Testa').data.cl.map(c => c.id), await page.evaluate(() => fields.map(([k]) => k)));
         const delivery = await page.evaluate(() => routeSuite.read('results:' + routeSuite.suffix(toolContext) + ':' + workspace.activeId));
         assert.equal(delivery.results.length, 2);
+        // Export: the names of this card; a value that could be a formula stays text.
+        const csv = await page.evaluate(() => [resultsCSV('summary'), resultsCSV('detail')]);
+        for (const name of ['Azimuts kartē', 'Solu skaits', 'Ierašanās laiks', 'Tilta koordinātes', 'Apraksts']) assert.ok(csv[1].includes(name), 'CSV: ' + name);
+        assert.ok(csv[0].includes('Anna Testa') && !csv[1].includes('Marķējums punktā'));
+        // The participant's summary names the columns on a device that has never seen the card, and in English too.
+        const { context: other } = await serve(browser, dir, { viewport: { width: 375, height: 812 } }), reader = await other.newPage();
+        reader.on('pageerror', e => errors.push('summary: ' + e.stack));
+        await reader.goto(BASE + 'routewrite/'); await ready(reader);
+        const summary = await reader.evaluate(o => { const host = document.createElement('div'); host.innerHTML = feedbackBody(o); return [host.innerText || host.textContent, fields.length]; }, one('Jānis Testa').data);
+        for (const name of ['Azimuts kartē', 'Solu skaits', 'Ierašanās laiks']) assert.ok(summary[0].includes(name), 'summary: ' + name);
+        assert.match(summary[0], /±3/); assert.ok(!/undefined|NaN|\[object/.test(summary[0]));
+        assert.equal(summary[1], 7);
+        await other.close();
         for (const to of ['results', 'review', 'insights', 'export']) { await page.evaluate(to => { page = to; render(); }, to); await page.waitForTimeout(150); await shot(page, 'check-' + to); }
         await page.goto(BASE + '#results'); await page.getByText('Anna Testa').first().waitFor(); await shot(page, 'master-results');
 
