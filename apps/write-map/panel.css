@@ -39,26 +39,38 @@ body.rwm-card #rwm-pane { visibility:hidden; }
 #rwm-note { position:absolute; left:60px; right:10px; top:44px; margin:0 auto; width:fit-content; padding:8px 14px; border-radius:10px; background:var(--near-soft); color:var(--near); font-weight:600; }
 #rwm-message { position:absolute; inset:0; overflow:auto; padding:28px 24px; background:var(--surface); text-align:center; }
 #rwm-scale { position:absolute; top:10px; right:10px; margin:0; padding:3px 9px; border-radius:8px; background:var(--surface); color:var(--ink); font-size:13px; font-weight:600; pointer-events:none; }
-/* The choice of the coordinate method: over the map, under the tools. */
-#rwm-methods { position:absolute; z-index:2; left:10px; top:10px; width:min(560px, calc(100% - 20px)); max-height:calc(100% - 20px); overflow:auto; padding:14px 16px 16px; border:1px solid var(--line-strong); border-radius:16px; background:var(--surface); color:var(--ink); box-shadow:0 12px 36px rgb(0 0 0 / .28); }
+/* The choice of the coordinate method: over the map, under the tools. Every way of use has its picture beside the text;
+   with room enough the pictures stand above it, one method beside the other. */
+#rwm-methods { position:absolute; z-index:2; left:10px; top:10px; width:min(880px, calc(100% - 20px)); max-height:calc(100% - 20px); overflow:auto; padding:12px 14px 14px; border:1px solid var(--line-strong); border-radius:16px; background:var(--surface); color:var(--ink); box-shadow:0 12px 36px rgb(0 0 0 / .28); }
 .rwm-methods-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .rwm-methods-head h2 { margin:0; font-size:18px; }
 .rwm-methods-head .rwm-btn { margin-right:-6px; border-color:transparent; background:none; justify-content:center; }
-.rwm-methods-list { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:8px; }
-.rwm-method { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:6px; padding:10px; border-radius:12px; text-align:left; white-space:normal; font-size:14px; font-weight:400; line-height:1.35; }
-.rwm-method img { width:100%; max-width:240px; aspect-ratio:1; margin-inline:auto; border-radius:8px; }
+.rwm-methods-list { display:grid; gap:10px; margin-top:4px; }
+.rwm-method { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:8px; padding:10px; border-radius:12px; text-align:left; white-space:normal; font-size:14px; font-weight:400; line-height:1.35; }
 .rwm-method b { font-size:15px; }
-.rwm-method span { color:var(--muted); }
+.rwm-method strong { display:block; color:var(--ink); }
+.rwm-about, .rwm-way { color:var(--muted); }
+.rwm-ways { display:grid; gap:10px; }
+.rwm-way { display:grid; grid-template-columns:96px 1fr; gap:10px; align-items:center; }
+.rwm-way img { display:block; width:100%; height:auto; border-radius:8px; }
+.rwm-way.is-wide { grid-template-columns:1fr; gap:6px; }
+.rwm-way.is-wide img { max-width:260px; }
 .rwm-method:is([aria-pressed=true], :hover, :focus-visible) { border-color:var(--accent); }
 .rwm-method[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--accent); }
 .rwm-method-free { display:block; min-height:44px; margin:6px auto 0; border-color:transparent; background:none; color:var(--muted); font-size:14px; text-decoration:underline; text-underline-offset:3px; }
-/* A phone on its side: the example beside its text, so that both choices are seen at once. */
-@media (max-height:640px) {
+@container (min-width:600px) {
+    .rwm-methods-list { grid-template-columns:1fr 3fr; }
+    .rwm-method[data-ways="2"] .rwm-ways { grid-template-columns:1fr 2fr; }
+    .rwm-way { grid-template-columns:1fr; align-content:start; gap:6px; }
+    .rwm-way.is-wide img { max-width:none; }
+}
+/* A low screen: small pictures beside the text again. */
+@media (max-height:500px) {
     #rwm-methods { width:calc(100% - 20px); padding:6px 12px 10px; }
     .rwm-methods-list { margin-top:0; }
-    .rwm-method { display:grid; grid-template-columns:68px 1fr; column-gap:10px; row-gap:2px; align-content:center; padding:6px; font-size:13px; }
-    .rwm-method img { grid-row:1 / 3; }
-    .rwm-method b { align-self:end; }
+    .rwm-method { padding:8px; gap:4px; font-size:13px; }
+    .rwm-way { grid-template-columns:76px 1fr; align-items:center; gap:8px; }
+    .rwm-way.is-wide { grid-template-columns:152px 1fr; }
     .rwm-method-free { margin-top:0; }
 }
 #rwm-methods[hidden], #rwm-message[hidden], #rwm-scale[hidden], #rwm-note[hidden], #rwm-time[hidden] { display:none; }

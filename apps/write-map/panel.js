@@ -9,11 +9,6 @@
         ruler: ['Lineāls', 'Ruler', 'M3 9h18v6H3zM7 9v3M11 9v3M15 9v3M19 9v3'],
         protractor: ['Transportieris', 'Protractor', 'M3 17a9 9 0 0 1 18 0zM12 17v-3M7 12l1.5 1.5M17 12l-1.5 1.5']
     };
-    // The two ways of Virtual Compass V1 to read coordinates. The engine turns the scale, locks the turning and draws the example.
-    const METHODS = {
-        point: ['Nulle uz punkta', 'Zero on the point', 'Nolasi, kur skalas šķērso kvadrāta kreiso un apakšējo līniju.', 'Read where the scales cross the left and the bottom line of the square.'],
-        corner: ['Nulle kvadrāta stūrī', 'Zero in the corner of the square', 'Skalas noliec uz kreisās un apakšējās līnijas un nolasi punkta vietu pret tām.', 'Lay the scales on the left and the bottom line and read the point against them.']
-    };
     const tr = (lv, en) => uiLanguage === 'en' ? en : lv;
     const glyph = path => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
     const $id = id => document.getElementById(id);
@@ -175,16 +170,25 @@
         $id('rwm-tabs').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
     }
     const hasMethods = () => typeof session.tools?.setMethod === 'function' && Array.isArray(mapEngine.coordinateMethods);
+    const words = item => uiLanguage === 'en' && item.en || item;
     function openMethods() {
         const menu = $id('rwm-methods'), now = isOpen('coordinateScale') ? session.tools.method('coordinateScale') : null;
         fill(menu, '<div class="rwm-methods-head"><h2 id="rwm-methods-title">' + tr('Kā noteiksi koordinātas?', 'How will you read the coordinates?') + '</h2>' +
             '<button type="button" class="rwm-btn" data-rwm="methods" aria-label="' + tr('Aizvērt', 'Close') + '">' + glyph('M6 6l12 12M18 6L6 18') + '</button></div><div class="rwm-methods-list">' +
-            mapEngine.coordinateMethods.filter(item => Object.hasOwn(METHODS, item.id)).map(item => {
-                const [lv, en, textLv, textEn] = METHODS[item.id];
-                return '<button type="button" class="rwm-method" data-rwm="method:' + item.id + '" aria-pressed="' + (now === item.id) + '"><img src="' + E(item.image) + '" alt=""><b>' + tr(lv, en) + '</b><span>' + tr(textLv, textEn) + '</span></button>';
+            // Names, explanations and pictures come from the engine, so that Virtual Compass and RouteWrite say the same.
+            mapEngine.coordinateMethods.map(method => {
+                const ways = method.ways?.length ? method.ways : [{ image: method.image, text: words(method).text }];
+                return '<button type="button" class="rwm-method" data-rwm="method:' + E(method.id) + '" data-ways="' + ways.length + '" aria-pressed="' + (now === method.id) + '"><b>' + E(words(method).title) + '</b>' +
+                    (method.ways?.length && words(method).text ? '<span class="rwm-about">' + E(words(method).text) + '</span>' : '') + '<span class="rwm-ways">' +
+                    ways.map(way => '<span class="rwm-way"><img src="' + E(way.image) + '" alt=""><span>' + (words(way).title ? '<strong>' + E(words(way).title) + '</strong> ' : '') + E(words(way).text) + '</span></span>').join('') + '</span></button>';
             }).join('') + '</div>' +
             // The two exact positions are the standard. As in V1, only a chosen position can be unlocked for turning by hand.
             (now ? '<button type="button" class="rwm-method-free" data-rwm="method:free">' + tr('Atbloķēt griešanu', 'Unlock turning') + '</button>' : ''));
+        // A picture that shows two positions side by side is twice as wide and gets more room.
+        for (const image of menu.querySelectorAll('img')) {
+            const measure = () => image.closest('.rwm-way').classList.toggle('is-wide', image.naturalWidth > image.naturalHeight * 1.5);
+            if (image.complete) measure(); else image.addEventListener('load', measure, { once: true });
+        }
         menu.hidden = false;
         paintTools();
         menu.querySelector('.rwm-method[aria-pressed=true], .rwm-method')?.focus({ preventScroll: true });
