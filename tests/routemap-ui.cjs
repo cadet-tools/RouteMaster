@@ -248,6 +248,12 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             await press('Publicēt 1. versiju');
             await page.getByText('Karte sakrīt ar jaunāko versiju.').waitFor();
             assert.ok(await page.getByRole('button', { name: 'Publicēt 2. versiju' }).isDisabled());
+            // Drukas iestatījumi vien karti nemaina, tāpēc par izdoto versiju nebrīdina.
+            const unissued = page.getByText('Karte ir mainīta pēc 1. versijas publicēšanas.');
+            await tab('Druka');
+            await press('Jauna vadītāja karte');
+            await page.locator('.map-sheet').waitFor();
+            assert.equal(await unissued.count(), 0);
             await tab('Maršruts');
             await panel(true);
             await page.locator('.map-order').waitFor();
@@ -261,6 +267,14 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             await tab('Versijas');
             await page.getByText('Karte ir mainīta pēc publicēšanas.').waitFor();
             await look('versijas');
+            await tab('Druka');
+            await unissued.waitFor();
+            await look('druka-nepublicēta');
+            await page.getByRole('link', { name: 'Drukāt izdoto versiju' }).click();
+            await page.getByText('Izmaiņas šeit attiecas tikai uz šo izdruku.').waitFor();
+            assert.match(await page.evaluate(() => location.hash), /^#version\/.+\/participant$/);
+            await page.goBack();
+            await tab('Versijas');
             await press('Izveidot karti no šīs versijas');
             await press('Izveidot');
             await page.getByText('Redakcija 1', { exact: true }).waitFor({ state: 'attached' });
