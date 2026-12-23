@@ -1721,8 +1721,8 @@ addEventListener('DOMContentLoaded', () => {
         const head = document.querySelector('#main .page-head');
         if (!head || box) return;
         head.insertAdjacentHTML('afterend', `<p id="remote-unlock-note" class="notice ok" role="status">${uiLanguage === 'en'
-            ? 'Remote work: after allowing, press “Short code” and send the code to the participant in a message — they type it in RouteWrite (no QR is needed).'
-            : 'Attālināts darbs: pēc atļaušanas spiediet «Īsais kods» un nosūtiet kodu dalībniekam ziņā — viņš to ieraksta RouteWrite (QR nav vajadzīgs).'}</p>`);
+            ? 'Remote work: after allowing, press “Show short code” and send the code to the participant in a message — they type it in RouteWrite (no QR is needed).'
+            : 'Attālināts darbs: pēc atļaušanas spiediet «Rādīt īso kodu» un nosūtiet kodu dalībniekam ziņā — viņš to ieraksta RouteWrite (QR nav vajadzīgs).'}</p>`);
     }).observe(document.body, { childList: true, subtree: true });
 });
 
@@ -1793,6 +1793,8 @@ addEventListener('DOMContentLoaded', () => {
         const n = sel[kind].size, all = n && n === any;
         const html = `<label class="route-pick-all"><input type="checkbox" data-inc-all ${all ? 'checked' : ''}> ${tr('Atzīmēt visus', 'Select all')}</label><b>${tr('Atzīmēti', 'Selected')}: ${n}</b><button type="button" class="danger sm" data-inc-delete ${n ? '' : 'disabled'}>${tr('Dzēst atzīmētos…', 'Delete selected…')}</button>`;
         if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
+        // Nothing selected: the bar scrolls away with the page and never covers the unlock or permission QR below.
+        bar.classList.toggle('quiet', !n);
     };
     new MutationObserver(() => requestAnimationFrame(decorate)).observe(document.body, { childList: true, subtree: true });
     document.addEventListener('change', event => {

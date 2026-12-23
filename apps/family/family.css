@@ -398,6 +398,7 @@ body.route-remote .student.card > p.mt:has(#receiptTimer), body.route-remote .st
 .remote-summary button { width:100%; margin-top:8px; }
 .fbx-mode { margin:0 0 8px; text-align:center; }
 .route-pickbar.inc-bar { position:sticky; top:0; z-index:2; }
+html[data-tool] .route-pickbar.inc-bar.quiet { position:static; box-shadow:none; border-color:var(--line); }
 
 /* V5.11.7: level and grade in the participant's summary — the same small badge as elsewhere, aligned with the percent. */
 .remote-summary-pct { line-height:1.1; }
