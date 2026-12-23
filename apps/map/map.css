@@ -199,6 +199,9 @@
     .map-page:has(.map-print)>.map-preview-note{flex:none;padding-block:4px}
     .map-page main:has(.map-print){max-width:none;width:100%;flex:1;min-height:0;margin:0;padding:0;display:flex;flex-direction:column}
     .map-bar:has(~.map-print){padding:4px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+    /* Paziņojums neaizņem vietu zem lapas. */
+    .map-page main:has(.map-print)>.map-status{position:fixed;bottom:12px;left:50%;translate:-50% 0;width:max-content;max-width:calc(100vw - 24px);margin:0;z-index:40}
+    .map-print-main .map-warn .map-gap{margin:6px 0 0}
     .map-print{flex:1;min-height:0;overflow-y:auto;padding:14px 16px}
     .map-print:has(.map-sheet){grid-template-rows:minmax(0,1fr);align-items:stretch;overflow:hidden;padding:0 0 0 16px}
     .map-print-main{display:flex;flex-direction:column;min-height:0;padding:12px 0;overflow-y:auto}
