@@ -97,4 +97,6 @@ addEventListener('DOMContentLoaded', () => {
     });
     const baseRender = render;
     render = function () { const result = baseRender.apply(this, arguments); paint(); return result; };
+    // The page was already drawn once before this wrapper, for example right after a card arrived from RouteMap.
+    paint();
 });

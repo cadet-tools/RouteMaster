@@ -712,7 +712,8 @@ Praktiskās aprobācijas 11. punkts (un 10. punkta tālummaiņas daļa). Sākump
 - «Dot kartīti aktivitātes grupai»: esoša grupa vai jauna aktivitāte; kartīte uz RouteMaster aiziet līdzi (`?card=<id>`). Ātrā grupa paliek un ir nosaukta par klātienes grupu bez aktivitātes.
 - Saņemšana: nesasaistīta uzdevuma darbs tiek atpazīts, izskaidrots un pēc «Sasaistīt un saņemt» saņemts bez jauna koda (`route-suite:v1:intake-waiting` cilnes glabātuvē, saturs šifrēts).
 - 7. punkts: `routeSuite.mapLinks()` — atvērt, drukāt dalībnieka un vadītāja karti, rediģēt (jauna versija), atvērt projektu; RouteCards kartītē, iestatījumos un «Uzdevumu sākšanā», RouteMaster pie uzdevuma. Izsniegtā versija nemainās.
-- Dzinējs 0.17.0.
+- Kartes bloks un kartes izvēle kartītē ir redzami uzreiz pēc nodošanas no RouteMap, nevis tikai pēc nākamās pārzīmēšanas (`map-choice.js`; pārbauda `map-to-grade`).
+- Dzinējs 0.17.1: otrā koordinātu metode «Nulle kvadrāta stūrī vai pie malas» ar diviem paņēmieniem tekstā un attēlos; punktu nosaukumi PDF nepārklājas.
 
 **Testi**: `tests/activity-modes.cjs` (jauns): klātiene un attālināti (kopīgā, individuālā saite) × fiziska un interaktīva karte, vadītāja ceļš ar pogām, īsais kods un pilnā saite, grupa bez aktivitātes. `v5129-flow` un `v51210-flow` jauno kartīti sāk no grupas rindas, jo «Publicēt bez grupas» aktivitātes grupai vairs nerāda.
 

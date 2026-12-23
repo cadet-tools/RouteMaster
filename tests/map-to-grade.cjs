@@ -36,6 +36,7 @@ module.exports = async ({ browser, site }) => {
         await page.getByLabel('Esmu pārbaudījis aprēķinātās atbildes').check();
         await Promise.all([page.waitForURL(/\/routecards\//), page.getByRole('button', { name: 'Izveidot kartīti RouteCards' }).click()]);
         await ready();
+        assert.ok(await page.locator('#mapLinks .map-links').isVisible() && await page.locator('#mapChoiceNote').isVisible(), 'the map and the map choice are on the card as soon as it arrives');
         const card = await page.evaluate(() => ({ page, title, template: activeRecord().cardTemplate, link: activeRecord().mapLink, given: Object.keys(given).filter(k => given[k]),
             version: routeSuite.read('map-pub:' + activeRecord().mapLink.publishedMapId), answers: refs.map(r => Object.fromEntries(fields.map(([k]) => [k, r[k]]))) }));
         assert.deepEqual([card.page, card.template, card.answers.length], ['editor', true, 3]);

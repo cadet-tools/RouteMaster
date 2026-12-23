@@ -427,6 +427,8 @@ async function main(dir) {
                 if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/method-${id}-${name.replaceAll(' ', '-')}.png` });
             }
             await page.reload(); await ready(page); await mapReady(page);
+            // This task counts leaving the page, a reload too, and that warning brings a phone from the map to the card.
+            if (screen !== PC) await go(page, 'map');
             assert.ok(await shown() && (await kept()).method === 'corner', name + ': kept over a reload');
             await page.locator('[data-rwm="methods"]:not(#rwm-methods *)').click();
             assert.equal(await menu.locator('[aria-pressed=true]').getAttribute('data-rwm'), 'method:corner', 'the choice shows the present way');
