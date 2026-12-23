@@ -35,7 +35,12 @@ async function check(browser, device, kind, files) {
         const page = await context.newPage();
         page.on('pageerror', e => errors.push(e.message));
         const press = name => page.getByRole('button', { name, exact: true }).click();
-        const tab = name => page.locator('.map-tabs').getByRole('link', { name, exact: true }).click();
+        const tab = async name => {
+            await page.locator('.map-tabs').getByRole('link', { name, exact: true }).click();
+            await page.locator('.map-tabs a[aria-current=page]', { hasText: name }).waitFor();
+        };
+        // On a phone the panel is a sheet over the map, so it is opened only to read or write in it.
+        const panel = async open => { await page.locator('.studio').waitFor(); if (await page.locator('.studio-panel').isVisible() !== open) await press('Panelis'); };
         const at = async (x, y) => {
             const b = await page.locator('.map-canvas').boundingBox(), where = [b.x + b.width * x, b.y + b.height * y];
             if (device === 'phone') await page.touchscreen.tap(...where); else await page.mouse.click(...where);
@@ -58,7 +63,10 @@ async function check(browser, device, kind, files) {
         step = 'points';
         await press('Likt punktus');
         await at(.35, .55); await at(.5, .45); await at(.65, .55);
+        await press('Pabeigt');
+        await panel(true); if (device === 'phone') await press('Visi punkti').catch(() => {});
         await page.getByRole('heading', { name: 'Punkti (3)' }).waitFor();
+        if (device === 'phone') await panel(false);
         if (kind !== 'online') {
             step = 'calibration';
             await press('Kalibrēt');
@@ -72,6 +80,7 @@ async function check(browser, device, kind, files) {
         step = 'reload';
         await page.reload();
         if (kind !== 'online') await shown();
+        await page.locator('.studio').waitFor(); await panel(true);
         await page.getByRole('heading', { name: 'Punkti (3)' }).waitFor();
         await page.screenshot({ path: path.join(out, `${device}-${kind}.png`) });
         step = 'print';

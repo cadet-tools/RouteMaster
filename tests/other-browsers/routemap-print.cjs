@@ -144,6 +144,7 @@ function measure(pdf, { scale, step, paper = [210, 297], points = POINTS, base =
         let seen = 0;
         for (let i = -reach; i <= reach; i++) for (let j = -reach; j <= reach; j++) {
             const e = Math.floor(mean.e / 1000 + i) * 1000 + part, n = Math.floor(mean.n / 1000 + j) * 1000 + part, p = page(to({ e, n }));
+            if (Math.hypot(p.x - (f.x + f.w - 9.5), p.y - (f.y + 9.5)) < 11) continue;   // under the north arrow
             if (!inside(p, 5) || POINTS.some(q => { const o = page(to(q)); return Math.hypot(o.x - p.x, o.y - p.y) < 13; })) continue;
             if (local) { const q = local.to({ e, n }); if (Math.min(q.x, q.y, local.w - q.x, local.h - q.y) < local.w / 60) continue; }
             compare('map', sheet.mark(ink, p.x, p.y, 4), p, .35, `map dot ${e} ${n}`); seen++;
@@ -199,7 +200,20 @@ async function check(browser, device, kind) {
         const page = await context.newPage();
         page.on('pageerror', e => errors.push(e.message));
         const press = name => page.getByRole('button', { name, exact: true }).click();
-        const tab = name => page.locator('.map-tabs').getByRole('link', { name, exact: true }).click();
+        const tab = async name => {
+            await page.locator('.map-tabs').getByRole('link', { name, exact: true }).click();
+            await page.locator('.map-tabs a[aria-current=page]', { hasText: name }).waitFor();
+        };
+        const panel = async open => { await page.locator('.studio').waitFor(); if (await page.locator('.studio-panel').isVisible() !== open) await press('Panelis'); };
+        // The groups of print settings can be folded; every setting is used here, so all are opened.
+        const unfold = async () => { for (const s of await page.locator('.map-section:not([open]) > summary').all().then(all => all.reverse())) await s.click(); await page.waitForFunction(() => !document.querySelector('.map-section:not([open])')); };
+        // On a computer the whole sheet has to be visible in its frame, on a phone it is as wide as the page.
+        const fits = async what => {
+            const s = await page.locator('.map-sheet').evaluate(n => { const a = n.getBoundingClientRect(), b = n.firstElementChild.getBoundingClientRect(); return { frame: [a.width, a.height], sheet: [b.width, b.height], ratio: b.width / b.height, inside: b.left >= a.left - 1 && b.right <= a.right + 1 && b.top >= a.top - 1 && b.bottom <= a.bottom + 1 }; });
+            assert.ok(s.inside, what + ': the sheet is cut off ' + JSON.stringify(s));
+            if (device === 'desktop') assert.ok(Math.abs(s.sheet[0] - s.frame[0]) < 3 || Math.abs(s.sheet[1] - s.frame[1]) < 3, what + ': the sheet is smaller than its frame ' + JSON.stringify(s));
+            return s;
+        };
         const choice = name => page.locator('.map-print-side .map-field').filter({ has: page.getByText(name, { exact: true }) }).locator('select');
         const save = async () => {
             await page.getByRole('link', { name: '‹ Visas kartes' }).click();
@@ -228,13 +242,13 @@ async function check(browser, device, kind) {
         await page.getByRole('dialog').locator('input[type=file]').setInputFiles({ name: 'm.routemap', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
         await press('Atvērt');
         step = 'symbols and groups';
-        await tab('Punktu tabula');
+        await panel(true); await page.getByRole('link', { name: 'Tabula un punktu grupas' }).click(); await page.getByRole('heading', { name: 'Punktu grupas' }).waitFor();
         await page.getByLabel('Simbols').nth(1).selectOption('diamond'); await page.getByLabel('Simbols').nth(2).selectOption('square');
         await press('Jauna punktu grupa'); await press('Izveidot');
         const group = page.getByRole('group', { name: 'Grupa 1', exact: true });
         await group.getByRole('checkbox').nth(1).check(); await group.getByRole('checkbox').nth(3).check();
         await tab('Druka');
-        await press('Jauna vadītāja karte');
+        await press('Jauna vadītāja karte'); await unfold();
         const line = page.getByLabel('Līnija: Maršruts'), names = page.getByLabel('Punktu nosaukumi');
         await line.uncheck(); await names.uncheck(); await page.getByLabel('Režģa krāsa').fill('#00a000');
         await choice('Teritorija').selectOption('points');
@@ -250,6 +264,16 @@ async function check(browser, device, kind) {
         };
         const own = async text => { await choice('Mērogs').selectOption('own'); const i = page.getByLabel('Savs 1:N'); await i.fill(text); await i.press('Tab'); };
         const symbols = await sheet('25000', { scale: 25000, step: 1000 });
+        near((await fits('A4 portrait')).ratio, 210 / 297, .01, 'shape of the sheet');
+        await choice('Lapa').selectOption('A4 landscape'); await page.locator('.map-sheet svg').first().waitFor();
+        near((await fits('A4 landscape')).ratio, 297 / 210, .02, 'shape of the sheet');
+        await choice('Lapa').selectOption('A4 portrait'); await page.locator('.map-sheet svg').first().waitFor();
+        if (device === 'desktop') {
+            await press('Palielināt lapu');
+            const [a, b] = await page.locator('.map-sheet').evaluate(n => [n.clientWidth, n.firstElementChild.getBoundingClientRect().width]);
+            assert.ok(Math.abs(a - b) < 20, `enlarged sheet ${b} in ${a}`);
+            await press('Palielināt lapu'); await fits('A4 after enlarging');
+        }
         // A square fills its corners, a diamond does not.
         assert.ok(symbols['2'].size[0] > 3 && symbols['1'].size[0] > 3, 'symbol size');
         assert.notEqual(symbols['1'].count, symbols['2'].count);
@@ -340,7 +364,7 @@ async function check(browser, device, kind) {
             await choice('Režģis').selectOption('lks92');
         }
         step = 'after a reload';
-        await page.waitForTimeout(500); await page.reload(); await tab('Druka');
+        await page.waitForTimeout(500); await page.reload(); await tab('Druka'); await unfold();
         await sheet('reloaded', { scale: 25000, step: 1000 });
         await page.screenshot({ path: path.join(out, `${device}-${kind}-studio.png`) });
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page is wider than the screen');
