@@ -26,7 +26,7 @@ flowchart LR
 
 - Cita adrese, tāpēc pārlūka dati (`localStorage`, IndexedDB) ir atsevišķi no publiskās versijas. GitHub Pages mapē tie būtu kopīgi, jo visām `cadet-tools.github.io` lapām ir viena izcelsme.
 - Testa būvē nav publiskā servera adreses, un izstrādātāja panelī to nevar pievienot.
-- Google konts strādā tikai ar atsevišķa Google Cloud projekta klientu (`ROUTE_TEST_GOOGLE_ID`). Drive lietotnes mape pieder projektam, tāpēc testa kopija ir atsevišķi no īstās arī tajā pašā Google kontā. Būve atsakās no publiskās versijas projekta. Bez šī mainīgā Google konts ir izslēgts.
+- Google pieslēgšanās un Drive sinhronizācija strādā tieši tāpat kā publiskajā versijā, ar to pašu Google klientu (īpašnieka lēmums 2026-12-24). Tāpēc vienā Google kontā abām versijām ir viena sinhronizācija ar vienu paroli: testa vide prasa jau esošo paroli, citu noraida un neko nepārraksta, bet ar pareizo paroli dati kļūst kopīgi. Atsevišķai sinhronizācijai vajag citu Google kontu; īpašnieks testam lieto atsevišķu.
 - E-pasta vēstules, arī savienošanas kods, paliek vides pastkastē `/pasts` (pēdējās 100, adrese saīsināta). Īstu e-pastu testa serveris nesūta.
 
 ## Pirmkoda aizsardzība
@@ -47,7 +47,7 @@ Pārlūkam piegādātu kodu nevar noslēpt: kas var atvērt lapu, var to izlasī
 
 4. Vispirms jāpalaiž privātā repozitorija darbplūsma, jo tā izveido V2 un dzinēja krātuvi, pēc tam šī.
 
-5. Google sinhronizācijai: jauns Google Cloud projekts bez norēķinu konta, ieslēgts Google Drive API, piekrišanas ekrāns «External» statusā «Testing» ar īpašnieku kā testa lietotāju, OAuth klients «Web application» ar izcelsmi `https://routemaster-tests.cadet-latvia.workers.dev`. Klienta ID (nav noslēpums) ieliek `RouteMaster` mainīgajā (Variables) `ROUTE_TEST_GOOGLE_ID` un darbplūsmu palaiž vēlreiz.
+5. Google sinhronizācijai: esošā OAuth klienta «Authorized JavaScript origins» jāpievieno `https://routemaster-tests.cadet-latvia.workers.dev`.
 
 Bez noslēpumiem darbplūsma neko nedara un beidzas bez kļūdas.
 
