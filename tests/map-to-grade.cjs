@@ -200,7 +200,8 @@ module.exports = async ({ browser, site }) => {
                 await input.setInputFiles(file);
                 await learner.locator('#rwm-file').waitFor({ state: 'hidden' });
                 // The card is already hidden while the file is being checked; the map is there once the file is kept.
-                await learner.waitForFunction(() => routeTaskMap.load(publicTask).then(() => true, () => false));
+                // (waitForFunction does not await an async condition, so the loop is here.)
+                await learner.evaluate(async () => { for (let i = 0; i < 100 && !await routeTaskMap.load(publicTask).then(() => true, () => false); i++) await new Promise(done => setTimeout(done, 100)); });
                 assert.equal(await learner.evaluate(async () => (await routeTaskMap.load(publicTask)).image instanceof Blob), true);
                 // Kept as bytes (a WebKit private window refuses a Blob); a record kept as a Blob before that still opens.
                 assert.deepEqual(await learner.evaluate(async () => {

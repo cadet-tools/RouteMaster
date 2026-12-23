@@ -17,7 +17,11 @@ const PC = { viewport: { width: 1366, height: 900 } }, PHONE = { viewport: { wid
             return {
                 page, box,
                 entry: (k, j) => box(k, j).locator('[data-field-entry]'),
-                async write(k, j, value) { const e = box(k, j).locator('[data-field-entry]'); await e.click(); await page.keyboard.type(value); await page.keyboard.press('Tab'); await box(k, j).locator('[data-field-edit]').waitFor(); },
+                async write(k, j, value) {
+                    const e = box(k, j).locator('[data-field-entry]');
+                    // Telefonā kolonna pēc ritināšanas nostājas vietā un pārzīmējas 160 ms vēlāk; cilvēks tik ātri nepieskaras.
+                    await e.scrollIntoViewIfNeeded(); await page.waitForTimeout(400);
+                    await e.click(); await page.keyboard.type(value); await page.keyboard.press('Tab'); await box(k, j).locator('[data-field-edit]').waitFor(); },
                 async pencil(k, j) { await box(k, j).locator('[data-field-edit]').click(); await page.waitForFunction(() => document.activeElement?.value); },
                 async leave(k, j) { await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(100); },
                 echo: (k, j) => box(k, j).locator('.field-echo').innerText(),
