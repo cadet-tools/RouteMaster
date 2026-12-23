@@ -11,6 +11,7 @@ module.exports = async ({browser, site}) => {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'server', 'apps-script', 'Code.gs'), 'utf8'), gs);
     gs.install();
     const calls = [];
+    let slowTake = 0;
     let releaseRegistration;
     const registrationGate = new Promise(resolve => { releaseRegistration = resolve; });
     const mock = ctx => ctx.route('https://script.google.com/**', async route => {
@@ -20,6 +21,7 @@ module.exports = async ({browser, site}) => {
         if (body.action) calls.push(body.action);
         if (body.action === 'grade.key') await registrationGate;
         const out = req.method() === 'GET' ? gs.doGet().text : gs.doPost({postData: {contents: JSON.stringify(body)}}).text;
+        if (body.action === 'inbox.take' && slowTake) await new Promise(done => setTimeout(done, slowTake));
         return route.fulfill({contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: out});
     });
     const teacherCtx = await browser.newContext({viewport: {width: 1280, height: 900}});
@@ -174,11 +176,22 @@ module.exports = async ({browser, site}) => {
         assert.equal(await record.locator('details.case-more').evaluate(d => d.open), true, 'details of the selected record open');
         assert.match(await record.locator('.case-facts').innerText(), /Līga Ozoliņa[\s\S]*atbildes/, 'record names the participant and the problem');
         await teacher.waitForTimeout(900); await shot(teacher, 'v5127-focus');
+        // The check starts while a background round is waiting for the server. That round must not take the entry first:
+        // the check would then say «not on the server any more» although the work was saved.
+        slowTake = 1500;
+        const roundsBefore = calls.filter(x => x === 'inbox.take').length;
+        await teacher.evaluate(() => dispatchEvent(new Event('online')));
+        while (calls.filter(x => x === 'inbox.take').length === roundsBefore) await teacher.waitForTimeout(50);
         await record.locator('[data-case-retry]').click();
         await teacher.locator('#assignment-list .notice.ok', {hasText: 'Saņemts un saglabāts rezultātos'}).waitFor({timeout: 40000});
+        slowTake = 0;
         await teacher.waitForFunction(() => routeData.works().some(w => w.name === 'Līga Ozoliņa' && w.detail?.trust?.state === 'verified'), null, {timeout: 40000});
         const closed = await teacher.evaluate(id => routeNotices.cases().find(c => c.id === id), caseId);
         assert.ok(closed.archived && closed.lastCheck?.status === 'saved' && closed.history.some(h => h.type === 'check'), 'check result kept with the record');
+        // An entry that really is gone (here: just received and removed from the server) must still be reported as gone.
+        const goneCheck = await teacher.evaluate(ref => masterIntake.retry('gone:' + ref), closed.ref);
+        assert.equal(goneCheck.status, 'not-found');
+        assert.match(goneCheck.text, /Serverī šī ieraksta vairs nav/);
         await shot(teacher, 'v5127-retry');
         // V5.12.7: every kind of notice opens its object. Work start → that participant's start in the group page.
         const openNotice = async id => { await teacher.goto(site + '#overview'); await teacher.locator('.route-bell-btn').click(); await teacher.locator(`.route-bell-item[data-id="${id}"]`).click(); };

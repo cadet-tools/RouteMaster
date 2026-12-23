@@ -570,8 +570,9 @@ const masterIntake = (() => {
         const word = {offline:t('Nav interneta savienojuma.', 'No internet connection.'), server:t('Serveris nav sasniedzams vai neatbildēja.', 'The server is unreachable or did not answer.'),
             busy:t('Notiek cita pārbaude; mēģiniet pēc brīža.', 'Another check is running; try again shortly.'), camera:t('Aizveriet kameru un mēģiniet vēlreiz.', 'Close the camera and try again.'),
             'no-inbox':t('Šajā ierīcē nav aktīvas iesūtnes.', 'No active inbox on this device.')};
-        for (const set of [remoteFailed,remoteHeld,quarantined]) set.delete(key);
-        const run = () => remoteRound(panel || backgroundScreen(), key);
+        // Released only inside the lock and after a round of this tab (browsers without Web Locks): a background round
+        // already running must not take the entry before this check does.
+        const run = async () => { await waitFree(); for (const set of [remoteFailed,remoteHeld,quarantined]) set.delete(key); return remoteRound(panel || backgroundScreen(), key); };
         const out = navigator.locks?.request ? await navigator.locks.request('route-remote-round', run).catch(() => run()) : await run();
         const one = out?.outcomes?.get(key) || {status:out?.status || 'unknown', text:word[out?.status] || t('Pārbaudi neizdevās pabeigt.', 'The check could not be completed.')};
         if (c) routeNotices.checkCase?.(c.id, {status:one.status, text:one.text, ok:!!one.ok});
