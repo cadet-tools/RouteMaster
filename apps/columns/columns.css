@@ -8,7 +8,9 @@
 .gtag.col-mode .gtx{min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* The table is as wide as its columns need and scrolls inside its own frame, so a status never covers its neighbour. */
 .editor-scroll{overflow-x:auto;max-width:100%}
+table.editor,table.editor.editor-table{min-width:var(--columns-width,900px)}
 table.editor th{overflow:hidden}
+.col-caret{flex:none;width:5px;height:5px;margin:-3px 0 0 1px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
 .col-menu{position:fixed;z-index:1200;width:min(300px,calc(100vw - 16px));padding:6px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 12px 36px rgba(0,0,0,.28)}
 .col-menu button{display:flex;gap:10px;align-items:flex-start;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:8px;background:none;color:inherit;text-align:left;white-space:normal}
 .col-menu button:hover,.col-menu button:focus-visible{background:var(--surface-2)}

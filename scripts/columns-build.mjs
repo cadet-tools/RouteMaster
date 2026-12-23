@@ -114,6 +114,7 @@ const uiEdits = {
         ["<colgroup><col style=\"width:10%\"><col style=\"width:14%\"><col style=\"width:14%\"><col style=\"width:9%\"><col style=\"width:9%\"><col style=\"width:16%\"><col style=\"width:11%\"><col style=\"width:10%\">${L ? '' : '<col style=\"width:112px\">'}</colgroup>", "${columnGroup(L)}"],
         ["`<th><span class=\"eh-l\">${k === 'from' ? uiText`No<small>${digitLabel(digits)}</small>` : k === 'to' ? uiText`Uz<small>${digitLabel(digits)}</small>` : SHORT_LABEL[k]}</span>${gtag(k)}</th>`", "`<th><span class=\"eh-l\">${columnHead(k, digits)}</span>${gtag(k)}</th>`"],
         ["isCoordinateField(k) ? digitLabel(digits) : '', digits)}</td>`", "isCoordinateField(k) ? digitLabel(digits) : columnKind(k) === 'time' ? 'HH:MM' : '', digits)}</td>`"],
+        ["<table class=\"editor${editorTable ? ' editor-table' : ''}\">", "<table class=\"editor${editorTable ? ' editor-table' : ''}\" style=\"--columns-width:${columnTableWidth(L)}px\">"],
         ["${layout}<div class=\"scroll editor-scroll\"", "${columnPanel()}${layout}<div class=\"scroll editor-scroll\""],
         ["Ar „vērtē” / „nevērtē” vari ieslēgt vai izslēgt attiecīgā lauka vērtēšanu. Tukšas šūnas netiek vērtētas.", "Pie kolonnas nosaukuma izvēlies „vērtē”, „nevērtē” vai „dots”. Dotajā kolonnā dalībnieks redz ievadītās vērtības, bet tukšās rindas aizpilda pats. Tukšas šūnas netiek vērtētas."],
         ["<th>Lauks</th><th>Vērtē</th><th>Dot izglītojamajam aizpildītu</th>", "<th>Lauks</th><th>Statuss</th>"],

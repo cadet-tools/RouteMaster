@@ -132,7 +132,7 @@ module.exports = async () => {
     while (codes.rows.length < 2000) codes.rows.push(['X' + codes.rows.length, 'unlock', clock.now, clock.now + 600e3, 0, 1, '~unlock=x']);
     assert.equal(post({ action: 'put', kind: 'unlock', text: 'unlock=more' }).error, 'full');
     codes.rows.splice(1);
-    assert.equal(JSON.parse(box.doGet().text).version, 10);
+    assert.equal(JSON.parse(box.doGet().text).version, 11);
 
     // V3 remote task link (…/routewrite/#c=CODE): many reads, same text → same code, valid for 30 days, not 31.
     const rtaskText = 'https://cadet-tools.github.io/RouteMaster/routewrite/#task=' + 'R'.repeat(2500);
@@ -308,7 +308,7 @@ module.exports = async () => {
     assert.equal(register('V9BAD', {access:'codes',seats:2,codes:[h1,'bad']}).error, 'bad-access');
     assert.equal(register('V9BAD', {access:'shared',seats:2,codes:[h1,h2]}).error, 'bad-access');
     const confirmed = register('V9OK', {access:'codes',seats:2,codes:[h1,h2]});
-    assert.deepEqual([confirmed.ok,confirmed.version,confirmed.access,confirmed.codeCount,confirmed.seats],[true,10,'codes',2,2]);
+    assert.deepEqual([confirmed.ok,confirmed.version,confirmed.access,confirmed.codeCount,confirmed.seats],[true,11,'codes',2,2]);
     assert.equal(register('V9OK', {access:'shared',seats:2,codes:[]}).error,'access-locked');
     assert.equal(register('V9OK', {access:'codes',seats:1,codes:[h1]}).error,'access-locked');
     const openV9 = (task, extra={}) => post({action:'session.open',inbox:box7.inbox,task,attempt:'v9-attempt-01',pid:'V9ABC',...extra});
@@ -328,7 +328,7 @@ module.exports = async () => {
     const oc = (att, code) => post({ action: 'session.open', inbox: box7.inbox, task: 'T7C', attempt: att, pid: 'K7Q2M', ...(code ? { code } : {}) });
     assert.equal(oc('attempt-c001').error, 'code-required');
     assert.equal(oc('attempt-c001', 'ZZZZZZZZ').error, 'bad-code');
-    const c1 = oc('attempt-c001', 'abcdefgh'); assert.ok(c1.ok); assert.equal(c1.access,'codes'); assert.equal(c1.version,10);
+    const c1 = oc('attempt-c001', 'abcdefgh'); assert.ok(c1.ok); assert.equal(c1.access,'codes'); assert.equal(c1.version,11);
     assert.equal(env.books.book0.sessions.rows.find(r=>r[3]==='attempt-c001')[5],h1,'F column holds personal code hash');
     assert.ok(post({action:'inbox.put',inbox:box7.inbox,id:'legacy-0001',text:packet('legacy-0001'),hint:'work'}).ok);
     assert.equal(submit(c1.token,'legacy-0001',answers,packet('legacy-0001')).error,'conflict','legacy pre-seeded item cannot receive a grade');
@@ -380,7 +380,7 @@ module.exports = async () => {
     const a1 = op('all-att-001', 'ALLAA'), a2 = op('all-att-002', 'ALLBB'), a3 = op('all-att-003', 'ALLCC');
     assert.ok(a1.ok && a2.ok && a3.ok);
     let s0 = st('A1');
-    assert.deepEqual([s0.version, s0.feedback, s0.seats, s0.submitted, s0.remaining, s0.released], [10, 'all', 3, 0, 3, false]);
+    assert.deepEqual([s0.version, s0.feedback, s0.seats, s0.submitted, s0.remaining, s0.released], [11, 'all', 3, 0, 3, false]);
     const w1 = submit(a1.token, 'all-work-001');
     assert.ok(w1.ok && w1.pending && !w1.summary && !w1.detail, 'not released before everybody submitted');
     // Duplicates, retries and refused requests do not raise the count.
@@ -453,7 +453,7 @@ module.exports = async () => {
 
     // Stored rows contain no names or accounts: code, kind, times, counters and the QR text only.
     assert.equal(env.books.book0.codes.rows[0].length >= 7, true);
-    console.log('Passed: Apps Script V10 (all-submitted release: unique valid submissions, duplicates/invalid/late/revoked not counted, correction not double-counted, server decision, never withdrawn, deadline fallback, status for the instructor, corrected work detail, isolation; V9: explicit access, complete code registration, legacy refusal, immutable policy, ownership, collision protection before/after acknowledgement, packet shape, shared summary embargo, server deadline, sessions, one grading per submission, retries, changed answers refused, seats, codes, task binding, late work, correction permission, release, incidents merged and acknowledged, old API closed, guessing scenario refused; e-mail confirmation code; task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing; remote task link 30 d, reply channel and hints, V2 rows, owner e-mail with key, no content, 10-min gap).');
+    console.log('Passed: Apps Script V11 (all-submitted release: unique valid submissions, duplicates/invalid/late/revoked not counted, correction not double-counted, server decision, never withdrawn, deadline fallback, status for the instructor, corrected work detail, isolation; V9: explicit access, complete code registration, legacy refusal, immutable policy, ownership, collision protection before/after acknowledgement, packet shape, shared summary embargo, server deadline, sessions, one grading per submission, retries, changed answers refused, seats, codes, task binding, late work, correction permission, release, incidents merged and acknowledged, old API closed, guessing scenario refused; e-mail confirmation code; task multi-read, one-time codes, expiry, cleanup, input rules, miss limit, capacity, inbox receipt/resend/status/take/ack, key guessing; remote task link 30 d, reply channel and hints, V2 rows, owner e-mail with key, no content, 10-min gap).');
 };
 
 module.exports.services = services;
