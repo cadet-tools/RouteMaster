@@ -251,16 +251,16 @@ const routeMapEditor = (() => {
         function paintPanel() {
             clearTimeout(waiting); waiting = 0;
             const focus = controls().indexOf(document.activeElement), tag = document.activeElement?.tagName;
-            const views = { '': [t('Punkti', 'Points'), pointPanel], route: [t('Maršruts', 'Route'), routePanel], style: [t('Punktu noformējums', 'Point style'), stylePanel] };
+            const views = { '': [t('Punkti', 'Points') + ' (' + p().points.length + ')', pointPanel], route: [t('Maršruts', 'Route'), routePanel], style: [t('Punktu noformējums', 'Point style'), stylePanel] };
             const [name, draw] = mode === 'calibrate' ? [t('Kalibrēšana', 'Calibration'), tiePanel] : views[view], top = body.scrollTop;
             const open = [...body.querySelectorAll('details')].map(d => d.open);
             title.textContent = name;
             body.replaceChildren(...[draw()].flat().filter(Boolean));
             body.querySelectorAll('details').forEach((d, i) => { if (open[i]) d.open = true; });
-            body.scrollTop = body.dataset.view === name + selected ? top : 0;
-            const same = body.dataset.view === name + selected, next = controls()[focus];
+            body.scrollTop = body.dataset.view === view + mode + selected ? top : 0;
+            const same = body.dataset.view === view + mode + selected, next = controls()[focus];
             if (focus >= 0 && same && next?.tagName === tag) next.focus({ preventScroll: true });
-            body.dataset.view = name + selected;
+            body.dataset.view = view + mode + selected;
         }
         const stylePanel = () => routeMapLook.panel({ h, t, button, field, engine, english: ctx.english(), project: p, readOnly, change, say, target: () => styleTarget, setTarget: key => { styleTarget = key; selected = key.startsWith('id:') ? key.slice(3) : null; map?.update({ selectedId: selected }); paintPanel(); paintReadout(); } });
         const routePanel = () => [...ctx.routePanel({ select, selected }), legs()];
