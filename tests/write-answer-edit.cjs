@@ -50,6 +50,11 @@ const PC = { viewport: { width: 1366, height: 900 } }, PHONE = { viewport: { wid
             await open.leave();
             assert.equal(await got(open), '02345978');
             assert.equal((await open.state()).violations, 0);
+            // These fields are saved at every digit, and cancelling brings the earlier value back all the same.
+            await open.pencil(key, 1); await open.page.keyboard.press('Backspace'); await open.page.keyboard.type('1');
+            if (process.env.SHOTS) await open.page.screenshot({ path: `${process.env.SHOTS}/cancel-${name}.png` });
+            await open.box(key, 1).locator('[data-field-cancel]').click();
+            assert.equal(await got(open), '02345978', name + ': cancelled');
             await open.end();
             if (name === 'computer') console.log('fields hidden without limits:', masked > 0);
 
@@ -77,12 +82,18 @@ const PC = { viewport: { width: 1366, height: 900 } }, PHONE = { viewport: { wid
             await t.page.keyboard.press('Enter'); await t.page.waitForTimeout(150);
             now = await t.state(); use = Object.values(now.usage)[0];
             assert.equal(await got(t), '12345978'); assert.equal(use.edits, 1);
-            // The rule for typing the same value again is as before.
+            // The same value typed again, or typed and taken back: the answer stays and nothing is counted.
+            const kept = await t.state();
+            const same = async what => { await t.page.waitForTimeout(150); const after = await t.state(); assert.deepEqual(after, kept, `${name}: ${what}`); assert.ok(await t.box(key, 1).locator('[data-field-edit]').isVisible(), what + ': the field is closed'); };
             await t.pencil(key, 1);
             for (let i = 0; i < 8; i++) await t.page.keyboard.press('Backspace');
-            await t.page.keyboard.type('12345978'); await t.leave(); await t.page.waitForTimeout(100);
-            now = await t.state();
-            assert.equal(Object.values(now.usage)[0].rejected, '12345978', name + ': a repeated value is still refused');
+            await t.page.keyboard.type('12345978'); await t.leave(); await same('the same value again');
+            await t.pencil(key, 1); await t.page.keyboard.press('Backspace'); await t.page.keyboard.type('1'); await t.page.keyboard.press('Escape'); await same('Esc cancels');
+            await t.pencil(key, 1); await t.page.keyboard.press('Backspace'); await t.box(key, 1).locator('[data-field-cancel]').click(); await same('the button cancels');
+            // A real change still counts, and then the limit closes the field.
+            await t.pencil(key, 1); await t.page.keyboard.press('Backspace'); await t.page.keyboard.type('1'); await t.leave(); await t.page.waitForTimeout(150);
+            assert.equal(await got(t), '12345971'); assert.equal(Object.values((await t.state()).usage)[0].edits, 2);
+            assert.equal(await t.box(key, 1).locator('[data-field-edit]').count(), 0, name + ': no corrections left');
             await t.end();
 
             // "The square first" order of digits, a number field, and reveals switched off.

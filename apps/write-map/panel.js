@@ -176,13 +176,15 @@
     }
     const hasMethods = () => typeof session.tools?.setMethod === 'function' && Array.isArray(mapEngine.coordinateMethods);
     function openMethods() {
-        const menu = $id('rwm-methods'), now = isOpen('coordinateScale') ? session.tools.method('coordinateScale') : undefined;
+        const menu = $id('rwm-methods'), now = isOpen('coordinateScale') ? session.tools.method('coordinateScale') : null;
         fill(menu, '<div class="rwm-methods-head"><h2 id="rwm-methods-title">' + tr('Kā noteiksi koordinātas?', 'How will you read the coordinates?') + '</h2>' +
             '<button type="button" class="rwm-btn" data-rwm="methods" aria-label="' + tr('Aizvērt', 'Close') + '">' + glyph('M6 6l12 12M18 6L6 18') + '</button></div><div class="rwm-methods-list">' +
             mapEngine.coordinateMethods.filter(item => Object.hasOwn(METHODS, item.id)).map(item => {
                 const [lv, en, textLv, textEn] = METHODS[item.id];
                 return '<button type="button" class="rwm-method" data-rwm="method:' + item.id + '" aria-pressed="' + (now === item.id) + '"><img src="' + E(item.image) + '" alt=""><b>' + tr(lv, en) + '</b><span>' + tr(textLv, textEn) + '</span></button>';
-            }).join('') + '</div><button type="button" class="rwm-method-free" data-rwm="method:free" aria-pressed="' + (now === null) + '">' + tr('Griezt brīvi', 'Turn it freely') + '</button>');
+            }).join('') + '</div>' +
+            // The two exact positions are the standard. As in V1, only a chosen position can be unlocked for turning by hand.
+            (now ? '<button type="button" class="rwm-method-free" data-rwm="method:free">' + tr('Atbloķēt griešanu', 'Unlock turning') + '</button>' : ''));
         menu.hidden = false;
         paintTools();
         menu.querySelector('.rwm-method[aria-pressed=true], .rwm-method')?.focus({ preventScroll: true });
