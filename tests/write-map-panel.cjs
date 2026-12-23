@@ -26,8 +26,9 @@ async function main(dir) {
     const has = (page, name) => page.evaluate(n => document.body.classList.contains(n), 'rwm-' + name);
     const go = (page, name) => page.locator(`[data-rwm="view:${name}"]:visible`).first().click();
     const mapReady = page => page.waitForFunction(() => document.querySelector('#rwm-canvas *') && !document.querySelector('#rwm-message:not([hidden])') && (mapEngine.version === 'stub' || document.querySelector('#rwm-canvas .leaflet-tile-loaded, #rwm-canvas .leaflet-image-layer')));
-    // Opens or closes an instrument. The coordinate scale first asks for the method: here it stays free to turn.
-    const press = async (page, id) => { await page.locator(`[data-rwm="tool:${id}"]`).click(); const free = page.locator('[data-rwm="method:free"]'); if (await free.isVisible()) await free.click(); };
+    // Opens or closes an instrument. The coordinate scale first asks for the method; here it is unlocked again to turn freely.
+    const press = async (page, id) => { await page.locator(`[data-rwm="tool:${id}"]`).click(); const pick = page.locator('[data-rwm="method:corner"]'); if (!await pick.isVisible()) return;
+        await pick.click(); await page.locator('[data-rwm="methods"]:not(#rwm-methods *)').click(); await page.locator('[data-rwm="method:free"]').click(); };
     const saved = page => page.evaluate(key => JSON.parse(Object.entries(sessionStorage).find(([k]) => k.startsWith(key))[1]), SAVED);
     const field = (page, row = 0) => page.locator('#main input[data-field-entry^="from:"]:visible, #main input[data-field-entry^="pt:"]:visible').nth(row);
     const work = page => page.evaluate(() => ({ answers, attempt, events, locked: lockedUntil > Date.now(), leaves: leaveCount, violations: violationCount }));
@@ -404,17 +405,20 @@ async function main(dir) {
             assert.ok(await menu.isVisible(), name + ': the button opens the choice');
             assert.ok(!await shown(), 'nothing is on the map before the choice');
             assert.equal(await menu.locator('.rwm-method img').count(), 2);
+            assert.equal(await menu.locator('[data-rwm="method:free"]').count(), 0, 'only the two exact positions are offered');
             assert.ok(await menu.locator('img').evaluateAll(all => all.every(i => i.complete && i.naturalWidth > 0)), 'both examples are drawn');
             const inside = await page.evaluate(() => { const m = document.getElementById('rwm-methods'), a = m.getBoundingClientRect(), b = document.getElementById('rwm-canvas').getBoundingClientRect(); return a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom && m.scrollWidth <= m.clientWidth; });
             assert.ok(inside, name + ': the choice fits on the map');
             if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/methods-${name.replaceAll(' ', '-')}.png` });
             await page.keyboard.press('Escape');
             assert.ok(!await menu.isVisible() && !await shown(), 'Esc leaves everything as it was');
+            const exact = {};
             for (const id of ['point', 'corner']) {
                 if (await shown()) await page.locator('[data-rwm="methods"]:not(#rwm-methods *)').click(); else await tool.click();
                 await menu.locator(`[data-rwm="method:${id}"]`).click();
                 assert.ok(await shown() && !await menu.isVisible(), id);
                 assert.equal((await kept()).method, id);
+                exact[id] = (await kept()).rotation;
                 if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/method-${id}-${name.replaceAll(' ', '-')}.png` });
             }
             await page.reload(); await ready(page); await mapReady(page);
@@ -422,7 +426,15 @@ async function main(dir) {
             await page.locator('[data-rwm="methods"]:not(#rwm-methods *)').click();
             assert.equal(await menu.locator('[aria-pressed=true]').getAttribute('data-rwm'), 'method:corner', 'the choice shows the present way');
             await menu.locator('[data-rwm="method:free"]').click();
-            assert.ok(!(await kept()).method, 'free turning again');
+            assert.ok(!(await kept()).method, 'unlocked, so it can be turned by hand');
+            assert.equal(Math.abs(exact.point - exact.corner) % 360, 180, 'the two positions are half a turn apart');
+            // Turned by hand and chosen again: back in the exact position.
+            const at = await page.locator('.vci-coordinateScale .vci-grip').boundingBox(), body = await page.locator('.vci-coordinateScale .vci-body').boundingBox();
+            await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2); await page.mouse.down(); await page.mouse.move(body.x + body.width / 2, body.y + 4, { steps: 5 }); await page.mouse.up();
+            assert.notEqual((await kept()).rotation, exact.corner, 'turned by hand');
+            await page.locator('[data-rwm="methods"]:not(#rwm-methods *)').click();
+            await menu.locator('[data-rwm="method:corner"]').click();
+            assert.equal((await kept()).rotation, exact.corner, name + ': exact again');
             await tool.click();
             assert.ok(!await shown() && !await menu.isVisible(), 'the button puts the scale away');
             assert.deepEqual((({ answers, violations }) => ({ answers, violations }))(await work(page)), (({ answers, violations }) => ({ answers, violations }))(before));
