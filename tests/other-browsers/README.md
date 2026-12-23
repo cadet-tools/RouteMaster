@@ -41,3 +41,7 @@ node tests/other-browsers/routemap-print.cjs <vietne ar ROUTE_MAP> [mape PDF fai
 - `v5120-flow` Firefox apstāšanās paralēlā slodzē (6 no 44) ir izskaidrotas. Divas reizes tests klikšķināja, kamēr lapa vēl plūstoši ritinājās pie izvēlētās kartītes, un trīs reizes lietotne pareizi noņēma testa mākslīgo paziņojumu; abi soļi testā ir izlaboti. Vienreiz pazīmes atbilda lietotnes kļūdai: ja „Pārbaudīt vēlreiz” sakrīt ar fona saņemšanu, darbs saglabājas, bet vadītājs redz „Serverī šī ieraksta vairs nav”. To labo RouteMaster kodā, ne testā.
 - `routemap-real`, `routemap-print` un `routemap-studio` ir RouteMap Studio saskarnei (no 6288877) un dzinējam 0.17.0 vai jaunākam. `routemap-studio` pārbauda pieskārienu vietas, ar pirkstu zīmētu simbolu līdz PDF un drukas lapas ietilpināšanu dažādos logos.
 - Chromium emulācijā pirmais pieskāriens tūlīt pēc zīmēšanas ar izveidotiem pieskārieniem nepārtop klikšķī. Tāpēc `routemap-studio` tur lieto `click`.
+- Pilnekrāns: Firefox un WebKit pirmais Esc iziet no pilnekrāna, tāpēc `write-answer-edit`, `card-columns-remote`, `remote-submit` un `write-map-panel methods` palaid ar `TEST_NO_FULLSCREEN=1`.
+- `card-columns-look` WebKit ziņo „cut coordinates”: `scrollWidth` ir 96 pret 94, bet ekrānuzņēmumā visi cipari redzami. Mērījuma atšķirība, ne kļūda.
+- Playwright `waitForFunction` negaida asinhronu nosacījumu: solījums uzreiz skaitās patiess. Gaidi ar ciklu `evaluate` iekšienē.
+- `routemap-studio` liek punktus 80 ms attālumā. Ar dzinēju, kas vecāks par 0.17.2, tas neiziet, jo ātri pieskārieni tuvina karti.

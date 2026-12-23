@@ -48,7 +48,7 @@ async function touch(browser, name) {
             const place = list[Math.floor(k * list.length)];
             await page.touchscreen.tap(...place); wanted.push(place);
             await page.locator('.studio-hint', { hasText: 'Pievienoti: ' + wanted.length }).waitFor();
-            await page.waitForTimeout(600);   // two quick touches are a double tap, which also zooms the map
+            await page.waitForTimeout(80);   // quick touches must not zoom the map while points are placed (engine 0.17.2)
         }
         await page.waitForTimeout(400);
         // Where the engine drew the points: the middle of each marker against the touched place, however the map moved since.
