@@ -58,6 +58,13 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('#give-card button[type=submit]').click();
         await teacher.locator('.chosen-card').filter({hasText: 'V512 kartīte'}).waitFor();
         const groupId = await teacher.evaluate(id => routeSuite.read('master').activities.find(a => a.id === id).groups[1], activityId);
+        // The page scrolls smoothly to the chosen card for about half a second. A click during it can be pressed on the link and
+        // released beside it, so wait until the link has stood still for a while.
+        await teacher.waitForFunction(() => {
+            const top = document.querySelector('.chosen-card a.button').getBoundingClientRect().top, seen = window.linkSeen;
+            if (seen?.top !== top) { window.linkSeen = {top, at:performance.now()}; return false; }
+            return performance.now() - seen.at > 300;
+        });
         await Promise.all([teacher.waitForURL(/routecards\/.*view=qr/), teacher.locator('.chosen-card a.button', {hasText: 'Atvērt uzdevuma lapu'}).click()]);
         await teacher.waitForFunction(() => typeof page === 'string' && page === 'qr' && !!activeRecord()?.cardId);
         await settled(teacher);
@@ -199,9 +206,14 @@ module.exports = async ({browser, site}) => {
         assert.match(teacher.url(), /#overview$/, 'no navigation to a missing work');
         await teacher.keyboard.press('Escape');
         // «Waiting on the server» list from the tools' summary notice.
+        // Nothing is really waiting, so a background round would rightly remove this notice: keep the rounds' lock meanwhile.
+        await teacher.evaluate(() => new Promise(held => { navigator.locks.request('route-remote-round', () => new Promise(done => { window.releaseRound = done; held(); })); }));
         await teacher.evaluate(() => routeNotices.add({kind:'remote', category:'submission', id:'remote-pending', title:'Attālināti ieraksti gaida saņemšanu: 1', detail:'darbi 1', href:'#inbox', target:'section:pending'}));
-        await openNotice('remote-pending');
+        // Already on the overview; opening it again would reload the page in WebKit and drop the lock.
+        await teacher.locator('.route-bell-btn').click();
+        await teacher.locator('.route-bell-item[data-id="remote-pending"]').click();
         await teacher.locator('.inbox-pending.route-focus').waitFor({timeout: 15000});
+        await teacher.evaluate(() => releaseRound());
         await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => /Aizdomīgi attālināti ieraksti: Šim darbam vajag|Aizdomīgi attālināti ieraksti: Individuālā saite jau izmantota/.test(x.title)), null, {timeout: 20000}).catch(() => {});
         const notices = await teacher.evaluate(() => (routeNotices.read().items || []).map(x => x.title).join('\n'));
         assert.match(notices, /Individuālā saite jau izmantota/, 'server incident shown in Master: ' + notices);
