@@ -32,7 +32,7 @@ table.editor td.leg{white-space:normal}
 .col-panel[open]>summary::before{transform:rotate(90deg)}
 .col-body{padding:0 14px 14px;container-type:inline-size}
 .col-list,.col-template-list{list-style:none;margin:0;padding:0}
-.col-row{display:grid;grid-template-columns:auto minmax(150px,1.5fr) minmax(140px,1.1fr) minmax(112px,auto) minmax(150px,1.1fr) auto;gap:8px 14px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
+.col-row{display:grid;grid-template-columns:auto minmax(150px,1.5fr) minmax(140px,1.1fr) 112px 232px auto;gap:8px 14px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
 .col-row>*{min-width:0}
 .col-row label>span:first-child,.col-row div>span:first-child:not(.col-tol){display:block;margin-bottom:4px;font-size:13px;font-weight:600;color:var(--muted)}
 .col-row label{margin:0}
@@ -45,7 +45,7 @@ table.editor td.leg{white-space:normal}
 .col-tol{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .col-row .col-tol input{width:76px}
 .col-tol i{font-style:normal;color:var(--muted)}
-.col-extra{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end}
+.col-extra{order:1;grid-column:2/-1;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end}
 .col-extra>label:first-child{width:150px}
 .col-add{flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
 .col-templates{margin-top:18px;padding-top:14px;border-top:1px solid var(--line-strong)}
@@ -64,7 +64,7 @@ table.editor td.leg{white-space:normal}
 }
 @container (max-width:460px){
  .col-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
- .col-remove{order:-2;justify-content:flex-end}
+ .col-order{order:-4}.col-remove{order:-3;justify-content:flex-end}
  .col-name,.col-limit,.col-extra{grid-column:1/-1}
 }
 .cell-given{display:inline-block;padding:6px 4px;font-weight:600;overflow-wrap:anywhere}

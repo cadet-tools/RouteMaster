@@ -1,7 +1,7 @@
 // RouteCards: the card editor's columns — names, order, kind, status and tolerance — and reusable card templates.
 const columnPicked = { menu: null };
 let columnPanelOpen = false;
-const columnTypeName = type => ({ coord: columnTr('Koordinātes', 'Coordinates'), angle: columnTr('Leņķis (grādi)', 'Angle (degrees)'), distance: columnTr('Attālums (metri)', 'Distance (metres)'), number: columnTr('Skaitlis', 'Number'), time: columnTr('Laiks (HH:MM)', 'Time (HH:MM)'), text: columnTr('Teksts', 'Text') })[type];
+const columnTypeName = type => ({ coord: columnTr('Koordinātes', 'Coordinates'), angle: columnTr('Leņķis, °', 'Angle, °'), distance: columnTr('Attālums, m', 'Distance, m'), number: columnTr('Skaitlis', 'Number'), time: columnTr('Laiks', 'Time'), text: columnTr('Teksts', 'Text') })[type];
 const COLUMN_TOL = { coord: 2, angle: 2, distance: 25, number: 0, time: 5, text: 0 };
 
 // A published task never changes. A group's session keeps the card's structure; its statuses can change until it is published.
