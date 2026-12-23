@@ -9,14 +9,19 @@ import { addColumns } from './columns-build.mjs';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '5.13.3';
+const release = '5.13.3';
+// The online test environment (test-env/, docs/TEST-ENV.md): its own server on the same address, no Google account and a
+// version that grows with every build, because pages and service workers take new files only for a new version.
+const testSite = process.env.ROUTE_TEST_SITE === '1';
+const version = testSite && process.env.ROUTE_BUILD_VERSION || release;
+if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error('Version must be MAJOR.MINOR.PATCH: ' + version);
 // RouteMap preparation (docs/MAP-INTEGRATION.md): off unless ROUTE_MAP=1. Without it the build has no map scripts,
 // engine or entry point. RouteWrite never gets the instructor's map scripts.
 const routeMap = process.env.ROUTE_MAP === '1';
 const mapCode = routeMap ? (await Promise.all(['handoff.js', 'participant.js', 'model.js', 'store.js', 'assets.js'].filter(name => existsSync(new URL('apps/map/' + name, root))).map(name => readFile(new URL('apps/map/' + name, root), 'utf8')))).join('\n') + '\n' : '';
 const mapEngineCode = routeMap ? await readMapEngine({ file: process.env.ROUTE_MAP_ENGINE, lock: new URL('engine.lock.json', root), unpinned: process.env.ROUTE_MAP_ENGINE_UNPINNED === '1' }) : '';
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
-const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
+const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(testSite ? '' : clientId)+';\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
 const instructorCode = mapCode+'\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
 const commonCode = await readFile(new URL('js/ui/common.js', source), 'utf8');
 const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];
@@ -42,8 +47,8 @@ function brandLinks(html) {
 }
 // Apps Script short code server (docs/APPS-SCRIPT.md). Empty = short codes off (the tools say so clearly).
 // Deployed by the owner on 2026-12-19 (public web app URL, not a secret). ROUTE_SHORTCODE_URL='' builds without it.
-const shortcodeUrl = process.env.ROUTE_SHORTCODE_URL ?? 'https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec';
-const familyCode = 'const ROUTE_FAMILY_VERSION = ' + JSON.stringify(version) + ';\nconst ROUTE_SHORTCODE_URL = ' + JSON.stringify(shortcodeUrl) + ';\n' + 'const ROUTE_FAMILY_ICONS = ' + icons + ';\nconst ROUTE_BRAND_ICONS = ' + JSON.stringify(logos) + ';\n' +
+const shortcodeUrl = testSite ? '/server/exec' : process.env.ROUTE_SHORTCODE_URL ?? 'https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec';
+const familyCode = (testSite ? 'const ROUTE_TEST_SITE = true;\n' : '') + 'const ROUTE_FAMILY_VERSION = ' + JSON.stringify(version) + ';\nconst ROUTE_SHORTCODE_URL = ' + JSON.stringify(shortcodeUrl) + ';\n' + 'const ROUTE_FAMILY_ICONS = ' + icons + ';\nconst ROUTE_BRAND_ICONS = ' + JSON.stringify(logos) + ';\n' +
     // The RouteMap page exists only in a build that has the engine.
     (await readFile(new URL('apps/family/family.js', root), 'utf8')).replace("['RouteMap', null,", () => mapEngineCode ? "['RouteMap', 'routemap/'," : "['RouteMap', null,");
 

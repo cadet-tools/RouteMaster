@@ -1,0 +1,67 @@
+# Tiešsaistes testa vide
+
+Statuss (2026-12-23): sagatavota un pārbaudīta lokāli, **vēl nav pieslēgta**. Vajag īpašnieka Cloudflare kontu. Publisko versiju šī vide nemaina: to publicē tikai `main`.
+
+```mermaid
+flowchart LR
+    U[Dators vai telefons] -->|piekļuves frāze| W[routemaster-tests]
+    W --> R[RouteMaster, RouteMap, RouteCards, RouteWrite, RouteCheck]
+    W --> S[Testa serveris: Code.gs]
+    W -->|iekšēji| V[virtual-compass-v2-tests]
+    P[Privātais repozitorijs] -->|dzinēja būve| K[(Privāta krātuve)]
+    K -->|versija no engine.lock.json| R
+    P --> V
+```
+
+## Kā tā darbojas
+
+- **Viena saite:** `https://routemaster-tests.<konts>.workers.dev`. Sākumlapa ved uz visiem moduļiem un rāda versiju un atjaunināšanas laiku.
+- **Ieeja:** viss, izņemot ikonas un `manifest.webmanifest`, ir aiz piekļuves frāzes. Ierīce to atceras 180 dienas. Uzdevuma saite vai QR pēc frāzes turpinās tajā pašā adresē. Dalībniekiem testā frāze jāievada vienreiz. Mainot `TEST_PHRASE`, visas ierīces tiek izrakstītas. Pēc 10 nepareiziem mēģinājumiem no vienas adreses ieeja apstājas uz 10 minūtēm.
+- **Serveris:** `server/apps-script/Code.gs` bez izmaiņām, bet uz Cloudflare krātuves (`test-env/server.mjs`), adresē `/server/exec`. Tāpēc īsie kodi un attālinātās aktivitātes strādā, un servera izmaiņas nonāk testā kopā ar pārējo kodu.
+- **Atjaunināšana:** `.github/workflows/test-env.yml` pēc katras izmaiņas integrācijas zarā palaiž ātros testus, uzbūvē, izvieto un pārbauda vietni. V2 un dzinēju tāpat izvieto privātais repozitorijs. Ja kāds solis neizdodas pirms izvietošanas, paliek iepriekšējā versija.
+- **Zars:** pašlaik `claude/project-thread-yow1nj`. Ja integrācijas zars mainās, nomaini `branches` darbplūsmā.
+- **Versija:** `5.13.3` vietā ir `5.13.3NNNNN`, kur pēdējie cipari ir izmaiņu skaits. Bez tā atvērtās lapas nepiedāvātu jauno versiju.
+
+## Datu nodalīšana
+
+- Cita adrese, tāpēc pārlūka dati (`localStorage`, IndexedDB) ir atsevišķi no publiskās versijas. GitHub Pages mapē tie būtu kopīgi, jo visām `cadet-tools.github.io` lapām ir viena izcelsme.
+- Testa būvē nav publiskā servera adreses, un izstrādātāja panelī to nevar pievienot.
+- Google konts ir izslēgts: ar to pašu Google projektu testa kopijas nonāktu īstajā Drive mapē.
+- E-pasta paziņojumus testa serveris nesūta.
+
+## Pirmkoda aizsardzība
+
+Pārlūkam piegādātu kodu nevar noslēpt: kas var atvērt lapu, var to izlasīt. Tāpēc aizsargā ieeju, nevis kodu. Dzinējs ir saspiests un bez avota kartēm. Tas nav ne publiskajā repozitorijā, ne Actions artefaktos vai žurnālos. Kam iedod frāzi, tam dzinēja būve ir pieejama. Pirmkods ar komentāriem un vēsturi paliek privātajā repozitorijā. Publiskai produkcijas versijai šīs ieejas nebūs, tāpēc lēmums par dzinēja publicēšanu paliek atsevišķs.
+
+## Pieslēgšana (vienreiz)
+
+1. Cloudflare bezmaksas konts; panelī atver «Workers & Pages», lai kontam rodas `workers.dev` adrese.
+2. API atslēga no veidnes «Edit Cloudflare Workers».
+3. GitHub noslēpumi (Settings → Secrets and variables → Actions):
+
+| Noslēpums | `RouteMaster` | `virtual-compass-v2` |
+|---|---|---|
+| `CLOUDFLARE_API_TOKEN` | jā | jā |
+| `CLOUDFLARE_ACCOUNT_ID` | jā | jā |
+| `TEST_PHRASE` (vismaz 12 zīmes) | jā | nē |
+
+4. Vispirms jāpalaiž privātā repozitorija darbplūsma, jo tā izveido V2 un dzinēja krātuvi, pēc tam šī.
+
+Bez noslēpumiem darbplūsma neko nedara un beidzas bez kļūdas.
+
+## Lokāli
+
+```
+node test-env/build.mjs <engine.js>
+npx wrangler dev -c test-env/wrangler.json -c ../virtual-compass-v2/test-env/wrangler.json --env-file <fails ar TEST_PHRASE>
+TEST_PHRASE=… node test-env/smoke.mjs http://localhost:8787
+TEST_PHRASE=… node test-env/run-test.cjs http://localhost:8787 tests/activity-modes.cjs
+```
+
+`run-test.cjs` palaiž esošu pārlūka testu pret vides īsto serveri un apstājas, ja lapa mēģina sasniegt publisko. Lokāli iziet `activity-modes` un `map-to-grade`. `map-remote`, `v5120-flow` un līdzīgi testi skatās imitētā servera iekšienē, tāpēc tos laiž kā līdz šim.
+
+## Robežas
+
+- Cloudflare nav Apps Script: ātrums, kvotas un izvietošana atšķiras. Pirms publicēšanas V11 joprojām jāpārbauda īstajā Apps Script.
+- Google konts, Drive sinhronizācija un e-pasts šeit nav pārbaudāmi.
+- Bezmaksas plānā ir 100 000 pieprasījumu dienā; katrs lapas fails ir viens pieprasījums.

@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const site = process.argv[2] || 'http://127.0.0.1:3000/';
 const executablePath = process.env.ROUTE_TEST_CHROMIUM;
-const version = require('node:fs').readFileSync(require('node:path').join(__dirname, '../scripts/build-test-site.mjs'), 'utf8').match(/const version = '([^']+)'/)[1];
+const version = require('node:fs').readFileSync(require('node:path').join(__dirname, '../scripts/build-test-site.mjs'), 'utf8').match(/const release = '([^']+)'/)[1];
 let stage = 'starting Chromium';
 
 (async () => {

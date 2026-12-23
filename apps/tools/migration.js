@@ -43,6 +43,7 @@ const legacyDrive = (() => {
     // Must start inside the click: popups opened later are blocked.
     function requestToken() {
         const en = uiLanguage === 'en';
+        if (!ROUTE_GOOGLE_ID) throw Error(en ? 'Google accounts are off in the test environment.' : 'Testa vidē Google konts ir izslēgts.');
         if (!window.google?.accounts?.oauth2) { preload(); throw Error(en ? 'Google sign-in is still loading. Press the button again.' : 'Google pieteikšanās vēl ielādējas. Spied pogu vēlreiz.'); }
         return new Promise((resolve,reject) => {
             const error = () => reject(Error(en ? 'Sign-in failed. Allow the Google popup and app data permission.' : 'Neizdevās pieslēgties. Atļauj Google uznirstošo logu un piekļuvi lietotnes datiem.'));
