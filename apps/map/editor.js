@@ -214,8 +214,11 @@ const routeMapEditor = (() => {
         // ---- Meklētājs: koordinātas nolasa uz vietas, adresi sūta tikai pēc «Meklēt»
         const query = h('input', { type: 'search', name: 'q', autocomplete: 'off', placeholder: engine.searchAddress ? t('Adrese vai koordinātas', 'Address or coordinates') : t('Koordinātas', 'Coordinates'), 'aria-label': t('Meklēt vietu', 'Find a place') }), found = h('div', { class: 'studio-found', 'aria-live': 'polite' });
         let asked = 0;
-        function visit(pos, name) { map?.showPlace?.({ pos, title: name }); found.replaceChildren(h('div', { class: 'row' }, h('span', { class: 'studio-place' }, name), h('span', { class: 'spacer' }),
-            !readOnly && button(t('Likt punktu šeit', 'Place a point here'), () => { place(pos); clearSearch(); }, 'sm'), button(icon('close'), clearSearch, 'iconbtn ghost', { 'aria-label': t('Aizvērt', 'Close') }))); }
+        function visit(pos, name) {
+            const inside = map?.showPlace?.({ pos, title: name }) !== false; // kalibrētam attēlam vieta var būt ārpus tā
+            found.replaceChildren(h('div', { class: 'studio-visit' }, h('span', { class: 'studio-place' }, name), button(icon('close'), clearSearch, 'iconbtn ghost', { 'aria-label': t('Aizvērt', 'Close') })),
+                ...(inside ? readOnly ? [] : [button(t('Likt punktu šeit', 'Place a point here'), () => { place(pos); clearSearch(); }, 'sm')] : [h('p', {}, t('Šī vieta ir ārpus kartes.', 'This place is outside the map.'))]));
+        }
         function clearSearch() { asked++; query.value = ''; found.replaceChildren(); map?.showPlace?.(null); }
         search.addEventListener('submit', async e => {
             e.preventDefault();

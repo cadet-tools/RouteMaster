@@ -94,14 +94,16 @@
 .map-page:has(.studio)>.map-preview-note{flex:none;padding-block:4px}
 .map-page main:has(.studio){max-width:none;width:100%;flex:1;min-height:0;padding:0;margin:0;display:flex;flex-direction:column}
 .map-page main:has(.studio)>.map-warn{margin:0;border-radius:0;padding:8px 16px}
-.map-bar:has(~.studio),.map-bar:has(~.map-print){display:flex;align-items:center;gap:0 18px;flex-wrap:wrap}
+.map-bar{display:flex;align-items:center;gap:0 18px;flex-wrap:wrap}
+.map-bar:not(:has(~:is(.studio,.map-print))){margin-bottom:16px;border-bottom:1px solid var(--line)}
+.map-back{white-space:nowrap}
 .map-bar:has(~.studio){padding:4px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
-.map-bar:has(~.studio) .map-title,.map-bar:has(~.map-print) .map-title{flex:1 1 240px;max-width:460px;align-items:center}
-.map-bar:has(~.studio) .map-title>.muted,.map-bar:has(~.map-print) .map-title>.muted{padding:0;font-size:14px;white-space:nowrap}
-.map-bar:has(~.studio) .map-field>span,.map-bar:has(~.map-print) .map-field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.map-bar:has(~.studio) .map-field input,.map-bar:has(~.map-print) .map-field input{font-weight:700;min-height:44px;padding:6px 10px;border-color:transparent;background:transparent;text-overflow:ellipsis}
+.map-bar .map-title{flex:1 1 240px;max-width:460px;align-items:center}
+.map-bar .map-title>.muted{padding:0;font-size:14px;white-space:nowrap}
+.map-bar .map-field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.map-bar .map-field input{font-weight:700;min-height:44px;padding:6px 10px;border-color:transparent;background:transparent;text-overflow:ellipsis}
 .map-bar .map-title .map-field input:is(:hover,:focus){border-color:var(--line-strong);background:var(--surface)}
-.map-bar:has(~.studio) .map-tabs,.map-bar:has(~.map-print) .map-tabs{margin:0;border:0;max-width:100%}
+.map-bar .map-tabs{margin:0;border:0;max-width:100%}
 .map-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .icon{display:inline-grid;place-items:center;flex:none}
 .icon svg{width:20px;height:20px;display:block}
@@ -124,6 +126,7 @@
 .studio-found:not(:empty){display:grid;gap:2px;margin-top:6px;padding:6px;background:var(--surface);border:1px solid var(--line-strong);border-radius:10px;box-shadow:var(--shadow);max-height:40vh;overflow-y:auto}
 .studio-found p{margin:4px 6px;font-size:14px}
 .studio-hit{justify-content:flex-start;text-align:left;white-space:normal;border-color:transparent;background:transparent;font-size:14px;font-weight:500}
+.studio-visit{display:flex;align-items:center;gap:6px;padding-left:6px}
 .studio-place{font-weight:600;font-size:14px;min-width:0;overflow-wrap:anywhere;flex:1 1 140px}
 .map-canvas:has(~.studio-search:not([hidden])) .leaflet-top{margin-top:54px}
 .studio-quick{position:absolute;z-index:3;top:10px;right:10px;display:flex;gap:8px}
@@ -209,11 +212,11 @@
 @media (max-width:900px){
     .map-page:has(.studio,.map-print)>:is(.top,.map-preview-note){display:none}
     .map-page main:has(.map-print){padding:0 16px 48px}
-    .map-bar:has(~:is(.studio,.map-print)){padding:2px 10px;gap:0 8px;flex:none}
-    .map-bar:has(~:is(.studio,.map-print)) .map-title{flex:1 1 150px;display:block;min-width:0;max-width:none}
-    .map-bar:has(~:is(.studio,.map-print)) .map-title>.muted{display:none}
-    .map-bar:has(~:is(.studio,.map-print)) .map-tabs{flex:1 1 100%}
-    .map-bar:has(~:is(.studio,.map-print)) .map-tabs a{padding:8px 12px;display:flex;align-items:center}
+    .map-bar{padding:2px 10px;gap:0 8px;flex:none}
+    .map-bar .map-title{flex:1 1 150px;display:block;min-width:0;max-width:none}
+    .map-bar .map-title>.muted{display:none}
+    .map-bar .map-tabs{flex:1 1 100%}
+    .map-bar .map-tabs a{padding:8px 12px;display:flex;align-items:center}
     .studio{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto}
     .studio-stage{grid-row:1}
     .studio-rail{grid-row:3;flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:4px 4px max(4px,env(safe-area-inset-bottom));overflow-x:auto;gap:2px}
@@ -231,15 +234,15 @@
 /* Telefons guļus vai ļoti zems logs: rīki šaurā slejā, panelis sānos. */
 @media (max-height:559px) and (min-width:560px){
     .map-page:has(.studio)>:is(.top,.map-preview-note){display:none}
-    .map-bar:has(~:is(.studio,.map-print)){flex-wrap:nowrap;padding:0 10px}
-    .map-bar:has(~:is(.studio,.map-print)) .map-title{flex:1 1 140px;display:block;min-width:0;max-width:none}
-    .map-bar:has(~:is(.studio,.map-print)) .map-title>.muted{display:none}
-    .map-bar:has(~:is(.studio,.map-print)) .map-tabs{flex:0 1 auto;min-width:0}
+    .map-bar{flex-wrap:nowrap;padding:0 10px}
+    .map-bar .map-title{flex:1 1 140px;display:block;min-width:0;max-width:none}
+    .map-bar .map-title>.muted{display:none}
+    .map-bar .map-tabs{flex:0 1 auto;min-width:0}
     .studio{grid-template-columns:64px minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr)}
     .studio-stage,.studio-rail{grid-row:auto}
     .studio-rail{flex-direction:column;border-top:0;border-right:1px solid var(--line);padding:4px;overflow-x:hidden;overflow-y:auto}
     .studio-tool{flex:none;min-width:0;min-height:46px;font-size:11px}
     .studio-panel{grid-row:auto;width:290px;max-height:none;border-top:0;border-left:1px solid var(--line);border-radius:0}
-    .studio-hint{bottom:44px}
+    .studio-hint{bottom:58px}
     .studio-foot{min-height:30px}
 }

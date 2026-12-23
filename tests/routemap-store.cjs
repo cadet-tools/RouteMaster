@@ -323,7 +323,9 @@ globalThis.routeMapEdits = require('../apps/map/editor.js').routeMapEdits;
     assert.ok(given.text.length <= maps.MAX_TEXT);
     assert.deepEqual(looks.styleOf(opened, byName(opened, q.points[0].name).id), looks.styleOf(q, a));
     assert.deepEqual(looks.strokesOf(opened, byName(opened, q.points[1].name).symbol), looks.strokesOf(q, 'own-1'));
-    assert.ok(!given.text.includes('Tornis') || looks.strokesOf(opened, 'own-1').length, 'nosaukums dalībniekam nav vajadzīgs');
+    assert.ok(!given.text.includes('Tornis') && !given.text.includes(a) && !given.text.includes(b), 'simbola nosaukums un punktu id dalībniekam nenonāk');
+    const hidden = maps.from(s.versions(q.id)[0], { show: { points: false, route: false } });
+    assert.ok(!hidden.text.includes('look') && !hidden.text.includes('own-'), 'slēptu punktu noformējums nenonāk');
     // Izvēle «visiem» iedarbojas arī uz atsevišķi noformētiem punktiem; izņemta punkta noformējums nepaliek.
     const all = model.copy(q); looks.setStyle(all, null, 'color', '#000000'); routeMapEdits.removePoint(all, a);
     q = s.save(all);
