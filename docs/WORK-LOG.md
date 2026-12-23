@@ -1,12 +1,13 @@
 # RouteMaster darbu žurnāls
 
-## 2026-12-23 — tiešsaistes testa vide (nav pieslēgta)
+## 2026-12-23 — tiešsaistes testa vide (darbojas)
 
 - Īpašnieka lūgums: testēt, atverot pastāvīgu saiti, nevis lejupielādējot ZIP un HTML failus. Risinājums, datu nodalīšana un pieslēgšana: [TEST-ENV.md](TEST-ENV.md).
 - Jauna mape `test-env/` un darbplūsma `test-env.yml`. Būves skriptam pievienots `ROUTE_TEST_SITE=1`; bez tā būve paliek kā līdz šim. Versija būves skriptā tagad ir mainīgajā `release`.
 - Pārbaudīts lokāli ar īsto dzinēju 0.17.2 un testa serveri: ieeja ar frāzi, `activity-modes` (klātiene, kopīgā saite, individuālās saites, papīra un digitālā karte, īsais kods), `map-to-grade`, V2, telefona izmērs.
-- Nav pārbaudīts: īsts Cloudflare konts, īsts telefons, īstas karšu flīzes šajā adresē.
-- Nākamais: īpašnieks izveido kontu un ievada noslēpumus; pēc tam pirmā izvietošana un pārbaude telefonā.
+- Īpašnieks pieslēdza Cloudflare kontu; pirmā izvietošana ir izdevusies. Pēc katras izvietošanas darbplūsma pārbauda, ka bez frāzes neviens būves fails nav pieejams, un iziet lietotāja ceļu tiešsaistē.
+- Nav pārbaudīts: īsts telefons, QR nolasīšana ar kameru, īstas karšu flīzes šajā adresē.
+- Nākamais: īpašnieka pārbaude tiešsaistē.
 
 ## 2026-12-19 · V5.8.0 — posms A: rezultāti, meklēšana, kartīšu koks, arhīvs, Apps Script
 

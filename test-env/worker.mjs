@@ -58,6 +58,8 @@ async function file(request, env, url) {
 export default {
     async fetch(request, env) {
         const url = new URL(request.url);
+        // The phrase and the ticket never travel unencrypted.
+        if (url.protocol === 'http:' && url.hostname !== 'localhost') return Response.redirect('https://' + url.host + url.pathname + url.search, 308);
         // Without a phrase nothing is served: a wrong setup must not open the private code.
         if ((env.TEST_PHRASE || '').length < 12) return new Response('Testa videi nav iestatīta piekļuves frāze.', { status: 503, headers: headers() });
         const server = env.SERVER.get(env.SERVER.idFromName('test'));
