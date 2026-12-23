@@ -176,6 +176,19 @@ async function main(dir) {
         assert.equal(await text(), 'Kartes mērogs: 1:25 000', 'zooming does not change it');
         await page.locator('#rwm-layer').selectOption({ index: 0 });
         assert.equal(await text(), 'Kartes mērogs: 1:25 000', 'nor does the map type');
+        // Zoomed in as far as the finest map goes, then another map type: its own limit holds and the map does not vanish.
+        const finest = await page.evaluate(() => mapEngine.layers().filter(l => l.kind === 'base' && l.maxZoom).sort((a, b) => b.maxZoom - a.maxZoom));
+        if (finest.length) {
+            const zoomIn = page.locator('#rwm-canvas .leaflet-control-zoom-in'), top = async max => page.waitForFunction(m => JSON.parse(Object.entries(sessionStorage).find(([k]) => k.includes('map-ui'))[1]).map.zoom === m && document.querySelector('#rwm-canvas .leaflet-tile-loaded'), max);
+            await page.locator('#rwm-layer').selectOption(finest[0].id);
+            for (let i = 0; i < 40 && !await zoomIn.evaluate(e => e.classList.contains('leaflet-disabled')); i++) { await zoomIn.click(); await page.waitForTimeout(330); }
+            await top(finest[0].maxZoom);
+            await page.locator('#rwm-layer').selectOption(finest.at(-1).id);
+            await top(finest.at(-1).maxZoom);
+            await page.reload(); await ready(page); await mapReady(page);
+            await top(finest.at(-1).maxZoom);
+            await page.locator('[data-rwm=fit]').click();
+        }
         // The handle: easy to catch, pulsing, still while it is dragged.
         const grip = page.locator('#rwm-divider'), pulse = () => grip.evaluate(e => getComputedStyle(e, '::after').animationName);
         const drag = async to => { const box = await grip.boundingBox(); await page.mouse.move(box.x + box.width / 2, 400); await page.mouse.down(); await page.mouse.move(to, 400, { steps: 3 }); };
@@ -205,6 +218,35 @@ async function main(dir) {
         for (const width of [360, 375, 390, 820]) { await device.send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false }); await page.waitForFunction(w => innerWidth === w, width); if (width === 360) await go(page, 'card'); await footer('phone ' + width); await go(page, 'map'); assert.ok(await label.isVisible()); await go(page, 'card'); }
         await context.close();
         console.log('frame: OK');
+    };
+
+    // The compass opens small enough for the map panel, with its dial turned away; only the participant orients it.
+    const orient = async () => {
+        const task = await publishTask(browser, dir, { cfg: { limit: 0 }, patch: online({ t: ['compass'] }) });
+        for (const [name, screen] of [['computer', PC], ['phone 360', { ...PHONE, viewport: { width: 360, height: 800 } }]]) {
+            const { page, context } = await start(task, screen);
+            if (screen !== PC) await go(page, 'map');
+            await mapReady(page);
+            const tool = page.locator('[data-rwm="tool:compass"]'), state = async () => (await saved(page)).tools.compass;
+            await tool.click();
+            const first = await state(), box = await page.locator('.vci-compass .vci-body').boundingBox(), area = await page.locator('#rwm-canvas').boundingBox(), short = Math.min(area.width, area.height);
+            if (first.dial === undefined || !first.screen) { console.log('orient: skipped, the engine has no start position'); return context.close(); }
+            assert.ok(box.width <= Math.max(302, short * .56) && box.width >= Math.min(290, short * .8), name + ': size ' + box.width + ' on ' + short);
+            assert.ok(box.x >= area.x && box.x + box.width <= area.x + area.width && box.y >= area.y && box.y + box.height <= area.y + area.height, name + ': the whole compass is on the map');
+            const away = d => { const x = ((d % 90) + 90) % 90; return Math.min(x, 90 - x); };
+            assert.ok(away(first.dial) >= 16, name + ': the dial is turned away: ' + first.dial);
+            // Closing and opening, the scale of the map, zooming and a reload do not orient it.
+            await tool.click(); await tool.click();
+            assert.equal((await state()).dial, first.dial, 'opened again');
+            await page.locator('#rwm-canvas .leaflet-control-zoom-in').click(); await page.waitForTimeout(500);
+            await page.locator('[data-rwm="compass-fit"]').click();
+            assert.equal((await state()).dial, first.dial, 'in the scale of the map');
+            await page.reload(); await ready(page); await mapReady(page);
+            assert.equal((await state()).dial, first.dial, 'after a reload');
+            assert.ok(!/ziemeļ|orientē|azimut/i.test(await page.locator('#rwm-pane').innerText()), 'no hint of the right position');
+            await context.close();
+        }
+        console.log('orient: OK');
     };
 
     // Each of the twelve choices of the instructor in RouteCards, switched off alone: that one is gone and the rest stays.
@@ -338,7 +380,10 @@ async function main(dir) {
         const tool = id => page.locator(`[data-rwm="tool:${id}"]`), pressed = async id => await tool(id).getAttribute('aria-pressed') === 'true';
         assert.deepEqual([await tool('compass').count(), await tool('protractor').count()], [1, 0], 'only what the instructor permits');
         for (const id of ['compass', 'coordinateScale', 'ruler']) { await press(page, id); assert.ok(await pressed(id), id); }
-        assert.match(await page.locator('#rwm-scale').innerText(), /Kompasa malas mērogs 1:25 000/, 'the compass edge has a scale of its own');
+        const edge = () => page.locator('#rwm-scale').innerText();
+        if ((await saved(page)).tools.compass.fitted === false) assert.match(await edge(), /tikai kartes mērogā/, 'a compass in the size of the panel does not measure distance');
+        await page.locator('[data-rwm="compass-fit"]').click();
+        assert.match(await edge(), /Kompasa malas mērogs 1:25 000/, 'the compass edge has a scale of its own');
         // The coordinate scale keeps the scale of the map at every zoom: its height against the distance between two points.
         const fit = () => page.evaluate(() => {
             const [a, b] = [0, 4].map(i => document.querySelector('#rwm-canvas .leaflet-marker-pane').children[i].getBoundingClientRect());
@@ -368,12 +413,14 @@ async function main(dir) {
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 + 50, box.y + box.height / 2 + 70, { steps: 6 }); await page.mouse.up();
         // An enlarged compass goes back to the scale of the map; what two fingers turn is kept over a reload.
         const compass = () => page.evaluate(() => document.querySelector('.vci-compass').getBoundingClientRect && [...document.querySelectorAll('.vci-compass img')].reduce((w, e) => Math.max(w, e.getBoundingClientRect().width), 0));
+        await page.locator('[data-rwm="compass-fit"]').click();
         const usualSize = await compass();
         await page.evaluate(() => { const c = document.querySelector('.vci-compass .vci-body'), b = document.getElementById('rwm-canvas').getBoundingClientRect(), y = b.y + b.height / 2, x = b.x + b.width / 2;
             const send = (type, id, dx) => c.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 11, button: 0, buttons: 1, clientX: x + dx, clientY: y, bubbles: true, cancelable: true }));
             const capture = Element.prototype.setPointerCapture; Element.prototype.setPointerCapture = () => {};
             send('pointerdown', 11, -30); send('pointerdown', 12, 30); send('pointermove', 11, -55); send('pointermove', 12, 55); send('pointerup', 11, -55); send('pointerup', 12, 55); Element.prototype.setPointerCapture = capture; });
         assert.ok(await compass() > usualSize * 1.2, 'two fingers enlarge the compass');
+        assert.match(await edge(), /tikai kartes mērogā/);
         await page.locator('[data-rwm="compass-fit"]').click();
         assert.ok(Math.abs(await compass() / usualSize - 1) < .02, 'back to the scale of the map');
         const twist = await page.locator('#rwm-twist').count();
@@ -524,14 +571,14 @@ async function main(dir) {
             assert.ok(await menu.locator('.rwm-method').evaluateAll(all => all.every(m => m.getBoundingClientRect().width <= 280 || m.getBoundingClientRect().height <= 330)), name + ': small');
             await slide(1).waitFor({ timeout: 25000 });
             for (let i = 0; i < views[1].length; i++) {
-                await menu.locator(`[data-rwm="slide:${i}"]`).click();
-                assert.ok(await slide(i).isVisible() && await menu.locator('.rwm-slides .is-shown').count() === 1);
+                await menu.locator('.vci-slides-dot').nth(i).click();
+                assert.ok(await slide(i).isVisible() && await menu.locator('.vci-slide.is-shown').count() === 1);
                 assert.equal(await size(), tall, 'the window does not jump');
             }
-            assert.ok(await menu.locator('.rwm-slider-bar button').evaluateAll(all => all.every(b => b.offsetHeight >= 44)));
-            await menu.locator('[data-rwm="slide:next"]').click();
+            assert.ok(await menu.locator('.vci-slides-bar button').evaluateAll(all => all.every(b => b.offsetHeight >= 44)));
+            await menu.locator('.vci-slides-arrow').nth(1).click();
             assert.ok(await slide(0).isVisible(), 'after the last picture comes the first');
-            assert.match(await menu.locator('[data-rwm="slide:play"]').getAttribute('aria-label'), /automātiski/, 'paused by hand');
+            assert.match(await menu.locator('.vci-slides-play').getAttribute('aria-label'), /pēc kārtas/, 'paused by hand');
             assert.equal(await menu.locator('[data-rwm="method:free"]').count(), 0, 'only the two exact positions are offered');
             assert.ok(await menu.locator('img').evaluateAll(all => all.every(i => i.complete && i.naturalWidth > 0)), 'the examples are drawn');
             const inside = await page.evaluate(() => { const m = document.getElementById('rwm-methods'), a = m.getBoundingClientRect(), b = document.getElementById('rwm-canvas').getBoundingClientRect(); return a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom && m.scrollWidth <= m.clientWidth; });
@@ -572,7 +619,7 @@ async function main(dir) {
         console.log('methods: OK');
     };
 
-    const parts = { frame, permissions, methods, glide, fingers, instruments, computer, phone, limited, file, offline }, wanted = process.argv.slice(3);
+    const parts = { frame, orient, permissions, methods, glide, fingers, instruments, computer, phone, limited, file, offline }, wanted = process.argv.slice(3);
     try {
         const done = await Promise.allSettled(Object.entries(parts).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, part]) => part().catch(e => { console.error(name + ': FAILED', e); throw e; })));
         assert.ok(done.every(r => r.status === 'fulfilled'));
