@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { scopeRouteWrite, scopedFiles } from './routewrite-scope.mjs';
+import { answerEditFiles, editAnswers } from './answer-edit.mjs';
 import { readMapEngine } from './map-engine.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -72,6 +73,7 @@ async function buildRole(path, learner, tool) {
     for (const entry of ['assets', 'css', 'js', 'index.html', 'sw.js', 'manifest.webmanifest', 'privatums.html', 'privacy-en.html']) {
         await cp(new URL(entry, source), join(dir, entry), { recursive: true });
     }
+    for (const file of answerEditFiles) await edit(dir, file, code => editAnswers(file, code));
     await installBrand(dir, brand);
     await scopeScripts(join(dir, 'js'), namespace);
     // Keep Google Drive disabled in both test entry points.

@@ -8,6 +8,7 @@ Karte ir papildu panelis blakus nemainītajai RouteWrite darba lapai. Uzdevums b
 | `apps/tools/map-choice.js` | Vadītāja izvēle RouteCards sadaļā «Vērtēšana un laiks». Raksta tikai `record.mapUse` |
 | `tests/write-map-none.cjs` | Bez kartes: parastā un karšu būve salīdzināta pa soļiem (izkārtojums, attēls, saglabātie dati, pieprasījumi) |
 | `tests/write-map-panel.cjs` | Panelis datorā un telefonā, instrumenti, ierobežojumi, kartes fails, kļūdas |
+| `tests/write-answer-edit.cjs` | Atbildes labošana, arī ar lauku limitiem un «Vispirms kvadrāts» |
 | `tests/write-map-choice.cjs` | Izvēle RouteCards, publicēšana, atvēršana RouteWrite |
 
 ## Noteikumi
@@ -18,8 +19,13 @@ Karte ir papildu panelis blakus nemainītajai RouteWrite darba lapai. Uzdevums b
 - Karte ir redzama tikai tad, kad redzama kartīte: ne pirms sākuma, ne pamācībā, ne apturētā darbā, ne pēc laika beigām vai iesniegšanas.
 - Karte pati neizraisa godīgas izpildes pārkāpumu. Kartes failu (attēla kartei) prasa pirms darba sākuma, jo faila izvēle darba laikā var skaitīties kā iziešana no lapas.
 - Instrumenti nerāda izmērītu vērtību; dalībnieks nolasa zīmēto skalu. Lineāla centimetri atbilst kartītes mērogam (`mp.s`, bez tā 1 : 25 000), un mērogs ir rakstīts kartē.
+- Koordinātu noteicēja poga atver izvēlni ar divām V1 metodēm un to piemēriem: nulle uz punkta (`point`) vai nulle kvadrāta stūrī (`corner`). Metode pagriež noteicēju un bloķē griešanu, «Griezt brīvi» to atbloķē. Metodi maina ar pogu «Noteikšanas metode». Pagriešanu un attēlus dod dzinējs (`tools.setMethod`, `mapEngine.coordinateMethods`); ar vecāku dzinēju poga instrumentu atver uzreiz.
 - Kompasam ir poga «Kompass kartes mērogā» (atjauno izmēru pēc palielināšanas) un skārienekrānā izvēle, ko griež divi pirksti: visu, bāzi vai skalu.
 - Mērogs, režģis un instrumenti: koordinātu noteicēja kilometrs sakrīt ar režģa kilometru katrā tālinājumā. RouteCards brīdina, ja kartītes mērogs nav 1 : 25 000 un atļauts kompass (tā malas centimetri vienmēr ir 1 : 25 000, jo tajā pašā zīmējumā ir arī 1 km noteicējs), ja režģa solis pārsniedz 1000 m vai karte nav kalibrēta. Vērtēšanu brīdinājums nemaina.
+
+## Atbildes labošana (ar karti un bez tās)
+
+Būves solis `scripts/answer-edit.mjs`, tests `tests/write-answer-edit.cjs`. Zīmulis atver iepriekšējo vērtību. Ja kartītei ir atbilžu lauku limiti, vērtība redzama tikpat ilgi kā ar acs pogu un izmanto vienu atklāšanas reizi; pēc tam, vai ja atklāšanas reižu vairs nav, cipari ir punkti, bet tos var labot pa vienam. Koordinātē dzēstā cipara vietā ir `_`, pārējie paliek savās vietās. Labojumu saglabā, izejot no lauka vai ar Enter. Atvērta un nemainīta atbilde paliek un neskaitās labojums. Noteikums par atkārtoti ierakstītu to pašu vērtību nav mainīts.
 
 ## Ko slēpt nevar
 
