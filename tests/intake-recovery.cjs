@@ -3,7 +3,7 @@
 // entered by its one-time short code, twice. A work must never be lost between the code and the results, never be saved
 // twice, and the leader sees why it waits. Incidents and correction requests go the same way.
 const assert = require('node:assert/strict');
-const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+const fs = require('node:fs'), path = require('node:path');
 const { createServer, runAlone } = require('./remote-server.cjs');
 const published = JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/routemap/examples/published-instructor.json'), 'utf8'));
 
@@ -156,8 +156,7 @@ module.exports = async ({ browser, site }) => {
         await filip.page.waitForFunction(() => !!document.querySelector('.qr canvas'));
         const png = await filip.page.evaluate(async text => { const c = document.createElement('canvas'); drawQR(text, c, 700); return c.toDataURL(); }, filipWork).catch(() => '');
         if (png) {
-            const file = path.join(os.tmpdir(), 'intake-qr.png'); fs.writeFileSync(file, Buffer.from(png.split(',')[1], 'base64'));
-            await page.goto(site + '#inbox'); await page.locator('#intake [name=photo]').setInputFiles(file); await page.locator('#intake button').click();
+            await page.goto(site + '#inbox'); await page.locator('#intake [name=photo]').setInputFiles({ name: 'qr.png', mimeType: 'image/png', buffer: Buffer.from(png.split(',')[1], 'base64') }); await page.locator('#intake button').click();
             await saved('Filips Sestais');
         } else console.log('qr image not made');
         // 8. The mode chosen in RouteCards comes along with the card, and a mismatch is said aloud before anything is given out.
