@@ -176,6 +176,19 @@ async function main(dir) {
         assert.equal(await text(), 'Kartes mērogs: 1:25 000', 'zooming does not change it');
         await page.locator('#rwm-layer').selectOption({ index: 0 });
         assert.equal(await text(), 'Kartes mērogs: 1:25 000', 'nor does the map type');
+        // Zoomed in as far as the finest map goes, then another map type: its own limit holds and the map does not vanish.
+        const finest = await page.evaluate(() => mapEngine.layers().filter(l => l.kind === 'base' && l.maxZoom).sort((a, b) => b.maxZoom - a.maxZoom));
+        if (finest.length) {
+            const zoomIn = page.locator('#rwm-canvas .leaflet-control-zoom-in'), top = async max => page.waitForFunction(m => JSON.parse(Object.entries(sessionStorage).find(([k]) => k.includes('map-ui'))[1]).map.zoom === m && document.querySelector('#rwm-canvas .leaflet-tile-loaded'), max);
+            await page.locator('#rwm-layer').selectOption(finest[0].id);
+            for (let i = 0; i < 40 && !await zoomIn.evaluate(e => e.classList.contains('leaflet-disabled')); i++) { await zoomIn.click(); await page.waitForTimeout(330); }
+            await top(finest[0].maxZoom);
+            await page.locator('#rwm-layer').selectOption(finest.at(-1).id);
+            await top(finest.at(-1).maxZoom);
+            await page.reload(); await ready(page); await mapReady(page);
+            await top(finest.at(-1).maxZoom);
+            await page.locator('[data-rwm=fit]').click();
+        }
         // The handle: easy to catch, pulsing, still while it is dragged.
         const grip = page.locator('#rwm-divider'), pulse = () => grip.evaluate(e => getComputedStyle(e, '::after').animationName);
         const drag = async to => { const box = await grip.boundingBox(); await page.mouse.move(box.x + box.width / 2, 400); await page.mouse.down(); await page.mouse.move(to, 400, { steps: 3 }); };
