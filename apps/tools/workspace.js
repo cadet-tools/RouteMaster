@@ -207,6 +207,8 @@ function toolPrepareManagedPublication() {
 function toolGradingContent(record) {
     const { refs, given, graded, cfg } = record;
     const { limit, prep, plan, ...grading } = cfg || {};
+    // The name of a column is only shown; its id, kind and tolerance decide the result.
+    if (grading.columns) grading.columns = grading.columns.map(({ label, ...column }) => column);
     return JSON.stringify({ refs, given, graded, cfg: grading });
 }
 function toolReviewContent(record) {
@@ -296,6 +298,9 @@ async function toolReceiveMap(url) {
         title = availableCardTitle(card.title);
         refs = cp(card.refs);
         given = { ...defaultGiven(), ...card.given };
+        // RouteMap marks the legend as given even when no point has one. Without a value there is nothing to give: the column
+        // stays for the participant to fill in instead of disappearing.
+        for (const [k] of fields) if (given[k] && !columnHasValue(k)) given[k] = false;
         cfg = { ...cfg, ...card.cfg };
         activeRecord().mapLink = cp(card.mapLink);
         validateRefs();
@@ -1083,6 +1088,11 @@ addEventListener('DOMContentLoaded', () => {
     prepare();
     addEventListener('online', prepare);
     publish = async (...args) => {
+        // Added columns need server V11 for remote work. An older server would refuse the task after the participants got the link.
+        if (!publicTask && remoteAllowed() && cleanColumns(cfg.columns)?.some(c => !isStandardColumn(c.id))) {
+            const version = await routeShortcode.version();
+            if (version && version < 11) throw Error(uiLanguage === 'en' ? 'Remote work with added columns needs the Apps Script server V11 (now V' + version + '). Update the server, remove the added columns, or use the card in person.' : 'Attālinātam darbam ar papildu kolonnām vajag Apps Script serveri V11 (tagad ir V' + version + '). Atjaunini serveri, noņem papildu kolonnas vai izmanto kartīti klātienē.');
+        }
         publishing = true;
         try { return await basePublish(...args); } finally { publishing = false; setTimeout(routeGradeKeyUpload, 0); }
     };
@@ -1119,7 +1129,7 @@ addEventListener('DOMContentLoaded', () => {
         try {
             if (!/^[a-f0-9]{20}$/.test(t.ib || '') || navigator.onLine === false || !routeInbox.ready()) return fail('no-inbox');
             const box = routeInbox.live().find(b => b.id === t.ib); if (!box) return fail('no-inbox');
-            const pick = ['coordDigits', 'x', 'y', 'angle', 'scale', 'mm', 'dmode', 'meters', 'gradeOff', 'grades', 'gradeMode', 'levels', 'points', 'nearCredit'];
+            const pick = ['coordDigits', 'x', 'y', 'angle', 'scale', 'mm', 'dmode', 'meters', 'gradeOff', 'grades', 'gradeMode', 'levels', 'points', 'nearCredit', 'columns'];
             const codes = t.am === 'codes' ? routeAccessCodes() : [];
             if (!codes || !Number.isInteger(t.as) || t.as < 1 || t.as > 300 || (t.am === 'codes' && codes.length !== t.as)) return fail('bad-access');
             // Capture the complete publication before any await. The active group can change while hashing or uploading.

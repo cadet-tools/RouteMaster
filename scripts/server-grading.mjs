@@ -3,9 +3,11 @@
 // `node scripts/server-grading.mjs` rewrites the block in server/apps-script/Code.gs;
 // `node scripts/server-grading.mjs --check` fails if the block is out of date (used by tests/server-grading.cjs).
 import { readFile, writeFile } from 'node:fs/promises';
+import { gradingEdits } from './columns-build.mjs';
 
 const root = new URL('../', import.meta.url);
 const pick = {
+    'apps/columns/columns.js': ['STANDARD_COLUMNS', 'isStandardColumn', 'columnDef', 'columnKind', 'columnUnit', 'columnToler', 'NUMBER_RULE', 'numberValue', 'timeValue', 'columnDelta', 'evaluateMeasure', 'measureCode'],
     'baseline/routecheck/js/core/state.js': ['defaultGrades', 'COORD_DIGITS', 'coordinateDigits', 'isCoordinateField', 'validCoordinate', 'signed'],
     'baseline/routecheck/js/core/grading.js': ['toler', 'distTol', 'evaluate', 'defaultPoints', 'round2', 'weigh', 'assess', 'gradeOf', 'levelOf', 'markOf'],
     'baseline/routecheck/js/core/submissions.js': ['isNum'],
@@ -38,7 +40,8 @@ function extract(src, name, file) {
 export async function block() {
     const parts = [];
     for (const [file, names] of Object.entries(pick)) {
-        const src = await readFile(new URL(file, root), 'utf8');
+        const change = gradingEdits[file.replace('baseline/routecheck/', '')] || (code => code);
+        const src = change(await readFile(new URL(file, root), 'utf8'));
         for (const name of names) parts.push(extract(src, name, file));
     }
     return [BEGIN,
@@ -47,6 +50,7 @@ export async function block() {
         'function routeGrade(spec, answers) {',
         '  var uiText = function (s) { if (Array.isArray(s)) { var out = s[0]; for (var i = 1; i < s.length; i++) out += String(arguments[i]) + s[i]; return out; } return s; };',
         '  var cfg = spec.cfg || {}, refs = spec.refs || [], fields = spec.fields.map(function (k) { return [k, k]; }), given = spec.given || {}, graded = {};',
+        '  var columnSource = function () { return cfg.columns || null; };',
         '  function autoGraded() { var off = cfg.gradeOff || {}; fields.forEach(function (f) { var k = f[0]; graded[k] = !given[k] && !off[k] && refs.some(function (r) { return String((r && r[k]) == null ? \'\' : r[k]).trim() !== \'\'; }); }); }',
         ...parts,
         '  var s = { answers: answers.map(function (row) { var o = {}; fields.forEach(function (f, i) { o[f[0]] = String(row[i] == null ? \'\' : row[i]); }); return o; }) };',
@@ -59,6 +63,7 @@ export async function block() {
         '    r: codes.map(function (row) { return row.map(function (c) { return c.toString(36); }).join(\'\'); }) };',
         '  if (digits !== 8) out.digits = digits;',
         '  if (spec.pp) out.pp = spec.pp;',
+        '  if (columnSource()) out.cl = columnSource();',
         '  return out;',
         '}',
         END].join('\n');

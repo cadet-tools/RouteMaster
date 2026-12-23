@@ -1,0 +1,62 @@
+/* Card columns: status chips, the column panel and the participant's given cells. */
+.gtag.col-mode{max-width:100%;height:auto;min-height:32px;box-sizing:border-box;overflow:hidden}
+.gtag.col-mode.given{cursor:pointer;padding:0 8px 0 7px;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.gtag.col-mode.given.bad{color:var(--bad);background:var(--bad-soft);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+.gtag.col-mode:disabled{cursor:not-allowed}
+.gtag.col-mode .gdot,.gtag.col-mode svg{flex:none}
+.gtag.col-mode svg{width:13px;height:13px}
+.gtag.col-mode .gtx{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* The table is as wide as its columns need and scrolls inside its own frame, so a status never covers its neighbour. */
+.editor-scroll{overflow-x:auto;max-width:100%}
+table.editor th{overflow:hidden}
+.col-menu{position:fixed;z-index:1200;width:min(300px,calc(100vw - 16px));padding:6px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 12px 36px rgba(0,0,0,.28)}
+.col-menu button{display:flex;gap:10px;align-items:flex-start;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:8px;background:none;color:inherit;text-align:left;white-space:normal}
+.col-menu button:hover,.col-menu button:focus-visible{background:var(--surface-2)}
+.col-menu button[aria-checked=true]{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.col-menu small{display:block;margin-top:2px;font-weight:400;color:var(--muted)}
+.col-menu .gdot{flex:none;width:9px;height:9px;margin-top:6px;border-radius:50%;background:var(--ok)}
+.col-menu .gdot.off{background:var(--bad)}
+.col-menu .gdot.given{background:var(--accent)}
+.col-menu-error{margin:6px;padding:8px 10px;border-radius:8px;background:var(--bad-soft);color:var(--bad);font-size:14px}
+.col-panel{margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.col-panel>summary{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;min-height:48px;padding:8px 14px;cursor:pointer}
+.col-panel>summary::before{content:"›";font-size:22px;line-height:1;transition:transform .15s}
+.col-panel[open]>summary::before{transform:rotate(90deg)}
+.col-body{padding:0 14px 14px;container-type:inline-size}
+.col-list,.col-template-list{list-style:none;margin:0;padding:0}
+.col-row{display:grid;grid-template-columns:auto minmax(150px,1.5fr) minmax(140px,1.1fr) minmax(112px,auto) minmax(150px,1.1fr) auto;gap:8px 14px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
+.col-row>*{min-width:0}
+.col-row label>span:first-child,.col-row div>span:first-child:not(.col-tol){display:block;margin-bottom:4px;font-size:13px;font-weight:600;color:var(--muted)}
+.col-row label{margin:0}
+.col-order,.col-remove{display:flex;gap:4px}
+.col-row .iconbtn{width:44px;height:44px;min-height:44px;font-size:18px}
+.col-row input:not([type=checkbox]),.col-row select,.col-row .app-menu-trigger{width:100%;min-width:0;box-sizing:border-box}
+.col-fixed{display:flex;align-items:center;min-height:44px}
+.col-status .gtag.wide{min-height:44px;margin:0}
+.col-limit>div{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;min-height:44px}
+.col-tol{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.col-row .col-tol input{width:76px}
+.col-tol i{font-style:normal;color:var(--muted)}
+.col-extra{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end}
+.col-extra>label:first-child{width:150px}
+.col-add{flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.col-templates{margin-top:18px;padding-top:14px;border-top:1px solid var(--line-strong)}
+.col-template-list li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.col-template-list small{flex:1 1 200px;min-width:0;color:var(--muted);overflow-wrap:anywhere}
+.col-template-list b{overflow-wrap:anywhere}
+.col-template-list li>button{margin-left:auto}
+.col-save{margin-top:14px}
+.col-save>div{display:flex;flex-wrap:wrap;gap:8px}
+.col-save input{flex:1 1 200px;min-width:0}
+@container (max-width:860px){
+ .col-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .col-order{order:-2}.col-remove{order:-1;justify-content:flex-end}
+ .col-name,.col-extra{grid-column:1/-1}
+}
+@container (max-width:380px){.col-row .col-type,.col-row .col-limit,.col-row .col-status{grid-column:1/-1}}
+.cell-given{display:inline-block;padding:6px 4px;font-weight:600;overflow-wrap:anywhere}
+.col-note{display:block;font-size:12px;font-weight:500;color:var(--muted);white-space:normal}
+.cf-row input[data-given-cell]{background:var(--surface-2);font-weight:600}
+.cf-table-wrap,.rs-table-wrap{max-width:100%}
+.cf-table thead th{white-space:normal;min-width:92px;overflow-wrap:break-word}
+.sheet table th{overflow-wrap:anywhere}
