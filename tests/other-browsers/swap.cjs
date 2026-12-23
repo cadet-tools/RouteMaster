@@ -49,6 +49,8 @@ if (name === 'firefox' || name === 'webkit') {
             if (process.env.TEST_NO_FULLSCREEN || (settings.hasTouch && settings.viewport?.width < 900)) await context.addInitScript(() => {
                 for (const key of ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen']) delete Element.prototype[key];
             });
+            // Phones report five touch points; both engines report none here even with a touch screen.
+            if (settings.hasTouch) await context.addInitScript(() => { if (!navigator.maxTouchPoints) Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5, configurable: true }); });
             if (name === 'webkit' && process.env.TEST_SERVICE_WORKERS) context.setOffline = async () => {};
             ownFiles(context);
             const openPage = context.newPage.bind(context);
