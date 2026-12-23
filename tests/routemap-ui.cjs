@@ -281,6 +281,9 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
                 for (const name of ['Karte', 'Versijas', 'Nodot RouteCards', 'Druka']) {
                     await tab(name);
                     const box = await page.locator('.map-tabs a').first().boundingBox();
+                    // Kartes un drukas skats sniedzas līdz loga apakšai.
+                    const view = page.locator(name === 'Karte' ? '.studio' : '.map-print');
+                    if (name === 'Karte' || name === 'Druka') assert.ok(await view.evaluate(e => Math.abs(e.getBoundingClientRect().bottom - innerHeight) <= 1), name + ': skats neaizpilda loga augstumu');
                     places.add(Math.round(box.x) + ',' + Math.round(box.y));
                 }
                 assert.equal(places.size, 1, 'cilnes lec: ' + [...places].join(' '));
