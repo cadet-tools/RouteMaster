@@ -77,7 +77,7 @@
 
     function shownProject() {
         const { project, ui } = session, out = { ...project };
-        if (control('layers') && ui.layer) out.layers = [{ id: ui.layer, visible: true, opacity: 1 }, ...project.layers.slice(1)];
+        if (control('layers') && mapEngine.layers().some(l => l.id === ui.layer)) out.layers = [{ id: ui.layer, visible: true, opacity: 1 }, ...project.layers.slice(1)];
         if (control('grid') && !ui.grid) out.grid = { type: 'none' };
         return out;
     }
@@ -87,7 +87,7 @@
         const start = ui.map || (data.online ? startView(data.online, canvas) : null);
         own.map = mapEngine.createMap(canvas, { project: { ...shownProject(), view: start }, readOnly: true, assets: image ? { [data.image.assetId]: image } : {},
             controls: { zoom: control('zoom'), pan: control('pan') }, ...(data.online ? { bounds: data.online.bounds } : {}) });
-        own.map.on('viewChanged', ({ view }) => { ui.map = view; saveUi(); });
+        own.map.on('viewChanged', ({ view }) => { ui.map = view; saveUi(); paintScreenScale(); });
         own.map.on('layerError', ({ error }) => mapNote(error?.code === 'tile-failed'
             ? tr('Daļa kartes neielādējās. Pārbaudiet internetu.', 'Part of the map did not load. Check the connection.') : error?.message || ''));
         const tools = allowed();
@@ -118,8 +118,8 @@
         if (pane) return;
         pane = document.createElement('section');
         pane.id = 'rwm-pane';
-        pane.innerHTML = '<div class="rwm-bar"><div class="rwm-tools" id="rwm-tools"></div><span id="rwm-time" class="timer" aria-hidden="true" hidden></span><div class="rwm-views" id="rwm-views"></div></div>' +
-            '<div class="rwm-body"><div id="rwm-canvas"></div><p id="rwm-scale" hidden></p><p id="rwm-note" role="status" hidden></p><div id="rwm-methods" role="dialog" aria-labelledby="rwm-methods-title" hidden></div><div id="rwm-message" hidden></div></div>' +
+        pane.innerHTML = '<div class="rwm-bar"><div class="rwm-tools" id="rwm-tools"></div><p id="rwm-task-scale" hidden></p><span id="rwm-time" class="timer" aria-hidden="true" hidden></span><div class="rwm-views" id="rwm-views"></div></div>' +
+            '<div class="rwm-body"><div id="rwm-canvas"></div><div class="rwm-notes"><p id="rwm-screen-scale" hidden></p><p id="rwm-scale" hidden></p></div><p id="rwm-note" role="status" hidden></p><div id="rwm-methods" role="dialog" aria-labelledby="rwm-methods-title" hidden></div><div id="rwm-message" hidden></div></div>' +
             '<div id="rwm-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"></div>';
         const tabs = document.createElement('div');
         tabs.id = 'rwm-tabs';
@@ -138,6 +138,7 @@
         pane.addEventListener('click', event => { if (event.target.closest('a[href]:not([href="#"])')) event.preventDefault(); }, true);
         // The choice closes with Esc or a press beside it, and the instrument stays as it was.
         $id('rwm-methods').addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); closeMethods(true); } });
+        swipeSlides($id('rwm-methods'));
         document.addEventListener('pointerdown', event => {
             if (!$id('rwm-methods').hidden && !event.target.closest('#rwm-methods, [data-rwm="tool:coordinateScale"], [data-rwm="methods"]')) closeMethods();
         }, true);
@@ -164,6 +165,13 @@
         $id('rwm-divider').setAttribute('aria-valuenow', String(Math.round(session.ui.ratio * 100)));
     }
 
+    // Without the permission to zoom only the place goes back to the start.
+    function wholeMap() {
+        const { map, data } = session, { zoom } = map.getView();
+        if (data.online) map.setView({ ...startView(data.online, $id('rwm-canvas')), ...(control('zoom') ? {} : { zoom }) });
+        else { map.fit(); if (!control('zoom')) map.setView({ ...map.getView(), zoom }); }
+    }
+
     function setView(next) {
         session.ui.view = next; saveUi(); paint();
         if (next !== 'map') return;
@@ -173,30 +181,65 @@
     const words = item => uiLanguage === 'en' && item.en || item;
     function openMethods() {
         const menu = $id('rwm-methods'), now = isOpen('coordinateScale') ? session.tools.method('coordinateScale') : null;
-        fill(menu, '<div class="rwm-methods-head"><h2 id="rwm-methods-title">' + tr('Kā noteiksi koordinātas?', 'How will you read the coordinates?') + '</h2>' +
+        const picture = view => '<span class="rwm-view"><img src="' + E(view.image) + '" alt="" draggable="false"><span>' + (words(view).title ? '<strong>' + E(words(view).title) + '</strong> ' : '') + E(words(view).text) + '</span></span>';
+        fill(menu, '<div class="rwm-methods-head"><h2 id="rwm-methods-title">' + tr('Kā noteiksiet koordinātas?', 'How will you read the coordinates?') + '</h2>' +
             '<button type="button" class="rwm-btn" data-rwm="methods" aria-label="' + tr('Aizvērt', 'Close') + '">' + glyph('M6 6l12 12M18 6L6 18') + '</button></div><div class="rwm-methods-list">' +
             // Names, explanations and pictures come from the engine, so that Virtual Compass and RouteWrite say the same.
-            mapEngine.coordinateMethods.map(method => {
-                const ways = method.ways?.length ? method.ways : [{ image: method.image, text: words(method).text }];
-                return '<button type="button" class="rwm-method" data-rwm="method:' + E(method.id) + '" data-ways="' + ways.length + '" aria-pressed="' + (now === method.id) + '"><b>' + E(words(method).title) + '</b>' +
-                    (method.ways?.length && words(method).text ? '<span class="rwm-about">' + E(words(method).text) + '</span>' : '') + '<span class="rwm-ways">' +
-                    ways.map(way => '<span class="rwm-way"><img src="' + E(way.image) + '" alt=""><span>' + (words(way).title ? '<strong>' + E(words(way).title) + '</strong> ' : '') + E(words(way).text) + '</span></span>').join('') + '</span></button>';
+            mapEngine.coordinateMethods.map((method, i) => {
+                const views = method.views || method.ways || [{ image: method.image, text: words(method).text }], id = 'rwm-method-' + i;
+                return '<section class="rwm-method' + (now === method.id ? ' is-chosen' : '') + '" aria-labelledby="' + id + '"><h3 id="' + id + '">' + (i + 1) + '. ' + E(words(method).title) + '</h3>' +
+                    '<button type="button" class="rwm-choose" data-rwm="method:' + E(method.id) + '" aria-pressed="' + (now === method.id) + '" aria-describedby="' + id + '">' + (now === method.id ? tr('Izvēlēta', 'Chosen') : tr('Izvēlēties', 'Choose')) + '</button>' +
+                    (views.length > 1 ? slider(views, picture) : picture(views[0])) + '</section>';
             }).join('') + '</div>' +
             // The two exact positions are the standard. As in V1, only a chosen position can be unlocked for turning by hand.
             (now ? '<button type="button" class="rwm-method-free" data-rwm="method:free">' + tr('Atbloķēt griešanu', 'Unlock turning') + '</button>' : ''));
-        // A picture that shows two positions side by side is twice as wide and gets more room.
-        for (const image of menu.querySelectorAll('img')) {
-            const measure = () => image.closest('.rwm-way').classList.toggle('is-wide', image.naturalWidth > image.naturalHeight * 1.5);
-            if (image.complete) measure(); else image.addEventListener('load', measure, { once: true });
-        }
         menu.hidden = false;
         paintTools();
-        menu.querySelector('.rwm-method[aria-pressed=true], .rwm-method')?.focus({ preventScroll: true });
+        slide = 0; turnSlides(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+        menu.querySelector('.rwm-choose[aria-pressed=true], .rwm-choose')?.focus({ preventScroll: true });
+    }
+
+    // One picture of a method at a time. The pictures follow by themselves until the participant takes over.
+    let slide = 0, slideTimer = 0;
+    const slides = () => [...$id('rwm-methods').querySelectorAll('.rwm-slides .rwm-view')];
+    const slider = (views, picture) => '<div class="rwm-slider"><div class="rwm-slides">' + views.map(picture).join('') + '</div><div class="rwm-slider-bar">' +
+        '<button type="button" class="rwm-step" data-rwm="slide:back" aria-label="' + tr('Iepriekšējais attēls', 'Previous picture') + '">' + glyph('M15 5l-7 7 7 7') + '</button>' +
+        views.map((_, i) => '<button type="button" class="rwm-dot" data-rwm="slide:' + i + '" aria-label="' + tr('Attēls ', 'Picture ') + (i + 1) + tr(' no ', ' of ') + views.length + '"></button>').join('') +
+        '<button type="button" class="rwm-step" data-rwm="slide:next" aria-label="' + tr('Nākamais attēls', 'Next picture') + '">' + glyph('M9 5l7 7-7 7') + '</button>' +
+        '<button type="button" class="rwm-step" data-rwm="slide:play"></button></div></div>';
+    // Time to look at the picture and to read the text under it.
+    const readingTime = view => 3500 + 70 * view.textContent.length;
+    function turnSlides(auto) {
+        clearTimeout(slideTimer); slideTimer = 0;
+        const all = slides();
+        if (!all.length) return;
+        slide = (slide + all.length) % all.length;
+        all.forEach((view, i) => view.classList.toggle('is-shown', i === slide));
+        $id('rwm-methods').querySelectorAll('.rwm-dot').forEach((dot, i) => dot.setAttribute('aria-current', i === slide));
+        const play = $id('rwm-methods').querySelector('[data-rwm="slide:play"]');
+        play.setAttribute('aria-label', auto ? tr('Apturēt attēlu maiņu', 'Pause the pictures') : tr('Mainīt attēlus automātiski', 'Play the pictures'));
+        fill(play, auto ? glyph('M9 6v12M15 6v12') : glyph('M8 5l11 7-11 7z'));
+        if (auto) slideTimer = setTimeout(() => { slide++; turnSlides(true); }, readingTime(all[slide]));
+    }
+    function onSlide(value) {
+        if (value === 'play') return turnSlides(!slideTimer);
+        slide = value === 'next' ? slide + 1 : value === 'back' ? slide - 1 : +value;
+        turnSlides(false);
+    }
+    function swipeSlides(menu) {
+        let from = null;
+        menu.addEventListener('pointerdown', event => { from = event.target.closest('.rwm-slides') && event.isPrimary ? event.clientX : null; });
+        menu.addEventListener('pointerup', event => {
+            const by = from === null ? 0 : event.clientX - from;
+            from = null;
+            if (Math.abs(by) > 30) onSlide(by < 0 ? 'next' : 'back');
+        });
     }
     function closeMethods(focus) {
         const menu = $id('rwm-methods');
         if (!menu || menu.hidden) return;
         menu.hidden = true;
+        clearTimeout(slideTimer); slideTimer = 0;
         if (session?.map) paintTools();
         if (focus) $id('rwm-tools').querySelector('[data-rwm="tool:coordinateScale"]')?.focus({ preventScroll: true });
     }
@@ -205,11 +248,12 @@
         if (!button || !session) return;
         const [action, value] = button.dataset.rwm.split(':');
         if (action === 'view') setView(value);
-        else if (action === 'fit') { if (session.data.online) session.map.setView(startView(session.data.online, $id('rwm-canvas'))); else session.map.fit(); }
+        else if (action === 'fit') wholeMap();
         else if (action === 'grid') { session.ui.grid = !session.ui.grid; saveUi(); session.map.update({ project: shownProject() }); paintTools(); }
         else if (action === 'compass-fit') { session.tools.fit('compass'); session.ui.tools = session.tools.getState(); saveUi(); }
         else if (action === 'retry') load();
         else if (action === 'methods') { if ($id('rwm-methods').hidden) openMethods(); else closeMethods(true); }
+        else if (action === 'slide') onSlide(value);
         else if (action === 'method' && session.tools) {
             session.tools.setMethod('coordinateScale', value === 'free' ? null : value);
             session.tools.show('coordinateScale');
@@ -243,7 +287,7 @@
                     .map(([id, lv, en]) => '<option value="' + id + '"' + (id === tools.twistTarget ? ' selected' : '') + '>' + tr(lv, en) + '</option>').join('') + '</select></label>';
             }
             if (control('grid') && session.project.grid.type !== 'none') html += button('grid', tr('Režģis', 'Grid'), glyph('M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16'), ui.grid);
-            if (control('pan') || control('zoom')) html += button('fit', tr('Visa karte', 'Whole map'), glyph('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'));
+            if (control('pan') || control('zoom')) html += button('fit', control('zoom') ? tr('Visa karte', 'Whole map') : tr('Kartes sākuma vieta', 'Starting place'), glyph('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'));
             if (control('layers') && data.online) {
                 const current = ui.layer || data.online.layerId;
                 html += '<label class="rwm-layer"><span>' + tr('Kartes veids', 'Map type') + '</span><select id="rwm-layer">' + mapEngine.layers().filter(l => l.kind === 'base')
@@ -251,12 +295,30 @@
             }
         }
         fill($id('rwm-tools'), html);
-        // The drawn centimetres belong to one scale; the participant has to know which. The compass edge is always 1 : 25 000.
-        const note = $id('rwm-scale'), geographic = !!map && session.project.source.georef !== 'none', ruler = tools?.rulerScale || BASE_SCALE;
-        const ratio = value => '1 : ' + String(value).replace(/\B(?=(\d{3})+$)/g, ' ');
-        const lines = [isOpen('ruler') && tr('Lineāla mērogs ', 'Ruler scale ') + ratio(ruler), isOpen('compass') && tr('Kompasa malas mērogs ', 'Compass edge scale ') + ratio(BASE_SCALE)].filter(Boolean);
-        note.hidden = !lines.length;
-        fill(note, geographic ? lines.join('<br>') : tr('Šai kartei nav mēroga: lineāls attālumu dabā nerāda', 'This map has no scale: the ruler does not show ground distance'));
+        // The ruler follows the scale of the task, which always stands above the map. The compass edge is always 1 : 25 000.
+        const note = $id('rwm-scale'), geographic = !!map && session.project.source.georef !== 'none', scale = +session.mp.s || BASE_SCALE;
+        const line = geographic ? isOpen('compass') && scale !== BASE_SCALE && tr('Kompasa malas mērogs ', 'Compass edge scale ') + ratio(BASE_SCALE)
+            : (isOpen('ruler') || isOpen('compass')) && tr('Šai kartei nav mēroga: lineāls attālumu dabā nerāda', 'This map has no scale: the ruler does not show ground distance');
+        note.hidden = !line;
+        fill(note, line || '');
+        paintTaskScale(!!map, geographic);
+        paintScreenScale();
+    }
+    const ratio = value => '1:' + String(value).replace(/\B(?=(\d{3})+$)/g, ' ');
+    // The scale of the published task: it comes with the task, so zooming or changing the map type never changes it.
+    function paintTaskScale(ready, geographic) {
+        const label = $id('rwm-task-scale'), scale = +session.mp.s;
+        label.hidden = !ready || !scale;
+        fill(label, label.hidden ? '' : '<span>' + tr('Kartes mērogs:', 'Map scale:') + '</span> <b>' + (geographic ? ratio(scale) : tr('nav noteikts', 'not set')) + '</b>');
+    }
+    // How large the map is on this screen right now. It is only information: distances belong to the scale of the task.
+    function paintScreenScale() {
+        const label = $id('rwm-screen-scale'), now = session?.map?.getScale?.();
+        if (!label) return;
+        label.hidden = !now;
+        if (!now) return;
+        const step = 10 ** Math.max(0, Math.floor(Math.log10(now)) - 1);
+        fill(label, tr('Ekrānā ap ', 'On screen about ') + ratio(Math.round(now / step) * step));
     }
     const askFile = () => '<h2>' + tr('Šim uzdevumam vajag kartes failu', 'This task needs a map file') + '</h2><p class="muted mt-s">' +
         tr('Izvēlieties failu, ko saņēmāt no vadītāja.', 'Choose the file you received from the instructor.') +

@@ -747,3 +747,13 @@ Zars `claude/project-thread-og5ktd`, virs apvienotā `claude/project-thread-yow1
 - **RouteCards «Dot kartīti aktivitātes grupai»**: poga stāvēja 6 px zemāk par izvēlni.
 - **Tests**: `layout-zoom` ar kartēm pārbauda 35 skatus (bez kartēm 33) × 33 loga izmērus, arī kartes saites, kartītes došanu grupai un versijas lapas. `write-map-panel` pārbauda, ka blakus kartei redzama visa koordināte.
 - **Nav pārbaudīts**: īsts telefons, šīs izmaiņas Firefox un Safari, pilnā regresija pēc šī commit.
+
+## 2026-12-23 — RouteWrite karte pēc 32 punktu aprobācijas (16., 26., 27., 28. punkts; nav publicēts)
+Zars `claude/project-thread-anlxb2`. `baseline/` nav mainīts. Apraksts: [ROUTEWRITE-MAP.md](ROUTEWRITE-MAP.md).
+- **16**: uzdevuma kartes mērogs pastāvīgi augšējā joslā; ekrāna mērogs atsevišķi un sīkāk.
+- **26**: lielāks, pulsējošs robežas rokturis ar 30 px (skārienekrānā 40 px) satveršanas laukumu.
+- **27**: kājene centrēta pēc kartītes paneļa platuma. Cēlonis: centrēšana bija piesaistīta loga, nevis paneļa platumam.
+- **28**: visas 12 izvēles jau darbojās. Atrasta un novērsta viena nepilnība: «Visa karte» mainīja tuvinājumu arī bez tālummaiņas atļaujas.
+- **21**: metodes izvēle ir mazs logs; otrajai metodei attēli mainās pa vienam. Trīs atsevišķie attēli būs ar nākamo dzinēju.
+- **Testi**: `write-map-panel` (jaunas daļas `frame`, `permissions`), `write-map-choice`, `write-map-none` ar dzinēju 0.17.2, Chromium, zīmētas kartes flīzes.
+- **Nav pārbaudīts**: īsts telefons, īstās LVM kartes, Firefox un Safari pēc šīm izmaiņām.
