@@ -134,7 +134,7 @@ module.exports = async ({ browser, site }) => {
         // The participant asks for a correction; the leader's permission goes back by short code and reopens the same work.
         const request = await elza.page.evaluate(() => { const info = (completionView || readCompletion(task().id))?.returnInfo; return info ? link('submit', info.request) : ''; });
         assert.ok(request, 'the finished work can ask for a correction');
-        const requestCode = code(request, 'permission');
+        const requestCode = await code(request, 'permission');
         await page.goto(site + '#inbox'); await page.locator('#intake [name=code]').fill(requestCode); await page.locator('#intake button').click();
         await page.waitForURL(/routecards\/.*view=permissions/);
         await page.waitForFunction(() => typeof page === 'string' && page === 'permissions' && permissions.length === 1);
