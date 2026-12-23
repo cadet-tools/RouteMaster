@@ -216,7 +216,10 @@ const routeMapUI = (() => {
             return [editor.node];
         }
         function printView() {
-            editor = routeMapPrint.open({ h, t, button, field, commit, ask, say, explain, engine, assets, fileName, english: () => lang === 'en', project: () => project, readOnly: () => readOnly });
+            const issued = store.versions(project.id)[0], newer = issued && !model.sameMap(project, issued.snapshot) && h('p', { class: 'map-warn' },
+                t('Karte ir mainīta pēc ' + issued.number + '. versijas publicēšanas. Šeit drukā jaunāko, vēl nepublicēto karti. ', 'The map has changed since version ' + issued.number + ' was published. This prints the newest, unpublished map. '),
+                h('a', { href: versionLink(issued.id, 'participant') }, t('Drukāt izdoto versiju', 'Print the issued version')));
+            editor = routeMapPrint.open({ h, t, button, field, commit, ask, say, explain, engine, assets, fileName, newer, english: () => lang === 'en', project: () => project, readOnly: () => readOnly });
             return [editor.node];
         }
 
