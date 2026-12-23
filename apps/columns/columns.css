@@ -7,9 +7,13 @@
 .gtag.col-mode svg{width:13px;height:13px}
 .gtag.col-mode .gtx{min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* The table is as wide as its columns need and scrolls inside its own frame, so a status never covers its neighbour. */
-.editor-scroll{overflow-x:auto;max-width:100%}
+.editor-scroll{overflow-x:auto;max-width:100%;container-type:inline-size}
+@container (max-width:1040px){table.editor thead .col-caret{display:none}}
 table.editor,table.editor.editor-table{min-width:var(--columns-width,900px)}
 table.editor th{overflow:hidden}
+/* A pinned button column would lie over the entries next to it. */
+table.editor td.rowtools,table.editor.editor-table td.rowtools{position:static;box-shadow:none}
+table.editor td.leg{white-space:normal}
 .col-caret{flex:none;width:5px;height:5px;margin:-3px 0 0 1px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
 .col-menu{position:fixed;z-index:1200;width:min(300px,calc(100vw - 16px));padding:6px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 12px 36px rgba(0,0,0,.28)}
 .col-menu button{display:flex;gap:10px;align-items:flex-start;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:8px;background:none;color:inherit;text-align:left;white-space:normal}
@@ -17,8 +21,8 @@ table.editor th{overflow:hidden}
 .col-menu button[aria-checked=true]{background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .col-menu small{display:block;margin-top:2px;font-weight:400;color:var(--muted)}
 .col-menu .gdot{flex:none;width:9px;height:9px;margin-top:6px;border-radius:50%;background:var(--ok)}
-.col-menu .gdot.off{background:var(--bad)}
-.col-menu .gdot.given{background:var(--accent)}
+.col-menu .gdot.is-off{background:var(--bad)}
+.col-menu .gdot.is-given{background:var(--accent)}
 .col-menu-error{margin:6px;padding:8px 10px;border-radius:8px;background:var(--bad-soft);color:var(--bad);font-size:14px}
 .col-panel{margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .col-panel>summary{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;min-height:48px;padding:8px 14px;cursor:pointer}
@@ -59,6 +63,10 @@ table.editor th{overflow:hidden}
 .cell-given{display:inline-block;padding:6px 4px;font-weight:600;overflow-wrap:anywhere}
 .col-note{display:block;font-size:12px;font-weight:500;color:var(--muted);white-space:normal}
 .cf-row input[data-given-cell]{background:var(--surface-2);font-weight:600}
+.cf-table-wrap{overflow-x:auto}
 .cf-table-wrap,.rs-table-wrap{max-width:100%}
 .cf-table thead th{white-space:normal;min-width:92px;overflow-wrap:break-word}
 .sheet table th{overflow-wrap:anywhere}
+
+.cf-pip{flex-basis:78px;padding:4px 6px}
+.cf-pip span{max-width:100%;overflow-wrap:anywhere}

@@ -25,15 +25,17 @@ function columnHead(k, digits) {
     if (c?.label) return E(columnText(c.label, 40)) + `<small>${E(small)}</small>`;
     return k === 'from' ? uiText('No') + `<small>${E(small)}</small>` : k === 'to' ? uiText('Uz') + `<small>${E(small)}</small>` : SHORT_LABEL[k] || E(k);
 }
-// Widths in pixels: a column is never narrower than its status chip or its entry.
-const COLUMN_WIDTH = { coord: 136, angle: 122, distance: 122, number: 122, time: 122, text: 140 };
-const columnTableWidth = locked => 96 + fields.reduce((sum, [k]) => sum + COLUMN_WIDTH[columnKind(k)], 0) + (locked ? 0 : 124);
+// The least widths in pixels: a column is never narrower than its status chip or its entry. The standard card fits a 1280 px screen.
+const COLUMN_WIDTH = { coord: 112, angle: 95, distance: 95, number: 95, time: 95, text: 95 };
+const columnWidth = k => COLUMN_WIDTH[columnKind(k)] + (columnKind(k) === 'coord' ? Math.max(0, coordinateDigits(cfg.coordDigits) - 8) * 10 : 0);
+const columnTableWidth = locked => 92 + fields.reduce((sum, [k]) => sum + columnWidth(k), 0) + (locked ? 0 : 112);
 function columnGroup(locked) {
     const whole = columnTableWidth(locked), col = px => `<col style="width:${(px / whole * 100).toFixed(2)}%">`;
-    return `<colgroup>${col(96)}${fields.map(([k]) => col(COLUMN_WIDTH[columnKind(k)])).join('')}${locked ? '' : '<col style="width:124px">'}</colgroup>`;
+    return `<colgroup>${col(92)}${fields.map(([k]) => col(columnWidth(k))).join('')}${locked ? '' : '<col style="width:112px">'}</colgroup>`;
 }
 
 /* ---------- The participant's form ---------- */
+const columnFormWidth = () => 110 + fields.reduce((sum, [k]) => sum + (columnKind(k) === 'coord' ? 124 : 104), 0);
 // Short fields stand in pairs, as on the standard card; text takes the whole line.
 function columnLegFields(fieldHtml) {
     const out = [], short = k => columnKind(k) !== 'text';

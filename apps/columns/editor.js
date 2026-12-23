@@ -51,7 +51,7 @@ function openColumnMenu(button) {
     if (again) return;
     const mode = columnMode(k), el = document.createElement('div');
     el.className = 'col-menu'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', columnTr('Kolonnas statuss: ', 'Column status: ') + columnName(k));
-    el.innerHTML = Object.entries(COLUMN_MODES()).map(([id, [label, help]]) => `<button type="button" role="menuitemradio" aria-checked="${id === mode}" data-col-set="${id}"><span class="gdot ${id}"></span><span><b>${label}</b><small>${help}</small></span></button>`).join('') + '<p class="col-menu-error" role="alert" hidden></p>';
+    el.innerHTML = Object.entries(COLUMN_MODES()).map(([id, [label, help]]) => `<button type="button" role="menuitemradio" aria-checked="${id === mode}" data-col-set="${id}"><span class="gdot is-${id}"></span><span><b>${label}</b><small>${help}</small></span></button>`).join('') + '<p class="col-menu-error" role="alert" hidden></p>';
     document.body.append(el);
     button.setAttribute('aria-expanded', 'true');
     columnPicked.menu = { el, k, button, wide: button.classList.contains('wide') };
@@ -66,7 +66,13 @@ function placeColumnMenu() {
     open.el.style.top = Math.max(8, at.bottom + gap + box.height > h - 8 && at.top - gap - box.height > 8 ? at.top - gap - box.height : Math.min(at.bottom + gap, h - box.height - 8)) + 'px';
 }
 addEventListener('resize', () => closeColumnMenu());
-document.addEventListener('scroll', e => { if (!columnPicked.menu?.el.contains(e.target)) closeColumnMenu(); }, true);
+// The menu follows its chip and closes when the chip is scrolled away.
+document.addEventListener('scroll', e => {
+    const open = columnPicked.menu;
+    if (!open || open.el.contains(e.target)) return;
+    const at = open.button.getBoundingClientRect();
+    if (at.bottom < 0 || at.top > innerHeight || at.right < 0 || at.left > innerWidth) closeColumnMenu(); else placeColumnMenu();
+}, true);
 document.addEventListener('keydown', e => {
     const open = columnPicked.menu;
     if (!open) return;
