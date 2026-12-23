@@ -551,3 +551,12 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 /* The row's three buttons never shrink below their text (between 1367 and 1520 px «Atvērt» lost its frame). */
 .route-master .res-table .res-actions { width:max-content; }
 .route-master .res-table .res-actions > .button { box-sizing:border-box; }
+/* Works kept on this device until they can be saved (apps/master/intake.js). */
+.route-master .intake-kept { border-left:4px solid var(--near); }
+.route-master .intake-kept .rows li > div:first-child { flex:1 1 18rem; min-width:0; }
+.route-master .intake-kept .kept-why { margin:.35rem 0 0; }
+.route-master .intake-kept .kept-activity { display:block; margin-top:.6rem; max-width:28rem; }
+.route-master .intake-kept .kept-activity select { width:100%; min-height:44px; }
+.route-master .intake-kept .tools button { min-height:44px; }
+#intake-status[data-state=warning] { color:var(--ink); }
+@media (max-width:680px) { .route-master .intake-kept .rows li > .tools { display:grid; grid-template-columns:1fr auto; gap:8px; } }

@@ -9,6 +9,21 @@
 - Jauns tests `tests/notices-devices.cjs`: dators un telefons, īstais Code.gs, imitēts Google.
 - Nav pārbaudīts: īsta Google pieteikšanās, īsts telefons, vēstules piegāde īstā pastkastē.
 - Nākamais: īpašnieks izveido testa Google projektu.
+## 2026-12-23 — praktiskās aprobācijas 9.–12. un 15. punkts: darbs nepazūd starp kodu un rezultātiem
+
+**Atkārtotā kļūda.** Kartīte no RouteMap, nodarbība sākta RouteCards bez aktivitātes, dalībnieka darbs ievadīts ar īso kodu divas reizes. Pirmā reize izlietoja vienreizējo kodu un ielika laukā garu saiti, otrā atbildēja «Kods nav atrasts», un nākamais mēģinājums izdzēsa vienīgo darba kopiju (tā bija tikai cilnes atmiņā).
+
+**Labots**
+- `apps/master/intake.js`: koda nolasīšana un darba saglabāšana ir divi atsevišķi soļi. Nolasītais (joprojām šifrētais) saturs paliek ierīcē (`route-suite:v1:intake-kept`) līdz darbs ir saglabāts; ievadot to pašu kodu, lieto paturēto saturu. Saglabāta darba kods 48 stundas rāda «Jau saņemts». Dublikātu nav, jo saglabā tas pats RouteCheck saņēmējs.
+- «Iesniegumi» rāda bloku «Saņemti, bet vēl nav pabeigti» ar iemeslu un nākamo soli. «Sasaistīt un saņemt» ar vienu pogu piesaista nodarbību jaunai vai izvēlētai klātienes aktivitātei (`linkCardFromMaster`, tas pats sasaistes kods `apps/tools/migration.js`) un saņem visus darbus, kas uz to gaidīja. Vecā sasaiste sadaļā «Dati un kopija» paliek. Garo saiti lauka vietā vairs neieliek.
+- Pārlūka kļūdas numurs vairs neparādās kā «Nezināma kļūda», ja RouteCheck neatbild.
+- Vienreizēju atbloķēšanas, labošanas un rezultāta kodu tajā pašā lapā var mēģināt vēlreiz, ja tā izmantošana neizdevās (`routeShortcode.provider.get`).
+- RouteMaster nolasa RouteCards izvēlēto izpildes veidu (`?card=…&mode=person|remote#activities`) kā jaunās aktivitātes sākuma izvēli un brīdina, ja atvērtā aktivitāte notiek citādi.
+- Izstrādātāja žurnāls: saņemšanas sākums, īsā koda rezultāts, aktivitātes un grupas atrašana, saglabāšana, paziņojums, sinhronizācija un posms, kurā saņemšana apstājās. Kodu, saišu, vārdu, atbilžu un atslēgu tur nav.
+
+**Testi**: `tests/intake-recovery.cjs` (jauns) iet pa cilvēka ceļu: kods divreiz, cits darbs pa vidu, pārlāde, sasaiste, dublikāti, saglabāšanas kļūme un atkārtojums, incidents, atļauja un labošanas pieprasījums ar īsajiem kodiem, QR attēls, žurnāls. `tests/activity-modes.cjs` atjaunināts.
+
+**Robežas**: ja serveris kodu izsniedz, bet atbilde pa ceļam pazūd, kods ir izlietots; dalībnieka darbs paliek viņa ierīcē, un viņš var izveidot jaunu kodu. Paturētie darbi nav rezerves kopijā un sinhronizācijā: tie pieder ierīcei, kas tos nolasīja. Nav pārbaudīts ar īstu kameru un īstu Apps Script.
 
 ## 2026-12-23 — tiešsaistes testa vide (darbojas)
 
@@ -757,3 +772,13 @@ Zars `claude/project-thread-og5ktd`, virs apvienotā `claude/project-thread-yow1
 - **RouteCards «Dot kartīti aktivitātes grupai»**: poga stāvēja 6 px zemāk par izvēlni.
 - **Tests**: `layout-zoom` ar kartēm pārbauda 35 skatus (bez kartēm 33) × 33 loga izmērus, arī kartes saites, kartītes došanu grupai un versijas lapas. `write-map-panel` pārbauda, ka blakus kartei redzama visa koordināte.
 - **Nav pārbaudīts**: īsts telefons, šīs izmaiņas Firefox un Safari, pilnā regresija pēc šī commit.
+
+## 2026-12-23 — RouteWrite karte pēc 32 punktu aprobācijas (16., 26., 27., 28. punkts; nav publicēts)
+Zars `claude/project-thread-anlxb2`. `baseline/` nav mainīts. Apraksts: [ROUTEWRITE-MAP.md](ROUTEWRITE-MAP.md).
+- **16**: uzdevuma kartes mērogs pastāvīgi augšējā joslā; ekrāna mērogs atsevišķi un sīkāk.
+- **26**: lielāks, pulsējošs robežas rokturis ar 30 px (skārienekrānā 40 px) satveršanas laukumu.
+- **27**: kājene centrēta pēc kartītes paneļa platuma. Cēlonis: centrēšana bija piesaistīta loga, nevis paneļa platumam.
+- **28**: visas 12 izvēles jau darbojās. Atrasta un novērsta viena nepilnība: «Visa karte» mainīja tuvinājumu arī bez tālummaiņas atļaujas.
+- **21**: metodes izvēle ir mazs logs; otrajai metodei attēli mainās pa vienam. Trīs atsevišķie attēli būs ar nākamo dzinēju.
+- **Testi**: `write-map-panel` (jaunas daļas `frame`, `permissions`), `write-map-choice`, `write-map-none` ar dzinēju 0.17.2, Chromium, zīmētas kartes flīzes.
+- **Nav pārbaudīts**: īsts telefons, īstās LVM kartes, Firefox un Safari pēc šīm izmaiņām.

@@ -158,6 +158,12 @@ const routeMapModel = (handoff => {
     }
     const sameContent = (a, b) => JSON.stringify(content(a)) === JSON.stringify(content(b));
 
+    // Vai izdrukā būtu cita karte: drukas iestatījumi, dalībnieka skats un nosaukums karti nemaina.
+    function sameMap(a, b) {
+        const map = p => { const { name, participantView, printProfiles, ...rest } = content(p); return JSON.stringify(rest); };
+        return map(a) === map(b);
+    }
+
     function blankProject({ id, name, source, now }) {
         const geo = source.georef !== 'none';
         return validateProject({
@@ -230,6 +236,6 @@ const routeMapModel = (handoff => {
     }
     // MGRS ir tikai kartes režģis: leņķus, attālumus un atbildes vienmēr rēķina LKS-92.
     const answerGrid = project => project.grid.type === 'mgrs' ? { ...project, grid: { ...project.grid, type: DEFAULTS.grid } } : project;
-    return { answerGrid, withContent, tidy, versionOf, STYLE, LOOK, DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, blankProject, publishedFrom, gridDigits, buildHandoff };
+    return { answerGrid, withContent, tidy, versionOf, STYLE, LOOK, DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, sameMap, blankProject, publishedFrom, gridDigits, buildHandoff };
 })(typeof module !== 'undefined' ? require('./handoff.js') : routeMapHandoff);
 if (typeof module !== 'undefined') module.exports = routeMapModel;

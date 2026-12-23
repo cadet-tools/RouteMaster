@@ -36,6 +36,9 @@ addEventListener('DOMContentLoaded', () => {
             if (use.tools.includes('compass') && graded.distance && !given.distance && scale !== COMPASS_SCALE) out.push(tr('Lineāls atbilst kartītes mērogam 1 : ', 'The ruler follows the card scale 1 : ') + fmtNum(scale) + tr('. Kompasa malas centimetri der tikai mērogam 1 : 25 000, tāpēc attālumu lai mēra ar lineālu.', '. The centimetres on the compass edge fit only 1 : 25 000, so distance should be measured with the ruler.'));
             if (use.tools.includes('coordinateScale') && use.show.grid && grid.stepM > 1000) out.push(tr('Koordinātu noteicējs der kilometra kvadrātam, bet režģa solis ir ', 'The coordinate scale fits a kilometre square, but the grid step is ') + fmtNum(grid.stepM) + tr(' m. RouteMap izvēlies 1000 m vai mazāku soli.', ' m. In RouteMap choose a step of 1000 m or less.'));
         }
+        // The participant sees the scale of the card as the scale of the map, so it should be the one set in RouteMap.
+        const planned = +activeRecord().mapLink?.calc?.printScale || 0;
+        if (planned && scale && planned !== scale) out.push(tr('RouteMap šai kartei norādīts mērogs 1 : ', 'RouteMap has the scale 1 : ') + fmtNum(planned) + tr(', bet kartītei ir 1 : ', ' for this map, but the card has 1 : ') + fmtNum(scale) + tr('. Dalībnieks redzēs kartītes mērogu, un pēc tā vērtē attālumu.', '. The participant sees the scale of the card, and distance is graded by it.'));
         if (use.show.route) out.push(tr('Maršruta līnija parāda punktu secību.', 'The route line shows the order of the points.'));
         if (map.snapshot.source.kind === 'image') out.push(tr('Šai kartei dalībniekam vajag arī kartes failu. Pēc publicēšanas to lejupielādē tepat pie uzdevuma QR.', 'The participant also needs the map file. After publishing, download it here next to the task QR.'));
         return out.map(text => '<p class="hint">' + E(text) + '</p>').join('');

@@ -210,7 +210,9 @@ Karte ir darba laukums, un lapa neritinās. Karte, Maršruts un Noformējums ir 
 | Rīkjosla (datorā pa kreisi, telefonā apakšā) | Izvēlēties, Likt punktus, Savienot, Kalibrēt, Atsaukt, Rādīt visu, Pilnekrāns, Panelis |
 | Josla kartes apakšā | Punktu likšanas laikā: cik pievienots, kas būs nākamais, Starts/KP/Finišs, Pabeigt (arī Esc) |
 | Panelis (telefonā lapa no apakšas) | Tikai tas, kas vajadzīgs šajā režīmā: punkts, maršruta secība ar posmiem vai noformējums |
-| Statusa josla | Izvēlētā punkta koordinātas un ekrāna mērogs |
+| Skata mērogs | Poga augšā blakus slāņiem un režģim. Maina tikai to, cik tuvu karti redz vadītājs. Pieļaujamo robežu katrai pamatkartei nosaka dzinējs (`map.getScaleLimits()`) |
+| Uzdevuma mērogs | Mērogs, pēc kura mēra dalībnieks. Vadītājs to izvēlas skata mēroga logā vai lapā «Nodot RouteCards»; glabājas projekta `view.taskScale`, bez izvēles to ņem no dalībnieka drukas kartes, citādi 1:25 000. Nododot iesalst kartītes `cfg.scale`. Kartes tuvināšana to nemaina, un dzinējam šo lauku nenodod |
+| Statusa josla | Izvēlētā punkta koordinātas un uzdevuma mērogs |
 
 Adresi ārējam meklētājam sūta tikai pēc «Meklēt»; koordinātas nolasa uz vietas.
 
