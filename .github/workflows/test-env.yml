@@ -49,6 +49,8 @@ jobs:
       # Dzinēju glabā tikai šajā darbā; to neliek ne artefaktos, ne žurnālā.
       - name: Būve
         if: steps.ready.outputs.yes
+        env:
+          ROUTE_TEST_GOOGLE_ID: ${{ vars.ROUTE_TEST_GOOGLE_ID }}
         run: |
           node test-env/engine.mjs "$RUNNER_TEMP/engine.js"
           node test-env/build.mjs "$RUNNER_TEMP/engine.js"
@@ -74,7 +76,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+<<<<<<< HEAD
+        test: [map-to-grade, activity-modes, notices-devices]
+=======
         test: [map-to-grade, activity-modes, intake-recovery]
+>>>>>>> fb79441f334cfc5924f54d5b8d5b16d676a84922
     env:
       TEST_PHRASE: ${{ secrets.TEST_PHRASE }}
       SITE: ${{ needs.deploy.outputs.url }}

@@ -18,7 +18,7 @@ flowchart LR
 - **Viena saite:** <https://routemaster-tests.cadet-latvia.workers.dev>. Sākumlapa ved uz visiem moduļiem un rāda versiju un atjaunināšanas laiku.
 - **Ieeja:** viss, izņemot ikonas un `manifest.webmanifest`, ir aiz piekļuves frāzes. Ierīce to atceras 180 dienas. Uzdevuma saite vai QR pēc frāzes turpinās tajā pašā adresē. Dalībniekiem testā frāze jāievada vienreiz. Mainot `TEST_PHRASE`, visas ierīces tiek izrakstītas. Pēc 10 nepareiziem mēģinājumiem no vienas adreses ieeja apstājas uz 10 minūtēm.
 - **Serveris:** `server/apps-script/Code.gs` bez izmaiņām, bet uz Cloudflare krātuves (`test-env/server.mjs`), adresē `/server/exec`. Tāpēc īsie kodi un attālinātās aktivitātes strādā, un servera izmaiņas nonāk testā kopā ar pārējo kodu.
-- **Atjaunināšana:** `.github/workflows/test-env.yml` pēc katras izmaiņas integrācijas zarā palaiž ātros testus, uzbūvē, izvieto un pārbauda vietni. V2 un dzinēju tāpat izvieto privātais repozitorijs. Pēc tam ar īstu pārlūku vidē iziet `map-to-grade` un `activity-modes`. Ja kāds solis neizdodas pirms izvietošanas, paliek iepriekšējā versija.
+- **Atjaunināšana:** `.github/workflows/test-env.yml` pēc katras izmaiņas integrācijas zarā palaiž ātros testus, uzbūvē, izvieto un pārbauda vietni. V2 un dzinēju tāpat izvieto privātais repozitorijs. Pēc tam ar īstu pārlūku vidē iziet `map-to-grade`, `activity-modes` un `notices-devices`. Ja kāds solis neizdodas pirms izvietošanas, paliek iepriekšējā versija.
 - **Zars:** pašlaik `claude/project-thread-yow1nj`. Ja integrācijas zars mainās, nomaini `branches` darbplūsmā.
 - **Versija:** `5.13.3` vietā ir `5.13.3NNNNN`, kur pēdējie cipari ir izmaiņu skaits. Bez tā atvērtās lapas nepiedāvātu jauno versiju.
 
@@ -26,8 +26,8 @@ flowchart LR
 
 - Cita adrese, tāpēc pārlūka dati (`localStorage`, IndexedDB) ir atsevišķi no publiskās versijas. GitHub Pages mapē tie būtu kopīgi, jo visām `cadet-tools.github.io` lapām ir viena izcelsme.
 - Testa būvē nav publiskā servera adreses, un izstrādātāja panelī to nevar pievienot.
-- Google konts ir izslēgts: ar to pašu Google projektu testa kopijas nonāktu īstajā Drive mapē.
-- E-pasta paziņojumus testa serveris nesūta.
+- Google konts strādā tikai ar atsevišķa Google Cloud projekta klientu (`ROUTE_TEST_GOOGLE_ID`). Drive lietotnes mape pieder projektam, tāpēc testa kopija ir atsevišķi no īstās arī tajā pašā Google kontā. Būve atsakās no publiskās versijas projekta. Bez šī mainīgā Google konts ir izslēgts.
+- E-pasta vēstules, arī savienošanas kods, paliek vides pastkastē `/pasts` (pēdējās 100, adrese saīsināta). Īstu e-pastu testa serveris nesūta.
 
 ## Pirmkoda aizsardzība
 
@@ -47,6 +47,8 @@ Pārlūkam piegādātu kodu nevar noslēpt: kas var atvērt lapu, var to izlasī
 
 4. Vispirms jāpalaiž privātā repozitorija darbplūsma, jo tā izveido V2 un dzinēja krātuvi, pēc tam šī.
 
+5. Google sinhronizācijai: jauns Google Cloud projekts bez norēķinu konta, ieslēgts Google Drive API, piekrišanas ekrāns «External» statusā «Testing» ar īpašnieku kā testa lietotāju, OAuth klients «Web application» ar izcelsmi `https://routemaster-tests.cadet-latvia.workers.dev`. Klienta ID (nav noslēpums) ieliek `RouteMaster` mainīgajā (Variables) `ROUTE_TEST_GOOGLE_ID` un darbplūsmu palaiž vēlreiz.
+
 Bez noslēpumiem darbplūsma neko nedara un beidzas bez kļūdas.
 
 ## Lokāli
@@ -63,5 +65,6 @@ TEST_PHRASE=… node test-env/run-test.cjs http://localhost:8787 tests/activity-
 ## Robežas
 
 - Cloudflare nav Apps Script: ātrums, kvotas un izvietošana atšķiras. Pirms publicēšanas V11 joprojām jāpārbauda īstajā Apps Script.
-- Google konts, Drive sinhronizācija un e-pasts šeit nav pārbaudāmi.
+- Divu ierīču sinhronizāciju `notices-devices` pārbauda ar vides īsto serveri, bet imitētu Google. Īsta Google pieteikšanās jāizmēģina ar roku.
+- E-pastā pārbauda saturu, skaitu un adresātu, nevis piegādi īstā pastkastē: to dara Google Apps Script.
 - Bezmaksas plānā ir 100 000 pieprasījumu dienā; katrs lapas fails ir viens pieprasījums.

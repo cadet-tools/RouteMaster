@@ -1,8 +1,10 @@
 // The test server: the real server/apps-script/Code.gs (test-env/build.mjs wraps it, unchanged) on a Durable Object with
-// SQLite in place of Google's services. Its data is only here; the public server is never reached. It sends no e-mail.
+// SQLite in place of Google's services. Its data is only here; the public server is never reached. E-mails stay in its own
+// mailbox (/pasts).
 import { DurableObject } from 'cloudflare:workers';
 import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from '../dist-test/code-gs.mjs';
+import { maskAddress } from './mailbox.mjs';
 
 const DAY = 864e5, TRIES = 10, WINDOW = 10 * 60e3;
 
@@ -68,7 +70,13 @@ function google(sql) {
             computeDigest: (_, text) => [...createHash('sha256').update(String(text)).digest()].map(b => b > 127 ? b - 256 : b),
             base64EncodeWebSafe: bytes => Buffer.from(bytes.map(b => b & 255)).toString('base64url').replace(/^(.*)$/s, text => text + '='.repeat((4 - text.length % 4) % 4))
         },
-        MailApp: { getRemainingDailyQuota: () => 0, sendEmail() {} },
+        MailApp: {
+            getRemainingDailyQuota: () => 100,
+            sendEmail({ to, subject, body }) {
+                sql.exec('INSERT INTO mails (at, mail) VALUES (?, ?)', Date.now(), JSON.stringify({ to: maskAddress(to), subject, body }));
+                sql.exec('DELETE FROM mails WHERE id <= (SELECT MAX(id) FROM mails) - 100');
+            }
+        },
         ContentService: { MimeType: { JSON: 'json' }, createTextOutput: text => ({ setMimeType: () => text }) },
         // The daily cleanup is this object's own alarm.
         ScriptApp: { getProjectTriggers: () => [], deleteTrigger() {}, newTrigger: () => ({ timeBased: () => ({ everyDays: () => ({ atHour: () => ({ create() {} }) }) }) }) }
@@ -82,6 +90,7 @@ export class TestServer extends DurableObject {
         sql.exec('CREATE TABLE IF NOT EXISTS cells (id INTEGER PRIMARY KEY AUTOINCREMENT, sheet TEXT NOT NULL, cells TEXT NOT NULL)');
         sql.exec('CREATE INDEX IF NOT EXISTS cells_sheet ON cells (sheet, id)');
         sql.exec('CREATE TABLE IF NOT EXISTS props (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+        sql.exec('CREATE TABLE IF NOT EXISTS mails (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, mail TEXT NOT NULL)');
         this.server = createServer(google(sql));
         this.tries = new Map();
         ctx.blockConcurrencyWhile(async () => {
@@ -90,6 +99,7 @@ export class TestServer extends DurableObject {
     }
     post(contents) { return this.server.doPost({ postData: { contents } }); }
     info() { return this.server.doGet(); }
+    mails() { return [...this.ctx.storage.sql.exec('SELECT at, mail FROM mails ORDER BY id DESC')].map(r => ({ at: r.at, ...JSON.parse(r.mail) })); }
     alarm() { this.server.cleanup(); return this.ctx.storage.setAlarm(Date.now() + DAY); }
     loginBlocked(who) {
         const recent = (this.tries.get(who) || []).filter(at => at > Date.now() - WINDOW);

@@ -11,7 +11,7 @@ function createServer() {
     const requests = [];
     const call = body => JSON.parse(gs.doPost({postData: {contents: JSON.stringify(body)}}).text);
     return {
-        requests, call,
+        requests, call, mails: env.mails,
         sent: action => requests.filter(r => r.action === action),
         rows: name => Object.values(env.books).flatMap(b => b[name] ? b[name].rows : []),
         mock: ctx => ctx.route('https://script.google.com/**', route => {
