@@ -53,7 +53,7 @@ const masterIntake = (() => {
         bar.firstElementChild.style.width = (n ? Math.round(got/n*100) : 0) + '%';
     }
     async function routeWrite(token) {
-        const master = routeSuite.read('master') || {activities:[],groups:[]};
+        const saved = routeSuite.read('master'), master = saved || {activities:[],groups:[]};
         let match;
         staleMatch = false;
         for (const activity of master.activities) for (const group of activity.groups) {
@@ -90,7 +90,7 @@ const masterIntake = (() => {
             // The task can be on this device but outside RouteMaster (a quick group made in RouteCards). Say so and offer to link it.
             const outside = await unlinkedTask(token);
             if (outside) throw Object.assign(fail('unlinked'), {task:outside});
-            if (!master.activities.length) throw fail('no-data');
+            if (!saved) throw fail('no-data');
         }
         return match;
     }
