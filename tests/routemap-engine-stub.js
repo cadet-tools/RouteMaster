@@ -49,7 +49,7 @@ window.mapEngine = (() => {
         },
         createMap(host, options) {
             const on = {}, image = options.project.source.kind !== 'online', emit = (name, data) => on[name]?.(data);
-            let state = { ...options }, scale = 25000, shown = null;
+            let state = { ...options }, scale = 25000;
             const size = () => host.getBoundingClientRect(), W = image ? options.project.source.widthPx : 0.05, H = image ? options.project.source.heightPx : 0.02;
             const place = pos => image ? [pos.x / W, pos.y / H] : [(pos.lng - LNG0) / W + 0.2, 0.6 - (pos.lat - LAT0) / H];
             const locate = (fx, fy) => image ? { space: 'image', x: fx * W, y: fy * H } : { space: 'wgs84', lat: LAT0 + (0.6 - fy) * H, lng: LNG0 + (fx - 0.2) * W };
@@ -67,9 +67,10 @@ window.mapEngine = (() => {
             }
             const click = e => emit('click', { pos: locate(...fraction(e)) });
             host.addEventListener('click', click);
-            const map = { on: (name, fn) => { on[name] = fn; }, update(next) { state = { ...state, ...next }; draw(); }, fit() {}, resize() {}, getScale: () => scale, setScale(n) { scale = n; }, showPlace(place) { shown = place; }, get shown() { return shown; }, destroy() { host.removeEventListener('click', click); open.delete(map); }, emit };
+            const map = { on: (name, fn) => { on[name] = fn; }, update(next) { state = { ...state, ...next }; draw(); }, fit() {}, resize() {}, destroy() { host.removeEventListener('click', click); open.delete(map); }, emit };
             open.add(map);
             draw();
+            Object.assign(map, { getScale: () => scale, setScale(n) { scale = n; }, showPlace(place) { map.shown = place; } });
             return map;
         }
     };
