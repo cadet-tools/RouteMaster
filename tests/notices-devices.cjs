@@ -112,7 +112,9 @@ module.exports = async ({ browser, site }) => {
         await pc.goto(site + 'routecards/?view=editor'); await ready(pc);
         const card = await pc.evaluate(async () => { await createTask(false, true); title = 'Divu ierīču kartīte'; refs = sampleRefs(coordinateDigits(cfg.coordDigits)).slice(0, 2); saveWorkspace(); return workspace.activeId; });
         await pc.goto(site + 'routecards/?view=qr&task=' + card); await ready(pc);
-        await pc.locator('[data-grp-give-new]').click(); await pc.waitForURL(/\?card=.*#activities/);
+        await pc.locator('[data-grp-mode][value=remote]').check();
+        await pc.locator('[data-grp-give-new]').click(); await pc.locator('[data-prep-approve]').click();
+        await Promise.all([pc.waitForURL(/\?card=.*#activities/), pc.locator('[data-grp-give-new]').click()]);
         await pc.locator('#activity [name=name]').fill('Divas ierīces');
         await pc.locator('#activity [name=remote][value="1"]').check();
         await pc.locator('#activity [name=access]').selectOption('shared');
