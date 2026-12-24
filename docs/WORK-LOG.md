@@ -1,5 +1,12 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-24 — atkārtotās praktiskās aprobācijas 23 punkti: RouteWrite daļa (tikai testa vidē)
+
+- 20. punkts: rezultāta īsā koda lauks telefonā pēc katras zīmes zaudēja fokusu. Cēlonis: lapa mainās katru sekundi (laika skaitītājs pie QR), un lauku tad zīmēja no jauna, jo salīdzināja arī ierakstīto tekstu. Tagad lauks paliek tas pats; ja lapu tiešām zīmē no jauna, kods, fokuss un kursora vieta atgriežas. Kodu un piekļuves darbība nav mainīta.
+- 21. punkts, dalībnieka puse: apturētā darbā arī klātienē ir poga «Iesniegt darbu» ar apstiprinājumu. Iesniedz saglabātās atbildes; labot un mērīt vairs nevar arī pēc pārlādes; incidents un pārkāpumi paliek. Jauna datu lauka nav, ir tikai ieraksts žurnālā.
+- Jauns tests `tests/write-stopped-code.cjs` (arī `ROUTE_TEST_BROWSER=webkit|firefox`). Īsts iPhone un Android nav pārbaudīts.
+- `baseline/routecheck` nav mainīts. Produkcijā nekas nav publicēts.
+
 ## 2026-12-24 — atkārtotās praktiskās aprobācijas 23 punkti: RouteMaster daļa (tikai testa vidē)
 
 - 19. punkts: pārskatā ir poga «Uzdevumu sākšana». Ja ir viens uzdevums vai kartīte, tā uzreiz atver esošo RouteCards lapu; ja vairāk, vispirms ļauj izvēlēties grupas uzdevumu vai sagatavotu kartīti (ar meklēšanu). Jauna sākšanas ceļa nav.

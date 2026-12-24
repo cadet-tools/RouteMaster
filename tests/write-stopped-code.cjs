@@ -60,6 +60,15 @@ async function main(dir) {
         await input.fill('AB2'); await input.press('Enter');
         await page.locator('.route-rcode-form [role=alert]').waitFor();
         assert.deepEqual((await field()).slice(0, 2), [true, 'AB2']);
+        // The other code field of a sent work: the instructor's permission to correct it.
+        await page.evaluate(() => { receiptReturnOpen = true; render(); });
+        await page.locator('[data-unlock-code] input').click();
+        typed = '';
+        for (const key of 'aB3k7') {
+            await page.keyboard.type(key); typed += key;
+            await tick();
+            assert.deepEqual(await page.evaluate(() => { const e = document.querySelector('[data-unlock-code] input'); return [document.activeElement === e, e.value]; }), [true, typed], 'permission code after ' + typed);
+        }
         await context.close();
         console.log('code: OK');
     };
