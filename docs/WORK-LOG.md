@@ -1,5 +1,13 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-24 — atkārtotās praktiskās aprobācijas 23 punkti: RouteMaster daļa (tikai testa vidē)
+
+- 19. punkts: pārskatā ir poga «Uzdevumu sākšana». Ja ir viens uzdevums vai kartīte, tā uzreiz atver esošo RouteCards lapu; ja vairāk, vispirms ļauj izvēlēties grupas uzdevumu vai sagatavotu kartīti (ar meklēšanu). Jauna sākšanas ceļa nav.
+- 21. punkts, vadītāja puse: ja dalībnieks apturētu darbu iesniedz bez turpināšanas, rezultātos ir zīme «Iesniegts apturēts» un filtrs. Pārkāpums paliek uzskaitē, bet pats iesniegšanas ieraksts vairs netiek skaitīts kā otrs pārkāpums. RouteCards pārkāpuma lapa paskaidro, kas notiek bez atļaujas, un pasaka, ja darbs jau ir iesniegts. Datu un servera formāts nemainās.
+- 4. punkts, RouteCards daļa: dalībnieka kartē ir LKS-92 režģis arī tad, ja karte publicēta ar MGRS, jo kartītes skaitļi vienmēr ir LKS-92. Agrāk izdotu uzdevumu kartes fails joprojām sakrīt ar to kontrolsummu.
+- Būvē ar kartēm pārskats rāda RouteMap kā strādājošu moduli ar skaitļiem un saiti uz Studio; līdz šim tur bija «Izstrādē».
+- Jauns tests `tests/start-stopped.cjs`. Produkcijā nekas nav publicēts.
+
 ## 2026-12-24 — testa videi var pieslēgt īsto Apps Script V11
 
 - Īpašnieka lēmums: atkārtotā aprobācija notiek ar īstu, atsevišķu V11 izvietojumu, publisko V10 neaiztiek. `Code.gs` nav mainīts.
