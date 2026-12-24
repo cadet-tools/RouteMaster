@@ -1,6 +1,6 @@
 # RouteMaster darbu žurnāls
 
-## 2026-12-25 — Aprobācija 27, 1. un 6. punkts: no aktivitātes grupas uz karti un atpakaļ
+## 2026-12-25 · V5.16.0 — Aprobācija 27: no aktivitātes grupas uz karti un atpakaļ, 1.–6. punkta apvienošana (tikai testa vidē)
 
 - Aktivitātes grupā var izmantot esošu vai jaunu kartīti un esošu vai jaunu RouteMap karti. Aktivitāte un grupa ceļo adresē, tāpēc no kartes izveidotā kartīte uzreiz pieder šai grupai. Ceļš, kas sākas RouteMap, nav mainīts.
 - 6. punkts: zaļais paziņojums un teksts «Šai grupai vēl nav kartītes» bija pretruna, nevis paredzēts stāvoklis. Teksts neņēma vērā izvēlēto kartīti. Tagad redzami trīs stāvokļi: kartīte izvēlēta (uzdevums vēl jāsagatavo), uzdevums sagatavots un vēl nav sākts, sākts.
@@ -10,6 +10,7 @@
 - 3. punkts: dzinējs 0.20.3. Ielādes laikā tuvinot, atceltās flīzes palika uzskaitē kā gaidāmas, tāpēc «Ielādē karti…» nepazuda. Daļējai ielādei ir savs paziņojums.
 - 4. punkts: jauns drukas iestatījums seko redaktora slāņiem; ja karte drukai lieto savus, tas ir pateikts virs lapas.
 - Tests: `map-context`, `map-group`, `routemap-print-ui`.
+
 ## 2026-12-24 — Aprobācija 27, 2. un 5. punkts: kartes veids un koordinātu noteicēja režģis (tikai testa vidē)
 
 - 2. punkta cēlonis: kartītei no RouteMap nav `mapUse`, un RouteCards to visur nolasīja kā fizisku karti. Tagad `toolMapKind` šādai kartītei atdod tukšu vērtību, ekrānā ir «nav izvēlēta», un pirms publicēšanas jāizvēlas fiziska vai interaktīva karte (vērtēšanas lapā vai pie grupas lapā «Uzdevumu sākšana»). Izvēle klātienē un attālināti ir viena un tā pati; jau izvēlēto rāda un ļauj mainīt līdz publicēšanai. Jauna datu lauka nav. Jau publicētie uzdevumi, pārkārtojumi un kartītes bez RouteMap kartes nemainās; vecam nepublicētam melnrakstam no RouteMap izvēli prasīs.
