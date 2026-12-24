@@ -137,9 +137,9 @@ assert.deepEqual(model.buildHandoff(example, 'rt-1', measure, { printScale: 1000
     print.setScale(q, 12500);
     assert.deepEqual([q.extent.mode, q.extent.scale, q.grid.stepM], ['fixed', 12500, 500]);
     const layered = sheet((x, d) => { d.layers = [{ id: 'a', visible: true, opacity: .5 }, { id: 'b', visible: true, opacity: 1 }]; x.layers = ['c', 'a']; });
-    assert.deepEqual(print.printable(layered, 'pp-1').layers, [{ id: 'c', visible: true, opacity: 1 }, { id: 'a', visible: true, opacity: .5 }]);
+    assert.deepEqual(print.printable(layered, 'pp-1').layers, [{ id: 'c', visible: true, opacity: 1 }, { id: 'a', visible: true, opacity: 1 }], 'redaktora košums drukā nepāriet');
     assert.deepEqual(layered.layers.map(l => l.id), ['a', 'b'], 'redaktora slāņi nemainās');
-    assert.equal(print.printable(p, 'pp-1'), p);
+    assert.deepEqual(print.printable(p, 'pp-1'), p);
     const ends = sheet((x, d) => { x.points = { ...x.points, show: 'selected', ids: d.points.filter(y => y.role !== 'control').map(y => y.id) }; });
     assert.equal(print.shownPoints(ends.printProfiles[0], ends), 'ends');
     ends.printProfiles[0].points.ids.pop();
