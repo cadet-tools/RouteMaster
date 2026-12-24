@@ -99,7 +99,10 @@ function startMaster() {
     // V5.11.6: the participant ID (made in RouteWrite) is shown next to the name; the summary the server gave a remote participant too.
     // V5.11.7: every work and participant shows how it was done — in person or remotely.
     const modeChip = remote => ` <span class="chip mode-chip${remote ? ' remote-chip' : ''}">${remote ? t('Attālināti','Remote') : t('Klātienē','In person')}</span>`;
-    const pidChip = w => /^[A-Z2-9]{5}$/.test(w?.detail?.pid || '') ? ` <span class="chip pid-chip" title="${t('Dalībnieka ID','Participant ID')}">ID ${w.detail.pid}</span>` : '';
+    // Work done on a simulated training grid is marked wherever its name is shown.
+    const pidChip = w => (/^[A-Z2-9]{5}$/.test(w?.detail?.pid || '') ? ` <span class="chip pid-chip" title="${t('Dalībnieka ID','Participant ID')}">ID ${w.detail.pid}</span>` : '') + routeSuite.simChip(w?.detail?.sim, en);
+    // A given task keeps what it was published with; a draft follows its card.
+    const cardSim = card => card?.published ? card.published.sim : card?.mapLink?.calc?.grid === 'simulated' ? card.mapLink.calc.simulation : null;
     // V5.13.1 «Dalībniekam izsniegts» only when the participant actually has the short summary: individual links at
     // submission; a shared link after the group ended or the server released it (RouteCards records that moment).
     const summaryOpen = w => {
@@ -247,7 +250,7 @@ function startMaster() {
     const sessBar = (n, id) => n ? `<div class="sess-bar" data-sess-scope="${id}"><label class="sess-all"><input type="checkbox" data-sess-all="${id}"> ${t('Atzīmēt visas','Select all')}</label>
         <label class="sess-filter">${t('Rādīt','Show')} <select data-sess-filter="${id}"><option value="">${t('Visas','All')}</option><option value="live">${t('Publicētās','Published')}</option><option value="ended">${t('Beigtās','Ended')}</option><option value="draft">${t('Melnraksti','Drafts')}</option><option value="off">${t('Apturētās','Unpublished')}</option></select></label>
         <span class="muted" data-sess-count="${id}"></span><button type="button" class="danger sm" data-sess-delete="${id}" disabled>${t('Dzēst atzīmētās…','Delete selected…')}</button></div>` : '';
-    const statusChip = row => row.card?.closed ? `<span class="chip">${t('Beigta','Ended')}</span>` : row.assignment.draft ? `<span class="chip">${t('Melnraksts','Draft')}</span>` : row.live ? `<span class="chip ok">${t('Publicēts','Published')}</span>` : `<span class="chip">${t('Publicēšana apturēta','Unpublished')}</span>`;
+    const statusChip = row => (row.card?.closed ? `<span class="chip">${t('Beigta','Ended')}</span>` : row.assignment.draft ? `<span class="chip">${t('Melnraksts','Draft')}</span>` : row.live ? `<span class="chip ok">${t('Publicēts','Published')}</span>` : `<span class="chip">${t('Publicēšana apturēta','Unpublished')}</span>`) + routeSuite.simChip(cardSim(row.card), en);
     // Every assignment row leads to the real RouteCheck/RouteCards screens: QR (with presentation), receiving, review, editor.
     function rowActions(row, origin) {
         const cards = toolPath('routecards', row.activity, row.group, row.assignment.task, origin);
@@ -292,7 +295,7 @@ function startMaster() {
         const items = [...open.sort((a, b) => a.live - b.live).map(row => ({search:[row.assignment.title, row.activity.name, groupName(row.group)].join(' '), f:{activity:row.activity.id, group:row.group},
                 html:`<div><strong>${escape(row.assignment.title)}</strong> ${statusChip(row)}${modeChip(row.activity.remote === true)}<small>${escape(row.activity.name)} · ${escape(groupName(row.group))}</small></div>${go(sessionHref(row), t('Atvērt','Open'))}`})),
             ...cards.map(card => ({search:String(card.title || ''), f:{activity:'', group:''},
-                html:`<div><strong>${escape(card.title || t('Bez nosaukuma','Untitled'))}</strong><small>${t('Kartīte — grupu izvēlēsities nākamajā lapā','Card — the group is chosen on the next page')}</small></div>${go(cardHref(card), t('Izvēlēties grupu','Choose a group'))}`}))];
+                html:`<div><strong>${escape(card.title || t('Bez nosaukuma','Untitled'))}</strong>${routeSuite.simChip(cardSim(card), en)}<small>${t('Kartīte — grupu izvēlēsities nākamajā lapā','Card — the group is chosen on the next page')}</small></div>${go(cardHref(card), t('Izvēlēties grupu','Choose a group'))}`}))];
         const dialog = document.createElement('dialog');
         dialog.className = 'start-dialog'; dialog.setAttribute('aria-labelledby', 'start-title');
         dialog.innerHTML = `<div class="start-box"><h2 id="start-title">${t('Uzdevumu sākšana','Starting assignments')}</h2>
@@ -1820,6 +1823,9 @@ function startMaster() {
         const cell = v => { const x = String(v ?? ''); return /[;"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
         const rows = [[t('Vārds','Name'), t('Grupa','Group'), t('Skola','School'), t('Aktivitāte','Activity'), t('Uzdevums','Assignment'), t('Punkti','Points'), t('Maksimums','Maximum'), '%', t('Līmenis','Level'), t('Laiks','Time'), t('Iesniegts','Submitted'), t('Pārkāpumi','Incidents'), t('Statuss','Status')]]
             .concat(works.map(w => [w.name, w.groupLabel, w.detail?.school, w.row.activity.name, w.row.assignment.title, w.points, w.maximum, w.percent, w.level, durFmt(w.detail?.dur), w.detail?.sent || (w.updated ? new Date(w.updated).toLocaleString('lv-LV') : ''), w.detail?.viol ?? '', w.status.label]));
+        // Only a selection with simulated work gets the extra column, so ordinary files keep their form.
+        const grids = works.map(w => routeSuite.simText(w.detail?.sim, en));
+        if (grids.some(Boolean)) rows.forEach((row, i) => row.push(!i ? t('Režģis','Grid') : grids[i - 1] ? `${grids[i - 1].mark}; ${grids[i - 1].unit}` : t('Īsts','Real')));
         const blob = new Blob(['\ufeff' + rows.map(r => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
         const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'RouteMaster-rezultati-' + new Date().toISOString().slice(0, 10) + '.csv' });
         document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);

@@ -614,3 +614,7 @@ html[data-tool] :is(.grp-block, .grp-qr) { grid-template-columns:minmax(0,1fr); 
     .prep-steps li > button { justify-content:flex-start; } .prep-steps li span { display:none; }
     .prep-nav > * { flex:1 1 100%; margin:0; }
 }
+/* Simulated training grid: the mark is printed with the page too, unlike .notice. */
+.sim-grid-note { margin:0 0 14px; padding:10px 14px; border:1px solid var(--warn, #c98a00); border-left-width:5px; border-radius:10px; }
+.sim-grid-note strong { display:block; margin-top:4px; }
+.pv-sim { font-weight:700; }

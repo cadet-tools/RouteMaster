@@ -75,7 +75,10 @@ addEventListener('DOMContentLoaded', () => {
         const master = routeSuite.read('master'), activity = master?.activities?.find(a => a.id === context.activity);
         return { remote: activity?.remote === true, name: [activity?.name, master?.groups?.find(g => g.id === context.group)?.name].filter(Boolean).join(' · ') };
     }
-    const mapName = record => toolMapKind(record) === 'digital' ? tr('interaktīva digitālā karte', 'interactive digital map') : tr('fiziska karte', 'paper map');
+    const mapName = record => {
+        const sim = routeSuite.simText(toolSimOf(record), uiLanguage === 'en');
+        return (toolMapKind(record) === 'digital' ? tr('interaktīva digitālā karte', 'interactive digital map') : tr('fiziska karte', 'paper map')) + (sim ? ` · ${sim.mark}` : '');
+    };
     const modeName = remote => remote ? tr('attālināti', 'remote') : tr('klātienē', 'in person');
 
     const baseRow = groupRow;
