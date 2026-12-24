@@ -120,6 +120,10 @@ Dzinējs vienam maršrutam iedod nenoapaļotas vērtības: `{engine, grid, plana
 
 Savu attēlu vai PDF kalibrē pēc punktiem ar zināmu LKS-92 koordinātu (`mapEngine.calibrate`, vismaz divi, ieteicami četri). `source.calibration` ir `{grid, pairs, residualM}`, un punkti paliek attēla pikseļos.
 
+RouteMaster RouteMap atver konkrētai grupai ar `?activity=<id>&group=<id>` (`&new=1` uzreiz atver «Jauna karte»). Vaicājums paliek visu laiku: katrā lapā redzama grupa, atpakaļceļš ved uz to, un nodošana to pievieno RouteCards adresei. Aploksne nemainās, un RouteMap neko par grupu neglabā. Bez vaicājuma viss ir kā iepriekš. Pārbaude: `node tests/map-group.cjs <vietnes adrese>`.
+
+Ieslēdzot režģi no «Bez režģa», tas ieslēdzas arī dalībnieka interaktīvajā kartē, jo izslēdzot tas tur tika izslēgts. Dalībniekam atsevišķi to var izslēgt sadaļā «Versijas»; tad «Nodot RouteCards» brīdina, ka koordinātu noteicēju nevarēs lietot, un piedāvā režģi ieslēgt.
+
 Nenoapaļotās vērtības nepazūd: aploksnē tās ir `payload.planar` un `payload.exact`, uz kartītes `mapLink.calc.exact` (`points`, `legs`). Dalībnieka uzdevumā tās nenonāk. Kurus laukus vērtēt un kurus dot, vadītājs izvēlas tikai RouteCards; RouteMap sūta `DEFAULTS.fields`; `mark` ir `grade`, ja marķējums ievadīts vismaz vienam maršruta punktam pēc starta, citādi `off`. Piezīmes (`notes`) paliek `off`, jo tās ir vadītāja teksts.
 
 **Kas nenonāk pie dalībnieka.** Tiešsaistes kartes robežas noapaļo uz āru līdz tīklam 0,02° × 0,03°, lai no tām nevarētu izrēķināt slēpto malējo punktu koordinātas. Importētam JPEG, PNG un WebP attēlam `routeMapFile.clean` izņem uzņemšanas vietu, ierīci, laiku un komentārus, nepārkodējot pikseļus. No EXIF paliek tikai pagrieziens; failu, kura uzbūvi nesaprot, neatver. `from(published, {show, routeId})` ar kartītes `mapLink.routeId` dod tikai šīs kartītes maršrutu; bez `routeId` dod visus, lai agrāk izsniegto uzdevumu kontrolsummas nemainītos. Izslēdzot punktus, izslēdzas arī maršruta līnija, jo tā iet caur visiem punktiem. Attēlus, kas importēti pirms šīs izmaiņas, tas neattīra; tie jāimportē no jauna.
