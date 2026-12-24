@@ -47,7 +47,11 @@ function brandLinks(html) {
 }
 // Apps Script short code server (docs/APPS-SCRIPT.md). Empty = short codes off (the tools say so clearly).
 // Deployed by the owner on 2026-12-19 (public web app URL, not a secret). ROUTE_SHORTCODE_URL='' builds without it.
-const shortcodeUrl = testSite ? '/server/exec' : process.env.ROUTE_SHORTCODE_URL ?? 'https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec';
+const publicServer = 'https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec';
+// The test environment has its own Apps Script deployment (test-env/server.json) or the server built into it, never the public one.
+const testServer = process.env.ROUTE_TEST_SERVER || '/server/exec';
+if (testServer !== '/server/exec' && (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{10,}\/exec$/.test(testServer) || testServer === publicServer)) throw Error('ROUTE_TEST_SERVER must be the /exec address of a separate Apps Script deployment');
+const shortcodeUrl = testSite ? testServer : process.env.ROUTE_SHORTCODE_URL ?? publicServer;
 const familyCode = (testSite ? 'const ROUTE_TEST_SITE = true;\n' : '') + 'const ROUTE_FAMILY_VERSION = ' + JSON.stringify(version) + ';\nconst ROUTE_SHORTCODE_URL = ' + JSON.stringify(shortcodeUrl) + ';\n' + 'const ROUTE_FAMILY_ICONS = ' + icons + ';\nconst ROUTE_BRAND_ICONS = ' + JSON.stringify(logos) + ';\n' +
     // The RouteMap page exists only in a build that has the engine.
     (await readFile(new URL('apps/family/family.js', root), 'utf8')).replace("['RouteMap', null,", () => mapEngineCode ? "['RouteMap', 'routemap/'," : "['RouteMap', null,");

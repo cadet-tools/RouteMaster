@@ -1,5 +1,12 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-24 — testa videi var pieslēgt īsto Apps Script V11
+
+- Īpašnieka lēmums: atkārtotā aprobācija notiek ar īstu, atsevišķu V11 izvietojumu, publisko V10 neaiztiek. `Code.gs` nav mainīts.
+- Adresi ieraksta `test-env/server.json`; būve atsakās no publiskā servera. Jauns darbs `apps-script` pēc izvietošanas iziet ceļu ar īsto serveri. Soļi: [APPS-SCRIPT.md](APPS-SCRIPT.md).
+- Pārbaudīts lokāli ar aizstājēju adresi: vietne, `activity-modes`, `notices-devices`. Ar īsto serveri vēl nav pārbaudīts.
+- Nākamais: īpašnieks izvieto V11 un atsūta adresi.
+
 ## 2026-12-23 · V5.14.0 — praktiskās aprobācijas 32 punktu apvienošana (tikai testa vidē)
 
 - Apvienoti pavedienu darbi: RouteMap Studio (2., 3., 4.), RouteCards sagatavošanas soļi, vērtēšanas apstiprināšana un izpildes veids (5.–9.), saņemšana, incidenti un žurnāls (9.–12., 15.), divu ierīču paziņojumi (13., 14.), RouteWrite karte un instrumenti (16., 17., 19., 21., 24.–28.). Piesprausts dzinējs 0.19.0 (instrumenti 17.–23., 24., 25.).
