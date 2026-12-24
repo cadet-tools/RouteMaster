@@ -26,7 +26,7 @@ const routeMapUI = (() => {
         return node;
     }
 
-    function start({ root, model, store, engine, assets, handOver, simulated = false, source, lang = 'lv' }) {
+    function start({ root, model, store, engine, assets, handOver, simulated = false, source, home = '', lang = 'lv' }) {
         const t = (lv, en) => lang === 'en' ? en : lv;
         const explain = e => { if (!e.code) throw e; return lang === 'en' ? ENGLISH[e.code] || ENGLISH.invalid : e.message; };
         const when = value => new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'lv-LV', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
@@ -189,15 +189,18 @@ const routeMapUI = (() => {
         // Karte, maršruts un noformējums ir vienas atvērtas kartes darba režīmi; pārējie ir atsevišķas lapas.
         const STUDIO = ['', 'route', 'style'];
         const TABS = () => [['', t('Karte', 'Map')], ['route', t('Maršruts', 'Route')], ['style', t('Noformējums', 'Style')], ...(engine.planPrint ? [['print', t('Druka', 'Print')]] : []), ['versions', t('Versijas', 'Versions')], ['cards', t('Nodot RouteCards', 'Send to RouteCards')]];
-        const tabs = tab => h('nav', { class: 'map-tabs', 'aria-label': t('Kartes sadaļas', 'Map sections') }, TABS().map(([id, label]) => h('a', { href: '#' + project.id + (id ? '/' + id : ''), 'aria-current': id === (tab === 'points' ? '' : tab) && 'page' }, label)));
+        const allMaps = () => h('a', { href: '#', class: 'map-back' }, routeMapIcon('back'), t('Visas kartes', 'All maps'));
+        // Telefonā lapas galvene kartes skatā ir paslēpta, tāpēc ceļš uz RouteMaster ir arī kartes joslā.
+        const toMaster = () => home && h('a', { href: home, class: 'map-back map-home', 'aria-label': t('Atpakaļ uz RouteMaster', 'Back to RouteMaster') }, 'RouteMaster');
+        const tabs = tab => h('nav', { class: 'map-tabs', 'aria-label': t('Kartes sadaļas', 'Map sections') }, TABS().map(([id, label]) => h('a', { href: '#' + project.id + (id ? '/' + id : ''), 'aria-current': id === (tab === 'points' ? '' : tab) && 'page' }, id === 'cards' ? [label.slice(0, -' RouteCards'.length), h('span', { class: 'tab-rest' }, ' RouteCards')] : label)));
         function detail(tab) {
             readOnly = project.status === 'archived';
             const views = { points, versions, cards, print: printView };
             title = tabs(tab);
             return [h('div', { class: 'map-bar' },
-                h('a', { href: '#', class: 'map-back' }, '‹ ' + t('Visas kartes', 'All maps')),
+                allMaps(),
                 h('div', { class: 'map-title' }, field(t('Kartes nosaukums', 'Map name'), edit({ type: 'text', maxlength: 120, named: 'map' }, p => p.name, (d, v) => { d.name = v; })), h('span', { class: 'muted', 'data-revision': true }, revisionText())),
-                title),
+                toMaster(), title),
                 readOnly && h('p', { class: 'map-warn' }, t('Karte ir arhīvā, un to nevar mainīt.', 'The map is archived and cannot be changed.')),
                 ...(views[tab] || (() => editorView(STUDIO.includes(tab) ? tab : '')))()
             ];
@@ -241,7 +244,7 @@ const routeMapUI = (() => {
             if (printing) editor = printVersion(view);
             else editor = routeMapEditor.open({ h, t, english: () => lang === 'en', button, field, edit, commit: () => false, undo: () => false, canUndo: () => false, say, explain, engine, assets, relink, tab: '', fixed: true, routePanel, project: () => project, route: currentRoute, readOnly: () => true, saveView() {} });
             const link = (label, to, on) => h('a', { href: versionLink(id, to), 'aria-current': on && 'page' }, label);
-            return [h('div', { class: 'map-bar' }, h('a', { href: '#', class: 'map-back' }, '‹ ' + t('Visas kartes', 'All maps')),
+            return [h('div', { class: 'map-bar' }, allMaps(),
                 h('div', { class: 'map-title' }, h('b', { class: 'map-name' }, snapshot.name), h('span', { class: 'chip ok' }, version.number + '. ' + t('versija', 'version'))),
                 h('nav', { class: 'map-tabs', 'aria-label': t('Versijas darbības', 'Version actions') }, link(t('Skatīt karti', 'View map'), '', !printing), engine.planPrint && link(t('Drukāt dalībniekam', 'Print for participant'), 'participant', printing && view === 'participant'), engine.planPrint && link(t('Drukāt vadītājam', 'Print for instructor'), 'instructor', printing && view === 'instructor'),
                     link(linked ? t('Labot projektā', 'Edit the project') : t('Izveidot projektu no versijas', 'Make a project from the version'), 'edit'))), editor.node];
@@ -323,7 +326,7 @@ const routeMapUI = (() => {
                     if (id && !blob) { place.replaceChildren(h('p', { class: 'map-warn' }, t('Kartes fails šajā ierīcē nav atrasts.', 'The map file is not on this device.'))); return; }
                     const canvas = h('div', { class: 'map-canvas map-gap', role: 'application', 'aria-label': t('Dalībnieka karte', 'Participant map') });
                     place.replaceChildren(canvas);
-                    map = engine.createMap(canvas, { project: seen, mode: 'select', selectedId: null, readOnly: true, assets: id ? { [id]: blob } : {} });
+                    map = engine.createMap(canvas, { project: seen, mode: 'select', selectedId: null, readOnly: true, assets: id ? { [id]: blob } : {}, lang: lang === 'en' ? 'en' : 'lv' });
                 } catch (e) { if (!e.code) console.error(e); if (!closed) say(e.code ? explain(e) : t('Karti neizdevās parādīt.', 'The map could not be shown.'), true); }
             });
             return h('div', { class: 'map-gap' }, show, place);
@@ -416,7 +419,7 @@ const routeMapUI = (() => {
             editor?.close();
             editor = null;
             let body;
-            const lost = e => { if (!e.code) throw e; return [h('a', { href: '#', class: 'map-back' }, '‹ ' + t('Visas kartes', 'All maps')), h('div', { class: 'card quiet' }, h('h2', {}, t('Karti nevar atvērt', 'The map cannot be opened')), h('p', { class: 'muted' }, explain(e)))]; };
+            const lost = e => { if (!e.code) throw e; return [allMaps(), h('div', { class: 'card quiet' }, h('h2', {}, t('Karti nevar atvērt', 'The map cannot be opened')), h('p', { class: 'muted' }, explain(e)))]; };
             try {
                 if (id === 'version') { body = versionView(tab, view); if (!body) return; }
                 else if (id) { project = store.get(id); body = detail(tab); }

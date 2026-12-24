@@ -5,6 +5,7 @@ window.mapEngine = (() => {
     const open = new Set();
     return {
         version: 'stub', open, toGrid,
+        printedGridNote: (id, grid) => id === 'base-b' && grid !== 'lks92' ? 'Šajā kartē ir iedrukāts LKS-92 režģis (' + grid + ').' : null,
         layers: () => [{ id: 'base-a', title: 'Parauga karte', kind: 'base', attribution: '' }, { id: 'base-b', title: 'Otra karte', kind: 'base', attribution: '' }, { id: 'over-1', title: 'Takas', kind: 'overlay', attribution: '' }],
         measureRoute(project, routeId) {
             if (project.source.georef === 'none') throw Object.assign(Error('Karte nav kalibrēta, tāpēc leņķus un attālumus nevar aprēķināt.'), { code: 'uncalibrated' });

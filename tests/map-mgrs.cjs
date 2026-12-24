@@ -47,6 +47,8 @@ module.exports = async ({ browser, site }) => {
             project.routes.push({ ...project.routes[0], id: 'rt-other', name: 'Cita grupa', pointIds: project.routes[0].pointIds.slice(0, 2) });
             if (!project.printProfiles.some(p => p.audience === 'participant')) project.printProfiles.push(routeMapPrint.profile(project, 'participant', 'pp-mgrs', 'Dalībniekam'));
             for (const p of project.printProfiles) if (p.audience === 'participant') p.grid = { ...p.grid, type: 'mgrs', stepM: 1000 };
+            // Symbols that grow with the map (schema v3) reach the participant too.
+            project.look = { base: null, points: {}, symbols: [], scaleWithMap: true }; project.v = 3;
             store.save(project);
         });
         await page.reload();
@@ -94,7 +96,13 @@ module.exports = async ({ browser, site }) => {
                     const got = await learner.evaluate(async () => {
                         for (let i = 0; i < 100; i++) { try { return (await routeTaskMap.load(publicTask)).data; } catch { await new Promise(done => setTimeout(done, 100)); } }
                     });
-                    assert.equal(got.image.grid.type, grid, groupName);
+                    assert.deepEqual([got.image.grid.type, got.v, got.look.scaleWithMap], [grid, 3, true], groupName);
+                },
+                async working(learner) {
+                    await learner.locator('#rwm-tabs [data-rwm="view:map"]').click();
+                    await learner.locator('#rwm-canvas :visible').first().waitFor();
+                    assert.equal(await learner.locator('#rwm-message').isVisible(), false);
+                    await learner.locator('#rwm-tabs [data-rwm="view:card"]').click();
                 }
             });
             return task.public.mp.h;

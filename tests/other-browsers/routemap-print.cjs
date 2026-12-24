@@ -202,7 +202,7 @@ async function check(browser, device, kind) {
         const tab = name => page.locator('.map-tabs').getByRole('link', { name, exact: true }).click();
         const choice = name => page.locator('.map-print-side .map-field').filter({ has: page.getByText(name, { exact: true }) }).locator('select');
         const save = async () => {
-            await page.getByRole('link', { name: '‹ Visas kartes' }).click();
+            await page.getByRole('link', { name: 'Visas kartes' }).click();
             const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Saglabāt failā' }).first().click()]);
             return JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
         };

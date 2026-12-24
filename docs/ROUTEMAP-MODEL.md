@@ -215,6 +215,9 @@ Karte ir darba laukums, un lapa neritinās. Karte, Maršruts un Noformējums ir 
 | Skata mērogs | Poga augšā blakus slāņiem un režģim. Maina tikai to, cik tuvu karti redz vadītājs. Pieļaujamo robežu katrai pamatkartei nosaka dzinējs (`map.getScaleLimits()`) |
 | Uzdevuma mērogs | Mērogs, pēc kura mēra dalībnieks. Vadītājs to izvēlas skata mēroga logā vai lapā «Nodot RouteCards»; glabājas projekta `view.taskScale`, bez izvēles to ņem no dalībnieka drukas kartes, citādi 1:25 000. Nododot iesalst kartītes `cfg.scale`. Kartes tuvināšana to nemaina, un dzinējam šo lauku nenodod |
 | Statusa josla | Izvēlētā punkta koordinātas un uzdevuma mērogs |
+| Navigācija | «RouteMaster» lapas galvenē, telefonā kartes joslā; «Visas kartes» un sešas sadaļas vienmēr redzamas bez ritināšanas. Valoda ir kopīga ar pārējiem vadītāja rīkiem (`route-suite:v1:ui-language`). Pārbauda `tests/map-nav.cjs` |
+| Iedrukāts režģis | Ja pamatkartes attēlā ir LKS-92 režģis un izvēlēts cits, slāņu un režģa logā ir paziņojums (`mapEngine.printedGridNote`) |
+| Kartes ielāde | Par pamatkartes ielādi un kļūdām ziņo dzinējs pašā kartē; Studio ziņo tikai par papildslāņiem |
 
 Adresi ārējam meklētājam sūta tikai pēc «Meklēt»; koordinātas nolasa uz vietas.
 

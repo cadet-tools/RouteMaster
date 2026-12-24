@@ -86,7 +86,7 @@ const routeMapEdits = (() => {
 const routeMapIcon = (() => {
     const PATHS = {
         select: 'M5 3l6 17 2.5-7L20 10.500z', add: 'M12 21s-7-6.200-7-11.500a7 7 0 0114 0C19 14.800 12 21 12 21zM12 6.500v6M9 9.500h6', calibrate: 'M12 3v18M3 12h18M12 7a5 5 0 100 10 5 5 0 000-10z', undo: 'M9 7L4 12l5 5M4 12h10a6 6 0 016 6', fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', full: 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',
-        layers: 'M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5', grid: 'M4 9h16M4 15h16M9 4v16M15 4v16', search: 'M10.500 4a6.500 6.500 0 100 13 6.500 6.500 0 000-13zM15.500 15.500L21 21', find: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 100 8 4 4 0 000-8z', route: 'M6 19a2 2 0 100-4 2 2 0 000 4zM18 9a2 2 0 100-4 2 2 0 000 4zM8 17h7a3 3 0 000-6H9a3 3 0 010-6h7', scale: 'M3 15.500L15.500 3 21 8.500 8.500 21zM7 11.500l2 2M10 8.500l3 3M13 5.500l2 2', panel: 'M4 5h16v14H4zM14.500 5v14', close: 'M6 6l12 12M18 6L6 18', back: 'M15 5l-7 7 7 7', table: 'M4 5h16v14H4zM4 10h16M10 10v9', style: 'M4 20c3 0 4-1.500 4-3.500a2.500 2.500 0 015 0C13 19 10 21 4 20zM12 14L20 4l1 1-7 11', link: 'M5 19l5-9 4 5 5-10'
+        layers: 'M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5', grid: 'M4 9h16M4 15h16M9 4v16M15 4v16', search: 'M10.500 4a6.500 6.500 0 100 13 6.500 6.500 0 000-13zM15.500 15.500L21 21', find: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 100 8 4 4 0 000-8z', route: 'M6 19a2 2 0 100-4 2 2 0 000 4zM18 9a2 2 0 100-4 2 2 0 000 4zM8 17h7a3 3 0 000-6H9a3 3 0 010-6h7', scale: 'M3 15.500L15.500 3 21 8.500 8.500 21zM7 11.500l2 2M10 8.500l3 3M13 5.500l2 2', panel: 'M4 5h16v14H4zM14.500 5v14', close: 'M6 6l12 12M18 6L6 18', back: 'M15 5l-7 7 7 7', return: 'M19 12H5M11 6l-6 6 6 6', table: 'M4 5h16v14H4zM4 10h16M10 10v9', style: 'M4 20c3 0 4-1.500 4-3.500a2.500 2.500 0 015 0C13 19 10 21 4 20zM12 14L20 4l1 1-7 11', link: 'M5 19l5-9 4 5 5-10'
     };
     return name => { const box = document.createElement('span'); box.className = 'icon'; box.setAttribute('aria-hidden', 'true'); box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + PATHS[name] + '"/></svg>'; return box; };
 })();
@@ -210,13 +210,21 @@ const routeMapEditor = (() => {
             if (!base.some(([id]) => id === now)) base.unshift([now, t('Nepieejams slānis', 'Unavailable layer')]);
             const overlays = layers.filter(l => l.kind === 'overlay'), shade = p().layers.find(l => l.id === now)?.opacity ?? 1;
             return [h('div', { class: 'pop-list', role: 'radiogroup', 'aria-label': t('Pamatkarte', 'Base map') }, base.map(([id, name]) => radio('map-base', id, name, id === now, d => edits.setBase(d, id)))),
+                printedGrid(),
                 overlays.length > 0 && h('h3', {}, t('Papildslāņi', 'Overlays')),
                 overlays.length > 0 && h('div', { class: 'pop-list' }, overlays.map(l => { const box = h('input', { type: 'checkbox', disabled: readOnly, checked: p().layers.some(x => x.id === l.id && x.visible), onchange: () => { if (!change(d => edits.setOverlay(d, l.id, box.checked))) box.checked = !box.checked; } }); return h('label', {}, box, l.title); })),
                 h('label', { class: 'look-slider' }, h('span', {}, t('Pamatkartes košums', 'Base map strength')), h('input', { type: 'range', min: .3, max: 1, step: .1, value: shade, disabled: readOnly, onchange: e => { const v = +e.target.value; change(d => { for (const l of d.layers) if (l.id === d.source.layerId) l.opacity = v; }); } }))];
         }
+        // Dažu pamatkaršu attēlā režģis ir iedrukāts: to nevar izslēgt, un ar citu izvēlēto režģi redzami divi.
+        function printedGrid() {
+            const type = p().grid.type, note = online() && engine.printedGridNote?.(p().source.layerId, type);
+            return note && h('p', { class: 'map-warn' }, !ctx.english() ? note : type === 'mgrs' ? 'This map has an LKS-92 kilometre grid printed in its image, so two grids are visible and they do not match. Maps without a printed grid: LVM OSM or Ortofoto.'
+                : 'This map has an LKS-92 kilometre grid printed in its image and it cannot be switched off. Maps without a printed grid: LVM OSM or Ortofoto.');
+        }
         function gridPop() {
             const { type, stepM } = p().grid, kinds = [['lks92', 'LKS-92'], ['mgrs', 'MGRS'], ['none', t('Bez režģa', 'No grid')]];
             return [h('div', { class: 'pop-list', role: 'radiogroup', 'aria-label': t('Režģis', 'Grid') }, kinds.map(([id, name]) => radio('map-grid', id, name, id === type, d => { d.grid = id === 'none' ? { type: id } : { type: id, stepM: d.grid.stepM || 1000 }; if (id === 'none') d.participantView.grid = false; }))),
+                printedGrid(),
                 engine.gridStep && type !== 'none' && field(t('Režģa solis', 'Grid step'), h('select', { disabled: readOnly, onchange: e => { const v = +e.target.value; change(d => { d.grid.stepM = v; }); } }, [...new Set([...STEPS, stepM])].sort((a, b) => a - b).map(s => h('option', { value: s, selected: s === stepM }, km(s) + ' m')))),
                 type !== 'none' && h('p', { class: 'muted' }, t('Tālā skatā līnijas ir retākas, lai karte paliktu salasāma.', 'When zoomed out, lines are sparser so the map stays readable.')),
                 type !== 'none' && screenNote(),
@@ -370,7 +378,7 @@ const routeMapEditor = (() => {
                 assets = { [p().source.assetId]: blob };
             }
             mounted = sourceKey();
-            map = engine.createMap(canvas, { project: shown(), mode: mode === 'add' || mode === 'calibrate' ? 'add' : 'select', selectedId: selected, readOnly, assets, scaleBar: geo() });
+            map = engine.createMap(canvas, { project: shown(), mode: mode === 'add' || mode === 'calibrate' ? 'add' : 'select', selectedId: selected, readOnly, assets, scaleBar: geo(), lang: ctx.english() ? 'en' : 'lv' });
             map.on('click', ({ pos }) => {
                 if (popup) openPop('');
                 if (mode === 'calibrate') { if (pairs.length < 20) { pairs.push({ x: pos.x, y: pos.y, e: '', n: '' }); map.update({ project: shown() }); paintPanel(); if (!touched) body.querySelector('tbody tr:last-child input')?.focus({ preventScroll: true }); } return; }
@@ -390,7 +398,8 @@ const routeMapEditor = (() => {
             map.on('viewChanged', ({ view: now }) => { if (!readOnly) ctx.saveView(now); paintScale(); });
             map.on('layerError', ({ layerId, error }) => {
                 // Slānis dzinējā vairs nav: gaidīt vai pārlādēt nepalīdz, tāpēc uzreiz atver kartes izvēli.
-                if (error?.code !== 'layer-removed') { lost(layerId); return; }
+                // Par pamatkartes ielādi un kļūdām karte ziņo pati; šeit paliek tikai papildslāņi.
+                if (error?.code !== 'layer-removed') { if (layerId !== p().source.layerId) lost(layerId); return; }
                 if (popup !== 'layers') openPop('layers');
                 say(ctx.english() ? 'This map is no longer available. Choose another base map.' : error.message, true);
             });

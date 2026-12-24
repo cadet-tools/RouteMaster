@@ -165,8 +165,18 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             assert.equal(await page.evaluate(() => JSON.stringify(sameMap.project())), untouched);
             await press('Slāņi');
             await pop.getByLabel('Otra karte').check();
+            // Pamatkarte ar iedrukātu režģi: par to pasaka, tikai ja izvēlētais režģis ir cits.
+            const printed = pop.getByText('ir iedrukāts LKS-92 režģis');
+            assert.equal(await printed.count(), 0);
             await pop.getByLabel('Takas').check();
             await look('slani');
+            await press('Režģis: LKS-92');
+            await pop.getByLabel('MGRS', { exact: true }).check();
+            await printed.waitFor();
+            await look('iedrukats-rezgis');
+            await pop.getByLabel('LKS-92', { exact: true }).check();
+            assert.equal(await printed.count(), 0);
+            await press('Slāņi');
             await page.getByRole('button', { name: /^Režģis: LKS-92/ }).click();
             await pop.getByLabel('Režģa solis').selectOption('500');
             await page.keyboard.press('Escape');
@@ -194,6 +204,9 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             assert.equal(await page.evaluate(() => 'taskScale' in ([...mapEngine.open][0].project().view || {})), false);
             await page.evaluate(() => [...mapEngine.open][0].emit('layerError', { layerId: 'over-1' }));
             await said('neielādējās: Takas');
+            // Par pamatkarti ziņo pats dzinējs, tāpēc otra paziņojuma nav.
+            await page.evaluate(() => [...mapEngine.open][0].emit('layerError', { layerId: 'base-b' }));
+            assert.equal(await page.getByText('neielādējās: Otra karte').count(), 0);
             // Izņemts slānis: dzinēja skaidrojums un atvērta karšu izvēle.
             await page.evaluate(() => [...mapEngine.open][0].emit('layerError', { layerId: 'vecs', error: { code: 'layer-removed', message: 'Karte „Vecā” vairs nav pieejama.' } }));
             await said('Karte „Vecā” vairs nav pieejama.');
@@ -578,7 +591,7 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             await said('posmi: 6');
 
             // Lokāla karte no attēla: bez koordinātām, fails pārnesams ar projektu.
-            await page.getByRole('link', { name: '‹ Visas kartes' }).click();
+            await page.getByRole('link', { name: 'Visas kartes' }).click();
             await press('Jauna karte');
             const png = path.join(root, 'assets/icon-512.png');
             await page.getByRole('dialog').locator('select').selectOption('file');
@@ -601,7 +614,7 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             await tab('Maršruts'); await panel(true); await page.getByText('Karte nav kalibrēta, tāpēc leņķus').waitFor();
             await tab('Nodot RouteCards');
             await page.getByText('Vēl nevar nodot').waitFor();
-            await page.getByRole('link', { name: '‹ Visas kartes' }).click();
+            await page.getByRole('link', { name: 'Visas kartes' }).click();
             const local = page.locator('.map-list li', { hasText: 'No attēla' });
             const [download] = await Promise.all([page.waitForEvent('download'), local.getByRole('button', { name: 'Saglabāt failā' }).click()]);
             const saved = await download.path();
@@ -658,14 +671,14 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             await dots.nth(1).waitFor();
 
             // Jauna karte, arhīvs, dzēšana.
-            await page.getByRole('link', { name: '‹ Visas kartes' }).click();
+            await page.getByRole('link', { name: 'Visas kartes' }).click();
             await press('Jauna karte');
             await page.getByRole('dialog').getByRole('textbox').fill('Tukša');
             await press('Izveidot');
             await page.getByRole('button', { name: 'Sākt likt punktus' }).waitFor();
             await tab('Nodot RouteCards');
             await page.getByText('Vispirms izveido maršrutu.').waitFor();
-            await page.getByRole('link', { name: '‹ Visas kartes' }).click();
+            await page.getByRole('link', { name: 'Visas kartes' }).click();
             const row = page.locator('.map-list li', { hasText: 'Tukša' });
             await row.getByRole('button', { name: 'Arhivēt' }).click();
             await page.getByRole('button', { name: 'Arhīvs (1)' }).click();

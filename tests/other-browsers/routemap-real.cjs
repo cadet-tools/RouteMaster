@@ -86,7 +86,7 @@ async function check(browser, device, kind, files) {
         assert.equal(fs.readFileSync(pdf).subarray(0, 5).toString(), '%PDF-');
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page is wider than the screen');
         step = 'map file';
-        await page.getByRole('link', { name: '‹ Visas kartes' }).click();
+        await page.getByRole('link', { name: 'Visas kartes' }).click();
         const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Saglabāt failā' }).first().click()]);
         const saved = JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
         assert.equal(saved.project.points.length, 3);
