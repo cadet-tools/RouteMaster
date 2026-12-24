@@ -4,6 +4,8 @@
 // node tests/write-stopped-code.cjs <build>   Synthetic data only. ROUTE_TEST_BROWSER=webkit or firefox runs the same steps there.
 const assert = require('node:assert/strict');
 const { BASE, serve, ready, publishTask, finishTutorial, fillPerson, launch } = require('./write-map-lib.cjs');
+// The alarm sound closes WebKit where the computer has no sound device; it is not what is tested here.
+const SILENT = { alarm: 0 };
 const STOPPED = 'Apturēts darbs iesniegts bez turpināšanas';
 
 async function main(dir) {
@@ -64,7 +66,7 @@ async function main(dir) {
 
     // In person: stopped, not allowed to go on, submitted as it is.
     const stopped = async () => {
-        const { page, context, spy } = await open(await publishTask(maker, dir, { cfg: { limit: 30, strict: true } }));
+        const { page, context, spy } = await open(await publishTask(maker, dir, { cfg: { limit: 30, strict: true }, patch: SILENT }));
         const state = () => page.evaluate(() => ({ locked: lockedUntil > Date.now(), subview, first: answers[0]?.from }));
         await page.evaluate(() => { answers[0].from = '12345678'; saveDraft(true); render(); });
         assert.equal(await page.locator('[data-route-submit-stopped]').count(), 0, 'only a stopped work has the button');
@@ -103,7 +105,7 @@ async function main(dir) {
         await context.close();
 
         // The page is closed in the middle of submitting: the answers stay closed and the work is submitted by itself.
-        const other = await open(await publishTask(maker, dir, { cfg: { limit: 0, strict: true } }));
+        const other = await open(await publishTask(maker, dir, { cfg: { limit: 0, strict: true }, patch: SILENT }));
         await other.page.evaluate(() => { answers[0].from = '12345678'; saveDraft(true); return violation('Testa apturēšana', { forced: true }); });
         await other.page.locator('[data-route-submit-stopped]').waitFor();
         await other.page.evaluate(() => { encryptPacket = () => new Promise(() => { }); });
