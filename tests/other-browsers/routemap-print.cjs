@@ -228,13 +228,16 @@ async function check(browser, device, kind) {
         await page.getByRole('dialog').locator('input[type=file]').setInputFiles({ name: 'm.routemap', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
         await press('Atvērt');
         step = 'symbols and groups';
-        await tab('Punktu tabula');
+        await page.locator('.map-tabs').getByRole('link', { name: 'Druka', exact: true }).waitFor();
+        await page.evaluate(() => { location.hash = location.hash.split('/')[0] + '/points'; });
         await page.getByLabel('Simbols').nth(1).selectOption('diamond'); await page.getByLabel('Simbols').nth(2).selectOption('square');
         await press('Jauna punktu grupa'); await press('Izveidot');
         const group = page.getByRole('group', { name: 'Grupa 1', exact: true });
         await group.getByRole('checkbox').nth(1).check(); await group.getByRole('checkbox').nth(3).check();
         await tab('Druka');
         await press('Jauna vadītāja karte');
+        await page.evaluate(async () => { for (const d of document.querySelectorAll('.map-section')) d.open = true; await new Promise(done => setTimeout(done, 100)); });
+        await choice('Lapa').selectOption('A4 portrait');
         const line = page.getByLabel('Līnija: Maršruts'), names = page.getByLabel('Punktu nosaukumi');
         await line.uncheck(); await names.uncheck(); await page.getByLabel('Režģa krāsa').fill('#00a000');
         await choice('Teritorija').selectOption('points');
@@ -303,7 +306,7 @@ async function check(browser, device, kind) {
         await sheet('ends', { scale: 25000, step: 1000, points: [POINTS[0], POINTS[3]] });
         await choice('Punkti').selectOption('all');
         step = 'layers';
-        if (local) assert.equal(await page.getByRole('heading', { name: 'Drukas slāņi' }).count(), 0, 'a local map has no layers to choose');
+        if (local) assert.equal(await page.getByText('Pamatkarte drukai').count(), 0, 'a local map has no layers to choose');
         else {
             await page.getByLabel('Tie paši, kas redaktorā').uncheck();
             await choice('Pamatkarte drukai').selectOption('osm-fr'); await page.getByLabel('Pārgājienu takas').check();

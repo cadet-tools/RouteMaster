@@ -132,6 +132,7 @@ jobs:
           curl --retry 5 --retry-connrefused --fail --silent http://127.0.0.1:3037/RouteMaster/ -o /dev/null
           node tests/routemap-ui.cjs
           node tests/map-same-version.cjs
+          node tests/routemap-print-ui.cjs
           node tests/map-to-grade.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/map-remote.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/activity-modes.cjs http://127.0.0.1:3037/RouteMaster/

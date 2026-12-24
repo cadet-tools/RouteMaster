@@ -297,6 +297,11 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             const sections = () => page.evaluate(() => { for (const d of document.querySelectorAll('.map-section')) d.open = true; });
             await press('Jauna dalībnieka karte');
             await sections();
+            // Noklusējums ir A4 guļus; tālāk pārbauda šauro lapu.
+            const paperChoice = page.locator('.map-print-side select').filter({ has: page.locator('option[value="A4 portrait"]') });
+            assert.equal(await paperChoice.inputValue(), 'A4 landscape');
+            await paperChoice.selectOption('A4 portrait');
+            await sections();
             const scale = page.locator('.map-print-side .map-field', { hasText: 'Mērogs' }).locator('select');
             assert.equal(await scale.inputValue(), '25000');
             await scale.selectOption('10000');
