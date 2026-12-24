@@ -12,7 +12,7 @@
 
 - Dalībnieks visās darba lapās un rezultātā redz simulācijas zīmi, arī ar papīra karti (attālināti izsniegtam rezultātam mērogu pieliek ierīce, jo serveris to nezina); kartē arī ekrāna mērogs ir simulētajā sistēmā. Uzdevums bez `sim` izskatās kā līdz šim.
 - Karti ar citu simulāciju nekā uzdevumā RouteWrite atsaka. Pārbaudes: `write-simulation` un `write-map-panel` daļa `simulated`.
-- Gaida dzinēju, kas zīmē simulēto režģi un pēc tā mēra: 0.20.2 lauku klusi ignorē un rāda īstos LKS-92 skaitļus, tāpēc apvienot drīkst tikai kopā ar jauno dzinēju.
+- Ar dzinēja 0.21.0 priekšlaidienu pārbaudīts: izdomātie numuri stāv pareizajās līnijās, un lineāls, kompasa mala un koordinātu noteicējs ir tieši 5 reizes mazāki nekā īstajā 1:25 000 kartē tajā pašā skatā. Dzinēju bez simulācijas atbalsta (0.20.2) RouteWrite simulētai kartei atsaka. Ar gala laidienu, īstu karti un telefonā nav pārbaudīts.
 
 ## 2026-12-24 · V5.15.0 — atkārtotās aprobācijas 23 punktu apvienošana (tikai testa vidē)
 

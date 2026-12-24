@@ -719,17 +719,19 @@ async function main(dir) {
             const measured = async page => {
                 for (const id of ['compass', 'ruler', 'coordinateScale']) await press(page, id);
                 await page.locator('[data-rwm="compass-fit"]').click();
-                for (let i = 0; i < 3; i++) { await page.locator('#rwm-canvas .leaflet-control-zoom-in').click(); await page.waitForTimeout(500); }
-                await page.waitForFunction(() => !document.querySelector('.leaflet-zoom-anim'));
+                // A quick second press can be lost while the map still moves, so every step is waited for.
+                const at = () => page.locator('#rwm-screen-scale').innerText();
+                for (let i = 0; i < 3; i++) { const was = await at(); await page.locator('#rwm-canvas .leaflet-control-zoom-in').click(); await page.waitForFunction(was => document.getElementById('rwm-screen-scale').innerText !== was && !document.querySelector('.leaflet-zoom-anim'), was); await page.waitForTimeout(400); }
                 return page.evaluate(() => {
                     const box = q => document.querySelector(q).getBoundingClientRect(), points = [...document.querySelectorAll('#rwm-canvas .leaflet-marker-pane > *')].map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
                     const lines = side => [...document.querySelectorAll('.vce-grid-labels .' + side + ':not([data-arrow])')].map(e => [+e.textContent, parseFloat(side === 'is-east' ? e.style.left : e.style.top)]);
-                    return { apart: Math.hypot(points[0][0] - points[5][0], points[0][1] - points[5][1]), compass: box('.vci-compass img').width, ruler: box('.vci-ruler .vci-body').width, scale: box('.vci-coordinateScale .vci-image').width, east: lines('is-east'), north: lines('is-north') };
+                    const top = box('.vce-grid-labels').y;
+                    return { from: points[0][1] - top, apart: Math.hypot(points[0][0] - points[5][0], points[0][1] - points[5][1]), compass: box('.vci-compass img').width, ruler: box('.vci-ruler .vci-body').width, scale: box('.vci-coordinateScale .vci-image').width, east: lines('is-east'), north: lines('is-north') };
                 });
             };
             const drawn = await measured(check.page), usual = await measured(normal.page);
-            assert.ok(Math.abs(drawn.apart - usual.apart) < 1, 'both maps show the same place at the same size');
-            for (const id of ['compass', 'ruler', 'scale']) assert.ok(Math.abs(usual[id] / drawn[id] - 5) < .02, id + ': ' + usual[id] / drawn[id]);
+            // The first view can differ by a quarter of a zoom step, so sizes are taken against the distance between two points.
+            for (const id of ['compass', 'ruler', 'scale']) assert.ok(Math.abs(usual[id] / usual.apart / (drawn[id] / drawn.apart) - 5) < .02, id + ': ' + [usual[id], usual.apart, drawn[id], drawn.apart]);
             // The line of 312 km north is called 20 and that of 506 km east is called 10; every number is 200 m further.
             const metres = await check.page.evaluate(m => { const project = routeMapParticipant.toProject(m), points = project.points.map(p => mapEngine.placeToGrid(project, p.pos, 'lks92')); return Math.hypot(points[0].e - points[5].e, points[0].n - points[5].n); }, map);
             for (const side of ['east', 'north']) {
@@ -737,7 +739,7 @@ async function main(dir) {
                 assert.ok(Math.abs(Math.abs((b[1] - a[1]) / (b[0] - a[0])) / (200 * drawn.apart / metres) - 1) < .01, side + ': one simulated kilometre is 200 m');
             }
             const line313 = usual.north.find(([n]) => n === 313), line25 = drawn.north.find(([n]) => n === 25);
-            assert.ok(line313 && line25 && Math.abs(line313[1] - line25[1]) < 1, '313 km north is called 25');
+            assert.ok(line313 && line25 && Math.abs((line313[1] - usual.from) / usual.apart - (line25[1] - drawn.from) / drawn.apart) < .002, '313 km north is called 25');
             assert.equal(await check.page.locator('.vce-simulated:visible').count(), 0, 'one mark, not two');
             if (process.env.SHOTS) await check.page.screenshot({ path: process.env.SHOTS + '/simmap-tools.png' });
             await normal.context.close();

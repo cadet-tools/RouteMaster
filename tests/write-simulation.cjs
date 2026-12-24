@@ -39,10 +39,10 @@ async function main(dir) {
             const at = (remote ? 'remote' : 'in person') + (sim ? '' : ', ordinary task');
             const { page, context } = await open(await publishTask(browser, dir, { cfg: { limit: 0 }, patch: { ...(sim && { sim }), ...(remote && { rm: 1, ib: 'a'.repeat(20) }) } }), { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
             await page.evaluate(async () => { await submit(); render(); }); await page.waitForFunction(() => subview === 'sent' && !!completionView);
-            await Promise.all([page.waitForNavigation(), page.evaluate(async ([remote, sim]) => {
+            await Promise.all([page.waitForEvent('load'), page.evaluate(async ([remote, sim]) => {
                 const row = '1'.repeat(fields.length), detail = { v: 2, name: 'Anna Testa', pct: 100, lv: 'augsts', gr: 10, pt: [5, 5], c: [5, 0, 0, 0], r: Array(5).fill(row), f: fields.map(([k]) => k), exp: Date.now() + 6e5 };
                 if (remote) { routePid.keep(completionView.attempt, { detail, pid: 'ABCD' }); return routeRemoteSummaryOpen(); }
-                location.href = await encodeFeedback(completionView.id, completionView.attempt, { ...detail, rm: 0, ...(sim && { sim }) }); location.reload();
+                history.replaceState(null, '', new URL(await encodeFeedback(completionView.id, completionView.attempt, { ...detail, rm: 0, ...(sim && { sim }) })).hash); location.reload();
             }, [remote, sim])]);
             await ready(page); await page.waitForFunction(() => page === 'result' && !!fbView);
             await page.locator('.fbx-mode', { hasText: remote ? 'Izpildīts attālināti' : 'Izpildīts klātienē' }).waitFor();
