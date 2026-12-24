@@ -142,6 +142,7 @@ jobs:
           node tests/map-nav.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/map-remote.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/sim-grid-remote.cjs http://127.0.0.1:3037/RouteMaster/
+          node tests/sim-grid-path.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/activity-modes.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/intake-recovery.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/start-stopped.cjs http://127.0.0.1:3037/RouteMaster/

@@ -5,7 +5,7 @@
 - Kartīte no RouteMap ar simulētu režģi nodod uzdevumam tikai abus mērogus (`sim`), arī papīra kartei; rezultātā paliek tas pats. Apzīmējums «Simulēts mācību režģis 1:25 000» un «1 km kartē = 200 m dabā» ir kartītē, vērtēšanas un sākšanas lapā, prezentācijā, RouteCheck (arī drukā), RouteMaster sarakstos un CSV. CSV kolonna «Režģis» ir tikai tad, ja izlasē ir simulēts darbs.
 - Ja kartītei uzliek citu mērogu nekā simulētajam režģim, lapa par to brīdina. Koordinātu noteicēja brīdinājums rēķina ar simulēto režģa soli.
 - `Code.gs` un vērtēšanas formulas nav mainītas. Reizinātāja kodā nav: `sim-grid-flow` pārbauda divus mērogu pārus.
-- Testi: `sim-grid-flow` (klātienē, parasta un simulēta kartīte), `sim-grid-remote` (attālināti, digitāla karte, īstais Code.gs atmiņā). Dzinējs, kas simulēto režģi zīmē, vēl nav pieslēgts, un druka uz papīra nav pārbaudīta.
+- Testi: `sim-grid-flow` (klātienē, parasta un simulēta kartīte), `sim-grid-remote` (attālināti, digitāla karte, īstais Code.gs atmiņā). `sim-grid-path` iziet visu ceļu no Studio līdz rezultātam un pārrēķina koordinātas, leņķus un attālumus; tam vajag dzinēju ar simulāciju, ar imitāciju tas tiek izlaists. Ar priekšlaidienu 0.21.0-rc1 iziet arī pārējie karšu testi. `engine.lock.json` paliek 0.20.2. Druka uz papīra un īsts tālrunis nav pārbaudīti.
 - Produkcijā un testa vidē nekas nav publicēts.
 
 ## 2026-12-24 — simulētais mācību režģis: RouteWrite daļa (atsevišķā zarā, testa vidē nav)
