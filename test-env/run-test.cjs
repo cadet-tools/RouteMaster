@@ -17,16 +17,49 @@ process.on('uncaughtException', stop); process.on('unhandledRejection', stop);
     // The usual arguments close the way to Google's servers altogether; the real server needs it open.
     const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: require('../tests/browser-args.cjs').filter(arg => !real || !arg.startsWith('--host-resolver-rules')) });
     const newContext = browser.newContext.bind(browser);
-    let calls = 0;
+    let calls = 0, fetched = 0, cookie = '';
+    // Cloudflare's free plan has a daily limit of requests, and a test opens the same pages dozens of times. So each file is
+    // taken from the environment once per run and then answered from here. The server and the version are always asked.
+    const files = new Map();
+    const take = (method, address) => {
+        const url = new URL(address), key = method + ' ' + url.pathname;
+        if (!files.has(key)) {
+            fetched++;
+            files.set(key, fetch(url, { method, headers: { cookie }, redirect: 'manual' }).then(async answer => {
+                if (answer.status === 429) stop(Error('Cloudflare refuses requests (429): ' + (await answer.text()).slice(0, 80)));
+                const headers = Object.fromEntries([...answer.headers].filter(([name]) => !['content-encoding', 'content-length', 'transfer-encoding'].includes(name)));
+                return { status: answer.status, headers, body: Buffer.from(await answer.arrayBuffer()) };
+            }));
+        }
+        return files.get(key);
+    };
     browser.newContext = async (options = {}) => {
         const context = await newContext(options);
-        const entered = await context.request.post(site + '/ieeja', { data: { phrase: process.env.TEST_PHRASE } });
-        if (entered.status() !== 204) throw Error('The phrase was refused: ' + entered.status());
+        // One sign-in for the run: the ticket is the same for every device.
+        if (cookie) await context.addCookies([{ name: cookie.split('=')[0], value: cookie.split('=')[1], url: site, httpOnly: true, secure: true, sameSite: 'Lax' }]);
+        else {
+            const entered = await context.request.post(site + '/ieeja', { data: { phrase: process.env.TEST_PHRASE } });
+            if (entered.status() !== 204) throw Error(entered.status() === 429 ? 'Sign-in answers 429: the daily limit of Cloudflare is spent, or too many wrong phrases' : 'The phrase was refused: ' + entered.status());
+            cookie = (await context.cookies(site)).map(c => c.name + '=' + c.value).join('; ');
+        }
         for (const { value } of await context.cookies(site)) { secrets.push(value); if (process.env.GITHUB_ACTIONS) process.stdout.write('::add-mask::' + value + '\n'); }
-        const cookie = (await context.cookies(site)).map(c => c.name + '=' + c.value).join('; ');
         // Tests bring their own imitation of the server, which must not answer here.
         const route = context.route.bind(context);
         context.route = async (address, ...rest) => /script\.google/.test(String(address)) ? undefined : route(address, ...rest);
+        let offline = false;
+        const setOffline = context.setOffline.bind(context);
+        context.setOffline = off => { offline = off; return setOffline(off); };
+        await route(url => url.origin === new URL(site).origin && !/^\/(server|ieeja|pasts|versija\.json)/.test(url.pathname), async r => {
+            const method = r.request().method();
+            if (!['GET', 'HEAD'].includes(method)) return r.continue();
+            if (offline) return r.abort('internetdisconnected');
+            try {
+                const file = await take(method, r.request().url());
+                // The browser follows a redirect itself; Playwright cannot answer with one in every case.
+                if (file.status >= 300 && file.status < 400) return await r.continue();
+                await r.fulfill(file);
+            } catch (error) { if (!/has been closed|already handled/.test(error.message)) throw error; }
+        });
         if (own && !real) await route(own, async r => {
             try {
                 const answer = await fetch(site + '/server/exec', { method: r.request().method(), body: r.request().postData() || undefined, headers: { cookie } });
@@ -52,5 +85,5 @@ process.on('uncaughtException', stop); process.on('unhandledRejection', stop);
         await context.addInitScript(() => { try { if (!sessionStorage.getItem('route-suite:entry')) sessionStorage.setItem('route-suite:entry', '{"mode":"local","remember":false}'); } catch { } });
         return context;
     };
-    try { await test({ browser, site: site + '/RouteMaster/' }); console.log((real ? 'Apps Script' : 'Built-in test server') + ' calls: ' + calls); } finally { await browser.close(); }
+    try { await test({ browser, site: site + '/RouteMaster/' }); console.log((real ? 'Apps Script' : 'Built-in test server') + ' calls: ' + calls + ', files taken from the environment: ' + fetched); } finally { await browser.close(); }
 })().catch(stop);

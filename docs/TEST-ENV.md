@@ -23,6 +23,15 @@ flowchart LR
 - **Zars:** pašlaik `claude/project-thread-yow1nj`. Ja integrācijas zars mainās, nomaini `branches` darbplūsmā.
 - **Versija:** `5.14.0` vietā ir `5.14.0NNNNN`, kur pēdējie cipari ir izmaiņu skaits. Bez tā atvērtās lapas nepiedāvātu jauno versiju.
 
+## Cloudflare dienas limits
+
+Bezmaksas plānā ir 100 000 pieprasījumu dienā, un to skaita arī par katru lapas failu, jo viss iet caur piekļuves pārbaudi. Kad limits iztērēts, visa vide līdz 00:00 UTC atbild 429, arī īpašniekam. Tāpēc:
+
+- `run-test.cjs` katru failu no vides paņem vienu reizi testa darbā un pēc tam atbild no atmiņas; ieeja arī ir viena. Tiešsaistē vienmēr iet serveris, `/versija.json` un `/pasts`. Šādi testi nepārbauda pārlūka kešošanu un service worker tiešsaistē.
+- `smoke.mjs` joprojām pārbauda katru failu (ap 470 pieprasījumu) un pie 429 uzreiz pasaka iemeslu.
+- Seši pārlūka testi lokāli patērē ap 1700 pieprasījumu (agrāk vismaz 13 500). Testa beigās žurnālā ir paņemto failu skaits.
+- Vairākas izmaiņas labāk apvienot vienā izvietošanā.
+
 ## Datu nodalīšana
 
 - Cita adrese, tāpēc pārlūka dati (`localStorage`, IndexedDB) ir atsevišķi no publiskās versijas. GitHub Pages mapē tie būtu kopīgi, jo visām `cadet-tools.github.io` lapām ir viena izcelsme.

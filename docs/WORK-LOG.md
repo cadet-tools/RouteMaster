@@ -1,5 +1,11 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-24 — testa vide atbildēja 429: mazāks pārbaužu patēriņš
+
+- Ap 15:15 UTC vide sāka atbildēt 429 uz visu. Ticamākais cēlonis: Cloudflare bezmaksas dienas limitu iztērēja pašu tiešsaistes pārbaudes (14 izvietošanas dienā). Cloudflare panelī tas nav apskatīts.
+- Lokāli mērīts: seši pārlūka testi kopā 1672 pieprasījumi, agrāk vismaz 13 551 (divi testi tajā mērījumā nepaspēja beigties). `smoke.mjs`: 466, nav mainīts. Pārbaudes nav izņemtas; sk. [TEST-ENV.md](TEST-ENV.md).
+- Lietotne nav mainīta. Tiešsaistē labojums vēl nav palaists: jāgaida limita atjaunošanās 00:00 UTC.
+
 ## 2026-12-24 · V5.15.0 — atkārtotās aprobācijas 23 punktu apvienošana (tikai testa vidē)
 
 - Apvienots: sinhronizācija un e-pasts (1., 18.), dzinējs 0.20.2 (2., 3., 5.), RouteMap Studio (4., 6.–8.), druka (9.–17.), RouteMaster (19., 21.), RouteWrite (20., 21.). Versija 5.15.0: savietojamas jaunas funkcijas; QR un servera formāts nemainās, `Code.gs` nav mainīts.

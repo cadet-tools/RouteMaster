@@ -4,7 +4,16 @@ import { createHmac } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 
 const site = process.argv[2].replace(/\/$/, ''), phrase = process.env.TEST_PHRASE;
-const ask = (path, options) => fetch(site + path, { redirect: 'manual', ...options });
+// 429 comes from Cloudflare, not from worker.mjs (which gives it only for /ieeja): waiting or repeating does not help.
+const ask = async (path, options) => {
+    const answer = await fetch(site + path, { redirect: 'manual', ...options });
+    if (answer.status === 429 && path !== '/ieeja') {
+        console.error('::error::Cloudflare atbild 429. Ticamākais iemesls: iztērēts bezmaksas plāna dienas limits (100 000 pieprasījumu); tas atjaunojas 00:00 UTC. Jaunā versija ir augšupielādēta, bet nav pārbaudīta. Pēc tam palaid neizdevušos darbus vēlreiz.');
+        console.error((await answer.text()).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 200));
+        process.exit(1);
+    }
+    return answer;
+};
 const local = site.startsWith('http://localhost');
 // A new address or version takes a while to reach every Cloudflare server, so wait for ten good answers in a row.
 for (let good = 0, tries = 0; good < 10 && tries < 90; tries++) {
