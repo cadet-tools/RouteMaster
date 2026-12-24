@@ -33,6 +33,23 @@ async function main(dir) {
                 await context.close();
             }
         }
+        // The result: in person `sim` comes with it, remotely the server does not know it and the device adds what it kept.
+        const scales = { scale: 25000, realScale: 5000 };
+        for (const remote of [false, true]) for (const sim of [scales, undefined]) {
+            const at = (remote ? 'remote' : 'in person') + (sim ? '' : ', ordinary task');
+            const { page, context } = await open(await publishTask(browser, dir, { cfg: { limit: 0 }, patch: { ...(sim && { sim }), ...(remote && { rm: 1, ib: 'a'.repeat(20) }) } }), { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+            await page.evaluate(async () => { await submit(); render(); }); await page.waitForFunction(() => subview === 'sent' && !!completionView);
+            await Promise.all([page.waitForNavigation(), page.evaluate(async ([remote, sim]) => {
+                const row = '1'.repeat(fields.length), detail = { v: 2, name: 'Anna Testa', pct: 100, lv: 'augsts', gr: 10, pt: [5, 5], c: [5, 0, 0, 0], r: Array(5).fill(row), f: fields.map(([k]) => k), exp: Date.now() + 6e5 };
+                if (remote) { routePid.keep(completionView.attempt, { detail, pid: 'ABCD' }); return routeRemoteSummaryOpen(); }
+                location.href = await encodeFeedback(completionView.id, completionView.attempt, { ...detail, rm: 0, ...(sim && { sim }) }); location.reload();
+            }, [remote, sim])]);
+            await ready(page); await page.waitForFunction(() => page === 'result' && !!fbView);
+            await page.locator('.fbx-mode', { hasText: remote ? 'Izpildīts attālināti' : 'Izpildīts klātienē' }).waitFor();
+            assert.equal(await line(page).count(), sim ? 1 : 0, at);
+            if (sim) { assert.match(await line(page).innerText(), /Simulēts mācību režģis 1:25 000/, at); await shot(page, 'result-' + (remote ? 'remote' : 'person')); }
+            await context.close();
+        }
         for (const sim of [undefined, { scale: 25000, realScale: 25000 }, { scale: '25000' }, 'x']) {
             const { page, context } = await open(await publishTask(browser, dir, { cfg: { limit: 0 }, patch: sim === undefined ? {} : { sim } }), { viewport: { width: 1366, height: 768 } });
             await page.waitForTimeout(200); assert.equal(await line(page).count(), 0, 'no line for ' + JSON.stringify(sim));

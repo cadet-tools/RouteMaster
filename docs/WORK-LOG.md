@@ -10,7 +10,7 @@
 
 ## 2026-12-24 — simulētais mācību režģis: RouteWrite daļa (atsevišķā zarā, testa vidē nav)
 
-- Dalībnieks visās darba lapās redz simulācijas zīmi, arī ar papīra karti; kartē arī ekrāna mērogs ir simulētajā sistēmā. Uzdevums bez `sim` izskatās kā līdz šim.
+- Dalībnieks visās darba lapās un rezultātā redz simulācijas zīmi, arī ar papīra karti (attālināti izsniegtam rezultātam mērogu pieliek ierīce, jo serveris to nezina); kartē arī ekrāna mērogs ir simulētajā sistēmā. Uzdevums bez `sim` izskatās kā līdz šim.
 - Karti ar citu simulāciju nekā uzdevumā RouteWrite atsaka. Pārbaudes: `write-simulation` un `write-map-panel` daļa `simulated`.
 - Gaida dzinēju, kas zīmē simulēto režģi un pēc tā mēra: 0.20.2 lauku klusi ignorē un rāda īstos LKS-92 skaitļus, tāpēc apvienot drīkst tikai kopā ar jauno dzinēju.
 
