@@ -1,0 +1,186 @@
+{
+ "schema": "route-exchange",
+ "version": 1,
+ "kind": "map.route",
+ "payload": {
+  "title": "Simulēts mācību režģis",
+  "map": {
+   "projectId": "map-sim-1",
+   "projectRevision": 14,
+   "routeId": "rt-1",
+   "publishedMapId": "pub-sim-1"
+  },
+  "calc": {
+   "engine": "prototype",
+   "grid": "simulated",
+   "angleFrom": "gridNorth",
+   "distance": "gridPlane",
+   "digits": 8,
+   "coordinateRounding": "truncate",
+   "angleStepDeg": 0.1,
+   "distanceStepM": 1,
+   "printScale": 25000,
+   "simulation": {
+    "realScale": 5000,
+    "scale": 25000,
+    "anchor": {
+     "e": 506000,
+     "n": 312000
+    },
+    "as": {
+     "e": 10000,
+     "n": 20000
+    }
+   }
+  },
+  "fields": {
+   "from": "grade",
+   "to": "grade",
+   "angle": "grade",
+   "distance": "grade",
+   "legend": "given",
+   "notes": "off",
+   "mark": "grade"
+  },
+  "pointNames": [
+   "S",
+   "KP1",
+   "KP2",
+   "KP3",
+   "KP4",
+   "KP5",
+   "F"
+  ],
+  "planar": [
+   {
+    "id": "pt-s",
+    "e": 12655,
+    "n": 25395
+   },
+   {
+    "id": "pt-1",
+    "e": 15050,
+    "n": 25850
+   },
+   {
+    "id": "pt-2",
+    "e": 19500,
+    "n": 23800
+   },
+   {
+    "id": "pt-3",
+    "e": 20850,
+    "n": 24250
+   },
+   {
+    "id": "pt-4",
+    "e": 22100,
+    "n": 27100
+   },
+   {
+    "id": "pt-5",
+    "e": 18525,
+    "n": 25600
+   },
+   {
+    "id": "pt-f",
+    "e": 13125,
+    "n": 23800
+   }
+  ],
+  "exact": [
+   {
+    "angle": 79.2431873934554,
+    "distance": 2437.837156169378
+   },
+   {
+    "angle": 114.73430252905251,
+    "distance": 4899.4897693535395
+   },
+   {
+    "angle": 71.56505117707798,
+    "distance": 1423.0249470757708
+   },
+   {
+    "angle": 23.682087724538462,
+    "distance": 3112.073263919087
+   },
+   {
+    "angle": 247.2380327155645,
+    "distance": 3876.9350007447897
+   },
+   {
+    "angle": 251.56505117707798,
+    "distance": 5692.099788303083
+   }
+  ],
+  "legs": [
+   {
+    "fromPoint": "pt-s",
+    "toPoint": "pt-1",
+    "from": "12652539",
+    "to": "15052585",
+    "angle": "79.2",
+    "distance": "2438",
+    "legend": "Ceļa un takas krustojums",
+    "notes": "",
+    "mark": "RC1"
+   },
+   {
+    "fromPoint": "pt-1",
+    "toPoint": "pt-2",
+    "from": "15052585",
+    "to": "19502380",
+    "angle": "114.7",
+    "distance": "4899",
+    "legend": "Meža stūris",
+    "notes": "",
+    "mark": "RC2"
+   },
+   {
+    "fromPoint": "pt-2",
+    "toPoint": "pt-3",
+    "from": "19502380",
+    "to": "20852425",
+    "angle": "71.6",
+    "distance": "1423",
+    "legend": "Takas līkums",
+    "notes": "",
+    "mark": "RC3"
+   },
+   {
+    "fromPoint": "pt-3",
+    "toPoint": "pt-4",
+    "from": "20852425",
+    "to": "22102710",
+    "angle": "23.7",
+    "distance": "3112",
+    "legend": "Paugura virsotne",
+    "notes": "",
+    "mark": "RC4"
+   },
+   {
+    "fromPoint": "pt-4",
+    "toPoint": "pt-5",
+    "from": "22102710",
+    "to": "18522560",
+    "angle": "247.2",
+    "distance": "3877",
+    "legend": "Ezera krasts",
+    "notes": "",
+    "mark": "RC5"
+   },
+   {
+    "fromPoint": "pt-5",
+    "toPoint": "pt-f",
+    "from": "18522560",
+    "to": "13122380",
+    "angle": "251.6",
+    "distance": "5692",
+    "legend": "Uzkalns",
+    "notes": "",
+    "mark": ""
+   }
+  ]
+ }
+}
