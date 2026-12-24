@@ -6,6 +6,8 @@ module.exports = async ({browser,site,submission}) => {
     const errors = [], files = new Map();
     const headers = {'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS','access-control-allow-headers':'*'};
     const ctx = await browser.newContext({entryGate:true});
+    // The one-time offer of e-mail notices after sign-in has its own test (sync-devices.cjs).
+    await ctx.addInitScript(() => localStorage.setItem('route-suite:v1:mail-offer','1'));
     ctx.setDefaultTimeout(11000);
     await ctx.route('https://accounts.google.com/gsi/client',route=>route.fulfill({contentType:'application/javascript',
         body:`window.google={accounts:{oauth2:{initTokenClient:opts=>({requestAccessToken:()=>opts.callback({access_token:'test',expires_in:3600})})}}}`}));

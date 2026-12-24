@@ -1098,10 +1098,10 @@ function startMaster() {
         try { localStorage.setItem('route-suite:wiped', String(Date.now())); localStorage.removeItem('route-suite:wiped'); } catch { }
         return wipeKeys(localStorage).length === 0;
     }
-    // Local map files of RouteMap (images, PDF) are in IndexedDB. A blocked database must not stop the rest of the wipe.
-    const wipeMapFiles = () => new Promise(done => {
+    // Local map files of RouteMap (images, PDF) and earlier states of Drive sync are in IndexedDB. A blocked database must not stop the rest of the wipe.
+    const wipeFiles = name => new Promise(done => {
         const timer = setTimeout(() => done(false), 3000), finish = ok => { clearTimeout(timer); done(ok); };
-        try { const request = indexedDB.deleteDatabase('route-suite-map'); request.onsuccess = () => finish(true); request.onerror = () => finish(false); } catch { finish(false); }
+        try { const request = indexedDB.deleteDatabase(name); request.onsuccess = () => finish(true); request.onerror = () => finish(false); } catch { finish(false); }
     });
     function wipeDialog() {
         const m = model(), cloud = routeDrive.cloudState();
@@ -1153,7 +1153,7 @@ function startMaster() {
                 }
             }
             wipeLocal();
-            if (!await wipeMapFiles()) routeDev.log('W', 'wipe: map files were not deleted');
+            for (const name of ['route-suite-map', 'route-suite-sync']) if (!await wipeFiles(name)) routeDev.log('W', 'wipe: files were not deleted: ' + name);
             routeDev.log('I', 'wipe: local data cleared' + (alsoCloud?.checked ? ' + drive copy' : ''));
             dialog.close();
             location.replace(location.pathname + '#overview');
@@ -1238,7 +1238,7 @@ function startMaster() {
             <form id="mail-form" class="mt"><label>${t('E-pasts','E-mail')}<input type="email" name="email" maxlength="254" autocomplete="email" value="${escape(value)}"></label><button class="primary" type="submit">${email ? t('Saglabāt','Save') : t('Pieslēgt','Connect')}</button>${email ? `<button type="button" id="mail-off">${t('Izslēgt','Turn off')}</button>` : ''}</form>
             ${fromGoogle ? `<p class="muted small">${t('Noklusējumā — Jūsu Google konta e-pasts. To var mainīt.','By default — your Google account e-mail. You can change it.')}</p>` : ''}
             ${code}
-            <p class="muted small" id="mail-status" role="status">${email ? t('Savienots','Connected') + ': ' + escape(email) + '.' : wait ? '' : t('Nav pieslēgts.','Not connected.')}</p>`);
+            <p class="muted small" id="mail-status" role="status">${email ? t('Savienots','Connected') + ': ' + escape(email) + '.' : wait ? '' : t('Nav pieslēgts.','Not connected.')}</p>`, 'mail');
     }
     function settings() {
         const profile = routeSuite.read('master-profile') || '';
@@ -1972,7 +1972,23 @@ function startMaster() {
             chooseEntry('google');
             leaveEntry();
         }
+        if (event.detail.google && event.detail.state === 'ok') offerMail();
     });
+    // Offered once on a device after Google sign-in, and never when the address is already connected. Nothing is
+    // connected here: the leader confirms the address in Settings.
+    async function offerMail() {
+        const key = 'route-suite:v1:mail-offer';
+        const quiet = document.body.classList.contains('choosing-workspace') || document.querySelector('#startup, dialog[open], .route-cloud-pop, #scan-live') || document.hidden || main.querySelector('form:focus-within, form[data-editing]');
+        if (quiet || !routeInbox.ready() || routeInbox.mail() || routeInbox.pending() || localStorage.getItem(key)) return;
+        localStorage.setItem(key, '1');
+        const yes = await routeConfirm({
+            title: t('Saņemt e-pasta paziņojumus?', 'Get e-mail notifications?'),
+            text: t('Kad attālināti pienāk darbs, incidents vai pieprasījums, RouteMaster var nosūtīt īsu e-pastu. Darba satura un vārdu tajā nav. Adresi izvēlies un apstiprini pats nākamajā solī.', 'When remote work, an incident or a request arrives, RouteMaster can send a short e-mail. It has no work content or names. You choose and confirm the address in the next step.'),
+            ok: t('Pieslēgt e-pasta paziņojumus', 'Connect e-mail notifications'), cancel: t('Vēlāk', 'Later')
+        });
+        if (yes) return goFocus('#settings', 'mail');
+        status.textContent = t('E-pasta paziņojumus vēlāk vari pieslēgt šeit: Iestatījumi → E-pasta paziņojumi.', 'You can connect e-mail notifications later in Settings → E-mail notifications.');
+    }
     routeDrive.start();
     const startup = document.querySelector('#startup');
     document.querySelector('#startup-brand').innerHTML = routeFamily.brand('RouteMaster', en, true);

@@ -1,5 +1,13 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-24 — aprobācijas V5.14.365 1. un 18. punkts: sinhronizācija un e-pasta piedāvājums
+
+- Cēlonis 1. punktam: ierīce glabāja tikai pēdējās sinhronizācijas kontrolsummas, tāpēc divas neatkarīgas vadītāja izmaiņas nevarēja atšķirt no strīda, un vienīgā izeja bija aizstāt visu darba vidi.
+- Tagad ir trīspusēja apvienošana ar pēdējo kopīgo stāvokli (`apps/master/merge.js`), jautājums tikai par vienu un to pašu ierakstu un atjaunojamas versijas pirms aizstāšanas. Drive datnes formāts un Google pieslēgšanās nav mainīta. Sk. [ARCHITECTURE.md](ARCHITECTURE.md).
+- Pēc Google pieslēgšanās vienu reizi piedāvā e-pasta paziņojumus («Pieslēgt» / «Vēlāk»); ja adrese jau savienota, nerāda.
+- Testi: `sync-merge` (noteikumi un 400 nejauši gadījumi), `sync-devices` (divas ierīces, arī «12» un «32»), `notices-devices`, `wipe-all`. Google visur imitēts. Īsts Google konts ar divām ierīcēm vēl jāpārbauda ar roku.
+- Ierobežojums: kamēr RouteCards vai RouteCheck ir atvērts, tas otras ierīces izmaiņas neielādē; apvienošana notiek, atgriežoties RouteMaster.
+
 ## 2026-12-24 — testa videi var pieslēgt īsto Apps Script V11
 
 - Īpašnieka lēmums: atkārtotā aprobācija notiek ar īstu, atsevišķu V11 izvietojumu, publisko V10 neaiztiek. `Code.gs` nav mainīts.
