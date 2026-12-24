@@ -127,7 +127,7 @@ module.exports = async ({ browser, site }) => {
         assert.equal(await page.evaluate(() => activeRecord().title + '|' + activeRecord().group), 'Maršruts pilsētā|Klase B', 'the right card and group');
         const allow = await code(await page.evaluate(async () => link('unlock', await signWorkPermission(incidents[0]))), 'unlock');
         await elza.page.evaluate(() => render());
-        await elza.page.locator('[data-unlock-code] input[name=code]').fill(allow);
+        await elza.page.locator('[data-unlock-code] input[name=code]').fill(allow); await elza.page.evaluate(() => render()); // the page may be drawn anew at any moment
         await elza.page.locator('[data-unlock-code] button').click();
         await elza.page.waitForFunction(() => lockedUntil <= Date.now() && !incident);
         const elzaWork = await code(await send(elza));
@@ -160,7 +160,7 @@ module.exports = async ({ browser, site }) => {
         await page.goto(site + '#inbox');
         await page.locator('#assignment-list h2', { hasText: 'Gaida izskatīšanu · 0' }).waitFor();
         await elza.page.evaluate(() => { receiptReturnOpen = true; completionView = completionView || readCompletion(task().id); render(); });
-        await elza.page.locator('[data-unlock-code] input[name=code]').fill(grant);
+        await elza.page.locator('[data-unlock-code] input[name=code]').fill(grant); await elza.page.evaluate(() => render()); // the page may be drawn anew at any moment
         await elza.page.locator('[data-unlock-code] button').click();
         await elza.page.waitForFunction(() => subview !== 'sent').catch(async e => { throw Error('not reopened: ' + await elza.page.evaluate(() => [subview, receiptReturnOpen, document.querySelector('.unlock-code-msg')?.textContent, document.querySelector('#main').innerText.slice(0, 400)].join(' | '))); });
 

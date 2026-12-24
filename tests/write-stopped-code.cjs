@@ -23,6 +23,23 @@ async function main(dir) {
         return { page, context, spy };
     };
 
+    // The instructor's code: the page drawn anew in the middle keeps the code, the cursor, and the reason why a code was refused.
+    const redrawn = async page => {
+        const input = page.locator('[data-unlock-code] input'), now = () => page.evaluate(() => { const e = document.querySelector('[data-unlock-code] input'); return [document.activeElement === e, e.value, e.selectionStart]; });
+        await input.fill(''); await input.click();
+        let typed = '';
+        for (const key of 'aB3k7') { await page.keyboard.type(key); typed += key; await page.evaluate(() => render()); assert.deepEqual(await now(), [true, typed, typed.length], 'drawn anew after ' + typed); }
+        await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('Backspace');
+        await page.evaluate(() => render()); await page.keyboard.type('9');
+        assert.deepEqual(await now(), [true, 'aB9k7', 3]);
+        assert.equal(await page.locator('[data-unlock-code]').count(), 1);
+        await input.blur(); await page.waitForTimeout(50); await page.evaluate(() => render());
+        assert.deepEqual((await now()).slice(0, 2), [false, 'aB9k7'], 'a field that was left stays left');
+        await input.fill('AB'); await page.locator('[data-unlock-code] button').click();
+        await page.locator('.unlock-code-msg:visible').waitFor(); await page.evaluate(() => render());
+        assert.ok(await page.locator('.unlock-code-msg').isVisible(), 'the reason stays');
+        await input.fill('');
+    };
     // The page changes every second (the timer over the QR). The field has to stay the same one, with its cursor.
     const code = async () => {
         const { page, context } = await open(await publishTask(maker, dir, { cfg: { limit: 0 } }));
@@ -54,7 +71,7 @@ async function main(dir) {
         await tick();
         assert.deepEqual((await field()).slice(0, 2), [true, 'ABC 23']);
         // A field that was left stays left.
-        await input.blur(); await page.evaluate(() => render()); await tick();
+        await input.blur(); await page.waitForTimeout(50); await page.evaluate(() => render()); await tick();
         assert.equal((await field())[0], false);
         // Too short: the reason is shown and the code stays for correcting.
         await input.fill('AB2'); await input.press('Enter');
@@ -69,6 +86,7 @@ async function main(dir) {
             await tick();
             assert.deepEqual(await page.evaluate(() => { const e = document.querySelector('[data-unlock-code] input'); return [document.activeElement === e, e.value]; }), [true, typed], 'permission code after ' + typed);
         }
+        await redrawn(page);
         await context.close();
         console.log('code: OK');
     };
@@ -84,7 +102,7 @@ async function main(dir) {
         assert.equal(await page.locator('#main input[data-answer], #main input[data-field-entry]').count(), 0, 'no answers to edit while stopped');
         // The instructor's code can be typed calmly here as well.
         const unlock = page.locator('[data-unlock-code] input');
-        if (await unlock.count()) { await unlock.click(); await page.keyboard.type('AB'); await page.waitForTimeout(2300); assert.deepEqual(await page.evaluate(() => [document.activeElement?.name, document.activeElement?.value]), ['code', 'AB']); }
+        if (await unlock.count()) { await unlock.click(); await page.keyboard.type('AB'); await page.waitForTimeout(2300); assert.deepEqual(await page.evaluate(() => [document.activeElement?.name, document.activeElement?.value]), ['code', 'AB']); await redrawn(page); }
         if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/stopped.png', fullPage: true });
         const ask = page.locator('dialog.route-confirm[open]');
         await page.locator('[data-route-submit-stopped]').click();

@@ -1737,12 +1737,25 @@ addEventListener('click', e => {
     const form = () => `<form class="unlock-code no-print" data-unlock-code><label>${tr('Vai ievadiet vadītāja īso kodu', 'Or enter the instructor’s short code')}
         <span class="unlock-code-row"><input name="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC 12" inputmode="text"><button type="submit">${tr('Ievadīt', 'Enter')}</button></span></label>
         <p class="unlock-code-msg" role="alert" hidden></p></form>`;
+    // A page drawn anew gets the same form back, not an empty one: the typed code, a message and a code being checked stay.
+    let own = null, cursor = null;
+    const typing = e => own?.contains(e.target) && e.target.name === 'code';
+    const keepCursor = e => { if (typing(e)) cursor = [e.target.selectionStart, e.target.selectionEnd]; };
+    for (const name of ['input', 'focusin', 'keyup', 'pointerup']) document.addEventListener(name, keepCursor);
+    // Left on purpose, not because the page took the field away: that one is back a moment later, with its cursor.
+    document.addEventListener('focusout', e => { if (typing(e)) setTimeout(() => { if (e.target.isConnected && document.activeElement !== e.target) cursor = null; }); });
     addEventListener('DOMContentLoaded', () => {
         new MutationObserver(() => {
             if (typeof shortCodeReady !== 'function' || !shortCodeReady()) return;
-            for (const scan of document.querySelectorAll('#main [data-a=scanUnlock]')) {
+            const scans = document.querySelectorAll('#main [data-a=scanUnlock]');
+            if (!scans.length) { own = cursor = null; return; }
+            for (const scan of scans) {
                 const holder = scan.closest('.unlock-actions') || scan.parentElement;
-                if (!holder.nextElementSibling?.matches?.('[data-unlock-code]')) holder.insertAdjacentHTML('afterend', form());
+                if (holder.nextElementSibling?.matches?.('[data-unlock-code]')) continue;
+                if (!own || own.isConnected) { const box = document.createElement('div'); box.innerHTML = form(); own = box.firstElementChild; cursor = null; }
+                const at = cursor;
+                holder.after(own);
+                if (at) { own.elements.code.focus({ preventScroll: true }); own.elements.code.setSelectionRange(...at); }
             }
         }).observe(document.body, { childList: true, subtree: true });
         document.addEventListener('submit', async e => {
@@ -1756,6 +1769,7 @@ addEventListener('click', e => {
                 const receipt = typeof receiptReturnOpen !== 'undefined' && receiptReturnOpen && subview === 'sent' ? completionView : null;
                 const code = extract(text, 'unlock');
                 if (receipt) await reopenReceipt(code, receipt); else await verifyUnlock(code);
+                f.reset(); cursor = null;
                 render();
             } catch (error) {
                 msg.textContent = error?.message || tr('Kodu neizdevās izmantot.', 'The code could not be used.');
