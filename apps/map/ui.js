@@ -377,7 +377,7 @@ const routeMapUI = (() => {
                 say(done.value || '');
             }, 'primary', { disabled: true });
             const describe = {
-                scale: m => t('Kartītē norādīts mērogs 1:', 'The card says 1:') + m.scale.toLocaleString('lv-LV') + t(', bet dalībnieka drukas karte ir 1:', ', but the printed participant map is 1:') + m.printed.toLocaleString('lv-LV') + '.',
+                scale: m => m.needed ? t('Simulētajam režģim dalībnieka drukas lapai jābūt mērogā 1:', 'For the simulated grid the printed participant map must be 1:') + m.needed.toLocaleString('lv-LV') + t(', bet tā ir 1:', ', but it is 1:') + m.printed.toLocaleString('lv-LV') + '.' : t('Kartītē norādīts mērogs 1:', 'The card says 1:') + m.scale.toLocaleString('lv-LV') + t(', bet dalībnieka drukas karte ir 1:', ', but the printed participant map is 1:') + m.printed.toLocaleString('lv-LV') + '.',
                 fit: () => t('Drukātajai dalībnieka kartei mērogs ir ietilpināts lapā. Drukas studijā to nofiksē un kartītē norādi to pašu.', 'The printed participant map has a fitted scale. Fix it in the print studio and use the same scale on the card.'),
                 digits: m => t('Uz papīra šajā mērogā koordinātu noteicēja mazākā iedaļa ir ', 'On paper at this scale the smallest division of the coordinate reader is ') + m.division + t(' m, tāpēc ', ' m, so ') + m.precision + t(' m precizitāti nolasīt nevar. Izvēlies mazāk ciparu vai citu mērogu.', ' m precision cannot be read. Choose fewer digits or another scale.'),
                 paper: m => t('Drukātā karte: ' + m.message, 'Printed map: the coordinate reader does not fit its grid.'),

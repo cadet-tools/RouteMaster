@@ -42,6 +42,7 @@ jobs:
           node tests/routemap-contract.cjs
           node tests/map-simulated.cjs
           node tests/routemap-store.cjs
+          node tests/map-simulated.cjs
       - name: Build and verify RouteMaster test site
         working-directory: .
         run: |
@@ -136,6 +137,8 @@ jobs:
           node tests/map-same-version.cjs
           node tests/map-simulated-ui.cjs
           node tests/routemap-print-ui.cjs
+          node tests/routemap-print-simulated.cjs
+          node tests/map-simulated-ui.cjs
           node tests/map-to-grade.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/map-mgrs.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/map-nav.cjs http://127.0.0.1:3037/RouteMaster/
