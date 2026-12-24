@@ -2131,6 +2131,30 @@ addEventListener('DOMContentLoaded', () => {
 });
 
 
+// Simulated training grid (concept agreed 24.12.2026): the task carries `sim: { scale, realScale }`, for a paper map too, and its
+// coordinates and distances belong to the simulated scale. The participant sees it on every page of the work. The numbers
+// always come from the task, because other pairs of scales will follow. A task without `sim` is shown exactly as before.
+const routeSimulation = sim => {
+    const { scale, realScale } = sim || {};
+    if (![scale, realScale].every(n => Number.isInteger(n) && n > 0) || scale === realScale) return null;
+    const en = document.documentElement.lang === 'en', ratio = '1:' + String(scale).replace(/\B(?=(\d{3})+$)/g, ' ');
+    const metres = String(Math.round(1e5 * realScale / scale) / 100).replace('.', en ? '.' : ',');
+    return { scale, realScale, title: (en ? 'Simulated training grid ' : 'Simulēts mācību režģis ') + ratio,
+        text: en ? `1 km on the map = ${metres} m on the ground` : `1 km kartē = ${metres} m dabā` };
+};
+addEventListener('DOMContentLoaded', () => {
+    if (!(/\/routewrite\//.test(location.pathname) || /[?&]preview=1(&|$)/.test(location.search))) return;
+    new MutationObserver(() => {
+        const main = document.getElementById('main'), shown = main?.querySelector('.route-sim');
+        const sim = typeof publicTask !== 'undefined' && typeof page !== 'undefined' && page === 'student' ? routeSimulation(publicTask?.sim) : null;
+        if (!sim) { shown?.remove(); return; }
+        if (shown || !main?.firstElementChild) return;
+        // During the work it stands in the bar that stays in sight, on other pages above the content.
+        const line = `<p class="route-sim"><b>${sim.title}</b> <span>${sim.text}</span></p>`, bar = main.querySelector('.stu-top');
+        if (bar) bar.insertAdjacentHTML('beforeend', line); else main.insertAdjacentHTML('afterbegin', line);
+    }).observe(document.body, { childList: true, subtree: true });
+});
+
 // V5.12.10 RouteWrite (and the participant simulation): «Ievadīt rezultāta kodu» next to «Skenēt rezultāta QR». The code
 // returns exactly the result QR text, which only this device's own work can decrypt — so it shows the same summary
 // as scanning, and another participant's code does not open here.

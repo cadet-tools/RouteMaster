@@ -8,6 +8,12 @@
 - Testi: `sim-grid-flow` (klātienē, parasta un simulēta kartīte), `sim-grid-remote` (attālināti, digitāla karte, īstais Code.gs atmiņā). Dzinējs, kas simulēto režģi zīmē, vēl nav pieslēgts, un druka uz papīra nav pārbaudīta.
 - Produkcijā un testa vidē nekas nav publicēts.
 
+## 2026-12-24 — simulētais mācību režģis: RouteWrite daļa (atsevišķā zarā, testa vidē nav)
+
+- Dalībnieks visās darba lapās redz simulācijas zīmi, arī ar papīra karti; kartē arī ekrāna mērogs ir simulētajā sistēmā. Uzdevums bez `sim` izskatās kā līdz šim.
+- Karti ar citu simulāciju nekā uzdevumā RouteWrite atsaka. Pārbaudes: `write-simulation` un `write-map-panel` daļa `simulated`.
+- Gaida dzinēju, kas zīmē simulēto režģi un pēc tā mēra: 0.20.2 lauku klusi ignorē un rāda īstos LKS-92 skaitļus, tāpēc apvienot drīkst tikai kopā ar jauno dzinēju.
+
 ## 2026-12-24 · V5.15.0 — atkārtotās aprobācijas 23 punktu apvienošana (tikai testa vidē)
 
 - Apvienots: sinhronizācija un e-pasts (1., 18.), dzinējs 0.20.2 (2., 3., 5.), RouteMap Studio (4., 6.–8.), druka (9.–17.), RouteMaster (19., 21.), RouteWrite (20., 21.). Versija 5.15.0: savietojamas jaunas funkcijas; QR un servera formāts nemainās, `Code.gs` nav mainīts.

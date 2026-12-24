@@ -69,7 +69,10 @@
         try {
             const [got] = await Promise.all([file ? routeTaskMap.accept(task, file) : routeTaskMap.load(task), loadEngine()]);
             if (session !== own) return;
-            own.data = got.data; own.image = got.image; own.project = routeMapParticipant.toProject(got.data); own.status = 'ready';
+            const project = routeMapParticipant.toProject(got.data), pair = sim => { const known = routeSimulation(sim); return known ? known.scale + '/' + known.realScale : ''; };
+            // Real and simulated data never mix: the map and the task have to say the same.
+            if (pair(project.grid.simulation) !== pair(task.sim)) throw Error(tr('Kartes režģis neatbilst šim uzdevumam. Pasakiet to vadītājam.', 'The grid of the map does not match this task. Tell the instructor.'));
+            own.data = got.data; own.image = got.image; own.project = project; own.status = 'ready';
         } catch (error) {
             if (session !== own) return;
             own.status = file || error?.code === 'missing' ? 'file' : 'error';
@@ -78,10 +81,15 @@
         sync();
     }
 
+    // The simulated training grid of the map (map.participant v 4). It stays with the project when the grid is not drawn, because
+    // the instruments take their scale from it.
+    const simulation = () => routeSimulation(session.project?.grid.simulation);
+    // A map with the real grid printed in its picture does not go together with a simulated one.
+    const layerChoice = () => mapEngine.layers().filter(l => l.kind === 'base' && !(simulation() && l.printedGrid));
     function shownProject() {
         const { project, ui } = session, out = { ...project };
-        if (control('layers') && mapEngine.layers().some(l => l.id === ui.layer)) out.layers = [{ id: ui.layer, visible: true, opacity: 1 }, ...project.layers.slice(1)];
-        if (control('grid') && !ui.grid) out.grid = { type: 'none' };
+        if (control('layers') && layerChoice().some(l => l.id === ui.layer)) out.layers = [{ id: ui.layer, visible: true, opacity: 1 }, ...project.layers.slice(1)];
+        if (control('grid') && !ui.grid) out.grid = { type: 'none', ...(simulation() && { simulation: project.grid.simulation }) };
         return out;
     }
     function createMap() {
@@ -268,7 +276,7 @@
             if (control('pan') || control('zoom')) html += button('fit', control('zoom') ? tr('Visa karte', 'Whole map') : tr('Kartes sākuma vieta', 'Starting place'), glyph('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'));
             if (control('layers') && data.online) {
                 const current = ui.layer || data.online.layerId;
-                html += '<label class="rwm-layer"><span>' + tr('Kartes veids', 'Map type') + '</span><select id="rwm-layer">' + mapEngine.layers().filter(l => l.kind === 'base')
+                html += '<label class="rwm-layer"><span>' + tr('Kartes veids', 'Map type') + '</span><select id="rwm-layer">' + layerChoice()
                     .map(l => '<option value="' + E(l.id) + '"' + (l.id === current ? ' selected' : '') + '>' + E(l.title) + '</option>').join('') + '</select></label>';
             }
         }
@@ -300,7 +308,8 @@
     function paintSystem(geographic) {
         const label = $id('rwm-system');
         label.hidden = !geographic;
-        fill(label, !geographic ? '' : session.project.grid.type === 'mgrs' && session.ui.grid ? tr('Režģis kartē: MGRS. Atbildes kartītē: LKS-92', 'Grid on the map: MGRS. Answers on the card: LKS-92')
+        const sim = simulation();
+        fill(label, !geographic ? '' : sim ? E(sim.title) + '<br>' + E(sim.text) : session.project.grid.type === 'mgrs' && session.ui.grid ? tr('Režģis kartē: MGRS. Atbildes kartītē: LKS-92', 'Grid on the map: MGRS. Answers on the card: LKS-92')
             : tr('Koordinātas: LKS-92', 'Coordinates: LKS-92'));
     }
     // How large the map is on this screen right now. It is only information: distances belong to the scale of the task.
@@ -309,8 +318,10 @@
         if (!label) return;
         label.hidden = !now;
         if (!now) return;
-        const step = 10 ** Math.max(0, Math.floor(Math.log10(now)) - 1);
-        fill(label, tr('Ekrānā ap ', 'On screen about ') + ratio(Math.round(now / step) * step));
+        // With a simulated grid every scale the participant sees belongs to the simulated one.
+        const sim = simulation(), seen = sim ? now * sim.scale / sim.realScale : now;
+        const step = 10 ** Math.max(0, Math.floor(Math.log10(seen)) - 1);
+        fill(label, tr('Ekrānā ap ', 'On screen about ') + ratio(Math.round(seen / step) * step));
     }
     const askFile = () => '<h2>' + tr('Šim uzdevumam vajag kartes failu', 'This task needs a map file') + '</h2><p class="muted mt-s">' +
         tr('Izvēlieties failu, ko saņēmāt no vadītāja.', 'Choose the file you received from the instructor.') +
