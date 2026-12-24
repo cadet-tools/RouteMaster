@@ -223,7 +223,8 @@ Adresi ārējam meklētājam sūta tikai pēc «Meklēt»; koordinātas nolasa u
 Kartītes dotie un vērtētie skaitļi vienmēr ir LKS-92. MGRS režģis ir vadītāja kartes slānis un vadītāja izdruka.
 
 - Interaktīvajā kartē dalībnieks redz LKS-92 režģi ar to pašu soli: uzdevuma karti veido ar `routeMapParticipant.from(version, { answers: 'lks92', … })`. Bez `answers` režģis paliek kā versijā; tas vajadzīgs tikai agrāk izdotu uzdevumu kontrolsummai.
-- Ja dalībnieka izdrukai ir MGRS režģis, «Nodot RouteCards» kartīti neveido, līdz izdrukai iestata LKS-92 (poga turpat).
+- Ja dalībnieka izdrukai ir MGRS režģis, «Nodot RouteCards» kartīti neveido, līdz izdrukai iestata LKS-92 (poga turpat) vai izvēlas koordinātas un leņķus nevērtēt. Tad kartītē šo lauku atbilžu nav, un vērtē attālumu un pārējos laukus.
+- Ja MGRS režģis ir interaktīvajai kartei, vadītājs pirms nodošanas redz, ka dalībnieks saņems LKS-92 režģi.
 - Uzdevumi ar atbildēm MGRS sistēmā vēl nav ieviesti.
 
 ### Simboli, kas mērogojas kopā ar karti

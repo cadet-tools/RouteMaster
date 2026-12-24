@@ -349,9 +349,13 @@ const routeMapUI = (() => {
         function cards() {
             const r = currentRoute();
             rules = { ...(rules || model.copy(model.DEFAULTS)), printScale: taskScale() };
+            // Ar MGRS režģi dalībnieka kartē var izsniegt kartīti, kurā koordinātas un leņķus nevērtē (attālums, leģenda, marķējums).
+            const screenMgrs = project.participantView.grid && project.grid.type === 'mgrs', anyMgrs = screenMgrs || project.printProfiles.some(x => x.audience === 'participant' && x.grid.type === 'mgrs');
+            const unmeasured = anyMgrs && rules.fields.from === 'off' ? { from: 'off', to: 'off', angle: 'off' } : undefined;
+            rules.fields = { ...model.DEFAULTS.fields, ...unmeasured };
             let envelope;
             const version = store.versions(project.id).find(v => v.projectRevision === project.revision);
-            try { if (!r) model.fail('no-route'); if (r.pointIds.length < 2) model.fail('short-route'); envelope = model.buildHandoff(project, r.id, engine.measureRoute(model.answerGrid(project), r.id), { ...rules, fields: undefined, publishedMapId: version?.id }); }
+            try { if (!r) model.fail('no-route'); if (r.pointIds.length < 2) model.fail('short-route'); envelope = model.buildHandoff(project, r.id, engine.measureRoute(model.answerGrid(project), r.id), { ...rules, fields: unmeasured, publishedMapId: version?.id }); }
             catch (e) { if (!e.code) throw e; return [h('div', { class: 'card quiet' }, h('h2', {}, t('Vēl nevar nodot', 'Not ready to send')), h('p', { class: 'muted' }, e.code === 'no-route' ? t('Vispirms izveido maršrutu.', 'Create a route first.') : explain(e)))]; }
             const labels = { from: t('No', 'From'), to: t('Uz', 'To'), angle: t('Direkcijas leņķis', 'Grid bearing'), distance: t('Attālums', 'Distance'), legend: t('Leģenda', 'Description'), notes: t('Piezīmes', 'Notes'), mark: t('Marķējums', 'Marking') };
             const choose = (label, value, options, set) => { const s = h('select', { onchange: () => { set(s.value); draw(); } }, options.map(([v, text]) => h('option', { value: v, selected: String(v) === String(value) }, text))); return field(label, s); };
@@ -373,12 +377,11 @@ const routeMapUI = (() => {
                 digits: m => t('Uz papīra šajā mērogā koordinātu noteicēja mazākā iedaļa ir ', 'On paper at this scale the smallest division of the coordinate reader is ') + m.division + t(' m, tāpēc ', ' m, so ') + m.precision + t(' m precizitāti nolasīt nevar. Izvēlies mazāk ciparu vai citu mērogu.', ' m precision cannot be read. Choose fewer digits or another scale.'),
                 paper: m => t('Drukātā karte: ' + m.message, 'Printed map: the coordinate reader does not fit its grid.'),
                 // Uz papīra dalībnieks redzētu citu režģi, nekā viņu vērtē, tāpēc tā kartīti nodot nevar. Interaktīvajā kartē režģi nomaina pati nodošana.
-                mgrs: m => m.on === 'paper' ? [t('Drukātajai dalībnieka kartei ir MGRS režģis, bet kartītes koordinātas un leņķi ir LKS-92 sistēmā. Dalībnieks mērītu vienā sistēmā, bet viņu vērtētu citā. ', 'The printed participant map has an MGRS grid, but the card’s coordinates and bearings are in LKS-92. The participant would measure in one system and be graded in another. '),
-                        !readOnly && h('div', { class: 'map-gap' }, button(t('Dalībnieka izdrukai iestatīt LKS-92', 'Set LKS-92 for the participant print'), () => { if (commit(d => { for (const x of d.printProfiles) if (x.audience === 'participant' && x.grid.type === 'mgrs') x.grid.type = 'lks92'; })) draw(); }, 'sm'))]
-                    : t('Tavā kartē ir MGRS režģis. Dalībnieks interaktīvajā kartē tā vietā redzēs LKS-92 režģi, jo atbildes ir LKS-92 sistēmā.', 'Your map has an MGRS grid. On the interactive map the participant sees the LKS-92 grid instead, because the answers are in LKS-92.'),
+                mgrs: () => [t('Drukātajai dalībnieka kartei ir MGRS režģis, bet kartītes koordinātas un leņķi ir LKS-92 sistēmā. Dalībnieks mērītu vienā sistēmā, bet viņu vērtētu citā. ', 'The printed participant map has an MGRS grid, but the card’s coordinates and bearings are in LKS-92. The participant would measure in one system and be graded in another. '),
+                        !readOnly && h('div', { class: 'map-gap' }, button(t('Dalībnieka izdrukai iestatīt LKS-92', 'Set LKS-92 for the participant print'), () => { if (commit(d => { for (const x of d.printProfiles) if (x.audience === 'participant' && x.grid.type === 'mgrs') x.grid.type = 'lks92'; })) draw(); }, 'sm'))],
                 screen: m => t('Interaktīvā karte: ' + m.message, 'Interactive map: the coordinate reader needs a grid of 1 km or less.')
-            }, conflicts = routeMapPrint.mismatches(project, rules, engine.checkInstruments);
-            const wrongGrid = conflicts.some(m => m.code === 'mgrs' && m.on === 'paper');
+            }, conflicts = routeMapPrint.mismatches(project, rules, engine.checkInstruments).filter(m => m.code !== 'mgrs' || m.on === 'paper');
+            const wrongGrid = conflicts.some(m => m.code === 'mgrs');
             sure.disabled = wrongGrid;
             return [
                 simulated && h('p', { class: 'map-warn' }, t('Šis ir izmēģinājums: nodošana RouteCards tiek tikai simulēta, un kartīte netiek izveidota.', 'This is a trial: the handover to RouteCards is only simulated and no card is created.')),
@@ -391,15 +394,18 @@ const routeMapUI = (() => {
                     choose(t('Leņķis', 'Bearing'), rules.angleStepDeg, [[0.1, '0,1°'], [1, '1°'], [5, '5°']], v => { rules.angleStepDeg = +v; }),
                     choose(t('Attālums', 'Distance'), rules.distanceStepM, [[1, '1 m'], [10, '10 m'], [50, '50 m']], v => { rules.distanceStepM = +v; }),
                     choose(t('Uzdevuma mērogs', 'Task scale'), rules.printScale, taskScales().map(s => [s, '1:' + s.toLocaleString('lv-LV')]), v => setTaskScale(+v)))),
-                h('div', { class: 'card' }, h('h2', {}, t('Mērogs, režģis un instrumenti', 'Scale, grid and instruments')), conflicts.length
+                h('div', { class: 'card' }, h('h2', {}, t('Mērogs, režģis un instrumenti', 'Scale, grid and instruments')),
+                    screenMgrs && h('p', { class: 'map-grid-note' }, t('Tavā kartē ir MGRS režģis. Dalībnieks interaktīvajā kartē tā vietā redzēs LKS-92 režģi, jo uzdevuma koordinātu sistēma ir LKS-92.', 'Your map has an MGRS grid. On the interactive map the participant sees the LKS-92 grid instead, because the task’s coordinate system is LKS-92.')),
+                    anyMgrs && h('div', { class: 'map-rules' }, choose(t('Koordinātas un leņķi', 'Coordinates and bearings'), unmeasured ? 'off' : 'grade', [['grade', t('Vērtēt', 'Grade')], ['off', t('Nevērtēt', 'Do not grade')]], v => { for (const k of ['from', 'to', 'angle']) rules.fields[k] = v; })),
+                    conflicts.length
                     ? h('ul', { class: 'map-conflicts' }, conflicts.map(m => h('li', {}, describe[m.code](m))))
                     : h('p', { class: 'muted' }, t('Nesaderību nav: atbildes var nomērīt ar izvēlēto karti.', 'No conflicts: the answers can be measured on the chosen map.'))),
                 p && h('div', { class: 'card' }, h('h2', {}, t('Aprēķinātās atbildes', 'Calculated answers')), h('p', {}, t('Koordinātu sistēma: LKS-92. Tajā ir gan kartītes skaitļi, gan vērtēšana.', 'Coordinate system: LKS-92, for both the card and the grading.')), h('p', { class: 'muted' }, t('Kurus laukus vērtēt un kurus dot, izvēlies RouteCards.', 'Choose in RouteCards which fields are graded and which are given.')), h('div', { class: 'map-scroll', tabindex: 0, role: 'region', 'aria-label': t('Aprēķinātās atbildes', 'Calculated answers') }, h('table', {},
                     h('thead', {}, h('tr', {}, h('th', {}, t('Posms', 'Leg')), shown.map(k => h('th', {}, labels[k])))),
                     h('tbody', {}, p.legs.map((l, i) => h('tr', {}, h('th', { scope: 'row' }, p.pointNames[i] + ' → ' + p.pointNames[i + 1]), shown.map(k => h('td', { class: ['legend', 'notes', 'mark'].includes(k) ? '' : 'mono' }, l[k] === '' ? '–' : (k === 'angle' ? l[k].replace('.', ',') : l[k]) + (k === 'angle' ? '°' : k === 'distance' ? ' m' : ''), exact(k, i)))))))),
-                    h('p', { class: 'muted map-gap' }, t('Leņķis ir no LKS-92 režģa ziemeļiem. Dalībniekam jāstrādā ar karti, kurai ir tas pats režģis.', 'Bearings are from LKS-92 grid north. The participant must use a map with the same grid.')),
+                    !unmeasured && h('p', { class: 'muted map-gap' }, t('Leņķis ir no LKS-92 režģa ziemeļiem. Dalībniekam jāstrādā ar karti, kurai ir tas pats režģis.', 'Bearings are from LKS-92 grid north. The participant must use a map with the same grid.')),
                     gaps.length > 0 && h('p', { class: 'map-warn' }, t('Dažiem posmiem nav atbildes laukā: ', 'Some legs have no answer for: ') + gaps.map(k => labels[k].toLowerCase()).join(', ') + t('. Tur šo lauku nevērtēs.', '. It will not be graded there.')),
-                    readOnly ? h('p', { class: 'muted' }, t('Arhivētu karti nevar nodot.', 'An archived map cannot be sent.')) : h('div', { class: 'map-send' }, wrongGrid && h('p', { class: 'map-warn' }, t('Kartīti varēs izveidot, kad dalībnieka izdrukas režģis būs LKS-92.', 'The card can be created once the participant print uses the LKS-92 grid.')), h('label', {}, sure, t('Esmu pārbaudījis aprēķinātās atbildes', 'I have checked the calculated answers')), send))
+                    readOnly ? h('p', { class: 'muted' }, t('Arhivētu karti nevar nodot.', 'An archived map cannot be sent.')) : h('div', { class: 'map-send' }, wrongGrid && h('p', { class: 'map-warn' }, t('Kartīti varēs izveidot, kad dalībnieka izdrukas režģis būs LKS-92 vai kad koordinātas un leņķus nevērtēs.', 'The card can be created once the participant print uses the LKS-92 grid or coordinates and bearings are not graded.')), h('label', {}, sure, t('Esmu pārbaudījis aprēķinātās atbildes', 'I have checked the calculated answers')), send))
             ];
         }
 

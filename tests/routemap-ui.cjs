@@ -383,8 +383,18 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             // Kamēr izdruka un vērtēšana ir dažādās sistēmās, kartīti nodot nevar; labojums ir turpat.
             assert.ok(await page.getByLabel('Esmu pārbaudījis aprēķinātās atbildes').isDisabled());
             await look('mgrs');
+            // Ja koordinātas un leņķus nevērtē, MGRS izdruku var izsniegt: kartītē paliek tikai pārējie lauki.
+            const graded = page.locator('.map-rules .map-field').filter({ has: page.getByText('Koordinātas un leņķi', { exact: true }) }).locator('select'), heads = () => page.locator('.map-scroll thead th').allTextContents();
+            assert.ok((await heads()).includes('Direkcijas leņķis'));
+            await graded.selectOption('off');
+            assert.ok(await page.getByLabel('Esmu pārbaudījis aprēķinātās atbildes').isEnabled());
+            assert.deepEqual((await heads()).filter(x => ['No', 'Uz', 'Direkcijas leņķis', 'Attālums'].includes(x)), ['Attālums']);
+            await look('mgrs-off');
+            await graded.selectOption('grade');
+            assert.ok(await page.getByLabel('Esmu pārbaudījis aprēķinātās atbildes').isDisabled());
             await press('Dalībnieka izdrukai iestatīt LKS-92');
             assert.ok(await page.getByLabel('Esmu pārbaudījis aprēķinātās atbildes').isEnabled());
+            assert.equal(await graded.count(), 0);
             await tab('Druka');
             await kind.selectOption('none');
             await kind.selectOption('lks92');
