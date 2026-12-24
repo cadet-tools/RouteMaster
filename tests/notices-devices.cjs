@@ -11,11 +11,6 @@ function createDrive() {
     return {
         files,
         async mock(ctx) {
-            // The online test environment may have no Google client yet.
-            await ctx.route(/\.js(\?|$)/, async route => {
-                const response = await route.fetch(), text = await response.text();
-                return route.fulfill({ response, body: text.replace('const ROUTE_GOOGLE_ID = "";', 'const ROUTE_GOOGLE_ID = "test";') });
-            });
             await ctx.route('https://accounts.google.com/gsi/client', route => route.fulfill({ contentType: 'application/javascript',
                 body: "window.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken:()=>o.callback({access_token:'test',expires_in:3600})})}}}" }));
             await ctx.route('https://www.googleapis.com/**', route => {
@@ -210,6 +205,18 @@ module.exports = async ({ browser, site }) => {
         assert.equal((await count(pc, 'Dace Dators')).works, 0);
         console.log('A deleted work does not come back, the leader decides: ok');
         assert.equal(drive.files.size, 2);
+
+        // A third device with another password: refused, and the copies stay as they were. One account has one synchronisation.
+        for (const p of [pc, phone]) await p.goto('about:blank');
+        const third = await open(phoneSize, true), before = JSON.stringify([...drive.files.values()]);
+        await third.goto(site + '#settings');
+        await third.locator('#drive-connect').click(); await third.locator('#drive output').filter({ hasText: 'Turpini' }).waitFor();
+        await third.locator('#drive-connect').click(); await third.locator('#drive-secret').waitFor();
+        assert.equal(await third.locator('#drive-confirm').isVisible(), false, 'no new password is offered');
+        await third.locator('#drive-secret').fill('another-synthetic-password'); await third.locator('#drive-unlock').click();
+        await third.locator('#drive output').filter({ hasText: 'Nepareiza' }).waitFor();
+        assert.equal(JSON.stringify([...drive.files.values()]), before);
+        console.log('Another password is refused and overwrites nothing: ok');
         assert.deepEqual(errors, []);
     } catch (error) {
         const [pc, phone] = contexts.map(c => c.pages()[0]);

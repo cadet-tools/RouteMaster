@@ -49,8 +49,6 @@ jobs:
       # Dzinēju glabā tikai šajā darbā; to neliek ne artefaktos, ne žurnālā.
       - name: Būve
         if: steps.ready.outputs.yes
-        env:
-          ROUTE_TEST_GOOGLE_ID: ${{ vars.ROUTE_TEST_GOOGLE_ID }}
         run: |
           node test-env/engine.mjs "$RUNNER_TEMP/engine.js"
           node test-env/build.mjs "$RUNNER_TEMP/engine.js"

@@ -35,7 +35,6 @@ const routeDrive = (() => {
         account:['Šī vide jau piesaistīta citam kontam. Izmanto atsevišķu pārlūka profilu.','This workspace belongs to another account. Use a separate browser profile.'],
         conflict:['Atšķirīgas darba vides. Sinhronizācija apturēta. Saglabā pilnu kopiju katrā ierīcē pirms versijas izvēles.','Different workspaces. Sync paused. Back up each device before selecting a version.'],
         auth:['Neizdevās pieslēgties. Atļauj Google uznirstošo logu un piekļuvi lietotnes datiem.','Sign-in failed. Allow the Google popup and app data permission.'],
-        test:['Testa vidē Google konts ir izslēgts, lai testa dati nesajauktos ar īstajiem. Izmanto vietējo darba vidi.','Google accounts are off in the test environment, so test data stays apart from real data. Use the local workspace.'],
         error:['Sinhronizācija neizdevās. Pārbaudi savienojumu un brīvo vietu.','Sync failed. Check your connection and free space.']
     };
     let pending, busy = false, state = 'local', lastList, lastCapture, conflicts;
@@ -477,7 +476,6 @@ const routeDrive = (() => {
         if (capture() !== final) fail('wait');
     }
     async function connect() {
-        if (!ROUTE_GOOGLE_ID) fail('test');
         if (!window.google?.accounts?.oauth2) {
             await new Promise((resolve,reject) => {
                 document.querySelector('script[data-gsi]')?.remove();
