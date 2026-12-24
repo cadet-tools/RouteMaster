@@ -13,9 +13,10 @@ const stop = error => { console.error(error); process.exit(1); };
 process.on('uncaughtException', stop); process.on('unhandledRejection', stop);
 (async () => {
     const site = process.argv[2].replace(/\/$/, ''), test = require(path.resolve(process.argv[3]));
-    const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: require('../tests/browser-args.cjs') });
-    const newContext = browser.newContext.bind(browser);
     const own = require('./server.json').url, real = !!own && process.env.TEST_REAL_SERVER === '1';
+    // The usual arguments close the way to Google's servers altogether; the real server needs it open.
+    const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: require('../tests/browser-args.cjs').filter(arg => !real || !arg.startsWith('--host-resolver-rules')) });
+    const newContext = browser.newContext.bind(browser);
     let calls = 0;
     browser.newContext = async (options = {}) => {
         const context = await newContext(options);
@@ -33,8 +34,8 @@ process.on('uncaughtException', stop); process.on('unhandledRejection', stop);
             } catch (error) { if (!/has been closed/.test(error.message)) throw Error('The built-in server did not answer: ' + error.name); }
         });
         // Nothing in the test environment may reach the public server.
+        await route(url => url.hostname === 'script.google.com' && url.origin + url.pathname !== own, async r => { await r.abort(); stop(Error('Another server called: ' + r.request().url())); });
         context.on('request', r => {
-            if (/^https:\/\/script\.google\./.test(r.url()) && r.url().split('?')[0] !== own) { console.error('Another server called: ' + r.url()); process.exit(1); }
             if (r.url() === (own || site + '/server/exec')) calls++;
         });
         // How the real server behaves: only the action, the time and the error code, never what was sent.
