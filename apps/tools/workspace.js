@@ -464,6 +464,7 @@ function toolOfferRetake() {
 async function toolStart() {
     if (previewMode || presentWin || feedbackPresent) return;
     if (toolContextInvalid) throw Error(uiLanguage === 'en' ? 'Activity or group unavailable. Return to RouteMaster.' : 'Aktivitāte vai grupa nav pieejama. Atgriezies RouteMaster.');
+    await toolRepairOwnSessions();
     const url = new URL(location.href);
     if (typeof ROUTE_MAP !== 'undefined' && toolCards && await toolReceiveMap(url)) return;
     const requestedView = url.searchParams.get('view');
@@ -1125,7 +1126,17 @@ addEventListener('DOMContentLoaded', () => {
             if (version && version < 11) throw Error(uiLanguage === 'en' ? 'Remote work with added columns needs the Apps Script server V11 (now V' + version + '). Update the server, remove the added columns, or use the card in person.' : 'Attālinātam darbam ar papildu kolonnām vajag Apps Script serveri V11 (tagad ir V' + version + '). Atjaunini serveri, noņem papildu kolonnas vai izmanto kartīti klātienē.');
         }
         publishing = true;
-        try { return await basePublish(...args); } finally { publishing = false; setTimeout(routeGradeKeyUpload, 0); }
+        try {
+            const out = await basePublish(...args);
+            if (toolOwnToCard(activeRecord())) { saveWorkspace(); if (!args[0]) render(); }
+            return out;
+        } finally { publishing = false; setTimeout(routeGradeKeyUpload, 0); }
+    };
+    // Every remote participant has their own time; a common start for the group is only for work in person.
+    const baseStart = startSession;
+    startSession = async () => {
+        if (publicTask?.rm === 1 || !publicTask && remoteAllowed()) { await publish(true); throw Error(uiLanguage === 'en' ? 'This group works remotely: each participant’s time starts when they begin. Send them the message below.' : 'Šī grupa strādā attālināti: katram dalībniekam laiks sākas, kad viņš sāk darbu. Nosūti dalībniekiem zemāk redzamo ziņu.'); }
+        return baseStart();
     };
     // V5.11.6 (server V5): the card's grading data go to the server for this group's inbox, so the server can give a remote
     // participant the summary right after submitting (codes and numbers only, never the answers). Sent again when the criteria change.
@@ -1982,6 +1993,44 @@ addEventListener('DOMContentLoaded', () => {
 
 // A session made directly for an activity group (new card from the activity): the record has no separate library card.
 const toolOwnSession = r => !!r && !r.cardTemplate && !r.cardId && !r.retake && routeSuite.isRegistered(r.routeContext);
+// While it waits, the card and the session are one record, so the card can still be edited in one place. Once published, it has
+// to be a session of a library card like every other: the lists, the group row, the message with the link and «Sākt vēlreiz»
+// go by `cardId`. The published record, its id, keys, link and works stay as they are; only the library card is added.
+// The id of the card follows from the session (the same 12 characters backwards), so two synced devices make the same one.
+const toolOwnCardId = record => [...record.id].reverse().join('');
+function toolOwnToCard(record) {
+    if (!toolCards || !toolOwnSession(record) || toolSessionWaits(record)) return false;
+    const id = toolOwnCardId(record);
+    if (workspace.tasks[id] && !workspace.tasks[id].cardTemplate) return false;
+    record.cardId = id;
+    const isNew = !workspace.tasks[id], card = ensureCardTemplate(record);
+    if (isNew) {
+        for (const key of ['created', 'mt', 'gradingChecked']) if (record[key]) card[key] = record[key];
+        // A choice of this card in RouteMaster for another group stays a choice of the same card.
+        for (const key of Object.keys(localStorage).filter(k => k.startsWith('route-suite:v1:chosen-card:'))) {
+            const name = key.slice('route-suite:v1:'.length);
+            if (routeSuite.read(name) === record.id) routeSuite.write(name, id);
+        }
+    }
+    return true;
+}
+// Sessions published before this rule. The in-person screen they opened could also set a common start time on a remote task;
+// a remote participant's time is personal, so that start is taken off again.
+async function toolRepairOwnSessions() {
+    if (!toolCards || standalone || previewMode || storageError) return;
+    let changed = false;
+    captureActive();
+    for (const record of Object.values(workspace.tasks)) {
+        if (toolOwnToCard(record)) changed = true;
+        if (record.published?.rm === 1 && record.published.start && record.cardId === toolOwnCardId(record)) {
+            delete record.published.start; delete record.published.end; changed = true;
+            if (record.id === workspace.activeId) publicTask = cp(record.published);
+        }
+    }
+    if (!changed) return;
+    if (publicTask) assignmentLink = link('task', await packObj(publicTask));
+    saveWorkspace();
+}
 const toolSessionWaits = r => !r.closed && !(r.id === workspace.activeId ? publicTask : r.published);
 // How a group gets a card. First the execution mode, in words the leader chooses themselves; then an activity group of that
 // mode or a new activity (which keeps the mode). A quick in-person group without an activity stays, folded and only under

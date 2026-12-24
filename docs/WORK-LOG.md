@@ -1,5 +1,13 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-25 · V5.16.1 — Aprobācija 27A, A9: publicēta attālinātā nodarbība atvērās klātienes skatā (tikai testa vidē)
+
+- Cēlonis: kartīte, kas izveidota uzreiz aktivitātes grupai («Jauna kartīte» vai karte no RouteMap), ir viens ieraksts bez `cardId`. Grupu saraksts, bibliotēka un ziņas panelis nodarbības atrod tikai pēc `cardId`. Tāpēc pēc publicēšanas rādījās vecais klātienes skats «Sākt laiku un rādīt QR», bet dati bija pareizi. Tas skāra arī klātieni, un pirms V5.16.0 to varēja sasniegt ar «Jauna kartīte».
+- Labojums: publicējot tāda nodarbība iegūst savu bibliotēkas kartīti (`toolOwnToCard`). Nodarbības ID, publikācija, atslēgas, saite, kodi un darbi nemainās. Kartītes ID izriet no nodarbības ID, tāpēc divas sinhronizētas ierīces izveido vienu un to pašu.
+- Jau publicētas nodarbības salabo, atverot RouteCards (`toolRepairOwnSessions`). Ja kļūdainajā skatā attālinātam uzdevumam iestatīts kopīgs sākuma laiks, to noņem.
+- Attālinātai grupai kopīgu laiku vairs nevar sākt. Tās pašas kartītes došana tai pašai grupai atver esošo nodarbību.
+- Tests `own-session`: sešas kombinācijas (klātiene, kopīga saite, individuālas saites; fiziska un interaktīva karte), pārlāde, abi ceļi, agrāk publicēta nodarbība, otra grupa. Bez labojuma tas atkārto A9.
+
 ## 2026-12-25 · V5.16.0 — Aprobācija 27: no aktivitātes grupas uz karti un atpakaļ, 1.–6. punkta apvienošana (tikai testa vidē)
 
 - Aktivitātes grupā var izmantot esošu vai jaunu kartīti un esošu vai jaunu RouteMap karti. Aktivitāte un grupa ceļo adresē, tāpēc no kartes izveidotā kartīte uzreiz pieder šai grupai. Ceļš, kas sākas RouteMap, nav mainīts.

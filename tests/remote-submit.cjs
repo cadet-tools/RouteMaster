@@ -347,7 +347,8 @@ module.exports = async ({browser, site, card}) => {
         await teacher.locator('#main').getByText(/· 1 darbi/).first().waitFor();
         await teacher.locator('.route-find-btn').waitFor();
         await teacher.locator('.route-find-btn').click();
-        await teacher.locator('#route-find-q').fill('parde vertesana');
+        // The settings belong to the library card; the started session keeps its own name (renamed above).
+        await teacher.locator('#route-find-q').fill('attalinata vertesana');
         await teacher.locator('#route-find-list a', {hasText: 'vērtēšana un laiks'}).first().click();
         await teacher.waitForFunction(() => typeof page === 'string' && page === 'settings');
         assert.equal(await learner.locator('.route-find-btn').count(), 0, 'no search for participants');
@@ -398,6 +399,8 @@ module.exports = async ({browser, site, card}) => {
         // Server still V2 (as right after this release): the message carries the full link and says why.
         server.v2 = true;
         await teacher.goto(site + 'routecards/?' + new URLSearchParams({activity: lesson.ctx.activity, group: lesson.ctx.group, task: lesson.task, view: 'qr'}));
+        // An ended session has no message to send, so this one is opened again (it was closed above).
+        await teacher.evaluate(async () => { await appReady; delete activeRecord().closed; saveWorkspace(); page = 'qr'; render(); });
         // V5.11.2: the user sees a plain note (server versions are for developer mode).
         await teacher.locator('#remote-give [data-link-note]').filter({hasText: /neizdevās izveidot/}).waitFor();
         // V5.11.2: the remote group row offers the message, not the QR or presentation, counts RouteMaster work and is marked.

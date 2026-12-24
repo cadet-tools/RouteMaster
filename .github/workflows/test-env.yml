@@ -75,7 +75,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [map-to-grade, activity-modes, intake-recovery, notices-devices, sync-devices, start-stopped]
+        test: [map-to-grade, own-session, activity-modes, intake-recovery, notices-devices, sync-devices, start-stopped]
     env:
       TEST_PHRASE: ${{ secrets.TEST_PHRASE }}
       SITE: ${{ needs.deploy.outputs.url }}
