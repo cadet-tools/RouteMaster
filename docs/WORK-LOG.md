@@ -7,6 +7,7 @@
 - Pie uzdevumiem ar karti RouteMaster rāda kartes veidu.
 - RouteMap puse: grupas nosaukums visās lapās, «Izmantot šai grupai» karšu sarakstā, atpakaļsaites uz grupu.
 - 5. punkts, RouteMap daļa: režģi izslēdzot un atkal ieslēdzot, dalībniekam tas palika izslēgts. Tagad ieslēdzas līdzi; vecākām kartēm ir poga «Rādīt režģi dalībniekam».
+- 3. punkts: dzinējs 0.20.3. Ielādes laikā tuvinot, atceltās flīzes palika uzskaitē kā gaidāmas, tāpēc «Ielādē karti…» nepazuda. Daļējai ielādei ir savs paziņojums.
 - 4. punkts: jauns drukas iestatījums seko redaktora slāņiem; ja karte drukai lieto savus, tas ir pateikts virs lapas.
 - Tests: `map-context`, `map-group`, `routemap-print-ui`.
 
