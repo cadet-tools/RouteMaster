@@ -59,6 +59,8 @@ body.leaflet-dragging .map-canvas,body.leaflet-dragging .map-canvas :is(.leaflet
 .map-lost{display:grid;gap:12px;place-content:center;justify-items:center;height:100%;padding:20px;text-align:center}
 .map-tie th,.map-tie td{padding:4px}
 .map-tie input{width:100%;min-width:0;padding:8px}
+.map-tie-error{white-space:nowrap;font-size:13px}
+.map-tie-error.most{font-weight:700}
 .map-picks button{width:100%;justify-content:flex-start;border-color:transparent;background:transparent;text-align:left}
 .map-picks button.on{background:var(--accent-soft);border-color:var(--accent)}
 .map-picks .muted{font-weight:500;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
