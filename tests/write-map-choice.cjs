@@ -32,7 +32,41 @@ async function main(dir) {
             saveWorkspace();
         }, published);
         await settings();
+        // Nothing is chosen for the leader: not on the card, not in the summary, not on the start page.
+        const none = () => page.locator('[data-map-use^="mode:"]:checked, [data-map-kind]:checked').count();
+        assert.equal(await none(), 0);
+        assert.match(await page.locator('#gradingApprove dl').innerText(), /nav izvēlēta/);
+        await page.evaluate(() => { toolConfirmGrading(); page = 'qr'; render(); });
+        assert.deepEqual([await none(), await page.locator('[data-map-kind]').count()], [0, 2]);
+        assert.match(await page.evaluate(() => publish(true).then(() => 'published', e => e.message)), /izvēlies dalībnieka kartes veidu/);
+        // Groups made earlier wait for the card's choice; one group may be changed without touching the other.
+        const groups = await page.evaluate(() => { const ids = ['A0', 'B0'].map(n => addGroupSession(workspace.activeId, n, '', { prep: 3, limit: 30 }).id); render(); return ids; });
+        assert.equal(await page.locator('[data-grp-row] [data-map-kind]').count(), 4);
+        await settings(); await at('mode:paper').check();
+        const kinds = () => page.evaluate(ids => ids.map(id => toolMapKind(workspace.tasks[id])), groups);
+        assert.deepEqual(await kinds(), ['paper', 'paper']);
+        await page.evaluate(() => { page = 'qr'; render(); });
+        await page.locator(`[data-map-kind="${groups[1]}"][value=digital]`).check();
+        assert.deepEqual([await kinds(), (await use()).mode], [['paper', 'digital'], 'paper']);
+        // The grid hidden from the participant in RouteMap: the coordinate scale is not left without it unnoticed.
+        await page.evaluate(([map, id]) => {
+            map.snapshot.participantView.grid = false; routeSuite.write('map-pub:' + map.id, map);
+            workspace.tasks[id].mapUse = { mode: 'paper' }; render();
+        }, [published, groups[1]]);
+        await page.locator(`[data-map-kind="${groups[1]}"][value=digital]`).check();
+        assert.match(await page.locator('[data-map-grid-note]').innerText(), /dalībniekam tas ir paslēpts/);
+        await page.locator('[data-map-grid-on]').click();
+        assert.equal(await page.locator('[data-map-grid-note]').count(), 0);
+        assert.equal(await page.evaluate(id => workspace.tasks[id].mapUse.show.grid, groups[1]), true);
+        await page.evaluate(ids => {
+            for (const id of ids) delete workspace.tasks[id];
+            delete activeRecord().mapUse; saveWorkspace();
+        }, groups);
+        await settings();
         await at('mode:digital').check();
+        assert.ok(!await at('show:grid').isChecked());
+        await page.locator('#mapChoice [data-map-grid-on]').click();
+        assert.ok(await at('show:grid').isChecked() && !await page.locator('[data-map-grid-note]').count());
         assert.deepEqual([(await use()).mode, (await use()).tools.length, await at('controls:zoom').isChecked()], ['digital', 4, true]);
         await at('tools:protractor').uncheck();
         await at('controls:layers').check();
@@ -90,6 +124,12 @@ async function main(dir) {
         await finishTutorial(work); await fillPerson(work);
         await work.locator('#rwm-canvas :visible').first().waitFor();
         assert.equal(await work.locator('#rwm-layer').count(), 1);
+        // The grid turned on by the leader is there, and the coordinate scale opens on it.
+        assert.deepEqual([task.mp.m.online.grid.type, await work.locator('[data-rwm="grid"]').getAttribute('aria-pressed')], ['lks92', 'true']);
+        await work.locator('[data-rwm="tool:coordinateScale"]').click();
+        await work.locator('#rwm-methods [data-rwm^="method:"]').first().click();
+        await work.locator('[data-rwm="tool:coordinateScale"][aria-pressed=true]').waitFor();
+        if (process.env.SHOTS) await work.screenshot({ path: process.env.SHOTS + '/scale.png' });
         assert.deepEqual(errors, []);
         console.log('write-map-choice: OK');
     } finally { await browser.close(); }

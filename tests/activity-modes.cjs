@@ -45,7 +45,6 @@ module.exports = async ({ browser, site }) => {
             if (typeof ROUTE_MAP !== 'undefined') {
                 routeSuite.write('map-pub:' + map.id, map);
                 activeRecord().mapLink = { projectId: map.projectId, projectRevision: map.projectRevision, routeId: map.snapshot.routes[0].id, publishedMapId: map.id };
-                activeRecord().mapUse = mode === 'digital' ? { mode, tools: ['compass'], controls: { zoom: true, pan: true }, show: { points: true, names: true, route: true, grid: true } } : { mode: 'paper' };
             }
             saveWorkspace();
             return workspace.activeId;
@@ -118,6 +117,17 @@ module.exports = async ({ browser, site }) => {
             const kind = mode === 'person' ? 'person' : 'remote', row = page.locator(`[data-grp-kind="${kind}"] [data-grp-row="${session}"]`);
             await row.waitFor({ timeout: 8000 }).catch(async e => { await shot(page, 'fail'); console.log(await page.evaluate(() => [location.href, page, workspace.activeId, JSON.stringify(Object.values(workspace.tasks).map(r => [r.id, r.title, r.cardTemplate, r.cardId, r.group, r.routeContext])), document.querySelector('#main').innerText.slice(0, 900)])); throw e; });
             assert.equal(await row.locator('.remote-chip').count(), mode === 'person' ? 0 : 1);
+            if (await page.evaluate(() => typeof ROUTE_MAP !== 'undefined')) { // The map is never chosen silently: «Sākt» leads to the choice.
+                assert.match(await row.locator('[data-grp-facts]').innerText(), /Karte: nav izvēlēta/);
+                assert.equal(await row.locator('[data-map-kind]:checked').count(), 0);
+                await row.locator('[data-route-time-form] button[type=submit]').click(); await row.locator('[data-route-time-form].ok').waitFor();
+                await row.locator('[data-a=grpStart]').click();
+                await page.locator('.notice', { hasText: 'izvēlies kartes veidu' }).first().waitFor();
+                assert.equal(await page.evaluate(() => !!publicTask || !document.activeElement.dataset.mapKind), false, 'nothing is published, the choice has the focus');
+                await row.locator(`[data-map-kind][value=${digital === 'digital' ? 'paper' : 'digital'}]`).check(); // and can be changed until then
+                await row.locator(`[data-map-kind][value=${digital}]`).check();
+                await shot(page, name + '-2b-map');
+            }
             const facts = await row.locator('[data-grp-facts]').innerText();
             assert.match(facts, mode === 'person' ? /klātienē/ : /attālināti/, 'the mode is shown before publishing');
             assert.match(facts, digital === 'digital' ? /interaktīva digitālā karte/ : /fiziska karte/, 'the map kind is shown before publishing');
@@ -190,6 +200,7 @@ module.exports = async ({ browser, site }) => {
         assert.match(await row.locator('[data-grp-facts]').innerText(), /klātienē[\s\S]*nav sasaistīta/);
         await row.locator('[data-a=grpStart]').click();
         await page.locator('[data-prep-approve]').click();
+        if (await row.locator('[data-map-kind]').count()) await row.locator('[data-map-kind][value=paper]').check();
         await row.locator('[data-a=grpStart]').click();
         await page.waitForFunction(() => !!publicTask && !!assignmentLink);
         const url = await page.evaluate(() => assignmentLink), learners = [];

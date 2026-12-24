@@ -10,6 +10,11 @@
 - 3. punkts: dzinējs 0.20.3. Ielādes laikā tuvinot, atceltās flīzes palika uzskaitē kā gaidāmas, tāpēc «Ielādē karti…» nepazuda. Daļējai ielādei ir savs paziņojums.
 - 4. punkts: jauns drukas iestatījums seko redaktora slāņiem; ja karte drukai lieto savus, tas ir pateikts virs lapas.
 - Tests: `map-context`, `map-group`, `routemap-print-ui`.
+## 2026-12-24 — Aprobācija 27, 2. un 5. punkts: kartes veids un koordinātu noteicēja režģis (tikai testa vidē)
+
+- 2. punkta cēlonis: kartītei no RouteMap nav `mapUse`, un RouteCards to visur nolasīja kā fizisku karti. Tagad `toolMapKind` šādai kartītei atdod tukšu vērtību, ekrānā ir «nav izvēlēta», un pirms publicēšanas jāizvēlas fiziska vai interaktīva karte (vērtēšanas lapā vai pie grupas lapā «Uzdevumu sākšana»). Izvēle klātienē un attālināti ir viena un tā pati; jau izvēlēto rāda un ļauj mainīt līdz publicēšanai. Jauna datu lauka nav. Jau publicētie uzdevumi, pārkārtojumi un kartītes bez RouteMap kartes nemainās; vecam nepublicētam melnrakstam no RouteMap izvēli prasīs.
+- 5. punkta ķēde: RouteMap redaktorā režģi izslēdzot (`Bez režģa`), izslēdzas arī `participantView.grid`, bet, ieslēdzot atpakaļ, tas palika izslēgts. Šo vērtību iesaldē publicētā versija, un RouteCards to pārņem sākuma izvēlē `mapUse.show.grid`; RouteWrite tad saņem `grid: none`. Redaktoru labo RouteMap pavediens. RouteCards brīdinājums tagad nosauc cēloni un ar pogu «Rādīt režģi dalībniekam» to novērš arī jau publicētai kartes versijai. Validācija nav atslēgta.
+- Testi: `write-map-choice` (arī paslēpta režģa ceļš līdz noteicējam RouteWrite), `activity-modes` (sešas kombinācijas: klātienē, kopīga saite, kodi × fiziska, interaktīva), `map-flow`, `map-to-grade`, `map-remote`, `card-prepare`, `intake-recovery`, `layout-zoom`, `map-nav`. Dzinējs 0.20.2, Chromium. Nav pārbaudīts: īsts telefons, īsta LVM karte.
 
 ## 2026-12-24 — testa vide atbildēja 429: mazāks pārbaužu patēriņš
 

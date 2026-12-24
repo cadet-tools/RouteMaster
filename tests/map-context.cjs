@@ -73,6 +73,20 @@ module.exports = async ({ browser, site }) => {
             assert.match(await page.locator('[data-sess-list=grp] [data-map-kind]').innerText(), /Kartes veids: nav izvēlēts/);
             await fits('group page with a card'); await shot('4-sagatavots');
 
+            // The task of the group cannot start until the kind of map is chosen; the choice is seen in RouteMaster.
+            await page.locator('[data-sess-list=grp] .open-task').click(); await page.waitForURL(/view=qr/); await ready();
+            await page.evaluate(() => { toolConfirmGrading(); render(); });
+            assert.match(await page.evaluate(() => publish(true).then(() => 'published', e => e.message)), /izvēlies dalībnieka kartes veidu/);
+            const choice = page.locator(`[data-map-kind-of="${card.id}"]`);
+            assert.equal(await choice.locator('input:checked').count(), 0);
+            await choice.locator('[value=digital]').check(); await choice.scrollIntoViewIfNeeded();
+            await fits('kind of map'); await shot('4b-kartes-veids');
+            const task = await page.evaluate(async () => { await publish(true); return { map: !!publicTask.mp, group: publicTask.group }; });
+            assert.deepEqual(task, { map: true, group: '9.c' });
+            await toGroup();
+            assert.equal(await page.locator('[data-sess-list=grp] [data-map-kind]').innerText(), 'Kartes veids: interaktīva');
+            assert.match(await step(2), /QR, saite un īsais kods gatavi/);
+
             // An existing map: straight to the handover of that map, and the back link returns to the group.
             await page.locator('#give-map select').selectOption(map.id);
             await page.locator('#give-map button[type=submit]').click();

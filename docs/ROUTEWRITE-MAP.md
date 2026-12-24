@@ -5,7 +5,7 @@ Karte ir papildu panelis blakus nemainītajai RouteWrite darba lapai. Uzdevums b
 | Fails | Uzdevums |
 |---|---|
 | `apps/write-map/panel.js`, `panel.css` | Panelis RouteWrite. Visi nosaukumi sākas ar `rwm-` |
-| `apps/tools/map-choice.js` | Vadītāja izvēle RouteCards sadaļā «Vērtēšana un laiks». Raksta tikai `record.mapUse` |
+| `apps/tools/map-choice.js` | Vadītāja izvēle RouteCards sadaļā «Vērtēšana un laiks» un pie grupas lapā «Uzdevumu sākšana». Raksta tikai `record.mapUse` |
 | `tests/write-map-none.cjs` | Bez kartes: parastā un karšu būve salīdzināta pa soļiem (izkārtojums, attēls, saglabātie dati, pieprasījumi) |
 | `tests/write-map-panel.cjs` | Panelis datorā un telefonā, instrumenti, ierobežojumi, kartes fails, kļūdas |
 | `tests/write-answer-edit.cjs` | Atbildes labošana, arī ar lauku limitiem un «Vispirms kvadrāts» |

@@ -128,7 +128,11 @@ module.exports = async ({ browser, site }) => {
         assert.equal(Object.entries(bare.after).find(([id]) => !(id in again.after))[1].given.legend, false);
 
         // 3. The same path to the grade; the map version travels beside it.
-        const second = await grade({ browser, page, site, errors, ready }, 'Kartīte no kartes', 'Ar karti', legs, ['legend']);
+        const second = await grade({ browser, page, site, errors, ready }, 'Kartīte no kartes', 'Ar karti', legs, ['legend'], { card: async page => {
+            // A card from RouteMap has no map kind until the leader chooses one.
+            assert.match(await page.evaluate(() => publish(true).then(() => 'published', e => e.message)), /izvēlies dalībnieka kartes veidu/);
+            await page.evaluate(() => { activeRecord().mapUse = { mode: 'paper' }; });
+        } });
         assert.deepEqual([second.mapLink, second.assignment.map, second.checked.mapLink], [link, 'pub-test-1', link]);
         assert.deepEqual(Object.keys(second.public).sort(), Object.keys(first.public).sort(), 'the published task has the same fields');
 

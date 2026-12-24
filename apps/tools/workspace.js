@@ -280,6 +280,7 @@ if (toolCards && typeof ROUTE_MAP !== 'undefined') addEventListener('DOMContentL
     let map = null;
     draftTask = (...args) => map ? { ...baseDraft(...args), mp: map } : baseDraft(...args);
     publish = async (...args) => {
+        if (!publicTask && !toolMapKind(activeRecord())) throw Error(uiLanguage === 'en' ? 'First choose the map for the participant: paper or interactive.' : 'Vispirms izvēlies dalībnieka kartes veidu: fiziska vai interaktīva karte.');
         if (!publicTask) map = await toolTaskMap(activeRecord());
         try { return await basePublish(...args); } finally { map = null; }
     };

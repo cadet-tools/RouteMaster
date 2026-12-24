@@ -27,7 +27,7 @@ Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitor
 | Lauks | Kur | Nozīme |
 |---|---|---|
 | `mapLink {projectId, projectRevision, routeId, publishedMapId, calc}` | kartītes ieraksts | No kuras kartes versijas radās atbildes. `calc.exact` ir nenoapaļotās vērtības, tātad atbildes: paliek vadītāja ierīcē un kopijās, ne uzdevumā, ne serverī |
-| `mapUse {mode, tools, controls, show}` | kartītes ieraksts | Vadītāja izvēle: `paper` vai `digital`. Nav lauka: kā līdz šim |
+| `mapUse {mode, tools, controls, show}` | kartītes ieraksts | Vadītāja izvēle: `paper` vai `digital`. Nav lauka: RouteMap kartītei (`mapLink`) kartes veids vēl nav izvēlēts un publicēt nevar; pārējām kartītēm un jau publicētiem uzdevumiem tā ir fiziska karte. Lasi ar `toolMapKind(record)`: `digital`, `paper` vai tukšs |
 | `map` | `assignment:` ieraksts | Publicētās kartes versija Master pusē |
 | `mp {id, h, t, c, s, m}` | publiskais uzdevums | Tikai digitālai kartei: versija, SHA-256, instrumenti, vadība, kartītes mērogs publicēšanas brīdī (bez `s` ir 25 000), tiešsaistes kartes dalībnieka daļa |
 
