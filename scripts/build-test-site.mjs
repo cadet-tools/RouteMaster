@@ -9,7 +9,7 @@ import { addColumns } from './columns-build.mjs';
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const release = '5.14.0';
+const release = '5.15.0';
 // The online test environment (test-env/, docs/TEST-ENV.md): its own server on the same address and a version that grows
 // with every build, because pages and service workers take new files only for a new version.
 const testSite = process.env.ROUTE_TEST_SITE === '1';

@@ -135,11 +135,12 @@ jobs:
           node tests/routemap-print-ui.cjs
           node tests/map-to-grade.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/map-mgrs.cjs http://127.0.0.1:3037/RouteMaster/
+          node tests/map-nav.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/map-remote.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/activity-modes.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/intake-recovery.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/start-stopped.cjs http://127.0.0.1:3037/RouteMaster/
-          node tests/write-stopped-code.cjs http://127.0.0.1:3037/RouteMaster/
+          node tests/write-stopped-code.cjs "$RUNNER_TEMP/map-site/RouteMaster"
           node tests/write-answer-edit.cjs "$RUNNER_TEMP/route-site/RouteMaster"
           node tests/write-map-none.cjs "$RUNNER_TEMP/route-site/RouteMaster" "$RUNNER_TEMP/map-site/RouteMaster"
           node tests/write-map-choice.cjs "$RUNNER_TEMP/map-site/RouteMaster"

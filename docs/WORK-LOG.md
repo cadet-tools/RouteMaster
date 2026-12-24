@@ -1,5 +1,12 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-24 · V5.15.0 — atkārtotās aprobācijas 23 punktu apvienošana (tikai testa vidē)
+
+- Apvienots: sinhronizācija un e-pasts (1., 18.), dzinējs 0.20.0 (2., 3., 5.), RouteMap Studio (4., 6.–8.), druka (9.–17.), RouteMaster (19., 21.), RouteWrite (20., 21.). Versija 5.15.0: savietojamas jaunas funkcijas; QR un servera formāts nemainās, `Code.gs` nav mainīts.
+- RouteMap Studio: vietas meklēšanas adata, «Rādīt maršrutu», «Rādīt kartē», slēdzis simbolu mērogošanai kopā ar karti (`map.project` v3), koordinātu sistēmas noteikumi nodošanā. Navigācija: saite «RouteMaster» galvenē un telefona joslā, visas sadaļas redzamas 360 px platumā, valodas poga darbojas. Testi `map-nav`, `map-mgrs`.
+- Simulētais mācību režģis nav ieviests: īpašnieks vispirms saskaņo konceptu.
+- Produkcijā nekas nav publicēts.
+
 ## 2026-12-24 — aprobācijas V5.14.365 1. un 18. punkts: sinhronizācija un e-pasta piedāvājums
 
 - Cēlonis 1. punktam: ierīce glabāja tikai pēdējās sinhronizācijas kontrolsummas, tāpēc divas neatkarīgas vadītāja izmaiņas nevarēja atšķirt no strīda, un vienīgā izeja bija aizstāt visu darba vidi.
