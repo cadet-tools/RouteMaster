@@ -251,6 +251,14 @@ const routeMapModel = (handoff => {
     }
     // MGRS ir tikai kartes režģis: leņķus, attālumus un atbildes vienmēr rēķina LKS-92.
     const answerGrid = project => project.grid.type === 'mgrs' ? { ...project, grid: { ...project.grid, type: DEFAULTS.grid } } : project;
-    return { answerGrid, withContent, tidy, versionOf, STYLE, LOOK, DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, sameMap, blankProject, publishedFrom, gridDigits, buildHandoff };
+    // Simulētā projektā Studio un kartīte rāda dzinēja simulētos skaitļus; `measureRoute` vienmēr paliek īstais.
+    const measured = (engine, project, routeId) => project.grid.simulation ? engine.simulateRoute(project, routeId) : engine.measureRoute(answerGrid(project), routeId);
+    // Pastāvīgā zīme visur, kur redzami simulētie skaitļi.
+    function simulationText({ scale, realScale }, english = false) {
+        const n = v => v.toLocaleString('lv-LV');
+        return english ? { mark: 'Simulated training grid 1:' + n(scale), note: '1 km on the map = ' + n(1000 * realScale / scale) + ' m on the ground', real: 'Real map scale 1:' + n(realScale) }
+            : { mark: 'Simulēts mācību režģis 1:' + n(scale), note: '1 km kartē = ' + n(1000 * realScale / scale) + ' m dabā', real: 'Īstais kartes mērogs 1:' + n(realScale) };
+    }
+    return { measured, simulationText, answerGrid, withContent, tidy, versionOf, STYLE, LOOK, DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, sameMap, blankProject, publishedFrom, gridDigits, buildHandoff };
 })(typeof module !== 'undefined' ? require('./handoff.js') : routeMapHandoff);
 if (typeof module !== 'undefined') module.exports = routeMapModel;

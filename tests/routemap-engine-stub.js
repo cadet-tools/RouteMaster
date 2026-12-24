@@ -12,6 +12,13 @@ window.mapEngine = (() => {
             const planar = project.routes.find(r => r.id === routeId).pointIds.map(id => ({ id, ...window.mapEngine.placeToGrid(project, project.points.find(p => p.id === id).pos) }));
             return { engine: 'stub', grid: 'lks92', planar, legs: planar.slice(1).map((b, i) => ({ angle: (Math.atan2(b.e - planar[i].e, b.n - planar[i].n) * 180 / Math.PI + 360) % 360, distance: Math.hypot(b.e - planar[i].e, b.n - planar[i].n) })) };
         },
+        // Simulētais režģis: tikai tests; formula ir kā konceptā.
+        simulations: () => window.stubPairs || [{ realScale: 5000, scale: 25000, stepM: 200 }],
+        placeToSimulated(project, pos) { const { anchor, as, scale, realScale } = project.grid.simulation, g = window.mapEngine.placeToGrid(project, pos), k = scale / realScale; return { e: (g.e - anchor.e) * k + as.e, n: (g.n - anchor.n) * k + as.n }; },
+        simulateRoute(project, routeId) {
+            const real = window.mapEngine.measureRoute(project, routeId), { scale, realScale } = project.grid.simulation;
+            return { ...real, grid: 'simulated', planar: real.planar.map(({ id }) => ({ id, ...window.mapEngine.placeToSimulated(project, project.points.find(p => p.id === id).pos) })), legs: real.legs.map(l => ({ angle: l.angle, distance: l.distance * scale / realScale })) };
+        },
         checkInstruments: ({ medium, scale, stepM }) => {
             const need = medium === 'paper' ? 40 * scale / 1000 : 1000, ok = medium === 'paper' ? stepM === need : stepM > 0 && stepM <= need;
             return [{ id: 'coordinateScale', status: ok ? 'ok' : 'unusable', code: ok ? null : stepM ? 'square-size' : 'no-grid', message: ok ? 'Koordinātu noteicējs der.' : 'Koordinātu noteicējs neder.', divisionM: ok ? need / 50 : null, suggestedStepM: ok ? null : need }];
