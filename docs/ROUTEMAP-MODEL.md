@@ -234,6 +234,28 @@ Kartītes dotie un vērtētie skaitļi vienmēr ir LKS-92. MGRS režģis ir vad�
 
 `look.scaleWithMap: true` (shēma `v` 3 projektā, versijā un dalībnieka kartē). Ekrānā simbola izmērs milimetros ir spēkā mērogā 1:25 000 un mainās līdzi kartei. Izslēgtu lauku neglabā. Drukā to neievēro.
 
+### Simulētais mācību režģis
+
+Īstajā 1:5 000 kartē 200 m kvadrāts (uz papīra 4 cm) uzdevumā skaitās 1000 m, tāpēc der 1:25 000 koordinātu noteicējs. Pēc noklusējuma izslēgts. Koncepts un lēmumi: 24.12.2026.
+
+```json
+"grid": { "type": "lks92", "stepM": 200,
+  "simulation": { "realScale": 5000, "scale": 25000,
+    "anchor": { "e": 506000, "n": 312000 }, "as": { "e": 10000, "n": 20000 } } }
+```
+
+- Shēma `v` 4 projektā, versijā un dalībnieka kartē tieši tad, kad lauks ir; `look` tajā nav obligāts. Vecākas programmas v4 atsaka kā jaunāku.
+- Simulētā vērtība = (īstā − `anchor`) × `scale / realScale` + `as`. Reizinātāju kodā neraksta. Leņķi nemainās. Punktu vietas un `stepM` paliek īstie.
+- `anchor` dalās ar `stepM`, `as` ar reizināto soli, citādi numuri nesakristu ar līnijām. Ar MGRS un nekalibrētu karti simulācija nav atļauta.
+- Bez zīmēta režģa paliek `{ "type": "none", "simulation": … }`: pēc simulācijas mēra instrumenti, tāpēc tā nav atkarīga no režģa redzamības. `anchor` tad ir arī dalībnieka kartes datos.
+- Mērogu kombināciju sarakstu dod dzinējs (`mapEngine.simulations()`). Jaunai kombinācijai shēma un moduļi nav jāmaina.
+- Dzinēja `measureRoute` un `placeToGrid` vienmēr ir īstie. Simulētos dod `simulateRoute` (`grid: 'simulated'`) un `placeToSimulated`. `buildHandoff` atsaka, ja tie sajaukti, un ja punkts ir ārpus numuriem 0–999 999 (`simulation-range`).
+- Nodošanā `calc.grid` ir `simulated`, `calc.simulation` ir tas pats lauks, un `printScale` ir simulētais mērogs. `planar`, `exact` un posmi ir tikai simulētie. Kartītē tas nonāk `mapLink.calc.simulation`.
+- Pamatkartes ar iedrukātu īsto režģi (`mapEngine.hasPrintedGrid`) Studio simulācijai neļauj.
+- Zīme «Simulēts mācību režģis 1:25 000 · 1 km kartē = 200 m dabā» ir zem kartes un sadaļās Versijas un Nodot.
+
+Paraugi: `examples/project-simulated.json`, `published-participant-simulated.json`, `handoff-simulated.json`. Pārbauda `tests/map-simulated.cjs` un `tests/map-simulated-ui.cjs`.
+
 ### Saites no citiem moduļiem
 
 | Saite | Atver |

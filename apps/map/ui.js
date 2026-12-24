@@ -12,7 +12,7 @@ const routeMapUI = (() => {
         'participant-pdf': 'A PDF map cannot be given to participants as an interactive map yet, because the file may contain other pages. Use an image or a printed map.', 'look-too-large': 'The drawn symbols are too detailed to travel with the task link. Use simpler symbols or fewer of them.', 'participant-too-large': 'The map has too many points to travel with the task link. Hide point names or the route line, or use fewer points.',
         uncalibrated: 'The map is not calibrated, so angles and distances cannot be calculated.', 'grid-mismatch': 'The map grid does not match the calculation grid.',
         'no-route': 'The route was not found.', 'not-map-file': 'This is not a RouteMap map file.', 'file-damaged': 'The map file is damaged or incomplete.', 'file-too-large': 'The map file is too large.',
-        'nothing-graded': 'Choose at least one graded field.'
+        'nothing-graded': 'Choose at least one graded field.', 'simulation-range': 'A route point is outside the simulated grid numbers. Change the first numbers in the grid settings.'
     };
     function h(tag, props = {}, ...children) {
         const node = document.createElement(tag);
@@ -144,7 +144,7 @@ const routeMapUI = (() => {
                 h('p', { class: 'muted' }, entry.state === 'newer' ? t('Karte veidota jaunākā programmā. Dati nav mainīti; atjauno lapu, lai to atvērtu.', 'Made in a newer program. The data is unchanged; reload the page to open it.') : t('Šo ierakstu nevar atvērt. Dati nav dzēsti.', 'This record cannot be opened. The data has not been deleted.')));
             const p = entry.value, latest = store.versions(p.id)[0];
             return h('li', { class: 'card' },
-                h('div', { class: 'row' }, h('h2', {}, h('a', { href: '#' + p.id }, p.name)), p.source.georef === 'none' && chip(t('Nekalibrēta', 'Not calibrated'), 'warn'),
+                h('div', { class: 'row' }, h('h2', {}, h('a', { href: '#' + p.id }, p.name)), p.source.georef === 'none' && chip(t('Nekalibrēta', 'Not calibrated'), 'warn'), p.grid.simulation && chip(t('Simulēts režģis', 'Simulated grid')),
                     latest ? chip(latest.number + '. ' + t('versija', 'version'), latest.projectRevision === p.revision ? 'ok' : 'warn') : chip(t('Nav publicēta', 'Not published'))),
                 h('p', { class: 'muted' }, t('Punkti: ', 'Points: ') + p.points.length + ' · ' + t('maršruti: ', 'routes: ') + p.routes.length + ' · ' + t('mainīta ', 'changed ') + when(p.updated)),
                 h('div', { class: 'row map-actions' },
@@ -208,8 +208,8 @@ const routeMapUI = (() => {
         const keepView = (view, tell) => { try { project = store.save({ ...project, view }); } catch (e) { if (!e.code) throw e; if (tell) say(explain(e), true); } };
         // Uzdevuma mērogs, pēc kura dalībnieks mēra: vadītāja izvēle, citādi dalībnieka drukas kartes mērogs.
         // Izdotajā kartītē tas iesalst (`cfg.scale`); kartes tuvināšana to nemaina.
-        const taskScale = () => project.view?.taskScale || project.printProfiles.find(p => p.audience === 'participant' && p.extent.scale)?.extent.scale || 25000;
-        const taskScales = () => [...new Set([...SCALES, taskScale(), ...project.printProfiles.map(x => x.extent.scale).filter(Boolean)])].sort((a, b) => a - b);
+        const taskScale = () => project.grid.simulation?.scale || project.view?.taskScale || project.printProfiles.find(p => p.audience === 'participant' && p.extent.scale)?.extent.scale || 25000;
+        const taskScales = () => project.grid.simulation ? [taskScale()] : [...new Set([...SCALES, taskScale(), ...project.printProfiles.map(x => x.extent.scale).filter(Boolean)])].sort((a, b) => a - b);
         const setTaskScale = n => keepView({ ...project.view, taskScale: n }, true);
         function editorView(tab) {
             editor = routeMapEditor.open({ h, t, english: () => lang === 'en', button, field, edit, commit, undo, canUndo: () => history.length > 0, say, explain, engine, assets, relink, tab, routePanel, project: () => project, route: currentRoute, readOnly: () => readOnly,
@@ -218,6 +218,8 @@ const routeMapUI = (() => {
                 taskScale, taskScales, setTaskScale });
             return [editor.node];
         }
+        // Tā pati zīme arī sadaļās, kurās kartes nav.
+        const simulationMark = () => { const s = project.grid.simulation, x = s && model.simulationText(s, lang === 'en'); return s && h('p', { class: 'map-sim' }, h('b', {}, x.mark), ' · ', x.note + '. ' + x.real + '.'); };
         function printView() {
             const issued = store.versions(project.id)[0], newer = issued && !model.sameMap(project, issued.snapshot) && h('p', { class: 'map-warn' },
                 t('Karte ir mainīta pēc ' + issued.number + '. versijas publicēšanas. Šeit drukā jaunāko, vēl nepublicēto karti. ', 'The map has changed since version ' + issued.number + ' was published. This prints the newest, unpublished map. '),
@@ -334,7 +336,7 @@ const routeMapUI = (() => {
         function versions() {
             const list = store.versions(project.id), current = list[0]?.projectRevision === project.revision;
             const view = [['points', t('Punkti', 'Points')], ['names', t('Punktu nosaukumi', 'Point names')], ['route', t('Maršruta līnija', 'Route line')], ['grid', t('Režģis', 'Grid')]];
-            return [
+            return [simulationMark(),
                 h('div', { class: 'card' }, h('h2', {}, t('Ko redz dalībnieks', 'What the participant sees')), h('p', { class: 'muted' }, t('Marķējums dabā, piezīmes un aprēķini dalībnieka kartē nenonāk nekad.', 'Site markings, notes and calculations never reach the participant map.')),
                     h('p', { class: 'muted' }, t('Tas attiecas uz interaktīvo karti RouteWrite. Drukātajai kartei to nosaka drukas iestatījumi.', 'This applies to the interactive map in RouteWrite. The printed map follows its print setup.')),
                     // Maršruta līnija iet caur visiem punktiem, tāpēc ar paslēptiem punktiem tā atklātu to vietas.
@@ -358,7 +360,7 @@ const routeMapUI = (() => {
             rules.fields = { ...model.DEFAULTS.fields, ...unmeasured };
             let envelope;
             const version = store.versions(project.id).find(v => v.projectRevision === project.revision);
-            try { if (!r) model.fail('no-route'); if (r.pointIds.length < 2) model.fail('short-route'); envelope = model.buildHandoff(project, r.id, engine.measureRoute(model.answerGrid(project), r.id), { ...rules, fields: unmeasured, publishedMapId: version?.id }); }
+            try { if (!r) model.fail('no-route'); if (r.pointIds.length < 2) model.fail('short-route'); envelope = model.buildHandoff(project, r.id, model.measured(engine, project, r.id), { ...rules, fields: unmeasured, publishedMapId: version?.id }); }
             catch (e) { if (!e.code) throw e; return [h('div', { class: 'card quiet' }, h('h2', {}, t('Vēl nevar nodot', 'Not ready to send')), h('p', { class: 'muted' }, e.code === 'no-route' ? t('Vispirms izveido maršrutu.', 'Create a route first.') : explain(e)))]; }
             const labels = { from: t('No', 'From'), to: t('Uz', 'To'), angle: t('Direkcijas leņķis', 'Grid bearing'), distance: t('Attālums', 'Distance'), legend: t('Leģenda', 'Description'), notes: t('Piezīmes', 'Notes'), mark: t('Marķējums', 'Marking') };
             const choose = (label, value, options, set) => { const s = h('select', { onchange: () => { set(s.value); draw(); } }, options.map(([v, text]) => h('option', { value: v, selected: String(v) === String(value) }, text))); return field(label, s); };
@@ -386,7 +388,7 @@ const routeMapUI = (() => {
             }, conflicts = routeMapPrint.mismatches(project, rules, engine.checkInstruments).filter(m => m.code !== 'mgrs' || m.on === 'paper');
             const wrongGrid = conflicts.some(m => m.code === 'mgrs');
             sure.disabled = wrongGrid;
-            return [
+            return [simulationMark(),
                 simulated && h('p', { class: 'map-warn' }, t('Šis ir izmēģinājums: nodošana RouteCards tiek tikai simulēta, un kartīte netiek izveidota.', 'This is a trial: the handover to RouteCards is only simulated and no card is created.')),
                 project.routes.length > 1 && routePicker(),
                 h('div', { class: 'card' }, h('h2', {}, t('Karte dalībniekam', 'Map for the participant')), version
@@ -403,7 +405,7 @@ const routeMapUI = (() => {
                     conflicts.length
                     ? h('ul', { class: 'map-conflicts' }, conflicts.map(m => h('li', {}, describe[m.code](m))))
                     : h('p', { class: 'muted' }, t('Nesaderību nav: atbildes var nomērīt ar izvēlēto karti.', 'No conflicts: the answers can be measured on the chosen map.'))),
-                p && h('div', { class: 'card' }, h('h2', {}, t('Aprēķinātās atbildes', 'Calculated answers')), h('p', {}, t('Koordinātu sistēma: LKS-92. Tajā ir gan kartītes skaitļi, gan vērtēšana.', 'Coordinate system: LKS-92, for both the card and the grading.')), h('p', { class: 'muted' }, t('Kurus laukus vērtēt un kurus dot, izvēlies RouteCards.', 'Choose in RouteCards which fields are graded and which are given.')), h('div', { class: 'map-scroll', tabindex: 0, role: 'region', 'aria-label': t('Aprēķinātās atbildes', 'Calculated answers') }, h('table', {},
+                p && h('div', { class: 'card' }, h('h2', {}, t('Aprēķinātās atbildes', 'Calculated answers')), h('p', {}, project.grid.simulation ? t('Koordinātas un attālumi ir simulētajā mācību režģī. Tajā ir gan kartītes skaitļi, gan vērtēšana. Leņķi ir tādi paši kā dabā.', 'Coordinates and distances are in the simulated training grid, for both the card and the grading. Bearings are the same as on the ground.') : t('Koordinātu sistēma: LKS-92. Tajā ir gan kartītes skaitļi, gan vērtēšana.', 'Coordinate system: LKS-92, for both the card and the grading.')), h('p', { class: 'muted' }, t('Kurus laukus vērtēt un kurus dot, izvēlies RouteCards.', 'Choose in RouteCards which fields are graded and which are given.')), h('div', { class: 'map-scroll', tabindex: 0, role: 'region', 'aria-label': t('Aprēķinātās atbildes', 'Calculated answers') }, h('table', {},
                     h('thead', {}, h('tr', {}, h('th', {}, t('Posms', 'Leg')), shown.map(k => h('th', {}, labels[k])))),
                     h('tbody', {}, p.legs.map((l, i) => h('tr', {}, h('th', { scope: 'row' }, p.pointNames[i] + ' → ' + p.pointNames[i + 1]), shown.map(k => h('td', { class: ['legend', 'notes', 'mark'].includes(k) ? '' : 'mono' }, l[k] === '' ? '–' : (k === 'angle' ? l[k].replace('.', ',') : l[k]) + (k === 'angle' ? '°' : k === 'distance' ? ' m' : ''), exact(k, i)))))))),
                     !unmeasured && h('p', { class: 'muted map-gap' }, t('Leņķis ir no LKS-92 režģa ziemeļiem. Dalībniekam jāstrādā ar karti, kurai ir tas pats režģis.', 'Bearings are from LKS-92 grid north. The participant must use a map with the same grid.')),
