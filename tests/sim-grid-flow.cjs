@@ -35,6 +35,7 @@ module.exports = async ({ browser, site }) => {
         assert.ok(!('sim' in ordinary.public) && !('sim' in ordinary.checked.delivery.results[0].detail));
         const real = await review(ordinary);
         assert.equal(await note.count(), 0);
+        assert.ok(!await page.evaluate(() => 'sim' in feedbackData(subs[0])));
         assert.ok(!real.files.flat().join().includes('Režģis'));
 
         // 2. Cards from RouteMap with a simulated grid.
@@ -73,6 +74,7 @@ module.exports = async ({ browser, site }) => {
             assert.ok(!/506000|312000|anchor/.test(JSON.stringify(task.public)));
             const { files, detail } = await review(task);
             assert.deepEqual(detail.sim, { scale, realScale });
+            assert.deepEqual(await page.evaluate(() => feedbackData(subs[0]).sim), { scale, realScale }, 'the result for the participant says it too');
             assert.ok((await note.textContent()).includes(mark));
             await page.emulateMedia({ media: 'print' }); assert.ok(await note.isVisible(), 'the mark is printed'); await page.emulateMedia({ media: null });
             for (const lines of files) { assert.ok(lines[0].endsWith(';Režģis')); for (const line of lines.slice(1)) assert.ok(line.includes(mark) && line.includes(unit), line); }
@@ -91,8 +93,9 @@ module.exports = async ({ browser, site }) => {
         for (const { mark } of done) assert.equal(all.filter(line => line.includes(mark)).length, 1);
         await page.goto(site + '#overview'); await page.locator('#start-tasks').click();
         const dialog = page.locator('.start-dialog');
-        assert.equal(await dialog.locator('.sim-grid-chip').count() > 0, true);
-        assert.equal(await dialog.locator('li, .start-scroll > *').filter({ hasText: 'Parasta kartīte' }).locator('.sim-grid-chip').count() >= 0, true);
+        const items = dialog.locator('.start-scroll [data-search]');
+        assert.equal(await items.count(), 6);
+        assert.equal(await items.filter({ has: page.locator('.sim-grid-chip') }).count(), 4, 'both simulated cards and both their sessions, not the ordinary ones');
         if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-start.png' });
         assert.deepEqual(errors, []);
         console.log('sim-grid-flow: OK');

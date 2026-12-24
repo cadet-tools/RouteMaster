@@ -1,5 +1,13 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-24 — simulētais mācību režģis: RouteCards, RouteCheck un RouteMaster (atsevišķā zarā, nav testa vidē)
+
+- Kartīte no RouteMap ar simulētu režģi nodod uzdevumam tikai abus mērogus (`sim`), arī papīra kartei; rezultātā paliek tas pats. Apzīmējums «Simulēts mācību režģis 1:25 000» un «1 km kartē = 200 m dabā» ir kartītē, vērtēšanas un sākšanas lapā, prezentācijā, RouteCheck (arī drukā), RouteMaster sarakstos un CSV. CSV kolonna «Režģis» ir tikai tad, ja izlasē ir simulēts darbs.
+- Ja kartītei uzliek citu mērogu nekā simulētajam režģim, lapa par to brīdina. Koordinātu noteicēja brīdinājums rēķina ar simulēto režģa soli.
+- `Code.gs` un vērtēšanas formulas nav mainītas. Reizinātāja kodā nav: `sim-grid-flow` pārbauda divus mērogu pārus.
+- Testi: `sim-grid-flow` (klātienē, parasta un simulēta kartīte), `sim-grid-remote` (attālināti, digitāla karte, īstais Code.gs atmiņā). Dzinējs, kas simulēto režģi zīmē, vēl nav pieslēgts, un druka uz papīra nav pārbaudīta.
+- Produkcijā un testa vidē nekas nav publicēts.
+
 ## 2026-12-24 · V5.15.0 — atkārtotās aprobācijas 23 punktu apvienošana (tikai testa vidē)
 
 - Apvienots: sinhronizācija un e-pasts (1., 18.), dzinējs 0.20.2 (2., 3., 5.), RouteMap Studio (4., 6.–8.), druka (9.–17.), RouteMaster (19., 21.), RouteWrite (20., 21.). Versija 5.15.0: savietojamas jaunas funkcijas; QR un servera formāts nemainās, `Code.gs` nav mainīts.

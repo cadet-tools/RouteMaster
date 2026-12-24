@@ -726,7 +726,7 @@ const routePidSeen = new Map();
 let routeMasterImporter = null;
 addEventListener('DOMContentLoaded', () => {
     // V5.11.6: the result for the participant says whether the work was done remotely or in person.
-    if (typeof feedbackData === 'function') { const base = feedbackData; feedbackData = (s, ...rest) => ({ ...base(s, ...rest), rm: s?.remote || publicTask?.rm === 1 ? 1 : 0 }); }
+    if (typeof feedbackData === 'function') { const base = feedbackData; feedbackData = (s, ...rest) => ({ ...base(s, ...rest), rm: s?.remote || publicTask?.rm === 1 ? 1 : 0, ...(routeSuite.sim(publicTask?.sim) ? { sim: routeSuite.sim(publicTask.sim) } : {}) }); }
     if (typeof validSubmissionShape === 'function') {
         const base = validSubmissionShape;
         validSubmissionShape = (payload, legs) => { const ok = base(payload, legs); if (ok && /^[A-Z2-9]{5}$/.test(payload?.pid || '')) routePidSeen.set(String(payload.id), payload.pid); return ok; };
