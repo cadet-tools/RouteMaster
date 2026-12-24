@@ -5,7 +5,7 @@
 - Apvienots: sinhronizācija un e-pasts (1., 18.), dzinējs 0.20.2 (2., 3., 5.), RouteMap Studio (4., 6.–8.), druka (9.–17.), RouteMaster (19., 21.), RouteWrite (20., 21.). Versija 5.15.0: savietojamas jaunas funkcijas; QR un servera formāts nemainās, `Code.gs` nav mainīts.
 - RouteMap Studio: vietas meklēšanas adata, «Rādīt maršrutu», «Rādīt kartē», slēdzis simbolu mērogošanai kopā ar karti (`map.project` v3), koordinātu sistēmas noteikumi nodošanā. Navigācija: saite «RouteMaster» galvenē un telefona joslā, visas sadaļas redzamas 360 px platumā, valodas poga darbojas. Testi `map-nav`, `map-mgrs`.
 - Simulētais mācību režģis nav ieviests: īpašnieks vispirms saskaņo konceptu.
-- Pilnā regresija pēc apvienošanas atrada un ir izlabots: izdotas kartes skatā zemā logā (telefons guļus, 200 % tālummaiņa) cilnes izgāja ārpus lapas, tagad tās ritina savā joslā; poga «Saņemt» vairs nepazūd bez atbildes, ja tajā brīdī fonā pieņem citu darbu, bet sagaida to. Testa `start-stopped` kļūda (RouteMaster pats atver saņemto incidentu, un tests tajā brīdī gāja uz citu lapu) izlabota testā.
+- Pilnā regresija pēc apvienošanas atrada un ir izlabots: izdotas kartes skatā zemā logā (telefons guļus, 200 % tālummaiņa) cilnes izgāja ārpus lapas, tagad tās ritina savā joslā; poga «Saņemt» vairs nepazūd bez atbildes, ja tajā brīdī fonā pieņem citu darbu, bet sagaida to. Testa `start-stopped` kļūda (RouteMaster pats atver saņemto incidentu, un tests tajā brīdī gāja uz citu lapu) izlabota testā. `write-map-panel` daļa `loading` ar dzinēja imitāciju tiek izlaista, jo imitācija flīzes neielādē; ar īsto dzinēju tā iziet.
 - Produkcijā nekas nav publicēts.
 
 ## 2026-12-24 — aprobācijas V5.14.365 1. un 18. punkts: sinhronizācija un e-pasta piedāvājums

@@ -643,7 +643,7 @@ async function main(dir) {
         for (const view of [PC, PHONE]) {
             const { page, context } = await start(task, view);
             await mapReady(page);
-            if (!await page.evaluate(() => typeof mapEngine.printedGridNote === 'function')) { await context.close(); console.log('loading: this engine has no loading message'); return; }
+            if (!await real(page)) { console.log('loading: skipped, the stand-in engine loads no tiles'); return context.close(); }
             let mode = 'slow'; const held = [];
             await context.route(url => url.origin !== new URL(BASE).origin, route => mode === 'slow' ? void held.push(route) : mode === 'fail' ? route.abort() : route.fallback());
             if (view === PHONE) await go(page, 'map');
