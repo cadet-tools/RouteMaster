@@ -66,7 +66,7 @@ const DEVICES = { dators: { viewport: { width: 1280, height: 860 } }, telefons: 
             await press('Jauna dalībnieka karte');
             await open();
             assert.equal(await choice('Lapa').inputValue(), 'A4 landscape');
-            assert.deepEqual((await profile()).layers, (await stored()).layers.filter(l => l.visible).map(l => l.id), 'drukai ir savs slāņu saraksts');
+            assert.equal((await profile()).layers, null, 'jauna druka seko redaktoram');
             const shade = page.locator('.map-print-side input[type=range]');
             await shade.fill('0.6'); await shade.dispatchEvent('change');
             assert.deepEqual([(await profile()).map.opacity, (await stored()).printProfiles[0].map, (await stored()).layers[0].opacity], [.6, undefined, .3]);
@@ -137,6 +137,30 @@ const DEVICES = { dators: { viewport: { width: 1280, height: 860 } }, telefons: 
             await page.getByText('PDF ir gatavs.').waitFor();
             assert.equal(await page.getByText('Lejupielādēt PDF').count(), 0);
             assert.deepEqual(await sheetBox(), place);
+
+            // Aprobācija 27, 4.: redaktorā nomainīta karte mainās arī drukā; savi slāņi paliek, un tas ir redzams.
+            const printed = async () => (await last()).layers.filter(l => l.visible).map(l => l.id), same = page.getByLabel('Tie paši, kas redaktorā'), notice = page.locator('.map-own-layers');
+            const base = async layer => { // tas pats, ko dara slāņu izvēle redaktorā, un atkal uz druku
+                const tab = name => page.locator('.map-tabs').getByRole('link', { name, exact: true }).click();
+                await tab('Karte');
+                await page.getByRole('button', { name: 'Slāņi', exact: true }).click();
+                await page.getByRole('radio', { name: layer === 'base-a' ? 'Parauga karte' : 'Otra karte' }).check();
+                await tab('Druka');
+                await page.locator('.stub-sheet').waitFor();
+                await page.locator('.map-print-side select').first().selectOption((await profile()).id);
+                await open();
+            };
+            await base('base-b');
+            assert.equal((await printed())[0], 'base-b');
+            assert.deepEqual([await same.isChecked(), await notice.count()], [true, 0]);
+            await same.uncheck();
+            assert.equal(await notice.count(), 0, 'saraksts ir savs, bet pagaidām tāds pats');
+            await base('base-a');
+            assert.equal((await printed())[0], 'base-b', 'apzināti izvēlētie slāņi paliek');
+            assert.match(await notice.innerText(), /Šai drukai ir savi kartes slāņi: Otra karte.*Redaktorā ir: Parauga karte/s);
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+            await press('Lietot redaktora slāņus');
+            assert.deepEqual([(await profile()).layers, (await printed())[0], await notice.count()], [null, 'base-a', 0]);
 
             // Izdotajā versijā redaktora skata nav, bet lapa paliek tā pati.
             await page.evaluate(id => { const version = routeMapStore.create({ storage: sessionStorage, prefix: 'route-map-preview:' }).publish(id); location.hash = '#version/' + version.id + '/participant'; }, id);

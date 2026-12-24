@@ -13,8 +13,7 @@ const routeMapPrint = (() => {
         return {
             id, name, audience, page: { size: 'A4', orientation: 'landscape', marginsMm: [10, 10, 10, 10] },
             extent: { area: 'route', paddingM: 200, mode: geo ? 'fixed' : 'fit', scale: geo ? scale : null, rotationDeg: 0 },
-            // Savs saraksts, lai redaktorā nomainīta pamatkarte nemaina jau iestatītu druku. null: tie paši, kas redaktorā.
-            layers: project.source.kind === 'online' ? project.layers.filter(l => l.visible).map(l => l.id) : null,
+            layers: null, // tie paši, kas redaktorā; savus slāņus vadītājs izvēlas apzināti
             map: { opacity: 1 }, // kartes košums tikai šai drukai
             grid: geo ? { type: project.grid.type === 'mgrs' ? 'mgrs' : 'lks92', stepM: stepFor(scale), ...GRID } : { type: 'none' },
             points: { show: 'all', ids: [], names: true, symbolMm: 6 },
@@ -196,6 +195,14 @@ const routeMapPrint = (() => {
             return field(t('Režģa krāsa', 'Grid colour'), i);
         }
         const section = (key, name, ...content) => h('details', { class: 'card map-section', open: !!opened[key], ontoggle: e => { opened[key] = e.currentTarget.open; } }, h('summary', {}, h('h2', {}, name)), content);
+        // Ja drukai ir savi slāņi, kas atšķiras no redaktora, tas ir redzams virs lapas, nevis tikai aizvērtā iestatījumu grupā.
+        function ownLayers(p) {
+            const { source, layers } = project(), used = layers.filter(l => l.visible).map(l => l.id);
+            if (source.kind !== 'online' || !p.layers || p.layers.length === used.length && used.every(x => p.layers.includes(x))) return null;
+            const all = engine.layers(), names = ids => ids.map(x => all.find(l => l.id === x)?.title || x).join(' + ') || t('nav', 'none');
+            return h('div', { class: 'map-warn map-own-layers' }, h('b', {}, t('Šai drukai ir savi kartes slāņi: ', 'This printout has its own map layers: ') + names(p.layers) + '. '), t('Redaktorā ir: ', 'The editor shows: ') + names(used) + '.',
+                !readOnly && h('div', { class: 'map-gap' }, button(t('Lietot redaktora slāņus', 'Use the editor’s layers'), () => change(x => { x.layers = null; }), 'sm')));
+        }
         // Drukai var būt citi slāņi nekā vadītāja ekrānā. Lokālai kartei slāņu nav.
         function layerCard(p) {
             const { source, layers } = project();
@@ -210,6 +217,7 @@ const routeMapPrint = (() => {
             if (!base.some(([x]) => x === now)) base.unshift([now, t('Nepieejams slānis', 'Unavailable layer')]);
             const same = h('input', { type: 'checkbox', checked: !p.layers, disabled: readOnly, onchange: () => change(x => { x.layers = same.checked ? null : [now, ...on.filter(l => l !== now)]; }) });
             return section('layers', t('Karte un slāņi drukā', 'Map and layers in print'), ...slider, h('div', { class: 'map-checks' }, h('label', {}, same, t('Tie paši, kas redaktorā', 'Same as in the editor'))),
+                h('p', { class: 'muted map-gap' }, p.layers ? t('Drukai ir savi slāņi. Ja redaktorā nomaini karti, druka nemainās.', 'This printout has its own layers. Changing the map in the editor does not change it.') : t('Ja redaktorā nomaini karti, mainās arī druka. Lai drukai izvēlētos citu karti, izņem ķeksi.', 'Changing the map in the editor changes the printout too. Clear the box to choose another map for print.')),
                 p.layers && h('div', { class: 'map-rules' }, choose(t('Pamatkarte drukai', 'Base map for print'), now, base, (x, v) => { x.layers = [v, ...x.layers.filter(l => l !== now && l !== v)]; })),
                 p.layers && overlays.length > 0 && h('div', { class: 'map-checks' }, overlays.map(l => tick(l.title, p.layers.includes(l.id), (x, v) => { x.layers = x.layers.filter(q => q !== l.id); if (v) x.layers.push(l.id); }))));
         }
@@ -396,7 +404,7 @@ areaChoice(p, fit),
                         geo && tick(t('Mēroga josla', 'Scale bar'), p.legend.scaleBar, (x, v) => { x.legend.scaleBar = v; })),
                     p.audience === 'participant' && p.routes.ids.length > 0 && h('p', { class: 'map-warn' }, t('Dalībnieks redzēs maršruta līniju.', 'The participant will see the route line.'))),
                 section('texts', t('Teksti', 'Texts'), h('div', { class: 'fields' }, textFields(p))));
-            box.replaceChildren(h('div', { class: 'map-print-main' }, ctx.newer, project().source.rights.print !== 'allowed' && h('p', { class: 'map-warn' }, t('Šīs kartes drukas tiesības nav apstiprinātas. Pirms izdales pārbaudi kartes lietošanas noteikumus.', 'Print rights for this map are not confirmed. Check its terms before handing it out.')), actions, verdict, stage), side);
+            box.replaceChildren(h('div', { class: 'map-print-main' }, ctx.newer, project().source.rights.print !== 'allowed' && h('p', { class: 'map-warn' }, t('Šīs kartes drukas tiesības nav apstiprinātas. Pirms izdales pārbaudi kartes lietošanas noteikumus.', 'Print rights for this map are not confirmed. Check its terms before handing it out.')), ownLayers(p), actions, verdict, stage), side);
             const next = controls()[focus];
             side.scrollTop = top || 0;
             if (focus >= 0 && next?.tagName === tag) next.focus({ preventScroll: true });
