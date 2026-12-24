@@ -4,6 +4,7 @@
 
 - 20. punkts: rezultāta īsā koda lauks telefonā pēc katras zīmes zaudēja fokusu. Cēlonis: lapa mainās katru sekundi (laika skaitītājs pie QR), un lauku tad zīmēja no jauna, jo salīdzināja arī ierakstīto tekstu. Tagad lauks paliek tas pats; ja lapu tiešām zīmē no jauna, kods, fokuss un kursora vieta atgriežas. Kodu un piekļuves darbība nav mainīta.
 - 21. punkts, dalībnieka puse: apturētā darbā arī klātienē ir poga «Iesniegt darbu» ar apstiprinājumu. Iesniedz saglabātās atbildes; labot un mērīt vairs nevar arī pēc pārlādes; incidents un pārkāpumi paliek. Jauna datu lauka nav, ir tikai ieraksts žurnālā.
+- 4. punkts, RouteWrite daļa: kartes stūrī vienmēr rakstīts «Koordinātas: LKS-92»; agrāk publicētam uzdevumam ar MGRS režģi nosauktas abas sistēmas.
 - Jauns tests `tests/write-stopped-code.cjs` (arī `ROUTE_TEST_BROWSER=webkit|firefox`). Īsts iPhone un Android nav pārbaudīts.
 - `baseline/routecheck` nav mainīts. Produkcijā nekas nav publicēts.
 
