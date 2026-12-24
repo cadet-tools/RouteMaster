@@ -89,10 +89,11 @@
         dropMap();
         const start = ui.map || (data.online ? startView(data.online, canvas) : null);
         own.map = mapEngine.createMap(canvas, { project: { ...shownProject(), view: start }, readOnly: true, assets: image ? { [data.image.assetId]: image } : {},
-            controls: { zoom: control('zoom'), pan: control('pan') }, ...(data.online ? { bounds: data.online.bounds } : {}) });
+            controls: { zoom: control('zoom'), pan: control('pan') }, lang: uiLanguage === 'en' ? 'en' : 'lv', ...(data.online ? { bounds: data.online.bounds } : {}) });
         own.map.on('viewChanged', ({ view }) => { ui.map = view; saveUi(); paintScreenScale(); });
-        own.map.on('layerError', ({ error }) => mapNote(error?.code === 'tile-failed'
-            ? tr('Daļa kartes neielādējās. Pārbaudiet internetu.', 'Part of the map did not load. Check the connection.') : error?.message || ''));
+        // The engine itself shows that the map is loading, that the server does not answer, and «Mēģināt vēlreiz».
+        own.map.on('layerError', ({ error }) => { if (error?.code !== 'tile-failed') mapNote(error?.message || ''); });
+        printedGrid();
         const tools = allowed();
         if (tools.length && typeof mapEngine.createInstruments === 'function') {
             // `scale` is the scale of the card: one centimetre of the ruler is then the same distance as on a printed map.
@@ -115,6 +116,13 @@
         if (!note || !text) return;
         note.textContent = text; note.hidden = false;
         clearTimeout(noteTimer); noteTimer = setTimeout(() => { note.hidden = true; }, 8000);
+    }
+    // Some maps have their own grid in the picture. Without a word a hidden grid, or another one over it, looks like a fault.
+    function printedGrid() {
+        const { grid, layers } = shownProject(), printed = !!session.data.online && !!mapEngine.printedGridNote?.(layers[0]?.id, grid.type);
+        if (printed) mapNote(grid.type === 'mgrs' ? tr('Šajā kartē ir iedrukāts arī LKS-92 kilometru režģis, tāpēc redzami divi režģi.', 'This map also has a printed LKS-92 kilometre grid, so two grids are visible.')
+            : tr('Šajā kartē ir iedrukāts LKS-92 kilometru režģis, to izslēgt nevar.', 'This map has a printed LKS-92 kilometre grid, and it cannot be turned off.'));
+        else $id('rwm-note').hidden = true;
     }
 
     function mount() {
@@ -220,7 +228,7 @@
         const [action, value] = button.dataset.rwm.split(':');
         if (action === 'view') setView(value);
         else if (action === 'fit') wholeMap();
-        else if (action === 'grid') { session.ui.grid = !session.ui.grid; saveUi(); session.map.update({ project: shownProject() }); paintTools(); }
+        else if (action === 'grid') { session.ui.grid = !session.ui.grid; saveUi(); session.map.update({ project: shownProject() }); printedGrid(); paintTools(); }
         else if (action === 'compass-fit') { session.tools.fit('compass'); session.ui.tools = session.tools.getState(); saveUi(); paintTools(); }
         else if (action === 'retry') load();
         else if (action === 'methods') { if ($id('rwm-methods').hidden) openMethods(); else closeMethods(true); }
@@ -236,7 +244,7 @@
         if (!session) return;
         if (event.target.matches('[data-rwm-file]')) { const file = event.target.files[0]; if (file) load(file); }
         else if (event.target.id === 'rwm-twist') { session.ui.twist = event.target.value; session.tools.setTwistTarget(session.ui.twist); saveUi(); }
-        else if (event.target.id === 'rwm-layer') { session.ui.layer = event.target.value; saveUi(); session.map.update({ project: shownProject() }); }
+        else if (event.target.id === 'rwm-layer') { session.ui.layer = event.target.value; saveUi(); session.map.update({ project: shownProject() }); printedGrid(); }
     }
     const isOpen = id => !!session.tools?.isVisible(id);
 
@@ -277,6 +285,9 @@
         paintTaskScale(!!map, geographic);
         paintSystem(geographic);
         paintScreenScale();
+        // The messages on the map, the engine's own about loading too, stand below the lines in the corner.
+        const notes = $id('rwm-canvas').nextElementSibling;
+        if (notes.offsetHeight) notes.parentElement.style.setProperty('--vce-status-top', notes.offsetHeight + 18 + 'px');
     }
     const ratio = value => '1:' + String(value).replace(/\B(?=(\d{3})+$)/g, ' ');
     // The scale of the published task: it comes with the task, so zooming or changing the map type never changes it.
