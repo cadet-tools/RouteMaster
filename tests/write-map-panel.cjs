@@ -635,7 +635,48 @@ async function main(dir) {
         console.log('methods: OK');
     };
 
-    const parts = { frame, orient, permissions, methods, glide, fingers, instruments, computer, phone, limited, file, offline }, wanted = process.argv.slice(3);
+    // A slow or silent map server: the engine shows it, once, with a way to try again. The printed grid of a map is explained,
+    // the digits of the grid stay at every zoom.
+    const loading = async () => {
+        const map = structuredClone(example); map.online.layerId = 'topo50';
+        const task = await publishTask(browser, dir, { cfg: { limit: 0 }, patch: online({ m: map, h: sha256(JSON.stringify(map)) }) });
+        for (const view of [PC, PHONE]) {
+            const { page, context } = await start(task, view);
+            await mapReady(page);
+            if (!await page.evaluate(() => typeof mapEngine.printedGridNote === 'function')) { await context.close(); console.log('loading: this engine has no loading message'); return; }
+            let mode = 'slow'; const held = [];
+            await context.route(url => url.origin !== new URL(BASE).origin, route => mode === 'slow' ? void held.push(route) : mode === 'fail' ? route.abort() : route.fallback());
+            if (view === PHONE) await go(page, 'map');
+            const status = page.locator('.vce-status'), own = page.locator('#rwm-note');
+            await page.locator('#rwm-layer').selectOption('ortho');
+            await status.filter({ hasText: 'Ielādē karti' }).waitFor();
+            mode = 'fail'; for (const route of held.splice(0)) await route.abort();
+            await page.locator('.vce-status.is-failed').waitFor();
+            assert.equal(await own.isVisible(), false, 'one message, not two');
+            mode = 'slow'; await status.getByRole('button', { name: 'Mēģināt vēlreiz' }).click();
+            await status.filter({ hasText: 'Ielādē karti' }).waitFor();
+            mode = 'ok'; for (const route of held.splice(0)) await route.fallback();
+            await status.waitFor({ state: 'hidden' });
+            // The printed grid: said when the drawn grid is hidden on such a map, gone when it no longer matters.
+            await page.locator('#rwm-layer').selectOption('topo50');
+            await page.locator('[data-rwm=grid]').click();
+            await own.filter({ hasText: 'iedrukāts LKS-92' }).waitFor();
+            await page.locator('#rwm-layer').selectOption('ortho');
+            assert.equal(await own.isVisible(), false, 'this map has no printed grid');
+            await page.locator('[data-rwm=grid]').click();
+            for (let i = 0; i < 16; i++) {
+                await page.waitForTimeout(350);
+                const digits = await page.locator('.vce-grid-labels').allInnerTexts();
+                assert.match(digits.join(' '), /\d/, 'digits at ' + await page.locator('#rwm-screen-scale').innerText());
+                if (await page.evaluate(() => document.querySelector('.leaflet-control-zoom-in').classList.contains('leaflet-disabled'))) break;
+                await page.locator('.leaflet-control-zoom-in').click();
+            }
+            await context.close();
+        }
+        console.log('loading: OK');
+    };
+
+    const parts = { loading, frame, orient, permissions, methods, glide, fingers, instruments, computer, phone, limited, file, offline }, wanted = process.argv.slice(3);
     try {
         const run = list => Promise.allSettled(list.map(([name, part]) => part().catch(e => { console.error(name + ': FAILED', e); throw e; })));
         const chosen = Object.entries(parts).filter(([name]) => !wanted.length || wanted.includes(name));

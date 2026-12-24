@@ -46,7 +46,7 @@ body.rwm-card #rwm-pane { visibility:hidden; }
 .rwm-body { position:relative; flex:1; min-height:0; }
 #rwm-canvas { position:absolute; inset:0; isolation:isolate; background:var(--surface-2); }
 #rwm-canvas .leaflet-control-attribution a { pointer-events:none; color:inherit; text-decoration:none; }
-#rwm-note { position:absolute; left:60px; right:10px; top:44px; margin:0 auto; width:fit-content; padding:8px 14px; border-radius:10px; background:var(--near-soft); color:var(--near); font-weight:600; }
+#rwm-note { position:absolute; left:60px; right:10px; top:var(--vce-status-top, 44px); margin:0 auto; width:fit-content; padding:8px 14px; border-radius:10px; background:var(--near-soft); color:var(--near); font-weight:600; }
 #rwm-message { position:absolute; inset:0; overflow:auto; padding:28px 24px; background:var(--surface); text-align:center; }
 .rwm-notes { position:absolute; top:10px; right:10px; display:grid; gap:4px; justify-items:end; pointer-events:none; }
 #rwm-scale { max-width:250px; text-align:right; margin:0; padding:3px 9px; border-radius:8px; background:var(--surface); color:var(--ink); font-size:13px; font-weight:600; pointer-events:none; }
