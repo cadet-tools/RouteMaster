@@ -223,7 +223,7 @@ const routeMapEditor = (() => {
         }
         function gridPop() {
             const { type, stepM } = p().grid, kinds = [['lks92', 'LKS-92'], ['mgrs', 'MGRS'], ['none', t('Bez režģa', 'No grid')]];
-            return [h('div', { class: 'pop-list', role: 'radiogroup', 'aria-label': t('Režģis', 'Grid') }, kinds.map(([id, name]) => radio('map-grid', id, name, id === type, d => { d.grid = id === 'none' ? { type: id } : { type: id, stepM: d.grid.stepM || 1000 }; if (id === 'none') d.participantView.grid = false; }))),
+            return [h('div', { class: 'pop-list', role: 'radiogroup', 'aria-label': t('Režģis', 'Grid') }, kinds.map(([id, name]) => radio('map-grid', id, name, id === type, d => { d.grid = id === 'none' ? { type: id } : { type: id, stepM: d.grid.stepM || 1000 }; if (id === 'none') d.participantView.grid = false; else if (type === 'none') d.participantView.grid = true; }))),
                 printedGrid(),
                 engine.gridStep && type !== 'none' && field(t('Režģa solis', 'Grid step'), h('select', { disabled: readOnly, onchange: e => { const v = +e.target.value; change(d => { d.grid.stepM = v; }); } }, [...new Set([...STEPS, stepM])].sort((a, b) => a - b).map(s => h('option', { value: s, selected: s === stepM }, km(s) + ' m')))),
                 type !== 'none' && h('p', { class: 'muted' }, t('Tālā skatā līnijas ir retākas, lai karte paliktu salasāma.', 'When zoomed out, lines are sparser so the map stays readable.')),
