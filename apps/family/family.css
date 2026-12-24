@@ -368,6 +368,7 @@ body.route-remote .student.card:has(#route-incident-sent.ok) > :is(.qr, .short-g
 
 /* V5.11.3 remote: the correction request went to the instructor automatically — no QR to show, only the code field. */
 body.route-remote .student:has(#route-request-sent.ok) :is(.qr, .qr-part, .short-give, .short-code) { display:none !important; }
+.route-sim { display:flex; flex-wrap:wrap; justify-content:center; gap:0 8px; width:fit-content; margin:6px auto; padding:3px 12px; border-radius:9px; background:var(--near-soft); color:var(--near); font-size:14px; line-height:1.4; text-align:center; }
 .route-stopped-submit { margin-top:14px; display:grid; gap:8px; justify-items:center; text-align:center; }
 .starts-block { margin:6px 0 2px; } .starts-block ul { margin:6px 0 0; padding-left:18px; } .starts-block li { margin:3px 0; }
 body.route-remote .student.card > p.mt:has(#receiptTimer), body.route-remote .student:has(#route-request-sent) [data-a=scanUnlock] { display:none !important; }
