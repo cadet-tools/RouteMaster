@@ -5,6 +5,7 @@
 - Īpašnieka lēmums: atkārtotā aprobācija notiek ar īstu, atsevišķu V11 izvietojumu, publisko V10 neaiztiek. `Code.gs` nav mainīts.
 - Adresi ieraksta `test-env/server.json`; būve atsakās no publiskā servera. Jauns darbs `apps-script` pēc izvietošanas iziet ceļu ar īsto serveri. Soļi: [APPS-SCRIPT.md](APPS-SCRIPT.md).
 - Pārbaudīts lokāli ar aizstājēju adresi: vietne, `activity-modes`, `notices-devices`. Ar īsto serveri vēl nav pārbaudīts.
+- Drošība: testa kļūdas ziņojums publiskā Actions žurnālā izdrukāja vienu testa vides ieejas biļeti (palaidiens 51482192469). Visas vecās biļetes ir atsauktas (`TICKETS`), un testu žurnālā biļetes un frāzi tagad aizklāj.
 - Īpašnieks izvietoja V11; adrese ierakstīta `test-env/server.json`. Nākamais: atkārtotā aprobācija.
 
 ## 2026-12-23 · V5.14.0 — praktiskās aprobācijas 32 punktu apvienošana (tikai testa vidē)

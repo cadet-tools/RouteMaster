@@ -1,5 +1,6 @@
 // Checks a running test environment: closed without the phrase, open with it. TEST_PHRASE=… node test-env/smoke.mjs <address>
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 
 const site = process.argv[2].replace(/\/$/, ''), phrase = process.env.TEST_PHRASE;
@@ -34,6 +35,9 @@ if (!local) {
     const direct = await fetch(site.replace('routemaster-tests', 'virtual-compass-v2-tests') + '/', { redirect: 'manual' }).catch(() => ({ status: 0 }));
     assert.ok(direct.status === 404 || direct.status === 0, 'V2 has no address of its own: ' + direct.status);
 }
+// Tickets from before the change of TICKETS (worker.mjs) are refused.
+const until = String(Date.now() + 864e5), old = createHmac('sha256', phrase).update(until).digest('hex');
+assert.equal((await ask('/', { headers: { cookie: `route_test=${until}.${old}` } })).status, 401, 'an old ticket');
 const enter = phrase => ask('/ieeja', { method: 'POST', body: JSON.stringify({ phrase }) });
 assert.equal((await enter('nepareiza-fraze')).status, 403);
 const entered = await enter(phrase);

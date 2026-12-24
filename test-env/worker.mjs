@@ -5,7 +5,8 @@ import { loginPage } from './login.mjs';
 import { mailboxPage } from './mailbox.mjs';
 export { TestServer };
 
-const COOKIE = 'route_test', DAYS = 180, encoder = new TextEncoder();
+// A new TICKETS value signs every device out without changing the phrase.
+const COOKIE = 'route_test', TICKETS = '2', DAYS = 180, encoder = new TextEncoder();
 // Browsers ask for these without cookies. They hold only names and icons.
 const OPEN = /\/(?:manifest\.webmanifest|(?:assets|icons)\/(?:icon|apple-touch-icon)[\w-]*\.png)$/;
 
@@ -16,12 +17,12 @@ const unhex = text => new Uint8Array(text.match(/../g).map(pair => parseInt(pair
 
 async function ticket(phrase) {
     const until = String(Date.now() + DAYS * 864e5);
-    return until + '.' + hex(await crypto.subtle.sign('HMAC', await hmac(phrase), encoder.encode(until)));
+    return until + '.' + hex(await crypto.subtle.sign('HMAC', await hmac(phrase), encoder.encode(TICKETS + ':' + until)));
 }
 // Signed with the phrase itself: a new phrase signs every device out.
 async function allowed(request, phrase) {
     const [, until, signature] = (request.headers.get('cookie') || '').match(new RegExp('(?:^|;\\s*)' + COOKIE + '=(\\d+)\\.([a-f0-9]{64})(?:;|$)')) || [];
-    return !!until && Number(until) > Date.now() && crypto.subtle.verify('HMAC', await hmac(phrase), unhex(signature), encoder.encode(until));
+    return !!until && Number(until) > Date.now() && crypto.subtle.verify('HMAC', await hmac(phrase), unhex(signature), encoder.encode(TICKETS + ':' + until));
 }
 // Compares without revealing by timing how much of the phrase was right.
 async function same(a, b) {
