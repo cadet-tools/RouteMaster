@@ -5,7 +5,10 @@
 - Aktivitātes grupā var izmantot esošu vai jaunu kartīti un esošu vai jaunu RouteMap karti. Aktivitāte un grupa ceļo adresē, tāpēc no kartes izveidotā kartīte uzreiz pieder šai grupai. Ceļš, kas sākas RouteMap, nav mainīts.
 - 6. punkts: zaļais paziņojums un teksts «Šai grupai vēl nav kartītes» bija pretruna, nevis paredzēts stāvoklis. Teksts neņēma vērā izvēlēto kartīti. Tagad redzami trīs stāvokļi: kartīte izvēlēta (uzdevums vēl jāsagatavo), uzdevums sagatavots un vēl nav sākts, sākts.
 - Pie uzdevumiem ar karti RouteMaster rāda kartes veidu.
-- Tests: `map-context`.
+- RouteMap puse: grupas nosaukums visās lapās, «Izmantot šai grupai» karšu sarakstā, atpakaļsaites uz grupu.
+- 5. punkts, RouteMap daļa: režģi izslēdzot un atkal ieslēdzot, dalībniekam tas palika izslēgts. Tagad ieslēdzas līdzi; vecākām kartēm ir poga «Rādīt režģi dalībniekam».
+- 4. punkts: jauns drukas iestatījums seko redaktora slāņiem; ja karte drukai lieto savus, tas ir pateikts virs lapas.
+- Tests: `map-context`, `map-group`, `routemap-print-ui`.
 
 ## 2026-12-24 — testa vide atbildēja 429: mazāks pārbaužu patēriņš
 

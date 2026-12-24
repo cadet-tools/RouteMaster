@@ -137,6 +137,7 @@ jobs:
           node tests/map-mgrs.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/map-nav.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/map-context.cjs http://127.0.0.1:3037/RouteMaster/
+          node tests/map-group.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/map-remote.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/activity-modes.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/intake-recovery.cjs http://127.0.0.1:3037/RouteMaster/

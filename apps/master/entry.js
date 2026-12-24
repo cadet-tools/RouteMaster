@@ -251,7 +251,7 @@ function startMaster() {
     // The kind of map of a card that came from RouteMap. It is chosen in RouteCards (mapUse) and only shown here; a card
     // without a choice says so. Tasks given out before the choice existed were always for a paper map.
     const mapKind = card => !card?.mapLink ? '' : card.mapUse?.mode === 'digital' ? t('interaktīva','interactive') : card.mapUse?.mode === 'paper' || card.published ? t('fiziska','paper') : t('nav izvēlēts','not chosen');
-    const mapKindChip = card => { const kind = mapKind(card); return kind ? `<span class="chip" data-map-kind>${t('Kartes veids','Kind of map')}:${kind}</span>` : ''; };
+    const mapKindChip = card => { const kind = mapKind(card); return kind ? `<span class="chip" data-map-kind>${t('Kartes veids','Kind of map')}: ${kind}</span>` : ''; };
     // Every assignment row leads to the real RouteCheck/RouteCards screens: QR (with presentation), receiving, review, editor.
     function rowActions(row, origin) {
         const cards = toolPath('routecards', row.activity, row.group, row.assignment.task, origin);
