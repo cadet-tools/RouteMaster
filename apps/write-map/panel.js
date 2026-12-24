@@ -122,7 +122,7 @@
         pane = document.createElement('section');
         pane.id = 'rwm-pane';
         pane.innerHTML = '<div class="rwm-bar"><div class="rwm-tools" id="rwm-tools"></div><p id="rwm-task-scale" hidden></p><span id="rwm-time" class="timer" aria-hidden="true" hidden></span><div class="rwm-views" id="rwm-views"></div></div>' +
-            '<div class="rwm-body"><div id="rwm-canvas"></div><div class="rwm-notes"><p id="rwm-screen-scale" hidden></p><p id="rwm-scale" hidden></p></div><p id="rwm-note" role="status" hidden></p><div id="rwm-methods" role="dialog" aria-labelledby="rwm-methods-title" hidden></div><div id="rwm-message" hidden></div></div>' +
+            '<div class="rwm-body"><div id="rwm-canvas"></div><div class="rwm-notes"><p id="rwm-system" hidden></p><p id="rwm-screen-scale" hidden></p><p id="rwm-scale" hidden></p></div><p id="rwm-note" role="status" hidden></p><div id="rwm-methods" role="dialog" aria-labelledby="rwm-methods-title" hidden></div><div id="rwm-message" hidden></div></div>' +
             '<div id="rwm-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"></div>';
         const tabs = document.createElement('div');
         tabs.id = 'rwm-tabs';
@@ -275,6 +275,7 @@
         note.hidden = !line;
         fill(note, line || '');
         paintTaskScale(!!map, geographic);
+        paintSystem(geographic);
         paintScreenScale();
     }
     const ratio = value => '1:' + String(value).replace(/\B(?=(\d{3})+$)/g, ' ');
@@ -283,6 +284,13 @@
         const label = $id('rwm-task-scale'), scale = +session.mp.s;
         label.hidden = !ready || !scale;
         fill(label, label.hidden ? '' : '<span>' + tr('Kartes mērogs:', 'Map scale:') + '</span> <b>' + (geographic ? ratio(scale) : tr('nav noteikts', 'not set')) + '</b>');
+    }
+    // The answers of a card are always LKS-92, whatever grid is drawn. A task published earlier may still have an MGRS grid: then both are named.
+    function paintSystem(geographic) {
+        const label = $id('rwm-system');
+        label.hidden = !geographic;
+        fill(label, !geographic ? '' : session.project.grid.type === 'mgrs' && session.ui.grid ? tr('Režģis kartē: MGRS. Atbildes kartītē: LKS-92', 'Grid on the map: MGRS. Answers on the card: LKS-92')
+            : tr('Koordinātas: LKS-92', 'Coordinates: LKS-92'));
     }
     // How large the map is on this screen right now. It is only information: distances belong to the scale of the task.
     function paintScreenScale() {

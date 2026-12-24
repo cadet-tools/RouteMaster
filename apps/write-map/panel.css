@@ -40,7 +40,8 @@ body.rwm-card #rwm-pane { visibility:hidden; }
 #rwm-task-scale span { color:var(--muted); font-size:13px; }
 @container (max-width:1000px) { #rwm-task-scale { flex-direction:column; justify-content:center; gap:0; } }
 /* The scale of the picture on the screen: only information, so it is small and lies on the map. */
-#rwm-screen-scale { margin:0; padding:1px 7px; border-radius:7px; background:color-mix(in srgb, var(--surface) 82%, transparent); color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+#rwm-system, #rwm-screen-scale { margin:0; padding:1px 7px; border-radius:7px; background:color-mix(in srgb, var(--surface) 82%, transparent); color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+#rwm-system { color:var(--ink); font-size:13px; font-weight:600; }
 #rwm-time { flex:none; font-size:18px; font-weight:600; white-space:nowrap; }
 .rwm-body { position:relative; flex:1; min-height:0; }
 #rwm-canvas { position:absolute; inset:0; isolation:isolate; background:var(--surface-2); }
@@ -81,7 +82,7 @@ body.rwm-card #rwm-pane { visibility:hidden; }
     .rwm-view { grid-template-columns:88px 1fr; align-content:center; }
     .rwm-slides { --vci-slides-direction:row; --vci-slides-picture:88px; }
 }
-#rwm-methods[hidden], #rwm-message[hidden], #rwm-scale[hidden], #rwm-task-scale[hidden], #rwm-screen-scale[hidden], #rwm-note[hidden], #rwm-time[hidden] { display:none; }
+#rwm-methods[hidden], #rwm-message[hidden], #rwm-scale[hidden], #rwm-task-scale[hidden], #rwm-system[hidden], #rwm-screen-scale[hidden], #rwm-note[hidden], #rwm-time[hidden] { display:none; }
 .rwm-pick { display:grid; gap:6px; max-width:420px; margin-inline:auto; text-align:left; }
 
 /* The handle between the map and the card. Its area is wider than the drawn handle, so it is easy to catch. */
