@@ -1,5 +1,21 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-24 — aprobācijas V5.14.365 1. un 18. punkts: sinhronizācija un e-pasta piedāvājums
+
+- Cēlonis 1. punktam: ierīce glabāja tikai pēdējās sinhronizācijas kontrolsummas, tāpēc divas neatkarīgas vadītāja izmaiņas nevarēja atšķirt no strīda, un vienīgā izeja bija aizstāt visu darba vidi.
+- Tagad ir trīspusēja apvienošana ar pēdējo kopīgo stāvokli (`apps/master/merge.js`), jautājums tikai par vienu un to pašu ierakstu un atjaunojamas versijas pirms aizstāšanas. Drive datnes formāts un Google pieslēgšanās nav mainīta. Sk. [ARCHITECTURE.md](ARCHITECTURE.md).
+- Pēc Google pieslēgšanās vienu reizi piedāvā e-pasta paziņojumus («Pieslēgt» / «Vēlāk»); ja adrese jau savienota, nerāda.
+- Testi: `sync-merge` (noteikumi un 400 nejauši gadījumi), `sync-devices` (divas ierīces, arī «12» un «32»), `notices-devices`, `wipe-all`. Google visur imitēts. Īsts Google konts ar divām ierīcēm vēl jāpārbauda ar roku.
+- Ierobežojums: kamēr RouteCards vai RouteCheck ir atvērts, tas otras ierīces izmaiņas neielādē; apvienošana notiek, atgriežoties RouteMaster.
+
+## 2026-12-24 — atkārtotās praktiskās aprobācijas 23 punkti: RouteWrite daļa (tikai testa vidē)
+
+- 20. punkts: rezultāta īsā koda lauks telefonā pēc katras zīmes zaudēja fokusu. Cēlonis: lapa mainās katru sekundi (laika skaitītājs pie QR), un lauku tad zīmēja no jauna, jo salīdzināja arī ierakstīto tekstu. Tagad lauks paliek tas pats; ja lapu tiešām zīmē no jauna, kods, fokuss un kursora vieta atgriežas. Kodu un piekļuves darbība nav mainīta.
+- 21. punkts, dalībnieka puse: apturētā darbā arī klātienē ir poga «Iesniegt darbu» ar apstiprinājumu. Iesniedz saglabātās atbildes; labot un mērīt vairs nevar arī pēc pārlādes; incidents un pārkāpumi paliek. Jauna datu lauka nav, ir tikai ieraksts žurnālā.
+- 4. punkts, RouteWrite daļa: kartes stūrī vienmēr rakstīts «Koordinātas: LKS-92»; agrāk publicētam uzdevumam ar MGRS režģi nosauktas abas sistēmas.
+- Jauns tests `tests/write-stopped-code.cjs` (arī `ROUTE_TEST_BROWSER=webkit|firefox`). Īsts iPhone un Android nav pārbaudīts.
+- `baseline/routecheck` nav mainīts. Produkcijā nekas nav publicēts.
+
 ## 2026-12-24 — atkārtotās praktiskās aprobācijas 23 punkti: RouteMaster daļa (tikai testa vidē)
 
 - 19. punkts: pārskatā ir poga «Uzdevumu sākšana». Ja ir viens uzdevums vai kartīte, tā uzreiz atver esošo RouteCards lapu; ja vairāk, vispirms ļauj izvēlēties grupas uzdevumu vai sagatavotu kartīti (ar meklēšanu). Jauna sākšanas ceļa nav.

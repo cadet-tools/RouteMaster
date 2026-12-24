@@ -2031,22 +2031,28 @@ document.addEventListener('submit', e => {
         } catch { say(tr('Pieprasījumu neizdevās nosūtīt. Pārbaudiet internetu un mēģiniet vēlreiz.', 'The request could not be sent. Check the internet and try again.'), false); }
         finally { sending.delete(key); }
     }
+    // Stopped work can be handed in without going on, in person as a QR and remotely through the server (the person's trial, 24.12.2026, point 21).
     function stoppedButton() {
-        if (!remote() || typeof lockedUntil === 'undefined' || !(lockedUntil > Date.now()) || document.querySelector('[data-route-submit-stopped]')) return;
-        if (typeof startedAt === 'undefined' || !startedAt) return;
+        if (typeof publicTask === 'undefined' || !publicTask?.ek || !standalone || page !== 'student' || !(lockedUntil > Date.now()) || !tutorialDone || document.querySelector('[data-route-submit-stopped]')) return;
         const anchor = document.querySelector('#main [data-unlock-code]') || document.querySelector('#main .locked-mark')?.parentElement?.querySelector('h1');
         if (!anchor) return;
-        anchor.insertAdjacentHTML('afterend', `<div class="route-stopped-submit no-print"><p class="muted">${tr('Ja vadītājs neatļauj turpināt, darbu var iesniegt tādu, kāds tas ir — incidents paliek darbā.', 'If the instructor does not allow continuing, you can submit the work as it is — the incident stays in the work.')}</p><button type="button" class="primary" data-route-submit-stopped>${tr('Iesniegt darbu tādu, kāds tas ir', 'Submit the work as it is')}</button></div>`);
+        anchor.insertAdjacentHTML('afterend', `<div class="route-stopped-submit no-print"><p class="muted">${tr('Ja vadītājs neatļauj turpināt, darbu var iesniegt tādu, kāds tas ir. Incidents paliek darbā.', 'If the instructor does not allow continuing, you can submit the work as it is. The incident stays in the work.')}</p><button type="button" class="primary" data-route-submit-stopped>${tr('Iesniegt darbu', 'Submit the work')}</button></div>`);
     }
     document.addEventListener('click', async e => {
         if (!e.target.closest?.('[data-route-submit-stopped]')) return;
         e.preventDefault();
-        const ok = await routeConfirm({ title: tr('Iesniegt apturēto darbu?', 'Submit the stopped work?'), text: tr('Darbu vairs nevarēs turpināt. Tiks iesniegts tas, kas jau aizpildīts, un vadītājs redzēs incidentu.', 'You will not be able to continue. What is filled in will be submitted, and the instructor will see the incident.'), ok: tr('Iesniegt', 'Submit'), cancel: tr('Atcelt', 'Cancel') });
-        if (!ok) return;
+        const ok = await routeConfirm({ title: tr('Iesniegt apturēto darbu?', 'Submit the stopped work?'), text: tr('Darbs tiks pabeigts, un to vairs nevarēs ne turpināt, ne labot. Tiks iesniegts tas, kas jau aizpildīts, un vadītājs redzēs incidentu.', 'The work will be finished, and you will not be able to continue or change it. What is filled in will be submitted, and the instructor will see the incident.'), ok: tr('Iesniegt', 'Submit'), cancel: tr('Atcelt', 'Cancel') });
+        // The instructor may have allowed it, or another tab may have submitted it, while the question was open.
+        if (!ok || !(lockedUntil > Date.now())) return;
         try {
-            events.push({ time: dt(), type: tr('Apturēts darbs iesniegts bez turpināšanas', 'Stopped work submitted without continuing') });
-            lockedUntil = 0; lockStart = 0; try { stopAlarm(); } catch { } try { persistLock(); } catch { }
-            subview = 'preview'; render();
+            // RouteMaster recognises the submission by exactly this text, in every language.
+            events.push({ time: dt(), type: 'Apturēts darbs iesniegts bez turpināšanas' });
+            // The stopped time is not working time, the same as after the instructor's permission.
+            if (lockStart) timeExtra += Math.max(0, Date.now() - lockStart);
+            // A review time that is over closes the answers for good, also after a reload, and the work is submitted by itself then.
+            reviewUntil = 1;
+            lockedUntil = 0; lockStart = 0; violationCount = 0; try { stopAlarm(); } catch { }
+            subview = 'preview'; saveDraft(); persistLock(); render();
             await askSubmit(true); render();
         } catch (err) { notice = String(err?.message || err); noticeTone = 'bad'; render(); }
     });
@@ -2118,7 +2124,8 @@ addEventListener('DOMContentLoaded', () => {
     if (!(/\/routewrite\//.test(location.pathname) || /[?&]preview=1(&|$)/.test(location.search))) return;
     if (typeof openFeedback !== 'function' || typeof shortCodeGet !== 'function') return;
     const en = () => typeof uiLanguage !== 'undefined' && uiLanguage === 'en', tr = (lv, english) => en() ? english : lv;
-    const state = { open: false, value: '', busy: false, error: '' };
+    // `cursor` is set while the participant is in the field: a page drawn anew gives the place back.
+    const state = { open: false, value: '', busy: false, error: '', cursor: null };
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     async function go() {
         const code = shortCodeParse(state.value);
@@ -2128,7 +2135,7 @@ addEventListener('DOMContentLoaded', () => {
             const text = await shortCodeGet(code);
             if (!/(^|[#?&\/])result=/.test(text)) throw Error(tr('Šis nav rezultāta kods.', 'This is not a result code.'));
             await openFeedback(text, { fromScanner: true });
-            Object.assign(state, { open: false, value: '', busy: false, error: '' });
+            Object.assign(state, { open: false, value: '', busy: false, error: '', cursor: null });
             page = 'result'; notice = ''; noticeTone = '';
             if (standalone && !previewMode) replaceRoute(fbRouteHash);
             render(); scrollTo(0, 0);
@@ -2141,19 +2148,31 @@ addEventListener('DOMContentLoaded', () => {
             scan.insertAdjacentHTML('afterend', `<button type="button" data-route-rcode-open>${tr('Ievadīt rezultāta kodu', 'Enter result code')}</button>`);
         const row = scan.parentElement;
         let form = row.parentElement.querySelector('.route-rcode-form');
-        if (!state.open) { form?.remove(); return; }
+        if (!state.open) { state.cursor = null; form?.remove(); return; }
         const html = `<label for="route-rcode-input">${tr('Rezultāta kods (5 zīmes), ko parāda vadītājs', 'Result code (5 characters) shown by the instructor')}</label>
-            <div class="row"><input id="route-rcode-input" class="mono" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="7" inputmode="text" value="${esc(state.value)}" ${state.busy ? 'disabled' : ''}>
+            <div class="row"><input id="route-rcode-input" class="mono" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="7" inputmode="text" ${state.busy ? 'disabled' : ''}>
             <button type="button" class="primary" data-route-rcode-go ${state.busy ? 'disabled' : ''}>${state.busy ? tr('Atver…', 'Opening…') : tr('Atvērt rezultātu', 'Open result')}</button></div>
             ${state.error ? `<p class="bad small" role="alert">${esc(state.error)}</p>` : `<p class="muted small">${tr('Ievadiet to tajā pašā ierīcē un pārlūkā, kurā pildījāt darbu. Kods derīgs vienu reizi.', 'Enter it on the same device and browser used for the work. The code works once.')}</p>`}`;
         if (!form) { form = document.createElement('div'); form.className = 'route-rcode-form notice mt'; row.after(form); force = true; }
-        if (force || form.dataset.html !== html) { form.dataset.html = html; form.innerHTML = html; }
+        // The typed code is not part of the comparison: the page changes every second (the timer above), and a field drawn again
+        // under the participant's finger loses the cursor and closes the keyboard of the phone.
+        if (!force && form.dataset.html === html) return;
+        const input = () => form.querySelector('#route-rcode-input');
+        if (document.activeElement && document.activeElement === input()) state.cursor = [input().selectionStart, input().selectionEnd];
+        form.dataset.html = html; form.innerHTML = html;
+        input().value = state.value;
+        const at = state.cursor;
+        if (at && !state.busy) { input().focus({ preventScroll: true }); input().setSelectionRange(...at); }
     }
     document.addEventListener('click', e => {
         if (e.target.closest('[data-route-rcode-open]')) { state.open = !state.open; state.error = ''; paint(true); if (state.open) document.getElementById('route-rcode-input')?.focus(); }
         if (e.target.closest('[data-route-rcode-go]')) go();
     });
-    document.addEventListener('input', e => { if (e.target.id === 'route-rcode-input') state.value = e.target.value; });
+    const cursor = e => { if (e.target.id === 'route-rcode-input') state.cursor = [e.target.selectionStart, e.target.selectionEnd]; };
+    document.addEventListener('input', e => { if (e.target.id === 'route-rcode-input') { state.value = e.target.value; cursor(e); } });
+    document.addEventListener('focusin', cursor); document.addEventListener('keyup', cursor); document.addEventListener('pointerup', cursor);
+    // Left on purpose (another field, the button), not because the page took the field away: that one is gone a moment later.
+    document.addEventListener('focusout', e => { if (e.target.id === 'route-rcode-input') setTimeout(() => { if (e.target.isConnected && document.activeElement !== e.target) state.cursor = null; }); });
     document.addEventListener('keydown', e => { if (e.target.id === 'route-rcode-input' && e.key === 'Enter') { e.preventDefault(); go(); } });
     new MutationObserver(() => paint(false)).observe(document.body, { childList: true, subtree: true });
 });

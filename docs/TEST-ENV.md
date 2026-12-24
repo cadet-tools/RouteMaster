@@ -66,6 +66,6 @@ TEST_PHRASE=… node test-env/run-test.cjs http://localhost:8787 tests/activity-
 ## Robežas
 
 - Cloudflare nav Apps Script: ātrums, kvotas un izvietošana atšķiras. Pirms publicēšanas V11 joprojām jāpārbauda īstajā Apps Script.
-- Divu ierīču sinhronizāciju `notices-devices` pārbauda ar vides īsto serveri, bet imitētu Google. Īsta Google pieteikšanās jāizmēģina ar roku.
+- Divu ierīču sinhronizāciju `notices-devices` un `sync-devices` pārbauda ar vides īsto serveri, bet imitētu Google. Īsta Google pieteikšanās jāizmēģina ar roku.
 - E-pastā pārbauda saturu, skaitu un adresātu, nevis piegādi īstā pastkastē: to dara Google Apps Script.
 - Bezmaksas plānā ir 100 000 pieprasījumu dienā; katrs lapas fails ir viens pieprasījums.

@@ -11,6 +11,7 @@ module.exports = async ({browser,site,storageState,submission}) => {
     const headers = {'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS','access-control-allow-headers':'*'};
     async function device(ctx) {
         ctx.setDefaultTimeout(11000);
+        await ctx.addInitScript(() => localStorage.setItem('route-suite:v1:mail-offer','1'));
         await ctx.route('https://accounts.google.com/gsi/client',route=>route.fulfill({
             contentType:'application/javascript',body:`window.google={accounts:{oauth2:{initTokenClient:opts=>({requestAccessToken:()=>opts.callback({access_token:'test',expires_in:3600})})}}}`
         }));
@@ -165,7 +166,7 @@ module.exports = async ({browser,site,storageState,submission}) => {
         await phone.locator('#master-profile input').fill('Test phone');
         await phone.locator('#master-profile button').click();
         await phone.locator('#drive-now').click();
-        await wait(phone,/Atšķirīgas/);
+        await wait(phone,/Vajadzīga tava izvēle/);
         assert.equal(await phone.evaluate(()=>routeSuite.read('master-profile')),'Test phone');
         await phone.locator('#drive-off').click();
         assert.equal(await phone.evaluate(()=>sessionStorage.getItem('route-suite:drive:v1:session')),null);
@@ -187,7 +188,7 @@ module.exports = async ({browser,site,storageState,submission}) => {
             await Promise.all([p.waitForEvent('load'), p.locator('#wipe-go').click()]);
             await p.waitForTimeout(800);
         };
-        const localKeys = p => p.evaluate(() => Object.keys(localStorage).filter(k => /^(route-suite:|routemaster:)/.test(k) && !/devlog|ui-language|drive:v1$/.test(k)));
+        const localKeys = p => p.evaluate(() => Object.keys(localStorage).filter(k => /^(route-suite:|routemaster:)/.test(k) && !/devlog|ui-language|mail-offer|drive:v1$/.test(k)));
         await wipe(pc, false);
         assert.deepEqual(await localKeys(pc), [], 'one wipe clears everything locally');
         assert.equal(await pc.evaluate(()=>localStorage.getItem('route-suite:drive:v1')), null, 'Drive is disconnected in this browser');

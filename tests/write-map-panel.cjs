@@ -166,6 +166,18 @@ async function main(dir) {
         await mapReady(page);
         const label = page.locator('#rwm-task-scale'), screen = page.locator('#rwm-screen-scale'), text = async () => (await label.innerText()).replace(/\s+/g, ' ');
         assert.equal(await text(), 'Kartes mērogs: 1:25 000');
+        // One coordinate system for the grid and the answers; a task published earlier with an MGRS grid names both.
+        const system = page.locator('#rwm-system');
+        assert.equal(await system.innerText(), 'Koordinātas: LKS-92');
+        const map = structuredClone(example);
+        map.online.grid.type = 'mgrs';
+        const older = online({ s: 25000, m: map, h: sha256(JSON.stringify(map)) });
+        const old = await start(await publishTask(browser, dir, { cfg: { limit: 0 }, patch: older }), PC);
+        await mapReady(old.page);
+        assert.equal(await old.page.locator('#rwm-system').innerText(), 'Režģis kartē: MGRS. Atbildes kartītē: LKS-92');
+        await old.page.locator('[data-rwm=grid]').click();
+        assert.equal(await old.page.locator('#rwm-system').innerText(), 'Koordinātas: LKS-92');
+        await old.context.close();
         const live = await screen.innerText();
         assert.ok(await label.evaluate(e => parseFloat(getComputedStyle(e).fontSize)) > await screen.evaluate(e => parseFloat(getComputedStyle(e).fontSize)), 'the scale of the task stands out');
         if (await real(page)) {
