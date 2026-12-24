@@ -15,10 +15,12 @@ const script = await readFile(join(root, 'scripts/build-test-site.mjs'), 'utf8')
 const [major, minor, patch] = script.match(/const release = '(\d+\.\d+\.\d+)'/)[1].split('.').map(Number);
 const version = [major, minor, patch * 100000 + count].join('.');
 
+const server = JSON.parse(await readFile(join(root, 'test-env/server.json'), 'utf8')).url;
+
 await rm(out, { recursive: true, force: true });
 await mkdir(site, { recursive: true });
 execFileSync(process.execPath, [join(root, 'scripts/build-test-site.mjs'), join(site, 'RouteMaster')], {
-    stdio: 'inherit', env: { ...process.env, ROUTE_MAP: '1', ROUTE_MAP_ENGINE: engine, ROUTE_TEST_SITE: '1', ROUTE_BUILD_VERSION: version } });
+    stdio: 'inherit', env: { ...process.env, ROUTE_MAP: '1', ROUTE_MAP_ENGINE: engine, ROUTE_TEST_SITE: '1', ROUTE_TEST_SERVER: server, ROUTE_BUILD_VERSION: version } });
 
 // Every page says that it is the test environment. Only a style, so scripts and layout stay as in the public build.
 const mark = '<meta name="robots" content="noindex"><style>html::after{content:"TESTA VIDE";position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;padding:0 8px;border-radius:0 0 6px 6px;background:#9a3412;color:#fff;font:700 9px/13px system-ui,sans-serif;letter-spacing:.06em;pointer-events:none}@media print{html::after{display:none}}</style></head>';
@@ -28,9 +30,9 @@ for (const entry of await readdir(site, { recursive: true })) {
     await writeFile(path, html.replace('</head>', () => mark));
 }
 
-// E-mails stay in the test mailbox, so the e-mail settings lead there.
+// The built-in server keeps e-mails in the test mailbox, so the e-mail settings lead there. Apps Script really sends them.
 const master = join(site, 'RouteMaster/index.html');
-await writeFile(master, (await readFile(master, 'utf8')).replace('</body>', () => `<script>new MutationObserver(() => {
+if (!server) await writeFile(master, (await readFile(master, 'utf8')).replace('</body>', () => `<script>new MutationObserver(() => {
     const status = document.querySelector('#mail-status');
     if (!status || document.querySelector('#test-mailbox')) return;
     const note = document.createElement('p'), link = document.createElement('a');

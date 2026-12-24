@@ -86,3 +86,27 @@ jobs:
           package-manager-cache: false
       - run: npm install --no-save --no-package-lock playwright@1.58.2
       - run: ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium) node test-env/run-test.cjs "$SITE" "tests/${{ matrix.test }}.cjs"
+  # Tas pats ceļš ar īsto Apps Script serveri, ja test-env/server.json tas ir norādīts: klātiene, kopīgā saite, individuālās saites.
+  apps-script:
+    needs: deploy
+    if: needs.deploy.outputs.url
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TEST_PHRASE: ${{ secrets.TEST_PHRASE }}
+      SITE: ${{ needs.deploy.outputs.url }}
+      TEST_REAL_SERVER: '1'
+      ROUTE_MODES: person-paper,shared-digital,codes-paper
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - id: own
+        run: |
+          if grep -q script.google test-env/server.json; then echo "yes=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.own.outputs.yes
+        run: npm install --no-save --no-package-lock playwright@1.58.2
+      - if: steps.own.outputs.yes
+        run: ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium) node test-env/run-test.cjs "$SITE" tests/activity-modes.cjs

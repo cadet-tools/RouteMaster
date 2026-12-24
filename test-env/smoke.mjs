@@ -58,7 +58,13 @@ for (const path of ['/', '/RouteMaster/', '/RouteMaster/routemap/', '/RouteMaste
 }
 assert.equal((await (await ask('/server/exec', { headers })).json()).service, 'route-shortcode');
 const family = await (await ask('/RouteMaster/family.js', { headers })).text();
-assert.ok(family.includes("const ROUTE_SHORTCODE_URL = \"/server/exec\"") && !family.includes('/macros/s/AK'), 'only the test server');
+const { url } = JSON.parse(await readFile(new URL('server.json', import.meta.url), 'utf8')), used = family.match(/const ROUTE_SHORTCODE_URL = "([^"]*)"/)[1];
+assert.equal(used, url || '/server/exec', 'only the test server');
+if (url && !local) {
+    const info = await (await fetch(url)).json(), wanted = Number((await readFile(new URL('../server/apps-script/Code.gs', import.meta.url), 'utf8')).match(/var VERSION = (\d+)/)[1]);
+    assert.ok(info.service === 'route-shortcode' && info.version === wanted, 'Apps Script must be version ' + wanted + ': ' + JSON.stringify(info));
+    console.log('Apps Script version ' + info.version);
+}
 const mailbox = await ask('/pasts', { headers });
 assert.equal(mailbox.status, 200); assert.match(await mailbox.text(), /Testa pastkaste/);
 console.log(files.length + ' files closed without the phrase');

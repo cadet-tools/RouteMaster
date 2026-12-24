@@ -150,3 +150,15 @@ Vajadzīgs tikai attālinātam darbam ar kartītēm, kurām vadītājs pievienoj
 **Secība:** vispirms publicē RouteMaster versiju ar pielāgojamām kolonnām (tā strādā ar V10 un V11), tad izvieto V11: aizstāj visu `Code.gs` ar [V11 kodu](../server/apps-script/Code.gs), saglabā, Izvietot → Pārvaldīt izvietošanas → rediģēt → Jauna versija → Izvietot. Atverot servera adresi, atbildē jābūt `"version":11`.
 
 **Atgriešanās pie V10:** tajā pašā logā izvēlies iepriekšējo versiju vai ielīmē [Code-V10.gs](../server/apps-script/Code-V10.gs). Kartītes ar pievienotām kolonnām attālināti tad vairs nevar izdot.
+
+## Testa serveris (V11, atsevišķs izvietojums)
+
+Testa videi ([TEST-ENV.md](TEST-ENV.md)) ir savs Apps Script projekts ar savu tabulu. Publiskās versijas projektu «Route īsie kodi» neatver un nemaina.
+
+1. <https://script.google.com> → **Jauns projekts**, nosaukums «Route testa serveris». Ieteicams tas pats atsevišķais Google konts, ko lieto testa sinhronizācijai: e-pasta dienas kvota ir vienam kontam kopīga.
+2. Izdzēš sākotnējo kodu, ielīmē visu [`Code.gs`](../server/apps-script/Code.gs) (ne `Code-V9.gs` vai `Code-V10.gs`), saglabā.
+3. Funkcija **install** → **Palaist** → atļauj visas prasītās piekļuves (tabulas, e-pasta sūtīšana, trigeri).
+4. **Izvietot → Jauna izvietošana → Tīmekļa lietotne**: izpildīt kā **Es**, piekļuve **Ikvienam**.
+5. `/exec` adresei jāatbild ar `"version":11`. Adrese nav noslēpums; to ieraksta `test-env/server.json` laukā `url`.
+
+Skripta īpašības un cita konfigurācija nav vajadzīga: `install` pati izveido tabulu un ikdienas tīrīšanu.
