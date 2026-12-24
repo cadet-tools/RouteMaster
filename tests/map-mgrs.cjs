@@ -61,7 +61,10 @@ module.exports = async ({ browser, site }) => {
         await page.locator('.map-rules .map-field').filter({ has: page.getByText('Koordinātas un leņķi', { exact: true }) }).locator('select').selectOption('off');
         const distances = await send();
         for (const leg of distances.answers) assert.deepEqual([leg.from, leg.to, leg.angle, /^\d+$/.test(leg.distance)], ['', '', '', true]);
-        const paper = await grade({ browser, page, site, errors, ready }, distances.title, 'MGRS izdruka', distances.answers, distances.given);
+        const paper = await grade({ browser, page, site, errors, ready }, distances.title, 'MGRS izdruka', distances.answers, distances.given, { card: async page => {
+            await page.evaluate(() => { window.page = page = 'settings'; render(); });
+            await page.locator('[data-map-use="mode:paper"]').check();
+        } });
         assert.equal(paper.public.mp, undefined);
 
         // With the print in LKS-92 everything is graded.
