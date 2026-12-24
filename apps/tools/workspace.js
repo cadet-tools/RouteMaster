@@ -244,14 +244,17 @@ function toolReviewContent(record) {
 
 // Digital map (mapUse.mode === 'digital'): the published task gets `mp`, the participant's part of the card's map version.
 // RouteMap builds that part from a list of permitted fields, so no answers, control marks or project data are in it.
-async function toolTaskMap(record, routeId = record?.mapLink?.routeId) {
+// The numbers of a card are always LKS-92, so the participant gets that grid also when the map was published with MGRS.
+const toolMapChoice = (record, { route = true, answers = true } = {}) => ({ show: record.mapUse.show,
+    ...(route && record.mapLink?.routeId ? { routeId: record.mapLink.routeId } : {}), ...(answers ? { answers: 'lks92' } : {}) });
+async function toolTaskMap(record, kind) {
     const use = record?.mapUse;
     if (use?.mode !== 'digital') return null;
     const en = uiLanguage === 'en', id = routeSuite.id(record.mapLink?.publishedMapId), published = id && routeSuite.read('map-pub:' + id);
     if (!id) throw Error(en ? 'This card has no published map. Publish the map in RouteMap and send the route again, or choose a paper map.' : 'Šai kartītei nav publicētas kartes. Publicē karti RouteMap un nodod maršrutu vēlreiz vai izvēlies fizisku karti.');
     if (!published) throw Error(en ? 'The published map is not on this device. Sync or restore the data, or choose a paper map.' : 'Publicētā karte nav šajā ierīcē. Sinhronizē vai atjauno datus, vai izvēlies fizisku karti.');
     // Only the route of this card: a map can hold the routes of other groups too.
-    const { data, text } = routeMapParticipant.from(published, { show: use.show, ...(routeId ? { routeId } : {}) });
+    const { data, text } = routeMapParticipant.from(published, toolMapChoice(record, kind));
     // Participants get a local map as a file, so its picture must be on this device before the task is given out.
     if (data.image && !await toolMapImage(data)) throw Error(en ? 'The map picture is not on this device. Open the map in RouteMap and add the file again, or choose a paper map.' : 'Kartes attēls nav šajā ierīcē. Atver karti RouteMap un pievieno failu vēlreiz vai izvēlies fizisku karti.');
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
@@ -265,11 +268,11 @@ async function toolMapImage(data) {
 // The same participant map the task was published with: its checksum is in the task, so a later change is refused here, not at the participant.
 async function toolMapFile() {
     const record = activeRecord(), task = publicTask, en = uiLanguage === 'en';
-    // Tasks given out before the map was limited to one route hold the checksum of the map with all routes.
-    let routeId = record.mapLink?.routeId, map = await toolTaskMap(record, routeId);
-    if (map?.h !== task.mp.h) map = await toolTaskMap(record, routeId = null);
+    // Earlier tasks hold the checksum of a map with its own grid, and before that of a map with all routes.
+    let map, kind;
+    for (kind of [{}, { answers: false }, { route: false, answers: false }]) { map = await toolTaskMap(record, kind); if (map?.h === task.mp.h) break; }
     if (map?.h !== task.mp.h) throw Error(en ? 'The map settings were changed after publishing. This task needs the map it was published with.' : 'Kartes iestatījumi pēc publicēšanas ir mainīti. Šim uzdevumam vajag karti, ar kuru tas publicēts.');
-    const { data } = routeMapParticipant.from(routeSuite.read('map-pub:' + map.id), { show: record.mapUse.show, ...(routeId ? { routeId } : {}) });
+    const { data } = routeMapParticipant.from(routeSuite.read('map-pub:' + map.id), toolMapChoice(record, kind));
     downloadFile(fileSafe(title) + ' karte.json', await routeMapParticipant.packFile(data, await toolMapImage(data)), 'application/json');
 }
 if (toolCards && typeof ROUTE_MAP !== 'undefined') addEventListener('DOMContentLoaded', () => {
@@ -651,6 +654,9 @@ function toolTallyExtra(value) {
     return { imp, empty };
 }
 // Compact per-work summary for RouteMaster: who, when, how long, fair-play incidents and every graded field per leg.
+// A stopped work the participant handed in without being allowed to continue carries this entry in its log.
+// It says how the work ended and is not one more incident (scripts/build-test-site.mjs adds it to `isInfo`).
+const toolStoppedEvent = e => /^(?:Apturēts darbs iesniegts bez turpināšanas|Stopped work submitted without continuing)/.test(e?.type || '');
 function toolResultDetail(submission, value) {
     const info = typeof isInfo === 'function' ? isInfo : () => false;
     const legs = value.rows.map((row, i) => ({
@@ -659,7 +665,7 @@ function toolResultDetail(submission, value) {
     }));
     return { group: String(submission.group || '').slice(0, 80), school: String(submission.school || '').slice(0, 100), ins: String(submission.ins || '').slice(0, 80),
         sent: String(submission.sent || '').slice(0, 40), dur: Number.isFinite(+submission.dur) && submission.dur !== null ? +submission.dur : null,
-        viol: (submission.events || []).filter(e => !info(e)).length, ok: value.ok, near: value.near, bad: value.bad, ...toolTallyExtra(value), legs,
+        viol: (submission.events || []).filter(e => !info(e)).length, ...((submission.events || []).some(toolStoppedEvent) ? { stopped: 1 } : {}), ok: value.ok, near: value.near, bad: value.bad, ...toolTallyExtra(value), legs,
         ...(submission.remote ? { remote: 1 } : {}), ...(submission.remoteTrust ? {trust:submission.remoteTrust} : {}), ...(submission.receipt ? { receipt: String(submission.receipt).slice(0, 12) } : {}),
         ...(/^[A-Z2-9]{5}$/.test(submission.pid || '') ? { pid: submission.pid } : {}), ...(submission.issued ? { issued: submission.issued } : {}),
         ...toolResultPayload(submission) };
@@ -1735,7 +1741,20 @@ addEventListener('DOMContentLoaded', () => {
     const kindOfPage = () => page === 'incidents' ? 'inc' : page === 'permissions' ? 'perm' : '';
     const listOf = kind => kind === 'inc' ? incidents : permissions;
     const swap = (html, action, kind) => html.replace(new RegExp(`data-a="ask" data-v="${action}:([^"]+)"`, 'g'), `data-a="askDelete" data-v="${kind}:$1"`);
-    const baseInc = incidentsPage; incidentsPage = () => swap(baseInc(), 'delIncident', 'inc');
+    // The participant may have handed the stopped work in already: then there is nothing left to allow.
+    const handedIn = o => {
+        const ctx = activeRecord()?.routeContext;
+        return !!o && !!ctx && routeData.delivery(ctx.activity, ctx.group, activeRecord().id).results.some(w => w.id === o.id && w.detail?.stopped);
+    };
+    const outcome = html => {
+        if (!selectedIncident) return html;
+        const done = handedIn(selectedIncident);
+        const note = `<p class="notice ${done ? 'ok' : ''} mt-s" data-incident-outcome>${done
+            ? tr('Dalībnieks šo darbu jau ir iesniedzis bez turpināšanas. Atļauja vairs nav vajadzīga; darbs ir sadaļā «Rezultāti».', 'The participant has already submitted this work without continuing. No permission is needed; the work is in Results.')
+            : tr('Ja neatļausiet turpināt, dalībnieks savā ierīcē var spiest «Iesniegt darbu». Tad saņemsiet jau aizpildīto daļu kopā ar pārkāpuma ierakstu.', 'If you do not allow continuing, the participant can press “Submit the work” on their device. You then receive what is filled in, with the incident on record.')}</p>`;
+        return html.replace(/<div class="row mt">(?=<button[^>]*data-a="issueCode")/, note + '$&');
+    };
+    const baseInc = incidentsPage; incidentsPage = () => outcome(swap(baseInc(), 'delIncident', 'inc'));
     if (typeof permissionsPage === 'function') { const basePerm = permissionsPage; permissionsPage = () => swap(basePerm(), 'delPermission', 'perm'); }
     const baseDanger = dangerFor;
     dangerFor = v => {

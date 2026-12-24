@@ -78,7 +78,7 @@ let stage = 'starting Chromium';
         await teacher.getByRole('heading',{name:'Darba pārskats',exact:true}).waitFor();
         await teacher.locator('#main .mod-grid .mod-card').nth(6).waitFor();
         assert.equal(await teacher.locator('#main .mod-card').count(),7);
-        assert.equal(await teacher.locator('#main .mod-card.is-pending[aria-disabled=true]').count(),3);
+        assert.equal(await teacher.locator('#main .mod-card.is-pending[aria-disabled=true]').count(),pending.length);
         assert.equal(await teacher.locator('#main .mod-card.is-pending a').count(),0);
         await teacher.locator('#main .mod-card.is-pending .mod-empty').first().getByText(/modulis izstrādē/).waitFor();
         await teacher.locator('#nav').getByRole('link', { name: 'Grupas', exact: true }).click();
