@@ -82,7 +82,10 @@ module.exports = async ({ browser, site }) => {
         assert.ok(edges.flat().every(Boolean), JSON.stringify(edges));
 
         // Paper map: the ordinary task, without any map field.
-        const paper = await grade({ browser, page, site, errors, ready }, card.title, 'Fiziska karte', card.answers, card.given);
+        const paper = await grade({ browser, page, site, errors, ready }, card.title, 'Fiziska karte', card.answers, card.given, { card: async page => {
+            await page.evaluate(() => { window.page = page = 'settings'; render(); });
+            await page.locator('[data-map-use="mode:paper"]').check();
+        } });
         assert.equal(paper.public.mp, undefined);
         assert.equal(paper.assignment.map, card.link.publishedMapId);
 

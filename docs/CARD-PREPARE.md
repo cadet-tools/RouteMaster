@@ -17,7 +17,7 @@ Maršruta kartīte → Vērtēšana un laiks → Uzdevumu sākšana → Aktivit�
 Agrāk poga nepublicētu nodarbību publicēja uzreiz. Tagad tā tikai atver lapu, un publicē «Sākt» grupas rindā, kur redzams izpildes veids, kartes veids un RouteMaster aktivitāte.
 
 ## Izpildes veids un kartes veids
-- Kartes veids: `record.mapUse.mode`, izvēlas «Vērtēšana un laiks». Izpildes veids: tikai aktivitātes `activity.remote`; kartītē to nedublē.
+- Kartes veids: `record.mapUse.mode`, izvēlas «Vērtēšana un laiks» vai «Uzdevumu sākšana» pie katras vēl nepublicētas grupas (`map-choice.js`). RouteMap kartītei iepriekš nekas nav atzīmēts; kamēr nav izvēlēts, «Sākt» neko nepublicē un parāda izvēli, un arī `publish()` atsaka. Kartītes izvēle aizpilda gaidošās grupas bez izvēles, grupas izvēle aizpilda tukšu kartīti; citu grupu izvēli nemaina. Izpildes veids: tikai aktivitātes `activity.remote`; kartītē to nedublē.
 - Jaunai grupai vispirms jāizvēlas «Klātienē» vai «Attālināti»; iepriekš nekas nav atzīmēts, ja vien lapa nav atvērta no aktivitātes. Pēc izvēles redzamas tikai šāda veida aktivitātes.
 - Jauna aktivitāte: `../?card=<id>&mode=person|remote#activities`; jauna grupa esošajā: `#activities/<id>`.
 - Ātrā klātienes grupa bez aktivitātes un «Publicēt klātienei bez grupas» ir saglabātas zem «Klātienē» aizvērtā blokā ar paskaidrojumu.

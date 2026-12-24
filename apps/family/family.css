@@ -606,6 +606,14 @@ html[data-tool] :is(.grp-block, .grp-qr) { grid-template-columns:minmax(0,1fr); 
 .mode-card.on { border-color:var(--accent); background:var(--accent-soft); }
 .mode-card b { color:var(--ink); font-size:16px; } .mode-card small { font-size:14px; }
 .mode-card input { flex:none; width:20px; height:20px; margin:1px 0 0; } .mode-card small { display:block; margin-top:2px; color:var(--muted); font-weight:400; }
+.route-map-warn { margin:10px 0 0; padding:10px 12px; border:1px solid var(--warn, #b26a00); border-left-width:4px; border-radius:10px; color:var(--ink); }
+.route-map-warn button { display:block; margin-top:8px; }
+.route-map-kind { min-width:0; margin:0; padding:0; border:0; }
+.route-map-kind legend { padding:0; font-weight:700; } .route-map-kind > small { display:block; margin-top:8px; }
+.route-map-kind .mode-pick { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); gap:10px; }
+.grp-row > .route-map-kind { order:4; grid-column:1 / -1; flex:1 1 100%; margin:6px 0 4px; padding:6px 12px 10px; border:1px dashed var(--line-strong); border-radius:10px; background:var(--surface-2); }
+.grp-row > .route-map-kind legend { padding:0 4px; }
+.grp-row > .route-map-kind.ok { border-style:solid; border-color:color-mix(in srgb, var(--ok, #2e7d32) 45%, var(--line)); }
 .grp-give .mode-pick + h3 { margin-top:18px; }
 .grp-quick { margin-top:14px; } .grp-quick summary { cursor:pointer; padding:8px 0; }
 .grp-facts { display:flex; flex-wrap:wrap; gap:2px 14px; margin:4px 0 0; font-size:14px; color:var(--muted); } .grp-facts b { color:var(--ink); }

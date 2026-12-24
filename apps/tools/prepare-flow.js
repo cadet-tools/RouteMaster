@@ -3,7 +3,8 @@
 // 2. Grading approval before the first publication: record.gradingChecked = a short key of the grading settings. A card whose
 //    settings have not changed since the approval, or that was already published with them, is not asked again.
 // 3. The buttons between the card page, «Vērtēšana un laiks» and «Uzdevumu sākšana», above and below the page.
-// 4. Before «Sākt» every group row says how it works and which map it uses.
+// 4. Before «Sākt» every group row says how it works and which map it uses. A card from RouteMap can be used both ways, so
+//    nothing is published until the leader has chosen the map (map-choice.js); it is never taken as a paper map unasked.
 const prepareText = (lv, en) => uiLanguage === 'en' ? en : lv;
 const prepareOn = () => !standalone && !previewMode && !presentWin && !presentMode;
 const prepareOpen = record => record?.id === workspace.activeId;
@@ -40,7 +41,10 @@ function toolConfirmGrading(record = activeRecord()) {
     if (card && toolGradingKey(card) === key) card.gradingChecked = key;
     saveWorkspace();
 }
-const toolMapKind = record => record?.mapUse?.mode === 'digital' ? 'digital' : 'paper';
+// 'digital', 'paper' or '' = the leader has not chosen yet. Without a map from RouteMap only a paper map is possible, and what
+// was published or retaken without the field was a paper task.
+const toolMapKind = record => ['digital', 'paper'].includes(record?.mapUse?.mode) ? record.mapUse.mode
+    : typeof ROUTE_MAP !== 'undefined' && record?.mapLink && !record.retake && !preparePublished(record) ? '' : 'paper';
 
 const prepareTop = () => { try { routeFamily.scrollTo({ top: 0, behavior: 'instant' }); } catch { scrollTo(0, 0); } };
 function prepareGo(target, message = '', tone = '') {
@@ -75,7 +79,7 @@ addEventListener('DOMContentLoaded', () => {
         const master = routeSuite.read('master'), activity = master?.activities?.find(a => a.id === context.activity);
         return { remote: activity?.remote === true, name: [activity?.name, master?.groups?.find(g => g.id === context.group)?.name].filter(Boolean).join(' · ') };
     }
-    const mapName = record => toolMapKind(record) === 'digital' ? tr('interaktīva digitālā karte', 'interactive digital map') : tr('fiziska karte', 'paper map');
+    const mapName = record => ({ digital: tr('interaktīva digitālā karte', 'interactive digital map'), paper: tr('fiziska karte', 'paper map') })[toolMapKind(record)] || tr('nav izvēlēta', 'not chosen');
     const modeName = remote => remote ? tr('attālināti', 'remote') : tr('klātienē', 'in person');
 
     const baseRow = groupRow;
@@ -100,6 +104,7 @@ addEventListener('DOMContentLoaded', () => {
         if (page === 'settings' || !ready) return [1, done, ready ? tr('vērtēšana ir apstiprināta. Ja kaut ko maini, apstiprini to no jauna.', 'the grading is approved. If you change something, approve it again.')
             : tr('pārskati vērtēšanu un apstiprini to. Bez tā uzdevumu nevar publicēt.', 'review the grading and approve it. The task cannot be published without it.')];
         if (!chosen) return [3, done, tr('izvēlies izpildes veidu, RouteMaster aktivitāti un grupu.', 'choose the execution mode, the RouteMaster activity and the group.')];
+        if (waiting.some(r => !toolMapKind(r))) return [4, done, tr('izvēlies kartes veidu: fiziska vai interaktīva karte. Bez tā uzdevumu nevar publicēt.', 'choose the map: paper or interactive. The task cannot be published without it.')];
         return [4, done, linked ? tr('apstiprini grupas laiku un spied «Sākt».', 'confirm the group time and press Start.')
             : tr('grupa nav sasaistīta ar RouteMaster. Apstiprini laiku un spied «Sākt» vai izvēlies aktivitātes grupu zemāk.', 'the group is not linked to RouteMaster. Confirm the time and press Start, or choose an activity group below.')];
     }
@@ -170,7 +175,12 @@ addEventListener('DOMContentLoaded', () => {
         const target = event.target.closest?.('[data-a], [data-prep-go], [data-prep-approve], [data-grp-give-run], [data-grp-give-new]');
         if (!target || target.disabled || !prepareOn()) return;
         const action = target.dataset.a, stop = () => { event.preventDefault(); event.stopImmediatePropagation(); };
-        const guard = record => { if (!record || toolCardReady(record)) return; stop(); toolRequireGrading(record).catch(error => { notice = error.message; noticeTone = 'bad'; render(); }); };
+        const guard = (record, publishes) => {
+            if (!record || toolCardReady(record) && (!publishes || toolMapKind(record))) return;
+            stop();
+            if (toolCardReady(record)) return toolAskMapKind(record);
+            toolRequireGrading(record).catch(error => { notice = error.message; noticeTone = 'bad'; render(); });
+        };
         if (target.dataset.prepGo) {
             stop();
             if (target.dataset.prepGo === 'qr') return prepareGo('qr');
@@ -188,8 +198,8 @@ addEventListener('DOMContentLoaded', () => {
             stop();
             const box = document.getElementById('gradingApprove');
             box?.scrollIntoView({ block: 'center' }); box?.querySelector('[data-prep-approve]')?.focus({ preventScroll: true });
-        } else if (action === 'grpStart') guard(workspace.tasks[target.dataset.v]);
-        else if (action === 'publish' || action === 'startSession') guard(activeRecord());
+        } else if (action === 'grpStart') guard(workspace.tasks[target.dataset.v], true);
+        else if (action === 'publish' || action === 'startSession') guard(activeRecord(), true);
         else if (!action) guard(workspace.tasks[target.closest('[data-grp-give]')?.dataset.grpGive]);
     }, true);
     if (page === 'qr' && prepareOn()) render(); else paint();
