@@ -410,6 +410,9 @@ async function specialize(dir, tool, brand) {
             "return header(uiText('Saņemt darbus'), uiText('Skenē iesniegumu, incidentu un atļauju pieprasījumu QR'),",
             "return header(uiLanguage === 'en' ? 'Receive requests' : 'Saņemt pieprasījumus', uiLanguage === 'en' ? 'Scan an incident or permission request.' : 'Skenē incidenta vai labošanas atļaujas pieprasījuma QR.',"));
     }
+    // How a stopped work ended is information in its log, not one more incident.
+    await edit(dir, 'js/ui/review.js', code => replace(code, 'const isInfo = e => legacyKeyboardEvent(e) || /',
+        'const isInfo = e => legacyKeyboardEvent(e) || /^Apturēts darbs iesniegts bez turpināšanas|^Stopped work submitted without continuing|'));
     await edit(dir, 'js/ui/transfer.js', code => {
         code = replace(code, 'Skenē iesniegumu, incidentu vai labošanas atļaujas pieprasījumu. Skenēšanas žurnālā vari atvērt saņemto ierakstu.',
             tool === 'cards'
