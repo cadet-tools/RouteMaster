@@ -30,6 +30,13 @@ const server = http.createServer((req, res) => {
             const tab = async text => { await page.locator('.map-tabs a', { hasText: text }).click(); await page.locator('.map-tabs a[aria-current=page]', { hasText: text }).waitFor(); };
             const open = async (label, title) => { await page.locator('.studio-quick button', { hasText: label }).click(); await page.locator('.studio-pop h2', { hasText: title }).waitFor(); };
             await page.goto('http://127.0.0.1:' + server.address().port + '/apps/map/index.html');
+            // Dalībnieka lapa, kas iestatīta pirms simulācijas, ir citā mērogā.
+            await page.evaluate(() => {
+                const key = Object.keys(sessionStorage).find(k => k.startsWith('route-map-preview:map:')), project = JSON.parse(sessionStorage.getItem(key));
+                const sheet = routeMapPrint.profile(project, 'participant', 'pp-1', 'Dalībnieka karte'); routeMapPrint.setScale(sheet, 10000);
+                project.printProfiles = [sheet]; sessionStorage.setItem(key, JSON.stringify(project));
+            });
+            await page.reload();
             await page.getByRole('link', { name: 'Meža aplis, 6 posmi' }).click();
             await page.locator('.stub-point').nth(6).waitFor();
 
@@ -87,6 +94,9 @@ const server = http.createServer((req, res) => {
             assert.match(await page.locator('.map-scroll').textContent(), /45652239/);
             assert.doesNotMatch(await page.locator('.map-scroll').textContent(), /06531307/);
             await look('nodot');
+            // Dalībnieka lapa citā mērogā: pasaka, kādai tai jābūt, nevis salīdzina ar kartītes mērogu.
+            const wrong = page.getByText(/drukas lapai jābūt mērogā 1:5\s?000, bet tā ir 1:10\s000/);
+            await wrong.waitFor();
 
             // Izslēdzot viss ir kā iepriekš, un ar iedrukātu režģi ieslēgt nevar.
             await tab('Karte');
