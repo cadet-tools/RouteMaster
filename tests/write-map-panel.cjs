@@ -37,7 +37,7 @@ async function main(dir) {
     const map = page => page.evaluate(() => { const p = (document.querySelector('#rwm-canvas .leaflet-marker-pane') || document.querySelector('#rwm-canvas')).firstElementChild.getBoundingClientRect(); return [Math.round(p.x), Math.round(p.y)]; });
 
     const computer = async () => {
-        const task = await publishTask(browser, dir, { cfg: { limit: 0 }, patch: online() });
+        const task = await publishTask(browser, dir, { cfg: { limit: 0 }, patch: { ...online(), alarm: 0 } }); // The alarm sound closes WebKit where the computer has no sound device.
         const { page, context } = await start(task, PC, async p => assert.equal(await p.locator('#rwm-pane:visible').count(), 0, 'no map during the tutorial'));
         await mapReady(page);
         assert.ok(await has(page, 'split'));
@@ -669,7 +669,7 @@ async function main(dir) {
                 const digits = await page.locator('.vce-grid-labels').allInnerTexts();
                 assert.match(digits.join(' '), /\d/, 'digits at ' + await page.locator('#rwm-screen-scale').innerText());
                 if (await page.evaluate(() => document.querySelector('.leaflet-control-zoom-in').classList.contains('leaflet-disabled'))) break;
-                await page.locator('.leaflet-control-zoom-in').click();
+                await page.evaluate(() => document.querySelector('.leaflet-control-zoom-in').click());
             }
             await context.close();
         }
