@@ -1,6 +1,6 @@
 'use strict';
 // Simulated training grid in RouteWrite: a paper task names the simulated scale on every page until the work is sent (the task is cleared from the device then), and a task without
-// `sim` shows nothing new. The interactive map is checked in write-map-simulation when the engine draws such a grid.
+// `sim` shows nothing new. The interactive map is checked in write-map-panel, part `simulated`.
 // node tests/write-simulation.cjs <build>   Synthetic data only.
 const assert = require('node:assert/strict');
 const { BASE, serve, ready, publishTask, finishTutorial, fillPerson, launch } = require('./write-map-lib.cjs');

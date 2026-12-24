@@ -83,7 +83,7 @@
 
     // The simulated training grid of the map (map.participant v 4). It stays with the project when the grid is not drawn, because
     // the instruments take their scale from it.
-    const simulation = () => routeSimulation(session.project.grid.simulation);
+    const simulation = () => routeSimulation(session.project?.grid.simulation);
     // A map with the real grid printed in its picture does not go together with a simulated one.
     const layerChoice = () => mapEngine.layers().filter(l => l.kind === 'base' && !(simulation() && l.printedGrid));
     function shownProject() {
