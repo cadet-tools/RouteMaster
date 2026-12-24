@@ -307,7 +307,7 @@ body.leaflet-dragging .map-canvas,body.leaflet-dragging .map-canvas :is(.leaflet
     .map-bar{flex-wrap:nowrap;padding:0 10px}
     .map-bar .map-title{flex:1 1 60px;display:block;min-width:0;max-width:none}
     .map-bar .map-title>.muted{display:none}
-    .map-bar .map-tabs{flex:0 0 auto;gap:0}
+    .map-bar .map-tabs{flex:0 1 auto;min-width:0;gap:0}
     .map-bar .map-tabs a{padding:8px 6px;font-size:13.5px;display:flex;align-items:center}
     .map-bar:has(~.studio) .map-home{display:inline-flex;padding:0 6px;font-size:14px}
     .studio{grid-template-columns:64px minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr)}

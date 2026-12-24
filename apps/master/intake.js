@@ -379,12 +379,16 @@ const masterIntake = (() => {
         throw fail('bad-format');
     }
 
+    // A background round takes a moment now and then. A press on a button waits for it instead of being lost.
+    const idle = async (ms = 20000) => { const end = Date.now() + ms; while (busy && Date.now() < end) await new Promise(r => setTimeout(r, 100)); return !busy; };
+
     async function read(screen,source) {
-        if (busy || panel !== screen) return;
-        busy = true;
+        if (panel !== screen || (busy && source !== screen.manual)) return;
         const {status,form,t} = screen;
         const button = form.querySelector('button');
         button.disabled = true;
+        if (busy && (!await idle() || panel !== screen)) { button.disabled = false; return; }
+        busy = true;
         screen.token = '';
         try {
             const value = await source();
@@ -478,8 +482,8 @@ const masterIntake = (() => {
     // The task is linked in RouteCards itself (its own linking code, in a hidden frame), then every waiting work of it is received.
     async function linkKept(entry, activity, button) {
         const screen = panel, {t,status} = screen, frame = document.createElement('iframe');
-        if (busy) return;
         button.disabled = true;
+        if (busy && (!await idle() || panel !== screen)) { button.disabled = false; return; }
         status.dataset.state = 'reading';
         status.textContent = t('Sasaista uzdevumu ar aktivitāti…','Linking the task to the activity…');
         flow = String(qrSum(entry.text)).slice(0,5);

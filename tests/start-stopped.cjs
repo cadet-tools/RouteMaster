@@ -109,6 +109,8 @@ module.exports = async ({ browser, site }) => {
                 await page.goto(site + '#inbox'); await page.reload();
                 await page.locator('#intake [name=code]').fill(incident); await page.locator('#intake button').click();
                 await page.waitForFunction(s => routeSuite.read('incidents:' + s)?.count === 1, [own.activity, own.group, own.task].join(':'));
+                // RouteMaster opens a received incident by itself.
+                await page.waitForURL(/\/routecards\/\?/); await ready(page);
                 await page.goto(site + 'routecards/?' + new URLSearchParams({ activity: own.activity, group: own.group, task: own.task, view: 'incidents' })); await ready(page);
                 await page.locator('[data-a=selectIncident]').first().click();
                 assert.match(await page.locator('[data-incident-outcome]').innerText(), /Ja neatļausiet turpināt[\s\S]*Iesniegt darbu/);

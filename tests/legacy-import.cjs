@@ -80,10 +80,20 @@ module.exports = async ({browser,site,record,work,submission,incident}) => {
         await page.locator('#intake [name=code]').fill('submit=bad');
         await page.locator('#intake button').click();
         await page.locator('#intake-status').getByText(/nav atrasts uzdevums/).waitFor();
+        // A press while another work is being received waits for it instead of being lost.
+        assert.deepEqual(await page.evaluate(async () => {
+            const form = document.querySelector('#intake'), order = [];
+            const send = name => { form.elements.code.value = 'submit=bad'; return masterIntake.receive(form).then(() => order.push(name)); };
+            await Promise.all([send('first'),send('second')]);
+            return order;
+        }),['first','second']);
         await page.locator('#intake [name=code]').fill('');
         await page.locator('#intake [name=photo]').setInputFiles({name:'qr.png',mimeType:'image/png',buffer:Buffer.from(qr,'base64')});
         await page.locator('#intake button').click();
-        await page.locator('#scan-log').getByRole('link',{name:'Izskatīt incidentu',exact:true}).waitFor();
+        await page.locator('#scan-log').getByRole('link',{name:'Izskatīt incidentu',exact:true}).waitFor().catch(async e => {
+            console.log('INTAKE STATE',page.url(),await page.locator('#intake-status,#scan-log,#kept-works').allTextContents(),await page.locator('#intake [name=photo]').evaluate(x => x.files.length),await page.evaluate(() => [routeIntake.busy(),document.visibilityState]).catch(String));
+            throw e;
+        });
         await page.locator('#intake [name=code]').fill(submission);
         await page.locator('#intake button').click();
         await page.locator('#scan-log').getByRole('link',{name:'Atvērt darbu',exact:true}).waitFor();
