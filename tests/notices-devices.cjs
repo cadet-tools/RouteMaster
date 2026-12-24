@@ -39,7 +39,7 @@ module.exports = async ({ browser, site }) => {
     const open = async (options, leader) => {
         const ctx = await browser.newContext({ serviceWorkers: 'block', ...options }); contexts.push(ctx);
         ctx.setDefaultTimeout(30000);
-        if (leader) await drive.mock(ctx);
+        if (leader) { await drive.mock(ctx); await ctx.addInitScript(() => { try { localStorage.setItem('route-suite:v1:mail-offer', '1'); } catch { } }); }
         await server.mock(ctx);
         const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message)); page.on('dialog', d => d.accept());
         return page;
@@ -59,7 +59,7 @@ module.exports = async ({ browser, site }) => {
     const sync = async page => {
         await page.evaluate(() => routeDrive.run('now'));
         const state = await page.evaluate(() => document.querySelector('header.top .route-cloud')?.getAttribute('aria-label') || '');
-        assert.doesNotMatch(state, /Atšķirīgas/, 'no version conflict');
+        assert.doesNotMatch(state, /Vajadzīga tava izvēle/, 'nothing to choose');
     };
     // Both devices keep synchronising by themselves; here until they hold the same.
     const settle = async (...pages) => {
@@ -193,17 +193,16 @@ module.exports = async ({ browser, site }) => {
         for (const p of [pc, phone]) assert.equal(await p.evaluate(() => routeNotices.read().items.filter(x => /^work:/.test(x.id)).length), 0, 'no second notice for a work that already has one');
         console.log("The leader's change and a new work, both kept: ok");
 
-        // A work deleted on one device never comes back by itself: with a new work on the other the leader decides.
+        // A work deleted on one device does not come back, although the other one received a new work meanwhile.
         await offline(pc, true);
         await pc.evaluate(() => { for (const k of Object.keys(localStorage)) {
             if (k.startsWith('route-suite:v1:results:')) { const v = JSON.parse(localStorage[k]); v.results = v.results.filter(x => x.name !== 'Dace Dators'); localStorage[k] = JSON.stringify(v); }
             if (k === 'routemaster:routecheck:v1:v4:workspace') { const v = JSON.parse(localStorage[k]); for (const r of Object.values(v.tasks)) r.subs = r.subs.filter(x => x.name !== 'Dace Dators'); localStorage[k] = JSON.stringify(v); }
         } });
         await last(); await arrived(phone, 'Guna Jauna'); await sync(phone); await offline(pc, false);
-        await pc.evaluate(() => routeDrive.run('now'));
-        await pc.waitForFunction(() => /Atšķirīgas/.test(document.querySelector('header.top .route-cloud')?.getAttribute('aria-label') || ''));
-        assert.equal((await count(pc, 'Dace Dators')).works, 0);
-        console.log('A deleted work does not come back, the leader decides: ok');
+        await settle(pc, phone);
+        for (const [p, where] of [[pc, 'computer'], [phone, 'phone']]) { assert.equal((await count(p, 'Dace Dators')).works, 0, where); await one(p, 'Guna Jauna', where); }
+        console.log('A deleted work does not come back, a new one stays: ok');
         assert.equal(drive.files.size, 2);
 
         // A third device with another password: refused, and the copies stay as they were. One account has one synchronisation.
@@ -224,4 +223,5 @@ module.exports = async ({ browser, site }) => {
         console.log(errors); throw error;
     } finally { for (const c of contexts) await c.close(); }
 };
+module.exports.createDrive = createDrive;
 if (require.main === module) runAlone(module.exports);

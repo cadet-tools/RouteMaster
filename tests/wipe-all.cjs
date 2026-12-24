@@ -13,7 +13,7 @@ module.exports = async ({browser,site}) => {
         // V5.10.0 namespaces: desktop-notification choice (Master) and the remote-mode note of a task (RouteWrite).
         await page.evaluate(() => { localStorage.setItem('route-suite:v1:desktop-notices', '1'); localStorage.setItem('routemaster:routewrite:v1:mode:test', '{"rm":1}'); });
         // The leader's local map files (RouteMap) live in their own database and must go as well.
-        await page.evaluate(() => new Promise((done, fail) => { const r = indexedDB.open('route-suite-map', 1); r.onupgradeneeded = () => r.result.createObjectStore('assets'); r.onsuccess = () => { r.result.close(); done(); }; r.onerror = () => fail(r.error); }));
+        for (const name of ['route-suite-map', 'route-suite-sync']) await page.evaluate(name => new Promise((done, fail) => { const r = indexedDB.open(name, 1); r.onupgradeneeded = () => r.result.createObjectStore('assets'); r.onsuccess = () => { r.result.close(); done(); }; r.onerror = () => fail(r.error); }), name);
         await page.goto(site+'#data');
         await page.locator('#wipe-all').click();
         const go = page.locator('dialog #wipe-go');
@@ -48,7 +48,7 @@ module.exports = async ({browser,site}) => {
         const routeKeys = p => p.evaluate(() => Object.keys(localStorage).filter(k => (k.startsWith('route-suite:v1:') || k.startsWith('routemaster:')) && k !== 'route-suite:v1:ui-language'));
         assert.ok((await routeKeys(page)).every(k => /:workspace$/.test(k)), 'only reloaded tools may create a fresh workspace');
         assert.deepEqual(await page.evaluate(() => Object.keys(sessionStorage).filter(k => k.startsWith('route-suite:') && !['route-suite:entry','route-suite:warm'].includes(k))), []);
-        assert.ok(!(await page.evaluate(() => indexedDB.databases())).some(d => d.name === 'route-suite-map'), 'map files deleted');
+        assert.ok(!(await page.evaluate(() => indexedDB.databases())).some(d => ['route-suite-map', 'route-suite-sync'].includes(d.name)), 'map files and earlier sync states deleted');
         for (const tab of [cards, check]) await tab.waitForFunction(() => !window.__before, null, {timeout: 8000});
         // The reloaded tools are empty; using them and closing them writes nothing old back.
         await cards.bringToFront(); await cards.waitForTimeout(500); await cards.close({runBeforeUnload: true});
