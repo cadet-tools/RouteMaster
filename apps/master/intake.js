@@ -254,7 +254,7 @@ const masterIntake = (() => {
             status.after(action);
             // A correction request handed over in person leaves the same notice as a remote one: it waits for a decision.
             // (An incident is announced by the bell itself, which watches the incident counters.)
-            if (result.kind === 'permission' && !result.duplicate && !screen.remoteItem) notifyArrival({match, result, at:0, id:'request:' + (result.permissionId || result.incidentId || Date.now()), remote:false});
+            if (result.kind === 'permission' && !result.duplicate && !screen.remoteItem) notifyArrival({match, result, at:Date.now(), id:'request:' + (result.permissionId || result.incidentId || Date.now()), remote:false});
             if (screen.manualRun && !result.duplicate) location.assign(result.href);
         }
         log.prepend(row);
@@ -598,7 +598,7 @@ const masterIntake = (() => {
         if (typeof routeNotices === 'undefined') return;
         const t = backgroundScreen().t;
         const who = result.name || t('Bez vārda', 'No name'), pct = Number.isFinite(result.pct) ? ' · ' + result.pct + '%' : '';
-        const sent = at ? ' · ' + t('nosūtīts', 'sent') + ' ' + new Date(at).toLocaleTimeString(lang(), {hour:'2-digit', minute:'2-digit'}) : '';
+        const sent = remote && at ? ' · ' + t('nosūtīts', 'sent') + ' ' + new Date(at).toLocaleTimeString(lang(), {hour:'2-digit', minute:'2-digit'}) : '';
         const hm = ms => new Date(ms).toLocaleTimeString(lang(), {hour:'2-digit', minute:'2-digit'});
         if (result.kind === 'start') {
             return routeNotices.add({kind: result.repeat ? 'incident' : 'remote', category:result.repeat ? 'security' : 'start', group:match.group, id:'received:' + id, at, title: (result.repeat ? t('Atkārtots darba sākums', 'Repeated start') : t('Sāka darbu', 'Started')) + ': ' + who,

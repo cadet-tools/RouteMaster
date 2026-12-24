@@ -144,7 +144,7 @@ module.exports = async ({ browser, site }) => {
         // Leaving the page does not lose the request: it waits in «Iesniegumi», in the bell and in the overview.
         await page.goto(site + '#overview'); await page.locator('.mod-figure', { hasText: 'gaida atļauju' }).waitFor();
         assert.equal(await page.locator('.mod-figure', { hasText: 'gaida atļauju' }).locator('b').innerText(), '1');
-        assert.deepEqual(await page.evaluate(() => routeNotices.read().items.filter(x => /Labošanas pieprasījums/.test(x.title)).map(x => [x.title, /klātienē/.test(x.detail)])), [['Labošanas pieprasījums: Elza Piektā', true]]);
+        assert.deepEqual(await page.evaluate(() => routeNotices.read().items.filter(x => /Labošanas pieprasījums/.test(x.title)).map(x => [x.title, /klātienē$/.test(x.detail), Math.abs(Date.now() - x.at) < 600000])), [['Labošanas pieprasījums: Elza Piektā', true, true]]);
         await page.locator('.mod-figure', { hasText: 'gaida atļauju' }).click();
         await page.locator('#assignment-list h2', { hasText: 'Gaida izskatīšanu · 1' }).waitFor();
         await shot(page, 'request-waits');
