@@ -50,4 +50,22 @@ const off = model.copy(styled); delete off.grid.simulation; assert.equal(model.t
 const other = model.copy(project); Object.assign(other.grid, { stepM: 400 }); other.grid.simulation.realScale = 10000;
 assert.equal(maps.toProject(maps.from(model.publishedFrom(model.validateProject(other), { id: 'pub-3', number: 1, now: project.updated })).data).grid.simulation.realScale, 10000);
 assert.equal(build(other, measure)().payload.calc.simulation.realScale, 10000);
+
+// 6. Druka: lapa ir īstajā mērogā, kartītei ir simulētais, un nolasāmību skaita simulētajos metros.
+const print = require('../apps/map/print.js'), check = ({ medium, scale, stepM }) => {
+    const need = medium === 'paper' ? 40 * scale / 1000 : 1000, ok = medium === 'paper' ? stepM === need : stepM > 0 && stepM <= need;
+    return [{ status: ok ? 'ok' : 'unusable', message: '', divisionM: ok ? need / 50 : null }];
+};
+for (const [base, step] of [[project, 200], [other, 400]]) {
+    const x = model.copy(base); x.view.taskScale = 25000;
+    const sheet = print.profile(x, 'participant', 'pp-1', 'D'), codes = (set = () => {}, rules = {}) => { const y = model.copy(x); y.printProfiles = [model.copy(sheet)]; set(y.printProfiles[0], y); return print.mismatches(y, { ...model.copy(model.DEFAULTS), printScale: 25000, ...rules }, check); };
+    assert.deepEqual([sheet.extent.scale, sheet.grid.stepM], [base.grid.simulation.realScale, step]);
+    assert.deepEqual(codes(), [], 'noklusējumi ir savstarpēji saderīgi');
+    assert.deepEqual(codes(q => print.setScale(q, 50000)), [{ code: 'scale', scale: 25000, printed: 50000, needed: base.grid.simulation.realScale }]);
+    assert.deepEqual(codes(() => {}, { digits: 10 }).map(m => [m.code, m.division]), [['digits', 20]], 'iedaļa ir simulētā mēroga metros');
+    assert.deepEqual(codes(q => { q.grid = { type: 'none' }; }).map(m => m.code), ['paper']);
+    assert.deepEqual(codes((q, y) => { y.participantView.grid = false; }).map(m => m.code), ['screen']);
+    const q = model.copy(sheet); print.setScale(q, 25000); print.setSimulated(q, x);
+    assert.deepEqual([q.extent.scale, q.grid.stepM], [base.grid.simulation.realScale, step]);
+}
 console.log('map-simulated: OK');
