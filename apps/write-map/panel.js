@@ -72,6 +72,8 @@
             const project = routeMapParticipant.toProject(got.data), pair = sim => { const known = routeSimulation(sim); return known ? known.scale + '/' + known.realScale : ''; };
             // Real and simulated data never mix: the map and the task have to say the same.
             if (pair(project.grid.simulation) !== pair(task.sim)) throw Error(tr('Kartes režģis neatbilst šim uzdevumam. Pasakiet to vadītājam.', 'The grid of the map does not match this task. Tell the instructor.'));
+            // An engine without simulated grids would draw the real numbers and say nothing.
+            if (pair(task.sim) && typeof mapEngine.simulations !== 'function') throw Error(tr('Šai kartei vajag jaunāku programmas versiju. Atjaunojiet lapu un mēģiniet vēlreiz.', 'This map needs a newer version of the program. Reload the page and try again.'));
             own.data = got.data; own.image = got.image; own.project = project; own.status = 'ready';
         } catch (error) {
             if (session !== own) return;

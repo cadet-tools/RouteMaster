@@ -42,6 +42,8 @@ body.rwm-card #rwm-pane { visibility:hidden; }
 /* The scale of the picture on the screen: only information, so it is small and lies on the map. */
 #rwm-system, #rwm-screen-scale { margin:0; padding:1px 7px; border-radius:7px; background:color-mix(in srgb, var(--surface) 82%, transparent); color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
 #rwm-system { color:var(--ink); font-size:13px; font-weight:600; text-align:right; }
+/* The engine's own mark of a simulated grid: here the same words stand in the corner with the other lines. */
+#rwm-canvas .vce-simulated { display:none; }
 #rwm-time { flex:none; font-size:18px; font-weight:600; white-space:nowrap; }
 .rwm-body { position:relative; flex:1; min-height:0; }
 #rwm-canvas { position:absolute; inset:0; isolation:isolate; background:var(--surface-2); }

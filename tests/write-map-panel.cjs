@@ -684,15 +684,15 @@ async function main(dir) {
         const plain = structuredClone(example); plain.online.layerId = map.online.layerId;
         const patch = (m, extra) => ({ ...online({ s: 25000, m, id: m.id, h: sha256(JSON.stringify(m)) }), ...extra });
         // Keeps the map the panel made and offers one more map type with the real grid printed in it.
-        const spy = context => context.addInitScript(() => {
+        const spy = (context, old) => context.addInitScript(old => {
             let engine; Object.defineProperty(window, 'mapEngine', { configurable: true, get: () => engine, set(value) {
-                engine = { ...value, layers: () => [...value.layers(), { ...value.layers()[0], id: 'printed', title: 'Ar iedrukātu režģi', printedGrid: { type: 'lks92' } }],
+                engine = { ...value, ...(old && { simulations: undefined }), layers: () => [...value.layers(), { ...value.layers()[0], id: 'printed', title: 'Ar iedrukātu režģi', printedGrid: { type: 'lks92' } }],
                     createMap(element, options) { return window.made = value.createMap(element, options); } };
             } });
-        });
-        const begin = async (m, extra, view = PC) => {
+        }, old);
+        const begin = async (m, extra, view = PC, old = false) => {
             const task = await publishTask(browser, dir, { cfg: { limit: 0 }, patch: patch(m, extra) }), { context } = await serve(browser, dir, view);
-            await spy(context); const page = await context.newPage(); page.on('pageerror', e => errors.push(e.message));
+            await spy(context, old); const page = await context.newPage(); page.on('pageerror', e => errors.push(e.message));
             await page.goto(BASE + 'routewrite/' + task.link.slice(task.link.indexOf('#'))); await ready(page); await finishTutorial(page); await fillPerson(page);
             return { page, context };
         };
@@ -711,6 +711,41 @@ async function main(dir) {
             if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/simmap-' + (view === PC ? 'pc' : 'ph') + '.png' });
             await context.close();
         }
+        // With the real engine: invented numbers, and every instrument belongs to the simulated kilometre (200 m of ground).
+        const check = await begin(map, { sim }); await mapReady(check.page);
+        if (await real(check.page)) {
+            const same = structuredClone(map); same.v = 1; same.online.grid = { type: 'lks92', stepM: 1000 };
+            const normal = await begin(same, {}); await mapReady(normal.page);
+            const measured = async page => {
+                for (const id of ['compass', 'ruler', 'coordinateScale']) await press(page, id);
+                await page.locator('[data-rwm="compass-fit"]').click();
+                for (let i = 0; i < 3; i++) { await page.locator('#rwm-canvas .leaflet-control-zoom-in').click(); await page.waitForTimeout(500); }
+                await page.waitForFunction(() => !document.querySelector('.leaflet-zoom-anim'));
+                return page.evaluate(() => {
+                    const box = q => document.querySelector(q).getBoundingClientRect(), points = [...document.querySelectorAll('#rwm-canvas .leaflet-marker-pane > *')].map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+                    const lines = side => [...document.querySelectorAll('.vce-grid-labels .' + side + ':not([data-arrow])')].map(e => [+e.textContent, parseFloat(side === 'is-east' ? e.style.left : e.style.top)]);
+                    return { apart: Math.hypot(points[0][0] - points[5][0], points[0][1] - points[5][1]), compass: box('.vci-compass img').width, ruler: box('.vci-ruler .vci-body').width, scale: box('.vci-coordinateScale .vci-image').width, east: lines('is-east'), north: lines('is-north') };
+                });
+            };
+            const drawn = await measured(check.page), usual = await measured(normal.page);
+            assert.ok(Math.abs(drawn.apart - usual.apart) < 1, 'both maps show the same place at the same size');
+            for (const id of ['compass', 'ruler', 'scale']) assert.ok(Math.abs(usual[id] / drawn[id] - 5) < .02, id + ': ' + usual[id] / drawn[id]);
+            // The line of 312 km north is called 20 and that of 506 km east is called 10; every number is 200 m further.
+            const metres = await check.page.evaluate(m => { const project = routeMapParticipant.toProject(m), points = project.points.map(p => mapEngine.placeToGrid(project, p.pos, 'lks92')); return Math.hypot(points[0].e - points[5].e, points[0].n - points[5].n); }, map);
+            for (const side of ['east', 'north']) {
+                const [a, b] = drawn[side]; assert.ok(b, side + ' numbers: ' + JSON.stringify(drawn[side]));
+                assert.ok(Math.abs(Math.abs((b[1] - a[1]) / (b[0] - a[0])) / (200 * drawn.apart / metres) - 1) < .01, side + ': one simulated kilometre is 200 m');
+            }
+            const line313 = usual.north.find(([n]) => n === 313), line25 = drawn.north.find(([n]) => n === 25);
+            assert.ok(line313 && line25 && Math.abs(line313[1] - line25[1]) < 1, '313 km north is called 25');
+            assert.equal(await check.page.locator('.vce-simulated:visible').count(), 0, 'one mark, not two');
+            if (process.env.SHOTS) await check.page.screenshot({ path: process.env.SHOTS + '/simmap-tools.png' });
+            await normal.context.close();
+        }
+        await check.context.close();
+        // An engine that knows no simulation would draw the real numbers: the map is refused.
+        const old = await begin(map, { sim }, PC, true);
+        await old.page.locator('#rwm-message', { hasText: 'jaunāku programmas versiju' }).waitFor(); await old.context.close();
         // The same map without a simulation still has every map type.
         const usual = await begin(plain, {}); await mapReady(usual.page);
         assert.equal(await usual.page.locator('#rwm-layer option[value=printed]').count(), 1);
