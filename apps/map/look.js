@@ -19,6 +19,7 @@ const routeMapLook = (() => {
         if (ids) for (const id of ids) delete look.points[id];
         else { look.base = null; look.points = {}; }
     }
+    function setScaling(d, on) { if (on) at(d).scaleWithMap = true; else if (d.look) delete d.look.scaleWithMap; }
     const styleOf = (p, id) => Object.fromEntries(Object.keys(NONE).map(key => [key, (id && p.look?.points[id]?.[key]) ?? p.look?.base?.[key] ?? null]));
     function saveSymbol(d, { id = null, name, strokes }) {
         const list = at(d).symbols, own = list.find(s => s.id === id);
@@ -84,7 +85,12 @@ const routeMapLook = (() => {
             return h('label', { class: 'look-slider' }, h('span', {}, label, h('span', { class: 'spacer' }), out), input);
         };
         const styled = ids ? ids.some(id => p.look?.points[id]) : p.look?.base || Object.keys(p.look?.points || {}).length;
+        const flat = p.source.georef === 'none', scaling = h('input', { type: 'checkbox', checked: !!p.look?.scaleWithMap, disabled: readOnly || flat, onchange: () => { if (!change(d => setScaling(d, scaling.checked))) scaling.checked = !scaling.checked; } });
         return [
+            h('div', { class: 'map-checks' }, h('label', {}, scaling, t('Kontrolpunktu simboli mērogojas kopā ar karti', 'Point symbols scale with the map'))),
+            h('p', { class: 'muted' }, flat ? t('Vispirms kalibrē karti: bez mēroga simboli tai līdzi nemainās.', 'Calibrate the map first: without a scale the symbols cannot follow it.')
+                : p.look?.scaleWithMap ? t('Tuvinot simboli aug, tālinot sarūk. Zemāk izvēlētais izmērs ir spēkā mērogā 1:25 000. Izdruku tas nemaina.', 'Symbols grow as you zoom in and shrink as you zoom out. The size below applies at 1:25 000. Prints do not change.')
+                    : t('Simboli ekrānā vienmēr ir vienā izmērā. Izdruku slēdzis nemaina.', 'Symbols keep one size on the screen. The switch does not change prints.')),
             field(t('Ko noformēt', 'What to style'), h('select', { onchange: e => setTarget(e.target.value) }, list.map(([key, name]) => h('option', { value: key, selected: key === chosen[0] }, name)))),
             h('h3', {}, t('Forma', 'Shape')),
             h('div', { class: 'look-shapes', role: 'group', 'aria-label': t('Forma', 'Shape') }, names.map(([id, name]) => shape(id, name))),
@@ -96,7 +102,7 @@ const routeMapLook = (() => {
             ...(engine.symbolSvg ? [h('h3', {}, t('Krāsas', 'Colours')), color('color', t('Simbols', 'Symbol')), color('labelColor', t('Nosaukums', 'Name')), color('labelOutline', t('Nosaukuma kontūra', 'Name outline')),
                 h('h3', {}, t('Izmērs', 'Size')), slider('sizeMm', t('Simbola izmērs', 'Symbol size'), 3, 20, .5), slider('lineMm', t('Līnijas biezums', 'Line width'), .1, 2, .05),
                 !readOnly && h('div', {}, button(t('Atjaunot noklusējumu', 'Restore the default'), () => change(d => clear(d, ids)), 'sm', { disabled: !styled })),
-                h('p', { class: 'muted' }, t('Izmērs ir milimetros uz papīra. Tāds pats izskats būs ekrānā un PDF kartē.', 'Sizes are millimetres on paper. The screen and the PDF map look the same.'))] : []),
+                h('p', { class: 'muted' }, p.look?.scaleWithMap ? t('Izmērs ir milimetros uz papīra. Ekrānā tāds tas ir mērogā 1:25 000.', 'Sizes are millimetres on paper. The screen shows that size at 1:25 000.') : t('Izmērs ir milimetros uz papīra. Tāds pats izskats būs ekrānā un PDF kartē.', 'Sizes are millimetres on paper. The screen and the PDF map look the same.'))] : []),
         ];
     }
     // Zīmēšanas logs: vilkumi 36 × 36 laukumā, kura vidus ir punkta vieta.
@@ -135,6 +141,6 @@ const routeMapLook = (() => {
         paint();
         box.showModal();
     }
-    return { NONE, setStyle, setSymbol, clear, styleOf, saveSymbol, removeSymbol, tidyStrokes, strokesOf, panel };
+    return { NONE, setStyle, setSymbol, setScaling, clear, styleOf, saveSymbol, removeSymbol, tidyStrokes, strokesOf, panel };
 })();
 if (typeof module !== 'undefined') module.exports = routeMapLook;

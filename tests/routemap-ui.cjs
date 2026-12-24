@@ -130,6 +130,12 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             await find('507000 313200');
             await page.getByRole('button', { name: 'Likt punktu šeit' }).waitFor();
             assert.deepEqual([await asked(), await page.evaluate(() => !!sameMap.shown)], [0, true]);
+            // Klikšķis uz meklēšanas marķiera to paslēpj; par punktu tas pats nekļūst.
+            assert.match(await page.evaluate(() => sameMap.shown.hint), /^Noklikšķini uz marķiera/);
+            await page.evaluate(() => sameMap.emit('placeHidden', {}));
+            assert.deepEqual([await page.getByRole('button', { name: 'Likt punktu šeit' }).count(), await field.inputValue()], [0, '']);
+            await count(7);
+            await find('507000 313200');
             await press('Likt punktu šeit');
             await count(8);
             await press('Atsaukt');
@@ -148,6 +154,15 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
 
             // Slāņi un režģis ir uz kartes.
             const pop = page.locator('.studio-pop');
+            // Atpakaļ pie maršruta un punkta; projekts no tā nemainās.
+            const visited = () => page.evaluate(() => sameMap.visited), untouched = await page.evaluate(() => JSON.stringify(sameMap.project()));
+            await press('Rādīt maršrutu');
+            assert.ok(await visited());
+            await page.evaluate(() => { sameMap.visited = null; });
+            await dots.first().click();
+            await page.getByRole('button', { name: 'Rādīt kartē' }).click();
+            assert.equal(await visited(), await dots.first().getAttribute('data-id'));
+            assert.equal(await page.evaluate(() => JSON.stringify(sameMap.project())), untouched);
             await press('Slāņi');
             await pop.getByLabel('Otra karte').check();
             await pop.getByLabel('Takas').check();
@@ -193,6 +208,13 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
 
             // Noformējums: visiem, vienam, savs simbols; saglabājas pēc pārlādes un ir atsaucams.
             await tab('Noformējums');
+            const scaling = page.getByLabel('Kontrolpunktu simboli mērogojas kopā ar karti');
+            await scaling.check();
+            await said('Saglabāts.');
+            assert.deepEqual(await page.evaluate(() => { const p = [...mapEngine.open][0].project(); return [p.v, p.look.scaleWithMap]; }), [3, true]);
+            await look('merogojas');
+            await scaling.uncheck();
+            assert.equal(await page.evaluate(() => [...mapEngine.open][0].project().v), 1);
             const style = page.locator('.studio-panel'), looks = () => dots.evaluateAll(list => list.map(x => x.dataset.look));
             await style.getByText('Simbols', { exact: true }).click();
             await style.getByRole('button', { name: '#0070c0' }).first().click();
@@ -358,6 +380,11 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             assert.deepEqual([(await stored()).grid.type, (await stored()).grid.stepM, (await stored()).frame.coordinates], ['mgrs', 1000, true]);
             await tab('Nodot RouteCards');
             await page.getByText('Drukātajai dalībnieka kartei ir MGRS režģis').waitFor();
+            // Kamēr izdruka un vērtēšana ir dažādās sistēmās, kartīti nodot nevar; labojums ir turpat.
+            assert.ok(await page.getByLabel('Esmu pārbaudījis aprēķinātās atbildes').isDisabled());
+            await look('mgrs');
+            await press('Dalībnieka izdrukai iestatīt LKS-92');
+            assert.ok(await page.getByLabel('Esmu pārbaudījis aprēķinātās atbildes').isEnabled());
             await tab('Druka');
             await kind.selectOption('none');
             await kind.selectOption('lks92');

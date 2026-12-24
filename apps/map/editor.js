@@ -86,7 +86,7 @@ const routeMapEdits = (() => {
 const routeMapIcon = (() => {
     const PATHS = {
         select: 'M5 3l6 17 2.5-7L20 10.500z', add: 'M12 21s-7-6.200-7-11.500a7 7 0 0114 0C19 14.800 12 21 12 21zM12 6.500v6M9 9.500h6', calibrate: 'M12 3v18M3 12h18M12 7a5 5 0 100 10 5 5 0 000-10z', undo: 'M9 7L4 12l5 5M4 12h10a6 6 0 016 6', fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', full: 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',
-        layers: 'M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5', grid: 'M4 9h16M4 15h16M9 4v16M15 4v16', search: 'M10.500 4a6.500 6.500 0 100 13 6.500 6.500 0 000-13zM15.500 15.500L21 21', scale: 'M3 15.500L15.500 3 21 8.500 8.500 21zM7 11.500l2 2M10 8.500l3 3M13 5.500l2 2', panel: 'M4 5h16v14H4zM14.500 5v14', close: 'M6 6l12 12M18 6L6 18', back: 'M15 5l-7 7 7 7', table: 'M4 5h16v14H4zM4 10h16M10 10v9', style: 'M4 20c3 0 4-1.500 4-3.500a2.500 2.500 0 015 0C13 19 10 21 4 20zM12 14L20 4l1 1-7 11', link: 'M5 19l5-9 4 5 5-10'
+        layers: 'M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5', grid: 'M4 9h16M4 15h16M9 4v16M15 4v16', search: 'M10.500 4a6.500 6.500 0 100 13 6.500 6.500 0 000-13zM15.500 15.500L21 21', find: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 100 8 4 4 0 000-8z', route: 'M6 19a2 2 0 100-4 2 2 0 000 4zM18 9a2 2 0 100-4 2 2 0 000 4zM8 17h7a3 3 0 000-6H9a3 3 0 010-6h7', scale: 'M3 15.500L15.500 3 21 8.500 8.500 21zM7 11.500l2 2M10 8.500l3 3M13 5.500l2 2', panel: 'M4 5h16v14H4zM14.500 5v14', close: 'M6 6l12 12M18 6L6 18', back: 'M15 5l-7 7 7 7', table: 'M4 5h16v14H4zM4 10h16M10 10v9', style: 'M4 20c3 0 4-1.500 4-3.500a2.500 2.500 0 015 0C13 19 10 21 4 20zM12 14L20 4l1 1-7 11', link: 'M5 19l5-9 4 5 5-10'
     };
     return name => { const box = document.createElement('span'); box.className = 'icon'; box.setAttribute('aria-hidden', 'true'); box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + PATHS[name] + '"/></svg>'; return box; };
 })();
@@ -163,10 +163,15 @@ const routeMapEditor = (() => {
                     engine.calibrate && !online() && tool('calibrate', t('Kalibrēt', 'Calibrate'), () => setMode(mode === 'calibrate' ? 'select' : 'calibrate'), { on: mode === 'calibrate' }),
                     h('span', { class: 'studio-rule' }), tool('undo', t('Atsaukt', 'Undo'), undo, { disabled: !ctx.canUndo() })]),
                 tool('fit', t('Rādīt visu', 'Show all'), () => map?.fit(), { disabled: !p().points.length }),
+                tool('route', t('Rādīt maršrutu', 'Show route'), showRoute, { disabled: !routes().length }),
                 document.fullscreenEnabled && tool('full', t('Pilnekrāns', 'Full screen'), () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => say(t('Pilnekrānu neizdevās atvērt.', 'Full screen could not be opened.'), true))),
                 h('span', { class: 'spacer' }), tool('panel', t('Panelis', 'Panel'), () => togglePanel(!panel), { on: panel })].filter(Boolean));
             if (last >= 0) tools.querySelectorAll('button')[last]?.focus({ preventScroll: true });
         }
+        // Maršruts skatā: ja to ir vairāki, vispirms izvēlas, kuru rādīt.
+        const routes = () => p().routes.filter(r => r.pointIds.length);
+        function showRoute() { const list = routes(); if (list.length > 1) openPop('routes'); else map?.showRoute(list[0].id); }
+        const routesPop = () => [h('div', { class: 'studio-routes' }, routes().map(r => button(r.name, () => { openPop('routes'); map.showRoute(r.id); }, 'sm')))];
         function togglePanel(next) { panel = next; side.classList.toggle('shut', !panel); paintTools(); }
 
         // ---- Punktu likšana: josla uz kartes visu laiku pasaka, kas notiks un kā pabeigt
@@ -193,7 +198,7 @@ const routeMapEditor = (() => {
             paintPop();
         }
         function paintPop() {
-            const views = { layers: [t('Kartes slāņi', 'Map layers'), layersPop], grid: [t('Režģis', 'Grid'), gridPop], scale: [t('Kartes skata mērogs', 'Map view scale'), scalePop] };
+            const views = { routes: [t('Kuru maršrutu rādīt?', 'Which route to show?'), routesPop], layers: [t('Kartes slāņi', 'Map layers'), layersPop], grid: [t('Režģis', 'Grid'), gridPop], scale: [t('Kartes skata mērogs', 'Map view scale'), scalePop] };
             const at = [...pop.querySelectorAll('button,input,select')].indexOf(document.activeElement);
             pop.hidden = !popup;
             pop.replaceChildren(...(popup ? [h('div', { class: 'row' }, h('h2', {}, views[popup][0]), h('span', { class: 'spacer' }), button(icon('close'), () => openPop(popup), 'iconbtn ghost', { 'aria-label': t('Aizvērt', 'Close') })), ...views[popup][1]()] : []).filter(Boolean));
@@ -215,7 +220,9 @@ const routeMapEditor = (() => {
                 engine.gridStep && type !== 'none' && field(t('Režģa solis', 'Grid step'), h('select', { disabled: readOnly, onchange: e => { const v = +e.target.value; change(d => { d.grid.stepM = v; }); } }, [...new Set([...STEPS, stepM])].sort((a, b) => a - b).map(s => h('option', { value: s, selected: s === stepM }, km(s) + ' m')))),
                 type !== 'none' && h('p', { class: 'muted' }, t('Tālā skatā līnijas ir retākas, lai karte paliktu salasāma.', 'When zoomed out, lines are sparser so the map stays readable.')),
                 type !== 'none' && screenNote(),
-                type === 'mgrs' && h('p', { class: 'muted' }, t('MGRS režģis ir tikai kartē. Leņķi, attālumi un kartītes atbildes paliek LKS-92 režģī.', 'The MGRS grid is on the map only. Bearings, distances and card answers stay in LKS-92.'))];
+                h('div', { class: 'scale-task' }, h('b', {}, t('Uzdevuma koordinātu sistēma: LKS-92', 'Task coordinate system: LKS-92')),
+                    h('p', { class: 'muted' }, type === 'mgrs' ? t('MGRS šeit ir tikai kartes slānis tev. Koordinātas, leņķus un attālumus kartītē rēķina un vērtē LKS-92, un dalībnieks interaktīvajā kartē redz LKS-92 režģi.', 'MGRS here is only a map layer for you. The card’s coordinates, bearings and distances are calculated and graded in LKS-92, and the participant sees the LKS-92 grid on the interactive map.')
+                        : t('Režģa izvēle to nemaina.', 'The choice of grid does not change it.')))];
         }
         function screenNote() {
             const { status, message, suggestedStepM: step } = engine.checkInstruments({ medium: 'screen', stepM: p().grid.stepM, instruments: ['coordinateScale'] })[0];
@@ -226,7 +233,7 @@ const routeMapEditor = (() => {
         const query = h('input', { type: 'search', name: 'q', autocomplete: 'off', placeholder: engine.searchAddress ? t('Adrese vai koordinātas', 'Address or coordinates') : t('Koordinātas', 'Coordinates'), 'aria-label': t('Meklēt vietu', 'Find a place') }), found = h('div', { class: 'studio-found', 'aria-live': 'polite' });
         let asked = 0;
         function visit(pos, name) {
-            const inside = map?.showPlace?.({ pos, title: name }) !== false; // kalibrētam attēlam vieta var būt ārpus tā
+            const inside = map?.showPlace?.({ pos, title: name, hint: t('Noklikšķini uz marķiera, lai to paslēptu', 'Click the marker to hide it') }) !== false; // kalibrētam attēlam vieta var būt ārpus tā
             found.replaceChildren(h('div', { class: 'studio-visit' }, h('span', { class: 'studio-place' }, name), button(icon('close'), clearSearch, 'iconbtn ghost', { 'aria-label': t('Aizvērt', 'Close') })),
                 ...(inside ? readOnly ? [] : [button(t('Likt punktu šeit', 'Place a point here'), () => { place(pos); clearSearch(); }, 'sm')] : [h('p', {}, t('Šī vieta ir ārpus kartes.', 'This place is outside the map.'))]));
         }
@@ -299,7 +306,7 @@ const routeMapEditor = (() => {
                 h('div', { class: 'map-form' }, h('div', { class: 'map-pair' }, text(t('Nosaukums', 'Name'), 'name', 10, { named: 'point' }), field(t('Veids', 'Type'), edit({ options: roles }, y => at(y).role, (d, v) => edits.setRole(d, x.id, v)))),
                     text(t('Leģenda', 'Description'), 'legend', 120), text(t('Marķējums dabā', 'Marking on site'), 'code', 20), text(t('Piezīmes vadītājam', 'Notes for the instructor'), 'notes', 200),
                     field(t('Simbols', 'Symbol'), edit({ options: [...names, ...own.filter(s => s.id !== x.symbol).map(s => [s.id, s.name])] }, y => at(y).symbol, (d, v) => { at(d).symbol = v; })),
-                    h('div', { class: 'row' }, !ctx.fixed && h('a', { class: 'btn sm', href: '#' + p().id + '/style', onclick: () => { styleTarget = 'id:' + x.id; } }, t('Krāsa un izmērs', 'Colour and size')),
+                    h('div', { class: 'row' }, button([icon('find'), t('Rādīt kartē', 'Show on map')], () => map?.showPoint(x.id), 'sm'), !ctx.fixed && h('a', { class: 'btn sm', href: '#' + p().id + '/style', onclick: () => { styleTarget = 'id:' + x.id; } }, t('Krāsa un izmērs', 'Colour and size')),
                         !readOnly && button(t('Izņemt punktu', 'Remove point'), () => remove(x.id), 'sm danger')),
                     places(x))];
         }
@@ -379,6 +386,7 @@ const routeMapEditor = (() => {
                 if (route && route.pointIds.length >= edits.MAX_ROUTE) { say(t('Maršrutā var būt ne vairāk kā 60 posmu.', 'A route can have at most 60 legs.'), true); return; }
                 change(d => { if (!route) edits.addRoute(d, t('Maršruts', 'Route'), [id]); else d.routes.find(r => r.id === route.id).pointIds.push(id); });
             });
+            map.on('placeHidden', () => { asked++; query.value = ''; found.replaceChildren(); });
             map.on('viewChanged', ({ view: now }) => { if (!readOnly) ctx.saveView(now); paintScale(); });
             map.on('layerError', ({ layerId, error }) => {
                 // Slānis dzinējā vairs nav: gaidīt vai pārlādēt nepalīdz, tāpēc uzreiz atver kartes izvēli.

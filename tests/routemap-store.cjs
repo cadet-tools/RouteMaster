@@ -80,7 +80,7 @@ code(() => store.remove(p.id), 'has-versions');
 store.setStatus(p.id, 'active');
 
 // 6. Bojāts un jaunākas programmas ieraksts ir redzams, bet netiek aiztikts.
-const newer = JSON.stringify({ ...example, id: 'map-new', v: 3, future: true });
+const newer = JSON.stringify({ ...example, id: 'map-new', v: 4, future: true });
 storage.setItem('route-suite:v1:map:map-new', newer);
 storage.setItem('route-suite:v1:map:map-bad', '{nav json');
 storage.setItem('route-suite:v1:master', '{}');
@@ -238,7 +238,7 @@ code(() => maps.from(given({}, p => { p.points = Array.from({ length: 60 }, (_, 
 code(() => maps.from(given({}, p => { p.points = []; p.routes = []; p.groups = []; })), 'no-points');
 code(() => maps.validate({ ...shown, answers: [] }), 'invalid');
 code(() => maps.validate({ ...shown, image: {} }), 'invalid');
-code(() => maps.validate({ ...shown, v: 3 }), 'newer');
+code(() => maps.validate({ ...shown, v: 4 }), 'newer');
 maps.validate(JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/routemap/examples/published-participant.json'), 'utf8')));
 const fileChecks = (async () => {
     // Attēla metadati: GPS, ierīce un pieliktais otrais foto pazūd, pagrieziens un attēla dati paliek.
@@ -331,6 +331,22 @@ globalThis.routeMapEdits = require('../apps/map/editor.js').routeMapEdits;
     q = s.save(all);
     assert.deepEqual([looks.styleOf(q, b).color, a in q.look.points], ['#000000', false]);
     const gone = model.copy(q); looks.removeSymbol(gone, own); assert.equal(gone.points[0].symbol, routeMapEdits.SYMBOLS[gone.points[0].role]);
+    // Simboli, kas mērogojas līdzi kartei: atsevišķa shēmas versija, kas nonāk arī dalībnieka kartē; izslēdzot nekas nepaliek.
+    {
+        const bare = s.save({ ...s.create({ name: 'Mērogs', source: example.source }), points: model.copy(example.points), routes: model.copy(example.routes) }), on = model.copy(bare);
+        looks.setScaling(on, true);
+        const scaled = s.save(on), sent = maps.from(s.publish(scaled.id)), seen = maps.toProject(JSON.parse(sent.text));
+        assert.deepEqual([scaled.v, sent.data.v, seen.v, seen.look.scaleWithMap], [3, 3, 3, true]);
+        model.validateProject(seen);
+        assert.throws(() => model.validateProject({ ...scaled, v: 2 }), e => e.code === 'invalid', 'versija atbilst laukiem');
+        const off = model.copy(scaled); looks.setScaling(off, false);
+        const back = s.save(off);
+        assert.deepEqual([back.v, 'look' in back], [1, false]);
+        // MGRS ir vadītāja kartes slānis: uzdevumā dalībnieks redz režģi, kurā viņu vērtē. Agrāk izdoto uzdevumu dati nemainās.
+        const mgrs = s.save({ ...back, grid: { type: 'mgrs', stepM: 500 }, participantView: { ...back.participantView, grid: true } }), issued = s.publish(mgrs.id);
+        assert.deepEqual([maps.from(issued).data.online.grid, maps.from(issued, { answers: 'lks92' }).data.online.grid], [{ type: 'mgrs', stepM: 500 }, { type: 'lks92', stepM: 500 }]);
+        assert.deepEqual(maps.from(issued, { answers: 'lks92', show: { grid: false } }).data.online.grid, { type: 'none' });
+    }
     // Atsaukšana līdz stāvoklim bez noformējuma un karte no versijas.
     q = s.save(model.withContent(q, plainMap));
     assert.deepEqual([q.v, 'look' in q], [1, false]);

@@ -8,7 +8,7 @@ const routeMapModel = (handoff => {
         fields: Object.freeze({ from: 'grade', to: 'grade', angle: 'grade', distance: 'grade', legend: 'given', notes: 'off', mark: 'off' })
     });
     const { MapError, fail, need, copy, isObject, isId, text, count, within, time, sha, shape, list, parse, MAX_LEGS, MAX_JSON, DIGITS } = handoff.kit;
-    const VERSION = 2, MAX_POINTS = 500, GRIDS = ['none', 'lks92', 'mgrs'];
+    const VERSION = 3, MAX_POINTS = 500, GRIDS = ['none', 'lks92', 'mgrs'];
 
     function checkSource(source) {
         need(isObject(source) && ['online', 'image', 'pdf'].includes(source.kind), 'source.kind');
@@ -31,6 +31,7 @@ const routeMapModel = (handoff => {
         need(text(source.rights.attribution, 300), 'source.rights.attribution');
     }
     // Punktu noformējums `look` ir tikai v2: projekts bez tā paliek v1, tāpēc vecās kartes un izdotās versijas nemainās.
+    // `look.scaleWithMap` (v3) ir vai nu true, vai tā nav: simboli ekrānā aug un sarūk līdzi kartei. Drukā izmērs paliek milimetros.
     // Stila vērtība null nozīmē nākamo līmeni: punkts → visi punkti (`base`) → dzinēja noklusējums.
     const STYLE = ['color', 'labelColor', 'labelOutline', 'sizeMm', 'lineMm'], hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
     const LOOK = Object.freeze({ symbols: 20, strokes: 20, dots: 300, area: 36, sizeMm: [3, 20], lineMm: [0.1, 2] });
@@ -40,7 +41,8 @@ const routeMapModel = (handoff => {
         for (const key of ['sizeMm', 'lineMm']) need(style[key] === null || within(style[key], ...LOOK[key]), at + '.' + key);
     }
     function checkLook(look, points) {
-        shape(look, ['base', 'points', 'symbols'], 'look');
+        shape(look, ['base', 'points', 'symbols', ...('scaleWithMap' in look ? ['scaleWithMap'] : [])], 'look');
+        need(!('scaleWithMap' in look) || look.scaleWithMap === true, 'look.scaleWithMap');
         if (look.base !== null) checkStyle(look.base, 'look.base');
         need(isObject(look.points), 'look.points');
         for (const [id, style] of Object.entries(look.points)) { need(points.has(id), 'look.points.' + id); checkStyle(style, 'look.points.' + id); }
@@ -109,7 +111,7 @@ const routeMapModel = (handoff => {
     }
     const CONTENT = ['name', 'source', 'grid', 'layers', 'points', 'groups', 'routes', 'participantView', 'printProfiles'];
     const contentKeys = p => 'look' in p ? [...CONTENT, 'look'] : CONTENT;
-    const versionOf = p => 'look' in p ? 2 : 1;
+    const versionOf = p => p.look?.scaleWithMap ? 3 : 'look' in p ? 2 : 1;
     function header(value, schema) {
         need(isObject(value) && value.schema === schema, 'schema');
         need(count(value.v), 'v');
@@ -125,6 +127,7 @@ const routeMapModel = (handoff => {
         need(p.copiedFrom === null || isId(p.copiedFrom), 'copiedFrom');
         need(p.view === null || isObject(p.view), 'view');
         checkContent(p);
+        need(p.v === versionOf(p), 'v');
         need(JSON.stringify(p).length <= MAX_JSON, 'size');
         return p;
     }
@@ -137,6 +140,7 @@ const routeMapModel = (handoff => {
         need(p.engine === null || text(p.engine, 60), 'engine');
         shape(p.snapshot, [...CONTENT, ...(p.v > 1 ? ['look'] : [])], 'snapshot');
         checkContent(p.snapshot);
+        need(p.v === versionOf(p.snapshot), 'v');
         need(p.participantSha256 === null || sha(p.participantSha256), 'participantSha256');
         need(JSON.stringify(p).length <= MAX_JSON, 'size');
         return p;
@@ -152,7 +156,7 @@ const routeMapModel = (handoff => {
     function tidy(p) {
         if (p.look && p.look.base && STYLE.every(key => p.look.base[key] === null)) p.look.base = null;
         for (const [id, style] of Object.entries(p.look?.points || {})) if (STYLE.every(key => style[key] === null) || !p.points.some(x => x.id === id)) delete p.look.points[id];
-        if (p.look && !p.look.base && !Object.keys(p.look.points).length && !p.look.symbols.length) delete p.look;
+        if (p.look && !p.look.base && !Object.keys(p.look.points).length && !p.look.symbols.length && !p.look.scaleWithMap) delete p.look;
         p.v = versionOf(p);
         return p;
     }

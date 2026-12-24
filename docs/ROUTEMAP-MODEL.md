@@ -210,11 +210,25 @@ Karte ir darba laukums, un lapa neritinās. Karte, Maršruts un Noformējums ir 
 | Rīkjosla (datorā pa kreisi, telefonā apakšā) | Izvēlēties, Likt punktus, Savienot, Kalibrēt, Atsaukt, Rādīt visu, Pilnekrāns, Panelis |
 | Josla kartes apakšā | Punktu likšanas laikā: cik pievienots, kas būs nākamais, Starts/KP/Finišs, Pabeigt (arī Esc) |
 | Panelis (telefonā lapa no apakšas) | Tikai tas, kas vajadzīgs šajā režīmā: punkts, maršruta secība ar posmiem vai noformējums |
+| Rādīt maršrutu, Rādīt kartē | Pārvieto tikai skatu: maršruts (ja to ir vairāki, izvēlas no saraksta) vai viens punkts, ko īslaicīgi izceļ. Punkta vieta un uzdevuma mērogs nemainās |
+| Meklēšanas marķieris | Pulsējoša kartes adata ar norādi; klikšķis to paslēpj. Projektā to neglabā, līdz nospiež «Likt punktu šeit» |
 | Skata mērogs | Poga augšā blakus slāņiem un režģim. Maina tikai to, cik tuvu karti redz vadītājs. Pieļaujamo robežu katrai pamatkartei nosaka dzinējs (`map.getScaleLimits()`) |
 | Uzdevuma mērogs | Mērogs, pēc kura mēra dalībnieks. Vadītājs to izvēlas skata mēroga logā vai lapā «Nodot RouteCards»; glabājas projekta `view.taskScale`, bez izvēles to ņem no dalībnieka drukas kartes, citādi 1:25 000. Nododot iesalst kartītes `cfg.scale`. Kartes tuvināšana to nemaina, un dzinējam šo lauku nenodod |
 | Statusa josla | Izvēlētā punkta koordinātas un uzdevuma mērogs |
 
 Adresi ārējam meklētājam sūta tikai pēc «Meklēt»; koordinātas nolasa uz vietas.
+
+### Koordinātu sistēma: režģis un uzdevums
+
+Kartītes dotie un vērtētie skaitļi vienmēr ir LKS-92. MGRS režģis ir vadītāja kartes slānis un vadītāja izdruka.
+
+- Interaktīvajā kartē dalībnieks redz LKS-92 režģi ar to pašu soli: uzdevuma karti veido ar `routeMapParticipant.from(version, { answers: 'lks92', … })`. Bez `answers` režģis paliek kā versijā; tas vajadzīgs tikai agrāk izdotu uzdevumu kontrolsummai.
+- Ja dalībnieka izdrukai ir MGRS režģis, «Nodot RouteCards» kartīti neveido, līdz izdrukai iestata LKS-92 (poga turpat).
+- Uzdevumi ar atbildēm MGRS sistēmā vēl nav ieviesti.
+
+### Simboli, kas mērogojas kopā ar karti
+
+`look.scaleWithMap: true` (shēma `v` 3 projektā, versijā un dalībnieka kartē). Ekrānā simbola izmērs milimetros ir spēkā mērogā 1:25 000 un mainās līdzi kartei. Izslēgtu lauku neglabā. Drukā to neievēro.
 
 ### Saites no citiem moduļiem
 

@@ -270,7 +270,7 @@ body.leaflet-dragging .map-canvas,body.leaflet-dragging .map-canvas :is(.leaflet
     .studio-task.yield{display:none}
     .studio-hint{bottom:66px;font-size:14px;padding:8px 10px}
 }
-@media (max-width:480px){.tool-full{display:none}.studio-tool{min-width:50px}}
+@media (max-width:480px){.tool-full{display:none}.studio-tool{min-width:44px;font-size:10.5px}}
 /* Telefons guļus vai ļoti zems logs: rīki šaurā slejā, panelis sānos. */
 @media (max-height:559px) and (min-width:560px){
     .map-page:has(.studio)>:is(.top,.map-preview-note){display:none}

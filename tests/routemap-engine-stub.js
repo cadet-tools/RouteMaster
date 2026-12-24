@@ -72,7 +72,7 @@ window.mapEngine = (() => {
             draw();
             // Otrajai kartei robeža ir tālāk, kā īstajiem avotiem.
             const limits = () => ({ min: state.project.source.layerId === 'base-b' ? 20000 : 2000, max: 5e6 });
-            Object.assign(map, { project: () => state.project, getScale: () => scale, getScaleLimits: limits, setScale(n) { scale = Math.min(Math.max(n, limits().min), limits().max); }, showPlace(place) { map.shown = place; } });
+            Object.assign(map, { project: () => state.project, getScale: () => scale, getScaleLimits: limits, setScale(n) { scale = Math.min(Math.max(n, limits().min), limits().max); }, showPlace(place) { map.shown = place; }, showPoint(id) { map.visited = id; }, showRoute(id) { map.visited = id; } });
             return map;
         }
     };
