@@ -125,6 +125,12 @@ body.leaflet-dragging .map-canvas,body.leaflet-dragging .map-canvas :is(.leaflet
 .map-page:has(.studio)>.map-preview-note{flex:none;padding-block:4px}
 .map-page main:has(.studio){max-width:none;width:100%;flex:1;min-height:0;padding:0;margin:0;display:flex;flex-direction:column}
 .map-page main:has(.studio)>.map-warn{margin:0;border-radius:0;padding:8px 16px}
+/* RouteMaster grupa, kurai karti gatavo: viena zema rinda, lai kartei paliek vieta. */
+.map-group{display:flex;align-items:center;justify-content:space-between;gap:4px 16px;flex:none;margin:0 0 16px;padding:6px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:14px}
+.map-group span{min-width:0;overflow-wrap:anywhere}
+.map-group a{flex:none;display:flex;align-items:center;min-height:32px}
+.map-page main:has(:is(.studio,.map-print))>.map-group{margin:0;border-width:0 0 1px;border-radius:0}
+@media (any-pointer:coarse){.map-group a{min-height:44px}.map-group{padding-block:0}}
 .map-bar{display:flex;align-items:center;gap:0 18px;flex-wrap:wrap}
 .map-bar:not(:has(~:is(.studio,.map-print))){margin-bottom:16px;border-bottom:1px solid var(--line)}
 /* Galvene visās kartes sadaļās ir vienā vietā, lai cilnes nelēktu; saturs paliek lasāmā platumā. */
@@ -134,7 +140,8 @@ body.leaflet-dragging .map-canvas,body.leaflet-dragging .map-canvas :is(.leaflet
     .map-page main:has(>.map-bar){max-width:none;width:100%}
     .map-page main:has(>.map-bar):not(:has(.studio,.map-print)){padding:0 0 48px}
     .map-page main>.map-bar:not(:has(~:is(.studio,.map-print))){padding:4px 16px;margin-bottom:20px;background:var(--surface)}
-    .map-page main:has(>.map-bar)>:not(.map-bar,.studio,.map-print,.map-status){width:min(956px,100% - 44px);margin-inline:auto}
+    .map-page main:has(>.map-bar)>.map-group{margin:0;border-width:0 0 1px;border-radius:0}
+    .map-page main:has(>.map-bar)>:not(.map-bar,.map-group,.studio,.map-print,.map-status){width:min(956px,100% - 44px);margin-inline:auto}
 }
 .map-back{white-space:nowrap}
 .map-bar:has(~.studio){padding:4px 16px;border-bottom:1px solid var(--line);background:var(--surface)}

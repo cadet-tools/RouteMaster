@@ -7,18 +7,25 @@ document.addEventListener('DOMContentLoaded', () => {
     language.textContent = english ? 'EN' : 'LV';
     language.setAttribute('aria-label', english ? 'Change language' : 'Mainīt valodu');
     language.addEventListener('click', () => { localStorage.setItem(key, english ? 'lv' : 'en'); location.reload(); });
+    // RouteMaster atver RouteMap konkrētai grupai: ?activity=<id>&group=<id>. Vaicājums paliek visu laiku, jo RouteMap pārvietojas aiz #.
+    const params = new URLSearchParams(location.search), asked = params.has('activity') || params.has('group');
+    const context = asked && typeof routeSuite !== 'undefined' ? routeSuite.context(params) : null, home = context ? '../#activities/' + context.activity + '/' + context.group : '../';
+    const named = (list, id) => routeSuite.read('master')[list]?.find(x => x.id === id)?.name || '';
+    const group = context ? { activity: named('activities', context.activity), group: named('groups', context.group) } : null;
+    const fresh = params.has('new');
+    if (fresh) { params.delete('new'); history.replaceState(null, '', location.pathname + (params.size ? '?' + params : '') + location.hash); }
     const back = document.createElement('a');
-    back.className = 'map-back map-return'; back.href = '../'; back.title = english ? 'Back to RouteMaster' : 'Atpakaļ uz RouteMaster';
+    back.className = 'map-back map-return'; back.href = home; back.title = english ? 'Back to RouteMaster' : 'Atpakaļ uz RouteMaster';
     back.setAttribute('aria-label', back.title); back.append(routeMapIcon('return'), 'RouteMaster');
     document.querySelector('.top').prepend(back);
     if (typeof mapEngine === 'undefined') { root.textContent = english ? 'The map engine is missing.' : 'Kartes dzinējs nav pieejams.'; return; }
     const source = { kind: 'online', layerId: mapEngine.layers().find(l => l.kind === 'base').id, georef: 'georeferenced', rights: { display: 'unknown', print: 'unknown', export: 'unknown', attribution: '' } };
     routeMapUI.start({
-        root, model: routeMapModel, store: routeMapStore.create({ storage: localStorage }), engine: mapEngine, assets: routeMapAssets, source, home: '../', lang: english ? 'en' : 'lv',
+        root, model: routeMapModel, store: routeMapStore.create({ storage: localStorage }), engine: mapEngine, assets: routeMapAssets, source, home, group, groupLost: asked && !context, openNew: fresh, lang: english ? 'en' : 'lv',
         handOver(envelope) {
             const nonce = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
             sessionStorage.setItem('route-suite:v1:map-handoff:' + nonce, JSON.stringify({ expires: Date.now() + 60000, envelope }));
-            location.href = '../routecards/?map=' + nonce;
+            location.href = '../routecards/?' + new URLSearchParams({ map: nonce, ...context });
         }
     });
 });

@@ -287,7 +287,7 @@ const routeMapEditor = (() => {
         function gridPop() {
             const { type, stepM } = p().grid, kinds = [['lks92', 'LKS-92'], ['mgrs', 'MGRS'], ['none', t('Bez režģa', 'No grid')]];
             return [h('div', { class: 'pop-list', role: 'radiogroup', 'aria-label': t('Režģis', 'Grid') }, kinds.map(([id, name]) => {
-                const x = radio('map-grid', id, name, id === type, d => { const { simulation: s } = d.grid; d.grid = { type: id, ...(id !== 'none' && { stepM: d.grid.stepM || (s ? 1000 * s.realScale / s.scale : 1000) }), ...(s && { simulation: s }) }; if (id === 'none') d.participantView.grid = false; });
+                const x = radio('map-grid', id, name, id === type, d => { const { simulation: s } = d.grid; d.grid = { type: id, ...(id !== 'none' && { stepM: d.grid.stepM || (s ? 1000 * s.realScale / s.scale : 1000) }), ...(s && { simulation: s }) }; if (id === 'none') d.participantView.grid = false; else if (type === 'none') d.participantView.grid = true; });
                 if (sim() && id === 'mgrs') x.firstChild.disabled = true;
                 return x;
             })),

@@ -26,7 +26,7 @@ const routeMapUI = (() => {
         return node;
     }
 
-    function start({ root, model, store, engine, assets, handOver, simulated = false, source, home = '', lang = 'lv' }) {
+    function start({ root, model, store, engine, assets, handOver, simulated = false, source, home = '', group = null, groupLost = false, openNew = false, lang = 'lv' }) {
         const t = (lv, en) => lang === 'en' ? en : lv;
         const explain = e => { if (!e.code) throw e; return lang === 'en' ? ENGLISH[e.code] || ENGLISH.invalid : e.message; };
         const when = value => new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'lv-LV', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
@@ -148,6 +148,7 @@ const routeMapUI = (() => {
                     latest ? chip(latest.number + '. ' + t('versija', 'version'), latest.projectRevision === p.revision ? 'ok' : 'warn') : chip(t('Nav publicēta', 'Not published'))),
                 h('p', { class: 'muted' }, t('Punkti: ', 'Points: ') + p.points.length + ' · ' + t('maršruti: ', 'routes: ') + p.routes.length + ' · ' + t('mainīta ', 'changed ') + when(p.updated)),
                 h('div', { class: 'row map-actions' },
+                    group && p.status !== 'archived' && button(t('Izmantot šai grupai', 'Use for this group'), () => go(p.id, 'cards'), 'sm primary'),
                     button(t('Dublēt', 'Duplicate'), () => ask({ title: t('Dublēt karti', 'Duplicate map'), value: (p.name.slice(0, 110) + t(' (kopija)', ' (copy)')), ok: t('Dublēt', 'Duplicate'), run: name => go(store.duplicate(p.id, name).id) }), 'sm'),
                     button(t('Saglabāt failā', 'Save to a file'), () => saveFile(p).catch(() => say(t('Failu neizdevās izveidot.', 'The file could not be made.'), true)), 'sm'),
                     button(p.status === 'archived' ? t('Atjaunot', 'Restore') : t('Arhivēt', 'Archive'), () => { if (attempt(() => store.setStatus(p.id, p.status === 'archived' ? 'active' : 'archived'), p.status === 'archived' ? t('Karte atjaunota.', 'Map restored.') : t('Karte pārvietota uz arhīvu.', 'Map moved to the archive.'))) draw(); }, 'sm'),
@@ -384,7 +385,10 @@ const routeMapUI = (() => {
                 // Uz papīra dalībnieks redzētu citu režģi, nekā viņu vērtē, tāpēc tā kartīti nodot nevar. Interaktīvajā kartē režģi nomaina pati nodošana.
                 mgrs: () => [t('Drukātajai dalībnieka kartei ir MGRS režģis, bet kartītes koordinātas un leņķi ir LKS-92 sistēmā. Dalībnieks mērītu vienā sistēmā, bet viņu vērtētu citā. ', 'The printed participant map has an MGRS grid, but the card’s coordinates and bearings are in LKS-92. The participant would measure in one system and be graded in another. '),
                         !readOnly && h('div', { class: 'map-gap' }, button(t('Dalībnieka izdrukai iestatīt LKS-92', 'Set LKS-92 for the participant print'), () => { if (commit(d => { for (const x of d.printProfiles) if (x.audience === 'participant' && x.grid.type === 'mgrs') x.grid.type = 'lks92'; })) draw(); }, 'sm'))],
-                screen: m => t('Interaktīvā karte: ' + m.message, 'Interactive map: the coordinate reader needs a grid of 1 km or less.')
+                screen: m => project.grid.type !== 'none' && !project.participantView.grid
+                    ? [t('Tavā kartē režģis ir ieslēgts, bet dalībnieka interaktīvajā kartē tas ir izslēgts, tāpēc koordinātu noteicēju tur nevarēs lietot.', 'The grid is on in your map but off on the participant’s interactive map, so the coordinate reader cannot be used there.'),
+                        !readOnly && h('div', { class: 'map-gap' }, button(t('Rādīt režģi dalībniekam', 'Show the grid to the participant'), () => { if (commit(d => { d.participantView.grid = true; })) draw(); }, 'sm'))]
+                    : t('Interaktīvā karte: ' + m.message, 'Interactive map: the coordinate reader needs a grid of 1 km or less.')
             }, conflicts = routeMapPrint.mismatches(project, rules, engine.checkInstruments).filter(m => m.code !== 'mgrs' || m.on === 'paper');
             const wrongGrid = conflicts.some(m => m.code === 'mgrs');
             sure.disabled = wrongGrid;
@@ -414,6 +418,9 @@ const routeMapUI = (() => {
             ];
         }
 
+        // RouteMaster grupa, kurai karti gatavo; kartīte pēc nodošanas nonāk tieši pie tās.
+        const groupLine = () => group ? h('p', { class: 'map-group' }, h('span', {}, t('Karte grupai: ', 'Map for the group: '), h('b', {}, group.activity + ' · ' + group.group)), h('a', { href: home }, t('Atpakaļ uz grupu', 'Back to the group')))
+            : groupLost ? h('p', { class: 'map-warn' }, t('Grupa, kurai atvēri RouteMap, vairs nav pieejama. Karti vari veidot, un kartīti grupai iedosi RouteMaster.', 'The group you opened RouteMap for is no longer available. You can still make the map and give the card to a group in RouteMaster.')) : null;
         // Starp kartes režīmiem karti nepārzīmē: paliek tuvinājums, izvēlētais punkts un ielādētās flīzes.
         function draw(full = false) {
             const [id, tab = '', view = ''] = location.hash.slice(1).split('/');
@@ -427,7 +434,7 @@ const routeMapUI = (() => {
                 else if (id) { project = store.get(id); body = detail(tab); }
                 else { project = null; body = library(); }
             } catch (e) { project = null; body = lost(e); }
-            root.replaceChildren(...body.filter(Boolean), status);
+            root.replaceChildren(...[groupLine(), ...body].filter(Boolean), status);
             reveal();
         }
         // Telefonā sadaļu rinda ritinās: atvērtajai jābūt redzamai.
@@ -436,6 +443,7 @@ const routeMapUI = (() => {
         let last = place();
         addEventListener('hashchange', () => { const now = place(), kept = last.startsWith('#version/') && status.textContent; if (now !== last) { rules = routeId = null; history = []; last = now; } if (!kept) say(''); draw(); scrollTo(0, 0); });
         draw();
+        if (openNew) newMap();
         return { draw, setLanguage(value) { lang = value; say(''); draw(true); } };
     }
     return { start, h };
