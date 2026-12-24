@@ -21,7 +21,7 @@ const routeMap = process.env.ROUTE_MAP === '1';
 const mapCode = routeMap ? (await Promise.all(['handoff.js', 'participant.js', 'model.js', 'store.js', 'assets.js'].filter(name => existsSync(new URL('apps/map/' + name, root))).map(name => readFile(new URL('apps/map/' + name, root), 'utf8')))).join('\n') + '\n' : '';
 const mapEngineCode = routeMap ? await readMapEngine({ file: process.env.ROUTE_MAP_ENGINE, lock: new URL('engine.lock.json', root), unpinned: process.env.ROUTE_MAP_ENGINE_UNPINNED === '1' }) : '';
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
-const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
+const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/merge.js',root),'utf8')+'\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
 const instructorCode = mapCode+'\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
 const commonCode = await readFile(new URL('js/ui/common.js', source), 'utf8');
 const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];
@@ -410,6 +410,9 @@ async function specialize(dir, tool, brand) {
             "return header(uiText('Saņemt darbus'), uiText('Skenē iesniegumu, incidentu un atļauju pieprasījumu QR'),",
             "return header(uiLanguage === 'en' ? 'Receive requests' : 'Saņemt pieprasījumus', uiLanguage === 'en' ? 'Scan an incident or permission request.' : 'Skenē incidenta vai labošanas atļaujas pieprasījuma QR.',"));
     }
+    // How a stopped work ended is information in its log, not one more incident.
+    await edit(dir, 'js/ui/review.js', code => replace(code, 'const isInfo = e => legacyKeyboardEvent(e) || /',
+        'const isInfo = e => legacyKeyboardEvent(e) || /^Apturēts darbs iesniegts bez turpināšanas|^Stopped work submitted without continuing|'));
     await edit(dir, 'js/ui/transfer.js', code => {
         code = replace(code, 'Skenē iesniegumu, incidentu vai labošanas atļaujas pieprasījumu. Skenēšanas žurnālā vari atvērt saņemto ierakstu.',
             tool === 'cards'

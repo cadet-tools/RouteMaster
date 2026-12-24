@@ -51,7 +51,8 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 
 - Maini apps/master/sync.js un atļauto datu sarakstu apps/master/backup.js. Būve iekļauj tos Master un vadītāja moduļos. RouteWrite izpildē nedrīkst sākt Google autorizāciju vai sūtīt dalībnieka melnrakstus.
 - Testu tests/drive-sync.cjs palaiž tests/module-flow.cjs. Google atbildes jāimitē. Nedrīkst žurnalēt pilnus pieprasījumus, failu saturu, kontu ID, paroles vai marķierus. Atsevišķi uzskaiti reāla OAuth un telefonu pārbaudes.
-- Nelabo veco RouteCheck Drive datni. Saglabā vienas ierīces rakstīšanas robežu, visu ierakstu validāciju, divu ierīču konfliktu apturēšanu un aktīva redaktora aizsardzību.
+- Nelabo veco RouteCheck Drive datni. Saglabā vienas ierīces rakstīšanas robežu, visu ierakstu validāciju, tā paša ieraksta konflikta apturēšanu līdz vadītāja izvēlei un aktīva redaktora aizsardzību.
+- Neatkarīgas izmaiņas apvieno `apps/master/merge.js`. Jaunam sinhronizējamam ierakstam (`backup.js`) tur pievieno noteikumu un gadījumu `tests/sync-merge.cjs` (bez pārlūka); divu ierīču ceļš ir `tests/sync-devices.cjs`.
 
 ## Pieteikšanās no V5.5.0
 
