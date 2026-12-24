@@ -1,5 +1,12 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-25 — Aprobācija 27, 1. un 6. punkts: no aktivitātes grupas uz karti un atpakaļ
+
+- Aktivitātes grupā var izmantot esošu vai jaunu kartīti un esošu vai jaunu RouteMap karti. Aktivitāte un grupa ceļo adresē, tāpēc no kartes izveidotā kartīte uzreiz pieder šai grupai. Ceļš, kas sākas RouteMap, nav mainīts.
+- 6. punkts: zaļais paziņojums un teksts «Šai grupai vēl nav kartītes» bija pretruna, nevis paredzēts stāvoklis. Teksts neņēma vērā izvēlēto kartīti. Tagad redzami trīs stāvokļi: kartīte izvēlēta (uzdevums vēl jāsagatavo), uzdevums sagatavots un vēl nav sākts, sākts.
+- Pie uzdevumiem ar karti RouteMaster rāda kartes veidu.
+- Tests: `map-context`.
+
 ## 2026-12-24 — testa vide atbildēja 429: mazāks pārbaužu patēriņš
 
 - Ap 15:15 UTC vide sāka atbildēt 429 uz visu. Ticamākais cēlonis: Cloudflare bezmaksas dienas limitu iztērēja pašu tiešsaistes pārbaudes (14 izvietošanas dienā). Cloudflare panelī tas nav apskatīts.

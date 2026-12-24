@@ -248,6 +248,10 @@ function startMaster() {
         <label class="sess-filter">${t('Rādīt','Show')} <select data-sess-filter="${id}"><option value="">${t('Visas','All')}</option><option value="live">${t('Publicētās','Published')}</option><option value="ended">${t('Beigtās','Ended')}</option><option value="draft">${t('Melnraksti','Drafts')}</option><option value="off">${t('Apturētās','Unpublished')}</option></select></label>
         <span class="muted" data-sess-count="${id}"></span><button type="button" class="danger sm" data-sess-delete="${id}" disabled>${t('Dzēst atzīmētās…','Delete selected…')}</button></div>` : '';
     const statusChip = row => row.card?.closed ? `<span class="chip">${t('Beigta','Ended')}</span>` : row.assignment.draft ? `<span class="chip">${t('Melnraksts','Draft')}</span>` : row.live ? `<span class="chip ok">${t('Publicēts','Published')}</span>` : `<span class="chip">${t('Publicēšana apturēta','Unpublished')}</span>`;
+    // The kind of map of a card that came from RouteMap. It is chosen in RouteCards (mapUse) and only shown here; a card
+    // without a choice says so. Tasks given out before the choice existed were always for a paper map.
+    const mapKind = card => !card?.mapLink ? '' : card.mapUse?.mode === 'digital' ? t('interaktīva','interactive') : card.mapUse?.mode === 'paper' || card.published ? t('fiziska','paper') : t('nav izvēlēts','not chosen');
+    const mapKindChip = card => { const kind = mapKind(card); return kind ? `<span class="chip" data-map-kind>${t('Kartes veids','Kind of map')}:${kind}</span>` : ''; };
     // Every assignment row leads to the real RouteCheck/RouteCards screens: QR (with presentation), receiving, review, editor.
     function rowActions(row, origin) {
         const cards = toolPath('routecards', row.activity, row.group, row.assignment.task, origin);
@@ -274,7 +278,7 @@ function startMaster() {
         const where = showActivity ? escape(row.activity.name) + ' · ' + escape(groupName(row.group)) : escape(groupName(row.group));
         const facts = [row.results.length + ' ' + t('darbi','works'), row.avg === null ? '' : t('vidēji','avg') + ' ' + row.avg + '%',
             row.incidents ? row.incidents + ' ' + t('pārkāpumi','incidents') : '', row.pending ? row.pending + ' ' + t('gaida apstiprinājumu','awaiting approval') : ''].filter(Boolean).join(' · ');
-        return `<div class="dash-row has-pick" data-sess-state="${sessState(row)}">${sessPick(row)}<div class="dash-row-main"><div class="row">${statusChip(row)}${row.stale ? `<span class="chip">${t('Jāatjauno pārbaude','Review needs refresh')}</span>` : ''}</div>
+        return `<div class="dash-row has-pick" data-sess-state="${sessState(row)}">${sessPick(row)}<div class="dash-row-main"><div class="row">${statusChip(row)}${mapKindChip(row.card)}${row.stale ? `<span class="chip">${t('Jāatjauno pārbaude','Review needs refresh')}</span>` : ''}</div>
             <strong>${escape(row.assignment.title)}</strong><small>${where}</small><small>${facts}</small>${row.levels.length ? `<div class="mark mt-s">${levelChips(row.levels)}</div>` : ''}</div>${rowActions(row, origin)}</div>`;
     }
     // «Uzdevumu sākšana» from the overview: straight to the RouteCards start page, or first a choice of the group's
@@ -290,9 +294,9 @@ function startMaster() {
         if (open.length + cards.length === 1) return location.assign(open[0] ? sessionHref(open[0]) : cardHref(cards[0]));
         const go = (href, label) => `<div class="tools"><a class="button primary" href="${escape(href)}">${label}</a></div>`;
         const items = [...open.sort((a, b) => a.live - b.live).map(row => ({search:[row.assignment.title, row.activity.name, groupName(row.group)].join(' '), f:{activity:row.activity.id, group:row.group},
-                html:`<div><strong>${escape(row.assignment.title)}</strong> ${statusChip(row)}${modeChip(row.activity.remote === true)}<small>${escape(row.activity.name)} · ${escape(groupName(row.group))}</small></div>${go(sessionHref(row), t('Atvērt','Open'))}`})),
+                html:`<div><strong>${escape(row.assignment.title)}</strong> ${statusChip(row)}${modeChip(row.activity.remote === true)}${mapKindChip(row.card)}<small>${escape(row.activity.name)} · ${escape(groupName(row.group))}</small></div>${go(sessionHref(row), t('Atvērt','Open'))}`})),
             ...cards.map(card => ({search:String(card.title || ''), f:{activity:'', group:''},
-                html:`<div><strong>${escape(card.title || t('Bez nosaukuma','Untitled'))}</strong><small>${t('Kartīte — grupu izvēlēsities nākamajā lapā','Card — the group is chosen on the next page')}</small></div>${go(cardHref(card), t('Izvēlēties grupu','Choose a group'))}`}))];
+                html:`<div><strong>${escape(card.title || t('Bez nosaukuma','Untitled'))}</strong> ${mapKindChip(card)}<small>${t('Kartīte — grupu izvēlēsities nākamajā lapā','Card — the group is chosen on the next page')}</small></div>${go(cardHref(card), t('Izvēlēties grupu','Choose a group'))}`}))];
         const dialog = document.createElement('dialog');
         dialog.className = 'start-dialog'; dialog.setAttribute('aria-labelledby', 'start-title');
         dialog.innerHTML = `<div class="start-box"><h2 id="start-title">${t('Uzdevumu sākšana','Starting assignments')}</h2>
@@ -742,7 +746,7 @@ function startMaster() {
             })() +
                 (liveActivities().length ? `<div class="tools mt"><button type="button" id="act-archive-picked" disabled>${t('Arhivēt atzīmētās','Archive selected')}</button></div>` : '')) +
             section(t('Jauna aktivitāte', 'New activity'), `<p class="muted">${t('Pēc saglabāšanas atver aktivitāti, pievieno grupas un sagatavo kartīti.','After saving, open the activity, add groups and prepare a card.')}</p><form id="activity">${field('name', t('Nosaukums', 'Name'))}
-                <label>${t('Rīks', 'Tool')}<select name="tool"><option value="RouteCards">RouteCards</option><option disabled>RouteGo · ${t('izstrādē', 'in development')}</option><option disabled>RouteMap · ${t('izstrādē', 'in development')}</option><option disabled>RouteLab · ${t('izstrādē', 'in development')}</option></select></label>
+                <label>${t('Rīks', 'Tool')}<select name="tool"><option value="RouteCards">RouteCards</option><option disabled>RouteGo · ${t('izstrādē', 'in development')}</option>${mapPath ? '' : `<option disabled>RouteMap · ${t('izstrādē', 'in development')}</option>`}<option disabled>RouteLab · ${t('izstrādē', 'in development')}</option></select></label>
                 <label class="master-check"><input name="finalApproval" type="checkbox" checked>${t('Apstiprināt gala vērtējumu', 'Require final approval')}</label>
                 ${modeFields(broughtMode() ? { remote: broughtMode() === 'remote' } : null)}${saveButton()}</form>`) +
             archiveSection();
@@ -785,7 +789,7 @@ function startMaster() {
                 `<p class="muted mode-summary">${t('Izpildes veids','Mode')}: <b>${activity.remote === true ? t('Attālināti','Remote') : t('Klātienē','In person')}</b>${activity.remote === true && activity.until ? ' · ' + t('saite derīga līdz','link valid until') + ' ' + escape(activity.until.split('-').reverse().join('.')) : ''} · ${t('maina sadaļā «Aktivitātes iestatījumi» augstāk','change in «Activity settings» above')}</p>` +
                 groupFlow(activity, validGroup, groupRows, m) +
                 (groupRows.length ? sessBar(groupRows.length, 'grp') + '<div class="dash-list" data-sess-list="grp">' + groupRows.map(row => rowLine(row, origin, false) + startsBlock(row)).join('') + '</div>'
-                    : `<p class="muted">${t('Šai grupai vēl nav kartītes. Izvēlieties kartīti un spiediet «Izmantot šo kartīti» (vai izveidojiet jaunu), tad «Atvērt uzdevuma lapu» — tur iestata laiku un spiež «Sākt».','This group has no card yet. Choose a card and press “Use this card” (or create a new one), then “Open the assignment page” — set the time there and press “Start”.')}</p>`) +
+                    : chosenCard(activity, validGroup, groupRows, m) ? '' : `<p class="muted">${t('Šai grupai vēl nav kartītes. Izvēlieties kartīti un spiediet «Izmantot šo kartīti» (vai izveidojiet jaunu), tad «Atvērt uzdevuma lapu» — tur iestata laiku un spiež «Sākt».','This group has no card yet. Choose a card and press “Use this card” (or create a new one), then “Open the assignment page” — set the time there and press “Start”.')}</p>`) +
                 (() => { const ws = resultWorks(m).filter(w => w.row.activity.id === activity.id && w.row.group === validGroup); return ws.length ? `<h3 class="mt">${t('Grupas rezultāti','Group results')} · ${ws.length}</h3>` + workTable(ws, true) : ''; })(), 'group:' + validGroup) : '') +
             section(t('Arhivēšana','Archive'), `<p class="muted">${t('Kad aktivitāte beigusies, arhivē to — tā pazūd no sarakstiem un rezultātiem, bet to var atjaunot.','When the activity is over, archive it — it disappears from lists and results but can be restored.')}</p>
                 <div class="tools mt"><button type="button" data-archive-activity="${activity.id}">${t('Arhivēt aktivitāti','Archive activity')}</button></div>`);
@@ -793,33 +797,53 @@ function startMaster() {
 
     // V5.9.2: the path of one group in an activity, step by step, and giving the group a card
     // from the RouteCards library (reusable) or a new one. Terms: activity → group → card → published assignment → results.
+    // V5.11.3: «Izmantot šo kartīti» only saves the choice; the RouteCards page is opened with a separate, clear button.
+    // The card becomes the group's own (a draft) when that page opens, so until then it is «chosen», not «given».
+    const cardLibrary = m => m.cards.filter(r => !r.retake && String(r.title || '').trim())
+        .sort((a, b) => String(a.title).localeCompare(String(b.title), 'lv'));
+    const usedCards = groupRows => new Set(groupRows.map(r => r.card?.cardId || r.card?.id));
+    function chosenId(activity, group, groupRows, m) {
+        const brought = broughtCard(m);
+        return brought && !usedCards(groupRows).has(brought.id) ? brought.id : routeSuite.read('chosen-card:' + routeSuite.suffix({ activity: activity.id, group })) || '';
+    }
+    function chosenCard(activity, group, groupRows, m) {
+        const id = chosenId(activity, group, groupRows, m);
+        return !usedCards(groupRows).has(id) && cardLibrary(m).find(r => r.id === id) || null;
+    }
+    // The other way to a card: a map from RouteMap. The activity and the group travel in the address, so the card made
+    // there comes back to this group. Only in a build that has RouteMap.
+    const mapPath = routeFamily.tools.find(([name]) => name === 'RouteMap')?.[1];
+    function mapChoice(activity, group) {
+        if (!mapPath || typeof routeMapStore === 'undefined') return '';
+        const maps = routeMapStore.create({ storage: localStorage }).list().filter(e => e.state === 'ok' && e.value.status === 'active').map(e => e.value);
+        return `<form id="give-map" class="give-card give-map" data-activity="${escape(activity.id)}" data-group="${escape(group)}">
+                <p class="give-card-title"><b>${t('Sagatavot kartīti no kartes','Prepare a card from a map')}</b> <span class="muted">${t('Maršrutu atliek kartē rīkā RouteMap. Kad to nodod RouteCards, kartīte uzreiz ir šai grupai.','The route is placed on a map in RouteMap. When you send it to RouteCards, the card is already for this group.')}</span></p>
+                ${maps.length ? `<label>${t('Esoša RouteMap karte','Existing RouteMap map')}<select name="map">${maps.map(p => `<option value="${escape(p.id)}">${escape(p.name)}</option>`).join('')}</select></label><button type="submit">${t('Izmantot šo karti','Use this map')}</button>` : `<p class="muted">${t('RouteMap vēl nav nevienas kartes.','No maps in RouteMap yet.')}</p>`}
+                <a class="button" href="${escape(toolPath('routemap', activity, group) + '&new=1')}">${routeFamily.icon('plus')}${t('Jauna karte','New map')}</a>
+            </form>`;
+    }
+
     function groupFlow(activity, group, groupRows, m) {
+        const chosen = chosenCard(activity, group, groupRows, m), selected = chosenId(activity, group, groupRows, m);
         const live = groupRows.filter(r => r.live), received = groupRows.reduce((n, r) => n + r.results.length, 0);
         const pending = groupRows.reduce((n, r) => n + r.pending, 0);
         const steps = [
             [true, t('Grupa','Group'), escape(groupName(group))],
-            [groupRows.length > 0, t('Kartīte','Card'), groupRows.length ? escape(groupRows.map(r => r.assignment.title || r.card?.title || '').filter(Boolean).join(', ')) : t('vēl nav','not yet')],
-            [live.length > 0, t('Sākts','Started'), live.length ? (activity.remote === true ? t('ziņa ar saiti gatava','message with the link ready') : t('QR, saite un īsais kods gatavi','QR, link and short code ready')) : t('vēl nav','not yet')],
+            [groupRows.length > 0, t('Kartīte','Card'), groupRows.length ? escape(groupRows.map(r => r.assignment.title || r.card?.title || '').filter(Boolean).join(', ')) : chosen ? escape(chosen.title) + ' · ' + t('izvēlēta, uzdevums vēl jāsagatavo','chosen, the task is still to be prepared') : t('vēl nav','not yet')],
+            [live.length > 0, t('Sākts','Started'), live.length ? (activity.remote === true ? t('ziņa ar saiti gatava','message with the link ready') : t('QR, saite un īsais kods gatavi','QR, link and short code ready')) : groupRows.some(r => r.assignment.draft) ? t('uzdevums sagatavots, vēl nav sākts','the task is prepared, not started yet') : t('vēl nav','not yet')],
             [received > 0, t('Darbi saņemti','Work received'), String(received)],
             [received > 0 && pending === 0, t('Rezultāti','Results'), received ? (pending ? pending + ' ' + t('gaida apstiprinājumu','awaiting approval') : t('apstiprināti','approved')) : '—']
         ];
         const current = steps.findIndex(([done]) => !done);
-        const used = new Set(groupRows.map(r => r.card?.cardId || r.card?.id));
-        const library = m.cards.filter(r => !r.retake && String(r.title || '').trim())
-            .sort((a, b) => String(a.title).localeCompare(String(b.title), 'lv'));
-        // V5.11.3: «Izmantot šo kartīti» only saves the choice; the RouteCards page is opened with a separate, clear button.
-        const brought = broughtCard(m);
-        const chosenId = brought && !used.has(brought.id) ? brought.id : routeSuite.read('chosen-card:' + routeSuite.suffix({ activity: activity.id, group })) || '';
-        const chosen = library.find(r => r.id === chosenId);
-        const chosenOpen = chosen && !used.has(chosen.id);
-        const options = library.map(r => `<option value="${escape(r.id)}" ${r.id === chosenId ? 'selected' : ''}>${escape(r.title)} · ${(r.refs || []).length} ${t('posmi','stages')}${used.has(r.id) ? ' · ' + t('jau šai grupai','already for this group') : ''}</option>`).join('');
+        const used = usedCards(groupRows), library = cardLibrary(m);
+        const options = library.map(r => `<option value="${escape(r.id)}" ${r.id === selected ? 'selected' : ''}>${escape(r.title)} · ${(r.refs || []).length} ${t('posmi','stages')}${used.has(r.id) ? ' · ' + t('jau šai grupai','already for this group') : ''}</option>`).join('');
         return `<ol class="flow-steps" aria-label="${t('Grupas darba gaita','Group progress')}">${steps.map(([done, label, value], i) =>
                 `<li class="${done ? 'done' : i === current ? 'now' : ''}"><span class="flow-n">${done ? '✓' : i + 1}</span><span><b>${label}</b><small>${value}</small></span></li>`).join('')}</ol>
             <form id="give-card" class="give-card" data-activity="${escape(activity.id)}" data-group="${escape(group)}">
                 <p class="give-card-title"><b>${t('Dot grupai kartīti','Give the group a card')}</b> <span class="muted">${t('Kartīte paliek bibliotēkā un to var izmantot citām grupām un aktivitātēm; katrai grupai ir sava publicēšana un rezultāti.','The card stays in the library for other groups and activities; each group has its own publication and results.')}</span></p>
                 ${library.length ? `<label>${t('Esoša kartīte no bibliotēkas','Existing card from the library')}<select name="card">${options}</select></label><button class="primary" type="submit">${t('Izmantot šo kartīti','Use this card')}</button>` : `<p class="muted">${t('Bibliotēkā vēl nav kartīšu.','No cards in the library yet.')}</p>`}
                 <a class="button" href="${escape(toolPath('routecards', activity, group) + '&new=1')}">${routeFamily.icon('plus')}${t('Jauna kartīte','New card')}</a>
-            </form>` + (chosenOpen ? `<div class="chosen-card notice ok mt-s" role="status" data-focus="chosen:${escape(group)}"><p><b>${t('Izvēlēta kartīte','Chosen card')}:</b> ${escape(chosen.title)}. ${t('Atveriet uzdevuma lapu, lai iestatītu laiku un sāktu.','Open the assignment page to set the time and start.')}</p>
+            </form>` + mapChoice(activity, group) + (chosen ? `<div class="chosen-card notice ok mt-s" role="status" data-focus="chosen:${escape(group)}"><p><b>${t('Izvēlēta kartīte','Chosen card')}:</b> ${escape(chosen.title)}. ${mapKindChip(chosen)} ${t('Uzdevums grupai vēl nav sagatavots. Atveriet uzdevuma lapu: tur kartīti piesaista grupai, iestata laiku un sāk.','The task for the group is not prepared yet. Open the assignment page: there the card is attached to the group, the time is set and the task is started.')}</p>
                 <a class="button primary" href="${escape(toolPath('routecards', activity, group) + '&card=' + encodeURIComponent(chosen.id) + '&view=qr')}">${routeFamily.icon('play')}${t('Atvērt uzdevuma lapu','Open the assignment page')}</a></div>` : '');
     }
 
@@ -1580,6 +1604,12 @@ function startMaster() {
                 routeSuite.write('chosen-card:' + routeSuite.suffix({ activity: activity.id, group: form.dataset.group }), card);
                 render(); status.textContent = t('Kartīte izvēlēta. Atveriet uzdevuma lapu, lai iestatītu laiku un sāktu.','Card chosen. Open the assignment page to set the time and start.');
                 goFocus('', 'chosen:' + form.dataset.group);
+                return;
+            }
+            if (form.id === 'give-map') {
+                const activity = data.activities.find(a => a.id === form.dataset.activity), map = routeSuite.id(values.get('map'));
+                if (!activity || !map) throw Error();
+                location.assign(toolPath('routemap', activity, form.dataset.group) + '#' + map + '/cards');
                 return;
             }
             if (form.id === 'master-profile') {

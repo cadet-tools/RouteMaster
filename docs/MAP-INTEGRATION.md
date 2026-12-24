@@ -32,6 +32,8 @@ Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitor
 | `mp {id, h, t, c, s, m}` | publiskais uzdevums | Tikai digitālai kartei: versija, SHA-256, instrumenti, vadība, kartītes mērogs publicēšanas brīdī (bez `s` ir 25 000), tiešsaistes kartes dalībnieka daļa |
 
 - **Saņemšana:** RouteMap ieraksta `sessionStorage` `route-suite:v1:map-handoff:<nonce>` = `{expires, envelope}` un atver `routecards/?map=<nonce>`. Ierakstu nolasa vienreiz. RouteCards vienmēr veido jaunu nepublicētu kartīti; kļūdas gadījumā nepaliek nekas.
+- **Aktivitātes un grupas konteksts** ceļo tikai adresē: `?activity=<id>&group=<id>`, tāpat kā citos rīkos, un to pārbauda `routeSuite.context()`. Jaunu datu nav. RouteMaster grupā ir četras izvēles: esoša vai jauna kartīte, esoša (`routemap/?…#<projekts>/cards`) vai jauna (`routemap/?…&new=1`) karte. RouteMap nodod `routecards/?map=<nonce>&activity=&group=`, un RouteCards izveido kartīti uzreiz šai grupai, tāpat kā ar «Jauna kartīte» (`new=1`). Bez konteksta kartīte nonāk tikai bibliotēkā, kā līdz šim.
+- **Kartes veids RouteMaster:** kartītei no RouteMap pie uzdevuma redzams «Kartes veids: fiziska / interaktīva / nav izvēlēts». To izvēlas tikai RouteCards.
 - **Versijas piesaiste:** grupas nodarbība un pārkārtojums saglabā to kartes versiju, ar kuru tie izveidoti. Jaunāka karte vai izmainīta kartīte izdoto darbu nemaina. Pēc izdošanas vadītājs var pārvietot punktus, publicēt nākamo versiju un arhivēt karti; izdotā versija, uzdevuma saite un vērtējums paliek. Karti ar publicētām versijām izdzēst nevar. To klātienē un attālināti pārbauda `map-to-grade` un `map-remote`.
 - **Vērtēšana:** `mapLink` un `mapUse` nav vērtēšanas lauki. Tie atjauno pārbaudes kopiju, bet nepaceļ `reviewRevision` un neaiziet serverim. Tāpēc tos nekad neliek `refs` vai `cfg`.
 - **Vadītāja izvēle:** `apps/tools/map-choice.js` RouteCards iestatījumos; pēc publicēšanas to mainīt nevar. **Kartes panelis:** `apps/write-map/`.
@@ -65,6 +67,7 @@ Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitor
 | `node tests/map-integration.cjs` | Rezerves kopijas saraksts, dzinēja fiksēšana, parastā būve bez kartēm |
 | `node tests/map-flow.cjs <parastā vietne>` | Parasta kartīte un kartīte no kartes līdz vērtējumam; atteiktas nodošanas; versijas piesaiste |
 | `node tests/map-remote.cjs <vietne ar ROUTE_MAP>` | Viss attālinātās izpildes ceļš ar digitālu karti (servera kods atmiņā) un uzdevuma QR nolasīšana |
+| `node tests/map-context.cjs <vietne ar ROUTE_MAP>` | Četras izvēles RouteMaster grupā, konteksts cauri RouteMap un RouteCards un atpakaļ, ceļš no RouteMap bez grupas; dators un telefons |
 | `node tests/map-to-grade.cjs <vietne ar ROUTE_MAP>` | Īstais RouteMap redaktors → RouteCards → RouteWrite → RouteCheck → RouteMaster, trīs veidos: fiziska, tiešsaistes un lokāla karte ar īsto izvēli un paneli |
 
 Kartes paneļa testi `write-map-*`: [ROUTEWRITE-MAP.md](ROUTEWRITE-MAP.md). Vietnei ar `ROUTE_MAP` bez dzinēja der `ROUTE_MAP_ENGINE_UNPINNED=1 ROUTE_MAP_ENGINE=tests/routemap-engine-stub.js`. Kartes flīzes testos ir aizstātas ar attēlu. Nav pārbaudīts: īsts telefons, īsti karšu serveri, uzdevuma QR ar karti nolasīšana ar īstu kameru (nolasīšana no attēla iziet; septiņu punktu kartei QR ir 117 moduļi malā).

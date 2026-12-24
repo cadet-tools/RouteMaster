@@ -481,9 +481,12 @@ async function buildMapPage() {
     await mkdir(join(dir, 'assets'), { recursive: true });
     for (const name of await readdir(new URL('apps/map/', root))) if (!['preview.js', 'engine.js'].includes(name)) await cp(new URL('apps/map/' + name, root), join(dir, name), { recursive: true });
     await writeFile(join(dir, 'engine.js'), mapEngineCode);
+    // The activity and group RouteMaster opened the page for (?activity=&group=), checked the same way as in the other tools.
+    await cp(new URL('apps/tools/context.js', root), join(dir, 'context.js'));
     await installBrand(dir, 'RouteMap');
     await edit(dir, 'index.html', html => {
         html = replace(html, 'src="preview.js"', 'src="main.js"');
+        html = replace(html, '<script src="handoff.js"></script>', '<script src="context.js"></script>\n  <script src="handoff.js"></script>');
         html = replace(html, 'RouteMap priekšskatījums', 'RouteMap');
         html = html.replace(/\s*<p [^>]*id="preview-note"[^>]*>[^<]*<\/p>/, '').replaceAll('../family/brand-assets/routemap/logo.svg', 'assets/logo.svg').replaceAll('../../', '../');
         html = replace(html, 'class="brand" href="#"', 'class="brand" href="../"');

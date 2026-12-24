@@ -353,6 +353,7 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master .give-card { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px; padding:12px; border:1px dashed var(--line-strong); border-radius:12px; margin-bottom:14px; }
 .route-master .give-card .give-card-title { flex:1 1 100%; margin:0; display:grid; gap:2px; }
 .route-master .give-card > label { flex:1 1 260px; min-width:0; }
+.route-master .give-map { border-style:solid; border-color:var(--line); }
 .route-master .give-card select { width:100%; min-width:0; }
 @media (max-width:560px) { .route-master .give-card > * { flex-basis:100%; } .route-master .give-card .button, .route-master .give-card button { width:100%; justify-content:center; } }
 /* V5.9.2: long names wrap in result tables (RouteCheck sets nowrap on th/links); numbers and levels stay on one line.

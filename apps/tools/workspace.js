@@ -304,7 +304,8 @@ async function toolReceiveMap(url) {
     // RouteWrite opens tasks with 1-30 legs (validateStudentTask).
     if (card.refs.length > 30) throw Error(uiLanguage === 'en' ? 'A card can have up to 30 legs. Split the route in RouteMap.' : 'Kartītē var būt līdz 30 posmiem. Sadali maršrutu RouteMap.');
     const before = workspace.activeId;
-    await createTask(false, true);
+    // Opened from a group in RouteMaster, the map gives that group its card, the same way as «Jauna kartīte» there (new=1).
+    await createTask(false, !toolContext);
     const created = workspace.activeId;
     try {
         title = availableCardTitle(card.title);
@@ -316,6 +317,7 @@ async function toolReceiveMap(url) {
         cfg = { ...cfg, ...card.cfg };
         activeRecord().mapLink = cp(card.mapLink);
         validateRefs();
+        if (toolContext) toolPrepareManagedPublication();
         saveWorkspace();
         if (storageError) throw Error(storageError);
     } catch (error) {
@@ -325,6 +327,15 @@ async function toolReceiveMap(url) {
         throw error;
     }
     page = 'editor';
+    if (toolContext) {
+        routeSuite.write('managed-draft:' + routeSuite.suffix(toolContext), created);
+        url.searchParams.set('task', created);
+        url.searchParams.set('view', page);
+        history.replaceState(null, '', url.href);
+        notice = uiLanguage === 'en' ? 'A new card was created from the map for the group “' + group + '”. Check the answers, then start the task.'
+            : 'No kartes izveidota jauna kartīte grupai «' + group + '». Pārbaudi atbildes, tad sāc uzdevumu.';
+        return true;
+    }
     notice = uiLanguage === 'en' ? 'A new card was created from the map. Check the answers before giving it to a group.'
         : 'No kartes izveidota jauna kartīte. Pārbaudi atbildes, pirms dod to grupai.';
     return true;
