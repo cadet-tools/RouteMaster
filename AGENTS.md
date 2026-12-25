@@ -7,7 +7,7 @@
 1. Izlasi [arhitektūru](docs/ARCHITECTURE.md), [standartus](docs/STANDARDS.md) un [darbu žurnāla](docs/WORK-LOG.md) augšējo ierakstu. Tēmas dokumentu atrodi [README](README.md) tabulā.
 2. Pārbaudi Git stāvokli: zaru, jaunākos commit, atvērtos PR. Ja repozitorijs un vecs teksts vai saruna atšķiras, pareizs ir repozitorijs.
 3. Atvērtie defekti, pieņemtie lēmumi un idejas ir [APROBACIJA.md](docs/APROBACIJA.md). Jau pieņemtu lēmumu nejautā otrreiz.
-4. Strādā atsevišķā zarā. Apvienošana ar `main` ir publicēšana ([RELEASE.md](docs/RELEASE.md)); to dara tikai ar īpašnieka atļauju.
+4. Strādā atsevišķā zarā. Apvienošana ar `main` ar jaunu versijas numuru ir publicēšana ([RELEASE.md](docs/RELEASE.md)); to dara tikai ar īpašnieka atļauju.
 
 | Mape | Kas tur ir | Drīkst mainīt |
 |---|---|---|
@@ -15,7 +15,7 @@
 | `scripts/` | Būve un tās soļi | jā |
 | `server/apps-script/` | `Code.gs` ir jaunākā versija; `Code-V9…V11.gs` ir atgriešanās kopijas | tikai `Code.gs` |
 | `baseline/routecheck/` | Iesaldēts RouteCheck, no kura būve veido rīkus | **nē** |
-| `tests/`, `test-env/` | Testi un tiešsaistes testa vide | jā |
+| `tests/`, `test-env/`, `production/` | Testi, testa vide, publicēšana | jā |
 | Sakne (`index.html`, `routecards/`, `family.js` u. c.) | V5.13.3 būve vecajai adresei, atgriešanās ceļš | **nē** ([RELEASE.md](docs/RELEASE.md)) |
 
 ## 2. Ko nedrīkst sabojāt
