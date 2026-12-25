@@ -112,7 +112,8 @@ function toolContextBar() {
         ? (toolContext
             ? `<a class="button" href="${E(routeFamily.url('RouteCheck', toolContext, workspace.activeId))}">${uiLanguage === 'en' ? 'Receive and review submissions' : 'Saņemt un pārbaudīt darbus'} ${icon('arrow')}</a>`
             : btn(uiLanguage === 'en' ? 'Open in RouteCheck' : 'Nodot RouteCheck', 'toolReview', '', 'primary')) +
-            btn(uiLanguage === 'en' ? 'Download review file' : 'Lejupielādēt pārbaudes failu', 'toolReviewFile')
+            btn(uiLanguage === 'en' ? 'Download review file' : 'Lejupielādēt pārbaudes failu', 'toolReviewFile') +
+            (typeof ROUTE_MAP !== 'undefined' && publicTask.mp && !publicTask.mp.m ? btn(uiLanguage === 'en' ? 'Map file for participants' : 'Kartes fails dalībniekiem', 'toolMapFile') : '')
         : '';
     const cardActions = !toolCards && toolContext && publicTask && ['home','transfer','review'].includes(page)
         ? `<a class="button" href="${E(routeFamily.url('RouteCards', toolContext, workspace.activeId))}&view=qr">${uiLanguage === 'en' ? 'Assignment and QR' : 'Uzdevums un QR'}</a><a class="button" href="${E(routeFamily.url('RouteCards', toolContext, workspace.activeId))}&view=transfer">${uiLanguage === 'en' ? 'Incidents and permissions' : 'Incidenti un atļaujas'}</a>`
@@ -165,6 +166,15 @@ function toolAdoptContext(next) {
     window.dispatchEvent(new CustomEvent('route-context-changed', { detail: { ...toolContext } }));
     return true;
 }
+// How a session is done (in person or remotely) and its settings belong to its own activity. The page can be opened without
+// `activity` and `group` in the address (menu, search, «Visi uzdevumi»), so the session's own link always comes first.
+const toolActivityContext = (record = activeRecord()) => routeSuite.isRegistered(record?.routeContext) ? record.routeContext
+    : toolContext && routeSuite.isRegistered(toolContext) ? toolContext : null;
+const toolActivity = (record = activeRecord()) => {
+    const context = toolActivityContext(record);
+    return context ? routeSuite.read('master')?.activities?.find(a => a.id === context.activity) || null : null;
+};
+
 // The registered group that holds this assignment (RouteCheck), newest publication first.
 function toolContextOfTask(taskId) {
     if (!taskId) return null;
@@ -206,11 +216,130 @@ function toolPrepareManagedPublication() {
 function toolGradingContent(record) {
     const { refs, given, graded, cfg } = record;
     const { limit, prep, plan, ...grading } = cfg || {};
+    // The name of a column is only shown; its id, kind and tolerance decide the result.
+    if (grading.columns) grading.columns = grading.columns.map(({ label, ...column }) => column);
     return JSON.stringify({ refs, given, graded, cfg: grading });
 }
 function toolReviewContent(record) {
-    const { title, group, school, refs, cfg, given, graded, published, retake, cardId, closed } = record;
-    return JSON.stringify({ title, group, school, refs, cfg, given, graded, published, retake, cardId, closed });
+    // `mapLink` (docs/MAP-INTEGRATION.md) refreshes the review copy, but it is not a grading input: the revision stays.
+    const { title, group, school, refs, cfg, given, graded, published, retake, cardId, closed, mapLink, mapUse } = record;
+    return JSON.stringify({ title, group, school, refs, cfg, given, graded, published, retake, cardId, closed, mapLink, mapUse });
+}
+
+// The map of a card stays on the record, never in `refs` or the published task: refs go to the grading server and the
+// task goes to the participant. Group sessions and retakes keep the map version of the card they were made from.
+{
+    const baseCopy = copyCardSettings, baseDuplicate = duplicateTask;
+    copyCardSettings = (source, record) => {
+        const copy = baseCopy(source, record);
+        for (const key of ['mapLink', 'mapUse']) if (source[key]) copy[key] = cp(source[key]);
+        return copy;
+    };
+    duplicateTask = async (taskId, options) => {
+        const { mapLink, mapUse } = workspace.tasks[taskId] || {};
+        await baseDuplicate(taskId, options);
+        if (mapLink || mapUse) { Object.assign(activeRecord(), cp({ ...(mapLink ? { mapLink } : {}), ...(mapUse ? { mapUse } : {}) })); saveWorkspace(); }
+    };
+}
+
+// Digital map (mapUse.mode === 'digital'): the published task gets `mp`, the participant's part of the card's map version.
+// RouteMap builds that part from a list of permitted fields, so no answers, control marks or project data are in it.
+// The numbers of a card are always LKS-92, so the participant gets that grid also when the map was published with MGRS.
+const toolMapChoice = (record, { route = true, answers = true } = {}) => ({ show: record.mapUse.show,
+    ...(route && record.mapLink?.routeId ? { routeId: record.mapLink.routeId } : {}), ...(answers ? { answers: 'lks92' } : {}) });
+async function toolTaskMap(record, kind) {
+    const use = record?.mapUse;
+    if (use?.mode !== 'digital') return null;
+    const en = uiLanguage === 'en', id = routeSuite.id(record.mapLink?.publishedMapId), published = id && routeSuite.read('map-pub:' + id);
+    if (!id) throw Error(en ? 'This card has no published map. Publish the map in RouteMap and send the route again, or choose a paper map.' : 'Šai kartītei nav publicētas kartes. Publicē karti RouteMap un nodod maršrutu vēlreiz vai izvēlies fizisku karti.');
+    if (!published) throw Error(en ? 'The published map is not on this device. Sync or restore the data, or choose a paper map.' : 'Publicētā karte nav šajā ierīcē. Sinhronizē vai atjauno datus, vai izvēlies fizisku karti.');
+    // Only the route of this card: a map can hold the routes of other groups too.
+    const { data, text } = routeMapParticipant.from(published, toolMapChoice(record, kind));
+    // Participants get a local map as a file, so its picture must be on this device before the task is given out.
+    if (data.image && !await toolMapImage(data)) throw Error(en ? 'The map picture is not on this device. Open the map in RouteMap and add the file again, or choose a paper map.' : 'Kartes attēls nav šajā ierīcē. Atver karti RouteMap un pievieno failu vēlreiz vai izvēlies fizisku karti.');
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+    // The scale the card is graded at, so that the ruler on the map matches it.
+    const scale = Number.isSafeInteger(+cfg.scale) && +cfg.scale > 0 ? +cfg.scale : 0;
+    return { id, h: [...hash].map(b => b.toString(16).padStart(2, '0')).join(''), t: cp(use.tools || []), c: cp(use.controls || {}), ...(scale ? { s: scale } : {}), ...(data.online ? { m: data } : {}) };
+}
+async function toolMapImage(data) {
+    try { return await routeMapAssets.get(data.image.assetId); } catch { return null; }
+}
+// The same participant map the task was published with: its checksum is in the task, so a later change is refused here, not at the participant.
+async function toolMapFile() {
+    const record = activeRecord(), task = publicTask, en = uiLanguage === 'en';
+    // Earlier tasks hold the checksum of a map with its own grid, and before that of a map with all routes.
+    let map, kind;
+    for (kind of [{}, { answers: false }, { route: false, answers: false }]) { map = await toolTaskMap(record, kind); if (map?.h === task.mp.h) break; }
+    if (map?.h !== task.mp.h) throw Error(en ? 'The map settings were changed after publishing. This task needs the map it was published with.' : 'Kartes iestatījumi pēc publicēšanas ir mainīti. Šim uzdevumam vajag karti, ar kuru tas publicēts.');
+    const { data } = routeMapParticipant.from(routeSuite.read('map-pub:' + map.id), toolMapChoice(record, kind));
+    downloadFile(fileSafe(title) + ' karte.json', await routeMapParticipant.packFile(data, await toolMapImage(data)), 'application/json');
+}
+if (toolCards && typeof ROUTE_MAP !== 'undefined') addEventListener('DOMContentLoaded', () => {
+    const basePublish = publish, baseDraft = draftTask;
+    let map = null;
+    draftTask = (...args) => map ? { ...baseDraft(...args), mp: map } : baseDraft(...args);
+    publish = async (...args) => {
+        if (!publicTask && !toolMapKind(activeRecord())) throw Error(uiLanguage === 'en' ? 'First choose the map for the participant: paper or interactive.' : 'Vispirms izvēlies dalībnieka kartes veidu: fiziska vai interaktīva karte.');
+        if (!publicTask) map = await toolTaskMap(activeRecord());
+        try { return await basePublish(...args); } finally { map = null; }
+    };
+});
+
+// A route prepared in RouteMap (?map=<nonce>) becomes a new unpublished card. It never changes an existing card.
+// Off unless the build has ROUTE_MAP=1; the envelope check and conversion belong to RouteMap (apps/map/handoff.js).
+async function toolReceiveMap(url) {
+    const nonce = url.searchParams.get('map');
+    if (nonce === null) return false;
+    url.searchParams.delete('map');
+    history.replaceState(null, '', url.href);
+    const failed = uiLanguage === 'en' ? 'The route was not received. Open RouteMap and send it to RouteCards again.'
+        : 'Maršruts nav saņemts. Atver RouteMap un nodod to RouteCards vēlreiz.';
+    if (!routeSuite.id(nonce)) throw Error(failed);
+    const key = 'route-suite:v1:map-handoff:' + nonce;
+    let handoff = null;
+    try { handoff = JSON.parse(sessionStorage.getItem(key)); } catch { }
+    sessionStorage.removeItem(key);
+    if (!handoff || !(handoff.expires >= Date.now())) throw Error(failed);
+    const card = routeMapHandoff.toCard(routeMapHandoff.check(handoff.envelope));
+    // RouteWrite opens tasks with 1-30 legs (validateStudentTask).
+    if (card.refs.length > 30) throw Error(uiLanguage === 'en' ? 'A card can have up to 30 legs. Split the route in RouteMap.' : 'Kartītē var būt līdz 30 posmiem. Sadali maršrutu RouteMap.');
+    const before = workspace.activeId;
+    // Opened from a group in RouteMaster, the map gives that group its card, the same way as «Jauna kartīte» there (new=1).
+    await createTask(false, !toolContext);
+    const created = workspace.activeId;
+    try {
+        title = availableCardTitle(card.title);
+        refs = cp(card.refs);
+        given = { ...defaultGiven(), ...card.given };
+        // RouteMap marks the legend as given even when no point has one. Without a value there is nothing to give: the column
+        // stays for the participant to fill in instead of disappearing.
+        for (const [k] of fields) if (given[k] && !columnHasValue(k)) given[k] = false;
+        cfg = { ...cfg, ...card.cfg };
+        activeRecord().mapLink = cp(card.mapLink);
+        validateRefs();
+        if (toolContext) toolPrepareManagedPublication();
+        saveWorkspace();
+        if (storageError) throw Error(storageError);
+    } catch (error) {
+        await activate(before);
+        delete workspace.tasks[created];
+        saveWorkspace();
+        throw error;
+    }
+    page = 'editor';
+    if (toolContext) {
+        routeSuite.write('managed-draft:' + routeSuite.suffix(toolContext), created);
+        url.searchParams.set('task', created);
+        url.searchParams.set('view', page);
+        history.replaceState(null, '', url.href);
+        notice = uiLanguage === 'en' ? 'A new card was created from the map for the group “' + group + '”. Check the answers, then start the task.'
+            : 'No kartes izveidota jauna kartīte grupai «' + group + '». Pārbaudi atbildes, tad sāc uzdevumu.';
+        return true;
+    }
+    notice = uiLanguage === 'en' ? 'A new card was created from the map. Check the answers before giving it to a group.'
+        : 'No kartes izveidota jauna kartīte. Pārbaudi atbildes, pirms dod to grupai.';
+    return true;
 }
 
 function toolAfterSave() {
@@ -244,6 +373,7 @@ function toolAfterSave() {
     snapshot.routeReviewRevision = revision;
     if (changed || !oldSnapshot.routeReviewRevision) routeSuite.write(reviewKey, snapshot);
     const assignment = { task: record.id, title: record.title, publication: publicTask.id, reviewRevision: revision,
+        ...(routeSuite.id(record.mapLink?.publishedMapId) ? { map: record.mapLink.publishedMapId } : {}),
         ...(/^#task=[\w-]+$/.test(learner || '') ? { learner } : {}) };
     if (JSON.stringify(previous) !== JSON.stringify(assignment)) routeSuite.write('assignment:' + suffix, assignment);
 }
@@ -283,7 +413,7 @@ async function toolLoadManagedReview(taskId) {
     else {
         // capture globals first; overwrite only the Cards-owned definition, never results.
         captureActive();
-        for (const field of ['title','group','school','refs','cfg','given','graded','published','keys','routeContext','routeReviewRevision','retake','cardId','closed']) {
+        for (const field of ['title','group','school','refs','cfg','given','graded','published','keys','routeContext','routeReviewRevision','retake','cardId','closed','mapLink','mapUse']) {
             if (Object.hasOwn(record, field)) saved[field] = cp(record[field]);
             else delete saved[field];
         }
@@ -334,7 +464,9 @@ function toolOfferRetake() {
 async function toolStart() {
     if (previewMode || presentWin || feedbackPresent) return;
     if (toolContextInvalid) throw Error(uiLanguage === 'en' ? 'Activity or group unavailable. Return to RouteMaster.' : 'Aktivitāte vai grupa nav pieejama. Atgriezies RouteMaster.');
+    await toolRepairOwnSessions();
     const url = new URL(location.href);
+    if (typeof ROUTE_MAP !== 'undefined' && toolCards && await toolReceiveMap(url)) return;
     const requestedView = url.searchParams.get('view');
     if (!toolContext && ['data','prefs','transfer','tasks','review','editor','settings','incidents'].includes(requestedView)
         && toolViews.has(requestedView)) page = requestedView;
@@ -521,11 +653,23 @@ function toolSendResults() {
 
 const toolResultsWritten = new Set();
 
+// The state of the final grade at the moment a result is shown or given: `fin` 0 — no approval in this activity, 1 — waits
+// for the instructor, 2 — approved (`fp` percent). Approvals live in RouteMaster (`final`), for one revision of the work.
+function toolFinalState(submission) {
+    try {
+        const c = activeRecord()?.routeContext, master = c && routeSuite.read('master'), activity = master?.activities?.find(a => a.id === c.activity);
+        if (!activity || !submission?.id) return {};
+        if (activity.finalApproval === false) return { fin: 0 };
+        const work = routeData.delivery(c.activity, c.group, activeRecord().id).results.find(r => r.id === submission.id);
+        const done = work && master.final?.[[c.activity, c.group, activeRecord().id, work.id, work.revision].join(':')];
+        return done ? { fin: 2, fp: done.percent } : { fin: 1 };
+    } catch { return {}; }
+}
 // V5.12.13: the in-person result summary (the same data as the result QR — codes per field, no correct answers) so
 // RouteMaster can issue a result short code right in its results table (routeResultText encrypts it for the participant).
 function toolResultPayload(submission) {
     if (submission.remote || typeof feedbackData !== 'function' || typeof feedbackTaskId !== 'function') return {};
-    try { const t = feedbackTaskId(submission); return t && submission.id ? { fb: { t, a: submission.id, d: feedbackData(submission) } } : {}; } catch { return {}; }
+    try { const t = feedbackTaskId(submission); return t && submission.id ? { fb: { t, a: submission.id, d: { ...feedbackData(submission), fin: undefined, fp: undefined } } } : {}; } catch { return {}; }
 }
 // V5.12.10: imprecise and empty fields (both are inside assess().bad) so every view can show the same five groups.
 function toolTallyExtra(value) {
@@ -535,15 +679,19 @@ function toolTallyExtra(value) {
     return { imp, empty };
 }
 // Compact per-work summary for RouteMaster: who, when, how long, fair-play incidents and every graded field per leg.
+// A stopped work the participant handed in without being allowed to continue carries this entry in its log.
+// It says how the work ended and is not one more incident (scripts/build-test-site.mjs adds it to `isInfo`).
+const toolStoppedEvent = e => /^(?:Apturēts darbs iesniegts bez turpināšanas|Stopped work submitted without continuing)/.test(e?.type || '');
 function toolResultDetail(submission, value) {
     const info = typeof isInfo === 'function' ? isInfo : () => false;
     const legs = value.rows.map((row, i) => ({
         l: typeof seg === 'function' ? seg(i) : String(i + 1),
-        c: fields.filter(([k]) => row[k] && row[k].score !== null).map(([k, label]) => [label, String(row[k].v ?? '').slice(0, 40), row[k].s, row[k].pts, row[k].max])
+        c: fields.filter(([k]) => row[k] && row[k].score !== null).map(([k, label]) => [label, String(row[k].v ?? '').slice(0, 40), row[k].s, row[k].pts, row[k].max,
+            ...(typeof cellTone === 'function' && cellTone(i, k, row[k]) === 'imp' ? ['imp'] : [])])
     }));
     return { group: String(submission.group || '').slice(0, 80), school: String(submission.school || '').slice(0, 100), ins: String(submission.ins || '').slice(0, 80),
         sent: String(submission.sent || '').slice(0, 40), dur: Number.isFinite(+submission.dur) && submission.dur !== null ? +submission.dur : null,
-        viol: (submission.events || []).filter(e => !info(e)).length, ok: value.ok, near: value.near, bad: value.bad, ...toolTallyExtra(value), legs,
+        viol: (submission.events || []).filter(e => !info(e)).length, ...((submission.events || []).some(toolStoppedEvent) ? { stopped: 1 } : {}), ok: value.ok, near: value.near, bad: value.bad, ...toolTallyExtra(value), legs,
         ...(submission.remote ? { remote: 1 } : {}), ...(submission.remoteTrust ? {trust:submission.remoteTrust} : {}), ...(submission.receipt ? { receipt: String(submission.receipt).slice(0, 12) } : {}),
         ...(/^[A-Z2-9]{5}$/.test(submission.pid || '') ? { pid: submission.pid } : {}), ...(submission.issued ? { issued: submission.issued } : {}),
         ...toolResultPayload(submission) };
@@ -555,7 +703,7 @@ const routePidSeen = new Map();
 let routeMasterImporter = null;
 addEventListener('DOMContentLoaded', () => {
     // V5.11.6: the result for the participant says whether the work was done remotely or in person.
-    if (typeof feedbackData === 'function') { const base = feedbackData; feedbackData = (s, ...rest) => ({ ...base(s, ...rest), rm: s?.remote || publicTask?.rm === 1 ? 1 : 0 }); }
+    if (typeof feedbackData === 'function') { const base = feedbackData; feedbackData = (s, ...rest) => ({ ...base(s, ...rest), rm: s?.remote || publicTask?.rm === 1 ? 1 : 0, ...toolFinalState(s) }); }
     if (typeof validSubmissionShape === 'function') {
         const base = validSubmissionShape;
         validSubmissionShape = (payload, legs) => { const ok = base(payload, legs); if (ok && /^[A-Z2-9]{5}$/.test(payload?.pid || '')) routePidSeen.set(String(payload.id), payload.pid); return ok; };
@@ -788,7 +936,7 @@ async function receiveFromMaster(token,taskId,publication,revision,acceptOther,r
         if (!parent) return;
         const title = E(workspace.tasks[parent].title || '');
         const legs = [...document.querySelectorAll('#main .section-title h2')].find(h => /^(Posmi|Route legs)/.test(h.textContent));
-        if (page === 'editor' && legs && !document.querySelector('#main .route-card-hint')) {
+        if (page === 'editor' && legs && !toolCorrectable() && !document.querySelector('#main .route-card-hint')) {
             const note = document.createElement('div');
             note.className = 'notice route-card-hint';
             note.innerHTML = `<span>${en() ? `Correct answers are entered in the card «${title}». This group session uses them.` : `Pareizās atbildes ievada kartītē «${title}». Šī grupas nodarbība tās izmanto.`}</span>${button()}`;
@@ -971,18 +1119,37 @@ addEventListener('DOMContentLoaded', () => {
     // the inbox is prepared in the background when RouteCards opens and a publication uses it if it is ready.
     // Only for a RouteMaster activity group (Master receives the work); a plain or freshly wiped RouteCards creates nothing.
     // V5.9.6: remote submission is the instructor's choice per activity («Atļaut attālināto iesniegšanu»).
-    const activityOf = () => !!toolContext && routeSuite.isRegistered(toolContext) ? routeSuite.read('master')?.activities?.find(a => a.id === toolContext.activity) : null;
+    const activityOf = () => toolActivity();
     const remoteAllowed = () => activityOf()?.remote === true;
+    // «Sākt» can publish a session that was not open before, so any prepared session of a remote activity needs the inbox.
+    const remotePlanned = () => remoteAllowed() || Object.values(workspace?.tasks || {}).some(r => r && !r.published && !r.closed && routeSuite.isRegistered(r.routeContext) && toolActivity(r)?.remote === true);
+    let asking = null;   // one request at a time: two at once would create two inboxes
     const prepare = () => {
-        if (previewMode || standalone || navigator.onLine === false || routeInbox.current() || !remoteAllowed()) return;
-        routeInbox.ensure().catch(() => {});
+        if (previewMode || standalone || navigator.onLine === false || routeInbox.current() || !remotePlanned()) return;
+        asking = asking || routeInbox.ensure().catch(() => {}).finally(() => { asking = null; });
     };
     addEventListener('storage', e => { if (e.key === 'route-suite:v1:master') prepare(); });
     prepare();
+    appReady?.then?.(prepare);
     addEventListener('online', prepare);
     publish = async (...args) => {
+        // Added columns need server V11 for remote work. An older server would refuse the task after the participants got the link.
+        if (!publicTask && remoteAllowed() && cleanColumns(cfg.columns)?.some(c => !isStandardColumn(c.id))) {
+            const version = await routeShortcode.version();
+            if (version && version < 11) throw Error(uiLanguage === 'en' ? 'Remote work with added columns needs the Apps Script server V11 (now V' + version + '). Update the server, remove the added columns, or use the card in person.' : 'Attālinātam darbam ar papildu kolonnām vajag Apps Script serveri V11 (tagad ir V' + version + '). Atjaunini serveri, noņem papildu kolonnas vai izmanto kartīti klātienē.');
+        }
         publishing = true;
-        try { return await basePublish(...args); } finally { publishing = false; setTimeout(routeGradeKeyUpload, 0); }
+        try {
+            const out = await basePublish(...args);
+            if (toolOwnToCard(activeRecord())) { saveWorkspace(); if (!args[0]) render(); }
+            return out;
+        } finally { publishing = false; setTimeout(routeGradeKeyUpload, 0); }
+    };
+    // Every remote participant has their own time; a common start for the group is only for work in person.
+    const baseStart = startSession;
+    startSession = async () => {
+        if (publicTask?.rm === 1 || !publicTask && remoteAllowed()) { await publish(true); throw Error(uiLanguage === 'en' ? 'This group works remotely: each participant’s time starts when they begin. Send them the message below.' : 'Šī grupa strādā attālināti: katram dalībniekam laiks sākas, kad viņš sāk darbu. Nosūti dalībniekiem zemāk redzamo ziņu.'); }
+        return baseStart();
     };
     // V5.11.6 (server V5): the card's grading data go to the server for this group's inbox, so the server can give a remote
     // participant the summary right after submitting (codes and numbers only, never the answers). Sent again when the criteria change.
@@ -1017,7 +1184,7 @@ addEventListener('DOMContentLoaded', () => {
         try {
             if (!/^[a-f0-9]{20}$/.test(t.ib || '') || navigator.onLine === false || !routeInbox.ready()) return fail('no-inbox');
             const box = routeInbox.live().find(b => b.id === t.ib); if (!box) return fail('no-inbox');
-            const pick = ['coordDigits', 'x', 'y', 'angle', 'scale', 'mm', 'dmode', 'meters', 'gradeOff', 'grades', 'gradeMode', 'levels', 'points', 'nearCredit'];
+            const pick = ['coordDigits', 'x', 'y', 'angle', 'scale', 'mm', 'dmode', 'meters', 'gradeOff', 'grades', 'gradeMode', 'levels', 'points', 'nearCredit', 'columns'];
             const codes = t.am === 'codes' ? routeAccessCodes() : [];
             if (!codes || !Number.isInteger(t.as) || t.as < 1 || t.as > 300 || (t.am === 'codes' && codes.length !== t.as)) return fail('bad-access');
             // Capture the complete publication before any await. The active group can change while hashing or uploading.
@@ -1051,7 +1218,8 @@ addEventListener('DOMContentLoaded', () => {
         // V5.11.0 `dl` — the deadline the instructor chose (end of that day); RouteWrite warns after it.
         // V5.11.7: the activity may switch off fair-play incidents and correction requests for remote work.
         const act = activityOf(), off = act?.noIncidents === true ? { strict: false, alarm: 0, leaves: 0 } : {};
-        return { ...task, ...off, rm: 1, am: act?.access === 'codes' ? 'codes' : 'shared', as: Math.max(1, Math.min(300, Math.trunc(+act?.seats || 30))), af: ['now', 'approve', 'all'].includes(act?.feedback) ? act.feedback : 'end', ...(act?.noReturn === true ? { nr: 1 } : {}), ...(ch ? { ch } : {}), ...(dl ? { dl } : {}), ...(box ? { ib: box.id } : {}) };
+        // `fa`: does the instructor approve the final grade (the participant is told what the automatic summary is).
+        return { ...task, ...off, rm: 1, fa: act?.finalApproval === false ? 0 : 1, am: act?.access === 'codes' ? 'codes' : 'shared', as: Math.max(1, Math.min(300, Math.trunc(+act?.seats || 30))), af: ['now', 'approve', 'all'].includes(act?.feedback) ? act.feedback : 'end', ...(act?.noReturn === true ? { nr: 1 } : {}), ...(ch ? { ch } : {}), ...(dl ? { dl } : {}), ...(box ? { ib: box.id } : {}) };
     };
 });
 
@@ -1123,7 +1291,7 @@ addEventListener('DOMContentLoaded', () => {
         document.body.classList.toggle('route-remote', on);
         let box = document.querySelector('#remote-give');
         if (!on) { box?.remove(); return; }
-        const activity = toolContext && routeSuite.isRegistered(toolContext) ? routeSuite.read('master')?.activities?.find(a => a.id === toolContext.activity) : null;
+        const activity = toolActivity();
         const until = publicTask.dl || routeRemote.untilOf(activity) || 0;
         // V5.11.0 short link …/routewrite/#c=CODE (server V3), valid until the chosen date; without V3 the long link is used.
         const key = assignmentLink + '|' + until;
@@ -1244,8 +1412,7 @@ addEventListener('DOMContentLoaded', () => {
 const routeGroupRemote = r => {
     const on = r?.id === workspace.activeId, task = on ? publicTask : r?.published;
     if (task) return task.rm === 1;
-    const ctx = r?.routeContext;
-    return !!ctx && routeSuite.read('master')?.activities?.find(a => a.id === ctx.activity)?.remote === true;
+    return !!r?.routeContext && toolActivity(r)?.remote === true;
 };
 addEventListener('DOMContentLoaded', () => {
     if (!toolCards || typeof groupRow !== 'function') return;
@@ -1296,7 +1463,7 @@ addEventListener('DOMContentLoaded', () => {
         return;
     }
     if (!toolCards || typeof devicePage !== 'function') return;
-    const remote = () => routeGroupRemote(activeRecord()) || (!!toolContext && routeSuite.read('master')?.activities?.find(a => a.id === toolContext.activity)?.remote === true);
+    const remote = () => routeGroupRemote(activeRecord()) || toolActivity()?.remote === true;
     const baseDevice = devicePage;
     devicePage = () => {
         const html = baseDevice(), en = uiLanguage === 'en', rm = remote();
@@ -1317,7 +1484,7 @@ addEventListener('DOMContentLoaded', () => {
     if (toolCards || typeof encodeFeedback !== 'function' || typeof routeShortcode === 'undefined') return;
     const en = () => uiLanguage === 'en', tr = (lv, english) => en() ? english : lv;
     const made = new Map();   // submission id + revision → {url, expires} | {pending} | {error}
-    const activity = () => toolContext && routeSuite.isRegistered(toolContext) ? routeSuite.read('master')?.activities?.find(a => a.id === toolContext.activity) : null;
+    const activity = () => toolActivity();
     const remoteSub = s => !!s && (s.remote === 1 || s.remote === true || activity()?.remote === true);
     async function make(s, key) {
         made.set(key, { pending: true }); paint();
@@ -1380,7 +1547,7 @@ addEventListener('DOMContentLoaded', () => {
             const sec = [...document.querySelectorAll('#main section.card')].find(el => /^(Laiks|Time)$/.test(el.querySelector('h2')?.textContent.trim() || '') && !el.classList.contains('card-time-note'));
             if (sec) {
                 sec.classList.add('card-time-note');
-                sec.innerHTML = `<h2>${en ? 'Time' : 'Laiks'}</h2><p class="muted">${en ? 'Work time is set for each group when you add it (Assignment QR → Groups).' : 'Darba laiku iestata katrai grupai, to pievienojot («Uzdevuma QR» → «Grupas»).'}</p>`;
+                sec.innerHTML = `<h2>${en ? 'Time' : 'Laiks'}</h2><p class="muted">${en ? 'Work time is set for each group when you add it (Starting assignments → the row of the group).' : 'Darba laiku iestata katrai grupai, «Uzdevumu sākšana» grupas rindā.'}</p>`;
                 const sub = document.querySelector('#main .page-head .sub');
                 if (sub) sub.textContent = en ? 'Tolerances, points and grades' : 'Pielaides, punkti un vērtējums';
             }
@@ -1552,7 +1719,7 @@ addEventListener('DOMContentLoaded', () => {
         feedback: ['Result link', 'Their result from the link in the instructor’s message (on the same device as the work); correct answers are not shown. Valid for 30 days.', 'In the RouteCheck work view, “Prepare the result message” and send it to the participant.', 'After grading.'],
         foreignAfter: [null, null, null, 'After submitting or another day.']
     };
-    const remote = () => { try { return routeGroupRemote(activeRecord()) || (!!toolContext && routeSuite.read('master')?.activities?.find(a => a.id === toolContext.activity)?.remote === true); } catch { return false; } };
+    const remote = () => { try { return routeGroupRemote(activeRecord()) || toolActivity()?.remote === true; } catch { return false; } };
     const apply = rm => {
         const texts = uiLanguage === 'en' ? english : lv;
         for (const [k, v] of Object.entries(original)) {
@@ -1597,8 +1764,8 @@ addEventListener('DOMContentLoaded', () => {
         const head = document.querySelector('#main .page-head');
         if (!head || box) return;
         head.insertAdjacentHTML('afterend', `<p id="remote-unlock-note" class="notice ok" role="status">${uiLanguage === 'en'
-            ? 'Remote work: after allowing, press “Short code” and send the code to the participant in a message — they type it in RouteWrite (no QR is needed).'
-            : 'Attālināts darbs: pēc atļaušanas spiediet «Īsais kods» un nosūtiet kodu dalībniekam ziņā — viņš to ieraksta RouteWrite (QR nav vajadzīgs).'}</p>`);
+            ? 'Remote work: after allowing, press “Show short code” and send the code to the participant in a message — they type it in RouteWrite (no QR is needed).'
+            : 'Attālināts darbs: pēc atļaušanas spiediet «Rādīt īso kodu» un nosūtiet kodu dalībniekam ziņā — viņš to ieraksta RouteWrite (QR nav vajadzīgs).'}</p>`);
     }).observe(document.body, { childList: true, subtree: true });
 });
 
@@ -1611,7 +1778,20 @@ addEventListener('DOMContentLoaded', () => {
     const kindOfPage = () => page === 'incidents' ? 'inc' : page === 'permissions' ? 'perm' : '';
     const listOf = kind => kind === 'inc' ? incidents : permissions;
     const swap = (html, action, kind) => html.replace(new RegExp(`data-a="ask" data-v="${action}:([^"]+)"`, 'g'), `data-a="askDelete" data-v="${kind}:$1"`);
-    const baseInc = incidentsPage; incidentsPage = () => swap(baseInc(), 'delIncident', 'inc');
+    // The participant may have handed the stopped work in already: then there is nothing left to allow.
+    const handedIn = o => {
+        const ctx = activeRecord()?.routeContext;
+        return !!o && !!ctx && routeData.delivery(ctx.activity, ctx.group, activeRecord().id).results.some(w => w.id === o.id && w.detail?.stopped);
+    };
+    const outcome = html => {
+        if (!selectedIncident) return html;
+        const done = handedIn(selectedIncident);
+        const note = `<p class="notice ${done ? 'ok' : ''} mt-s" data-incident-outcome>${done
+            ? tr('Dalībnieks šo darbu jau ir iesniedzis bez turpināšanas. Atļauja vairs nav vajadzīga; darbs ir sadaļā «Rezultāti».', 'The participant has already submitted this work without continuing. No permission is needed; the work is in Results.')
+            : tr('Ja neatļausiet turpināt, dalībnieks savā ierīcē var spiest «Iesniegt darbu». Tad saņemsiet jau aizpildīto daļu kopā ar pārkāpuma ierakstu.', 'If you do not allow continuing, the participant can press “Submit the work” on their device. You then receive what is filled in, with the incident on record.')}</p>`;
+        return html.replace(/<div class="row mt">(?=<button[^>]*data-a="issueCode")/, note + '$&');
+    };
+    const baseInc = incidentsPage; incidentsPage = () => outcome(swap(baseInc(), 'delIncident', 'inc'));
     if (typeof permissionsPage === 'function') { const basePerm = permissionsPage; permissionsPage = () => swap(basePerm(), 'delPermission', 'perm'); }
     const baseDanger = dangerFor;
     dangerFor = v => {
@@ -1669,6 +1849,8 @@ addEventListener('DOMContentLoaded', () => {
         const n = sel[kind].size, all = n && n === any;
         const html = `<label class="route-pick-all"><input type="checkbox" data-inc-all ${all ? 'checked' : ''}> ${tr('Atzīmēt visus', 'Select all')}</label><b>${tr('Atzīmēti', 'Selected')}: ${n}</b><button type="button" class="danger sm" data-inc-delete ${n ? '' : 'disabled'}>${tr('Dzēst atzīmētos…', 'Delete selected…')}</button>`;
         if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
+        // Nothing selected: the bar scrolls away with the page and never covers the unlock or permission QR below.
+        bar.classList.toggle('quiet', !n);
     };
     new MutationObserver(() => requestAnimationFrame(decorate)).observe(document.body, { childList: true, subtree: true });
     document.addEventListener('change', event => {
@@ -1816,11 +1998,121 @@ addEventListener('DOMContentLoaded', () => {
         const html = base();
         const id = typeof workspace === 'object' ? workspace.activeId : '';
         if (!html || !id || new RegExp('value="' + id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"[^>]*selected').test(html)) return html;
-        const master = toolContext && routeSuite.isRegistered(toolContext) ? routeSuite.read('master') : null;
-        const name = master?.groups?.find(g => g.id === toolContext.group)?.name || activeRecord()?.group || '';
+        const context = toolActivityContext();
+        const name = context && routeSuite.read('master')?.groups?.find(g => g.id === context.group)?.name || activeRecord()?.group || '';
         const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         return html.replace(/(<select[^>]*id="taskSwitch"[^>]*>)/, `$1<option value="${esc(id)}" selected>${esc(name || (uiLanguage === 'en' ? 'Open group' : 'Atvērtā grupa'))}</option>`);
     };
+});
+
+// A session made directly for an activity group (new card from the activity): the record has no separate library card.
+const toolOwnSession = r => !!r && !r.cardTemplate && !r.cardId && !r.retake && routeSuite.isRegistered(r.routeContext);
+// While it waits, the card and the session are one record, so the card can still be edited in one place. Once published, it has
+// to be a session of a library card like every other: the lists, the group row, the message with the link and «Sākt vēlreiz»
+// go by `cardId`. The published record, its id, keys, link and works stay as they are; only the library card is added.
+// The id of the card follows from the session (the same 12 characters backwards), so two synced devices make the same one.
+const toolOwnCardId = record => [...record.id].reverse().join('');
+// Its grading and correct answers can still be corrected after publishing (scripts/own-session.mjs).
+function toolCorrectable() { const r = activeRecord(); return !!r?.cardId && r.cardId === toolOwnCardId(r) && publishedGroup(); }
+function toolOwnToCard(record) {
+    if (!toolCards || !toolOwnSession(record) || toolSessionWaits(record)) return false;
+    const id = toolOwnCardId(record);
+    if (workspace.tasks[id] && !workspace.tasks[id].cardTemplate) return false;
+    record.cardId = id;
+    const isNew = !workspace.tasks[id], card = ensureCardTemplate(record);
+    if (isNew) {
+        for (const key of ['created', 'mt', 'gradingChecked']) if (record[key]) card[key] = record[key];
+        // A choice of this card in RouteMaster for another group stays a choice of the same card.
+        for (const key of Object.keys(localStorage).filter(k => k.startsWith('route-suite:v1:chosen-card:'))) {
+            const name = key.slice('route-suite:v1:'.length);
+            if (routeSuite.read(name) === record.id) routeSuite.write(name, id);
+        }
+    }
+    return true;
+}
+// Sessions published before this rule. The in-person screen they opened could also set a common start time on a remote task;
+// a remote participant's time is personal, so that start is taken off again.
+async function toolRepairOwnSessions() {
+    if (!toolCards || standalone || previewMode || storageError) return;
+    let changed = false;
+    captureActive();
+    for (const record of Object.values(workspace.tasks)) {
+        if (toolOwnToCard(record)) changed = true;
+        if (record.published?.rm === 1 && record.published.start && record.cardId === toolOwnCardId(record)) {
+            delete record.published.start; delete record.published.end; changed = true;
+            if (record.id === workspace.activeId) publicTask = cp(record.published);
+        }
+    }
+    if (!changed) return;
+    if (publicTask) assignmentLink = link('task', await packObj(publicTask));
+    saveWorkspace();
+}
+const toolSessionWaits = r => !r.closed && !(r.id === workspace.activeId ? publicTask : r.published);
+// How a group gets a card. First the execution mode, in words the leader chooses themselves; then an activity group of that
+// mode or a new activity (which keeps the mode). A quick in-person group without an activity stays, folded and only under
+// «Klātienē»: it is never remote and RouteMaster does not show it until it is linked.
+let toolGiveMode = '';
+function toolGivePanel(html, cardId) {
+    const card = workspace.tasks[cardId], at = html.indexOf('<div class="grp-add mt">'), end = html.lastIndexOf('</section>');
+    if (standalone || previewMode || !card || at < 0 || end < at) return html;
+    const tr = (lv, english) => uiLanguage === 'en' ? english : lv;
+    const master = routeSuite.read('master'), here = toolActivityContext(), hereActivity = here && master?.activities?.find(a => a.id === here.activity);
+    const mode = toolGiveMode || (hereActivity ? hereActivity.remote === true ? 'remote' : 'person' : ''), remote = mode === 'remote';
+    const pick = (value, title, hint) => `<label class="mode-card${mode === value ? ' on' : ''}"><input type="radio" name="grpMode" value="${value}" data-grp-mode${mode === value ? ' checked' : ''}><span><b>${title}</b><small>${hint}</small></span></label>`;
+    let next = '';
+    if (mode) {
+        const options = (master?.activities || []).filter(a => !a.archived && (a.remote === true) === remote)
+            .flatMap(a => (a.groups || []).map(id => [a, master.groups?.find(g => g.id === id)]).filter(([, g]) => g))
+            .map(([a, g]) => `<option value="${E(a.id + ':' + g.id)}">${E(a.name + ' · ' + g.name)}</option>`).join('');
+        const same = hereActivity && !hereActivity.archived && (hereActivity.remote === true) === remote;
+        const label = same ? tr('Jauna grupa šajā aktivitātē', 'New group in this activity') : remote ? tr('Jauna attālināta aktivitāte', 'New remote activity') : tr('Jauna klātienes aktivitāte', 'New in-person activity');
+        next = `<h3 class="mt">${tr('RouteMaster aktivitāte un grupa', 'RouteMaster activity and group')}</h3>
+            <p class="muted">${options ? tr('Izvēlies grupu vai izveido jaunu. Kartīte un tās iestatījumi saglabājas, darbi un rezultāti nonāk RouteMaster.', 'Choose a group or create a new one. The card and its settings are kept; work and results reach RouteMaster.')
+                : tr('Šāda veida aktivitātes ar grupu vēl nav. Izveido to RouteMaster: kartīte un tās iestatījumi saglabājas.', 'There is no activity of this kind with a group yet. Create it in RouteMaster: the card and its settings are kept.')}</p>
+            <div class="row">${options ? `<label class="grp-give-pick">${tr('Aktivitāte un grupa', 'Activity and group')}<select id="grpGive">${options}</select></label><button type="button" class="primary" data-grp-give-run>${tr('Dot šai grupai', 'Give to this group')}</button>` : ''}
+            <a class="button${options ? '' : ' primary'}" href="../?card=${encodeURIComponent(cardId)}&mode=${mode}#activities${same ? '/' + E(here.activity) : ''}" data-grp-give-new>${icon('plus')}${label}</a></div>`;
+        if (!remote) {
+            const loose = !toolContext && cardId === workspace.activeId && !card.cardTemplate && !card.cardId && !publicTask;
+            next += `<details class="grp-quick"><summary>${tr('Ātra klātienes grupa bez RouteMaster aktivitātes', 'Quick in-person group without a RouteMaster activity')}</summary>
+                <p class="muted">${tr('Šāda grupa strādā tikai klātienē ar QR. Tās darbi RouteMaster nav redzami, līdz grupu ar roku sasaista.', 'Such a group works only in person with a QR. RouteMaster does not show its work until the group is linked by hand.')}</p>` +
+                (toolContext ? `<p><a href="?view=qr&task=${encodeURIComponent(cardId)}" data-grp-quick>${tr('Atvērt kartīti ārpus šīs aktivitātes', 'Open the card outside this activity')}</a></p>`
+                    : html.slice(at, end).replace(/<h3>[^<]*<\/h3>/, '') + (loose ? `<p class="mt">${btn(tr('Publicēt klātienei bez grupas', 'Publish in person without a group'), 'publish', '', 'ghost')}</p>` : '')) + '</details>';
+        }
+    }
+    return html.slice(0, at) + `<div class="grp-give mt" data-grp-give="${E(cardId)}"><h3>${tr('Izpildes veids jaunai grupai', 'How the new group will work')}</h3>
+        <p class="muted">${tr('Izpildes veids nav atkarīgs no kartes veida: abi der gan fiziskai, gan interaktīvai kartei.', 'It does not depend on the map: both ways work with a paper map and with an interactive map.')}</p>
+        <div class="mode-pick" role="radiogroup" aria-label="${tr('Izpildes veids', 'Execution mode')}">` +
+        pick('person', tr('Klātienē', 'In person'), tr('Nodarbībā rādi QR vai īso kodu', 'Show a QR or a short code in the session')) +
+        pick('remote', tr('Attālināti', 'Remote'), tr('Dalībnieki saņem kopīgu vai individuālu saiti', 'Participants get a shared or an individual link')) + `</div>${next}</div>` + html.slice(end);
+}
+addEventListener('change', e => {
+    if (!e.target.matches?.('[data-grp-mode]')) return;
+    toolGiveMode = e.target.value; render();
+    document.querySelector('[data-grp-mode]:checked')?.focus({ preventScroll: true });
+});
+addEventListener('DOMContentLoaded', () => {
+    if (!toolCards || typeof qrPage !== 'function') return;
+    const tr = (lv, english) => uiLanguage === 'en' ? english : lv, base = qrPage;
+    qrPage = () => {
+        const r = activeRecord();
+        // Not started yet: the group's own row has the time, the mode and «Sākt».
+        if (!standalone && !previewMode && toolOwnSession(r) && toolSessionWaits(r)) return header(uiText('Uzdevuma QR'), E(title) + (r.group || group ? ', ' + E(r.group || group) : '')) + groupsPanel(r.id) +
+            uiText`<p class="note">QR satur uzdevuma struktūru, laiku un tavu publisko atslēgu, bet ne pareizās atbildes.</p>`;
+        // Without an activity this button silently made an unlinked in-person session; it is now under «Klātienē» in the panel below.
+        const html = base(), label = uiText('Publicēt bez grupas') + '</button>';
+        if (standalone || previewMode || !html.includes(label)) return html;
+        const activity = toolContext && toolActivity(r);
+        return activity ? html.replace(label, (activity.remote === true ? tr('Publicēt attālināti šai grupai', 'Publish remotely for this group') : tr('Publicēt klātienē šai grupai', 'Publish in person for this group')) + '</button>')
+            : html.replace(/<button(?:(?!<button)[\s\S])*?data-a="publish"[\s\S]*?<\/button>/, '')
+                .replace(uiText('Pievieno grupu zemāk un spied „Sākt” — katrai grupai būs savs QR un rezultāti. Publicējot rīks pārbauda pareizās atbildes.'), tr('Izvēlies zemāk, vai grupa strādās klātienē vai attālināti. Publicējot rīks pārbauda pareizās atbildes.', 'Choose below whether the group works in person or remotely. Publishing checks the correct answers.'));
+    };
+    document.addEventListener('click', e => {
+        if (!e.target.closest('[data-grp-give-run]')) return;
+        const [activity, group] = String(document.getElementById('grpGive')?.value || '').split(':'), card = e.target.closest('[data-grp-give]').dataset.grpGive;
+        if (!routeSuite.isRegistered({ activity, group })) return;
+        captureActive(); saveWorkspace();
+        location.assign('?' + new URLSearchParams({ activity, group, card, view: 'qr' }));
+    });
 });
 
 // V5.12.9 «Uzdevumu sākšana»: sessions in two blocks — in person and remote. In each, the active and ready ones are shown
@@ -1838,6 +2130,14 @@ addEventListener('DOMContentLoaded', () => {
         const rows = [], real = groupRow;
         let html;
         try { groupRow = r => { rows.push(r); return `<!--route-row:${rows.length - 1}-->`; }; html = base(cardId); } finally { groupRow = real; }
+        // A card made inside an activity is that group's session itself: it is shown as the group, not as «no groups yet».
+        const own = workspace.tasks[cardId];
+        if (!rows.length && toolOwnSession(own)) {
+            if (toolSessionWaits(own)) rows.push(own);
+            html = html.replace(/<p class="muted mt">(?:(?!<\/p>)[\s\S])*<\/p>(?=\s*(?:<section|<div class="grp-add))/, rows.length ? '<div class="grp-list mt"></div>'
+                : `<p class="muted mt">${tr('Šī nodarbība ir augstāk. Citu grupu šai kartītei vēl nav.', 'This session is shown above. The card has no other groups yet.')}</p>`);
+        }
+        html = toolGivePanel(html, cardId);
         if (!rows.length) return html;
         const remote = r => typeof routeGroupRemote === 'function' && !!routeGroupRemote(r);
         // V5.12.14: active/ready sessions by kind; all ended ones in one archive → «Klātienes» / «Attālinātās» → list.
@@ -1883,7 +2183,7 @@ addEventListener('DOMContentLoaded', () => {
     if (toolCards || typeof encodeFeedback !== 'function') return;
     const en = () => uiLanguage === 'en', tr = (lv, english) => en() ? english : lv;
     const made = new Map();   // submission id + revision → {code, expires} | {pending} | {error}
-    const activity = () => toolContext && routeSuite.isRegistered(toolContext) ? routeSuite.read('master')?.activities?.find(a => a.id === toolContext.activity) : null;
+    const activity = () => toolActivity();
     const remoteSub = s => !!s && (s.remote === 1 || s.remote === true || activity()?.remote === true);
     const keyOf = s => s.id + ':' + (s.returnRevision || 0);
     async function make(s, focus = false) {
@@ -1904,7 +2204,7 @@ addEventListener('DOMContentLoaded', () => {
         const r = assess(s), x = toolTallyExtra(r), bad = Math.max(0, r.bad - x.imp - x.empty);
         const html = `<span class="chip ok">${r.ok} ${tr('precīzi', 'exact')}</span><span class="chip warn">${r.near} ${tr('pielaidē', 'within tolerance')}</span>` +
             `<span class="chip imp" data-tooltip="${tr('Ārpus pielaides', 'Outside tolerance')}">${x.imp} ${tr('neprecīzi', 'imprecise')}</span><span class="chip bad">${bad} ${tr('kļūdas', 'errors')}</span>` +
-            `<span class="chip">${x.empty} ${tr('neaizpildīti', 'empty')}</span>`;
+            `<span class="chip empty">${x.empty} ${tr('neaizpildīti', 'empty')}</span>`;
         if (box.dataset.v51210 !== html) { box.dataset.v51210 = html; box.innerHTML = html; }
     }
     function paint() {

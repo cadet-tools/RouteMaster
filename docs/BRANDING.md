@@ -1,4 +1,4 @@
-# Route saimes vizuālā identitāte — V5.11.5
+# Route saimes vizuālā identitāte
 
 Īpašnieka apstiprinātā paka: 7 galvenās ikonas. Grafīta fons #14222B, balti simboli, savi akcenti.
 
@@ -18,7 +18,7 @@
 - Moduļu pārskats, rīku katalogs, saimes pārslēdzējs, galvenes, ielāde, prezentācija, skenera zīmols, privātuma lapas un pārlūka ikonas izmanto jauno identitāti.
 - PWA manifestā 192/512 any un 512 maskable ir atsevišķi ieraksti, versēti ar saimes versiju. SW priekšielādē manifestu ikonas. Vēsturiskā home-icon.svg adrese saglabāta ar jauno zīmi. Jau instalētas PWA ikonas OS var atjaunot ar aizturi.
 - `apps/family/design-archive/routelab/` satur desmit alternatīvas A–J SVG/PNG nākotnes treniņiem; pašreizējo RouteLab logo tās neaizstāj. Etalons `apps/family/design-archive/approved-route-family.png`. Arhīvs neietilpst ģenerētajā lietotņu būvē.
-- RouteGo, RouteMap un RouteLab paliek reģistrā «Izstrādē» — ikonas neaktivizē funkcijas. Iesaldētais baseline paliek nemainīgs.
+- RouteGo un RouteLab paliek reģistrā «Izstrādē»; RouteMap ir aktīvs būvē ar karti. Ikonas neaktivizē funkcijas. Iesaldētais baseline paliek nemainīgs.
 
 ## Claude un nākamie darbi
 Nelietot veco kopīgo zaļo grafikam līdzīgo zīmi aktīvajā saimē; jauns rīks saņem savu ikonu. Ikonas mainīt pirmkodā, nevis ģenerētajā saknē. Saglabāt sagatavotos rezerves variantus nākotnei. Nemainīt QR, datus, navigācijas loģiku un serveri šīs identitātes dēļ.

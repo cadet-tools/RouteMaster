@@ -1,54 +1,13 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const { createServer, runAlone } = require('./remote-server.cjs');
 
-// V5.11.7 targeted check (replaces nothing; V5.11.6 check stays) (synthetic data, imitation server that grades with the real Code.gs routeGrade):
-// RouteCards time visible and «Sākt» only after confirming it → grading data to the server → participant ID next to the
-// name → summary right after submitting (no correct answers) → result page says «Izpildīts attālināti» → Master shows the
-// ID and what was given to the participant → whole rows open → session flow steps for both modes → incidents selected
-// and deleted with slider + code → sessions selected and deleted with slider + code.
+// V5.11.7 targeted check on the current server flow (synthetic data, the real Code.gs in memory): remote activity with
+// incidents and correction requests switched off → formal simulation text → shared link: no result before the group ends →
+// tidy level badge after it → a forged entry and a repeated guess are reported in Master and give no result →
+// «Attālināti» chips in participants and in the RouteCheck list → privacy policies describe the server.
 module.exports = async ({browser, site}) => {
-    const gs = vm.createContext({});
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'server', 'apps-script', 'Code.gs'), 'utf8'), gs);
-    const server = {codes: new Map(), boxes: new Map(), items: new Map(), receipts: new Map(), keys: new Map(), graded: new Map(), checks: [], n: 0, rtask: new Set()};
-    const handle = body => {
-        const a = body.action;
-        if (a === 'put') { const code = 'R' + String(++server.n).padStart(4, '3').replace(/[01]/g, '3'); server.codes.set(code, body.text); if (body.kind === 'rtask') server.rtask.add(code); return {ok: true, code, expires: Date.now() + (body.ttlMs || 600e3)}; }
-        if (a === 'get') { const text = server.codes.get(body.code); if (!text) return {ok: false, error: 'not-found'}; if (!server.rtask.has(body.code)) server.codes.delete(body.code); return {ok: true, text}; }
-        if (a === 'inbox.create') { const id = 'ab'.repeat(10), key = '34'.repeat(16); server.boxes.set(id, key); return {ok: true, inbox: id, key, expires: Date.now() + 14 * 864e5}; }
-        if (a === 'inbox.put') {
-            if (!server.boxes.has(body.inbox)) return {ok: false, error: 'not-found'};
-            const k = body.inbox + body.id;
-            if (server.items.has(k)) return {ok: true, receipt: server.items.get(k).receipt, repeated: true};
-            const receipt = {id: body.id, at: Date.now(), sha: String(body.text.length).padStart(8, '0')};
-            server.items.set(k, {inbox: body.inbox, id: body.id, text: body.text, receipt, hint: body.hint || ''});
-            return {ok: true, receipt};
-        }
-        if (a === 'inbox.status') { const k = body.inbox + body.id; return {ok: true, stored: server.items.has(k) || server.receipts.has(k), delivered: server.receipts.has(k)}; }
-        const keyOk = server.boxes.get(body.inbox) === body.key;
-        if (a === 'grade.key') { if (!keyOk) return {ok: false, error: 'not-found'}; server.keys.set(body.inbox + body.task, body.spec); return {ok: true}; }
-        if (a === 'grade.check') {
-            server.checks.push(body);
-            const k = body.inbox + body.id;
-            if (!server.items.has(k) && !server.receipts.has(k)) return {ok: false, error: 'not-submitted'};
-            const spec = server.keys.get(body.inbox + body.task); if (!spec) return {ok: false, error: 'no-key'};
-            if (!server.graded.has(k)) server.graded.set(k, {pid: body.pid, summary: gs.routeGrade(spec, body.a)});
-            return {ok: true, pid: body.pid, summary: server.graded.get(k).summary};
-        }
-        if (a === 'inbox.take') return keyOk ? {ok: true, items: [...server.items.values()].filter(x => x.inbox === body.inbox).map(x => {
-            const g = server.graded.get(x.inbox + x.id);
-            return {id: x.id, at: x.receipt.at, sha: x.receipt.sha, text: x.text, hint: x.hint, ...(g ? {grade: {pid: g.pid, pct: g.summary.pct, lv: g.summary.lv, gr: String(g.summary.gr)}} : {})};
-        })} : {ok: false, error: 'not-found'};
-        if (a === 'inbox.ack') { if (!keyOk) return {ok: false, error: 'not-found'}; for (const id of body.ids) { const k = body.inbox + id; if (server.items.has(k)) { server.receipts.set(k, server.items.get(k).receipt); server.items.delete(k); } } return {ok: true}; }
-        return {ok: false, error: 'bad-action'};
-    };
-    const mock = ctx => ctx.route('https://script.google.com/**', route => {
-        const req = route.request();
-        if (req.method() === 'OPTIONS') return route.fulfill({status: 204, headers: {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}});
-        const body = req.method() === 'POST' ? JSON.parse(req.postData() || '{}') : {};
-        return route.fulfill({contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify(req.method() === 'GET' ? {ok: true, service: 'route-shortcode', version: 5} : handle(body))});
-    });
+    const server = createServer(), { mock } = server;
     const teacherCtx = await browser.newContext({viewport: {width: 1280, height: 900}});
     const learnerCtx = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
     teacherCtx.setDefaultTimeout(15000); learnerCtx.setDefaultTimeout(15000);
@@ -98,7 +57,7 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('.grp-row.on [data-route-time-form] [name=limit]').fill('20');
         await teacher.locator('.grp-row.on [data-route-time-form] button[type=submit]').click();
         await teacher.locator('.grp-row.on [data-route-time-form].ok').waitFor();
-        await teacher.locator('.grp-row.on [data-a=grpStart]').click();
+        await require('./start-group.cjs').press(teacher, teacher.locator('.grp-row.on [data-a=grpStart]'));
         await teacher.waitForFunction(() => !!publicTask && publicTask.rm === 1 && !!assignmentLink);
         const [taskId, pub] = await teacher.evaluate(() => [workspace.activeId, {strict: publicTask.strict, alarm: publicTask.alarm, nr: publicTask.nr, id: publicTask.id}]);
         assert.deepEqual([pub.strict, pub.alarm, pub.nr], [false, 0, 1], 'incidents and correction requests off for this remote task');
@@ -119,21 +78,37 @@ module.exports = async ({browser, site}) => {
         await learner.evaluate(() => { name = 'Pēteris Liepa'; studentGroup = 'Grupa B'; studentSchool = 'Testa skola'; studentIns = 'Ilze Ozola'; saveDraft(true); });
         await learner.evaluate(() => submit());
         await learner.waitForFunction(() => subview === 'sent' && !!packetLink, null, {timeout: 20000});
-        await learner.locator('#remote-send .remote-summary-pct').waitFor({timeout: 20000});
+        // Shared link: the server gives no points before the group ends (V5.12.0).
+        await learner.locator('#remote-send .remote-summary', {hasText: 'pēc grupas darba beigām'}).waitFor({timeout: 20000});
+        assert.doesNotMatch(await learner.locator('#remote-send .remote-summary').innerText(), /%/, 'no result before the group ends');
+        // 3. Somebody with the shared link skips RouteWrite: the packet cannot be decrypted, then a second guess in the same session.
+        const guess = {inbox: server.sent('session.open').at(-1).inbox, task: pub.id, attempt: 'fakeattempt01', pid: 'ZZZZZ'};
+        const opened = server.call({action: 'session.open', ...guess});
+        assert.ok(opened.ok, JSON.stringify(opened));
+        const spec = server.sent('grade.key').find(r => r.task === pub.id).spec, blank = spec.refs.map(() => spec.fields.map(() => '1'));
+        const forged = server.call({action: 'work.submit', inbox: guess.inbox, token: opened.token, id: 'fakeitem0001', text: 'submit=AgAE' + 'A'.repeat(124), a: blank});
+        assert.ok(forged.ok && forged.pending && !forged.summary && !forged.detail, 'the forged work gets no result: ' + JSON.stringify(forged));
+        assert.equal(server.call({action: 'work.submit', inbox: guess.inbox, token: opened.token, id: 'fakeitem0002', text: 'submit=AgAE' + 'A'.repeat(124), a: blank}).error, 'already-submitted', 'no second guess');
+        assert.equal(server.call({action: 'grade.check', inbox: guess.inbox, task: pub.id, id: 'fakeitem0001', pid: 'ZZZZZ', a: blank}).ok, false, 'the old grading request is closed');
+        // 4. The group ends: the points open for the participant.
+        await teacher.locator('.grp-row.on button', {hasText: 'Beigt nodarbību'}).first().click();
+        await teacher.locator('.grp-row.on [data-a=grpEnd]', {hasText: 'Jā, beigt'}).click();
+        await teacher.waitForFunction(p => !!localStorage.getItem('route-suite:v1:released:' + p), pub.id, {timeout: 20000});
+        await learner.locator('[data-remote-check]').first().click();
+        await learner.locator('#remote-send .remote-summary-pct .lvl').waitFor({timeout: 20000});
         const badge = await learner.evaluate(() => { const p = document.querySelector('.remote-summary-pct'), b = p.querySelector('.lvl'), n = p.querySelector('b'); const r = b.getBoundingClientRect(), q = n.getBoundingClientRect(); return {h: r.height, fs: parseFloat(getComputedStyle(b).fontSize), mid: Math.abs((r.top + r.bottom) / 2 - (q.top + q.bottom) / 2), sub: p.querySelector('.lvl-sub')?.textContent || ''}; });
         assert.ok(badge.h <= 36 && badge.fs <= 17 && badge.mid <= 6, 'level badge small and aligned: ' + JSON.stringify(badge));
         assert.match(badge.sub, /apgūts/);
         assert.equal(await learner.evaluate(() => document.body.classList.contains('route-noreturn')), true);
         assert.equal(await learner.locator('[data-a=receiptReturn]').isVisible().catch(() => false), false, 'no correction request button');
         await learner.locator('#remote-send').scrollIntoViewIfNeeded(); await shot(learner, 'v5117-summary');
-        // A fake entry the server summarised but nobody can decrypt (guessing attempt) is flagged in Master.
-        const box = 'ab'.repeat(10);
-        server.items.set(box + 'fakeitem0001', {inbox: box, id: 'fakeitem0001', text: 'submit=AAAAfake', receipt: {id: 'fakeitem0001', at: Date.now(), sha: '00000000'}, hint: 'work'});
-        server.graded.set(box + 'fakeitem0001', {pid: 'ZZZZZ', summary: {pct: 0, lv: 'NA', gr: ''}});
-        // 3. Master: participant list and RouteCheck results list show «Attālināti»; suspicious entry notice.
+        // 5. Master: participant list and RouteCheck results list show «Attālināti»; suspicious entry notice.
         await teacher.goto(site + '#inbox');
         await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => /Jauns darbs: Pēteris Liepa/.test(x.title)), null, {timeout: 40000});
-        await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => /Aizdomīgi attālināti ieraksti/.test(x.title) && /ZZZZZ/.test(x.detail)), null, {timeout: 40000});
+        await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => /Aizdomīgi attālināti ieraksti/.test(x.title) && /iesniegt vēlreiz/.test(x.title) && /ZZZZZ/.test(x.detail)), null, {timeout: 40000});
+        await teacher.waitForFunction(() => routeNotices.cases().some(c => c.ref?.endsWith(':fakeitem0001')), null, {timeout: 40000});
+        assert.deepEqual(await teacher.evaluate(() => routeData.works().map(w => w.name)), ['Pēteris Liepa'], 'the forged entry is not among the results');
+        assert.ok(server.rows('inbox_items').some(r => r[1] === 'fakeitem0001'), 'the forged entry stays on the server as evidence');
         await teacher.goto(site + '#people');
         const person = teacher.locator('tr', {hasText: 'Pēteris Liepa'}).first();
         await person.waitFor();
@@ -145,23 +120,17 @@ module.exports = async ({browser, site}) => {
         assert.match(await pp.innerText(), /Attālināti/);
         assert.match(await pp.innerText(), /ID [A-Z2-9]{5}/);
         await pp.scrollIntoViewIfNeeded(); await shot(teacher, 'v5117-review');
-        // 4. Privacy policies describe the server (Master and the instructor tools).
+        // 6. Privacy policies describe the server (Master and the instructor tools).
         await teacher.goto(site + '#privacy');
         await teacher.locator('h2', {hasText: 'Serveris: īsie kodi un attālinātā izpilde'}).waitFor();
         assert.doesNotMatch(await teacher.locator('#main').innerText(), /CADET\.LV nav servera/);
         await teacher.goto(site + 'routecards/privatums.html');
         assert.match(await teacher.locator('body').innerText(), /Serveris: īsie kodi un attālinātā izpilde/);
         assert.equal(errors.length, 0, errors.join('\n'));
-        console.log('Passed: V5.11.7 — remote incidents/corrections switched off, formal simulation text, tidy summary level badge, «Attālināti» chips in participants and RouteCheck list, suspicious-entry notice, server described in privacy policies.');
+        console.log('Passed: V5.11.7 — remote incidents/corrections switched off, formal simulation text, shared link without a result before the group ends, tidy summary level badge, forged entry kept out, «Attālināti» chips in participants and RouteCheck list, suspicious-entry notice, server described in privacy policies.');
     } finally {
         await teacherCtx.close(); await learnerCtx.close();
     }
 };
 
-if (require.main === module) {
-    (async () => {
-        const { chromium } = require('playwright');
-        const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined });
-        try { await module.exports({ browser, site: process.argv[2] || 'http://127.0.0.1:3036/RouteMaster/' }); } finally { await browser.close(); }
-    })().catch(error => { console.error(error); process.exit(1); });
-}
+if (require.main === module) runAlone(module.exports);

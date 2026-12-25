@@ -38,6 +38,9 @@ jobs:
           node tests/server-grading.cjs
           node tests/activity-plan-unit.cjs
           node tests/v5124-security.cjs
+          node tests/map-integration.cjs
+          node tests/routemap-contract.cjs
+          node tests/routemap-store.cjs
       - name: Build and verify RouteMaster test site
         working-directory: .
         run: |
@@ -95,7 +98,7 @@ jobs:
       - name: Separate tools workflow in Chromium
         if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
         working-directory: .
-        timeout-minutes: 15
+        timeout-minutes: 35
         run: |
           mkdir -p "$RUNNER_TEMP/route-site"
           mv dist "$RUNNER_TEMP/route-site/RouteMaster"
@@ -105,6 +108,9 @@ jobs:
           route_test_site=http://127.0.0.1:3036/RouteMaster/
           curl --retry 5 --retry-connrefused --fail --silent "$route_test_site" -o /dev/null
           node tests/module-flow.cjs "$route_test_site"
+          node tests/activity-plan.cjs "$route_test_site"
+          node tests/v5116-flow.cjs "$route_test_site"
+          node tests/v5117-flow.cjs "$route_test_site"
           node tests/v5120-flow.cjs "$route_test_site"
           node tests/v5128-flow.cjs "$route_test_site"
           node tests/v5129-flow.cjs "$route_test_site"
@@ -112,3 +118,35 @@ jobs:
           node tests/v51211-cloud.cjs "$route_test_site"
           node tests/v51215-avail.cjs "$route_test_site"
           node tests/v5131-auto.cjs "$route_test_site"
+          node tests/result-status.cjs "$route_test_site"
+          node tests/map-flow.cjs "$route_test_site"
+          node tests/card-columns.cjs "$RUNNER_TEMP/route-site/RouteMaster"
+          node tests/card-columns-look.cjs "$RUNNER_TEMP/route-site/RouteMaster"
+          node tests/card-columns-remote.cjs "$route_test_site"
+          node tests/card-prepare.cjs "$route_test_site"
+          node tests/layout-zoom.cjs "$route_test_site"
+          # The same path with maps switched on; the engine is a stand-in because its code is private.
+          ROUTE_MAP=1 ROUTE_MAP_ENGINE_UNPINNED=1 ROUTE_MAP_ENGINE=tests/routemap-engine-stub.js node scripts/build-test-site.mjs "$RUNNER_TEMP/map-site/RouteMaster"
+          python3 -m http.server 3037 --bind 127.0.0.1 --directory "$RUNNER_TEMP/map-site" &
+          route_map_server=$!
+          trap 'kill "$route_test_server" "$route_map_server"' EXIT
+          curl --retry 5 --retry-connrefused --fail --silent http://127.0.0.1:3037/RouteMaster/ -o /dev/null
+          node tests/routemap-ui.cjs
+          node tests/map-same-version.cjs
+          node tests/routemap-print-ui.cjs
+          node tests/map-to-grade.cjs http://127.0.0.1:3037/RouteMaster/
+          node tests/map-mgrs.cjs http://127.0.0.1:3037/RouteMaster/
+          node tests/map-nav.cjs http://127.0.0.1:3037/RouteMaster/
+          node tests/map-context.cjs http://127.0.0.1:3037/RouteMaster/
+          node tests/map-group.cjs http://127.0.0.1:3037/RouteMaster/
+          node tests/own-session.cjs http://127.0.0.1:3037/RouteMaster/
+          node tests/map-remote.cjs http://127.0.0.1:3037/RouteMaster/
+          node tests/activity-modes.cjs http://127.0.0.1:3037/RouteMaster/
+          node tests/intake-recovery.cjs http://127.0.0.1:3037/RouteMaster/
+          node tests/start-stopped.cjs http://127.0.0.1:3037/RouteMaster/
+          node tests/write-stopped-code.cjs "$RUNNER_TEMP/map-site/RouteMaster"
+          node tests/write-answer-edit.cjs "$RUNNER_TEMP/route-site/RouteMaster"
+          node tests/write-map-none.cjs "$RUNNER_TEMP/route-site/RouteMaster" "$RUNNER_TEMP/map-site/RouteMaster"
+          node tests/write-map-choice.cjs "$RUNNER_TEMP/map-site/RouteMaster"
+          node tests/write-map-panel.cjs "$RUNNER_TEMP/map-site/RouteMaster"
+          node tests/write-start-boot.cjs "$RUNNER_TEMP/map-site/RouteMaster"

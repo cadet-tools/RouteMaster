@@ -61,7 +61,7 @@ module.exports = async ({browser, site}) => {
         await settled();
         await page.locator('.grp-row.on [data-route-time-form] button[type=submit]').click();
         await page.locator('.grp-row.on [data-route-time-form].ok').waitFor();
-        await page.locator('.grp-row.on [data-a=grpStart]').click();
+        await require('./start-group.cjs').press(page, page.locator('.grp-row.on [data-a=grpStart]'));
         await page.waitForFunction(() => !!publicTask && !!assignmentLink);
     }
     try {
@@ -158,7 +158,7 @@ module.exports = async ({browser, site}) => {
 if (require.main === module) {
     (async () => {
         const { chromium } = require('playwright');
-        const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: ['--no-sandbox'] });
+        const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: require('./browser-args.cjs') });
         const newContext = browser.newContext.bind(browser);
         browser.newContext = async (options = {}) => {
             const context = await newContext(options);

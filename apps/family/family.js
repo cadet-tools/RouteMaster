@@ -308,6 +308,9 @@ const routeSearch = {
     addEventListener('DOMContentLoaded', () => {
         const main = document.querySelector('#main') || document.body;
         new MutationObserver(queue).observe(main, {childList:true, subtree:true});
+        // Folding the side menu changes the width without a window resize. Only the width counts: a stack changes the height.
+        let width = 0;
+        if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (main.clientWidth !== width) { width = main.clientWidth; queue(); } }).observe(main);
         queue();
     });
 })();
@@ -328,7 +331,8 @@ function routeTally(o) {
 // Master/RouteCheck result detail (ok/near/bad from RouteCheck assess; bad includes imprecise and empty, V5.12.10 adds imp/empty).
 function routeTallyDetail(d) {
     if (!d || d.ok === undefined) return null;
-    const imp = +d.imp || 0, empty = +d.empty || 0;
+    // Results saved before V5.12.10 have no separate counts; the empty fields can still be read from the legs.
+    const imp = +d.imp || 0, empty = +(d.empty ?? (d.legs || []).flatMap(leg => leg.c || []).filter(c => c[2] === 'bad' && !String(c[1] || '').trim()).length) || 0;
     return {ok:+d.ok || 0, near:+d.near || 0, imp, bad:Math.max(0, (+d.bad || 0) - imp - empty), empty};
 }
 function routeTallyText(t, tr) {
@@ -340,7 +344,8 @@ const routeShortcode = (() => {
     const rule = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]{10,}\/exec$/;
     let override = '';
     try { override = routeDev.on() ? localStorage.getItem('route-suite:dev:shortcode-url') || '' : ''; } catch { }
-    const url = rule.test(override) ? override : typeof ROUTE_SHORTCODE_URL === 'string' && rule.test(ROUTE_SHORTCODE_URL) ? ROUTE_SHORTCODE_URL : '';
+    // The test environment always uses its own server, so test work can never reach the public one.
+    const url = typeof ROUTE_TEST_SITE !== 'undefined' ? ROUTE_SHORTCODE_URL : rule.test(override) ? override : typeof ROUTE_SHORTCODE_URL === 'string' && rule.test(ROUTE_SHORTCODE_URL) ? ROUTE_SHORTCODE_URL : '';
     const offline = 'Nav savienojuma ar īso kodu serveri. QR un saite darbojas arī bez interneta — izmanto tos.';
     // Every call has a time limit: a missing network must never block the QR, the link or the work.
     const call = async body => {
@@ -356,6 +361,7 @@ const routeShortcode = (() => {
         } finally { clearTimeout(timer); }
     };
     const message = error => ({ busy:'Īsā koda serveris pašlaik aizņemts. Mēģini pēc minūtes vai izmanto QR.', 'bad-text':'Šo saturu nevar nodot ar īso kodu. Izmanto QR vai saiti.', full:'Īsā koda serveris ir pilns. Izmanto QR vai saiti.' })[error] || 'Īsā koda serveris neatbild. Izmanto QR vai saiti.';
+    const used = new Map();
     const provider = {
         async put(text, { kind } = {}) {
             const out = await call({ action:'put', kind, text });
@@ -364,8 +370,10 @@ const routeShortcode = (() => {
         },
         async get(code) {
             const out = await call({ action:'get', code });
-            if (out?.ok) return out.text;
-            if (out?.error === 'not-found') return '';
+            // A one-time code is gone from the server after the first reading. If using its content failed, the same page can
+            // try the same code again (an unlock, a permission, a result); nothing is read from the server twice.
+            if (out?.ok) { used.set(code, out.text); return out.text; }
+            if (out?.error === 'not-found') return used.get(code) || '';
             routeDev.log('W', 'Īsais kods netika nolasīts: ' + (out?.error || 'nav atbildes'));
             throw Error(message(out?.error));
         }
@@ -504,6 +512,7 @@ const routeInbox = (() => {
         const box = { id: out.inbox, key: out.key, expires: out.expires };
         const data = read();
         data.boxes = [...data.boxes.filter(b => b.expires > Date.now()), box].slice(-6);
+        if (!data.mail && mail()) data.mail = { email: mail(), secret: secret() };
         localStorage.setItem(storeKey, JSON.stringify(data));
         routeDev.log('I', 'Izveidota attālināto darbu iesūtne');
         // A new inbox gets the instructor's e-mail address too (V3); an older server simply refuses — nothing breaks.
@@ -525,13 +534,15 @@ const routeInbox = (() => {
     }
     // V5.11.0 e-mail notices for the inbox owner (server V3). The address is set on every live inbox of this workspace.
     const mailKey = 'route-suite:v1:mail';
-    const mail = () => { try { return localStorage.getItem(mailKey) || ''; } catch { return ''; } };
+    // The confirmed pair is kept with the inboxes, so an inbox made on another device gets the address too. The two separate
+    // keys are the earlier place (this device only) and still hold a pair that is not confirmed yet.
+    const mail = () => { const saved = read().mail; if (saved) return saved.email; try { return localStorage.getItem(mailKey) || ''; } catch { return ''; } };
     // V5.11.2 (server V4): the address is confirmed with a code the server e-mails. The confirmed pair is
     // e-mail + this workspace's random secret (synced with the instructor data; the server keeps only a hash).
     const secretKey = 'route-suite:v1:mail-secret';
     const secret = () => {
         try {
-            let v = localStorage.getItem(secretKey) || '';
+            let v = read().mail?.secret || localStorage.getItem(secretKey) || '';
             if (!/^[a-f0-9]{32}$/.test(v)) { v = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(secretKey, v); }
             return v;
         } catch { return ''; }
@@ -561,7 +572,7 @@ const routeInbox = (() => {
             results.push(out?.ok ? 'ok' : out?.error || 'no-response');
         }
         // Saved on this device also before an inbox exists (it is added to inboxes RouteCards creates later).
-        if (results.includes('ok') || !email || !results.length) { try { email ? localStorage.setItem(mailKey, email) : localStorage.removeItem(mailKey); } catch { } }
+        if (results.includes('ok') || !email || !results.length) { try { localStorage.setItem(storeKey, JSON.stringify({ ...read(), mail: { email, secret: secret() } })); email ? localStorage.setItem(mailKey, email) : localStorage.removeItem(mailKey); } catch { } }
         if (!email) { try { localStorage.removeItem(pendingKey); } catch { } }
         return results;
     }
@@ -662,11 +673,11 @@ const routePid = (() => {
         else if (!st) body = `<p class="muted">${tr('Ja nevarat parādīt QR, nosūtiet darbu nodarbību vadītājam caur serveri. Darbs ir šifrēts; to var atvērt tikai vadītājs.', 'If you cannot show the QR, send the work to the instructor through the server. It is encrypted; only the instructor can open it.')}</p>
             <button type="button" class="primary" data-remote-send>${tr('Nosūtīt darbu attālināti', 'Send work remotely')}</button>`;
         else if (st.delivered) body = `<p class="remote-ok">✓ ${tr('Nodarbību vadītājs darbu saņēma un saglabāja.', 'The instructor received and saved your work.')}</p>
-            <p class="muted">${tr('Kvīts', 'Receipt')} ${st.sha.slice(0, 8)} · ${tr('nosūtīts', 'sent')} ${time(st.at)}</p>${routePid.session(attemptNow()) && !routePid.summary(attemptNow())?.detail ? `<button type="button" data-remote-check>${tr('Pārbaudīt kopsavilkumu', 'Check the summary')}</button>` : ''}`;
+            <p class="muted">${tr('Kvīts', 'Receipt')} ${st.sha.slice(0, 8)} · ${tr('nosūtīts', 'sent')} ${time(st.at)}</p>${routePid.session(attemptNow()) && !current.late && !routePid.summary(attemptNow())?.detail ? `<button type="button" data-remote-check${current.checking ? ' disabled' : ''}>${tr('Pārbaudīt kopsavilkumu', 'Check the summary')}</button>` : ''}`;
         else body = `<p class="remote-ok">✓ ${tr('Darbs nosūtīts un saglabāts serverī', 'Work sent and stored on the server')} ${time(st.at)}.</p>
             <p class="muted">${tr('Kvīts', 'Receipt')} ${st.sha.slice(0, 8)}. ${tr('Gaida, kad nodarbību vadītājs to saņems.', 'Waiting for the instructor to receive it.')}</p>
-            <button type="button" data-remote-check>${tr('Pārbaudīt saņemšanu', 'Check receipt')}</button>`;
-        box.innerHTML = head + body + (current?.error ? `<p class="remote-err" role="alert">${current.error}</p>` : '') + summaryBox() + messageBox();
+            <button type="button" data-remote-check${current.checking ? ' disabled' : ''}>${tr('Pārbaudīt saņemšanu', 'Check receipt')}</button>`;
+        box.innerHTML = head + body + (current?.error ? `<p class="remote-err" role="alert">${current.error}</p>` : '') + (st && current?.note ? `<p class="remote-note" role="status">${current.note}</p>` : '') + summaryBox() + messageBox();
     }
     // V5.11.6 (server V5): the summary the server gives right after the work is in the inbox — codes and numbers only,
     // shown with the participant's name (kept on this phone) and ID. The instructor's message stays only as a fallback.
@@ -695,7 +706,7 @@ const routePid = (() => {
                 : `<p class="muted small">${af === 'all' ? tr('Detalizētais kopsavilkums pa posmiem būs pieejams automātiski, kad visi dalībnieki iesniegs darbus, vai pēc saites termiņa beigām. Lapa to pārbauda pati — nekas nav jāspiež.', 'The detailed summary by stage will be available automatically when all participants have submitted, or after the link expires. This page checks by itself — nothing to press.')
                     : af === 'approve' ? tr('Detalizētais kopsavilkums pa posmiem būs pieejams pēc vadītāja atļaujas. Lapa to pārbauda pati.', 'The detailed summary by stage will be available after the instructor allows it. This page checks by itself.')
                     : tr('Detalizētais kopsavilkums pa posmiem būs pieejams automātiski pēc grupas darba beigām vai saites termiņa beigām. Lapa to pārbauda pati.', 'The detailed summary by stage will be available automatically after the group ends or the link expires. This page checks by itself.')}</p>`}
-            <p class="muted small">${tr('Kopsavilkumu sagatavoja serveris tieši šim iesniegumam; pareizās atbildes tajā nav. Gala vērtējumu apstiprina vadītājs.', 'The server prepared the summary for exactly this submission; it contains no correct answers. The instructor confirms the final mark.')}</p></div>`;
+            <p class="muted small">${tr('Kopsavilkumu sagatavoja serveris tieši šim iesniegumam; pareizās atbildes tajā nav.', 'The server prepared the summary for exactly this submission; it contains no correct answers.')}</p>${routeFinalState.html(routeFinalState.remote(sum, modeOf(taskNow())))}</div>`;
     }
     function countdown() {
         const ms = Math.max(0, (current?.state?.availableAt || 0) - Date.now() - (current?.state?.serverOffset || 0));
@@ -714,7 +725,7 @@ const routePid = (() => {
         const rid = out?.receipt?.id || '';
         if (out?.summary) {
             if (current?.state) current.state.pending = false;
-            routePid.keep(att, { ...out.summary, pid: out.pid, ...(rid ? { rid } : {}), ...(out.detail ? { detail: out.detail } : {}) });
+            routePid.keep(att, { ...out.summary, pid: out.pid, ...(rid ? { rid } : {}), ...(out.detail ? { detail: out.detail } : {}), ...(out.final !== undefined ? { final: out.final } : {}) });
         } else if (rid && routePid.summary(att)?.rid !== rid && routePid.summary(att)) routePid.keep(att, null);
         if (current?.state) save(current.key, current.state);
     }
@@ -741,7 +752,23 @@ const routePid = (() => {
         : error === 'already-submitted' ? tr('Darbs jau ir iesniegts. Atkārtotu vai mainītu iesniegumu serveris nepieņem; labot var tikai ar vadītāja atļauju.', 'The work has already been submitted. The server does not accept another or changed submission; corrections need the instructor’s permission.')
         : error === 'busy' ? tr('Serveris aizņemts. Mēģiniet pēc minūtes.', 'Server busy. Try in a minute.')
         : tr('Neizdevās nosūtīt. Pārbaudiet interneta savienojumu — darbs paliek šajā ierīcē un tiks nosūtīts vēlreiz.', 'Could not send. Check the internet connection — the work stays on this device and will be sent again.');
+    // Asking for the summary is not sending: the work is already on the server, and the text says so.
+    const checkError = error => tr('Darbs ir iesniegts un saglabāts serverī.', 'The work is submitted and stored on the server.') + ' ' + (error === 'network' ? tr('Kopsavilkumu šobrīd neizdevās pārbaudīt, jo nav savienojuma ar serveri. Lapa pārbaudīs vēlreiz pati.', 'The summary could not be checked now, because the server cannot be reached. This page will check again by itself.')
+        : error === 'busy' ? tr('Serveris ir aizņemts, tāpēc kopsavilkums vēl nav pārbaudīts. Lapa pārbaudīs vēlreiz pati.', 'The server is busy, so the summary is not checked yet. This page will check again by itself.')
+        : tr('Kopsavilkumu serveris šai ierīcei nevar izsniegt. Jautājiet vadītājam.', 'The server cannot give the summary to this device. Ask the instructor.'));
+    const checked = () => {
+        const sum = routePid.summary(attemptNow()), at = tr('Pārbaudīts', 'Checked at') + ' ' + time(Date.now()) + ': ';
+        if (current.late || sum?.detail) return '';
+        if (!sessionOf(attemptNow())) return current.state.delivered ? '' : at + tr('vadītājs darbu vēl nav saņēmis.', 'the instructor has not received the work yet.');
+        return at + (sum ? tr('detalizētais kopsavilkums vēl nav pieejams.', 'the detailed summary is not available yet.') : tr('kopsavilkums vēl nav pieejams.', 'the summary is not available yet.'));
+    };
     async function send(box) {
+        if (current.sending || current.state) return;
+        current.sending = true;
+        const mine = current;
+        try { await sendWork(box); } finally { mine.sending = false; }
+    }
+    async function sendWork(box) {
         current.error = '';
         const att = attemptNow(), sess = sessionOf(att), src = routePid.source(att);
         try {
@@ -761,17 +788,24 @@ const routePid = (() => {
     }
     async function check(box, quiet) {
         if (!current?.state) return;
-        const att = attemptNow(), sess = sessionOf(att);
+        // A press while the page is checking by itself makes that check answer the participant.
+        if (current.checking) { if (!quiet) { current.asked = true; current.note = tr('Pārbauda…', 'Checking…'); paint(box); } return; }
+        const mine = current, att = attemptNow(), sess = sessionOf(att);
+        mine.checking = true; mine.asked = !quiet;
+        if (!quiet) { mine.note = tr('Pārbauda…', 'Checking…'); paint(box); }
         try {
             if (sess?.token) {
                 const out = await routeShortcode.call({ action: 'work.result', token: sess.token });
-                if (out?.ok) { keepResult(att, out); if (out.delivered) current.state.delivered = true; current.late = !!out.late; save(current.key, current.state); }
+                if (out?.ok) { keepResult(att, out); if (out.delivered) current.state.delivered = true; current.late = !!out.late; save(current.key, current.state); mine.error = ''; mine.note = mine.asked ? checked() : ''; }
+                else if (mine.asked) mine.note = checkError(out?.error);
             } else if (!current.state.delivered) {
                 const out = await routeInbox.status(current.inbox, current.state.id);
                 if (out?.ok && out.delivered) { current.state.delivered = true; save(current.key, current.state); }
-                else if (!quiet && out?.ok && !out.stored) current.error = tr('Serverī darbs vairs nav atrasts.', 'The work is no longer on the server.');
-            }
-        } catch (error) { if (!quiet) current.error = sendError('network'); }
+                if (out?.ok) { mine.error = mine.asked && !out.delivered && !out.stored ? tr('Serverī darbs vairs nav atrasts.', 'The work is no longer on the server.') : ''; mine.note = !mine.asked || mine.error ? '' : checked(); }
+                else if (mine.asked) mine.note = checkError(out?.error);
+            } else mine.note = '';
+        } catch { if (mine.asked) mine.note = checkError('network'); }
+        mine.checking = false;
         paint(box);
     }
     addEventListener('DOMContentLoaded', () => {
@@ -782,7 +816,7 @@ const routePid = (() => {
             // Name, group, school and title are kept with the mode (only on this phone): after submitting RouteCheck clears them.
             if (task?.id && task.rm === 1 && (typeof subview === 'undefined' || subview !== 'sent')) {
                 const who = participant(), old = modeOf(task.id);
-                const value = JSON.stringify({ rm: 1, ...(routeRemote.fromTask(task.ch) ? { ch: routeRemote.fromTask(task.ch) } : {}), ...(task.nr === 1 ? { nr: 1 } : {}), ...(['now', 'approve', 'all'].includes(task.af) ? { af: task.af } : {}), ...(task.am === 'codes' ? { am: 'codes' } : {}), who: who.name ? who : old?.who || who });
+                const value = JSON.stringify({ rm: 1, ...(routeRemote.fromTask(task.ch) ? { ch: routeRemote.fromTask(task.ch) } : {}), ...(task.nr === 1 ? { nr: 1 } : {}), ...(['now', 'approve', 'all'].includes(task.af) ? { af: task.af } : {}), ...(task.am === 'codes' ? { am: 'codes' } : {}), ...([0, 1].includes(task.fa) ? { fa: task.fa } : {}), who: who.name ? who : old?.who || who });
                 if (routeLearnerStorage.getItem(modeKey(task.id)) !== value) { try { routeLearnerStorage.setItem(modeKey(task.id), value); } catch { } }
             }
             const modeId = task?.id || (typeof completionView !== 'undefined' ? completionView?.id : '') || '';
@@ -799,8 +833,12 @@ const routePid = (() => {
             if (!remote && (!inbox || !serverOk)) return;
             if (remote && !serverOk) inbox = '';
             const card = document.querySelector('#main .student section.card'); if (!card) return;
+            // The page may change while the id is computed, and this runs once per change: only what is true afterwards counts,
+            // otherwise two passes each add the block (and send the work) — always in Firefox and WebKit.
+            const text = packetLink, key = current?.text === text ? current.key : typeof routeInbox !== 'undefined' ? await routeInbox.itemId(text) : '';
+            if (packetLink !== text || !card.isConnected) return attach();
             let box = card.querySelector('#remote-send');
-            if (current?.text !== packetLink) current = { text: packetLink, inbox, key: typeof routeInbox !== 'undefined' ? await routeInbox.itemId(packetLink) : '', state: null, error: '', remote, ch: mode?.ch || null, who: mode?.who || null, auto: false };
+            if (current?.text !== text) current = { text, inbox, key, state: null, error: '', remote, ch: mode?.ch || null, who: mode?.who || null, auto: false };
             if (!current.state) current.state = load(current.key);
             if (!box) {
                 box = document.createElement('div'); box.id = 'remote-send'; box.className = 'remote-send no-print';
@@ -1202,11 +1240,13 @@ const routeNotices = (() => {
             const inc = (typeof routeSuite !== 'undefined' && routeSuite.read('incidents:' + suffix)?.count) || 0;
             const res = d.results.length;
             const old = seen[suffix];
+            // The device that received a work has written its notice, which arrives together with the work.
+            const more = old ? d.results.slice(old.r).filter(x => !v.items.some(n => n.target === 'work:' + x.id)).length : 0;
             if (old && announce) {
                 if (inc > old.i) fresh.push({kind: 'incident', category:'incident', group:routeData.groupName(d.group), id: 'incident:' + suffix + ':' + inc, title: tr('Jauns incidents', 'New incident') + (inc - old.i > 1 ? ' · ' + (inc - old.i) : ''),
                     detail: [d.assignment?.title, routeData.groupName(d.group), routeData.activityName(d.activity)].filter(Boolean).join(' · '),
                     href: routeFamily.url('RouteCards', {activity: d.activity, group: d.group}, d.task) + '&view=incidents'});
-                if (res > old.r && drivePulled) fresh.push({kind: 'work', category:'sync', group:routeData.groupName(d.group), id: 'work:' + suffix + ':' + res, title: tr('Jauni darbi no citas ierīces', 'New work from another device') + ': ' + (res - old.r),
+                if (more && drivePulled) fresh.push({kind: 'work', category:'sync', group:routeData.groupName(d.group), id: 'work:' + suffix + ':' + res, title: tr('Jauni darbi no citas ierīces', 'New work from another device') + ': ' + more,
                     detail: [d.assignment?.title, routeData.groupName(d.group)].filter(Boolean).join(' · '), href: '#results'});
             }
             if (!old || old.i !== inc || old.r !== res) { seen[suffix] = {i: inc, r: res}; changed = true; }
@@ -1721,12 +1761,25 @@ addEventListener('click', e => {
     const form = () => `<form class="unlock-code no-print" data-unlock-code><label>${tr('Vai ievadiet vadītāja īso kodu', 'Or enter the instructor’s short code')}
         <span class="unlock-code-row"><input name="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC 12" inputmode="text"><button type="submit">${tr('Ievadīt', 'Enter')}</button></span></label>
         <p class="unlock-code-msg" role="alert" hidden></p></form>`;
+    // A page drawn anew gets the same form back, not an empty one: the typed code, a message and a code being checked stay.
+    let own = null, cursor = null;
+    const typing = e => own?.contains(e.target) && e.target.name === 'code';
+    const keepCursor = e => { if (typing(e)) cursor = [e.target.selectionStart, e.target.selectionEnd]; };
+    for (const name of ['input', 'focusin', 'keyup', 'pointerup']) document.addEventListener(name, keepCursor);
+    // Left on purpose, not because the page took the field away: that one is back a moment later, with its cursor.
+    document.addEventListener('focusout', e => { if (typing(e)) setTimeout(() => { if (e.target.isConnected && document.activeElement !== e.target) cursor = null; }); });
     addEventListener('DOMContentLoaded', () => {
         new MutationObserver(() => {
             if (typeof shortCodeReady !== 'function' || !shortCodeReady()) return;
-            for (const scan of document.querySelectorAll('#main [data-a=scanUnlock]')) {
+            const scans = document.querySelectorAll('#main [data-a=scanUnlock]');
+            if (!scans.length) { own = cursor = null; return; }
+            for (const scan of scans) {
                 const holder = scan.closest('.unlock-actions') || scan.parentElement;
-                if (!holder.nextElementSibling?.matches?.('[data-unlock-code]')) holder.insertAdjacentHTML('afterend', form());
+                if (holder.nextElementSibling?.matches?.('[data-unlock-code]')) continue;
+                if (!own || own.isConnected) { const box = document.createElement('div'); box.innerHTML = form(); own = box.firstElementChild; cursor = null; }
+                const at = cursor;
+                holder.after(own);
+                if (at) { own.elements.code.focus({ preventScroll: true }); own.elements.code.setSelectionRange(...at); }
             }
         }).observe(document.body, { childList: true, subtree: true });
         document.addEventListener('submit', async e => {
@@ -1740,6 +1793,7 @@ addEventListener('click', e => {
                 const receipt = typeof receiptReturnOpen !== 'undefined' && receiptReturnOpen && subview === 'sent' ? completionView : null;
                 const code = extract(text, 'unlock');
                 if (receipt) await reopenReceipt(code, receipt); else await verifyUnlock(code);
+                f.reset(); cursor = null;
                 render();
             } catch (error) {
                 msg.textContent = error?.message || tr('Kodu neizdevās izmantot.', 'The code could not be used.');
@@ -1751,7 +1805,7 @@ addEventListener('click', e => {
 
 
 // V5.10.2 styled confirmation (same look as the danger dialog, centred) instead of the browser's confirm().
-const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) => new Promise(resolve => {
+const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '', onYes = null } = {}) => new Promise(resolve => {
     const d = document.createElement('dialog');
     d.className = 'route-confirm';
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -1759,6 +1813,8 @@ const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) =>
     d.innerHTML = `<form method="dialog" class="route-confirm-box"><h2>${esc(title)}</h2>${text ? `<p>${esc(text).replace(/\n/g, '<br>')}</p>` : ''}
         <div class="route-confirm-actions"><button value="no" type="submit">${esc(cancel || (en ? 'Cancel' : 'Atcelt'))}</button><button value="yes" type="submit" class="primary" autofocus>${esc(ok)}</button></div></form>`;
     document.body.append(d);
+    // Before the dialog goes away, so that the page under it is not seen for a moment.
+    if (onYes) d.addEventListener('submit', e => { if (e.submitter?.value === 'yes') onYes(); });
     d.addEventListener('close', () => { resolve(d.returnValue === 'yes'); d.remove(); }, { once: true });
     d.addEventListener('click', e => { if (e.target === d) d.close('no'); });
     d.showModal();
@@ -1929,6 +1985,39 @@ document.addEventListener('submit', e => {
     const remote = () => typeof publicTask !== 'undefined' && publicTask?.rm === 1;
     const inboxOf = id => { let ib = typeof publicTask !== 'undefined' && publicTask?.id === id ? publicTask.ib || '' : ''; if (!ib) { try { ib = routeLearnerStorage.getItem('routemaster:routewrite:v1:inbox:' + id) || ''; } catch { } } return /^[a-f0-9]{20}$/.test(ib) ? ib : ''; };
     const flag = (key, value) => { try { if (value === undefined) return localStorage.getItem('routemaster:routewrite:v1:' + key); localStorage.setItem('routemaster:routewrite:v1:' + key, value); } catch { } return null; };
+    // Boot screen between the confirmed start and the work: it stays while the server opens the work and until the first map
+    // view is drawn, so no page in between and no half-made map is seen. It only covers the page: the start time is still
+    // written once, by tutorialNext, and fair-work supervision sees nothing new.
+    const BOOT_MIN = 900, BOOT_MAX = 6000;
+    let bootRun = 0;
+    function showBoot() {
+        if (document.getElementById('route-work-boot')) return;
+        const boot = document.createElement('div');
+        boot.id = 'route-work-boot'; boot.className = 'startup'; boot.setAttribute('role', 'status');
+        boot.innerHTML = `<div class="startup-content">${entryBrand(true)}<i class="cadet-mark" aria-hidden="true"></i><p class="route-work-boot-text"><span class="sc-spin" aria-hidden="true"></span> ${tr('Sagatavo darba vidi…', 'Preparing the work…')}</p></div>`;
+        document.body.append(boot);
+        document.activeElement?.blur?.();
+    }
+    function hideBoot() { bootRun++; document.getElementById('route-work-boot')?.remove(); }
+    function finishBoot() {
+        const run = ++bootRun, started = Date.now();
+        const step = () => {
+            if (run !== bootRun) return;
+            const passed = Date.now() - started, ready = typeof routeWorkReady !== 'function' || routeWorkReady();
+            if (passed < BOOT_MIN || !ready && passed < BOOT_MAX) return setTimeout(step, 100);
+            hideBoot();
+        };
+        step();
+    }
+    addEventListener('DOMContentLoaded', () => {
+        if (typeof tutorialNext !== 'function' || typeof entryBrand !== 'function') return;
+        const base = tutorialNext;
+        tutorialNext = (...args) => {
+            const before = tutorialDone, out = base(...args);
+            if (!before && tutorialDone) { showBoot(); finishBoot(); }
+            return out;
+        };
+    });
     // «Esmu gatavs»
     document.addEventListener('click', async e => {
         const b = e.target.closest?.('[data-a=tutorialNext]');
@@ -1940,16 +2029,17 @@ document.addEventListener('submit', e => {
         const ok = await routeConfirm({ title: tr('Vai esat gatavs sākt darbu?', 'Are you ready to start?'),
             text: (lim ? tr(`Darba laiks ${lim} min sāksies uzreiz un to nevar apturēt.`, `The ${lim}-minute work time starts at once and cannot be paused.`) : tr('Darbs sāksies uzreiz.', 'The work starts at once.')) + ' ' +
                 tr('Darbu var sākt tikai vienreiz.', 'The work can be started only once.') + (dl ? ' ' + tr('Saite derīga līdz', 'The link is valid until') + ' ' + routeRemote.day(dl) + '.' : ''),
-            ok: tr('Esmu gatavs — sākt', 'I am ready — start'), cancel: tr('Sākšu vēlāk', 'Start later') });
+            ok: tr('Esmu gatavs — sākt', 'I am ready — start'), cancel: tr('Sākšu vēlāk', 'Start later'), onYes: showBoot });
         if (!ok) {
             notice = tr('Darbs nav sākts. Atveriet šo pašu saiti vēlreiz, kad būsiet gatavs', 'The work has not started. Open the same link again when you are ready') + (dl ? ' (' + tr('līdz', 'until') + ' ' + routeRemote.day(dl) + ')' : '') + '.';
             noticeTone = 'ok'; render(); return;
         }
         // V5.12.0 (server V7): the work starts only with a server session (seats / one-time code, server time and deadline).
         // Without internet a remote work cannot start; an older server or a task without grading data starts as before (no summary).
-        const opened = await openSession(t);
+        let opened = false;
+        try { opened = await openSession(t); } finally { if (!opened) hideBoot(); }
         if (!opened) return;
-        try { tutorialNext(); try { saveDraft(); } catch { } render(); window.scrollTo(0, 0); } catch (err) { notice = String(err?.message || err); render(); }
+        try { tutorialNext(); try { saveDraft(); } catch { } render(); window.scrollTo(0, 0); } catch (err) { hideBoot(); notice = String(err?.message || err); render(); }
     }, true);
     async function openSession(t) {
         const ib = inboxOf(t.id), att = typeof attempt === 'string' ? attempt : '';
@@ -2015,22 +2105,28 @@ document.addEventListener('submit', e => {
         } catch { say(tr('Pieprasījumu neizdevās nosūtīt. Pārbaudiet internetu un mēģiniet vēlreiz.', 'The request could not be sent. Check the internet and try again.'), false); }
         finally { sending.delete(key); }
     }
+    // Stopped work can be handed in without going on, in person as a QR and remotely through the server (the person's trial, 24.12.2026, point 21).
     function stoppedButton() {
-        if (!remote() || typeof lockedUntil === 'undefined' || !(lockedUntil > Date.now()) || document.querySelector('[data-route-submit-stopped]')) return;
-        if (typeof startedAt === 'undefined' || !startedAt) return;
+        if (typeof publicTask === 'undefined' || !publicTask?.ek || !standalone || page !== 'student' || !(lockedUntil > Date.now()) || !tutorialDone || document.querySelector('[data-route-submit-stopped]')) return;
         const anchor = document.querySelector('#main [data-unlock-code]') || document.querySelector('#main .locked-mark')?.parentElement?.querySelector('h1');
         if (!anchor) return;
-        anchor.insertAdjacentHTML('afterend', `<div class="route-stopped-submit no-print"><p class="muted">${tr('Ja vadītājs neatļauj turpināt, darbu var iesniegt tādu, kāds tas ir — incidents paliek darbā.', 'If the instructor does not allow continuing, you can submit the work as it is — the incident stays in the work.')}</p><button type="button" class="primary" data-route-submit-stopped>${tr('Iesniegt darbu tādu, kāds tas ir', 'Submit the work as it is')}</button></div>`);
+        anchor.insertAdjacentHTML('afterend', `<div class="route-stopped-submit no-print"><p class="muted">${tr('Ja vadītājs neatļauj turpināt, darbu var iesniegt tādu, kāds tas ir. Incidents paliek darbā.', 'If the instructor does not allow continuing, you can submit the work as it is. The incident stays in the work.')}</p><button type="button" class="primary" data-route-submit-stopped>${tr('Iesniegt darbu', 'Submit the work')}</button></div>`);
     }
     document.addEventListener('click', async e => {
         if (!e.target.closest?.('[data-route-submit-stopped]')) return;
         e.preventDefault();
-        const ok = await routeConfirm({ title: tr('Iesniegt apturēto darbu?', 'Submit the stopped work?'), text: tr('Darbu vairs nevarēs turpināt. Tiks iesniegts tas, kas jau aizpildīts, un vadītājs redzēs incidentu.', 'You will not be able to continue. What is filled in will be submitted, and the instructor will see the incident.'), ok: tr('Iesniegt', 'Submit'), cancel: tr('Atcelt', 'Cancel') });
-        if (!ok) return;
+        const ok = await routeConfirm({ title: tr('Iesniegt apturēto darbu?', 'Submit the stopped work?'), text: tr('Darbs tiks pabeigts, un to vairs nevarēs ne turpināt, ne labot. Tiks iesniegts tas, kas jau aizpildīts, un vadītājs redzēs incidentu.', 'The work will be finished, and you will not be able to continue or change it. What is filled in will be submitted, and the instructor will see the incident.'), ok: tr('Iesniegt', 'Submit'), cancel: tr('Atcelt', 'Cancel') });
+        // The instructor may have allowed it, or another tab may have submitted it, while the question was open.
+        if (!ok || !(lockedUntil > Date.now())) return;
         try {
-            events.push({ time: dt(), type: tr('Apturēts darbs iesniegts bez turpināšanas', 'Stopped work submitted without continuing') });
-            lockedUntil = 0; lockStart = 0; try { stopAlarm(); } catch { } try { persistLock(); } catch { }
-            subview = 'preview'; render();
+            // RouteMaster recognises the submission by exactly this text, in every language.
+            events.push({ time: dt(), type: 'Apturēts darbs iesniegts bez turpināšanas' });
+            // The stopped time is not working time, the same as after the instructor's permission.
+            if (lockStart) timeExtra += Math.max(0, Date.now() - lockStart);
+            // A review time that is over closes the answers for good, also after a reload, and the work is submitted by itself then.
+            reviewUntil = 1;
+            lockedUntil = 0; lockStart = 0; violationCount = 0; try { stopAlarm(); } catch { }
+            subview = 'preview'; saveDraft(); persistLock(); render();
             await askSubmit(true); render();
         } catch (err) { notice = String(err?.message || err); noticeTone = 'bad'; render(); }
     });
@@ -2077,6 +2173,30 @@ document.addEventListener('submit', e => {
     });
 })();
 
+// The automatic summary and the final grade are two things. The participant sees which of the three is true: the automatic
+// summary is prepared, the final grade still waits for the instructor, or it is approved. Without approval in the activity
+// nothing is awaited. A server before V12 cannot tell whether the grade is approved, and then the text does not claim it.
+const routeFinalState = (() => {
+    const tr = (lv, en) => document.documentElement.lang === 'en' ? en : lv;
+    function remote(sum, mode) {
+        if (!sum) return null;
+        if (sum.final) return { id: 'approved', pct: sum.final.pct };
+        if (mode?.fa === 0) return { id: 'none' };
+        return mode?.fa === 1 && sum.final === null ? { id: 'pending' } : { id: 'unknown' };
+    }
+    function html(state) {
+        if (!state) return '';
+        const pct = Number.isFinite(+state.pct) ? Math.round(+state.pct * 100) / 100 : null;
+        const auto = tr('Automātiskais kopsavilkums ir sagatavots.', 'The automatic summary is prepared.');
+        const text = { none: auto,
+            pending: auto + ' <b>' + tr('Gala vērtējums vēl gaida vadītāja apstiprinājumu.', 'The final grade still waits for the instructor’s approval.') + '</b>' + (state.given ? ' <small>' + tr('Tāds bija stāvoklis, kad vadītājs izsniedza šo rezultātu.', 'This was the state when the instructor gave this result.') + '</small>' : ''),
+            approved: '<b>' + tr('Gala vērtējums ir apstiprināts', 'The final grade is approved') + (pct === null ? '' : ': ' + pct + '%') + '.</b>',
+            unknown: auto + ' ' + tr('Tas nav vadītāja apstiprināts gala vērtējums.', 'It is not the final grade approved by the instructor.') }[state.id];
+        return `<p class="fbx-final ${state.id}" data-final="${state.id}" role="status">${text}</p>`;
+    }
+    return { remote, html };
+})();
+
 // V5.11.6: the participant's summary says how the work was done (remotely / in person). `rm` comes with the result;
 // older results in RouteWrite fall back to the mode kept on this phone for the task.
 addEventListener('DOMContentLoaded', () => {
@@ -2090,8 +2210,34 @@ addEventListener('DOMContentLoaded', () => {
         }
         const en = document.documentElement.lang === 'en';
         const line = rm === undefined ? '' : `<p class="fbx-mode"><span class="chip ${rm ? 'remote-chip' : ''}">${rm ? (en ? 'Done remotely' : 'Izpildīts attālināti') : (en ? 'Done in person' : 'Izpildīts klātienē')}</span></p>`;
-        return line + base(o);
+        return line + routeFinalState.html(finalOf(o, rm)) + base(o);
     };
+    // Remote work in RouteWrite: the server's answer kept on this phone; in person: the state when the result was given.
+    const attemptOf = () => (typeof completionView !== 'undefined' && completionView?.attempt) || '';
+    const modeNow = () => { try { return JSON.parse(routeLearnerStorage.getItem('routemaster:routewrite:v1:mode:' + completionView?.id) || 'null'); } catch { return null; } };
+    const finalOf = (o, rm) => {
+        const sum = write && rm ? routePid.summary(attemptOf()) : null;
+        return sum ? routeFinalState.remote(sum, modeNow()) : o?.fin === 2 ? { id: 'approved', pct: o.fp } : o?.fin === 1 ? { id: 'pending', given: !rm } : o?.fin === 0 ? { id: 'none' } : null;
+    };
+    if (!write) return;
+    // The open detailed summary learns about the approval by itself: asked rarely, only while it is awaited and visible.
+    // A summary kept from a server before V12 has no `final`: it is asked for too, until the server shows that it is still an old one.
+    let busy = false, before12 = false;
+    async function ask() {
+        const node = document.querySelector('.fbx-final:is([data-final=pending], [data-final=unknown])'), att = attemptOf(), token = routePid.session(att)?.token, sum = routePid.summary(att);
+        if (!node || !token || !sum || (sum.final === undefined && before12) || busy || document.hidden || navigator.onLine === false || document.querySelector('#remote-send')) return;
+        busy = true;
+        try {
+            const out = await routeShortcode.call({ action: 'work.result', token });
+            if (!out?.ok || (sum.rid && out.receipt?.id !== sum.rid)) return;
+            if (out.final === undefined) { before12 = true; return; }
+            if (!out.final && sum.final === null) return;
+            routePid.keep(att, { ...sum, final: out.final });
+            const now = document.querySelector('.fbx-final'); if (now) now.outerHTML = routeFinalState.html(routeFinalState.remote(routePid.summary(att), modeNow()));
+        } catch { } finally { busy = false; }
+    }
+    setTimeout(ask, 5000); setInterval(ask, 90000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) ask(); });
 });
 
 
@@ -2102,7 +2248,8 @@ addEventListener('DOMContentLoaded', () => {
     if (!(/\/routewrite\//.test(location.pathname) || /[?&]preview=1(&|$)/.test(location.search))) return;
     if (typeof openFeedback !== 'function' || typeof shortCodeGet !== 'function') return;
     const en = () => typeof uiLanguage !== 'undefined' && uiLanguage === 'en', tr = (lv, english) => en() ? english : lv;
-    const state = { open: false, value: '', busy: false, error: '' };
+    // `cursor` is set while the participant is in the field: a page drawn anew gives the place back.
+    const state = { open: false, value: '', busy: false, error: '', cursor: null };
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     async function go() {
         const code = shortCodeParse(state.value);
@@ -2112,7 +2259,7 @@ addEventListener('DOMContentLoaded', () => {
             const text = await shortCodeGet(code);
             if (!/(^|[#?&\/])result=/.test(text)) throw Error(tr('Šis nav rezultāta kods.', 'This is not a result code.'));
             await openFeedback(text, { fromScanner: true });
-            Object.assign(state, { open: false, value: '', busy: false, error: '' });
+            Object.assign(state, { open: false, value: '', busy: false, error: '', cursor: null });
             page = 'result'; notice = ''; noticeTone = '';
             if (standalone && !previewMode) replaceRoute(fbRouteHash);
             render(); scrollTo(0, 0);
@@ -2125,19 +2272,31 @@ addEventListener('DOMContentLoaded', () => {
             scan.insertAdjacentHTML('afterend', `<button type="button" data-route-rcode-open>${tr('Ievadīt rezultāta kodu', 'Enter result code')}</button>`);
         const row = scan.parentElement;
         let form = row.parentElement.querySelector('.route-rcode-form');
-        if (!state.open) { form?.remove(); return; }
+        if (!state.open) { state.cursor = null; form?.remove(); return; }
         const html = `<label for="route-rcode-input">${tr('Rezultāta kods (5 zīmes), ko parāda vadītājs', 'Result code (5 characters) shown by the instructor')}</label>
-            <div class="row"><input id="route-rcode-input" class="mono" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="7" inputmode="text" value="${esc(state.value)}" ${state.busy ? 'disabled' : ''}>
+            <div class="row"><input id="route-rcode-input" class="mono" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="7" inputmode="text" ${state.busy ? 'disabled' : ''}>
             <button type="button" class="primary" data-route-rcode-go ${state.busy ? 'disabled' : ''}>${state.busy ? tr('Atver…', 'Opening…') : tr('Atvērt rezultātu', 'Open result')}</button></div>
             ${state.error ? `<p class="bad small" role="alert">${esc(state.error)}</p>` : `<p class="muted small">${tr('Ievadiet to tajā pašā ierīcē un pārlūkā, kurā pildījāt darbu. Kods derīgs vienu reizi.', 'Enter it on the same device and browser used for the work. The code works once.')}</p>`}`;
         if (!form) { form = document.createElement('div'); form.className = 'route-rcode-form notice mt'; row.after(form); force = true; }
-        if (force || form.dataset.html !== html) { form.dataset.html = html; form.innerHTML = html; }
+        // The typed code is not part of the comparison: the page changes every second (the timer above), and a field drawn again
+        // under the participant's finger loses the cursor and closes the keyboard of the phone.
+        if (!force && form.dataset.html === html) return;
+        const input = () => form.querySelector('#route-rcode-input');
+        if (document.activeElement && document.activeElement === input()) state.cursor = [input().selectionStart, input().selectionEnd];
+        form.dataset.html = html; form.innerHTML = html;
+        input().value = state.value;
+        const at = state.cursor;
+        if (at && !state.busy) { input().focus({ preventScroll: true }); input().setSelectionRange(...at); }
     }
     document.addEventListener('click', e => {
         if (e.target.closest('[data-route-rcode-open]')) { state.open = !state.open; state.error = ''; paint(true); if (state.open) document.getElementById('route-rcode-input')?.focus(); }
         if (e.target.closest('[data-route-rcode-go]')) go();
     });
-    document.addEventListener('input', e => { if (e.target.id === 'route-rcode-input') state.value = e.target.value; });
+    const cursor = e => { if (e.target.id === 'route-rcode-input') state.cursor = [e.target.selectionStart, e.target.selectionEnd]; };
+    document.addEventListener('input', e => { if (e.target.id === 'route-rcode-input') { state.value = e.target.value; cursor(e); } });
+    document.addEventListener('focusin', cursor); document.addEventListener('keyup', cursor); document.addEventListener('pointerup', cursor);
+    // Left on purpose (another field, the button), not because the page took the field away: that one is gone a moment later.
+    document.addEventListener('focusout', e => { if (e.target.id === 'route-rcode-input') setTimeout(() => { if (e.target.isConnected && document.activeElement !== e.target) state.cursor = null; }); });
     document.addEventListener('keydown', e => { if (e.target.id === 'route-rcode-input' && e.key === 'Enter') { e.preventDefault(); go(); } });
     new MutationObserver(() => paint(false)).observe(document.body, { childList: true, subtree: true });
 });
@@ -2286,6 +2445,49 @@ const routeAvailability = (() => {
         ? tr('Detalizētais kopsavilkums dalībniekiem kļūs pieejams pēc grupas beigām. Serveris V9 neļauj jau atļautu kopsavilkumu atkal paslēpt.', 'The detailed summary becomes available to participants after the group ends. Server V9 cannot hide an allowed summary again.')
         : tr('Dalībnieki, kuri iesnieguši darbu, varēs atvērt detalizēto kopsavilkumu tūlīt — arī pirms grupas beigām. Serveris V9 neļauj jau atvērtu kopsavilkumu atkal paslēpt.', 'Participants who submitted can open the detailed summary right away — also before the group ends. Server V9 cannot hide an opened summary again.');
     return { rules, status, action, block, confirmText, tr };
+})();
+
+// The approved final grade goes to the participant through the server (Apps Script V12 `grade.final`, inbox key, no names):
+// only for remote works, repeated until the server has it. An approval that is no longer valid (the work was graded again)
+// is taken back. An older server has no such action — then nothing is sent and the participant sees no approval state.
+const routeFinalSync = (() => {
+    const sentKey = w => 'route-suite:v1:final-sent:' + [w.activity, w.group, w.task, w.id].join(':');
+    const boxOf = new Map(), asked = new Map();
+    let busy = false, again = false, timer = 0;
+    async function push(w, publication, percent) {
+        const boxes = routeInbox.live(), first = boxOf.get(publication);
+        for (const box of [...boxes].sort((a, b) => (b.id === first) - (a.id === first))) {
+            const out = await routeShortcode.call({ action: 'grade.final', inbox: box.id, key: box.key, task: publication, attempt: w.id, percent,
+                ...(w.detail?.receipt ? { receipt: String(w.detail.receipt).slice(0, 8) } : {}) }).catch(() => null);
+            if (out?.ok) { boxOf.set(publication, box.id); return true; }
+            // The participant has already sent a newer version: this approval is not for it.
+            if (out?.error === 'stale') return true;
+            if (!['no-result', 'not-found'].includes(out?.error)) return false;
+        }
+        return false;
+    }
+    async function run() {
+        if (busy) { again = true; return; }
+        if (navigator.onLine === false || !routeShortcode.url || !routeInbox.live().length) return;
+        busy = true;
+        try {
+            const master = routeData.master(), acts = new Map((master.activities || []).map(a => [a.id, a]));
+            const todo = routeData.works().filter(w => w.detail?.remote).map(w => {
+                const done = acts.get(w.activity)?.finalApproval !== false ? master.final?.[[w.activity, w.group, w.task, w.id, w.revision].join(':')] : null;
+                return { w, percent: done ? done.percent : null, mark: done ? w.revision + ':' + done.percent : '' };
+            }).filter(({ w, mark }) => (localStorage.getItem(sentKey(w)) || '') !== mark);
+            if (!todo.length || await routeShortcode.version() < 12) return;
+            for (const { w, percent, mark } of todo) {
+                const id = sentKey(w) + mark, publication = routeData.assignment(w.activity, w.group, w.task)?.publication;
+                if (!publication || Date.now() - (asked.get(id) || 0) < 10 * 60000) continue;
+                asked.set(id, Date.now());
+                if (await push(w, publication, percent)) localStorage.setItem(sentKey(w), mark);
+            }
+        } catch { } finally { busy = false; }
+        if (again) { again = false; run(); }
+    }
+    function start() { if (timer) return; setTimeout(run, 3000); timer = setInterval(() => { if (!document.hidden) run(); }, 60000); }
+    return { start, run };
 })();
 
 // V5.13.2 RouteMaster keeps «Dalībniekam izsniegts» in step with the server by itself (Apps Script V10 `grade.status`),

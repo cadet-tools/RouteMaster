@@ -57,7 +57,7 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('.grp-row.on [data-route-time-form] [name=limit]').fill('20');
         await teacher.locator('.grp-row.on [data-route-time-form] button[type=submit]').click();
         await teacher.locator('.grp-row.on [data-route-time-form].ok').waitFor();
-        await teacher.locator('.grp-row.on [data-a=grpStart]').click();
+        await require('./start-group.cjs').press(teacher, teacher.locator('.grp-row.on [data-a=grpStart]'));
         await teacher.waitForFunction(() => !!publicTask && publicTask.rm === 1 && publicTask.af === 'all' && !!assignmentLink);
         await teacher.locator('#remote-give .remote-codes li').nth(1).waitFor({timeout: 30000});
         const links = await teacher.locator('#remote-give .remote-codes code').allInnerTexts();
@@ -122,7 +122,7 @@ module.exports = async ({browser, site}) => {
 if (require.main === module) {
     (async () => {
         const { chromium } = require('playwright');
-        const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: ['--no-sandbox'] });
+        const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: require('./browser-args.cjs') });
         const newContext = browser.newContext.bind(browser);
         browser.newContext = async (options = {}) => {
             const context = await newContext(options);

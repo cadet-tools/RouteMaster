@@ -1,23 +1,43 @@
 # RouteMaster
 
-RouteMaster pārvalda aktivitātes, grupas, dalībnieku sarakstu un gala rezultātus. RouteCards sagatavo un publicē maršruta kartītes, RouteCheck saņem un pārbauda iesniegumus, RouteWrite ir izglītojamā vide. Katrai lietotnei ir sava adrese un tieša ieeja.
+RouteMaster ir Route saime: vienota platforma topogrāfijas un orientēšanās uzdevumiem. Vadītājs sagatavo karti un maršruta kartīti, dalībnieks to izpilda klātienē vai attālināti, un vadītājs saņem, pārbauda un apstiprina rezultātu.
 
-Pārvaldītā darba režīmā atver RouteCards no aktivitātes grupas. Publicētais uzdevums un pārbaudes dati ir pieejami RouteCheck šajā pārlūkā automātiski. RouteCheck saņemtos rezultātus apkopo RouteMaster. Pārejām starp rīkiem izmanto augšējo rīku izvēlni.
+| Rīks | Adrese vietnē | Uzdevums |
+|---|---|---|
+| RouteMaster | `/` | Aktivitātes, grupas, dalībnieki, iesniegumi, incidenti, rezultāti, sinhronizācija |
+| RouteMap Studio | `/routemap/` | Kartes, kontrolpunkti, maršruti, karšu druka, nodošana RouteCards |
+| RouteCards | `/routecards/` | Maršruta kartītes, vērtēšana, uzdevumu sākšana |
+| RouteWrite | `/routewrite/` | Dalībnieka darba vide; konts nav vajadzīgs |
+| RouteCheck | `/routecheck/` | Darbu atšifrēšana, vērtēšana, rezultātu izsniegšana |
+| RouteGo, RouteLab | – | Plānoti, saskarnē redzams «Izstrādē» |
 
-1. RouteCards sagatavo kartīti un parādi uzdevuma QR.
-2. Otrā ierīcē vai citā pārlūka profilā atver RouteWrite. Noskenē QR vai ielīmē uzdevuma saiti.
-3. Izej pamācību, aizpildi kartīti un iesniedz. RouteCheck noskenē iesnieguma QR vai ielīmē nokopēto kodu.
-4. RouteCheck rezultātos atver rezultāta QR. Izglītojamais to atver tajā pašā pārlūkā, kurā iesniedza darbu.
+## Sākt lietot
 
-[Funkcionālo robežu audits un datu nodošana](docs/MODULE-BOUNDARIES.md) · [Testēšana, datu pārnešana un publicēšana](docs/STAGE-1.md)
+1. RouteMaster izveido aktivitāti un grupu, izvēlies klātienes vai attālinātu izpildi.
+2. RouteMap Studio sagatavo karti un maršrutu vai RouteCards izveido kartīti bez kartes.
+3. RouteCards apstiprina vērtēšanu un sāc uzdevumu. Dalībnieks saņem QR, saiti vai īso kodu.
+4. Dalībnieks RouteWrite izpilda un iesniedz darbu. Tas nonāk RouteMaster sadaļā «Iesniegumi».
+5. RouteMaster sadaļā «Rezultāti» pārbaudi un apstiprini gala vērtējumu.
+
+## Izstrādātājam
+
+Sāc ar [AGENTS.md](AGENTS.md): kas ir apstiprināts, ko nedrīkst sabojāt, kā strādāt tālāk.
+
+| Jautājums | Dokuments |
+|---|---|
+| Kā sistēma uzbūvēta, dati, identifikatori, sinhronizācija, drošība | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Kopīgie standarti: dizains, navigācija, paziņojumi, versijas | [docs/STANDARDS.md](docs/STANDARDS.md), ikonas: [docs/BRANDING.md](docs/BRANDING.md) |
+| Publicēšana un atgriešanās pie iepriekšējās versijas | [docs/RELEASE.md](docs/RELEASE.md) |
+| Testa vide | [docs/TEST-ENV.md](docs/TEST-ENV.md) |
+| Apps Script serveris, izvietošana un drošība | [docs/APPS-SCRIPT.md](docs/APPS-SCRIPT.md), [docs/SECURITY-APPS-SCRIPT.md](docs/SECURITY-APPS-SCRIPT.md) |
+| Kartes | [docs/MAP-INTEGRATION.md](docs/MAP-INTEGRATION.md), [docs/ROUTEMAP-MODEL.md](docs/ROUTEMAP-MODEL.md), [docs/ROUTEWRITE-MAP.md](docs/ROUTEWRITE-MAP.md) |
+| Kartītes | [docs/CARD-COLUMNS.md](docs/CARD-COLUMNS.md), [docs/CARD-PREPARE.md](docs/CARD-PREPARE.md) |
+| Aprobācijas, lēmumi, atvērtie defekti, idejas | [docs/APROBACIJA.md](docs/APROBACIJA.md) |
+| RouteGo un RouteLab sagatave | [docs/ROUTEGO-ROUTELAB.md](docs/ROUTEGO-ROUTELAB.md) |
+| Produkta mērķis | [docs/PRODUCT-CONCEPT.md](docs/PRODUCT-CONCEPT.md), [docs/ACCOUNTS-LICENSING.md](docs/ACCOUNTS-LICENSING.md) (plāns) |
+| Kas un kad darīts | [docs/WORK-LOG.md](docs/WORK-LOG.md) |
+| Vēsturiski dokumenti | [docs/archive/](docs/archive/README.md) |
+
+Būve bez kartēm: `node scripts/build-test-site.mjs dist` (mapei jābūt tukšai). Lokāli to atver ar `python3 -m http.server 3036 --bind 127.0.0.1 --directory dist`.
 
 Barlow fontu licences teksts ir mapē `assets/fonts`.
-
-## Route ekosistēmas pārnešana
-
-- [0. posma audits un testēšana](docs/STAGE-0.md)
-- [Funkciju inventarizācija](docs/MIGRATION-INVENTORY.md)
-- [Arhitektūras shēma un datu apmaiņa](docs/ARCHITECTURE.md)
-- [Pārnešanas plāns](docs/MIGRATION-PLAN.md)
-
-Salīdzināšanas kopiju palaid lokāli no repozitorija saknes ar `python3 -m http.server 3036 --bind 127.0.0.1 --directory baseline/routecheck`. Testiem atver `http://127.0.0.1:3036/` izolētā pārlūka profilā un izvēlies vietējo darba vidi. RouteMaster pirmkods atrodas `apps/`, bet publicētā būve — repozitorija saknē. GitHub Pages publicē `main` sakni. Pirms katra izlaiduma uzbūvē `dist` ar `node scripts/build-test-site.mjs dist` (izvades mapei jābūt tukšai), pārkopē būves saturu uz sakni, saglabājot pirmkodu un dokumentāciju.

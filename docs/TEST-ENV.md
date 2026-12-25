@@ -1,0 +1,81 @@
+# Tiešsaistes testa vide
+
+Statuss (2026-12-23): **darbojas**, <https://routemaster-tests.cadet-latvia.workers.dev>. Publisko versiju šī vide nemaina: to publicē tikai `main`.
+
+```mermaid
+flowchart LR
+    U[Dators vai telefons] -->|piekļuves frāze| W[routemaster-tests]
+    W --> R[RouteMaster, RouteMap, RouteCards, RouteWrite, RouteCheck]
+    W --> S[Testa serveris: Code.gs]
+    W -->|iekšēji| V[virtual-compass-v2-tests]
+    P[Privātais repozitorijs] -->|dzinēja būve| K[(Privāta krātuve)]
+    K -->|versija no engine.lock.json| R
+    P --> V
+```
+
+## Kā tā darbojas
+
+- **Viena saite:** <https://routemaster-tests.cadet-latvia.workers.dev>. Sākumlapa ved uz visiem moduļiem un rāda versiju un atjaunināšanas laiku.
+- **Ieeja:** viss, izņemot ikonas un `manifest.webmanifest`, ir aiz piekļuves frāzes. Ierīce to atceras 180 dienas. Uzdevuma saite vai QR pēc frāzes turpinās tajā pašā adresē. Dalībniekiem testā frāze jāievada vienreiz. Mainot `TEST_PHRASE`, visas ierīces tiek izrakstītas. To pašu bez jaunas frāzes panāk, palielinot `TICKETS` failā `test-env/worker.mjs`. Pēc 10 nepareiziem mēģinājumiem no vienas adreses ieeja apstājas uz 10 minūtēm.
+- **Serveris:** `server/apps-script/Code.gs` bez izmaiņām, bet uz Cloudflare krātuves (`test-env/server.mjs`), adresē `/server/exec`. Tāpēc īsie kodi un attālinātās aktivitātes strādā, un servera izmaiņas nonāk testā kopā ar pārējo kodu.
+- **Īstais Apps Script:** ja `test-env/server.json` ir norādīta atsevišķa V11 izvietojuma `/exec` adrese, lietotne strādā ar to, un e-pasts tiešām tiek sūtīts. Būve atsakās no publiskā servera adreses. Automātiskie testi arī tad lieto iebūvēto serveri, lai netērētu kvotas un nesūtītu vēstules; tikai darbs `apps-script` iziet klātienes un attālināto ceļu ar īsto. Izvietošana: [APPS-SCRIPT.md](APPS-SCRIPT.md), sadaļa «Testa serveris».
+- **Atjaunināšana:** `.github/workflows/test-env.yml` pēc katras izmaiņas integrācijas zarā palaiž ātros testus, uzbūvē, izvieto un pārbauda vietni. V2 un dzinēju tāpat izvieto privātais repozitorijs. Pēc tam ar īstu pārlūku vidē iziet `map-to-grade`, `activity-modes` un `notices-devices`. Ja kāds solis neizdodas pirms izvietošanas, paliek iepriekšējā versija.
+- **Zars:** pašlaik `claude/project-thread-yow1nj`. Ja integrācijas zars mainās, nomaini `branches` darbplūsmā.
+- **Versija:** `5.14.0` vietā ir `5.14.0NNNNN`, kur pēdējie cipari ir izmaiņu skaits. Bez tā atvērtās lapas nepiedāvātu jauno versiju.
+
+## Cloudflare dienas limits
+
+Bezmaksas plānā ir 100 000 pieprasījumu dienā, un to skaita arī par katru lapas failu, jo viss iet caur piekļuves pārbaudi. Kad limits iztērēts, visa vide līdz 00:00 UTC atbild 429, arī īpašniekam. Tāpēc:
+
+- `run-test.cjs` katru failu no vides paņem vienu reizi testa darbā un pēc tam atbild no atmiņas; ieeja arī ir viena. Tiešsaistē vienmēr iet serveris, `/versija.json` un `/pasts`. Šādi testi nepārbauda pārlūka kešošanu un service worker tiešsaistē.
+- `smoke.mjs` joprojām pārbauda katru failu (ap 470 pieprasījumu) un pie 429 uzreiz pasaka iemeslu.
+- Seši pārlūka testi lokāli patērē ap 1700 pieprasījumu (agrāk vismaz 13 500). Testa beigās žurnālā ir paņemto failu skaits.
+- Vairākas izmaiņas labāk apvienot vienā izvietošanā.
+
+## Datu nodalīšana
+
+- Cita adrese, tāpēc pārlūka dati (`localStorage`, IndexedDB) ir atsevišķi no publiskās versijas. GitHub Pages mapē tie būtu kopīgi, jo visām `cadet-tools.github.io` lapām ir viena izcelsme.
+- Testa būvē nav publiskā servera adreses, un izstrādātāja panelī to nevar pievienot.
+- Google pieslēgšanās un Drive sinhronizācija strādā tieši tāpat kā publiskajā versijā, ar to pašu Google klientu (īpašnieka lēmums 2026-12-24). Tāpēc vienā Google kontā abām versijām ir viena sinhronizācija ar vienu paroli: testa vide prasa jau esošo paroli, citu noraida un neko nepārraksta, bet ar pareizo paroli dati kļūst kopīgi. Atsevišķai sinhronizācijai vajag citu Google kontu; īpašnieks testam lieto atsevišķu.
+- E-pasta vēstules, arī savienošanas kods, paliek vides pastkastē `/pasts` (pēdējās 100, adrese saīsināta). Īstu e-pastu testa serveris nesūta.
+
+## Pirmkoda aizsardzība
+
+Pārlūkam piegādātu kodu nevar noslēpt: kas var atvērt lapu, var to izlasīt. Tāpēc aizsargā ieeju, nevis kodu. Dzinējs ir saspiests un bez avota kartēm. Tas nav ne publiskajā repozitorijā, ne Actions artefaktos vai žurnālos. Kam iedod frāzi, tam dzinēja būve ir pieejama. Pirmkods ar komentāriem un vēsturi paliek privātajā repozitorijā. Publiskai produkcijas versijai šīs ieejas nebūs, tāpēc lēmums par dzinēja publicēšanu paliek atsevišķs.
+
+## Pieslēgšana (jau izdarīta)
+
+1. Cloudflare bezmaksas konts; panelī atver «Workers & Pages», lai kontam rodas `workers.dev` adrese.
+2. API atslēga no veidnes «Edit Cloudflare Workers».
+3. GitHub noslēpumi (Settings → Secrets and variables → Actions):
+
+| Noslēpums | `RouteMaster` | `virtual-compass-v2` |
+|---|---|---|
+| `CLOUDFLARE_API_TOKEN` | jā | jā |
+| `CLOUDFLARE_ACCOUNT_ID` | jā | jā |
+| `TEST_PHRASE` (vismaz 12 zīmes) | jā | nē |
+
+4. Vispirms jāpalaiž privātā repozitorija darbplūsma, jo tā izveido V2 un dzinēja krātuvi, pēc tam šī.
+
+5. Google sinhronizācijai: esošā OAuth klienta «Authorized JavaScript origins» jāpievieno `https://routemaster-tests.cadet-latvia.workers.dev`.
+
+Bez noslēpumiem darbplūsma neko nedara un beidzas bez kļūdas.
+
+## Lokāli
+
+```
+node test-env/build.mjs <engine.js>
+npx wrangler dev -c test-env/wrangler.json -c ../virtual-compass-v2/test-env/wrangler.json --env-file <fails ar TEST_PHRASE>
+TEST_PHRASE=… node test-env/smoke.mjs http://localhost:8787
+TEST_PHRASE=… node test-env/run-test.cjs http://localhost:8787 tests/activity-modes.cjs
+```
+
+`run-test.cjs` palaiž esošu pārlūka testu pret vides īsto serveri un apstājas, ja lapa mēģina sasniegt publisko. Lokāli iziet `activity-modes` un `map-to-grade`. `map-remote`, `v5120-flow` un līdzīgi testi skatās imitētā servera iekšienē, tāpēc tos laiž kā līdz šim.
+
+## Robežas
+
+- Cloudflare nav Apps Script: ātrums, kvotas un izvietošana atšķiras. Pirms publicēšanas V11 joprojām jāpārbauda īstajā Apps Script.
+- Vispirms izvieto lapu, tad īpašnieks izvieto serveri. Tāpēc pārbaude pieņem arī vienu versiju vecāku Apps Script un par to brīdina.
+- Divu ierīču sinhronizāciju `notices-devices` un `sync-devices` pārbauda ar vides īsto serveri, bet imitētu Google. Īsta Google pieteikšanās jāizmēģina ar roku.
+- E-pastā pārbauda saturu, skaitu un adresātu, nevis piegādi īstā pastkastē: to dara Google Apps Script.
+- Bezmaksas plānā ir 100 000 pieprasījumu dienā; katrs lapas fails ir viens pieprasījums.

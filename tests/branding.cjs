@@ -9,7 +9,7 @@ const targets = { '': 'RouteMaster', 'routecards': 'RouteCards', 'routewrite': '
 const assets = ['logo.svg','glyph.svg','maskable.svg','favicon.ico','icon-16.png','icon-32.png','icon-48.png','icon-180.png','icon-192.png','icon-512.png','icon-maskable-512.png'];
 const src = (name, file) => fs.readFileSync(path.join(root,'apps/family/brand-assets',name.toLowerCase(),file));
 const expected = name => src(name,'logo.svg').toString().trim().replace('role="img" aria-label="'+name+'"','aria-hidden="true"').replace('<svg ','<svg data-route-brand="'+name+'" ');
-const version = fs.readFileSync(path.join(root,'scripts/build-test-site.mjs'),'utf8').match(/const version = '([^']+)'/)[1];
+const version = fs.readFileSync(path.join(root,'scripts/build-test-site.mjs'),'utf8').match(/const release = '([^']+)'/)[1];
 assert.equal(new Set(names.map(n => src(n,'logo.svg').toString())).size,7);
 for (const name of names) {
   for (const asset of assets) assert.ok(src(name,asset).length, name + '/' + asset);

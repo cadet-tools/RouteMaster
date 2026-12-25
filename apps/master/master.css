@@ -182,7 +182,7 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
     .route-master .dash-row .tools { width:100%; justify-content:flex-start; }
 }
 .route-master .danger-card { border-color:color-mix(in srgb, var(--bad) 40%, var(--line)); }
-.route-master button.danger, .danger-dialog button.danger { background:var(--bad); border-color:var(--bad); color:#fff; }
+.route-master button.danger, .danger-dialog button.danger { background:var(--bad); border-color:var(--bad); color:var(--accent-ink, #fff); }
 .danger-dialog .danger-step input { width:20px; height:20px; }
 
 /* Result tables: links into the detailed RouteCheck review; on phones each row becomes a card (no sideways overflow). */
@@ -269,6 +269,8 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master .res-cell.good { background:color-mix(in srgb, var(--good, #3fb950) 22%, var(--surface)); }
 .route-master .res-cell.warn { background:color-mix(in srgb, #e0a400 22%, var(--surface)); }
 .route-master .res-cell.bad { background:color-mix(in srgb, var(--bad) 22%, var(--surface)); }
+.route-master .res-cell.imp { background:color-mix(in srgb, var(--imp) 22%, var(--surface)); }
+.route-master .res-cell.empty { background:color-mix(in srgb, var(--muted) 16%, var(--surface)); } .route-master .res-cell.empty b { color:var(--muted); }
 .route-master .res-task { border-top:1px solid var(--line); padding-top:14px; margin-top:14px; }
 .route-master .res-task:first-of-type { border-top:0; margin-top:0; padding-top:0; }
 .route-master .res-task h3 { margin:0; }
@@ -353,6 +355,7 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master .give-card { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px; padding:12px; border:1px dashed var(--line-strong); border-radius:12px; margin-bottom:14px; }
 .route-master .give-card .give-card-title { flex:1 1 100%; margin:0; display:grid; gap:2px; }
 .route-master .give-card > label { flex:1 1 260px; min-width:0; }
+.route-master .give-map { border-style:solid; border-color:var(--line); }
 .route-master .give-card select { width:100%; min-width:0; }
 @media (max-width:560px) { .route-master .give-card > * { flex-basis:100%; } .route-master .give-card .button, .route-master .give-card button { width:100%; justify-content:center; } }
 /* V5.9.2: long names wrap in result tables (RouteCheck sets nowrap on th/links); numbers and levels stay on one line.
@@ -376,8 +379,11 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 #intake.intake-code { display:flex; flex-wrap:wrap; gap:.6rem; align-items:flex-end; }
 #intake.intake-code > label:first-child { flex:1 1 12rem; }
 #intake.intake-code input[name=code] { font-size:1.15rem; letter-spacing:.12em; text-transform:uppercase; min-height:46px; }
+#intake.intake-code input[name=code].is-link { font-size:1rem; letter-spacing:normal; text-transform:none; }
 #intake.intake-code input[name=code]::placeholder { letter-spacing:normal; text-transform:none; }
 #intake.intake-code > button { min-height:46px; }
+/* «Visas aktivitātes» above the activity: a gap before the card under it. */
+.route-master main > a.button:first-child { margin-bottom:12px; }
 #intake.intake-code .intake-photo { flex:1 1 100%; font-size:.85rem; color:var(--muted); font-weight:500; }
 #intake.intake-code .intake-photo input { font-size:.85rem; }
 .route-master form > .master-check-hint { flex:1 1 100%; margin-top:-4px; }
@@ -388,6 +394,8 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master form:has(> fieldset.mode-pick) > button.primary, .route-master form:has(> fieldset.mode-pick) > .save-row, .route-master form:has(> fieldset.mode-pick) > button[type=submit] { order:6; }
 .route-master form:has(> fieldset.mode-pick) > .tools { order:7; flex-basis:100%; }
 .route-master fieldset.mode-pick .master-check { display:flex; align-items:flex-start; gap:10px; font-size:16px; }
+/* The text wraps on a phone, so a row grows with it instead of the 46px of a one-line form row. */
+.route-master form fieldset.mode-pick label.master-check { height:auto; min-height:46px; }
 .route-master fieldset.mode-pick .master-check input { margin-top:3px; }
 .route-master fieldset.mode-pick small, .route-master fieldset.mode-pick .master-check-hint { font-size:14px; line-height:1.45; color:var(--muted); opacity:1; }
 .route-master fieldset.mode-pick .master-check small { display:block; margin-top:2px; }
@@ -526,3 +534,43 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
   .route-master .res-actions > * { justify-content:center; text-align:center; }
   .route-master .res-actions .res-code-none { display:none; }
 }
+
+/* Layout at every browser zoom and window size (practical trial 2026-12-23, point 11): the name of an assignment keeps its
+   width; its four buttons go below it when they do not fit beside it (they squeezed the name to a few letters per line). */
+@media (min-width:681px) and (max-width:1366px) {
+    .route-master .dash-row.has-pick, .route-master ul.rows > li:has(> .sess-pick) { grid-template-columns:auto minmax(0, 1fr); }
+    .route-master .dash-row.has-pick > .tools, .route-master ul.rows > li:has(> .sess-pick) > .tools { grid-column:2; justify-content:flex-start; }
+}
+/* «Nodarbības gaita» beside another card: the button goes below the text before it leaves the card. */
+@media (min-width:681px) and (max-width:1180px) {
+    .route-master .checklist li { grid-template-columns:34px minmax(0, 1fr); }
+    .route-master .checklist li > .button { grid-column:2; justify-self:start; }
+}
+/* The results table scrolls inside its own card with readable columns instead of one word per line. */
+@media (min-width:681px) {
+    .route-master .res-table [data-label="Uzdevums"], .route-master .res-table [data-label="Assignment"], .route-master .res-table [data-label="Task"] { min-width:15rem; }
+    .route-master .res-table [data-label="Vārds"], .route-master .res-table [data-label="Name"] { min-width:11rem; }
+    .route-master .res-table [data-label="Iesniegts"], .route-master .res-table [data-label="Submitted"] { min-width:6.5rem; }
+}
+@media (max-width:680px) { .route-master table.results td > :is(.chip, .lvl) { flex:0 0 auto; width:fit-content; } .route-master table.results td > .lvl { margin-left:auto; } }
+/* The row's three buttons never shrink below their text (between 1367 and 1520 px «Atvērt» lost its frame). */
+.route-master .res-table .res-actions { width:max-content; }
+.route-master .res-table .res-actions > .button { box-sizing:border-box; }
+/* Works kept on this device until they can be saved (apps/master/intake.js). */
+.route-master .intake-kept { border-left:4px solid var(--near); }
+.route-master .intake-kept .rows li > div:first-child { flex:1 1 18rem; min-width:0; }
+.route-master .intake-kept .kept-why { margin:.35rem 0 0; }
+.route-master .intake-kept .kept-activity { display:block; margin-top:.6rem; max-width:28rem; }
+.route-master .intake-kept .kept-activity select { width:100%; min-height:44px; }
+.route-master .intake-kept .tools button { min-height:44px; }
+#intake-status[data-state=warning] { color:var(--ink); }
+@media (max-width:680px) { .route-master .intake-kept .rows li > .tools { display:grid; grid-template-columns:1fr auto; gap:8px; } }
+
+/* «Uzdevumu sākšana» from the overview: choice of a group's assignment or a prepared card; only the list scrolls. */
+.start-dialog { border:0; padding:0; background:transparent; width:min(720px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); margin:auto; }
+.start-dialog::backdrop { background:rgba(0,0,0,.6); backdrop-filter:blur(2px); }
+.start-box { display:flex; flex-direction:column; gap:12px; box-sizing:border-box; max-height:calc(100dvh - 24px); padding:20px; border-radius:18px; border:1px solid var(--line-strong, var(--line)); background:var(--surface); color:var(--ink); }
+.start-box :is(h2, p) { margin:0; }
+.start-scroll { min-height:0; overflow-y:auto; }
+.start-scroll .rows li > div:first-child { flex:1 1 14rem; min-width:0; }
+.start-scroll .rows li[hidden] { display:none; }

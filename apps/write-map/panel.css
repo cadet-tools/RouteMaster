@@ -1,0 +1,123 @@
+/* RouteWrite map panel. Every rule needs an rwm- class or id, so a task without a map looks exactly as before. */
+#rwm-pane, #rwm-tabs { display:none; }
+#rwm-file { width:min(600px, calc(100% - 28px)); margin:16px auto 0; }
+#rwm-credits { margin:12px 16px; text-align:center; }
+#rwm-credits[hidden], #rwm-file[hidden] { display:none; }
+body:is(.rwm-split, .rwm-map, .rwm-card) { --rwm-dock:0px; --rwm-left:calc((100vw - var(--rwm-dock)) * var(--rwm-ratio, .5)); --rwm-tabs:0px; }
+body.calc-docked:is(.rwm-split, .rwm-map, .rwm-card) { --rwm-dock:min(380px, 42vw); }
+body.rwm-narrow { --rwm-tabs:calc(56px + env(safe-area-inset-bottom)); }
+
+/* The card moves aside with a margin, the same way the docked calculator does it. */
+body:is(.rwm-split, .rwm-map):not(.rwm-narrow) :is(#layout, .foot) { margin-left:var(--rwm-left); }
+body.rwm-split main { padding-inline:20px; }
+/* The footer follows the width of the card panel, not of the window: beside the map it stands in rows on the middle line. */
+body:is(.rwm-split, .rwm-narrow, .rwm-card.calc-docked) .foot { flex-direction:column; justify-content:center; padding-inline:16px; text-align:center; }
+body:is(.rwm-split, .rwm-narrow, .rwm-card.calc-docked) .foot :is(.dev-logo, .foot-meta) { justify-content:center; flex-wrap:wrap; max-width:100%; overflow-wrap:anywhere; }
+
+/* Always laid out, only made invisible: the map keeps its size, position and instruments. */
+body:is(.rwm-split, .rwm-map, .rwm-card) #rwm-pane { position:fixed; z-index:22; left:0; top:var(--rwm-top, 64px); bottom:var(--rwm-tabs); width:var(--rwm-left);
+    display:flex; flex-direction:column; background:var(--surface); border-right:1px solid var(--line-strong); }
+body:is(.rwm-map, .rwm-narrow) #rwm-pane { width:calc(100vw - var(--rwm-dock)); border-right:0; }
+body.rwm-card #rwm-pane { visibility:hidden; }
+.rwm-bar { display:flex; align-items:center; gap:8px; padding:6px 10px; border-bottom:1px solid var(--line); min-height:57px; }
+.rwm-tools { display:flex; align-items:center; gap:6px; flex:1; min-width:0; overflow-x:auto; scrollbar-width:thin; }
+/* Beside the card all tools stay in sight; on a phone and a low screen the row scrolls, so that the map keeps its height. */
+#rwm-pane { container-type:inline-size; }
+@media (min-height:561px) { body:not(.rwm-narrow) .rwm-tools { flex-wrap:wrap; } }
+@container (max-width:1000px) {
+    body:not(.rwm-narrow) .rwm-tools .rwm-btn { flex-direction:column; gap:1px; padding:3px 8px; font-size:12px; }
+    body:not(.rwm-narrow) .rwm-tools .rwm-layer span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+}
+.rwm-views { display:flex; gap:6px; flex:none; align-self:flex-start; }
+.rwm-btn { min-height:44px; min-width:44px; padding:0 10px; gap:7px; font-size:14px; font-weight:600; flex:none; white-space:nowrap; }
+.rwm-btn[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+.rwm-btn svg, #rwm-tabs svg { width:20px; height:20px; flex:none; }
+.rwm-views .rwm-btn span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.rwm-layer { display:flex; align-items:center; gap:7px; margin:0; font-size:14px; white-space:nowrap; flex:none; }
+.rwm-layer select { width:auto; min-height:44px; padding-block:6px; }
+/* As narrow as its longest choice, so that the compass controls stay in one row beside the card. */
+@media (hover:hover) and (pointer:fine) { #rwm-lock { width:152px; padding-inline:8px 4px; font-size:14px; } }
+.rwm-layer.is-locked select { border-color:var(--accent); background-color:var(--accent-soft); color:var(--ink); font-weight:600; }
+/* The scale of the task stays in sight and never scrolls away with the tools. */
+#rwm-task-scale { flex:none; align-self:flex-start; display:flex; align-items:center; gap:5px; min-height:44px; margin:0; padding-inline:4px; font-size:16px; line-height:1.25; white-space:nowrap; font-variant-numeric:tabular-nums; }
+#rwm-task-scale span { color:var(--muted); font-size:13px; }
+@container (max-width:1000px) { #rwm-task-scale { flex-direction:column; justify-content:center; gap:0; } }
+/* The scale of the picture on the screen: only information, so it is small and lies on the map. */
+#rwm-system, #rwm-screen-scale { margin:0; padding:1px 7px; border-radius:7px; background:color-mix(in srgb, var(--surface) 82%, transparent); color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+#rwm-system { color:var(--ink); font-size:13px; font-weight:600; }
+#rwm-time { flex:none; font-size:18px; font-weight:600; white-space:nowrap; }
+.rwm-body { position:relative; flex:1; min-height:0; }
+#rwm-canvas { position:absolute; inset:0; isolation:isolate; background:var(--surface-2); }
+#rwm-canvas .leaflet-control-attribution a { pointer-events:none; color:inherit; text-decoration:none; }
+#rwm-note { position:absolute; left:60px; right:10px; top:var(--vce-status-top, 44px); margin:0 auto; width:fit-content; padding:8px 14px; border-radius:10px; background:var(--near-soft); color:var(--near); font-weight:600; }
+#rwm-message { position:absolute; inset:0; overflow:auto; padding:28px 24px; background:var(--surface); text-align:center; }
+.rwm-notes { position:absolute; top:10px; right:10px; display:grid; gap:4px; justify-items:end; pointer-events:none; }
+#rwm-scale { max-width:250px; text-align:right; margin:0; padding:3px 9px; border-radius:8px; background:var(--surface); color:var(--ink); font-size:13px; font-weight:600; pointer-events:none; }
+/* The family's toast, at the top and in the middle of the screen, under the tools (panel.js sets the height). */
+#rwm-compass-notice { bottom:auto; width:max-content; text-align:center; }
+/* The choice of the coordinate method: a small window over the map, under the tools. */
+#rwm-methods { position:absolute; z-index:2; left:10px; top:10px; width:min(560px, calc(100% - 20px)); max-height:calc(100% - 20px); overflow:auto; padding:8px 12px 12px; border:1px solid var(--line-strong); border-radius:16px; background:var(--surface); color:var(--ink); box-shadow:0 12px 36px rgb(0 0 0 / .28); }
+.rwm-methods-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.rwm-methods-head h2 { margin:0; font-size:17px; }
+.rwm-methods-head .rwm-btn { margin-right:-6px; border-color:transparent; background:none; justify-content:center; }
+.rwm-methods-list { display:grid; gap:10px; }
+.rwm-method { display:grid; grid-template-columns:1fr auto; align-content:start; align-items:center; gap:6px 8px; min-width:0; padding:10px; border:1px solid var(--line-strong); border-radius:12px; font-size:14px; line-height:1.35; }
+.rwm-method.is-chosen { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.rwm-method > :not(h3, .rwm-choose) { grid-column:1 / -1; }
+.rwm-method h3 { margin:0; font-size:15px; }
+.rwm-view { display:grid; grid-template-columns:112px 1fr; gap:10px; align-items:center; color:var(--muted); }
+.rwm-view img { display:block; width:100%; max-height:150px; object-fit:contain; border-radius:8px; }
+.rwm-view strong { display:block; color:var(--ink); }
+/* The slider with the views of a method comes from the engine; here it gets the colours and the layout. */
+.rwm-slides { --vci-slides-direction:row; --vci-slides-picture:112px; --vci-slides-ink:var(--ink); --vci-slides-muted:var(--muted); --vci-slides-accent:var(--accent); min-width:0; }
+.rwm-slides p { margin:0; }
+.rwm-choose { min-height:44px; padding-inline:12px; justify-content:center; font-weight:600; }
+.rwm-choose:is([aria-pressed=true], :hover) { border-color:var(--accent); background:var(--accent); color:var(--accent-ink); }
+.rwm-method-free { display:block; min-height:44px; margin:4px auto -8px; border-color:transparent; background:none; color:var(--muted); font-size:14px; text-decoration:underline; text-underline-offset:3px; }
+@container (min-width:520px) {
+    .rwm-methods-list { grid-template-columns:1fr 1fr; }
+    .rwm-view { grid-template-columns:1fr; align-content:start; justify-items:center; }
+    .rwm-slides { --vci-slides-direction:column; --vci-slides-picture:150px; }
+    .rwm-slides img { align-self:center; }
+}
+/* A low screen: the pictures stand beside the text again. */
+@media (max-height:560px) {
+    #rwm-methods { padding-top:2px; }
+    .rwm-method { padding:6px 8px; gap:2px 8px; font-size:13px; }
+    .rwm-view { grid-template-columns:88px 1fr; align-content:center; }
+    .rwm-slides { --vci-slides-direction:row; --vci-slides-picture:88px; }
+}
+#rwm-methods[hidden], #rwm-message[hidden], #rwm-scale[hidden], #rwm-task-scale[hidden], #rwm-system[hidden], #rwm-screen-scale[hidden], #rwm-note[hidden], #rwm-time[hidden] { display:none; }
+.rwm-pick { display:grid; gap:6px; max-width:420px; margin-inline:auto; text-align:left; }
+
+/* The handle between the map and the card. Its area is wider than the drawn handle, so it is easy to catch. */
+#rwm-divider { position:absolute; top:0; bottom:0; right:-15px; width:30px; cursor:col-resize; touch-action:none; display:grid; place-items:center; z-index:1; }
+#rwm-divider::before, #rwm-divider::after { content:''; grid-area:1 / 1; width:14px; height:68px; border-radius:14px; }
+#rwm-divider::before { z-index:1; box-sizing:border-box; border:2px solid var(--surface); box-shadow:0 1px 6px rgb(0 0 0 / .3);
+    background:linear-gradient(var(--accent-ink), var(--accent-ink)) center / 2px 24px no-repeat var(--accent); }
+#rwm-divider::after { background:var(--accent); opacity:0; animation:rwm-pulse 3.2s ease-out infinite; }
+#rwm-divider:is(:hover, :focus-visible, .is-dragged)::before { height:84px; }
+#rwm-divider.is-dragged::after { animation:none; }
+@keyframes rwm-pulse { 0%, 30% { opacity:.4; transform:none; } 85%, 100% { opacity:0; transform:scale(2.1, 1.24); } }
+@media (any-pointer:coarse) { #rwm-divider { right:-20px; width:40px; } }
+@media (prefers-reduced-motion:reduce) { #rwm-divider::after { animation:none; } }
+body:not(.rwm-split) #rwm-divider { display:none; }
+
+/* Wide screen, map hidden: a small handle at the edge brings it back. */
+body.rwm-card:not(.rwm-narrow) #rwm-tabs { display:block; position:fixed; z-index:22; left:0; top:calc(var(--rwm-top, 64px) + 14px); }
+body.rwm-card:not(.rwm-narrow) #rwm-tabs button { min-height:44px; padding:0 14px 0 10px; border-left:0; border-radius:0 12px 12px 0; }
+
+/* Phone: one switch at the bottom, the card's own buttons sit above it. */
+body.rwm-narrow #rwm-tabs { display:grid; grid-template-columns:1fr 1fr; position:fixed; z-index:24; inset:auto 0 0; height:var(--rwm-tabs); padding:6px 10px calc(6px + env(safe-area-inset-bottom)); gap:8px;
+    background:var(--surface); border-top:1px solid var(--line-strong); }
+body.rwm-narrow #rwm-tabs button { min-height:44px; justify-content:center; font-weight:700; }
+body.rwm-narrow #rwm-tabs button[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+body.rwm-narrow { padding-bottom:var(--rwm-tabs); }
+body.rwm-narrow .student .actionbar { bottom:var(--rwm-tabs); }
+/* A phone held upright: the scale gets a row of its own, so the tools keep their place. */
+@media (max-width:600px) {
+    .rwm-bar { flex-wrap:wrap; row-gap:2px; }
+    #rwm-task-scale { order:3; width:100%; min-height:0; flex-direction:row; gap:5px; font-size:15px; }
+    .rwm-tools .rwm-btn { flex-direction:column; gap:1px; padding:3px 8px; font-size:11px; }
+    .rwm-layer span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+}

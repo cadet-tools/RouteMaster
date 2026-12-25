@@ -1,0 +1,65 @@
+{
+  "schema": "map.participant",
+  "v": 1,
+  "id": "pub-demo-1",
+  "online": {
+    "layerId": "base-a",
+    "overlays": [],
+    "bounds": {
+      "south": 56.94,
+      "west": 24.09,
+      "north": 56.98,
+      "east": 24.15
+    },
+    "grid": {
+      "type": "lks92",
+      "stepM": 500
+    }
+  },
+  "points": [
+    {
+      "name": "S",
+      "symbol": "triangle",
+      "x": 0.28997,
+      "y": 0.46857
+    },
+    {
+      "name": "F",
+      "symbol": "double",
+      "x": 0.3156,
+      "y": 0.54025
+    },
+    {
+      "name": "KP1",
+      "symbol": "circle",
+      "x": 0.4213,
+      "y": 0.44831
+    },
+    {
+      "name": "KP5",
+      "symbol": "circle",
+      "x": 0.61176,
+      "y": 0.45981
+    },
+    {
+      "name": "KP2",
+      "symbol": "circle",
+      "x": 0.66501,
+      "y": 0.54075
+    },
+    {
+      "name": "KP3",
+      "symbol": "circle",
+      "x": 0.73905,
+      "y": 0.52065
+    },
+    {
+      "name": "KP4",
+      "symbol": "circle",
+      "x": 0.80789,
+      "y": 0.39274
+    }
+  ],
+  "routes": [],
+  "attribution": ""
+}

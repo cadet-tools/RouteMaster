@@ -5,13 +5,15 @@ const instructorBackup = (() => {
     const preferences = /^(master-profile|instructor-(check|sound)|language|ui-language|appearance(-bg)?)$/;
     const records = /^(assignment|results|managed-review|incidents|starts):[\w-]{1,100}:[\w-]{1,100}:[\w-]{1,100}$/;
     const workspace = /^routemaster:route(cards|check):v1:v4:workspace$/;
+    // RouteMap projects and published map versions (docs/MAP-INTEGRATION.md). Map images are not here: they are too large.
+    const maps = /^(map|map-pub):[\w-]{1,100}$/;
     const encoder = new TextEncoder();
     const marker = encoder.encode('RouteMaster-instructors-v1\n');
     const permitted = key => {
         if (workspace.test(key)) return true;
         if (!key.startsWith(prefix)) return false;
         const id = key.slice(prefix.length);
-        return id === 'master' || id === 'inbox' || id === 'notices' || preferences.test(id) || records.test(id) || /^managed-draft:[\w-]{1,100}:[\w-]{1,100}$/.test(id);
+        return id === 'master' || id === 'inbox' || id === 'notices' || id === 'card-templates' || preferences.test(id) || records.test(id) || maps.test(id) || /^managed-draft:[\w-]{1,100}:[\w-]{1,100}$/.test(id);
     };
     const keys = () => Object.keys(localStorage).filter(permitted);
     const hasWork = () => keys().some(key => { const id = key.slice(prefix.length); return !preferences.test(id) && id !== 'inbox' && id !== 'notices'; });
@@ -35,9 +37,19 @@ const instructorBackup = (() => {
                 if (!Array.isArray(list) || list.some(x => !routeSuite.id(x?.id) || typeof x.name !== 'string')) throw Error();
             }
             if (!item.final || item.activities.some(x => !Array.isArray(x.groups) || x.groups.some(g => !routeSuite.id(g)))) throw Error();
+        } else if (maps.test(id)) {
+            // A newer `v` is accepted: one map from a newer version must not block the whole backup or Drive copy.
+            const [type,map] = id.split(':');
+            if (item?.schema !== (type === 'map' ? 'map.project' : 'map.published') || item.id !== map || !Number.isSafeInteger(item.v) || item.v < 1 || raw.length > 2e6) throw Error();
+            if (typeof routeMapStore !== 'undefined') routeMapStore.validate(key,raw);
         } else if (id === 'inbox') {
-            // Remote submission inboxes: ids and keys only (no participant data).
-            if (!Array.isArray(item.boxes) || item.boxes.length > 6 || item.boxes.some(b => !/^[a-f0-9]{20}$/.test(b?.id) || !/^[a-f0-9]{32}$/.test(b?.key) || !Number.isSafeInteger(b?.expires))) throw Error();
+            // Remote submission inboxes: ids and keys, and the leader's own confirmed
+            // address for e-mail notices (no participant data).
+            if (!Array.isArray(item.boxes) || item.boxes.length > 6 || item.boxes.some(b => !/^[a-f0-9]{20}$/.test(b?.id) || !/^[a-f0-9]{32}$/.test(b?.key) || !Number.isSafeInteger(b?.expires)) ||
+                (item.mail !== undefined && (typeof item.mail?.email !== 'string' || item.mail.email.length > 254 || !/^[a-f0-9]{32}$/.test(item.mail.secret)))) throw Error();
+        } else if (id === 'card-templates') {
+            // RouteCards templates: column definitions and grading settings, no legs, answers or participants.
+            if (!Array.isArray(item) || item.length > 40 || item.some(x => !routeSuite.id(x?.id) || typeof x.name !== 'string' || x.name.length > 60 || !x.cfg || !x.modes || (x.columns !== null && !Array.isArray(x.columns))) || raw.length > 5e5) throw Error();
         } else if (id === 'notices') {
             // V5.12.7: notifications and review records (with their history) - metadata only, no work content or keys.
             // Restoring them never contacts the server or re-sends anything; deleted notices stay deleted (dismissed list).

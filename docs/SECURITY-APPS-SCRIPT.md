@@ -58,3 +58,17 @@ Režīms `all` — «kad visi iesnieguši vai pēc saites termiņa» (RouteMaste
 - **`grade.status`** — tikai ar iesūtnes atslēgu; atdod skaitus, laiku un pamatojumu, bez vārdiem un atbildēm; ierobežots (600/min kopā).
 - **Ierobežojumi:** ja vietu skaits lielāks par dalībniekiem, automātiskā izsniegšana nenotiek — paliek saites termiņš vai «Beigt nodarbību». Viens cilvēks kopīgajā saitē ar vairākiem ID var aizpildīt vietas (kā V9 — kopīgā saite identitāti nepārbauda). Bez saites termiņa un ar nepilnu iesniegumu skaitu izsniegšana gaida vadītāja «Beigt nodarbību».
 - **Testi:** `tests/apps-script.cjs` (V10 bloks): neizsniedz pirms visiem, izsniedz pēc pēdējā derīgā, dublikāti/nederīgi/nokavēti/anulēti neskaitās, labošana netiek skaitīta divreiz un tās detalizētais kopsavilkums atbilst jaunākajam darbam, izolācija, termiņš, V9 režīmi nemainīti, politikas maiņa noraidīta.
+
+## V11 (sagatavots, nav izvietots)
+
+- **Kas mainās:** `gradeKey` pieņem arī `cfg.columns`. Pārbauda: ne vairāk kā 14 kolonnu, secība sakrīt ar `fields`, nav atkārtojumu, iekšējais nosaukums ir standarta vai `c` + 3–10 mazie burti un cipari, veids no slēgta saraksta, nosaukums līdz 40 rakstzīmēm. Viss cits → `bad-spec`.
+- **Dati:** tāpat kā V10. Kolonnu nosaukumi glabājas kopā ar vērtēšanas datiem un beidzas tajā pašā termiņā. Kopsavilkumā dalībnieks saņem kolonnu nosaukumus un pielaides (tāpat kā līdz šim standarta laukiem), nevis pareizās atbildes.
+- **Testi:** `tests/apps-script.cjs`, `tests/server-grading.cjs` (atteikumi), `tests/card-columns.cjs` (serveris vērtē tāpat kā RouteCheck), `tests/card-columns-remote.cjs`.
+
+## V12 (sagatavots, nav izvietots)
+
+- **Kas mainās:** `grade.final` pieraksta vadītāja apstiprinātu gala vērtējumu (laiks un procenti) vai atsauc to (`percent: null`). `work.result` un `work.submit` atbildei pievieno `final`, bet tikai tad, kad dalībniekam jau ir pieejams kopsavilkums.
+- **Kas drīkst:** tikai iesūtnes atslēgas turētājs. Dalībnieks ar savu sesiju redz tikai sava jaunākā pieņemtā darba stāvokli.
+- **Darba versija:** apstiprinājums pieder konkrētam pieņemtajam darbam. Kvīts pārbaude atsaka apstiprinājumu citai versijai (`stale`), un pēc labošanas stāvoklis atkal ir «gaida».
+- **Dati:** tabula `finals` — iesūtne, ieraksts, laiks, termiņš, procenti. Bez vārdiem un atbildēm; beidzas kopā ar rezultātu. Ierobežojums 300/min kopā.
+- **Testi:** `tests/apps-script.cjs` (V12 bloks), `tests/result-status.cjs` (pārlūkā, arī ar serveri pirms V12).

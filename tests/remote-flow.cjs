@@ -6,7 +6,8 @@ const assert = require('node:assert/strict');
 // → participant opens the link (also when the message system encoded it) → «Sākšu vēlāk» / «Esmu gatavs» → personal time
 // → start notice in Master → incident → «Iesniegt darbu tādu, kāds tas ir» → Master receives start, incident and work →
 // «Lūgt labot» goes to Master by itself → ended group «Sākt vēlreiz» → simulation of the remote group.
-module.exports = async ({browser, site}) => {
+// `extra` lets tests/map-remote.cjs repeat the same path with a digital map: card(teacher) before the start, work(learner) during it.
+module.exports = async ({browser, site, extra = {}}) => {
     // V5.12.7: inboxes, sessions and grading run on the real server/apps-script/Code.gs (V9) in memory; short codes stay
     // imitated (fixed code shapes). The earlier V4 imitation could not register remote access, so no message appeared.
     const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
@@ -70,6 +71,7 @@ module.exports = async ({browser, site}) => {
         assert.match(await teacher.locator('.flow-steps').innerText(), /Sākts/);
         await Promise.all([teacher.waitForURL(/routecards\/.*view=qr/), teacher.locator('.chosen-card a.button', {hasText: 'Atvērt uzdevuma lapu'}).click()]);
         await teacher.waitForFunction(() => typeof page === 'string' && page === 'qr' && !!activeRecord()?.cardId);
+        await extra.card?.(teacher);
         // 2. RouteCards «Uzdevumu sākšana»: page name, the group's time before «Sākt».
         await teacher.locator('#main h1', {hasText: 'Uzdevumu sākšana'}).waitFor();
         const row = teacher.locator('.grp-row.on');
@@ -82,7 +84,7 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('.grp-row.on .meta', {hasText: 'Katram: 30 min'}).waitFor();
         assert.equal(await teacher.evaluate(() => cfg.limit), 30);
         // 3. Remote «Sākt»: published with the work time but without a common start; message with …/routewrite/?c=.
-        await teacher.locator('.grp-row.on [data-a=grpStart]').click();
+        await require('./start-group.cjs').press(teacher, teacher.locator('.grp-row.on [data-a=grpStart]'));
         await teacher.waitForFunction(() => !!publicTask && !!assignmentLink);
         assert.deepEqual(await teacher.evaluate(() => ({rm: publicTask.rm, limit: publicTask.limit, start: publicTask.start || 0})), {rm: 1, limit: 30, start: 0}, 'personal time, no common start');
         // V5.12.x: the access registration notice may come first; the start notice itself names no QR.
@@ -129,6 +131,7 @@ module.exports = async ({browser, site}) => {
         await learner.waitForFunction(() => startedAt > 0 && tutorialDone);
         const left = await learner.evaluate(() => timeLeft());
         assert.ok(left > 29 * 60000 && left <= 30 * 60000 + 1000, 'personal 30-minute timer: ' + left);
+        await extra.work?.(learner, teacher, shortUrl);
         // 6. Name → start notice to Master (encrypted like a submission, server sees only «start»).
         await learner.evaluate(() => { name = 'Rūta Bērziņa'; studentGroup = 'Plūsma B'; studentSchool = 'Testa skola'; studentIns = 'Ilze Ozola'; saveDraft(true); render(); });
         await learner.waitForFunction(() => !!localStorage.getItem('routemaster:routewrite:v1:start-sent:' + attempt), null, {timeout: 20000});

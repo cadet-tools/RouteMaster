@@ -2,11 +2,11 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const site = process.argv[2] || 'http://127.0.0.1:3000/';
 const executablePath = process.env.ROUTE_TEST_CHROMIUM;
-const version = require('node:fs').readFileSync(require('node:path').join(__dirname, '../scripts/build-test-site.mjs'), 'utf8').match(/const version = '([^']+)'/)[1];
+const version = require('node:fs').readFileSync(require('node:path').join(__dirname, '../scripts/build-test-site.mjs'), 'utf8').match(/const release = '([^']+)'/)[1];
 let stage = 'starting Chromium';
 
 (async () => {
-    const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
+    const browser = await chromium.launch({ executablePath, args: require('./browser-args.cjs') });
     // Scenarios about other features enter the local workspace up front. Contexts created with
     // {entryGate:true} keep the real sign-in step (tests/workspace-entry.cjs and the teacher here).
     const newContext = browser.newContext.bind(browser);
@@ -51,15 +51,17 @@ let stage = 'starting Chromium';
             await page.setViewportSize(viewport);
         };
         await assertFullWidthScrollport(teacher);
+        // A build with maps (ROUTE_MAP=1 and an engine) has RouteMap as a working tool.
+        const maps = (await teacher.request.get(site + 'routemap/')).ok(), pending = maps ? ['RouteGo','RouteLab'] : ['RouteGo','RouteMap','RouteLab'];
         await teacher.locator('.family-switch summary').click();
-        assert.equal(await teacher.locator('.family-switch nav a').count(),4);
-        assert.equal(await teacher.locator('.family-switch nav .family-tool-pending[aria-disabled=true]').count(),3);
-        assert.deepEqual(await teacher.locator('.family-switch nav .family-tool-pending > span').allTextContents(),['RouteGo','RouteMap','RouteLab']);
+        assert.equal(await teacher.locator('.family-switch nav a').count(),maps ? 5 : 4);
+        assert.equal(await teacher.locator('.family-switch nav .family-tool-pending[aria-disabled=true]').count(),pending.length);
+        assert.deepEqual(await teacher.locator('.family-switch nav .family-tool-pending > span').allTextContents(),pending);
         await teacher.locator('.family-switch summary').click();
         await teacher.getByRole('link',{name:'Rīki',exact:true}).click();
         await teacher.getByRole('heading',{name:'Rīki',exact:true}).waitFor();
         assert.equal(await teacher.locator('.master-tools .master-tool').count(),7);
-        assert.equal(await teacher.locator('.master-tools .master-tool.is-pending[aria-disabled=true]').count(),3);
+        assert.equal(await teacher.locator('.master-tools .master-tool.is-pending[aria-disabled=true]').count(),pending.length);
         await teacher.getByRole('link',{name:'Pārskats',exact:true}).click();
         await teacher.getByRole('heading',{name:'Darba pārskats',exact:true}).waitFor();
         const masterNavWidth = await teacher.locator('#nav-panel').evaluate(el => el.getBoundingClientRect().width);
@@ -76,7 +78,7 @@ let stage = 'starting Chromium';
         await teacher.getByRole('heading',{name:'Darba pārskats',exact:true}).waitFor();
         await teacher.locator('#main .mod-grid .mod-card').nth(6).waitFor();
         assert.equal(await teacher.locator('#main .mod-card').count(),7);
-        assert.equal(await teacher.locator('#main .mod-card.is-pending[aria-disabled=true]').count(),3);
+        assert.equal(await teacher.locator('#main .mod-card.is-pending[aria-disabled=true]').count(),pending.length);
         assert.equal(await teacher.locator('#main .mod-card.is-pending a').count(),0);
         await teacher.locator('#main .mod-card.is-pending .mod-empty').first().getByText(/modulis izstrādē/).waitFor();
         await teacher.locator('#nav').getByRole('link', { name: 'Grupas', exact: true }).click();
@@ -133,13 +135,13 @@ let stage = 'starting Chromium';
         await teacher.locator('#title').press('Tab');
         // UI editor, not injected application state. Read the old test fixture only.
         const examples = await teacher.evaluate(() => sampleRefs().slice(0, 3));
-        if (!await teacher.evaluate(() => showAnswers)) await teacher.locator('[data-a=ansToggle]').click();
+        if (!await teacher.evaluate(() => showAnswers)) await teacher.locator('[data-a=ansToggle]').first().click();
         for (const [i, row] of examples.entries()) {
             for (const key of ['from','to','angle','distance','legend','notes','mark']) {
                 await teacher.locator(`input[data-ref="${i}"][data-k="${key}"]`).fill(String(row[key] ?? ''));
             }
         }
-        await teacher.locator('[data-a=showQr]').click();
+        await require('./start-group.cjs').fromCard(teacher);
         await teacher.waitForFunction(() => !!assignmentLink && !!publicTask);
         const lesson = await teacher.evaluate(() => {
             if (group !== 'Testa grupa') throw Error('RouteMaster group not assigned');

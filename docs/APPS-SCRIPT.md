@@ -108,7 +108,7 @@ Saderība: klients V5.12.0 ar V6 serveri strādā bez kopsavilkuma (darbs tiek i
 5. Izmēģini jaunu kopīgo grupu un jaunu individuālo grupu. Kopīgajā saitē kvīts uzreiz, rezultāts tikai pēc grupas beigām; ja zināms termiņš, RouteWrite rāda atlikušo laiku (grupas saites termiņš + 3 min tīkla rezerve). Ja termiņš nav noteikts, gaida vadītāja darbību; pārbaude automātiski ik 30 sekundes atvērtā lapā. Individuālajā saitē punkti uzreiz.
 6. Vadītājs spiež «Beigt nodarbību»; V8 atšķir `group.end` no detalizētā kopsavilkuma `grade.release`. Ja savienojums neizdevās, RouteCards mēģina vēlreiz, kad lapa atvērta un savienojums pieejams. Vecais V7 klients nepadod `group.end`, tāpēc paveic abus atjauninājumus.
 
-V8 neievieš dalībnieku kontus. Skat. [V8 audita nodošanu](SECURITY-V8-HANDOFF.md).
+V8 neievieš dalībnieku kontus. Skat. [V8 audita nodošanu](archive/SECURITY-V8-HANDOFF.md).
 
 ## Ierobežojumi
 
@@ -125,7 +125,7 @@ V8 neievieš dalībnieku kontus. Skat. [V8 audita nodošanu](SECURITY-V8-HANDOFF
 5. Veco V7/V8 uzdevumu saites nav derīgas jauna darba sākšanai V9. Izveido jaunu publikāciju; iepriekš saņemtos darbus un kvītis nedzēs.
 6. RouteCards saites kopēšanas pogas parādās tikai pēc V9 apstiprinājuma. Ja tas nav saņemts, redzams kļūdas paziņojums un atkārtošanas poga.
 
-Dalībniekam nav konta/paroles. Individuālais kods vienreizējs, īsais kopsavilkums uzreiz; kopīgās saites kopsavilkums pēc grupas beigām vai saites termiņa (+3 min) ar taimeri. Klātienes plūsma nemainīta. Detalizēti: [SECURITY-V9-HANDOFF.md](SECURITY-V9-HANDOFF.md).
+Dalībniekam nav konta/paroles. Individuālais kods vienreizējs, īsais kopsavilkums uzreiz; kopīgās saites kopsavilkums pēc grupas beigām vai saites termiņa (+3 min) ar taimeri. Klātienes plūsma nemainīta. Detalizēti: [SECURITY-V9-HANDOFF.md](archive/SECURITY-V9-HANDOFF.md).
 
 ## V10 (RouteMaster V5.13.0) — kopsavilkums, kad visi iesnieguši
 
@@ -142,3 +142,38 @@ Jaunais režīms «Automātiski, kad visi dalībnieki iesnieguši darbus, vai p�
 7. Izmēģini ar 2 vietām: pēc pirmā iesnieguma RouteCards rāda «Iesnieguši 1 no 2…», pēc otrā — «Detalizētais kopsavilkums pieejams · datums · visi dalībnieki iesnieguši darbus». Vadītājam nav jābūt pie datora.
 
 **Atgriešanās pie V9:** Apps Script → Pārvaldīt izvietošanas → rediģē izvietojumu → izvēlies iepriekšējo versiju (V9) → Izvietot (vai ielīmē [Code-V9.gs](../server/apps-script/Code-V9.gs)). RouteMaster V5.13.0 strādā ar V9: režīms «kad visi iesnieguši» tad darbojas kā «pēc grupas beigām vai saites termiņa», un Master/RouteCards rāda brīdinājumu. V10 jau pierakstītās izsniegšanas V9 joprojām uzskata par izsniegtām (detalizētais); kopīgās saites īsais kopsavilkums V9 gaida grupas beigas vai termiņu.
+
+## V11 (sagatavots, nav izvietots) — kartītes ar pievienotām kolonnām
+
+Vajadzīgs tikai attālinātam darbam ar kartītēm, kurām vadītājs pievienojis savas kolonnas ([CARD-COLUMNS.md](CARD-COLUMNS.md)). Pārējais darbojas kā V10; tabulas un termiņi nemainās.
+
+**Secība:** vispirms publicē RouteMaster versiju ar pielāgojamām kolonnām (tā strādā ar V10 un V11), tad izvieto V11: aizstāj visu `Code.gs` ar [V11 kodu](../server/apps-script/Code.gs), saglabā, Izvietot → Pārvaldīt izvietošanas → rediģēt → Jauna versija → Izvietot. Atverot servera adresi, atbildē jābūt `"version":11`.
+
+**Atgriešanās pie V10:** tajā pašā logā izvēlies iepriekšējo versiju vai ielīmē [Code-V10.gs](../server/apps-script/Code-V10.gs). Kartītes ar pievienotām kolonnām attālināti tad vairs nevar izdot.
+
+## V12 (sagatavots, nav izvietots) — gala vērtējuma stāvoklis dalībniekam
+
+Vadītāja apstiprinājums līdz šim palika tikai RouteMaster, tāpēc attālināts dalībnieks nevarēja uzzināt, vai gala vērtējums jau ir apstiprināts. V12 pievieno vienu darbību `grade.final` un tabulu `finals`; pārējais darbojas kā V11, un kopsavilkumu izsniegšanas laiks nemainās.
+
+**Secība:** vispirms RouteMaster V5.17.0 (tā strādā ar V9–V12), tad serveris:
+
+1. Atver attiecīgo Apps Script projektu. Testa videi tas ir «Route testa serveris», nevis publiskais «Route īsie kodi».
+2. Aizstāj visu `Code.gs` ar [V12 kodu](../server/apps-script/Code.gs) un saglabā. `install` vēlreiz nav jāpalaiž.
+3. Izvietot → Pārvaldīt izvietošanas → rediģēt (zīmulis) → Versija: **Jauna versija** → Izvietot. Adrese nemainās.
+4. Atver exec URL: jābūt `"version":12`. Pārlādē RouteMaster: jau dotie apstiprinājumi aizies paši.
+
+Ar V11 dalībnieks redz, ka automātiskais kopsavilkums nav vadītāja apstiprināts gala vērtējums, bet neredz, vai apstiprinājums jau ir.
+
+**Atgriešanās pie V11:** izvēlies iepriekšējo versiju vai ielīmē [Code-V11.gs](../server/apps-script/Code-V11.gs).
+
+## Testa serveris (atsevišķs izvietojums)
+
+Testa videi ([TEST-ENV.md](TEST-ENV.md)) ir savs Apps Script projekts ar savu tabulu. Publiskās versijas projektu «Route īsie kodi» neatver un nemaina.
+
+1. <https://script.google.com> → **Jauns projekts**, nosaukums «Route testa serveris». Ieteicams tas pats atsevišķais Google konts, ko lieto testa sinhronizācijai: e-pasta dienas kvota ir vienam kontam kopīga.
+2. Izdzēš sākotnējo kodu, ielīmē visu [`Code.gs`](../server/apps-script/Code.gs) (ne `Code-V9.gs`, `Code-V10.gs` vai `Code-V11.gs`), saglabā.
+3. Funkcija **install** → **Palaist** → atļauj visas prasītās piekļuves (tabulas, e-pasta sūtīšana, trigeri).
+4. **Izvietot → Jauna izvietošana → Tīmekļa lietotne**: izpildīt kā **Es**, piekļuve **Ikvienam**.
+5. `/exec` adresei jāatbild ar `"version":12`. Adrese nav noslēpums; to ieraksta `test-env/server.json` laukā `url`.
+
+Skripta īpašības un cita konfigurācija nav vajadzīga: `install` pati izveido tabulu un ikdienas tīrīšanu.

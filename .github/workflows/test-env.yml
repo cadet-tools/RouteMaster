@@ -1,0 +1,113 @@
+# Tiešsaistes testa vide (docs/TEST-ENV.md). Publisko versiju neskar: to publicē tikai main.
+name: Testa vide
+on:
+  push:
+    branches: [claude/project-thread-yow1nj]
+permissions:
+  contents: read
+concurrency:
+  group: test-env
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TEST_PHRASE: ${{ secrets.TEST_PHRASE }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: Vai vide ir pieslēgta
+        id: ready
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$TEST_PHRASE" ]; then
+            echo "::notice::Testa vide vēl nav pieslēgta (docs/TEST-ENV.md)."
+          elif [ "${#TEST_PHRASE}" -lt 12 ]; then
+            echo "::error::TEST_PHRASE jābūt vismaz 12 zīmēm."; exit 1
+          else
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v5
+        if: steps.ready.outputs.yes
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        if: steps.ready.outputs.yes
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Ātrie testi
+        if: steps.ready.outputs.yes
+        run: |
+          node tests/apps-script.cjs
+          node tests/sync-merge.cjs
+          node tests/server-grading.cjs
+          node tests/map-integration.cjs
+          node tests/routemap-contract.cjs
+          node tests/routemap-store.cjs
+      # Dzinēju glabā tikai šajā darbā; to neliek ne artefaktos, ne žurnālā.
+      - name: Būve
+        if: steps.ready.outputs.yes
+        run: |
+          node test-env/engine.mjs "$RUNNER_TEMP/engine.js"
+          node test-env/build.mjs "$RUNNER_TEMP/engine.js"
+      - name: Izvietošana
+        id: deploy
+        if: steps.ready.outputs.yes
+        run: |
+          node -e 'require("fs").writeFileSync(process.argv[1], JSON.stringify({ TEST_PHRASE: process.env.TEST_PHRASE }), { mode: 0o600 })' "$RUNNER_TEMP/secrets.json"
+          npx --yes wrangler@4.177.0 deploy --config test-env/wrangler.json --secrets-file "$RUNNER_TEMP/secrets.json" | tee "$RUNNER_TEMP/deploy.log"
+          echo "url=$(grep -oE 'https://routemaster-tests\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1)" >> "$GITHUB_OUTPUT"
+      - name: Pārbaude tiešsaistē
+        if: steps.ready.outputs.yes
+        env:
+          EXPECT_COMMIT: ${{ github.sha }}
+          SITE: ${{ steps.deploy.outputs.url }}
+        run: node test-env/smoke.mjs "$SITE"
+  # Īsts lietotāja ceļš izvietotajā vidē ar tās serveri: no kartes izveides līdz vērtējumam, klātienē un attālināti.
+  path:
+    needs: deploy
+    if: needs.deploy.outputs.url
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [map-to-grade, own-session, activity-modes, intake-recovery, notices-devices, sync-devices, start-stopped]
+    env:
+      TEST_PHRASE: ${{ secrets.TEST_PHRASE }}
+      SITE: ${{ needs.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm install --no-save --no-package-lock playwright@1.58.2
+      - run: ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium) node test-env/run-test.cjs "$SITE" "tests/${{ matrix.test }}.cjs"
+  # Tas pats ceļš ar īsto Apps Script serveri, ja test-env/server.json tas ir norādīts: klātiene, kopīgā saite, individuālās saites.
+  apps-script:
+    needs: deploy
+    if: needs.deploy.outputs.url
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TEST_PHRASE: ${{ secrets.TEST_PHRASE }}
+      SITE: ${{ needs.deploy.outputs.url }}
+      TEST_REAL_SERVER: '1'
+      ROUTE_MODES: person-paper,shared-digital,codes-paper
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - id: own
+        run: |
+          if grep -q script.google test-env/server.json; then echo "yes=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.own.outputs.yes
+        run: npm install --no-save --no-package-lock playwright@1.58.2
+      - if: steps.own.outputs.yes
+        run: ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium) node test-env/run-test.cjs "$SITE" tests/activity-modes.cjs

@@ -1,5 +1,143 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-26 · V5.18.0 — noslēdzošie labojumi pirms publicēšanas
+
+- 27C, RouteWrite «Pārbaudīt kopsavilkumu»: kopsavilkuma pieprasījums lietoja darba sūtīšanas kļūdas tekstu, tāpēc rādīja «Neizdevās nosūtīt», un pēc veiksmīgas saņemšanas to nenoņēma. Tagad pārbaudei ir savs paziņojums (darbs ir iesniegts; kas notika ar pārbaudi), un veiksmīga atbilde noņem iepriekšējos. Pārbaude darbu nesūta; vienlaikus notiek tikai viena sūtīšana un viena pārbaude.
+- Detalizētais kopsavilkums, posmi: kļūdu un neaizpildīto skaits bija pareizs, bet atbildes pielaidē pazuda, ja posmā bija arī kļūda. Tagad birkas rāda visu, un to summa atbilst rindām (`scripts/result-groups.mjs`).
+- A16: kopsavilkums, kas saņemts no servera pirms V12, pēc V12 izvietošanas pats uzzina gala vērtējuma stāvokli.
+- Metodiskie skaidrojumi: teksti un piemēri salīdzināti ar vērtēšanas kodu (`fbCode`); faktu kļūdu nav, teksti nav mainīti. Zināms ierobežojums: ja punkts ir ļoti tuvu kilometru līnijai un neliela novirze to pārceļ blakus kvadrātā, atbildi rāda kā kļūdu X vai Y daļā, nevis kā neprecizitāti. Punktus tas nemaina.
+- Nodarbību statusi: atšķirīgie stāvokļi piederēja divām dažādām kartītēm, defekta nav (īpašnieka apstiprinājums).
+- Serveris nav mainīts: `Code.gs` paliek V12, klients strādā ar V9–V12. Testi: `result-status` (27C, posmu birkas, pāreja uz V12).
+
+## 2026-12-25 · V5.17.0 — Aprobācija 27A un 27B: A10–A16 un B01 (tikai testa vidē)
+
+- A14, A15, B01 (viens risinājums): dati neaizpildītos laukus jau šķīra, bet skati visu bez punktiem rādīja kā kļūdu. Tagad `scripts/result-groups.mjs` un RouteMaster rezultātu tabula tos rāda atsevišķi un pelēkus: RouteWrite īsajā un detalizētajā kopsavilkumā, joslās, sadaļā «Kur jāpārbauda», RouteCheck pārskatā, drukā, CSV un RouteCards simulācijā. Neprecīzās atbildes vairs nav pieskaitītas kļūdām arī drukā un CSV. Punkti un servera vērtēšana nav mainīta; agrākie rezultāti rādās pareizi bez pārrēķina.
+- A16: dalībnieks redz, vai ir tikai automātiskais kopsavilkums, gala vērtējums gaida vadītāju vai ir apstiprināts. Apstiprinājums līdz šim palika tikai vadītāja ierīcē, tāpēc attālinātam darbam vajag Apps Script V12 (`grade.final`; sagatavots, nav izvietots, [APPS-SCRIPT.md](APPS-SCRIPT.md)). Ar V11 viss strādā, un teksts neapgalvo to, ko serveris nezina. Kopsavilkumu izsniegšanas laiks nav mainīts. Klātienē stāvokli nes rezultāta QR vai kods (stāvoklis izsniegšanas brīdī).
+- A10, A12: dzinējs 0.20.4: fokusa rāmis tikai tastatūrai, kompasa bāzes un skalas bloķēšana. A11: sākuma ekrāns starp «Esmu gatavs — sākt» un darbu. A13: kompasa mēroga paziņojums augšā pa vidu 7 s katrā atvēršanas reizē.
+- B02 un B03 īpašnieks svītroja: godīgas izpildes skaitītāji un metodiskie teksti nav mainīti.
+- Pilnā regresija atrada divas kļūmes, abas izlabotas. Garš grupas nosaukums RouteCards lapā paplašināja 320 px telefona skatu. Kopš V5.16.1 (A9) grupā izveidotai nodarbībai pēc publicēšanas vairs nevarēja labot pareizās atbildes, pielaides un punktus; tagad atkal var (`scripts/own-session.mjs`).
+- Divi testi (`write-map-choice`, `write-start-boot`) GitHub vidē prasīja instrumentus, kuru aizvietotājdzinējam nav. Tur tagad izlaiž tikai instrumentu un flīžu pārbaudes un to pasaka; ar īsto dzinēju tās palaiž lokāli.
+- Testi: `result-status`, `write-start-boot`, `write-map-panel`, `apps-script` (V12). Nav pārbaudīts: īsts telefons, īsta LVM karte, īstais Apps Script ar V12.
+
+## 2026-12-25 · V5.16.1 — Aprobācija 27A, A9: publicēta attālinātā nodarbība atvērās klātienes skatā (tikai testa vidē)
+
+- Cēlonis: kartīte, kas izveidota uzreiz aktivitātes grupai («Jauna kartīte» vai karte no RouteMap), ir viens ieraksts bez `cardId`. Grupu saraksts, bibliotēka un ziņas panelis nodarbības atrod tikai pēc `cardId`. Tāpēc pēc publicēšanas rādījās vecais klātienes skats «Sākt laiku un rādīt QR», bet dati bija pareizi. Tas skāra arī klātieni, un pirms V5.16.0 to varēja sasniegt ar «Jauna kartīte».
+- Labojums: publicējot tāda nodarbība iegūst savu bibliotēkas kartīti (`toolOwnToCard`). Nodarbības ID, publikācija, atslēgas, saite, kodi un darbi nemainās. Kartītes ID izriet no nodarbības ID, tāpēc divas sinhronizētas ierīces izveido vienu un to pašu.
+- Jau publicētas nodarbības salabo, atverot RouteCards (`toolRepairOwnSessions`). Ja kļūdainajā skatā attālinātam uzdevumam iestatīts kopīgs sākuma laiks, to noņem.
+- Attālinātai grupai kopīgu laiku vairs nevar sākt. Tās pašas kartītes došana tai pašai grupai atver esošo nodarbību.
+- Tests `own-session`: sešas kombinācijas (klātiene, kopīga saite, individuālas saites; fiziska un interaktīva karte), pārlāde, abi ceļi, agrāk publicēta nodarbība, otra grupa. Bez labojuma tas atkārto A9.
+
+## 2026-12-25 · V5.16.0 — Aprobācija 27: no aktivitātes grupas uz karti un atpakaļ, 1.–6. punkta apvienošana (tikai testa vidē)
+
+- Aktivitātes grupā var izmantot esošu vai jaunu kartīti un esošu vai jaunu RouteMap karti. Aktivitāte un grupa ceļo adresē, tāpēc no kartes izveidotā kartīte uzreiz pieder šai grupai. Ceļš, kas sākas RouteMap, nav mainīts.
+- 6. punkts: zaļais paziņojums un teksts «Šai grupai vēl nav kartītes» bija pretruna, nevis paredzēts stāvoklis. Teksts neņēma vērā izvēlēto kartīti. Tagad redzami trīs stāvokļi: kartīte izvēlēta (uzdevums vēl jāsagatavo), uzdevums sagatavots un vēl nav sākts, sākts.
+- Pie uzdevumiem ar karti RouteMaster rāda kartes veidu.
+- RouteMap puse: grupas nosaukums visās lapās, «Izmantot šai grupai» karšu sarakstā, atpakaļsaites uz grupu.
+- 5. punkts, RouteMap daļa: režģi izslēdzot un atkal ieslēdzot, dalībniekam tas palika izslēgts. Tagad ieslēdzas līdzi; vecākām kartēm ir poga «Rādīt režģi dalībniekam».
+- 3. punkts: dzinējs 0.20.3. Ielādes laikā tuvinot, atceltās flīzes palika uzskaitē kā gaidāmas, tāpēc «Ielādē karti…» nepazuda. Daļējai ielādei ir savs paziņojums.
+- 4. punkts: jauns drukas iestatījums seko redaktora slāņiem; ja karte drukai lieto savus, tas ir pateikts virs lapas.
+- Tests: `map-context`, `map-group`, `routemap-print-ui`.
+
+## 2026-12-24 — Aprobācija 27, 2. un 5. punkts: kartes veids un koordinātu noteicēja režģis (tikai testa vidē)
+
+- 2. punkta cēlonis: kartītei no RouteMap nav `mapUse`, un RouteCards to visur nolasīja kā fizisku karti. Tagad `toolMapKind` šādai kartītei atdod tukšu vērtību, ekrānā ir «nav izvēlēta», un pirms publicēšanas jāizvēlas fiziska vai interaktīva karte (vērtēšanas lapā vai pie grupas lapā «Uzdevumu sākšana»). Izvēle klātienē un attālināti ir viena un tā pati; jau izvēlēto rāda un ļauj mainīt līdz publicēšanai. Jauna datu lauka nav. Jau publicētie uzdevumi, pārkārtojumi un kartītes bez RouteMap kartes nemainās; vecam nepublicētam melnrakstam no RouteMap izvēli prasīs.
+- 5. punkta ķēde: RouteMap redaktorā režģi izslēdzot (`Bez režģa`), izslēdzas arī `participantView.grid`, bet, ieslēdzot atpakaļ, tas palika izslēgts. Šo vērtību iesaldē publicētā versija, un RouteCards to pārņem sākuma izvēlē `mapUse.show.grid`; RouteWrite tad saņem `grid: none`. Redaktoru labo RouteMap pavediens. RouteCards brīdinājums tagad nosauc cēloni un ar pogu «Rādīt režģi dalībniekam» to novērš arī jau publicētai kartes versijai. Validācija nav atslēgta.
+- Testi: `write-map-choice` (arī paslēpta režģa ceļš līdz noteicējam RouteWrite), `activity-modes` (sešas kombinācijas: klātienē, kopīga saite, kodi × fiziska, interaktīva), `map-flow`, `map-to-grade`, `map-remote`, `card-prepare`, `intake-recovery`, `layout-zoom`, `map-nav`. Dzinējs 0.20.2, Chromium. Nav pārbaudīts: īsts telefons, īsta LVM karte.
+
+## 2026-12-24 — testa vide atbildēja 429: mazāks pārbaužu patēriņš
+
+- Ap 15:15 UTC vide sāka atbildēt 429 uz visu. Ticamākais cēlonis: Cloudflare bezmaksas dienas limitu iztērēja pašu tiešsaistes pārbaudes (14 izvietošanas dienā). Cloudflare panelī tas nav apskatīts.
+- Lokāli mērīts: seši pārlūka testi kopā 1672 pieprasījumi, agrāk vismaz 13 551 (divi testi tajā mērījumā nepaspēja beigties). `smoke.mjs`: 466, nav mainīts. Pārbaudes nav izņemtas; sk. [TEST-ENV.md](TEST-ENV.md).
+- Lietotne nav mainīta. Tiešsaistē labojums vēl nav palaists: jāgaida limita atjaunošanās 00:00 UTC.
+
+## 2026-12-24 · V5.15.0 — atkārtotās aprobācijas 23 punktu apvienošana (tikai testa vidē)
+
+- Apvienots: sinhronizācija un e-pasts (1., 18.), dzinējs 0.20.2 (2., 3., 5.), RouteMap Studio (4., 6.–8.), druka (9.–17.), RouteMaster (19., 21.), RouteWrite (20., 21.). Versija 5.15.0: savietojamas jaunas funkcijas; QR un servera formāts nemainās, `Code.gs` nav mainīts.
+- RouteMap Studio: vietas meklēšanas adata, «Rādīt maršrutu», «Rādīt kartē», slēdzis simbolu mērogošanai kopā ar karti (`map.project` v3), koordinātu sistēmas noteikumi nodošanā. Navigācija: saite «RouteMaster» galvenē un telefona joslā, visas sadaļas redzamas 360 px platumā, valodas poga darbojas. Testi `map-nav`, `map-mgrs`.
+- Simulētais mācību režģis nav ieviests: īpašnieks vispirms saskaņo konceptu.
+- Pilnā regresija pēc apvienošanas atrada un ir izlabots: izdotas kartes skatā zemā logā (telefons guļus, 200 % tālummaiņa) cilnes izgāja ārpus lapas, tagad tās ritina savā joslā; poga «Saņemt» vairs nepazūd bez atbildes, ja tajā brīdī fonā pieņem citu darbu, bet sagaida to. Testa `start-stopped` kļūda (RouteMaster pats atver saņemto incidentu, un tests tajā brīdī gāja uz citu lapu) izlabota testā. `write-map-panel` daļa `loading` ar dzinēja imitāciju tiek izlaista, jo imitācija flīzes neielādē; ar īsto dzinēju tā iziet.
+- Produkcijā nekas nav publicēts.
+
+## 2026-12-24 — aprobācijas V5.14.365 1. un 18. punkts: sinhronizācija un e-pasta piedāvājums
+
+- Cēlonis 1. punktam: ierīce glabāja tikai pēdējās sinhronizācijas kontrolsummas, tāpēc divas neatkarīgas vadītāja izmaiņas nevarēja atšķirt no strīda, un vienīgā izeja bija aizstāt visu darba vidi.
+- Tagad ir trīspusēja apvienošana ar pēdējo kopīgo stāvokli (`apps/master/merge.js`), jautājums tikai par vienu un to pašu ierakstu un atjaunojamas versijas pirms aizstāšanas. Drive datnes formāts un Google pieslēgšanās nav mainīta. Sk. [ARCHITECTURE.md](ARCHITECTURE.md).
+- Pēc Google pieslēgšanās vienu reizi piedāvā e-pasta paziņojumus («Pieslēgt» / «Vēlāk»); ja adrese jau savienota, nerāda.
+- Testi: `sync-merge` (noteikumi un 400 nejauši gadījumi), `sync-devices` (divas ierīces, arī «12» un «32»), `notices-devices`, `wipe-all`. Google visur imitēts. Īsts Google konts ar divām ierīcēm vēl jāpārbauda ar roku.
+- Ierobežojums: kamēr RouteCards vai RouteCheck ir atvērts, tas otras ierīces izmaiņas neielādē; apvienošana notiek, atgriežoties RouteMaster.
+
+## 2026-12-24 — atkārtotās praktiskās aprobācijas 23 punkti: RouteWrite daļa (tikai testa vidē)
+
+- 20. punkts: rezultāta īsā koda lauks telefonā pēc katras zīmes zaudēja fokusu. Cēlonis: lapa mainās katru sekundi (laika skaitītājs pie QR), un lauku tad zīmēja no jauna, jo salīdzināja arī ierakstīto tekstu. Tagad lauks paliek tas pats; ja lapu tiešām zīmē no jauna, kods, fokuss un kursora vieta atgriežas. Kodu un piekļuves darbība nav mainīta.
+- 20. punkts, vadītāja atļaujas koda lauks (apturēts darbs un labošanas pieprasījums): katra lapas pārzīmēšana to iztukšoja, un «Ievadīt» saņēma tukšu kodu. Tagad pēc pārzīmēšanas atgriežas tas pats lauks ar kodu, fokusu, kursoru un kļūdas paziņojumu. Kļūda atkārtota ar veco būvi; `write-stopped-code` un `intake-recovery` tagad pārzīmē lapu koda ievades vidū.
+- 21. punkts, dalībnieka puse: apturētā darbā arī klātienē ir poga «Iesniegt darbu» ar apstiprinājumu. Iesniedz saglabātās atbildes; labot un mērīt vairs nevar arī pēc pārlādes; incidents un pārkāpumi paliek. Jauna datu lauka nav, ir tikai ieraksts žurnālā.
+- 4. punkts, RouteWrite daļa: kartes stūrī vienmēr rakstīts «Koordinātas: LKS-92»; agrāk publicētam uzdevumam ar MGRS režģi nosauktas abas sistēmas.
+- 2., 3. un 5. punkts, RouteWrite daļa: noņemts otrs paziņojums par flīžu kļūdu, jo ielādi, kļūdu un atkārtošanu rāda dzinējs; pievienots paziņojums par kartē iedrukāto režģi. Pārbaudīts ar dzinēju 0.20.0: visas `write-map-panel` daļas Chromium; `loading`, `frame`, `computer`, `phone`, `fingers`, `orient` un `instruments` arī WebKit un Firefox (`tests/other-browsers/swap.cjs`). Flīzes ir atdarinātas; ar īsto LVM serveri un īstā telefonā nav pārbaudīts.
+- Jauns tests `tests/write-stopped-code.cjs` (arī `ROUTE_TEST_BROWSER=webkit|firefox`). Īsts iPhone un Android nav pārbaudīts.
+- `baseline/routecheck` nav mainīts. Produkcijā nekas nav publicēts.
+
+## 2026-12-24 — atkārtotās praktiskās aprobācijas 23 punkti: RouteMaster daļa (tikai testa vidē)
+
+- 19. punkts: pārskatā ir poga «Uzdevumu sākšana». Ja ir viens uzdevums vai kartīte, tā uzreiz atver esošo RouteCards lapu; ja vairāk, vispirms ļauj izvēlēties grupas uzdevumu vai sagatavotu kartīti (ar meklēšanu). Jauna sākšanas ceļa nav.
+- 21. punkts, vadītāja puse: ja dalībnieks apturētu darbu iesniedz bez turpināšanas, rezultātos ir zīme «Iesniegts apturēts» un filtrs. Pārkāpums paliek uzskaitē, bet pats iesniegšanas ieraksts vairs netiek skaitīts kā otrs pārkāpums. RouteCards pārkāpuma lapa paskaidro, kas notiek bez atļaujas, un pasaka, ja darbs jau ir iesniegts. Datu un servera formāts nemainās.
+- 4. punkts, RouteCards daļa: dalībnieka kartē ir LKS-92 režģis arī tad, ja karte publicēta ar MGRS, jo kartītes skaitļi vienmēr ir LKS-92. Agrāk izdotu uzdevumu kartes fails joprojām sakrīt ar to kontrolsummu.
+- Būvē ar kartēm pārskats rāda RouteMap kā strādājošu moduli ar skaitļiem un saiti uz Studio; līdz šim tur bija «Izstrādē».
+- Jauns tests `tests/start-stopped.cjs`. Produkcijā nekas nav publicēts.
+
+## 2026-12-24 — testa videi var pieslēgt īsto Apps Script V11
+
+- Īpašnieka lēmums: atkārtotā aprobācija notiek ar īstu, atsevišķu V11 izvietojumu, publisko V10 neaiztiek. `Code.gs` nav mainīts.
+- Adresi ieraksta `test-env/server.json`; būve atsakās no publiskā servera. Jauns darbs `apps-script` pēc izvietošanas iziet ceļu ar īsto serveri. Soļi: [APPS-SCRIPT.md](APPS-SCRIPT.md).
+- Pārbaudīts lokāli ar aizstājēju adresi: vietne, `activity-modes`, `notices-devices`. Ar īsto serveri vēl nav pārbaudīts.
+- Drošība: testa kļūdas ziņojums publiskā Actions žurnālā izdrukāja vienu testa vides ieejas biļeti (palaidiens 51482192469). Visas vecās biļetes ir atsauktas (`TICKETS`), un testu žurnālā biļetes un frāzi tagad aizklāj.
+- Īpašnieks izvietoja V11; adrese ierakstīta `test-env/server.json`. Nākamais: atkārtotā aprobācija.
+
+## 2026-12-23 · V5.14.0 — praktiskās aprobācijas 32 punktu apvienošana (tikai testa vidē)
+
+- Apvienoti pavedienu darbi: RouteMap Studio (2., 3., 4.), RouteCards sagatavošanas soļi, vērtēšanas apstiprināšana un izpildes veids (5.–9.), saņemšana, incidenti un žurnāls (9.–12., 15.), divu ierīču paziņojumi (13., 14.), RouteWrite karte un instrumenti (16., 17., 19., 21., 24.–28.). Piesprausts dzinējs 0.19.0 (instrumenti 17.–23., 24., 25.).
+- Versija 5.14.0: savietojamas jaunas funkcijas; datu, QR un servera formāts nemainās. Code.gs nav mainīts.
+- `write-map-panel` daļu `glide` tagad laiž pēc pārējām: tā skatās kustības vidū un blakus vienpadsmit pārlūkiem reizēm nokavēja.
+- Gala pārbaudē atrasts: RouteCards izpildes veida stils saspieda arī RouteMaster aktivitātes formu šaurās kolonnās. Stils tagad attiecas tikai uz RouteCards bloku; `activity-modes` mēra, ka formas daļas ir pilnā platumā.
+- Tajā pašā formā telefonā teksti pārklājās (rindām bija nemainīgs 46 px augstums). Rindas tagad aug līdzi tekstam; to pārbauda tas pats tests.
+- Labošanas pieprasījums klātienē vairs nepazūd: par to ir paziņojums, tas gaida «Iesniegumi» → «Gaida izskatīšanu» līdz atļaujai vai termiņam, un pārskata «gaida atļauju» ved turp. Pēc «Sasaistīt un saņemt» izvēlnes skaitītāji un piezīme par nesasaistītām kartītēm mainās uzreiz. RouteCards atzīmēšanas josla vairs neaizsedz atļaujas QR. Pēc QR attēla izvēles redzams, kas jāspiež. Pārbauda `intake-recovery`.
+- `write-map-panel` un dzinēja imitācija: imitācijai nav instrumentu, tāpēc tos tur nesagaida; ar īsto dzinēju pārbaudes nav mainītas.
+- Testa vides pārbaude pēc izvietošanas tagad pagaida, līdz jaunā versija ir sasniegusi visus serverus.
+- Produkcijā nekas nav publicēts; publicēšanu izlemj īpašnieks pēc atkārtotās praktiskās aprobācijas.
+
+## 2026-12-23 — sinhronizācija un paziņojumi (aprobācijas 13. un 14. punkts)
+
+- Testa vides iemesli, nevis kļūdas: e-pasta kvota tur bija 0 un Google konts izslēgts. Tagad vēstules ir vides pastkastē `/pasts`, un Google pieslēgšanās ir ieslēgta tāpat kā publiskajā versijā. Sīkāk: [TEST-ENV.md](TEST-ENV.md).
+- Kā paredzēts: klātienes darbs, kas nav attālinātā aktivitātē, neveido servera notikumu, paziņojumu vai e-pastu.
+- Labots `apps/master/sync.js`: ja divas atvērtas ierīces katra saņēma jaunus darbus, sinhronizācija prasīja izvēlēties versiju. Tagad saņemtos darbus, sākumus, incidentus un pieprasījumus apvieno pēc ID (`joinArrivals`). Izvēli prasa tikai tad, ja abās ierīcēs mainīts vadītāja darbs, viens ieraksts atšķiras vai ieraksts vienā ierīcē dzēsts.
+- Labots `apps/family/family.js`: par darbu, kam jau ir paziņojums, pēc sinhronizācijas vairs nerodas otrs «Jauni darbi no citas ierīces». Apstiprinātā e-pasta adrese tagad ir kopā ar iesūtnēm (`inbox.mail`), tāpēc tā ir arī otrā ierīcē; vecākas versijas šo lauku ignorē.
+- Jauns tests `tests/notices-devices.cjs`: dators un telefons, īstais Code.gs, imitēts Google.
+- Nav pārbaudīts: īsta Google pieteikšanās, īsts telefons, vēstules piegāde īstā pastkastē.
+- Nākamais: īpašnieks pieslēdzas testa vidē ar atsevišķu Google kontu.
+## 2026-12-23 — praktiskās aprobācijas 9.–12. un 15. punkts: darbs nepazūd starp kodu un rezultātiem
+
+**Atkārtotā kļūda.** Kartīte no RouteMap, nodarbība sākta RouteCards bez aktivitātes, dalībnieka darbs ievadīts ar īso kodu divas reizes. Pirmā reize izlietoja vienreizējo kodu un ielika laukā garu saiti, otrā atbildēja «Kods nav atrasts», un nākamais mēģinājums izdzēsa vienīgo darba kopiju (tā bija tikai cilnes atmiņā).
+
+**Labots**
+- `apps/master/intake.js`: koda nolasīšana un darba saglabāšana ir divi atsevišķi soļi. Nolasītais (joprojām šifrētais) saturs paliek ierīcē (`route-suite:v1:intake-kept`) līdz darbs ir saglabāts; ievadot to pašu kodu, lieto paturēto saturu. Saglabāta darba kods 48 stundas rāda «Jau saņemts». Dublikātu nav, jo saglabā tas pats RouteCheck saņēmējs.
+- «Iesniegumi» rāda bloku «Saņemti, bet vēl nav pabeigti» ar iemeslu un nākamo soli. «Sasaistīt un saņemt» ar vienu pogu piesaista nodarbību jaunai vai izvēlētai klātienes aktivitātei (`linkCardFromMaster`, tas pats sasaistes kods `apps/tools/migration.js`) un saņem visus darbus, kas uz to gaidīja. Vecā sasaiste sadaļā «Dati un kopija» paliek. Garo saiti lauka vietā vairs neieliek.
+- Pārlūka kļūdas numurs vairs neparādās kā «Nezināma kļūda», ja RouteCheck neatbild.
+- Vienreizēju atbloķēšanas, labošanas un rezultāta kodu tajā pašā lapā var mēģināt vēlreiz, ja tā izmantošana neizdevās (`routeShortcode.provider.get`).
+- RouteMaster nolasa RouteCards izvēlēto izpildes veidu (`?card=…&mode=person|remote#activities`) kā jaunās aktivitātes sākuma izvēli un brīdina, ja atvērtā aktivitāte notiek citādi.
+- Izstrādātāja žurnāls: saņemšanas sākums, īsā koda rezultāts, aktivitātes un grupas atrašana, saglabāšana, paziņojums, sinhronizācija un posms, kurā saņemšana apstājās. Kodu, saišu, vārdu, atbilžu un atslēgu tur nav.
+
+**Testi**: `tests/intake-recovery.cjs` (jauns) iet pa cilvēka ceļu: kods divreiz, cits darbs pa vidu, pārlāde, sasaiste, dublikāti, saglabāšanas kļūme un atkārtojums, incidents, atļauja un labošanas pieprasījums ar īsajiem kodiem, QR attēls, žurnāls. `tests/activity-modes.cjs` atjaunināts.
+
+**Robežas**: ja serveris kodu izsniedz, bet atbilde pa ceļam pazūd, kods ir izlietots; dalībnieka darbs paliek viņa ierīcē, un viņš var izveidot jaunu kodu. Paturētie darbi nav rezerves kopijā un sinhronizācijā: tie pieder ierīcei, kas tos nolasīja. Nav pārbaudīts ar īstu kameru un īstu Apps Script.
+
+## 2026-12-23 — tiešsaistes testa vide (darbojas)
+
+- Īpašnieka lūgums: testēt, atverot pastāvīgu saiti, nevis lejupielādējot ZIP un HTML failus. Risinājums, datu nodalīšana un pieslēgšana: [TEST-ENV.md](TEST-ENV.md).
+- Jauna mape `test-env/` un darbplūsma `test-env.yml`. Būves skriptam pievienots `ROUTE_TEST_SITE=1`; bez tā būve paliek kā līdz šim. Versija būves skriptā tagad ir mainīgajā `release`.
+- Pārbaudīts lokāli ar īsto dzinēju 0.17.2 un testa serveri: ieeja ar frāzi, `activity-modes` (klātiene, kopīgā saite, individuālās saites, papīra un digitālā karte, īsais kods), `map-to-grade`, V2, telefona izmērs.
+- Īpašnieks pieslēdza Cloudflare kontu; pirmā izvietošana ir izdevusies. Pēc katras izvietošanas darbplūsma pārbauda, ka bez frāzes neviens būves fails nav pieejams, un iziet lietotāja ceļu tiešsaistē.
+- Nav pārbaudīts: īsts telefons, QR nolasīšana ar kameru, īstas karšu flīzes šajā adresē.
+- Nākamais: īpašnieka pārbaude tiešsaistē.
+
 ## 2026-12-19 · V5.8.0 — posms A: rezultāti, meklēšana, kartīšu koks, arhīvs, Apps Script
 
 **Lēmumi (lietotājs):** serveris ir Google Apps Script; vadītāja moduļi tiks sasaistīti vienā sistēmā; aktivitātes arhivē; rezultāti pa rīku blokiem ar tabulu vai pa uzdevumiem, filtri abiem; Apps Script kodu sagatavoju es, lietotājs izvieto.
@@ -26,7 +164,7 @@
 ## 2026-12-19 · V5.7.5 — pilns audits, izstrādātāja panelis, labojumi
 
 **Paveikts**
-- Pilns lietotāja audits (102 skati: telefons, dators, platekrāns) un trūkumu žurnāls, novērtējums, dalījuma rentabilitāte un plāns: [AUDIT-V5.7.5.md](AUDIT-V5.7.5.md).
+- Pilns lietotāja audits (102 skati: telefons, dators, platekrāns) un trūkumu žurnāls, novērtējums, dalījuma rentabilitāte un plāns: [AUDIT-V5.7.5.md](archive/AUDIT-V5.7.5.md).
 - Izstrādātāja panelis visai saimei (`apps/dev/`, publicēts kā `dev/`). Atvēršana: 5 ātri pieskārieni navigācijas pogai «Par rīku» vai lapas «Par rīku» virsrakstam jebkurā vadītāja rīkā; atveras jaunā logā. Sadaļas: žurnāls (kļūdas, brīdinājumi, informācija, navigācija; filtri, meklēšana, tiešraide, lejupielāde, kopēšana; apvienots ar RouteCheck darbību diagnostiku), ierīce, krātuve (struktūra, izmēri, datu pārbaude, pastāvīga krātuve), rādīšana (izkārtojuma robežas, pieskārieni, ekrāna izmērs, bez animācijām; logi telefona–platekrāna izmērā), lietotne (versija, Drive stāvoklis bez e-pasta, kešatmiņa, servisa darbinieki). Žurnāls `route-suite:devlog:v1` (līdz 600 ierakstiem) aizstāj e-pastus un garas atslēgas, neglabā failu saturu un paroles. Ieslēdzot režīmu, ieslēdzas arī vecā RouteCheck izstrādātāja kartīte.
 - Labojumi: `a.button` stils un ikonu izmērs (milzīgās ikonas RouteCards); vienāda platuma «Nodarbības gaitas» pogas; nesaistītas kartītes saite tiek atjaunota no RouteCheck puses; Master navigācijā skaitītāji (incidenti sarkanā krāsā); tajā pašā cilnē starp moduļiem nav ielādes logo; kājene datorā 37 px; moduļu pārskata saites kā pogas; uzdevuma QR prezentācijā zīmols RouteWrite; grupas nodarbības redaktorā ceļš uz kartīti pareizo atbilžu ievadei (bija strupceļš pie «Sākt»); dzēšanas loga kods sākas tukšs; mākonītis visos vadītāja rīkos; platekrānā saturs līdz 1560 px (RouteCheck pārskats līdz 2400 px); moduļu pogas režģī.
 
@@ -85,7 +223,7 @@ Pašreizējās robežas: viena pārlūka lokāla vide nav vairāku lietotāju au
 - Pievienota [dzīvā produkta koncepcija](PRODUCT-CONCEPT.md): gala mērķis, neatkarīgi un pārvaldīti režīmi, seši moduļi, dzīves cikls, atļaujas, simulācijas, dizaina standarts, izstrādes secība un pieņemšanas kritēriji. AGENTS.md nosaka obligātu lasīšanu; papildināt pēc saskaņotām idejām.
 
 ## 2026-12-18 · V5.0.2 · funkcionālais audits
-- Salīdzināti visi 88 oriģinālā RouteCheck faili ar baseline; tie identiski. Oriģinālais repo nav mainīts. [Audits, funkciju matrica un prioritātes](FUNCTIONAL-AUDIT-V5.0.2.md).
+- Salīdzināti visi 88 oriģinālā RouteCheck faili ar baseline; tie identiski. Oriģinālais repo nav mainīts. [Audits, funkciju matrica un prioritātes](archive/FUNCTIONAL-AUDIT-V5.0.2.md).
 - Esošais main CI [sekmīgs](https://github.com/cadet-tools/RouteMaster/actions/runs/50188918631), Pages [sekmīgs](https://github.com/cadet-tools/RouteMaster/actions/runs/50188920965). Konstatēts, ka testi vēl neaptver pilnu UI plūsmu. Pievienoti izolēti audita scenāriji migrācijas formātam, iestatījumiem un reālai saņemšanas iesnieguma ievadei; [Audita CI](https://github.com/cadet-tools/RouteMaster/actions/runs/50244801546) baseline 162 un Chromium plūsma sekmīgi. Master noraidīja sintētisku mantotā backup formāta pārbaudes failu; Cards valoda/profils neseko Master, dark tēma seko; Check saņemšana ar redzamajām UI pogām un failu/teksta ievadi sekmīga (100%). Atkārtota lokāla būve: 332/332 failu kontrolsummas sakrīt ar main.
 - Kritiskie trūkumi: vecā backup imports, pilnas kopijas atjaunošana, vērtēšanas un apstiprinājuma revīzijas, kontekstu maršrutēšana. Nākamais: migrācijas līgums, sintētiska v4 fixture, dry-run un atjaunošana tīrā profilā; tad komunikācijas revīzijas un Master darbplūsma. Produkcijas funkcijas šajā auditā netiek mainītas; reālie dati nav migrēti.
 
@@ -274,7 +412,7 @@ Sākumpunkts main (V5.7.3, PR #23 apvienots). Lietotājs: Master pārskatam jāa
 
 ## V5.9.2 — 2026-12-19 (stabilizācija)
 
-Pilns pārskats: [STABILIZATION-V5.9.2.md](STABILIZATION-V5.9.2.md).
+Pilns pārskats: [STABILIZATION-V5.9.2.md](archive/STABILIZATION-V5.9.2.md).
 
 - **Visu datu dzēšana.** Cēlonis: lokālā dzēšana atvienoja Google Drive, bet šifrētā kopija palika Drive, un, atkal pieslēdzoties, jaunā (tukšā) ierīce to klusi lejupielādēja. Labots: dzēšanas logs skaidri pasaka, ka Drive kopija paliek; atsevišķa izvēle «Dzēst arī Google Drive kopiju (visām ierīcēm)» (`routeDrive.eraseCloud`, neveiksmes gadījumā lokāli nekas netiek dzēsts); notīra arī sessionStorage; atvērtās Master/RouteCards/RouteCheck cilnes pārlādējas un līdz pārlādei nevar ierakstīt vecos datus.
 - **Dzēšanas logs Master** bija izjaukts (Master formu/etiķešu noteikumi pārrakstīja RouteCheck režģi) — sakārtots.
@@ -364,7 +502,7 @@ Nākamais: V5.10 attālinātās izpildes režīms pēc lietotāja aprobācijas s
 
 ## V5.10.0 — 2026-12-20 (attālinātā izpilde, 1. posms)
 
-Lietotāja aprobācija un lēmumi: attālināta izpilde kā atsevišķs režīms; kopsavilkumu aprēķina Master; Apps Script nemaina; bez servera darbs kā saite ziņā. Plāns: [REMOTE-MODE.md](REMOTE-MODE.md).
+Lietotāja aprobācija un lēmumi: attālināta izpilde kā atsevišķs režīms; kopsavilkumu aprēķina Master; Apps Script nemaina; bez servera darbs kā saite ziņā. Plāns: [REMOTE-MODE.md](archive/REMOTE-MODE.md).
 - **Aktivitātē «Izpildes veids»: Klātienē / Attālināti** (aizstāj izvēles rūtiņu, dati saderīgi — `remote`). Attālināti: kur dalībnieks sūta ziņu (tālrunis, e-pasts, e-klase, Mykoob, cits) + kontakts, papildu nosacījumi.
 - **RouteCards attālinātas grupas lapā** — «Ziņa dalībniekiem» (sveiciens, uzdevums, grupa, saite, nosacījumi, kur sūtīt ziņu, vadītāja vārds) ar «Kopēt ziņu» / «Kopēt tikai saiti». QR, īsais kods, prezentācija un drukāšana netiek rādīti.
 - **RouteWrite attālinātā uzdevumā** pēc iesniegšanas darbs tiek nosūtīts automātiski (bez pogas, bez QR un īsā koda), redzama kvīts un «Ziņa vadītājam» (vārds, grupa, skola, uzdevums, kvīts) kopēšanai. Bez servera ziņā ir darba saite, ko vadītājs atver Master → Iesniegumi.
@@ -659,4 +797,104 @@ Apps Script V10 nav mainīts.
 ## V5.13.3 — 2026-12-22 (audita noslēguma pārbaudes)
 - **Publicētā vide**: Apps Script exec URL atbild `{"ok":true,"service":"route-shortcode","version":10}` — V10 izvietots. Master, RouteCards, RouteCheck, RouteWrite publicēti ar 5.13.2 (pirms šī labojuma).
 - **Pilnā regresija GitHub** (`workflow_dispatch`, `suite=full`, īpašnieka pieprasījums noslēgt auditu): pirmajā palaišanā atklāta regresija — V5.12.11 mākoņa panelis aizstāja V5.9.7 «atcerētā ierīce pieslēdzas ar vienu klikšķi». Labots: mākoņa klikšķis atcerētā ierīcē uzreiz atjauno savienojumu (bez paroles), panelis rāda gaitu. `tests/v5129-flow.cjs` gaida, līdz grupas starts nonāk RouteMaster (lēnā vidē pārbaude notika pirms sinhronizācijas); pilnajam komplektam laika limits 15 min. Atkārtota pilnā regresija: **sekmīga** (baseline 162 pārbaudes, Apps Script V10, servera vērtēšana, module-flow ar visiem iekļautajiem scenārijiem, v5120, v5128, v5129, v51210, v51211, v51215, v5131).
+- **Novecojušie testi sakārtoti** (2026-12-22, zars `claude/project-thread-rzinal`; lietotne nav mainīta). `tests/activity-plan.cjs`, `v5116-flow.cjs` un `v5117-flow.cjs` neizgāja testu, nevis lietotnes dēļ: pirmajā Playwright `isDisabled()` slēptai izvēlnes rindai atbild «nē», abi pārējie neizvēlējās lokālo darbvietu un imitēja V5 `grade.check`, kura vairs nav. Tagad tie strādā ar īsto `Code.gs` atmiņā (jauns palīgs `tests/remote-server.cjs`). Vecās pārbaudes paliek; klāt: kopīgajā saitē nav rezultāta pirms grupas beigām, viltots iesniegums nenonāk rezultātos, otrs minējums tiek noraidīts, vecā vērtēšana ir slēgta. Visi trīs sekmīgi V5.13.3 būvē; ar trim tīšām servera kļūdām v5116/v5117 neiziet, kā vajag. Pilnā regresija nav palaista, jo lietotnes kods nav mainīts.
+- **Testi Firefox un WebKit** (2026-12-22, zars `claude/project-thread-rzinal`; lietotne nav mainīta). `tests/other-browsers/swap.cjs` palaiž esošos testus Firefox 155 un WebKit 26.6; `routemap-real.cjs` pārbauda RouteMap ar īsto dzinēju. Pārbaudīts PR 72 zars `1e6c04c` ar dzinēju 0.14.0: klātienes un attālinātais ceļš, RouteWrite ar karti un `module-flow` iziet abos. Atrasts un PR 72 izlabots: dubults kopsavilkums pēc attālinātas iesniegšanas, attēla karte WebKit privātajā logā, kalibrēšana telefonā, kļūdu cikls Firefox, ja flīze neielādējas. Īstā iPhone nekas nav pārbaudīts.
 - **Nav automatizēts / paliek praktiski**: īsts tālrunis; reāls Google konts mākoņa panelī; pilna V10 grupa īstā serverī (izvietojums apstiprināts, darbība pārbaudīta ar to pašu Code.gs atmiņā).
+
+## 2026-12-22 — karšu integrācija (zars `claude/project-thread-yow1nj`, nav publicēts)
+Sākumpunkts `main` 407b8bc (V5.13.3). Versija nav mainīta; Apps Script un vērtēšana nav mainīti. Apraksts: [MAP-INTEGRATION.md](MAP-INTEGRATION.md).
+- **Izslēgts pēc noklusējuma** (`ROUTE_MAP=1`): RouteCards pieņem maršrutu no RouteMap kā jaunu kartīti; RouteMap lapa un dzinējs testa būvē; digitālās kartes dati uzdevumā (`mp`) un to atvēršana RouteWrite.
+- **Parastā būvē mainās** tikai: rezerves kopija un Drive pazīst kartes ierakstus, `mapLink`/`mapUse` tiek pārnesti uz grupas nodarbību, pārkārtojumu un pārbaudes kopiju, un «Notīrīt visus datus» dzēš arī karšu failu datubāzi. Bez kartēm datos nekas nemainās.
+- **Kartes izvēle un panelis** (RouteWrite kartes zars) iekļauti; lokālai kartei RouteCards ir poga «Kartes fails dalībniekiem».
+- **Testi**: jauni `map-integration`, `map-flow`, `map-to-grade` (fiziska, tiešsaistes un lokāla karte; ar dzinēja imitāciju un ar dzinēju 0.9.1), `wipe-all` papildināts ar karšu failiem. Sekmīgi atkārtoti: v5127-notices, v5124-security, apps-script, server-grading, activity-plan-unit, branding, notification-export, v5128, v5129, v51210, wipe-all, remote-flow. **Pilnā regresija sekmīga** revīzijā ba94ba1 ar dzinēju 0.13.1, bez kartēm un ar kartēm: `module-flow`, visi `v51*`, attālinātā un klātienes plūsma, visi karšu testi; GitHub pilnais komplekts (51137238204), arī RouteCheck pamatkopija. Pēc tam pievienots tikai RouteMap d056156 (kalibrēšana ar pieskārienu), karšu testi atkārtoti sekmīgi. Firefox 155 un WebKit 26.6: pilnais ceļš un RouteWrite karte iziet (karšu testu pavediena pārbaude).
+- **Nav pārbaudīts**: īsts telefons, īsti karšu serveri, garāka uzdevuma QR skenēšana ar kameru. Attālinātā izpilde ar digitālo karti iziet ar servera kodu atmiņā (`map-remote`), ne ar īsto serveri.
+- **Pirms publicēšanas**: sinhronizēt būvi ar sakni, pacelt versiju; īpašniekam jāizlemj par dzinēja koda publisku redzamību.
+- **Noslēguma posms** (īpašnieka lūgums 22.12.2026, arī pilnā regresija): `engine.lock.json` fiksē dzinēju 0.16.0 (0.14.0 labo bezgalīgu kļūdu ciklu Firefox, ja flīze neielādējas; 0.15.0 — kartes aizslīdēšanu, ja laukums mainās kustības laikā; 0.16.0 pievieno MGRS režģim 100 km kvadrātu burtus ekrānā un drukā); testa būve ar citu failu to pasaka ar `ROUTE_MAP_ENGINE_UNPINNED=1`. Dalībnieka kartes attēls IndexedDB glabājas kā baiti, jo WebKit privātais logs Blob noraida; vecie ieraksti paliek lasāmi. Pārņemta RouteMap pagrieztā druka un MGRS režģis pēc izvēles. PR 74 testu labojumi iekļauti.
+- **Google Drive sinhronizācija** (`apps/master/sync.js`, mainās arī parastā būvē): programma pati ieraksta paziņojumus un to, cik darbu ierīce redzējusi, tāpēc divas ierīces reizēm lika izvēlēties versiju, lai gan neviens neko nebija mainījis. Tagad paziņojumus apvieno, ja kopš pēdējās sinhronizācijas īstos darba datus mainījusi augstākais viena ierīce; dzēstie paziņojumi paliek dzēsti. Ja darbu mainījušas abas vai atšķiras viens izskatīšanas ieraksts, izvēle paliek vadītājam kā līdz šim. Tests: `tests/drive-sync.cjs` (ar iepriekšējo kodu neiziet).
+- **Kopsavilkums dalībniekam** (`apps/family/family.js`, mainās arī parastā būvē): Firefox un WebKit pārlūkā pēc attālinātas iesniegšanas bloks parādījās divreiz, un darbu varēja nosūtīt vairākkārt, jo lapas izmaiņas pienāca, kamēr vēl rēķināja darba ID. Kļūda ir arī publicētajā V5.13.3. Tests: `tests/v5116-flow.cjs` (ar iepriekšējo kodu neiziet).
+- **«Pārbaudīt vēlreiz»** (`apps/master/intake.js`, mainās arī parastā būvē): ja to nospieda, kamēr fona saņemšana gaidīja serveri, darbs tika saglabāts, bet vadītājs redzēja «Serverī šī ieraksta vairs nav». Ieraksts bija atbrīvots, pirms pārbaude sagaidīja savu kārtu, tāpēc to paņēma fona kārta. Tagad to atbrīvo tikai pēc fona kārtas beigām. Kļūda ir arī publicētajā V5.13.3. Tests: `tests/v5120-flow.cjs`.
+- **Skriptu secība būvē ar kartēm**: kartes skripti RouteWrite lapā bija aiz `app.js`, tāpēc lēnā savienojumā lapa varēja parādīties, pirms `family.js` to pielāgo (rezultātā trūka «Izpildīts attālināti»). Tagad tie ir pirms `app.js`. Tests: `tests/v5120-flow.cjs` ar aizkavētu kartes skriptu (ar iepriekšējo secību neiziet). Parastā būve nav mainīta.
+- **Pārlūks testiem**: agrākais `remote-submit` 132. rindas apstājums bija saīsinātā Chromium (`headless_shell`) īpatnība: tas nemaina pilnekrāna loga izmēru un paziņojumus uzreiz liedz. Ar pilno Chromium (`ROUTE_TEST_CHROMIUM=/opt/pw-browsers/chromium`) `module-flow` iziet bez testa izmaiņām. `tests/browser-args.cjs` visiem pārlūka testiem papildus liedz atrast Apps Script adresi.
+
+## 2026-12-22 — RouteWrite interaktīvā karte (zars `claude/project-thread-anlxb2`, nav publicēts)
+Apraksts: [ROUTEWRITE-MAP.md](ROUTEWRITE-MAP.md). Izslēgts pēc noklusējuma (`ROUTE_MAP=1`); `baseline/` un vērtēšana nav mainīti.
+- **RouteWrite**: kartes panelis pa kreisi no kartītes, maināms platums, paplašināšana; telefonā pārslēgšana ar abu pušu stāvokļa saglabāšanu; kompass, koordinātu noteicējs, lineāls, transportieris bez gataviem mērījumiem.
+- **RouteCards**: «Karte dalībniekam» — fiziska vai digitāla, atļautie instrumenti, kartes vadība, redzamie elementi. Pēc publicēšanas nemaināms.
+- **Testi**: `write-map-none`, `write-map-panel`, `write-map-choice` sekmīgi ar dzinēju 0.5.0. Pilnā regresija nav palaista (V5.11.5).
+- **Nav pārbaudīts**: īsts telefons, īsti karšu serveri, darbs bez interneta.
+- **Saderība** (pēc īpašnieka lūguma): RouteCards brīdina, ja kartītes mērogs, režģa solis vai kalibrēšana nesader ar digitālās kartes instrumentiem; tests pārbauda, ka koordinātu noteicējs saglabā kartes mērogu vairākos tālinājumos. Dzinējs 0.6.1.
+- **Lineāls kartītes mērogā**: 1 cm uz lineāla ir tikpat, cik uz drukātas kartes šajā mērogā; pielaide milimetros atbilst. Kompasa malai paliek 1 : 25 000, par to RouteCards brīdina. Dzinējs 0.9.0.
+- **Kompass telefonā**: poga izmēra atjaunošanai un izvēle, ko griež divi pirksti. Slēpjot punktus, izslēdzas arī maršruta līnija. OpenStreetMap licences saite pēc iesniegšanas. Dzinējs 0.13.0.
+
+## 2026-12-23 — izkārtojums visās pārlūka tālummaiņās (zars `claude/project-thread-og5ktd`, nav publicēts)
+Praktiskās aprobācijas 11. punkts (un 10. punkta tālummaiņas daļa). Sākumpunkts PR 72 zars e6d3009. Versija, dati un `baseline/` nav mainīti. Kļūdas ir arī publicētajā V5.13.3.
+- **Kopīgais cēlonis**: pārlūka tālummaiņa padara logu šaurāku un zemāku CSS pikseļos (1366×650 ekrāns pie 200 % ir 683×325). Izkārtojuma robežas bija pārbaudītas telefonam un pilnam datora platumam, bet ne platumam starp tiem.
+- **RouteCheck «Rezultāti»**: divas pogas virs darba kļuva 220 px augstas (platuma pamats kolonnā kļuva par augstumu); saraksts un darbs spiedās blakus, lai gan vietas nebija, un koordinātas lūza pa cipariem. Tagad šaurā logā saraksts ir virs darba.
+- **Master**: «Uzdevumi» nosaukums lūza pa zilbēm, jo četras pogas atņēma platumu; «Rezultāti» poga «Atvērt» 1367–1520 px logā zaudēja rāmi un uzdevuma nosaukums bija pa vārdam rindā; «Nodarbības gaita» pogas izgāja no kartītes; «Incidenti» virsrakstā bija redzams HTML; dzēšanas pogas teksts tumšajā režīmā bija grūti salasāms.
+- **RouteCards** grupas lapa 360 px ekrānā bija platāka par telefonu. **RouteWrite** kontrolpunktu apļi telefonā bija saplacināti ovālos.
+- **Zemi logi** (telefons guļus, 175–200 %): galvene, uzdevuma izvēle un cilnes kopā aizņēma vairāk nekā pusi ekrāna; tagad uzdevuma izvēle un cilnes ir vienā rindā.
+- **Pogu rindas**, kas neietilpst, platākā logā veido vienādas kolonnas, nevis četras joslas visā platumā; tās pārrēķina arī pēc sānu izvēlnes sakļaušanas.
+- **Tests**: jauns `tests/layout-zoom.cjs` — 31 skats × 33 loga izmēri (67–200 % uz 1366, 1536 un 1920 px ekrāna; 360, 375, 390 un 430 px telefons un planšetes abās orientācijās). Ar e6d3009 būvi neiziet, ar labojumu iziet. Sekmīgi arī `visual-quality` un `mobile-suite`. Pilnā regresija šajā zarā nav palaista (V5.11.5).
+- **Nav šajā zarā**: RouteCards kartītes tabula («nevērtē»), RouteMap Studio un RouteWrite kartes panelis — tos labo savos zaros; pēc apvienošanas pārbaudi atkārto. Īsts telefons nav pārbaudīts.
+
+## 2026-12-23 · Praktiskās pārbaudes labojumi: aktivitātes veids, saņemšana, karte pie kartītes (nav publicēts)
+
+**Cēloņi (vadītāja pārbaude ar Windows komplektu, 12., 13., 14., 16. punkts).** Programmas kļūdas, nevis komplekta ierobežojumi.
+- RouteCards logs «Pievienot grupu» vienmēr veidoja klātienes grupu ārpus RouteMaster un to neteica, tāpēc attālinātam darbam bija QR.
+- Aktivitātes grupa, kas atvērta no RouteCards izvēlnes (bez `activity`/`group` adresē), pazaudēja aktivitāti: izpildes veidu lasīja no adreses, nevis no nodarbības.
+- RouteMaster nepazina ārpus aktivitātes izsniegta uzdevuma darbu un rādīja tikai «nav vadītāja datu»; vienreizējais īsais kods pirmajā mēģinājumā bija iztērēts.
+
+**Paveikts**
+- `toolActivityContext()` / `toolActivity()`: izpildes veidu, iesūtni un nosacījumus nosaka nodarbības pašas aktivitāte, tad adrese. Iesūtni RouteCards sagatavo fonā arī tad, ja kāda sagatavota nodarbība pieder attālinātai aktivitātei (viens pieprasījums vienlaikus).
+- Aktivitātē izveidota jauna kartīte «Uzdevumu sākšanā» uzreiz ir savas grupas rinda ar laiku, veidu un «Sākt».
+- «Dot kartīti aktivitātes grupai»: esoša grupa vai jauna aktivitāte; kartīte uz RouteMaster aiziet līdzi (`?card=<id>`). Ātrā grupa paliek un ir nosaukta par klātienes grupu bez aktivitātes.
+- Saņemšana: nesasaistīta uzdevuma darbs tiek atpazīts, izskaidrots un pēc «Sasaistīt un saņemt» saņemts bez jauna koda (`route-suite:v1:intake-waiting` cilnes glabātuvē, saturs šifrēts).
+- 7. punkts: `routeSuite.mapLinks()` — atvērt, drukāt dalībnieka un vadītāja karti, rediģēt (jauna versija), atvērt projektu; RouteCards kartītē, iestatījumos un «Uzdevumu sākšanā», RouteMaster pie uzdevuma. Izsniegtā versija nemainās.
+- Kartes bloks un kartes izvēle kartītē ir redzami uzreiz pēc nodošanas no RouteMap, nevis tikai pēc nākamās pārzīmēšanas (`map-choice.js`; pārbauda `map-to-grade`).
+- Pēdējie atradumi: Safari dzinējā (WebKit) nevarēja izlabot vienu koordinātes ciparu, jo pilns lauks ciparu nepieņēma (`answer-edit.mjs`); «Iesniegumi» pilnu saiti vairs nerāda ar lielajiem burtiem; atstarpe zem «Visas aktivitātes».
+- Dzinējs 0.17.2 (punktu likšanas režīmā dubultskāriens karti netuvina), kopš 0.17.1: otrā koordinātu metode «Nulle kvadrāta stūrī vai pie malas» ar diviem paņēmieniem tekstā un attēlos; punktu nosaukumi PDF nepārklājas.
+
+**Testi**: `tests/activity-modes.cjs` (jauns): klātiene un attālināti (kopīgā, individuālā saite) × fiziska un interaktīva karte, vadītāja ceļš ar pogām, īsais kods un pilnā saite, grupa bez aktivitātes. `v5129-flow` un `v51210-flow` jauno kartīti sāk no grupas rindas, jo «Publicēt bez grupas» aktivitātes grupai vairs nerāda.
+
+**Pilnā regresija** uz gala versijas ced2e67 (dzinējs 0.17.2): Chromium visi 54 testi bez kartēm un ar kartēm; GitHub pilnais komplekts [51339294126](https://github.com/cadet-tools/RouteMaster/actions/runs/51339294126) sekmīgs; Firefox un WebKit šodien mainītās daļas bez lietotnes kļūdām (daļa pārbaužu uz 1f8f215). Pēc tam mainīta tikai divu testu gaidīšana. Izmēģinājuma ZIP ir no ced2e67.
+
+**Nav pārbaudīts**: īstais Apps Script serveris, īsts tālrunis.
+
+## 2026-12-23 — Pielāgojamas RouteCards kartītes (izmēģinājuma 4., 5. un 10. punkts; nav publicēts)
+Zars `claude/project-thread-7stusl`, no PR 72. Apraksts, cēloņi un robežas: [CARD-COLUMNS.md](CARD-COLUMNS.md). `baseline/` nav mainīts.
+- **«dots»**: pieder rindai, nevis visai kolonnai; bez vērtībām to nevar izvēlēties; kolonna nepazūd arī jau izdotos uzdevumos. Statusi vienā izvēlnē.
+- **Kartītes redaktors**: kolonnu nosaukumi, pievienošana, noņemšana, secība, veids, pielaide; savas veidnes; publicētam uzdevumam jauna versija.
+- **Posmu tabula**: kolonna nav šaurāka par statusu, pogas vairs nepārklāj laukus; šaurākā logā tabula ritinās savā rāmī.
+- **Serveris**: sagatavots V11, nav izvietots; V10 kods saglabāts `Code-V10.gs`.
+- **Testi**: jauni `card-columns`, `card-columns-look`, `card-columns-remote`; sekmīgi arī RouteCheck bāzes 162, module-flow un pārējās plūsmas, ar kartēm (dzinējs 0.16.0) un bez tām. `write-map-panel` vienreiz neizdevās paralēlā slodzē (kartes slīdēšanas laiks), atsevišķi sekmīgs.
+- **Nav pārbaudīts**: īsts telefons, īsts Apps Script V11, Firefox un Safari.
+
+## 2026-12-23 — Izkārtojuma audits apvienotajā versijā (izmēģinājuma 10. un 11. punkts; nav publicēts)
+Zars `claude/project-thread-og5ktd`, virs apvienotā `claude/project-thread-yow1nj` ar dzinēju 0.17.0. `baseline/` nav mainīts.
+- **RouteMap, kartes versijas skats**: šaurā vai zemā logā (150–200 %, telefons guļus) nosaukums pārklājās ar cilnēm. Tagad nosaukums saīsinās, versijas žetons paliek tajā pašā rindā, cilnes ritinās.
+- **RouteWrite tabula blakus kartei**: koordinātes laukā nebija redzams pēdējais cipars, jo visas kolonnas bija vienādi platas. Koordinātu kolonnas platumu tagad nosaka ciparu skaits.
+- **RouteCards «Dot kartīti aktivitātes grupai»**: poga stāvēja 6 px zemāk par izvēlni.
+- **Tests**: `layout-zoom` ar kartēm pārbauda 35 skatus (bez kartēm 33) × 33 loga izmērus, arī kartes saites, kartītes došanu grupai un versijas lapas. `write-map-panel` pārbauda, ka blakus kartei redzama visa koordināte.
+- **Nav pārbaudīts**: īsts telefons, šīs izmaiņas Firefox un Safari, pilnā regresija pēc šī commit.
+
+## 2026-12-23 — RouteWrite karte pēc 32 punktu aprobācijas (16., 26., 27., 28. punkts; nav publicēts)
+Zars `claude/project-thread-anlxb2`. `baseline/` nav mainīts. Apraksts: [ROUTEWRITE-MAP.md](ROUTEWRITE-MAP.md).
+- **16**: uzdevuma kartes mērogs pastāvīgi augšējā joslā; ekrāna mērogs atsevišķi un sīkāk.
+- **26**: lielāks, pulsējošs robežas rokturis ar 30 px (skārienekrānā 40 px) satveršanas laukumu.
+- **27**: kājene centrēta pēc kartītes paneļa platuma. Cēlonis: centrēšana bija piesaistīta loga, nevis paneļa platumam.
+- **28**: visas 12 izvēles jau darbojās. Atrasta un novērsta viena nepilnība: «Visa karte» mainīja tuvinājumu arī bez tālummaiņas atļaujas.
+- **21**: metodes izvēle ir mazs logs; otrajai metodei trīs skati mainās pa vienam (dzinēja slīdnis).
+- **17, 19**: kompass atveras mazāks un ar nejauši pagrieztu skalu; atkārtota atvēršana to neorientē.
+- **3, 24, 25**: dara dzinējs; RouteWrite pārbaudīts, ka, mainot kartes veidu, karte nepazūd un robeža ir katram slānim sava.
+- **Vajag** dzinēju pēc 0.18.0 (V2 PR 40). Ar 0.17.2 metodes logs rāda skatus zem cita un kompass atveras kā iepriekš.
+- **Testi**: `write-map-panel` (jaunas daļas `frame`, `orient`, `permissions`) ar 0.18.0 un PR 40, `write-map-choice`, `write-map-none` ar 0.17.2, Chromium, zīmētas kartes flīzes.
+- **Nav pārbaudīts**: īsts telefons, īstās LVM kartes, Firefox un Safari pēc šīm izmaiņām.
+## 2026-12-23 — RouteCards sagatavošanas soļi un izpildes veids (32 punktu 5., 6., 7. un 8. punkts; nav publicēts)
+Zars `claude/project-thread-7stusl`, no c2d52b1. Apraksts: [CARD-PREPARE.md](CARD-PREPARE.md). `baseline/` nav mainīts, serveris nav mainīts.
+- **Soļu josla** kartītei, vērtēšanai un uzdevumu sākšanai; vērtēšanu apstiprina pirms pirmās publicēšanas, atkārtoti tikai pēc tās maiņas.
+- **Pogas** kartītes un vērtēšanas lapas augšā un apakšā; atbilžu poga abās vietās rāda vienu stāvokli.
+- **Izpildes veids** jāizvēlas ar vārdiem pirms grupas; kartes veids ir atsevišķi. Pirms «Sākt» rindā redzams abi un RouteMaster aktivitāte.
+- **Cēlonis nemanāmai klātienes nodarbībai**: «Uz uzdevumu sākšanu» publicēja uzreiz, un ātrā grupa bija redzamākā forma lapā. Tagad poga tikai atver lapu, ātrā grupa ir aizvērtā blokā.
+- **Testi** (automātiski, imitēts serveris ar īsto Code.gs): jauns `card-prepare`; `activity-modes` sešas kombinācijas; module-flow, map-flow, map-to-grade, map-remote, v5116–v5131, card-columns (3), write-map-choice, layout-zoom, activity-plan.
+- **Nav pārbaudīts**: īsts telefons, īsts serveris, Firefox un Safari šīm izmaiņām.
+- **Nākamais**: RouteMaster nolasa `mode` (integrācijas zars), apvienošana, tiešsaistes pārbaude.

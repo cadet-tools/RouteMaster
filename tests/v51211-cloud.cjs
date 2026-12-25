@@ -16,7 +16,7 @@ module.exports = async ({browser, site}) => {
             assert.ok(await page.locator('.route-cloud-pop #drive-connect').isVisible(), 'connect button in the panel');
             assert.ok(await page.locator('.route-cloud-pop [data-cloud-settings]').isVisible(), 'link to all settings');
             // V5.12.13: no saved sign-in fill — Drive password fields are «new-password», search fields «off».
-            assert.ok(await page.evaluate(() => [...document.querySelectorAll('.route-cloud-pop input[type=password]')].every(i => i.autocomplete === 'new-password')));
+            assert.ok(await page.evaluate(() => [...document.querySelectorAll('.route-cloud-pop input[type=password]')].every(i => i.getAttribute('autocomplete') === 'new-password')));
             assert.ok(await page.evaluate(() => [...document.querySelectorAll('input[type=search]')].every(i => i.getAttribute('autocomplete') === 'off')));
             const box = await page.locator('.route-cloud-pop').boundingBox();
             assert.ok(box.x >= 0 && box.x + box.width <= 1280, 'panel inside the window');
@@ -45,7 +45,7 @@ module.exports = async ({browser, site}) => {
 if (require.main === module) {
     (async () => {
         const { chromium } = require('playwright');
-        const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: ['--no-sandbox'] });
+        const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: require('./browser-args.cjs') });
         const newContext = browser.newContext.bind(browser);
         browser.newContext = async (options = {}) => {
             const context = await newContext(options);

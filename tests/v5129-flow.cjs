@@ -35,7 +35,9 @@ module.exports = async ({browser, site}) => {
         await Promise.all([page.waitForURL(/routecards\//), page.locator('#give-card a.button').click()]); await toolReady();
         await page.waitForFunction(() => page === 'editor' && !!workspace.activeId);
         await page.evaluate(() => { title = 'Kartīte V5129'; refs = sampleRefs(coordinateDigits(cfg.coordDigits)).slice(0, 3); saveWorkspace(); page = 'qr'; render(); });
-        await page.locator('[data-a=publish]').first().click();
+        // A new card made in the activity is the group's own session: its row has the time and «Sākt».
+        await page.locator('[data-route-time-form] button[type=submit]').first().click(); await page.locator('[data-route-time-form].ok').first().waitFor();
+        await require('./start-group.cjs').press(page, page.locator('[data-a=grpStart]').first());
         await page.waitForFunction(() => !!publicTask && routeSuite.assignments(toolContext).some(a => /^#task=/.test(a.learner || '')));
     };
     const libraryCard = async (end = false) => {
@@ -139,7 +141,7 @@ module.exports = async ({browser, site}) => {
 if (require.main === module) {
     (async () => {
         const { chromium } = require('playwright');
-        const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: ['--no-sandbox'] });
+        const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: require('./browser-args.cjs') });
         const newContext = browser.newContext.bind(browser);
         browser.newContext = async (options = {}) => {
             const context = await newContext(options);

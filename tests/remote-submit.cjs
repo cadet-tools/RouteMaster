@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 // publish (task carries inbox id) → participant submits on the phone → short code appears by itself → "send remotely"
 // gives a receipt (resend = same receipt) → Master "Iesniegumi" takes, saves and acknowledges → the participant sees
 // "received"; the submission short code entered in Master is resolved and recognised as already received.
-module.exports = async ({browser, site}) => {
+module.exports = async ({browser, site, card}) => {
     // V5.12.7: the participant flow, inboxes, sessions and grading run on the real server/apps-script/Code.gs (V9) in memory —
     // the earlier V2 imitation could not register remote access, so the remote message never appeared. Only short codes
     // (with the slow / V2 switches), and the e-mail confirmation (fixed code 482913) stay imitated here.
@@ -81,9 +81,10 @@ module.exports = async ({browser, site}) => {
         await Promise.all([teacher.waitForURL(/routecards\//), teacher.locator('#give-card a.button').click()]);
         await teacher.waitForFunction(() => typeof page === 'string' && page === 'editor');
         await teacher.evaluate(() => { title = 'Attālinātā kartīte'; refs = sampleRefs(coordinateDigits(cfg.coordDigits)).slice(0, 3); saveWorkspace(); });
+        if (card) await card(teacher); // tests/card-columns-remote.cjs
         // RouteCards prepares the inbox in the background when it opens; publishing itself never waits for the network.
         await teacher.waitForFunction(() => !!routeInbox.current());
-        await teacher.locator('[data-a=showQr]').first().click();
+        await require('./start-group.cjs').fromCard(teacher);
         await teacher.waitForFunction(() => !!publicTask && !!assignmentLink && routeSuite.assignments(toolContext).some(a => /^#task=/.test(a.learner || '')));
         const lesson = await teacher.evaluate(() => ({url: assignmentLink, ib: publicTask.ib, task: workspace.activeId, ctx: toolContext, inbox: JSON.parse(localStorage.getItem('route-suite:v1:inbox')),
             answers: refs.map(record => Object.fromEntries(fields.map(([key]) => [key, String(record[key] || '')])))}));
@@ -346,7 +347,8 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('#main').getByText(/· 1 darbi/).first().waitFor();
         await teacher.locator('.route-find-btn').waitFor();
         await teacher.locator('.route-find-btn').click();
-        await teacher.locator('#route-find-q').fill('parde vertesana');
+        // The settings belong to the library card; the started session keeps its own name (renamed above).
+        await teacher.locator('#route-find-q').fill('attalinata vertesana');
         await teacher.locator('#route-find-list a', {hasText: 'vērtēšana un laiks'}).first().click();
         await teacher.waitForFunction(() => typeof page === 'string' && page === 'settings');
         assert.equal(await learner.locator('.route-find-btn').count(), 0, 'no search for participants');
@@ -397,6 +399,8 @@ module.exports = async ({browser, site}) => {
         // Server still V2 (as right after this release): the message carries the full link and says why.
         server.v2 = true;
         await teacher.goto(site + 'routecards/?' + new URLSearchParams({activity: lesson.ctx.activity, group: lesson.ctx.group, task: lesson.task, view: 'qr'}));
+        // An ended session has no message to send, so this one is opened again (it was closed above).
+        await teacher.evaluate(async () => { await appReady; delete activeRecord().closed; saveWorkspace(); page = 'qr'; render(); });
         // V5.11.2: the user sees a plain note (server versions are for developer mode).
         await teacher.locator('#remote-give [data-link-note]').filter({hasText: /neizdevās izveidot/}).waitFor();
         // V5.11.2: the remote group row offers the message, not the QR or presentation, counts RouteMaster work and is marked.

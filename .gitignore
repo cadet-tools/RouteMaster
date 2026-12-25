@@ -1,1 +1,5 @@
 /dist/
+/apps/map/engine.js
+/dist-test/
+.wrangler/
+dist-production/

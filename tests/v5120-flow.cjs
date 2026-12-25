@@ -11,6 +11,7 @@ module.exports = async ({browser, site}) => {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'server', 'apps-script', 'Code.gs'), 'utf8'), gs);
     gs.install();
     const calls = [];
+    let slowTake = 0;
     let releaseRegistration;
     const registrationGate = new Promise(resolve => { releaseRegistration = resolve; });
     const mock = ctx => ctx.route('https://script.google.com/**', async route => {
@@ -20,6 +21,7 @@ module.exports = async ({browser, site}) => {
         if (body.action) calls.push(body.action);
         if (body.action === 'grade.key') await registrationGate;
         const out = req.method() === 'GET' ? gs.doGet().text : gs.doPost({postData: {contents: JSON.stringify(body)}}).text;
+        if (body.action === 'inbox.take' && slowTake) await new Promise(done => setTimeout(done, slowTake));
         return route.fulfill({contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: out});
     });
     const teacherCtx = await browser.newContext({viewport: {width: 1280, height: 900}});
@@ -58,6 +60,13 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('#give-card button[type=submit]').click();
         await teacher.locator('.chosen-card').filter({hasText: 'V512 kartīte'}).waitFor();
         const groupId = await teacher.evaluate(id => routeSuite.read('master').activities.find(a => a.id === id).groups[1], activityId);
+        // The page scrolls smoothly to the chosen card for about half a second. A click during it can be pressed on the link and
+        // released beside it, so wait until the link has stood still for a while.
+        await teacher.waitForFunction(() => {
+            const top = document.querySelector('.chosen-card a.button').getBoundingClientRect().top, seen = window.linkSeen;
+            if (seen?.top !== top) { window.linkSeen = {top, at:performance.now()}; return false; }
+            return performance.now() - seen.at > 300;
+        });
         await Promise.all([teacher.waitForURL(/routecards\/.*view=qr/), teacher.locator('.chosen-card a.button', {hasText: 'Atvērt uzdevuma lapu'}).click()]);
         await teacher.waitForFunction(() => typeof page === 'string' && page === 'qr' && !!activeRecord()?.cardId);
         await settled(teacher);
@@ -65,7 +74,7 @@ module.exports = async ({browser, site}) => {
         await teacher.locator('.grp-row.on [data-route-time-form] [name=limit]').fill('20');
         await teacher.locator('.grp-row.on [data-route-time-form] button[type=submit]').click();
         await teacher.locator('.grp-row.on [data-route-time-form].ok').waitFor();
-        await teacher.locator('.grp-row.on [data-a=grpStart]').click();
+        await require('./start-group.cjs').press(teacher, teacher.locator('.grp-row.on [data-a=grpStart]'));
         await teacher.waitForFunction(() => !!publicTask && publicTask.rm === 1 && !!assignmentLink);
         const [taskId, pubId] = await teacher.evaluate(() => [workspace.activeId, publicTask.id]);
         // 2. Message waits for the short link (loading bar, never the long link first); then two personal links.
@@ -167,11 +176,22 @@ module.exports = async ({browser, site}) => {
         assert.equal(await record.locator('details.case-more').evaluate(d => d.open), true, 'details of the selected record open');
         assert.match(await record.locator('.case-facts').innerText(), /Līga Ozoliņa[\s\S]*atbildes/, 'record names the participant and the problem');
         await teacher.waitForTimeout(900); await shot(teacher, 'v5127-focus');
+        // The check starts while a background round is waiting for the server. That round must not take the entry first:
+        // the check would then say «not on the server any more» although the work was saved.
+        slowTake = 1500;
+        const roundsBefore = calls.filter(x => x === 'inbox.take').length;
+        await teacher.evaluate(() => dispatchEvent(new Event('online')));
+        while (calls.filter(x => x === 'inbox.take').length === roundsBefore) await teacher.waitForTimeout(50);
         await record.locator('[data-case-retry]').click();
         await teacher.locator('#assignment-list .notice.ok', {hasText: 'Saņemts un saglabāts rezultātos'}).waitFor({timeout: 40000});
+        slowTake = 0;
         await teacher.waitForFunction(() => routeData.works().some(w => w.name === 'Līga Ozoliņa' && w.detail?.trust?.state === 'verified'), null, {timeout: 40000});
         const closed = await teacher.evaluate(id => routeNotices.cases().find(c => c.id === id), caseId);
         assert.ok(closed.archived && closed.lastCheck?.status === 'saved' && closed.history.some(h => h.type === 'check'), 'check result kept with the record');
+        // An entry that really is gone (here: just received and removed from the server) must still be reported as gone.
+        const goneCheck = await teacher.evaluate(ref => masterIntake.retry('gone:' + ref), closed.ref);
+        assert.equal(goneCheck.status, 'not-found');
+        assert.match(goneCheck.text, /Serverī šī ieraksta vairs nav/);
         await shot(teacher, 'v5127-retry');
         // V5.12.7: every kind of notice opens its object. Work start → that participant's start in the group page.
         const openNotice = async id => { await teacher.goto(site + '#overview'); await teacher.locator('.route-bell-btn').click(); await teacher.locator(`.route-bell-item[data-id="${id}"]`).click(); };
@@ -199,9 +219,14 @@ module.exports = async ({browser, site}) => {
         assert.match(teacher.url(), /#overview$/, 'no navigation to a missing work');
         await teacher.keyboard.press('Escape');
         // «Waiting on the server» list from the tools' summary notice.
+        // Nothing is really waiting, so a background round would rightly remove this notice: keep the rounds' lock meanwhile.
+        await teacher.evaluate(() => new Promise(held => { navigator.locks.request('route-remote-round', () => new Promise(done => { window.releaseRound = done; held(); })); }));
         await teacher.evaluate(() => routeNotices.add({kind:'remote', category:'submission', id:'remote-pending', title:'Attālināti ieraksti gaida saņemšanu: 1', detail:'darbi 1', href:'#inbox', target:'section:pending'}));
-        await openNotice('remote-pending');
+        // Already on the overview; opening it again would reload the page in WebKit and drop the lock.
+        await teacher.locator('.route-bell-btn').click();
+        await teacher.locator('.route-bell-item[data-id="remote-pending"]').click();
         await teacher.locator('.inbox-pending.route-focus').waitFor({timeout: 15000});
+        await teacher.evaluate(() => releaseRound());
         await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => /Aizdomīgi attālināti ieraksti: Šim darbam vajag|Aizdomīgi attālināti ieraksti: Individuālā saite jau izmantota/.test(x.title)), null, {timeout: 20000}).catch(() => {});
         const notices = await teacher.evaluate(() => (routeNotices.read().items || []).map(x => x.title).join('\n'));
         assert.match(notices, /Individuālā saite jau izmantota/, 'server incident shown in Master: ' + notices);
@@ -214,6 +239,8 @@ module.exports = async ({browser, site}) => {
         await teacher.waitForFunction(p => !!localStorage.getItem('route-suite:v1:released:' + p), pubId, {timeout: 20000});
         await learner.locator('[data-remote-check]').first().click();
         await learner.locator('[data-remote-summary]').waitFor({timeout: 20000});
+        // In a build with maps the panel arrives late on a slow connection: the page must not be drawn before it is complete.
+        await mobile.route('**/js/ui/write-map.js*', async route => { await new Promise(done => setTimeout(done, 1500)); await route.continue(); });
         await learner.locator('[data-remote-summary]').click();
         await learner.waitForFunction(() => typeof page !== 'undefined' && page === 'result' && !!fbView, null, {timeout: 30000});
         await learner.locator('.fbx-mode', {hasText: 'Izpildīts attālināti'}).waitFor();
@@ -239,7 +266,7 @@ module.exports = async ({browser, site}) => {
 if (require.main === module) {
     (async () => {
         const { chromium } = require('playwright');
-        const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: ['--no-sandbox'] });
+        const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: require('./browser-args.cjs') });
         // V5.12.8: run alone exactly like inside module-flow — the local workspace is chosen up front (otherwise Master shows
         // the sign-in step and there is no activity form) and the real Apps Script is never reached.
         const newContext = browser.newContext.bind(browser);

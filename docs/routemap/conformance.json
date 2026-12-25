@@ -1,0 +1,735 @@
+{
+ "about": "map.project pārbaudes gadījumi jebkurai realizācijai. \"set\" un \"remove\" lieto ceļus ar punktiem uz \"base\" kopijas.",
+ "cases": [
+  {
+   "name": "tiešsaistes projekts",
+   "base": "project.json",
+   "expect": "ok"
+  },
+  {
+   "name": "nekalibrēts PDF",
+   "base": "project-uncalibrated.json",
+   "expect": "ok"
+  },
+  {
+   "name": "maršrutā punkts divreiz",
+   "base": "project.json",
+   "set": {
+    "routes.0.pointIds": [
+     "pt-s",
+     "pt-1",
+     "pt-s"
+    ]
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "maršruts bez punktiem, vēl top",
+   "base": "project.json",
+   "set": {
+    "routes.0.pointIds": []
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "nav neviena punkta un maršruta",
+   "base": "project.json",
+   "set": {
+    "points": [],
+    "routes": []
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "jaunāka shēma",
+   "base": "project.json",
+   "set": {
+    "v": 4
+   },
+   "expect": "newer"
+  },
+  {
+   "name": "cita shēma",
+   "base": "project.json",
+   "set": {
+    "schema": "map.published"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "nezināms lauks",
+   "base": "project.json",
+   "set": {
+    "activityId": "a1"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "trūkst lauka",
+   "base": "project.json",
+   "remove": [
+    "grid"
+   ],
+   "expect": "invalid"
+  },
+  {
+   "name": "nezināms punkta lauks",
+   "base": "project.json",
+   "set": {
+    "points.0.angle": "79"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "tukšs nosaukums",
+   "base": "project.json",
+   "set": {
+    "name": " "
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "punkta nosaukumā komats",
+   "base": "project.json",
+   "set": {
+    "points.1.name": "KP,1"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "punkta nosaukums garāks par 10",
+   "base": "project.json",
+   "set": {
+    "points.1.name": "Kontrolpunkts"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "atkārtots punkta id",
+   "base": "project.json",
+   "set": {
+    "points.1.id": "pt-s"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "maršrutā neesošs punkts",
+   "base": "project.json",
+   "set": {
+    "routes.0.pointIds": [
+     "pt-s",
+     "pt-x"
+    ]
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "vairāk par 60 posmiem",
+   "base": "project.json",
+   "set": {
+    "routes.0.pointIds": [
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1",
+     "pt-s",
+     "pt-1"
+    ]
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "platums ārpus robežām",
+   "base": "project.json",
+   "set": {
+    "points.0.pos.lat": 91
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "tiešsaistes kartei attēla pikseļi",
+   "base": "project.json",
+   "set": {
+    "points.0.pos": {
+     "space": "image",
+     "x": 1,
+     "y": 1
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "nekalibrētai kartei ģeogrāfiskas koordinātas",
+   "base": "project-uncalibrated.json",
+   "set": {
+    "points.0.pos": {
+     "space": "wgs84",
+     "lat": 57,
+     "lng": 24
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "nekalibrētai kartei režģis",
+   "base": "project-uncalibrated.json",
+   "set": {
+    "grid": {
+     "type": "lks92",
+     "stepM": 1000
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "punkts ārpus attēla",
+   "base": "project-uncalibrated.json",
+   "set": {
+    "points.0.pos.x": 3001
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "kalibrēta bez kalibrācijas",
+   "base": "project-uncalibrated.json",
+   "set": {
+    "source.georef": "calibrated"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "PDF bez lapas",
+   "base": "project-uncalibrated.json",
+   "set": {
+    "source.page": null
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "nezināms tiesību statuss",
+   "base": "project.json",
+   "set": {
+    "source.rights.print": "yes"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "redakcija nulle",
+   "base": "project.json",
+   "set": {
+    "revision": 0
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "punktu noformējums",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": "#0070c0",
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": null,
+       "labelColor": "#000000",
+       "labelOutline": "#ffffff",
+       "sizeMm": null,
+       "lineMm": 0.6
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Tornis",
+       "strokes": [
+        {
+         "color": null,
+         "width": 2.5,
+         "points": [
+          {
+           "x": 6,
+           "y": 30
+          },
+          {
+           "x": 18,
+           "y": 6
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "points.1.symbol": "own-1"
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "2. shēma bez noformējuma",
+   "base": "project.json",
+   "set": {
+    "v": 2
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "1. shēma ar noformējumu",
+   "base": "project.json",
+   "set": {
+    "look": {
+     "base": {
+      "color": "#0070c0",
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": null,
+       "labelColor": "#000000",
+       "labelOutline": "#ffffff",
+       "sizeMm": null,
+       "lineMm": 0.6
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Tornis",
+       "strokes": [
+        {
+         "color": null,
+         "width": 2.5,
+         "points": [
+          {
+           "x": 6,
+           "y": 30
+          },
+          {
+           "x": 18,
+           "y": 6
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "noformējums neesošam punktam",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": "#0070c0",
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": null,
+       "labelColor": "#000000",
+       "labelOutline": "#ffffff",
+       "sizeMm": null,
+       "lineMm": 0.6
+      },
+      "pt-x": {
+       "color": "#0070c0",
+       "labelColor": null,
+       "labelOutline": null,
+       "sizeMm": 8,
+       "lineMm": null
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Tornis",
+       "strokes": [
+        {
+         "color": null,
+         "width": 2.5,
+         "points": [
+          {
+           "x": 6,
+           "y": 30
+          },
+          {
+           "x": 18,
+           "y": 6
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "noformējumā nederīga krāsa",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": "red",
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": null,
+       "labelColor": "#000000",
+       "labelOutline": "#ffffff",
+       "sizeMm": null,
+       "lineMm": 0.6
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Tornis",
+       "strokes": [
+        {
+         "color": null,
+         "width": 2.5,
+         "points": [
+          {
+           "x": 6,
+           "y": 30
+          },
+          {
+           "x": 18,
+           "y": 6
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "noformējumā par lielu simbols",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": "#0070c0",
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 21,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": null,
+       "labelColor": "#000000",
+       "labelOutline": "#ffffff",
+       "sizeMm": null,
+       "lineMm": 0.6
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Tornis",
+       "strokes": [
+        {
+         "color": null,
+         "width": 2.5,
+         "points": [
+          {
+           "x": 6,
+           "y": 30
+          },
+          {
+           "x": 18,
+           "y": 6
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "noformējumā trūkst lauka",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": "#0070c0",
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8
+     },
+     "points": {
+      "pt-1": {
+       "color": null,
+       "labelColor": "#000000",
+       "labelOutline": "#ffffff",
+       "sizeMm": null,
+       "lineMm": 0.6
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Tornis",
+       "strokes": [
+        {
+         "color": null,
+         "width": 2.5,
+         "points": [
+          {
+           "x": 6,
+           "y": 30
+          },
+          {
+           "x": 18,
+           "y": 6
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "divi savi simboli ar vienu id",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": "#0070c0",
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": null,
+       "labelColor": "#000000",
+       "labelOutline": "#ffffff",
+       "sizeMm": null,
+       "lineMm": 0.6
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Tornis",
+       "strokes": [
+        {
+         "color": null,
+         "width": 2.5,
+         "points": [
+          {
+           "x": 6,
+           "y": 30
+          },
+          {
+           "x": 18,
+           "y": 6
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "own-1",
+       "name": "Tornis",
+       "strokes": [
+        {
+         "color": null,
+         "width": 2.5,
+         "points": [
+          {
+           "x": 6,
+           "y": 30
+          },
+          {
+           "x": 18,
+           "y": 6
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "sava simbola vilkums ārpus laukuma",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": "#0070c0",
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": null,
+       "labelColor": "#000000",
+       "labelOutline": "#ffffff",
+       "sizeMm": null,
+       "lineMm": 0.6
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Tornis",
+       "strokes": [
+        {
+         "color": null,
+         "width": 2.5,
+         "points": [
+          {
+           "x": 37,
+           "y": 30
+          },
+          {
+           "x": 18,
+           "y": 6
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  }
+ ]
+}

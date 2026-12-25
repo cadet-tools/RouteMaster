@@ -1,54 +1,15 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const { createServer, runAlone } = require('./remote-server.cjs');
 
-// V5.11.6 targeted check (synthetic data, imitation server that grades with the real Code.gs routeGrade):
+// V5.11.6 targeted check on the current server flow (synthetic data, the real Code.gs in memory): individual links with the
+// detailed summary right after submitting. The V5 grade.check of the original test is gone; its result is checked in work.submit.
 // RouteCards time visible and «Sākt» only after confirming it → grading data to the server → participant ID next to the
 // name → summary right after submitting (no correct answers) → result page says «Izpildīts attālināti» → Master shows the
 // ID and what was given to the participant → whole rows open → session flow steps for both modes → incidents selected
 // and deleted with slider + code → sessions selected and deleted with slider + code.
 module.exports = async ({browser, site}) => {
-    const gs = vm.createContext({});
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'server', 'apps-script', 'Code.gs'), 'utf8'), gs);
-    const server = {codes: new Map(), boxes: new Map(), items: new Map(), receipts: new Map(), keys: new Map(), graded: new Map(), checks: [], n: 0, rtask: new Set()};
-    const handle = body => {
-        const a = body.action;
-        if (a === 'put') { const code = 'R' + String(++server.n).padStart(4, '3').replace(/[01]/g, '3'); server.codes.set(code, body.text); if (body.kind === 'rtask') server.rtask.add(code); return {ok: true, code, expires: Date.now() + (body.ttlMs || 600e3)}; }
-        if (a === 'get') { const text = server.codes.get(body.code); if (!text) return {ok: false, error: 'not-found'}; if (!server.rtask.has(body.code)) server.codes.delete(body.code); return {ok: true, text}; }
-        if (a === 'inbox.create') { const id = 'ab'.repeat(10), key = '34'.repeat(16); server.boxes.set(id, key); return {ok: true, inbox: id, key, expires: Date.now() + 14 * 864e5}; }
-        if (a === 'inbox.put') {
-            if (!server.boxes.has(body.inbox)) return {ok: false, error: 'not-found'};
-            const k = body.inbox + body.id;
-            if (server.items.has(k)) return {ok: true, receipt: server.items.get(k).receipt, repeated: true};
-            const receipt = {id: body.id, at: Date.now(), sha: String(body.text.length).padStart(8, '0')};
-            server.items.set(k, {inbox: body.inbox, id: body.id, text: body.text, receipt, hint: body.hint || ''});
-            return {ok: true, receipt};
-        }
-        if (a === 'inbox.status') { const k = body.inbox + body.id; return {ok: true, stored: server.items.has(k) || server.receipts.has(k), delivered: server.receipts.has(k)}; }
-        const keyOk = server.boxes.get(body.inbox) === body.key;
-        if (a === 'grade.key') { if (!keyOk) return {ok: false, error: 'not-found'}; server.keys.set(body.inbox + body.task, body.spec); return {ok: true}; }
-        if (a === 'grade.check') {
-            server.checks.push(body);
-            const k = body.inbox + body.id;
-            if (!server.items.has(k) && !server.receipts.has(k)) return {ok: false, error: 'not-submitted'};
-            const spec = server.keys.get(body.inbox + body.task); if (!spec) return {ok: false, error: 'no-key'};
-            if (!server.graded.has(k)) server.graded.set(k, {pid: body.pid, summary: gs.routeGrade(spec, body.a)});
-            return {ok: true, pid: body.pid, summary: server.graded.get(k).summary};
-        }
-        if (a === 'inbox.take') return keyOk ? {ok: true, items: [...server.items.values()].filter(x => x.inbox === body.inbox).map(x => {
-            const g = server.graded.get(x.inbox + x.id);
-            return {id: x.id, at: x.receipt.at, sha: x.receipt.sha, text: x.text, hint: x.hint, ...(g ? {grade: {pid: g.pid, pct: g.summary.pct, lv: g.summary.lv, gr: String(g.summary.gr)}} : {})};
-        })} : {ok: false, error: 'not-found'};
-        if (a === 'inbox.ack') { if (!keyOk) return {ok: false, error: 'not-found'}; for (const id of body.ids) { const k = body.inbox + id; if (server.items.has(k)) { server.receipts.set(k, server.items.get(k).receipt); server.items.delete(k); } } return {ok: true}; }
-        return {ok: false, error: 'bad-action'};
-    };
-    const mock = ctx => ctx.route('https://script.google.com/**', route => {
-        const req = route.request();
-        if (req.method() === 'OPTIONS') return route.fulfill({status: 204, headers: {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}});
-        const body = req.method() === 'POST' ? JSON.parse(req.postData() || '{}') : {};
-        return route.fulfill({contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify(req.method() === 'GET' ? {ok: true, service: 'route-shortcode', version: 5} : handle(body))});
-    });
+    const server = createServer(), { mock } = server;
     const teacherCtx = await browser.newContext({viewport: {width: 1280, height: 900}});
     const learnerCtx = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
     teacherCtx.setDefaultTimeout(15000); learnerCtx.setDefaultTimeout(15000);
@@ -62,6 +23,10 @@ module.exports = async ({browser, site}) => {
         await teacher.evaluate(() => routeSuite.write('master-profile', 'Ilze Ozola'));
         await teacher.locator('#activity [name=name]').fill('V5116 attālināti');
         await teacher.locator('#activity [name=remote][value="1"]').check();
+        // Immediate points and summary exist only for individual one-time links (V5.12.0).
+        await teacher.locator('#activity [name=access]').selectOption('codes');
+        await teacher.locator('#activity [name=seats]').fill('2');
+        await teacher.locator('#activity [name=feedback]').selectOption('now');
         await teacher.locator('#activity [name=confirmPlan]').check();
         await teacher.locator('#activity button[type=submit]').click();
         await teacher.waitForURL(/#activities\//);
@@ -91,7 +56,7 @@ module.exports = async ({browser, site}) => {
         assert.equal(await form.locator('[name=prep]').count(), 0, 'remote group: no common preparation time');
         assert.equal(await row.locator('[data-a=grpStart]').isDisabled(), true, 'Sākt disabled before the time is confirmed');
         // Even if the button is reached some other way (old page, keyboard), nothing starts before the time is confirmed.
-        await teacher.evaluate(() => { const b = document.querySelector('.grp-row.on [data-a=grpStart]'); b.removeAttribute('disabled'); b.click(); });
+        await teacher.evaluate(() => { toolConfirmGrading(); const b = document.querySelector('.grp-row.on [data-a=grpStart]'); b.removeAttribute('disabled'); b.click(); });
         await teacher.locator('#main .notice', {hasText: 'apstipriniet grupas laiku'}).waitFor();
         assert.equal(await teacher.evaluate(() => !!publicTask), false, 'nothing started');
         await shot(teacher, 'v5116-time');
@@ -104,14 +69,16 @@ module.exports = async ({browser, site}) => {
         const [taskId, pubId] = await teacher.evaluate(() => [workspace.activeId, publicTask.id]);
         // 2. The card's grading data reach the server (inbox key), never the participant.
         await teacher.waitForFunction(() => !!localStorage.getItem('route-suite:v1:grade-key:' + publicTask.id), null, {timeout: 20000});
-        const spec = server.keys.get('ab'.repeat(10) + pubId);
-        assert.ok(spec && spec.refs.length === 3 && spec.fields.includes('from'), 'grading data on the server');
-        assert.doesNotMatch(await teacher.evaluate(() => assignmentLink), new RegExp(JSON.parse(refsJson)[0].to), 'no answers in the task link');
-        await teacher.waitForFunction(() => /\/routewrite\/\?c=[A-Z0-9]{5}/.test(document.querySelector('#remote-give textarea')?.value || ''), null, {timeout: 20000});
-        const shortUrl = (await teacher.locator('#remote-give textarea').inputValue()).match(/https?:\S+\/routewrite\/\?c=[A-Z0-9]{5}/)[0];
+        const registered = server.sent('grade.key').find(r => r.task === pubId);
+        assert.ok(registered && registered.spec.refs.length === 3 && registered.spec.fields.includes('from'), 'grading data on the server');
+        const correct = JSON.parse(refsJson), given = await teacher.evaluate(() => JSON.stringify(publicTask));
+        for (const leg of correct) for (const secret of [leg.from, leg.to]) assert.ok(!given.includes(secret), 'no answers in the task');
+        await teacher.locator('#remote-give .remote-codes li').nth(1).waitFor({timeout: 20000});
+        const personal = (await teacher.locator('#remote-give .remote-codes code').allInnerTexts())[0];
+        assert.match(personal, /\/routewrite\/\?c=[A-Z0-9]{5}&k=[A-Z2-9]{8}$/);
         // 3. Participant: ID appears next to the name; work submitted; the summary comes right away from the server.
         const learner = await learnerCtx.newPage(); learner.on('pageerror', e => errors.push('learner: ' + e.message));
-        await learner.goto(shortUrl);
+        await learner.goto(personal);
         await learner.waitForFunction(() => /^#task=/.test(location.hash) && typeof page !== 'undefined' && page === 'student' && publicTask?.rm === 1, null, {timeout: 30000});
         await learner.waitForFunction(() => !document.querySelector('#startup')?.checkVisibility?.() && !document.body.classList.contains('starting') && !!document.querySelector('#main .tutorial'), null, {timeout: 30000});
         await learner.evaluate(() => { while (tutorialStep < tutorialSteps().length - 1) { tutorialSolve(); tutorialNext(); } tutorialAgree = true; tutorialCalcOpened = true; render(); });
@@ -131,14 +98,30 @@ module.exports = async ({browser, site}) => {
             answers[0] = { ...answers[0], from: refs[0].from, to: refs[0].to, angle: String(refs[0].angle), distance: String(refs[0].distance) };
             saveDraft(true);
         }, refsJson);
+        // The page changes again while the id of the work is still being computed (Firefox and WebKit do this by themselves).
+        await learner.evaluate(() => {
+            const itemId = routeInbox.itemId;
+            routeInbox.itemId = async text => {
+                document.body.append(document.createElement('i'));
+                await new Promise(done => setTimeout(done, 150));
+                return itemId(text);
+            };
+        });
         await learner.evaluate(() => submit());
         await learner.waitForFunction(() => subview === 'sent' && !!packetLink, null, {timeout: 20000});
         await learner.locator('#remote-send .remote-summary-pct').waitFor({timeout: 20000});
-        const check = server.checks.at(-1);
-        assert.equal(check.pid, pid, 'server gets the ID');
-        assert.ok(!JSON.stringify(check).includes('Anna'), 'server gets no name');
+        assert.equal(await learner.locator('[id=remote-send]').count(), 1, 'one summary block');
+        const works = server.sent('work.submit'), row0 = server.rows('results').find(r => r[10] === pubId);
+        assert.equal(works.length, 1, 'work, answers and grading in one request');
+        assert.equal(server.sent('grade.check').length, 0, 'the old grading request is not used');
+        assert.equal(row0[2], pid, 'server gets the ID');
+        assert.equal(server.sent('session.open').at(-1).pid, pid);
+        assert.ok(!/Anna|Kalniņa/.test(JSON.stringify(server.requests)), 'server gets no name');
         const summaryText = await learner.locator('#remote-send .remote-summary').innerText();
-        const expected = gs.routeGrade(spec, check.a);
+        // First leg exact in four fields, the rest left empty: the percentage is worked out here, not read back from the server.
+        const asked = correct.flatMap(leg => registered.spec.fields.filter(f => String(leg[f] ?? '').trim())).length;
+        const expected = {pct: Math.round(100 * ['from', 'to', 'angle', 'distance'].filter(f => registered.spec.fields.includes(f)).length / asked)};
+        for (const leg of correct) for (const secret of [leg.from, leg.to]) assert.ok(!summaryText.includes(secret), 'no correct answers in the summary');
         assert.match(summaryText, new RegExp(expected.pct + '%'));
         assert.match(summaryText, new RegExp('Anna Kalniņa · ID ' + pid));
         assert.ok(expected.pct > 0, 'first leg exact');
@@ -208,16 +191,10 @@ module.exports = async ({browser, site}) => {
             cards: (() => { const ws = JSON.parse(localStorage.getItem('routemaster:routecards:v1:v4:workspace')); return { session: !!ws.tasks[t], tomb: !!ws.tomb?.[t], card: Object.values(ws.tasks).some(r => r.cardTemplate && r.title === 'V5116 kartīte') }; })() }), [activityId, groupId, taskId]);
         assert.deepEqual(left, {assignment: false, results: false, cards: {session: false, tomb: true, card: true}}, 'session deleted, card kept');
         assert.equal(errors.length, 0, errors.join('\n'));
-        console.log('Passed: V5.11.6 — time visible and «Sākt» after confirming, grading data to server, participant ID, immediate server summary without answers, «Izpildīts attālināti», Master ID and issued summary, whole-row open, both-mode steps, incidents and sessions deleted with slider + code.');
+        console.log('Passed: V5.11.6 — time visible and «Sākt» after confirming, grading data to the V9+ server, participant ID, immediate server summary without answers, «Izpildīts attālināti», Master ID and issued summary, whole-row open, both-mode steps, incidents and sessions deleted with slider + code.');
     } finally {
         await teacherCtx.close(); await learnerCtx.close();
     }
 };
 
-if (require.main === module) {
-    (async () => {
-        const { chromium } = require('playwright');
-        const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined });
-        try { await module.exports({ browser, site: process.argv[2] || 'http://127.0.0.1:3036/RouteMaster/' }); } finally { await browser.close(); }
-    })().catch(error => { console.error(error); process.exit(1); });
-}
+if (require.main === module) runAlone(module.exports);

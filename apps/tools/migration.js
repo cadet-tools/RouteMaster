@@ -8,8 +8,8 @@ function legacyPanel() {
     const linkBlock = loose.length ? `<section class="card" id="link-cards"><h2>${en ? 'Link cards to RouteMaster' : 'Sasaistīt kartītes ar RouteMaster'}</h2>
         <p>${en ? `${loose.length} cards with ${looseWorks} submissions are in RouteCards but not linked to a RouteMaster activity, so RouteMaster shows no results for them.`
             : `RouteCards ir ${loose.length} kartītes ar ${looseWorks} darbiem, kas nav sasaistītas ar RouteMaster aktivitāti, tāpēc RouteMaster rezultātos tās neredz.`}</p>
-        <p class="muted">${en ? 'Creates the activity “RouteCheck import” with groups by the card group name, assignments and results. Cards and submissions stay unchanged.'
-            : 'Izveido aktivitāti «Pārcelts no RouteCheck» ar grupām pēc kartītes grupas nosaukuma, uzdevumiem un rezultātiem. Kartītes un darbi netiek mainīti.'}</p>
+        <p class="muted">${en ? 'Creates the in-person activity “Linked from RouteCards” with groups by the card group name, assignments and results. Cards and submissions stay unchanged.'
+            : 'Izveido klātienes aktivitāti «Sasaistīts no RouteCards» ar grupām pēc kartītes grupas nosaukuma, uzdevumiem un rezultātiem. Kartītes un darbi netiek mainīti.'}</p>
         <button type="button" class="primary" id="link-cards-run">${en ? 'Link and show results' : 'Sasaistīt un rādīt rezultātus'}</button>
         <p id="link-status" role="status"></p></section>` : '';
     return linkBlock + `<section class="card"><h2>${en ? 'Move from RouteCheck' : 'Pārcelšana no RouteCheck'}</h2>
@@ -124,9 +124,17 @@ async function linkExistingCards() {
     return linkToMaster(null, true);
 }
 
+// RouteMaster calls this in a hidden frame when a received work belongs to a session started without an activity
+// (apps/master/intake.js). Only that session is linked: to the activity the leader chose, or to a new one named after it.
+async function linkCardFromMaster(task, activity) {
+    await appReady;
+    if (window.parent === window || !toolCards || toolContext || toolContextInvalid || standalone || previewMode || WS_KEY !== LOCAL_WS_KEY || storageError) throw Error();
+    return linkToMaster(null, true, {task, activity});
+}
+
 // One path for file, Google Drive and existing cards. Records become Master activity/group assignments,
 // RouteCheck reviews and delivered results. Writes are staged and rolled back together.
-async function linkToMaster(old, fromCards) {
+async function linkToMaster(old, fromCards, pick = null) {
     const en = uiLanguage === 'en';
     const invalid = () => { throw Error(en ? 'Invalid or incomplete v4 backup. Nothing imported.' : 'Nederīga vai nepilnīga v4 kopija. Nekas nav pārcelts.'); };
     const skip = {deleted:0, damaged:0, keys:0, works:0};
@@ -150,10 +158,12 @@ async function linkToMaster(old, fromCards) {
     check.tasks ||= {};
     if (before.get(LOCAL_WS_KEY) !== lastSaved || cards?.v !== 4 || check.v !== 4)
         throw Error(en ? 'Close other RouteCards and RouteCheck tabs, reload this page and try again.' : 'Aizver citas RouteCards un RouteCheck cilnes, pārlādē šo lapu un mēģini vēlreiz.');
-    const source = fromCards ? Object.fromEntries(unlinkedCards(cards.tasks).map(r => [r.id, r])) : old.tasks;
+    const source = fromCards ? Object.fromEntries(unlinkedCards(cards.tasks).filter(r => !pick || r.id === pick.task).map(r => [r.id, r])) : old.tasks;
     // A Google Drive copy also carries deleted tasks (tomb) and older records; skip those instead of failing all.
     const tomb = !fromCards && old.tomb && typeof old.tomb === 'object' ? old.tomb : {};
-    const activity = {id:crypto.randomUUID(),name:en ? 'RouteCheck import' : 'Pārcelts no RouteCheck',groups:[],tool:'RouteCards',finalApproval:true};
+    const chosen = pick?.activity ? master.activities.find(a => a.id === pick.activity && !a.archived && a.remote !== true) : null;
+    if (pick?.activity && !chosen) throw Error(en ? 'The activity is not available.' : 'Aktivitāte vairs nav pieejama.');
+    const activity = chosen || {id:crypto.randomUUID(),...(pick ? {created:Date.now()} : {}),name:pick ? String(Object.values(source)[0]?.title || '').trim().slice(0,120) || (en ? 'In person' : 'Klātiene') : fromCards ? (en ? 'Linked from RouteCards' : 'Sasaistīts no RouteCards') : en ? 'RouteCheck import' : 'Pārcelts no RouteCheck',groups:[],tool:'RouteCards',finalApproval:true};
     const groups = new Map();
     const union = (a, b, key) => { const out = [...(a || [])], seen = new Set(out.map(x => x?.[key])); for (const x of b || []) if (x && !seen.has(x[key])) { out.push(x); seen.add(x[key]); } return out; };
     let count = 0, works = 0, skipped = 0, linked = 0, repaired = 0;
@@ -240,13 +250,14 @@ async function linkToMaster(old, fromCards) {
         : [['RouteCheck dzēsti',skip.deleted],['bez derīgām atslēgām',skip.keys],['bojāti',skip.damaged],['bojāti iesniegumi',skip.works]])
         .filter(([,n]) => n).map(([label,n]) => label + ': ' + n).join(', ');
     const total = count + linked + repaired;
+    if (pick && !total) throw Error(notes || (en ? 'The task is not in RouteCards.' : 'Uzdevuma RouteCards vairs nav.'));
     if (!total) return (fromCards ? (en ? 'All RouteCards cards are already linked to RouteMaster.' : 'Visas RouteCards kartītes jau ir sasaistītas ar RouteMaster.')
         : (en ? 'Nothing new to import. Already imported or deleted: ' : 'Nav jaunu ierakstu. Jau pārcelti vai dzēsti: ') + skipped) + (notes ? ' ' + notes + '.' : fromCards ? '' : '.');
     const what = en ? [count && `import ${count} new records`, linked && `link ${linked} existing cards`, repaired && `restore the link of ${repaired} cards`].filter(Boolean).join(' and ')
         : [count && `pārcelt ${count} jaunus ierakstus`, linked && `sasaistīt ${linked} esošās kartītes`, repaired && `atjaunot saiti ${repaired} kartītēm`].filter(Boolean).join(' un ');
-    if (!confirm(en ? `RouteMaster will ${what} with ${works} submissions and results. Already linked: ${skipped}.${notes ? ' Skipped: ' + notes + '.' : ''}` :
+    if (!pick && !confirm(en ? `RouteMaster will ${what} with ${works} submissions and results. Already linked: ${skipped}.${notes ? ' Skipped: ' + notes + '.' : ''}` :
         `RouteMaster ${what} ar ${works} iesniegumiem un rezultātiem. Jau sasaistīti — ${skipped}.${notes ? ' Izlaisti: ' + notes + '.' : ''}`)) return '';
-    if (activity.groups.length) master.activities.push(activity);
+    if (activity.groups.length && !chosen) master.activities.push(activity);
     if (!fromCards) {
         if (!cards.insDefault?.length && Array.isArray(old.insDefault)) cards.insDefault = old.insDefault.filter(x => typeof x === 'string').map(x => x.slice(0,60));
         for (const [key,value] of [['master-profile',String(old.profile?.name || '').slice(0,60)],['instructor-check',old.profile?.check],['instructor-sound',old.profile?.sound]]) {
@@ -274,7 +285,9 @@ async function linkToMaster(old, fromCards) {
         }
         throw error;
     }
-    location.replace('../' + (activity.groups.length || repaired ? '#results' : 'routecards/'));
+    if (pick) return true;
+    // Work that waits on this device for the link (apps/master/intake.js) is received next.
+    location.replace('../' + (fromCards && /"state":"waiting"/.test(localStorage.getItem('route-suite:v1:intake-kept') || '') ? '#inbox' : activity.groups.length || repaired ? '#results' : 'routecards/'));
     return '';
 }
 

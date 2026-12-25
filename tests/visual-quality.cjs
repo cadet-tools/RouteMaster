@@ -66,7 +66,7 @@ module.exports = async ({browser, site}) => {
         await Promise.all([page.waitForURL(/routecards\//), page.locator('#give-card a.button').click()]);
         await page.waitForFunction(() => typeof page === 'string' && page === 'editor');
         await page.evaluate(long => { title = long; refs = sampleRefs(coordinateDigits(cfg.coordDigits)); saveWorkspace(); }, LONG);
-        await page.locator('[data-a=showQr]').first().click();
+        await require('./start-group.cjs').fromCard(page);
         await page.waitForFunction(() => !!publicTask && !!assignmentLink);
         await page.waitForFunction(() => routeSuite.assignments(toolContext).some(a => /^#task=/.test(a.learner || '')));
         const pages = ['#overview', '#activities', '#activities/' + activity, '#assignments', '#results', '#groups', '#data',

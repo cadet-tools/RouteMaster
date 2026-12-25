@@ -33,7 +33,7 @@ const routeDrive = (() => {
         wait:['Atver RouteMaster un pabeidz rediģēšanu vai skenēšanu, lai saņemtu izmaiņas.','Open RouteMaster and finish editing or scanning to receive changes.'],
         wrong:['Nepareiza parole vai bojāta kopija.','Incorrect password or damaged copy.'],
         account:['Šī vide jau piesaistīta citam kontam. Izmanto atsevišķu pārlūka profilu.','This workspace belongs to another account. Use a separate browser profile.'],
-        conflict:['Atšķirīgas darba vides. Sinhronizācija apturēta. Saglabā pilnu kopiju katrā ierīcē pirms versijas izvēles.','Different workspaces. Sync paused. Back up each device before selecting a version.'],
+        conflict:['Vajadzīga tava izvēle. Izmaiņas abās ierīcēs ir saglabātas.','Your choice is needed. Changes on both devices are kept.'],
         auth:['Neizdevās pieslēgties. Atļauj Google uznirstošo logu un piekļuvi lietotnes datiem.','Sign-in failed. Allow the Google popup and app data permission.'],
         error:['Sinhronizācija neizdevās. Pārbaudi savienojumu un brīvo vietu.','Sync failed. Check your connection and free space.']
     };
@@ -89,7 +89,58 @@ const routeDrive = (() => {
         show('choose',state === 'conflict' && !!conflicts);
         for (const b of box.querySelectorAll('button')) b.disabled = busy;
         box.querySelector('#drive-remote').disabled = busy || !conflicts?.newest;
+        if (state === 'conflict' && conflicts) explain(box);
         if (!pending) for (const input of box.querySelectorAll('input')) input.value = '';
+    }
+    // What exactly differs, in the leader's words.
+    function explain(box) {
+        const kinds = {group:['Grupa','Group'],activity:['Aktivitāte','Activity'],person:['Dalībnieks','Participant'],card:['Kartīte','Card'],work:['Darbs','Work'],incident:['Incidents','Incident'],
+            start:['Darba sākums','Start'],grade:['Gala vērtējums','Final grade'],map:['Karte','Map'],template:['Kartītes veidne','Card template'],profile:['Vadītāja profils','Instructor profile']};
+        const rows = conflicts.list.map(c => (kinds[c.kind] || ['Iestatījums','Setting'])[+en()] + (c.name ? ' «' + c.name + '»' : '') + (c.deleted ? ' — ' + tr('vienā ierīcē dzēsts, otrā mainīts','deleted on one device, changed on the other') : ''));
+        const lines = [...new Set(rows)], shown = lines.slice(0,6), list = document.createElement('ul'), intro = document.createElement('p');
+        intro.textContent = !lines.length ? tr('Šai ierīcei un Drive nav zināma kopīga sākuma stāvokļa. Apvienojot paliks abu ierīču ieraksti; agrāk dzēstie var atgriezties.','This device and Drive have no known common starting point. Merging keeps the records of both devices; records deleted earlier may return.')
+            : tr('Šis mainīts abās ierīcēs. Izvēlies, kuru variantu paturēt. Pārējās izmaiņas no abām ierīcēm paliks.','This was changed on both devices. Choose which variant to keep. All other changes from both devices stay.');
+        if (lines.length > shown.length) shown.push(tr(`un vēl ${lines.length-shown.length}`,`and ${lines.length-shown.length} more`));
+        for (const text of shown) { const li = document.createElement('li'); li.textContent = text; list.append(li); }
+        box.querySelector('#drive-conflicts').replaceChildren(intro,list);
+        box.querySelector('#drive-keepmine').textContent = lines.length ? tr('Paturēt šīs ierīces variantu','Keep this device’s variant') : tr('Apvienot abas ierīces','Merge both devices');
+        box.querySelector('#drive-keeptheirs').style.display = lines.length ? '' : 'none';
+    }
+    // Workspaces that a choice changed, saved on this device before the change.
+    async function versions() {
+        const list = await states('copy').catch(() => []), box = document.querySelector('#drive-versions > div');
+        if (!box) return;
+        const note = document.createElement('p');
+        note.className = 'muted';
+        note.textContent = list.length ? tr('Saglabātas tikai šajā ierīcē. Atjaunojot saglabājas arī pašreizējā versija.','Saved only on this device. Restoring saves the current version too.') : tr('Vēl nav. Versiju saglabā, pirms tava izvēle aizstāj datus.','None yet. A version is saved before your choice replaces data.');
+        box.replaceChildren(note,...list.map(x => {
+            const data = new Map(JSON.parse(x.raw)), master = JSON.parse(data.get('route-suite:v1:master') || '{}'), row = document.createElement('p'), button = document.createElement('button');
+            const works = [...data].filter(([k]) => k.startsWith('route-suite:v1:results:')).reduce((n,[,v]) => n + JSON.parse(v).results.length,0);
+            row.textContent = new Date(x.at).toLocaleString(en() ? 'en-GB' : 'lv-LV') + ' · ' + (x.from === 'here' ? tr('šī ierīce','this device') : tr('otra ierīce','the other device')) +
+                ' · ' + tr('grupas','groups') + ' ' + (master.groups?.length || 0) + ', ' + tr('aktivitātes','activities') + ' ' + (master.activities?.length || 0) + ', ' + tr('darbi','works') + ' ' + works + ' ';
+            button.type = 'button'; button.dataset.version = x.id; button.disabled = !canPull(); button.textContent = tr('Atjaunot','Restore');
+            row.append(button);
+            return row;
+        }));
+    }
+    async function back(id) {
+        if (busy || !canPull()) return;
+        const state = (await states('copy')).find(x => x.id === id);
+        if (!state || !await routeConfirm({title:tr('Atjaunot šo versiju?','Restore this version?'),
+            text:tr('Tā aizstās pašreizējos datus šajā ierīcē un pēc sinhronizācijas arī citās. Vēlāk izveidotais un saņemtais no darba vides pazudīs, bet pašreizējo versiju saglabās šajā pašā sarakstā.','It replaces the current data on this device and, after sync, on the others. What was created or received later disappears from the workspace, but the current version is saved in this same list.'),
+            ok:tr('Atjaunot','Restore')})) return;
+        busy = true;
+        let next = meta() ? 'queued' : 'local';
+        try {
+            const entries = JSON.parse(state.raw);
+            check(entries);
+            await navigator.locks.request(metaKey,() => navigator.locks.request(metaKey+':editor',{ifAvailable:true},async lock => {
+                if (!lock) fail('tabs');
+                await keepCopy('here',capture());
+                apply(entries,meta());
+            }));
+        } catch (e) { next = Object.hasOwn(messages,e.message) ? e.message : 'error'; }
+        finally { busy = false; conflicts = null; paint(next); versions(); }
     }
     // RouteCheck header pattern: cloud button with a coloured dot and a coloured line under the header.
     const tone = {ok:'ok',queued:'busy',busy:'busy',wait:'busy',tabs:'busy',offline:'offline',login:'auth',ready:'auth',unlock:'pass',create:'pass',local:''};
@@ -222,10 +273,15 @@ const routeDrive = (() => {
         <label id="drive-repeat">${t('Atkārto paroli','Repeat password')}<input type="password" autocomplete="new-password" id="drive-confirm" name="route-sync-confirm"></label>
         <label class="check" id="drive-remember-row"><input type="checkbox" id="drive-remember">${t('Atcerēties mani šajā ierīcē — paroli vairs neprasīs (tikai personīgai ierīcei)','Remember me on this device — no password next time (personal devices only)')}</label>
         <button type="button" class="primary" id="drive-unlock">${t('Sākt sinhronizāciju','Start sync')}</button></div>
-        <div id="drive-choose"><button type="button" id="drive-local">${t('Izmantot šo ierīci visur','Use this device everywhere')}</button>
-        <button type="button" id="drive-remote">${t('Ielādēt Drive versiju','Load Drive version')}</button></div>
+        <div id="drive-choose"><div id="drive-conflicts"></div>
+        <button type="button" class="primary" id="drive-keepmine"></button>
+        <button type="button" id="drive-keeptheirs">${t('Paturēt otras ierīces variantu','Keep the other device’s variant')}</button>
+        <details><summary>${t('Aizstāt visu darba vidi','Replace the whole workspace')}</summary>
+        <button type="button" id="drive-local">${t('Izmantot šo ierīci visur','Use this device everywhere')}</button>
+        <button type="button" id="drive-remote">${t('Ielādēt Drive versiju','Load Drive version')}</button></details></div>
         <button type="button" id="drive-now">${t('Sinhronizēt tagad','Sync now')}</button>
         <button type="button" id="drive-off">${t('Atvienot','Disconnect')}</button>
+        <details id="drive-versions"><summary>${t('Iepriekšējās versijas','Previous versions')}</summary><div></div></details>
         <p class="muted">${t('Lieto personīgā pārlūka profilā. Atvienojot vietējie dati paliek. Pirms ierīces maiņas sagaidi “Sinhronizēts”. Pēc sesijas beigām pieslēdzies vēlreiz (ja ierīce atcerēta — tikai ar Google, bez paroles). Atvienojot ierīce aizmirst paroli.','Use a private browser profile. Disconnecting keeps local data. Wait for “Synced” before switching devices. Reconnect after session expiry (on a remembered device with Google only, no password). Disconnecting forgets the password on this device.')}</p></div>`;
     }
     async function request(s,path,options = {}) {
@@ -289,9 +345,59 @@ const routeDrive = (() => {
         };
         try {
             replace(entries);
-            localStorage.setItem(metaKey,JSON.stringify(m));
+            if (m) localStorage.setItem(metaKey,JSON.stringify(m));
         } catch (e) { replace(previous); throw e; }
         window.dispatchEvent(new Event('route-drive-change'));
+    }
+    // The last states this device had in common with Drive (`base`) and the workspaces that a choice replaced (`copy`).
+    // They stay on this device; without a matching base nothing is merged without asking.
+    const vaultName = 'route-suite-sync';
+    async function vault(job) {
+        const db = await new Promise((done,no) => {
+            const r = indexedDB.open(vaultName,1);
+            r.onupgradeneeded = () => r.result.createObjectStore('states',{keyPath:'id',autoIncrement:true});
+            r.onsuccess = () => done(r.result); r.onerror = r.onblocked = () => no(r.error);
+        });
+        try {
+            return await new Promise((done,no) => {
+                const tx = db.transaction('states','readwrite'), out = {};
+                job(tx.objectStore('states'),out);
+                tx.oncomplete = () => done(out.value); tx.onerror = tx.onabort = () => no(tx.error);
+            });
+        } finally { db.close(); }
+    }
+    const states = kind => vault((store,out) => { store.getAll().onsuccess = e => { out.value = e.target.result.filter(x => x.kind === kind).reverse(); }; });
+    const keepState = (state,limit) => vault(store => {
+        store.add({...state,at:Date.now()});
+        store.getAll().onsuccess = e => { for (const x of e.target.result.filter(x => x.kind === state.kind).slice(0,-limit)) store.delete(x.id); };
+    });
+    async function keepBase(m,clock,raw) {
+        try {
+            const last = (await states('base'))[0];
+            if (last?.device !== m.device || last.raw !== raw || JSON.stringify(last.clock) !== JSON.stringify(clock)) await keepState({kind:'base',device:m.device,clock,raw},8);
+        } catch (e) { routeDev.log('W','Sinhronizācija: kopīgais stāvoklis nav saglabāts (' + (e?.name || 'kļūda') + ')'); }
+    }
+    async function baseFor(m,copy) {
+        try { return (await states('base')).find(x => x.device === m.device && covers(copy.clock,x.clock)) || null; }
+        catch { return null; }
+    }
+    // A workspace is replaced only after its copy is saved: no copy, no replacement.
+    async function keepCopy(from,raw) {
+        if (raw === '[]' || (await states('copy'))[0]?.raw === raw) return;
+        await keepState({kind:'copy',from,raw},6);
+    }
+    async function join(m,local,copies,side) {
+        let entries = local, unknown = false;
+        const list = [];
+        for (const copy of copies) {
+            const base = await baseFor(m,copy);
+            unknown ||= !base;
+            const out = routeMerge.merge(base ? JSON.parse(base.raw) : [],entries,copy.entries,side);
+            entries = out.entries;
+            for (const c of out.conflicts) if (!list.some(x => x.kind === c.kind && x.id === c.id)) list.push(c);
+        }
+        check(entries);
+        return {entries,unknown,list};
     }
     const canPull = () => master && !masterIntake.active() && !document.querySelector('#main form:focus-within, #main form[data-editing]');
     async function sync(choice) {
@@ -300,6 +406,7 @@ const routeDrive = (() => {
         if (!navigator.onLine) fail('offline');
         const raw = capture(), digest = await hash(raw), files = await list(s);
         const signature = JSON.stringify(files);
+        if (!choice && conflicts?.signature === signature && conflicts.raw === raw) fail('conflict');
         if (!choice && lastList === signature && lastCapture === raw && digest === m.digest) return;
         const copies = [];
         for (const f of files) copies.push(await open(s,f));
@@ -312,32 +419,53 @@ const routeDrive = (() => {
         check(local);
         const dirty = m.digest ? digest !== m.digest : instructorBackup.hasWork();
         if (m.digest && !copies.some(c=>covers(c.clock,m.clock))) fail('error');
-        if (choice && (conflicts?.raw !== raw || conflicts?.signature !== signature)) fail('wait');
-        if (changed && (!newest || (dirty && raw !== JSON.stringify(newest.entries))) && !choice) {
-            conflicts = {raw,signature,newest};
-            fail('conflict');
+        const replace = ['local','remote'].includes(choice), side = {keepmine:'mine',keeptheirs:'theirs'}[choice];
+        if (replace && (conflicts?.raw !== raw || conflicts?.signature !== signature)) fail('wait');
+        // Both devices have something new: what each of them changed since their last common state is put together.
+        const ahead = copies.filter(c => !covers(m.clock,c.clock));
+        const tips = ahead.filter((c,i) => !ahead.some((d,k) => k !== i && covers(d.clock,c.clock) && (k < i || !covers(c.clock,d.clock))));
+        let joined = null;
+        if (changed && !replace && (!newest || (dirty && raw !== JSON.stringify(newest.entries)))) {
+            const out = await join(m,local,tips,side), id = c => c.kind+':'+c.id;
+            // A choice covers only what the leader was shown.
+            const asked = side && conflicts && (conflicts.unknown || !out.unknown) && out.list.every(c => conflicts.list.some(x => id(x) === id(c)));
+            if ((out.unknown || out.list.length) && !asked) {
+                conflicts = {raw,signature,newest,list:out.list,unknown:out.unknown};
+                fail('conflict');
+            }
+            joined = out.entries;
         }
-        let final = raw, pulled = false;
+        if (choice !== 'local' && (replace || side) && changed && !canPull()) fail('wait');
+        if (replace) { await keepCopy('here',raw); for (const c of ahead) await keepCopy('drive',JSON.stringify(c.entries)); }
+        else if (side && joined) { await keepCopy('here',raw); for (const c of tips) await keepCopy('drive',JSON.stringify(c.entries)); }
+        let final = raw, pulled = false, own = false;
         if (changed && choice !== 'local') {
-            if (!newest || !canPull()) fail('wait');
-            final = JSON.stringify(newest.entries);
+            if (!(newest || joined) || !canPull()) fail('wait');
+            final = JSON.stringify(joined || newest.entries);
             pulled = true;
+            // The other device gets the joined work too.
+            own = !!joined && (!newest || final !== JSON.stringify(newest.entries));
+            if (own) clock[m.device] = (clock[m.device] || 0)+1;
         } else if (dirty || !files.length || choice === 'local') {
             clock[m.device] = (clock[m.device] || 0)+1;
             await upload(s,m,files,clock,local);
         }
         const updated = {...m,clock,digest:await hash(final),time:Date.now()};
+        for (const old of ['work','ids','rests','gone']) delete updated[old];
         if (!live(s) || JSON.stringify(meta()) !== JSON.stringify(m)) fail('wait');
         if (pulled) {
-            await navigator.locks.request(metaKey+':editor',{ifAvailable:true},lock => {
+            await navigator.locks.request(metaKey+':editor',{ifAvailable:true},async lock => {
                 if (!lock) fail('tabs');
+                if (capture() !== raw || !canPull()) fail('wait');
+                if (own) await upload(s,m,files,clock,joined);
                 if (!live(s) || capture() !== raw || !canPull()) fail('wait');
-                apply(newest.entries,updated);
+                apply(JSON.parse(final),updated);
             });
         } else localStorage.setItem(metaKey,JSON.stringify(updated));
+        await keepBase(m,clock,final);
         conflicts = null;
         lastCapture = final;
-        lastList = pulled || (!dirty && files.length && !choice) ? signature : null;
+        lastList = (pulled && !own) || (!dirty && files.length && !choice) ? signature : null;
         if (capture() !== final) fail('wait');
     }
     async function connect() {
@@ -414,6 +542,7 @@ const routeDrive = (() => {
             window.dispatchEvent(new Event('route-drive-change'));
         }
     }
+    let logged = '';
     async function run(action = 'now',auto = false) {
         if (busy || window.top !== window || (auto && (document.hidden || pending || !meta()))) return;
         if (auto && !live(session())) {
@@ -421,9 +550,8 @@ const routeDrive = (() => {
             return paint('login');
         }
         if (auto && !navigator.onLine) return paint('offline');
-        if (auto && state === 'conflict') return;
         busy = true;
-        if (!auto || capture() !== lastCapture) paint('busy');
+        if (!auto || (state !== 'conflict' && capture() !== lastCapture)) paint('busy');
         let next = 'ok';
         try {
             if (action === 'connect') {
@@ -441,8 +569,13 @@ const routeDrive = (() => {
                 if (meta()) localStorage.setItem(metaKey,JSON.stringify({...meta(),epoch:crypto.randomUUID()}));
                 next = meta() ? 'login' : 'local';
             } else {
-                const choice = ['local','remote'].includes(action) ? action : '';
-                if (choice && !confirm(tr('Vai saglabāji pilnas kopijas? Izvēlētā versija aizstās pārējos datus.','Did you save full backups? The selected version will replace other data.'))) fail('conflict');
+                const choice = ['local','remote','keepmine','keeptheirs'].includes(action) ? action : '';
+                if (['local','remote'].includes(choice) && !await routeConfirm({
+                    title:choice === 'local' ? tr('Aizstāt otras ierīces darba vidi?','Replace the other device’s workspace?') : tr('Aizstāt šīs ierīces darba vidi?','Replace this device’s workspace?'),
+                    text:(choice === 'local' ? tr('Visur paliks tikai šīs ierīces dati. Tas, kas izveidots vai saņemts otrā ierīcē, no darba vides pazudīs.','Only this device’s data will stay everywhere. What was created or received on the other device disappears from the workspace.')
+                        : tr('Šeit paliks tikai Drive versija. Tas, kas izveidots vai saņemts tikai šajā ierīcē, no darba vides pazudīs.','Only the Drive version will stay here. What was created or received only on this device disappears from the workspace.')) +
+                        '\n' + tr('Pirms aizstāšanas abas versijas saglabās šajā ierīcē sadaļā «Iepriekšējās versijas».','Both versions are saved on this device under “Previous versions” first.'),
+                    ok:tr('Aizstāt','Replace')})) fail('conflict');
                 const job = () => action === 'unlock' ? unlock() : sync(choice);
                 if (navigator.locks) await navigator.locks.request(metaKey,job);
                 else fail('error');
@@ -453,8 +586,9 @@ const routeDrive = (() => {
             if (next === 'account') forget();
         } finally {
             busy = false;
+            if (next !== logged) { logged = next; routeDev.log(['ok','local'].includes(next) ? 'I' : 'W', 'Sinhronizācija: ' + (next === 'ok' ? 'izdevās' : next)); }
             paint(next);
-            
+            if (document.querySelector('#drive-versions[open]')) versions();
         }
     }
     function start() {
@@ -469,6 +603,7 @@ const routeDrive = (() => {
             if (top) new MutationObserver(()=>paint()).observe(top,{childList:true});
         }
         addEventListener('online',()=>paint());
+        document.addEventListener('toggle',e => { if (e.target.id === 'drive-versions' && e.target.open) versions(); },true);
         document.addEventListener('input',e => {
             if (e.target.form && e.target.form.id !== 'intake') e.target.form.dataset.editing = 'true';
         });
@@ -480,7 +615,8 @@ const routeDrive = (() => {
         });
         document.addEventListener('click',e => {
             const button = e.target.closest('#drive button');
-            if (button) run(button.id.slice(6));
+            if (button?.dataset.version) back(+button.dataset.version);
+            else if (button) run(button.id.slice(6));
             if (e.target.closest('.route-cloud')) cloudClick();
         });
         const tick = () => run('now',true);

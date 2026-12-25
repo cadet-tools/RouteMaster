@@ -11,6 +11,7 @@ module.exports = async ({browser,site,storageState,submission}) => {
     const headers = {'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS','access-control-allow-headers':'*'};
     async function device(ctx) {
         ctx.setDefaultTimeout(11000);
+        await ctx.addInitScript(() => localStorage.setItem('route-suite:v1:mail-offer','1'));
         await ctx.route('https://accounts.google.com/gsi/client',route=>route.fulfill({
             contentType:'application/javascript',body:`window.google={accounts:{oauth2:{initTokenClient:opts=>({requestAccessToken:()=>opts.callback({access_token:'test',expires_in:3600})})}}}`
         }));
@@ -120,14 +121,43 @@ module.exports = async ({browser,site,storageState,submission}) => {
         await mobile.setOffline(true);
         await wait(phone,/Bezsaistē/);
         await phone.locator('#master-profile input').fill('Offline phone');
+        const before = files.get('2').version;
         await phone.locator('#master-profile button').click();
-        assert.equal(files.get('2').version,1);
+        assert.equal(files.get('2').version,before);
         await mobile.setOffline(false);
         await wait(phone,/Sinhronizēts/);
-        assert.equal(files.get('2').version,2);
+        assert.equal(files.get('2').version,before+1);
         await pc.locator('#drive-now').click();
         await wait(pc,/Sinhronizēts/);
         assert.equal(await pc.locator('#master-profile input').inputValue(),'Offline phone');
+        // Both devices write notices by themselves (here: one new and one deleted on each side), only the phone changes
+        // the work. That is no conflict: the notices are joined on both devices and the work is kept.
+        const notice = (p,id) => p.evaluate(id => routeNotices.add({id,title:'Notice ' + id}),id);
+        const notices = p => p.evaluate(() => routeNotices.read().items.map(x => x.id).filter(x => /^t-/.test(x)).sort());
+        for (const id of ['t-1','t-2','t-3']) await notice(pc,id);
+        await pc.locator('#drive-now').click();
+        await wait(pc,/Sinhronizēts/);
+        await phone.locator('#drive-now').click();
+        await phone.waitForFunction(() => routeNotices.read().items.filter(x => /^t-/.test(x.id)).length === 3);
+        await wait(phone,/Sinhronizēts/);
+        await mobile.setOffline(true);
+        await wait(phone,/Bezsaistē/);
+        await notice(phone,'t-phone');
+        await phone.evaluate(() => routeNotices.dismiss(x => x.id === 't-1'));
+        await phone.locator('#master-profile input').fill('Phone work');
+        await phone.locator('#master-profile button').click();
+        await notice(pc,'t-pc');
+        await pc.evaluate(() => routeNotices.dismiss(x => x.id === 't-2'));
+        await pc.locator('#drive-now').click();
+        await wait(pc,/Sinhronizēts/);
+        await mobile.setOffline(false);
+        await wait(phone,/Sinhronizēts/);
+        assert.deepEqual(await notices(phone),['t-3','t-pc','t-phone']);
+        assert.equal(await phone.evaluate(()=>routeSuite.read('master-profile')),'Phone work');
+        await pc.locator('#drive-now').click();
+        await pc.waitForFunction(() => routeSuite.read('master-profile') === 'Phone work');
+        await wait(pc,/Sinhronizēts/);
+        assert.deepEqual(await notices(pc),['t-3','t-pc','t-phone']);
         await pc.locator('#master-profile input').fill('Test PC');
         await pc.locator('#master-profile button').click();
         await pc.locator('#drive-now').click();
@@ -136,7 +166,7 @@ module.exports = async ({browser,site,storageState,submission}) => {
         await phone.locator('#master-profile input').fill('Test phone');
         await phone.locator('#master-profile button').click();
         await phone.locator('#drive-now').click();
-        await wait(phone,/Atšķirīgas/);
+        await wait(phone,/Vajadzīga tava izvēle/);
         assert.equal(await phone.evaluate(()=>routeSuite.read('master-profile')),'Test phone');
         await phone.locator('#drive-off').click();
         assert.equal(await phone.evaluate(()=>sessionStorage.getItem('route-suite:drive:v1:session')),null);
@@ -158,7 +188,7 @@ module.exports = async ({browser,site,storageState,submission}) => {
             await Promise.all([p.waitForEvent('load'), p.locator('#wipe-go').click()]);
             await p.waitForTimeout(800);
         };
-        const localKeys = p => p.evaluate(() => Object.keys(localStorage).filter(k => /^(route-suite:|routemaster:)/.test(k) && !/devlog|ui-language|drive:v1$/.test(k)));
+        const localKeys = p => p.evaluate(() => Object.keys(localStorage).filter(k => /^(route-suite:|routemaster:)/.test(k) && !/devlog|ui-language|mail-offer|drive:v1$/.test(k)));
         await wipe(pc, false);
         assert.deepEqual(await localKeys(pc), [], 'one wipe clears everything locally');
         assert.equal(await pc.evaluate(()=>localStorage.getItem('route-suite:drive:v1')), null, 'Drive is disconnected in this browser');

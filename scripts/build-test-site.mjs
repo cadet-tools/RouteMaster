@@ -1,14 +1,30 @@
+import { existsSync } from 'node:fs';
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { scopeRouteWrite, scopedFiles } from './routewrite-scope.mjs';
+import { answerEditFiles, editAnswers } from './answer-edit.mjs';
+import { readMapEngine } from './map-engine.mjs';
+import { addColumns } from './columns-build.mjs';
+import { addResultGroups } from './result-groups.mjs';
+import { addOwnSession } from './own-session.mjs';
 
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const version = '5.13.3';
+const release = '5.18.0';
+// The online test environment (test-env/, docs/TEST-ENV.md): its own server on the same address and a version that grows
+// with every build, because pages and service workers take new files only for a new version.
+const testSite = process.env.ROUTE_TEST_SITE === '1';
+const version = testSite && process.env.ROUTE_BUILD_VERSION || release;
+if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error('Version must be MAJOR.MINOR.PATCH: ' + version);
+// RouteMap preparation (docs/MAP-INTEGRATION.md): off unless ROUTE_MAP=1. Without it the build has no map scripts,
+// engine or entry point. RouteWrite never gets the instructor's map scripts.
+const routeMap = process.env.ROUTE_MAP === '1';
+const mapCode = routeMap ? (await Promise.all(['handoff.js', 'participant.js', 'model.js', 'store.js', 'assets.js'].filter(name => existsSync(new URL('apps/map/' + name, root))).map(name => readFile(new URL('apps/map/' + name, root), 'utf8')))).join('\n') + '\n' : '';
+const mapEngineCode = routeMap ? await readMapEngine({ file: process.env.ROUTE_MAP_ENGINE, lock: new URL('engine.lock.json', root), unpinned: process.env.ROUTE_MAP_ENGINE_UNPINNED === '1' }) : '';
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
-const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
-const instructorCode = '\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
+const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/merge.js',root),'utf8')+'\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
+const instructorCode = mapCode+'\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
 const commonCode = await readFile(new URL('js/ui/common.js', source), 'utf8');
 const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];
 if (!icons) throw Error('RouteCheck icon definitions changed');
@@ -33,9 +49,14 @@ function brandLinks(html) {
 }
 // Apps Script short code server (docs/APPS-SCRIPT.md). Empty = short codes off (the tools say so clearly).
 // Deployed by the owner on 2026-12-19 (public web app URL, not a secret). ROUTE_SHORTCODE_URL='' builds without it.
-const shortcodeUrl = process.env.ROUTE_SHORTCODE_URL ?? 'https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec';
-const familyCode = 'const ROUTE_FAMILY_VERSION = ' + JSON.stringify(version) + ';\nconst ROUTE_SHORTCODE_URL = ' + JSON.stringify(shortcodeUrl) + ';\n' + 'const ROUTE_FAMILY_ICONS = ' + icons + ';\nconst ROUTE_BRAND_ICONS = ' + JSON.stringify(logos) + ';\n' +
-    await readFile(new URL('apps/family/family.js', root), 'utf8');
+const publicServer = 'https://script.google.com/macros/s/AKfycbxg7Xjq7dOzH-OA72i6HV2nWgt0VKrLnxPMtCZ77lPuIZTqe5KNLxJ-D8BIC0XupiMF/exec';
+// The test environment has its own Apps Script deployment (test-env/server.json) or the server built into it, never the public one.
+const testServer = process.env.ROUTE_TEST_SERVER || '/server/exec';
+if (testServer !== '/server/exec' && (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]{10,}\/exec$/.test(testServer) || testServer === publicServer)) throw Error('ROUTE_TEST_SERVER must be the /exec address of a separate Apps Script deployment');
+const shortcodeUrl = testSite ? testServer : process.env.ROUTE_SHORTCODE_URL ?? publicServer;
+const familyCode = (testSite ? 'const ROUTE_TEST_SITE = true;\n' : '') + 'const ROUTE_FAMILY_VERSION = ' + JSON.stringify(version) + ';\nconst ROUTE_SHORTCODE_URL = ' + JSON.stringify(shortcodeUrl) + ';\n' + 'const ROUTE_FAMILY_ICONS = ' + icons + ';\nconst ROUTE_BRAND_ICONS = ' + JSON.stringify(logos) + ';\n' +
+    // The RouteMap page exists only in a build that has the engine.
+    (await readFile(new URL('apps/family/family.js', root), 'utf8')).replace("['RouteMap', null,", () => mapEngineCode ? "['RouteMap', 'routemap/'," : "['RouteMap', null,");
 
 // Build from the frozen source. Fail when a future source update changes an integration point.
 async function edit(dir, path, transform) {
@@ -64,8 +85,12 @@ async function buildRole(path, learner, tool) {
     for (const entry of ['assets', 'css', 'js', 'index.html', 'sw.js', 'manifest.webmanifest', 'privatums.html', 'privacy-en.html']) {
         await cp(new URL(entry, source), join(dir, entry), { recursive: true });
     }
+    for (const file of answerEditFiles) await edit(dir, file, code => editAnswers(file, code));
     await installBrand(dir, brand);
     await scopeScripts(join(dir, 'js'), namespace);
+    await addColumns(edit, (from, to) => cp(new URL(from, root), join(dir, to)), dir, { version: '6.26.5', instructor: !learner });
+    await addResultGroups(edit, dir);
+    await addOwnSession(edit, dir);
     // Keep Google Drive disabled in both test entry points.
     await writeFile(join(dir, 'js/core/cloud-config.js'), 'window.ROUTECHECK_CONFIG = { googleClientId: "" };\n');
     await edit(dir, 'sw.js', code => code
@@ -151,6 +176,18 @@ async function buildRole(path, learner, tool) {
 }`));
     }
     await addFamily(dir, brand, tool);
+    if (learner && mapEngineCode) await addTaskMap(dir);
+    // Preparation steps, grading approval and the buttons between the card, its grading and the start (docs/CARD-PREPARE.md).
+    if (tool === 'cards') {
+        await cp(new URL('apps/tools/prepare-flow.js', root), join(dir, 'js/ui/prepare-flow.js'));
+        const after = '<script src="js/ui/route-tool.js?v=' + version + '-ui2"></script>\n';
+        await edit(dir, 'index.html', html => replace(html, after, after + '<script src="js/ui/prepare-flow.js?v=' + version + '"></script>\n'));
+    }
+    if (tool === 'cards' && routeMap && existsSync(new URL('apps/tools/map-choice.js', root))) {
+        await cp(new URL('apps/tools/map-choice.js', root), join(dir, 'js/ui/map-choice.js'));
+        const after = '<script src="js/ui/route-tool.js?v=' + version + '-ui2"></script>\n';
+        await edit(dir, 'index.html', html => replace(html, after, after + '<script src="js/ui/map-choice.js?v=' + version + '"></script>\n'));
+    }
     if (learner) {
         await cp(new URL('apps/family/student-scope.js', root), join(dir, 'js/core/student-scope.js'));
         await edit(dir, 'index.html', html => replace(html, '<script src="js/ui/route-family.js?v=' + version + '"></script>', '<script src="js/core/student-scope.js?v=' + version + '"></script>\n<script src="js/ui/route-family.js?v=' + version + '"></script>'));
@@ -257,6 +294,7 @@ async function specialize(dir, tool, brand) {
     if (tool === 'cards') await cp(new URL('apps/tools/migration.js', root), join(dir, 'js/ui/route-migration.js'));
     await cp(new URL('apps/tools/context.js', root), join(dir, 'js/core/route-context.js'));
     await cp(new URL('apps/tools/workspace.js', root), join(dir, 'js/ui/route-tool.js'));
+    if (routeMap && tool === 'cards') await edit(dir, 'js/ui/route-tool.js', code => 'const ROUTE_MAP = true;\n' + code);
     // V5.9.5: group rows count the work received in RouteMaster for that group (not only this tool's own copy).
     await edit(dir, 'js/ui/instructor.js', code => code
         .replace('${r.subs?.length || 0} darbi', '${routeWorkCount(r)} darbi')
@@ -324,7 +362,7 @@ async function specialize(dir, tool, brand) {
         code = replace(code, "let a = el.dataset.a, v = el.dataset.v; notice = ''; noticeTone = '';",
             "let a = el.dataset.a, v = el.dataset.v;\n    if (!toolAllowsAction(a, v)) return;\n    notice = ''; noticeTone = '';");
         code = replace(code, 'switch (a) {\n            case \'tutorialNext\'',
-            "switch (a) {\n            case 'toolReview': toolOfferReview(); return;\n            case 'toolReviewFile': toolExportReview(); return;\n            case 'tutorialNext'");
+            "switch (a) {\n            case 'toolReview': toolOfferReview(); return;\n            case 'toolReviewFile': toolExportReview(); return;\n            " + (routeMap ? "case 'toolMapFile': await toolMapFile(); return;\n            " : '') + "case 'tutorialNext'");
         if (tool === 'check') {
             code = replace(code, "case 'retakeSetup':\n", "case 'retakeSetup':\n                if (!standalone && !previewMode) { toolOfferRetake(); return; }\n");
         }
@@ -376,6 +414,9 @@ async function specialize(dir, tool, brand) {
             "return header(uiText('Saņemt darbus'), uiText('Skenē iesniegumu, incidentu un atļauju pieprasījumu QR'),",
             "return header(uiLanguage === 'en' ? 'Receive requests' : 'Saņemt pieprasījumus', uiLanguage === 'en' ? 'Scan an incident or permission request.' : 'Skenē incidenta vai labošanas atļaujas pieprasījuma QR.',"));
     }
+    // How a stopped work ended is information in its log, not one more incident.
+    await edit(dir, 'js/ui/review.js', code => replace(code, 'const isInfo = e => legacyKeyboardEvent(e) || /',
+        'const isInfo = e => legacyKeyboardEvent(e) || /^Apturēts darbs iesniegts bez turpināšanas|^Stopped work submitted without continuing|'));
     await edit(dir, 'js/ui/transfer.js', code => {
         code = replace(code, 'Skenē iesniegumu, incidentu vai labošanas atļaujas pieprasījumu. Skenēšanas žurnālā vari atvērt saņemto ierakstu.',
             tool === 'cards'
@@ -395,6 +436,9 @@ await mkdir(target, { recursive: true });
 if ((await readdir(target)).length) throw Error('Izvades mapei jābūt tukšai: ' + target);
 await cp(new URL('apps/master/', root), target, { recursive: true });
 await writeFile(join(target,'sync.js'),syncCode);
+if (routeMap) {
+    await edit(target, 'backup.js', code => mapCode + code);
+}
 await cp(new URL('apps/dev/', root), join(target, 'dev'), { recursive: true });
 await edit(join(target, 'dev'), 'index.html', html => html.replace(/((?:src|href)="(?:\.\.\/assets\/logo\.svg|\.\.\/theme\.js|\.\.\/family\.js|dev\.js|dev\.css|\.\.\/css\/main\.css|\.\.\/css\/route-family\.css))"/g, '$1?v=' + version + '"'));
 await edit(target, 'index.html', html => brandLinks(html)
@@ -433,4 +477,40 @@ await buildRole('routewrite', true);
 await buildRole('test-instructor', false);
 await buildRole('routecards', false, 'cards');
 await buildRole('routecheck', false, 'check');
+if (mapEngineCode) await buildMapPage();
 
+// RouteMap next to the other tools. apps/map/index.html is the source page with a synthetic preview; here it becomes the real page.
+async function buildMapPage() {
+    const dir = join(target, 'routemap');
+    await mkdir(join(dir, 'assets'), { recursive: true });
+    for (const name of await readdir(new URL('apps/map/', root))) if (!['preview.js', 'engine.js'].includes(name)) await cp(new URL('apps/map/' + name, root), join(dir, name), { recursive: true });
+    await writeFile(join(dir, 'engine.js'), mapEngineCode);
+    // The activity and group RouteMaster opened the page for (?activity=&group=), checked the same way as in the other tools.
+    await cp(new URL('apps/tools/context.js', root), join(dir, 'context.js'));
+    await installBrand(dir, 'RouteMap');
+    await edit(dir, 'index.html', html => {
+        html = replace(html, 'src="preview.js"', 'src="main.js"');
+        html = replace(html, '<script src="handoff.js"></script>', '<script src="context.js"></script>\n  <script src="handoff.js"></script>');
+        html = replace(html, 'RouteMap priekšskatījums', 'RouteMap');
+        html = html.replace(/\s*<p [^>]*id="preview-note"[^>]*>[^<]*<\/p>/, '').replaceAll('../family/brand-assets/routemap/logo.svg', 'assets/logo.svg').replaceAll('../../', '../');
+        html = replace(html, 'class="brand" href="#"', 'class="brand" href="../"');
+        return html.replace(/((?:src|href)="[^"?]+\.(?:js|css|svg))"/g, '$1?v=' + version + '"');
+    });
+}
+
+// RouteWrite: the task map and the map panel, just before app.js. app.js starts the page and has to stay last: scripts after it
+// would delay DOMContentLoaded, and on a slow connection the page would be drawn before family.js has adapted it. The engine has no script tag; the panel loads it only for a task with a map.
+async function addTaskMap(dir) {
+    const scripts = [['apps/map/participant.js', 'js/core/map-participant.js'], ['apps/tools/task-map.js', 'js/core/task-map.js'], ['apps/write-map/panel.js', 'js/ui/write-map.js']]
+        .filter(([from]) => existsSync(new URL(from, root)));
+    for (const [from, to] of scripts) await cp(new URL(from, root), join(dir, to));
+    await writeFile(join(dir, 'js/vendor/map-engine.js'), mapEngineCode);
+    // Available offline like the QR reader.
+    await edit(dir, 'sw.js', code => replace(code, "new URL('js/vendor/jsQR.js', root).href]", "new URL('js/vendor/jsQR.js', root).href, new URL('js/vendor/map-engine.js', root).href]"));
+    const app = '<script src="js/app.js?v=' + version + '"></script>', style = existsSync(new URL('apps/write-map/panel.css', root));
+    if (style) await cp(new URL('apps/write-map/panel.css', root), join(dir, 'css/write-map.css'));
+    await edit(dir, 'index.html', html => {
+        html = replace(html, app, scripts.map(([, to]) => '<script src="' + to + '?v=' + version + '"></script>\n').join('') + app);
+        return style ? replace(html, '</head>', '<link rel="stylesheet" href="css/write-map.css?v=' + version + '"></head>') : html;
+    });
+}

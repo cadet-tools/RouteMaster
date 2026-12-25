@@ -53,12 +53,14 @@
  * V10 (RouteMaster V5.13.0): režīms «kad visi iesnieguši vai pēc saites termiņa» (meta.feedback 'all'): serveris pats
  *     izsniedz detalizēto (kopīgajā saitē arī īso) kopsavilkumu, kad unikālu derīgu iesniegumu skaits sasniedz apstiprināto
  *     vietu skaitu; lēmums work.submit laikā (bloķēts), pierakstīts reizi un netiek atsaukts. grade.status — vadītāja uzskaite.
+ * V12 (RouteMaster V5.17.0): grade.final — vadītāja apstiprinātais gala vērtējums (laiks un procenti) konkrētam pieņemtajam
+ *     darbam; work.result to pievieno tikai tad, kad kopsavilkums dalībniekam jau ir pieejams. Izsniegšanas laiks nemainās.
  * Izvietošana: docs/APPS-SCRIPT.md. Pēc izvietošanas palaid install() vienreiz (V3 prasa arī e-pasta sūtīšanas atļauju).
  */
 
 var ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var CODE_LENGTH = 5;
-var VERSION = 10;
+var VERSION = 12;
 var MAX_TEXT = 60000;              // rakstzīmes; lieli iesniegumi ir vairāku QR daļu teksts
 var CHUNK = 40000;                 // šūnas robeža ir 50 000
 var KINDS = { task: { ttl: 12 * 3600e3, reads: 1000 }, submission: { ttl: 30 * 60e3, reads: 1 }, incident: { ttl: 30 * 60e3, reads: 1 },
@@ -102,6 +104,7 @@ function doPost(e) {
       case 'grade.release': return json(gradeRelease(body, false));
       case 'group.end': return json(gradeRelease(body, true));
       case 'grade.status': return json(gradeStatus(body));
+      case 'grade.final': return json(gradeFinal(body));
       case 'session.open': return json(sessionOpen(body));
       case 'session.allow': return json(sessionSet(body, 'edit'));
       case 'session.revoke': return json(sessionSet(body, 'revoked'));
@@ -359,6 +362,16 @@ function openInbox(body) {
 /* ---------- V5 kopsavilkums attālinātam dalībniekam ---------- */
 
 var GRADE_FIELDS = ['from', 'to', 'angle', 'distance', 'legend', 'notes', 'mark'];
+/** V11: standarta lauki vai kartītē pievienotas kolonnas, kuru veids ir norādīts cfg.columns. */
+function gradeFields(spec) {
+  var columns = spec.cfg && spec.cfg.columns, types = ['coord', 'angle', 'distance', 'number', 'time', 'text'];
+  if (columns !== undefined && (!Array.isArray(columns) || columns.length !== spec.fields.length || columns.length > 14)) return false;
+  return spec.fields.every(function (k, i) {
+    if (spec.fields.indexOf(k) !== i || (columns && (!columns[i] || columns[i].id !== k))) return false;
+    if (GRADE_FIELDS.indexOf(k) >= 0) return true;
+    return !!columns && /^c[a-z0-9]{3,10}$/.test(String(k)) && types.indexOf(columns[i].type) >= 0 && String(columns[i].label || '').length <= 40;
+  });
+}
 var PID_RULE = /^[A-Z2-9]{5}$/;
 var TASK_RULE = /^[\w-]{1,100}$/;
 var GRADE_TTL = 30 * 24 * 3600e3;
@@ -369,7 +382,7 @@ function gradeKey(body) {
   if (!box) return { ok: false, error: 'not-found' };
   var task = String(body.task || ''), spec = body.spec;
   if (!TASK_RULE.test(task) || !spec || typeof spec !== 'object') return { ok: false, error: 'bad-spec' };
-  if (!Array.isArray(spec.fields) || !spec.fields.length || !spec.fields.every(function (k) { return GRADE_FIELDS.indexOf(k) >= 0; })) return { ok: false, error: 'bad-spec' };
+  if (!Array.isArray(spec.fields) || !spec.fields.length || !gradeFields(spec)) return { ok: false, error: 'bad-spec' };
   if (!Array.isArray(spec.refs) || !spec.refs.length || spec.refs.length > 60) return { ok: false, error: 'bad-spec' };
   var m = spec.meta || {}, access = String(m.access || ''), codes = m.codes === undefined ? [] : m.codes;
   // V9: no implicit shared fallback. The owner's explicit policy and complete, unique code list are mandatory.
@@ -576,6 +589,34 @@ function gradeStatus(body) {
     reason: reason, deadline: dl, now: now };
 }
 
+/**
+ * V12. Vadītājs: gala vērtējums ir apstiprināts (percent) vai apstiprinājums vairs nav spēkā (percent: null).
+ * Tas attiecas tikai uz jaunāko pieņemto šī mēģinājuma darbu: pēc labošanas jaunajam darbam apstiprinājuma nav.
+ * `receipt` (kvīts, 8 zīmes) neļauj apstiprināt citu darba versiju nekā to, ko vadītājs redzēja.
+ */
+function gradeFinal(body) {
+  var box = openInbox(body);
+  if (!box) return { ok: false, error: 'not-found' };
+  var task = String(body.task || ''), att = String(body.attempt || ''), receipt = String(body.receipt || ''), pct = body.percent;
+  if (!TASK_RULE.test(task) || !TASK_RULE.test(att) || !/^[A-Za-z0-9_-]{0,22}$/.test(receipt) ||
+      !(pct === null || (typeof pct === 'number' && pct >= 0 && pct <= 100))) return { ok: false, error: 'bad-request' };
+  if (!allow('gradeFinal', 300)) return { ok: false, error: 'busy' };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var hit = findRow(table('sessions'), function (r) { return String(r[1]) === box.id && String(r[2]) === task && String(r[3]) === att; });
+    var item = hit ? String(hit.values[9] || '') : '', result = item ? itemRow('results', box.id, item) : null;
+    if (!result) return { ok: false, error: 'no-result' };
+    var stored = itemRow('inbox_items', box.id, item), ack = itemRow('inbox_receipts', box.id, item);
+    var sum = stored ? String(stored.values[3]) : ack ? String(ack.values[2]) : '';
+    if (receipt && sum.slice(0, receipt.length) !== receipt) return { ok: false, error: 'stale' };
+    var sheet = table('finals'), row = itemRow('finals', box.id, item);
+    if (pct === null) { if (row) sheet.deleteRow(row.index); return { ok: true, version: VERSION }; }
+    if (!row) sheet.appendRow([box.id, item, Date.now(), Number(result.values[7]), pct]);
+    else if (Number(row.values[4]) !== pct) { sheet.getRange(row.index, 3).setValue(Date.now()); sheet.getRange(row.index, 5).setValue(pct); }
+    return { ok: true, version: VERSION };
+  } finally { lock.releaseLock(); }
+}
+
 function itemRow(name, id, item) {
   return findRow(table(name), function (r) { return String(r[0]) === id && String(r[1]) === item; });
 }
@@ -661,6 +702,9 @@ function addParticipantSummary(out, s, spec, summary) {
   }
   out.summary = brief(summary);
   if (released(String(s[1]), String(s[2]), spec)) out.detail = summary;
+  // V12: null — vadītājs gala vērtējumu vēl nav apstiprinājis; klients pēc šī lauka arī atšķir V12 no vecāka servera.
+  var final = itemRow('finals', String(s[1]), out.receipt.id);
+  out.final = final ? { at: Number(final.values[2]), pct: Number(final.values[4]) } : null;
 }
 function resultOut(s, row, item, repeated) {
   var id = String(s[1]), task = String(s[2]), spec = specOf(id, task);
@@ -695,18 +739,47 @@ function workResult(body) {
 function routeGrade(spec, answers) {
   var uiText = function (s) { if (Array.isArray(s)) { var out = s[0]; for (var i = 1; i < s.length; i++) out += String(arguments[i]) + s[i]; return out; } return s; };
   var cfg = spec.cfg || {}, refs = spec.refs || [], fields = spec.fields.map(function (k) { return [k, k]; }), given = spec.given || {}, graded = {};
+  var columnSource = function () { return cfg.columns || null; };
   function autoGraded() { var off = cfg.gradeOff || {}; fields.forEach(function (f) { var k = f[0]; graded[k] = !given[k] && !off[k] && refs.some(function (r) { return String((r && r[k]) == null ? '' : r[k]).trim() !== ''; }); }); }
+const STANDARD_COLUMNS = Object.freeze({ from: 'coord', to: 'coord', angle: 'angle', distance: 'distance', legend: 'text', notes: 'text', mark: 'text' });
+const isStandardColumn = id => Object.hasOwn(STANDARD_COLUMNS, id);
+const columnDef = id => columnSource()?.find(c => c.id === id) || null;
+const columnKind = id => STANDARD_COLUMNS[id] || columnDef(id)?.type || 'text';
+const columnUnit = id => { const c = columnDef(id), kind = columnKind(id); return kind === 'angle' ? '°' : kind === 'distance' ? ' m' : kind === 'time' ? ' min' : c?.unit ? ' ' + c.unit : ''; };
+function columnToler(k, t) {
+    if (!t || STANDARD_COLUMNS[k]) return t;
+    const tol = Math.max(0, +columnDef(k)?.tol || 0);
+    return { ...t, x: tol, y: tol, angle: tol, dmode: 'meters', meters: tol };
+}
+const NUMBER_RULE = /^[-−+]?\d+(?:[.,]\d+)?$/;
+const numberValue = v => { const s = String(v ?? '').trim(); return NUMBER_RULE.test(s) ? Number(s.replace('−', '-').replace(',', '.')) : NaN; };
+const timeValue = v => { const m = String(v ?? '').trim().match(/^(\d{1,2}):?(\d{2})$/); return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : NaN; };
+function columnDelta(kind, v, p) {
+    if (kind === 'number') return Math.round((numberValue(v) - numberValue(p)) * 1e6) / 1e6;
+    const d = timeValue(v) - timeValue(p);
+    return ((d + 2160) % 1440) - 720;
+}
+function evaluateMeasure(kind, k, v, p) {
+    const d = columnDelta(kind, v, p), lim = Math.max(0, +columnDef(k)?.tol || 0), unit = columnUnit(k);
+    if (!Number.isFinite(d)) return { s: 'bad', p, v, why: uiText('Nederīga vērtība'), score: 0 };
+    const ok = Math.abs(d) <= lim + 1e-9;
+    return { s: d === 0 ? 'ok' : ok ? 'near' : 'bad', p, v, why: d === 0 ? uiText('Precīzi') : `Δ ${signed(d)}${unit} · ±${lim}${unit}`, score: ok ? 1 : 0 };
+}
+function measureCode(kind, k, v, p) {
+    const d = Math.abs(columnDelta(kind, v, p)), tol = Math.max(0, +columnDef(k)?.tol || 0);
+    return !Number.isFinite(d) ? 4 : tol && d <= 3 * tol ? 5 : 8;
+}
 const defaultGrades = () => [0, 10, 20, 33, 45, 55, 65, 75, 85, 95];
 const COORD_DIGITS = [4, 6, 8, 10, 12];
 const coordinateDigits = value => COORD_DIGITS.includes(value) ? value : 8;
-const isCoordinateField = key => key === 'from' || key === 'to';
+const isCoordinateField = key => columnKind(key) === 'coord';
 const validCoordinate = (value, digits) => value.length === digits && /^\d+$/.test(value);
 const signed = n => n > 0 ? '+' + n : String(n);
 function toler(r) { return { ...cfg, ...r.over }; }
 function distTol(t) { return t.dmode === 'meters' ? +t.meters : Math.round(+t.scale * +t.mm / 1000 * 100) / 100; }
-function evaluate(r, a, k) { const v = String(a[k] ?? ''), p = String(r[k] ?? ''), t = toler(r); if (given[k] || !graded[k] || !p.trim())
-    return { s: 'off', p, v, why: given[k] ? uiText('Dots uzdevumā') : uiText('Nevērtē'), score: null }; if (!v.trim())
-    return { s: 'bad', p, v, why: uiText('Nav atbildes'), score: 0 }; let exact = false, ok = false, why = ''; if (isCoordinateField(k)) {
+function evaluate(r, a, k) { const v = String(a[k] ?? ''), p = String(r[k] ?? ''), t = columnToler(k, toler(r)), kind = columnKind(k); if (given[k] || !graded[k] || !p.trim())
+    return { s: 'off', p, v, why: given[k] && p.trim() ? uiText('Dots uzdevumā') : uiText('Nevērtē'), score: null }; if (!v.trim())
+    return { s: 'bad', p, v, why: uiText('Nav atbildes'), score: 0 }; if (kind === 'number' || kind === 'time') return evaluateMeasure(kind, k, v, p); let exact = false, ok = false, why = ''; if (isCoordinateField(k)) {
     const digits = coordinateDigits(cfg.coordDigits), half = digits / 2;
     if (!validCoordinate(v, digits) || !validCoordinate(p, digits))
         return { s: 'bad', p, v, why: uiText`Nepieciešami ${digits} cipari`, score: 0 };
@@ -715,17 +788,17 @@ function evaluate(r, a, k) { const v = String(a[k] ?? ''), p = String(r[k] ?? ''
     ok = Math.abs(x) <= t.x && Math.abs(y) <= t.y;
     why = `X ${signed(x)} / Y ${signed(y)} · ±${t.x}/±${t.y}`;
 }
-else if (k === 'angle' || k === 'distance') {
+else if (kind === 'angle' || kind === 'distance') {
     const vN = Number(v.replace(',', '.')), pN = Number(p.replace(',', '.'));
-    if (!/^\d+(?:[.,]\d+)?$/.test(v.trim()) || !/^\d+(?:[.,]\d+)?$/.test(p.trim()) || !Number.isFinite(vN) || !Number.isFinite(pN) || vN < 0 || pN < 0 || (k === 'angle' && (vN > 360 || pN > 360)))
+    if (!/^\d+(?:[.,]\d+)?$/.test(v.trim()) || !/^\d+(?:[.,]\d+)?$/.test(p.trim()) || !Number.isFinite(vN) || !Number.isFinite(pN) || vN < 0 || pN < 0 || (kind === 'angle' && (vN > 360 || pN > 360)))
         return { s: 'bad', p, v, why: uiText('Nederīga vērtība'), score: 0 };
     let d = vN - pN;
-    if (k === 'angle')
+    if (kind === 'angle')
         d = ((d + 540) % 360) - 180;
-    const lim = k === 'angle' ? t.angle : distTol(t);
+    const lim = kind === 'angle' ? t.angle : distTol(t);
     exact = d === 0;
     ok = Math.abs(d) <= lim + 1e-9;
-    why = `Δ ${signed(Math.round(d * 100) / 100)}${k === 'angle' ? '°' : ' m'} · ±${lim}${k === 'angle' ? '°' : ' m'}`;
+    why = `Δ ${signed(Math.round(d * 100) / 100)}${kind === 'angle' ? '°' : ' m'} · ±${lim}${kind === 'angle' ? '°' : ' m'}`;
 }
 else {
     exact = ok = v.trim().toLocaleLowerCase('lv') === p.trim().toLocaleLowerCase('lv');
@@ -747,7 +820,7 @@ function markOf(pct) {
     return { level: m === 'apguve' || m === 'abi' ? levelOf(pct) : '', grade: m === 'balles' || m === 'abi' ? gradeOf(pct) : '' };
 }
 function isNum(v, max = Infinity) { v = String(v ?? '').trim(); if (!/^\d+(?:[.,]\d+)?$/.test(v)) return false; const n = Number(v.replace(',', '.')); return Number.isFinite(n) && n >= 0 && n <= max; }
-const fbKind = k => k === 'from' || k === 'to' ? 'coord' : k === 'angle' || k === 'distance' ? k : '';
+const fbKind = k => { const kind = columnKind(k); return kind === 'text' ? '' : kind; };
 function band(x, lims) { let i = 0; while (i < lims.length && x > lims[i]) i++; return i; }
 function fbCode(c, k, digits = 8, row = null, t = null) {
     if (c.s === 'off') return 0;
@@ -757,11 +830,13 @@ function fbCode(c, k, digits = 8, row = null, t = null) {
     if (!v) return 3;
     const kind = fbKind(k);
     if (!kind) return 9;
+    t = columnToler(k, t);
+    if (kind === 'number' || kind === 'time') return measureCode(kind, k, v, p);
     if (kind === 'coord') {
         if (!validCoordinate(v, digits) || !validCoordinate(p, digits)) return 4;
         const half = digits / 2;
         const vx = v.slice(0, half), vy = v.slice(half), px = p.slice(0, half), py = p.slice(half);
-        const other = String(row?.[k === 'from' ? 'to' : 'from']?.p ?? '').trim();
+        const other = isStandardColumn(k) ? String(row?.[k === 'from' ? 'to' : 'from']?.p ?? '').trim() : '';
         if (other && v === other) return 27;
         if (vx === py && vy === px) return 13;
         const unit = 10 ** (5 - half), floor = Math.floor(100 / unit), dx0 = Math.abs(+vx - +px), dy0 = Math.abs(+vy - +py);
@@ -829,6 +904,7 @@ function fbCode(c, k, digits = 8, row = null, t = null) {
     r: codes.map(function (row) { return row.map(function (c) { return c.toString(36); }).join(''); }) };
   if (digits !== 8) out.digits = digits;
   if (spec.pp) out.pp = spec.pp;
+  if (columnSource()) out.cl = columnSource();
   return out;
 }
 /* ---------- V5 vērtēšanas beigas ---------- */
@@ -837,7 +913,7 @@ function fbCode(c, k, digits = 8, row = null, t = null) {
 
 /** Palaid vienreiz pēc izvietošanas: izveido tabulu un ikdienas tīrīšanu (tā arī uztur projektu aktīvu). */
 function install() {
-  table('codes'); table('inboxes'); table('inbox_items'); table('inbox_receipts'); table('mail_codes'); table('mail_verified'); table('grade_keys'); table('grade_results'); table('sessions'); table('results'); table('releases'); table('srv_incidents');
+  table('codes'); table('inboxes'); table('inbox_items'); table('inbox_receipts'); table('mail_codes'); table('mail_verified'); table('grade_keys'); table('grade_results'); table('sessions'); table('results'); table('releases'); table('srv_incidents'); table('finals');
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'cleanup') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('cleanup').timeBased().everyDays(1).atHour(3).create();
   cleanup();
@@ -854,6 +930,7 @@ function cleanup() {
   cleanupSheet(table('sessions'), 12);
   cleanupSheet(table('results'), 7);
   cleanupSheet(table('releases'), 3);
+  cleanupSheet(table('finals'), 3);
   var old = Date.now() - 30 * 864e5, inc = table('srv_incidents'), rows = inc.getDataRange().getValues();
   for (var r = rows.length - 1; r >= 0; r--) if (rows[r][0] && Number(rows[r][2]) < old) inc.deleteRow(r + 1);
   var live = {};

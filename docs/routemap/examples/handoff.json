@@ -1,0 +1,174 @@
+{
+  "schema": "route-exchange",
+  "version": 1,
+  "kind": "map.route",
+  "payload": {
+    "title": "Meža aplis, 6 posmi",
+    "map": {
+      "projectId": "map-demo-1",
+      "projectRevision": 14,
+      "routeId": "rt-1",
+      "publishedMapId": null
+    },
+    "calc": {
+      "engine": "prototype",
+      "grid": "lks92",
+      "angleFrom": "gridNorth",
+      "distance": "gridPlane",
+      "digits": 8,
+      "coordinateRounding": "truncate",
+      "angleStepDeg": 1,
+      "distanceStepM": 10,
+      "printScale": 10000
+    },
+    "fields": {
+      "from": "grade",
+      "to": "grade",
+      "angle": "grade",
+      "distance": "grade",
+      "legend": "given",
+      "notes": "off",
+      "mark": "grade"
+    },
+    "pointNames": [
+      "S",
+      "KP1",
+      "KP2",
+      "KP3",
+      "KP4",
+      "KP5",
+      "F"
+    ],
+    "planar": [
+      {
+        "id": "pt-s",
+        "e": 506531,
+        "n": 313079
+      },
+      {
+        "id": "pt-1",
+        "e": 507010,
+        "n": 313170
+      },
+      {
+        "id": "pt-2",
+        "e": 507900,
+        "n": 312760
+      },
+      {
+        "id": "pt-3",
+        "e": 508170,
+        "n": 312850
+      },
+      {
+        "id": "pt-4",
+        "e": 508420,
+        "n": 313420
+      },
+      {
+        "id": "pt-5",
+        "e": 507705,
+        "n": 313120
+      },
+      {
+        "id": "pt-f",
+        "e": 506625,
+        "n": 312760
+      }
+    ],
+    "exact": [
+      {
+        "angle": 79.2431873934554,
+        "distance": 487.5674312338756
+      },
+      {
+        "angle": 114.73430252905251,
+        "distance": 979.897953870708
+      },
+      {
+        "angle": 71.56505117707798,
+        "distance": 284.60498941515414
+      },
+      {
+        "angle": 23.682087724538462,
+        "distance": 622.4146527838174
+      },
+      {
+        "angle": 247.2380327155645,
+        "distance": 775.3870001489579
+      },
+      {
+        "angle": 251.56505117707798,
+        "distance": 1138.4199576606165
+      }
+    ],
+    "legs": [
+      {
+        "fromPoint": "pt-s",
+        "toPoint": "pt-1",
+        "from": "06531307",
+        "to": "07011317",
+        "angle": "79",
+        "distance": "490",
+        "legend": "Ceļa un takas krustojums",
+        "notes": "",
+        "mark": "RC1"
+      },
+      {
+        "fromPoint": "pt-1",
+        "toPoint": "pt-2",
+        "from": "07011317",
+        "to": "07901276",
+        "angle": "115",
+        "distance": "980",
+        "legend": "Meža stūris",
+        "notes": "",
+        "mark": "RC2"
+      },
+      {
+        "fromPoint": "pt-2",
+        "toPoint": "pt-3",
+        "from": "07901276",
+        "to": "08171285",
+        "angle": "72",
+        "distance": "280",
+        "legend": "Takas līkums",
+        "notes": "",
+        "mark": "RC3"
+      },
+      {
+        "fromPoint": "pt-3",
+        "toPoint": "pt-4",
+        "from": "08171285",
+        "to": "08421342",
+        "angle": "24",
+        "distance": "620",
+        "legend": "Paugura virsotne",
+        "notes": "",
+        "mark": "RC4"
+      },
+      {
+        "fromPoint": "pt-4",
+        "toPoint": "pt-5",
+        "from": "08421342",
+        "to": "07701312",
+        "angle": "247",
+        "distance": "780",
+        "legend": "Ezera krasts",
+        "notes": "",
+        "mark": "RC5"
+      },
+      {
+        "fromPoint": "pt-5",
+        "toPoint": "pt-f",
+        "from": "07701312",
+        "to": "06621276",
+        "angle": "252",
+        "distance": "1140",
+        "legend": "Uzkalns",
+        "notes": "",
+        "mark": ""
+      }
+    ]
+  }
+}
