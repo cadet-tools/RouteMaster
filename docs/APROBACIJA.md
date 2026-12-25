@@ -153,3 +153,18 @@ V5.13.0 audita konstatējumi novērsti (V5.13.1–V5.13.3). Pilnā automātiskā
 | 6 | Pogas kartītes lapas augšā un apakšā | ⏳ izstrādāts zarā |
 | 7 | Pogas lapā «Vērtēšana un laiks» | ⏳ izstrādāts zarā |
 | 8 | Kartes veids un izpildes veids ir neatkarīgi | ⏳ izstrādāts zarā (RouteCards puse) |
+
+## 2026-12-25 · Aprobācija 27A un 27B (V5.17.0, testa vidē)
+
+A1–A8 bija pārbaudes posmi, nevis labojumi. ⏳ — izlabots un automātiski pārbaudīts, gaida īpašnieka pārbaudi.
+
+| Punkts | Novērojums | Stāvoklis |
+|---|---|---|
+| A9 | Publicēta attālināta nodarbība atvērās klātienes skatā | ⏳ V5.16.1 |
+| A10 | Zils fokusa rāmis ap kartes instrumentiem | ⏳ V5.17.0 |
+| A11 | Pāreja pēc «Esmu gatavs — sākt» | ⏳ V5.17.0 |
+| A12 | Kompasa griešanas bloķēšana | ⏳ V5.17.0 |
+| A13 | Kompasa mēroga paziņojums uz 7 sekundēm | ⏳ V5.17.0 |
+| A14, A15, B01 | Neaizpildītie lauki atsevišķi no kļūdām, pelēki | ⏳ V5.17.0 |
+| A16 | Gala vērtējuma stāvoklis dalībniekam | ⏳ V5.17.0; pilnībā pēc Apps Script V12 izvietošanas |
+| B02, B03 | Skaitītāji, metodiskie teksti | Svītrots, nav mainīts |

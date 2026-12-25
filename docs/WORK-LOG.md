@@ -1,5 +1,13 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-25 · V5.17.0 — Aprobācija 27A un 27B: A10–A16 un B01 (tikai testa vidē)
+
+- A14, A15, B01 (viens risinājums): dati neaizpildītos laukus jau šķīra, bet skati visu bez punktiem rādīja kā kļūdu. Tagad `scripts/result-groups.mjs` un RouteMaster rezultātu tabula tos rāda atsevišķi un pelēkus: RouteWrite īsajā un detalizētajā kopsavilkumā, joslās, sadaļā «Kur jāpārbauda», RouteCheck pārskatā, drukā, CSV un RouteCards simulācijā. Neprecīzās atbildes vairs nav pieskaitītas kļūdām arī drukā un CSV. Punkti un servera vērtēšana nav mainīta; agrākie rezultāti rādās pareizi bez pārrēķina.
+- A16: dalībnieks redz, vai ir tikai automātiskais kopsavilkums, gala vērtējums gaida vadītāju vai ir apstiprināts. Apstiprinājums līdz šim palika tikai vadītāja ierīcē, tāpēc attālinātam darbam vajag Apps Script V12 (`grade.final`; sagatavots, nav izvietots, [APPS-SCRIPT.md](APPS-SCRIPT.md)). Ar V11 viss strādā, un teksts neapgalvo to, ko serveris nezina. Kopsavilkumu izsniegšanas laiks nav mainīts. Klātienē stāvokli nes rezultāta QR vai kods (stāvoklis izsniegšanas brīdī).
+- A10, A12: dzinējs 0.20.4: fokusa rāmis tikai tastatūrai, kompasa bāzes un skalas bloķēšana. A11: sākuma ekrāns starp «Esmu gatavs — sākt» un darbu. A13: kompasa mēroga paziņojums augšā pa vidu 7 s katrā atvēršanas reizē.
+- B02 un B03 īpašnieks svītroja: godīgas izpildes skaitītāji un metodiskie teksti nav mainīti.
+- Testi: `result-status`, `write-start-boot`, `write-map-panel`, `apps-script` (V12). Nav pārbaudīts: īsts telefons, īsta LVM karte, īstais Apps Script ar V12.
+
 ## 2026-12-25 · V5.16.1 — Aprobācija 27A, A9: publicēta attālinātā nodarbība atvērās klātienes skatā (tikai testa vidē)
 
 - Cēlonis: kartīte, kas izveidota uzreiz aktivitātes grupai («Jauna kartīte» vai karte no RouteMap), ir viens ieraksts bez `cardId`. Grupu saraksts, bibliotēka un ziņas panelis nodarbības atrod tikai pēc `cardId`. Tāpēc pēc publicēšanas rādījās vecais klātienes skats «Sākt laiku un rādīt QR», bet dati bija pareizi. Tas skāra arī klātieni, un pirms V5.16.0 to varēja sasniegt ar «Jauna kartīte».
