@@ -164,7 +164,7 @@
 ## 2026-12-19 · V5.7.5 — pilns audits, izstrādātāja panelis, labojumi
 
 **Paveikts**
-- Pilns lietotāja audits (102 skati: telefons, dators, platekrāns) un trūkumu žurnāls, novērtējums, dalījuma rentabilitāte un plāns: [AUDIT-V5.7.5.md](AUDIT-V5.7.5.md).
+- Pilns lietotāja audits (102 skati: telefons, dators, platekrāns) un trūkumu žurnāls, novērtējums, dalījuma rentabilitāte un plāns: [AUDIT-V5.7.5.md](archive/AUDIT-V5.7.5.md).
 - Izstrādātāja panelis visai saimei (`apps/dev/`, publicēts kā `dev/`). Atvēršana: 5 ātri pieskārieni navigācijas pogai «Par rīku» vai lapas «Par rīku» virsrakstam jebkurā vadītāja rīkā; atveras jaunā logā. Sadaļas: žurnāls (kļūdas, brīdinājumi, informācija, navigācija; filtri, meklēšana, tiešraide, lejupielāde, kopēšana; apvienots ar RouteCheck darbību diagnostiku), ierīce, krātuve (struktūra, izmēri, datu pārbaude, pastāvīga krātuve), rādīšana (izkārtojuma robežas, pieskārieni, ekrāna izmērs, bez animācijām; logi telefona–platekrāna izmērā), lietotne (versija, Drive stāvoklis bez e-pasta, kešatmiņa, servisa darbinieki). Žurnāls `route-suite:devlog:v1` (līdz 600 ierakstiem) aizstāj e-pastus un garas atslēgas, neglabā failu saturu un paroles. Ieslēdzot režīmu, ieslēdzas arī vecā RouteCheck izstrādātāja kartīte.
 - Labojumi: `a.button` stils un ikonu izmērs (milzīgās ikonas RouteCards); vienāda platuma «Nodarbības gaitas» pogas; nesaistītas kartītes saite tiek atjaunota no RouteCheck puses; Master navigācijā skaitītāji (incidenti sarkanā krāsā); tajā pašā cilnē starp moduļiem nav ielādes logo; kājene datorā 37 px; moduļu pārskata saites kā pogas; uzdevuma QR prezentācijā zīmols RouteWrite; grupas nodarbības redaktorā ceļš uz kartīti pareizo atbilžu ievadei (bija strupceļš pie «Sākt»); dzēšanas loga kods sākas tukšs; mākonītis visos vadītāja rīkos; platekrānā saturs līdz 1560 px (RouteCheck pārskats līdz 2400 px); moduļu pogas režģī.
 
@@ -223,7 +223,7 @@ Pašreizējās robežas: viena pārlūka lokāla vide nav vairāku lietotāju au
 - Pievienota [dzīvā produkta koncepcija](PRODUCT-CONCEPT.md): gala mērķis, neatkarīgi un pārvaldīti režīmi, seši moduļi, dzīves cikls, atļaujas, simulācijas, dizaina standarts, izstrādes secība un pieņemšanas kritēriji. AGENTS.md nosaka obligātu lasīšanu; papildināt pēc saskaņotām idejām.
 
 ## 2026-12-18 · V5.0.2 · funkcionālais audits
-- Salīdzināti visi 88 oriģinālā RouteCheck faili ar baseline; tie identiski. Oriģinālais repo nav mainīts. [Audits, funkciju matrica un prioritātes](FUNCTIONAL-AUDIT-V5.0.2.md).
+- Salīdzināti visi 88 oriģinālā RouteCheck faili ar baseline; tie identiski. Oriģinālais repo nav mainīts. [Audits, funkciju matrica un prioritātes](archive/FUNCTIONAL-AUDIT-V5.0.2.md).
 - Esošais main CI [sekmīgs](https://github.com/cadet-tools/RouteMaster/actions/runs/50188918631), Pages [sekmīgs](https://github.com/cadet-tools/RouteMaster/actions/runs/50188920965). Konstatēts, ka testi vēl neaptver pilnu UI plūsmu. Pievienoti izolēti audita scenāriji migrācijas formātam, iestatījumiem un reālai saņemšanas iesnieguma ievadei; [Audita CI](https://github.com/cadet-tools/RouteMaster/actions/runs/50244801546) baseline 162 un Chromium plūsma sekmīgi. Master noraidīja sintētisku mantotā backup formāta pārbaudes failu; Cards valoda/profils neseko Master, dark tēma seko; Check saņemšana ar redzamajām UI pogām un failu/teksta ievadi sekmīga (100%). Atkārtota lokāla būve: 332/332 failu kontrolsummas sakrīt ar main.
 - Kritiskie trūkumi: vecā backup imports, pilnas kopijas atjaunošana, vērtēšanas un apstiprinājuma revīzijas, kontekstu maršrutēšana. Nākamais: migrācijas līgums, sintētiska v4 fixture, dry-run un atjaunošana tīrā profilā; tad komunikācijas revīzijas un Master darbplūsma. Produkcijas funkcijas šajā auditā netiek mainītas; reālie dati nav migrēti.
 
@@ -412,7 +412,7 @@ Sākumpunkts main (V5.7.3, PR #23 apvienots). Lietotājs: Master pārskatam jāa
 
 ## V5.9.2 — 2026-12-19 (stabilizācija)
 
-Pilns pārskats: [STABILIZATION-V5.9.2.md](STABILIZATION-V5.9.2.md).
+Pilns pārskats: [STABILIZATION-V5.9.2.md](archive/STABILIZATION-V5.9.2.md).
 
 - **Visu datu dzēšana.** Cēlonis: lokālā dzēšana atvienoja Google Drive, bet šifrētā kopija palika Drive, un, atkal pieslēdzoties, jaunā (tukšā) ierīce to klusi lejupielādēja. Labots: dzēšanas logs skaidri pasaka, ka Drive kopija paliek; atsevišķa izvēle «Dzēst arī Google Drive kopiju (visām ierīcēm)» (`routeDrive.eraseCloud`, neveiksmes gadījumā lokāli nekas netiek dzēsts); notīra arī sessionStorage; atvērtās Master/RouteCards/RouteCheck cilnes pārlādējas un līdz pārlādei nevar ierakstīt vecos datus.
 - **Dzēšanas logs Master** bija izjaukts (Master formu/etiķešu noteikumi pārrakstīja RouteCheck režģi) — sakārtots.
@@ -502,7 +502,7 @@ Nākamais: V5.10 attālinātās izpildes režīms pēc lietotāja aprobācijas s
 
 ## V5.10.0 — 2026-12-20 (attālinātā izpilde, 1. posms)
 
-Lietotāja aprobācija un lēmumi: attālināta izpilde kā atsevišķs režīms; kopsavilkumu aprēķina Master; Apps Script nemaina; bez servera darbs kā saite ziņā. Plāns: [REMOTE-MODE.md](REMOTE-MODE.md).
+Lietotāja aprobācija un lēmumi: attālināta izpilde kā atsevišķs režīms; kopsavilkumu aprēķina Master; Apps Script nemaina; bez servera darbs kā saite ziņā. Plāns: [REMOTE-MODE.md](archive/REMOTE-MODE.md).
 - **Aktivitātē «Izpildes veids»: Klātienē / Attālināti** (aizstāj izvēles rūtiņu, dati saderīgi — `remote`). Attālināti: kur dalībnieks sūta ziņu (tālrunis, e-pasts, e-klase, Mykoob, cits) + kontakts, papildu nosacījumi.
 - **RouteCards attālinātas grupas lapā** — «Ziņa dalībniekiem» (sveiciens, uzdevums, grupa, saite, nosacījumi, kur sūtīt ziņu, vadītāja vārds) ar «Kopēt ziņu» / «Kopēt tikai saiti». QR, īsais kods, prezentācija un drukāšana netiek rādīti.
 - **RouteWrite attālinātā uzdevumā** pēc iesniegšanas darbs tiek nosūtīts automātiski (bez pogas, bez QR un īsā koda), redzama kvīts un «Ziņa vadītājam» (vārds, grupa, skola, uzdevums, kvīts) kopēšanai. Bez servera ziņā ir darba saite, ko vadītājs atver Master → Iesniegumi.

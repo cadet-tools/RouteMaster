@@ -1,3 +1,5 @@
+> **Arhivēts 2026-12-25.** Vēsturisks dokuments, nevis pašreizējais norādījums. Aktuālie dokumenti: [saraksts](README.md).
+
 # Route ekosistēmas 0. posma pārskats
 
 ## Avots un prototips
@@ -48,4 +50,4 @@ Pārlūka pārbaudei palaid abas koda kopijas uz atšķirīgiem lokāliem portie
 | LV/EN, gaišā un tumšā tēma, tālrunis un dators, bezsaistes piekļuve un katra eksporta formāts | Katrā attiecīgajā posmā |
 | Publiskās RouteCheck versijas nodalīšana, glabātuves vārdtelpas un servisa darbinieku tvērumi | Pirms mēģinājuma izvietot jaunās vides |
 
-Skatīt [funkciju inventarizāciju](MIGRATION-INVENTORY.md), [arhitektūru un datu apmaiņu](ARCHITECTURE.md) un [pārnešanas plānu](MIGRATION-PLAN.md).
+Skatīt [funkciju inventarizāciju](MIGRATION-INVENTORY.md), [arhitektūru un datu apmaiņu](ARCHITECTURE-V5.0-V5.13.md) un [pārnešanas plānu](MIGRATION-PLAN.md).

@@ -1,3 +1,5 @@
+> **Arhivēts 2026-12-25.** Vēsturisks dokuments, nevis pašreizējais norādījums. Aktuālie dokumenti: [saraksts](README.md).
+
 # RouteMaster V5.12.4 — drošība un paziņojumu centrs (Claude)
 2026-12-21. Bāze V5.12.3, serveris Apps Script V9. Code.gs nav mainīts.
 

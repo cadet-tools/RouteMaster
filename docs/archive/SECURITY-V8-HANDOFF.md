@@ -1,3 +1,5 @@
+> **Arhivēts 2026-12-25.** Vēsturisks dokuments, nevis pašreizējais norādījums. Aktuālie dokumenti: [saraksts](README.md).
+
 # RouteMaster V5.12.1 / Apps Script V8 — drošības audita nodošana Claude
 Datums: 2026-12-20. Pamats: V5.12.0 / V7, main e1230daba15dfc3df1233231d8e6710747ba9166.
 

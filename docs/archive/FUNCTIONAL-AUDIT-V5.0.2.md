@@ -1,3 +1,5 @@
+> **Arhivēts 2026-12-25.** Vēsturisks dokuments, nevis pašreizējais norādījums. Aktuālie dokumenti: [saraksts](README.md).
+
 # Route saimes funkcionālais audits — V5.0.2
 Datums: 2026-12-18. Pārbaudītā main versija: `3256a1705a4242feaa14bb8f481df1cee41f9c21`.
 Atskaites avots: RouteCheck `4969ffee90601851870cb1a04d401e49491310bf`. Oriģinālo repozitoriju nedrīkst mainīt.

@@ -1,3 +1,5 @@
+> **Arhivēts 2026-12-25.** Vēsturisks dokuments, nevis pašreizējais norādījums. Aktuālie dokumenti: [saraksts](README.md).
+
 # RouteMaster darba vide 0.2.0
 
 > **V5.0.2 brīdinājums:** šis ir vēsturisks posma dokuments, ne aktuālās migrācijas instrukcija. Master vēl nepieņem vecā RouteCheck v4 rezerves kopiju un tā kopija neatjauno visu saimi. Reālus datus nepārnest pirms [funkcionālā audita](FUNCTIONAL-AUDIT-V5.0.2.md) P0 kritēriju izpildes. Aktīvais publicēšanas avots ir main sakne.

@@ -60,7 +60,7 @@ Esošās funkcijas, kas šodien pieejamas bez maksas, netiek ar nodomu atņemtas
 - **L3:** organizācijas, lomas, vietu piešķiršana, administrācijas panelis RouteMaster.
 - **L4:** norēķini, rēķini, atjaunošana; ierobežojumu ieslēgšana ar pārejas periodu.
 
-## 9. Atvērtie jautājumi (jāizlemj Jānim)
+## 9. Atvērtie jautājumi (jāizlemj īpašniekam)
 1. Maksas vienība: par vadītāju, par organizāciju vai par moduli?
 2. Kas paliek bez maksas pastāvīgi?
 3. Vai vajadzīgs ierīču limits?
