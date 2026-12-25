@@ -269,6 +269,8 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 .route-master .res-cell.good { background:color-mix(in srgb, var(--good, #3fb950) 22%, var(--surface)); }
 .route-master .res-cell.warn { background:color-mix(in srgb, #e0a400 22%, var(--surface)); }
 .route-master .res-cell.bad { background:color-mix(in srgb, var(--bad) 22%, var(--surface)); }
+.route-master .res-cell.imp { background:color-mix(in srgb, var(--imp) 22%, var(--surface)); }
+.route-master .res-cell.empty { background:color-mix(in srgb, var(--muted) 16%, var(--surface)); } .route-master .res-cell.empty b { color:var(--muted); }
 .route-master .res-task { border-top:1px solid var(--line); padding-top:14px; margin-top:14px; }
 .route-master .res-task:first-of-type { border-top:0; margin-top:0; padding-top:0; }
 .route-master .res-task h3 { margin:0; }

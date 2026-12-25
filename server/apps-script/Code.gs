@@ -53,12 +53,14 @@
  * V10 (RouteMaster V5.13.0): režīms «kad visi iesnieguši vai pēc saites termiņa» (meta.feedback 'all'): serveris pats
  *     izsniedz detalizēto (kopīgajā saitē arī īso) kopsavilkumu, kad unikālu derīgu iesniegumu skaits sasniedz apstiprināto
  *     vietu skaitu; lēmums work.submit laikā (bloķēts), pierakstīts reizi un netiek atsaukts. grade.status — vadītāja uzskaite.
+ * V12 (RouteMaster V5.17.0): grade.final — vadītāja apstiprinātais gala vērtējums (laiks un procenti) konkrētam pieņemtajam
+ *     darbam; work.result to pievieno tikai tad, kad kopsavilkums dalībniekam jau ir pieejams. Izsniegšanas laiks nemainās.
  * Izvietošana: docs/APPS-SCRIPT.md. Pēc izvietošanas palaid install() vienreiz (V3 prasa arī e-pasta sūtīšanas atļauju).
  */
 
 var ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var CODE_LENGTH = 5;
-var VERSION = 11;
+var VERSION = 12;
 var MAX_TEXT = 60000;              // rakstzīmes; lieli iesniegumi ir vairāku QR daļu teksts
 var CHUNK = 40000;                 // šūnas robeža ir 50 000
 var KINDS = { task: { ttl: 12 * 3600e3, reads: 1000 }, submission: { ttl: 30 * 60e3, reads: 1 }, incident: { ttl: 30 * 60e3, reads: 1 },
@@ -102,6 +104,7 @@ function doPost(e) {
       case 'grade.release': return json(gradeRelease(body, false));
       case 'group.end': return json(gradeRelease(body, true));
       case 'grade.status': return json(gradeStatus(body));
+      case 'grade.final': return json(gradeFinal(body));
       case 'session.open': return json(sessionOpen(body));
       case 'session.allow': return json(sessionSet(body, 'edit'));
       case 'session.revoke': return json(sessionSet(body, 'revoked'));
@@ -586,6 +589,34 @@ function gradeStatus(body) {
     reason: reason, deadline: dl, now: now };
 }
 
+/**
+ * V12. Vadītājs: gala vērtējums ir apstiprināts (percent) vai apstiprinājums vairs nav spēkā (percent: null).
+ * Tas attiecas tikai uz jaunāko pieņemto šī mēģinājuma darbu: pēc labošanas jaunajam darbam apstiprinājuma nav.
+ * `receipt` (kvīts, 8 zīmes) neļauj apstiprināt citu darba versiju nekā to, ko vadītājs redzēja.
+ */
+function gradeFinal(body) {
+  var box = openInbox(body);
+  if (!box) return { ok: false, error: 'not-found' };
+  var task = String(body.task || ''), att = String(body.attempt || ''), receipt = String(body.receipt || ''), pct = body.percent;
+  if (!TASK_RULE.test(task) || !TASK_RULE.test(att) || !/^[A-Za-z0-9_-]{0,22}$/.test(receipt) ||
+      !(pct === null || (typeof pct === 'number' && pct >= 0 && pct <= 100))) return { ok: false, error: 'bad-request' };
+  if (!allow('gradeFinal', 300)) return { ok: false, error: 'busy' };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var hit = findRow(table('sessions'), function (r) { return String(r[1]) === box.id && String(r[2]) === task && String(r[3]) === att; });
+    var item = hit ? String(hit.values[9] || '') : '', result = item ? itemRow('results', box.id, item) : null;
+    if (!result) return { ok: false, error: 'no-result' };
+    var stored = itemRow('inbox_items', box.id, item), ack = itemRow('inbox_receipts', box.id, item);
+    var sum = stored ? String(stored.values[3]) : ack ? String(ack.values[2]) : '';
+    if (receipt && sum.slice(0, receipt.length) !== receipt) return { ok: false, error: 'stale' };
+    var sheet = table('finals'), row = itemRow('finals', box.id, item);
+    if (pct === null) { if (row) sheet.deleteRow(row.index); return { ok: true, version: VERSION }; }
+    if (!row) sheet.appendRow([box.id, item, Date.now(), Number(result.values[7]), pct]);
+    else if (Number(row.values[4]) !== pct) { sheet.getRange(row.index, 3).setValue(Date.now()); sheet.getRange(row.index, 5).setValue(pct); }
+    return { ok: true, version: VERSION };
+  } finally { lock.releaseLock(); }
+}
+
 function itemRow(name, id, item) {
   return findRow(table(name), function (r) { return String(r[0]) === id && String(r[1]) === item; });
 }
@@ -671,6 +702,9 @@ function addParticipantSummary(out, s, spec, summary) {
   }
   out.summary = brief(summary);
   if (released(String(s[1]), String(s[2]), spec)) out.detail = summary;
+  // V12: null — vadītājs gala vērtējumu vēl nav apstiprinājis; klients pēc šī lauka arī atšķir V12 no vecāka servera.
+  var final = itemRow('finals', String(s[1]), out.receipt.id);
+  out.final = final ? { at: Number(final.values[2]), pct: Number(final.values[4]) } : null;
 }
 function resultOut(s, row, item, repeated) {
   var id = String(s[1]), task = String(s[2]), spec = specOf(id, task);
@@ -879,7 +913,7 @@ function fbCode(c, k, digits = 8, row = null, t = null) {
 
 /** Palaid vienreiz pēc izvietošanas: izveido tabulu un ikdienas tīrīšanu (tā arī uztur projektu aktīvu). */
 function install() {
-  table('codes'); table('inboxes'); table('inbox_items'); table('inbox_receipts'); table('mail_codes'); table('mail_verified'); table('grade_keys'); table('grade_results'); table('sessions'); table('results'); table('releases'); table('srv_incidents');
+  table('codes'); table('inboxes'); table('inbox_items'); table('inbox_receipts'); table('mail_codes'); table('mail_verified'); table('grade_keys'); table('grade_results'); table('sessions'); table('results'); table('releases'); table('srv_incidents'); table('finals');
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'cleanup') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('cleanup').timeBased().everyDays(1).atHour(3).create();
   cleanup();
@@ -896,6 +930,7 @@ function cleanup() {
   cleanupSheet(table('sessions'), 12);
   cleanupSheet(table('results'), 7);
   cleanupSheet(table('releases'), 3);
+  cleanupSheet(table('finals'), 3);
   var old = Date.now() - 30 * 864e5, inc = table('srv_incidents'), rows = inc.getDataRange().getValues();
   for (var r = rows.length - 1; r >= 0; r--) if (rows[r][0] && Number(rows[r][2]) < old) inc.deleteRow(r + 1);
   var live = {};

@@ -397,6 +397,9 @@ body.route-remote .student.card > p.mt:has(#receiptTimer), body.route-remote .st
 .remote-summary-pct { font-size:2rem; margin:4px 0; display:flex; align-items:center; gap:10px; }
 .remote-summary button { width:100%; margin-top:8px; }
 .fbx-mode { margin:0 0 8px; text-align:center; }
+.fbx-final { margin:0 0 12px; padding:10px 14px; border:1px solid var(--line); border-left:4px solid var(--near); border-radius:12px; background:var(--surface); color:var(--ink); }
+.fbx-final.approved { border-left-color:var(--ok); } .fbx-final.none, .fbx-final.unknown { border-left-color:var(--muted); }
+.fbx-final small { display:block; margin-top:2px; color:var(--muted); } .remote-summary .fbx-final { margin:10px 0 0; text-align:left; }
 .route-pickbar.inc-bar { position:sticky; top:0; z-index:2; }
 html[data-tool] .route-pickbar.inc-bar.quiet { position:static; box-shadow:none; border-color:var(--line); }
 

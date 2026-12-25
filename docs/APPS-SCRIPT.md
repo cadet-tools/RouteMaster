@@ -151,14 +151,29 @@ Vajadzīgs tikai attālinātam darbam ar kartītēm, kurām vadītājs pievienoj
 
 **Atgriešanās pie V10:** tajā pašā logā izvēlies iepriekšējo versiju vai ielīmē [Code-V10.gs](../server/apps-script/Code-V10.gs). Kartītes ar pievienotām kolonnām attālināti tad vairs nevar izdot.
 
-## Testa serveris (V11, atsevišķs izvietojums)
+## V12 (sagatavots, nav izvietots) — gala vērtējuma stāvoklis dalībniekam
+
+Vadītāja apstiprinājums līdz šim palika tikai RouteMaster, tāpēc attālināts dalībnieks nevarēja uzzināt, vai gala vērtējums jau ir apstiprināts. V12 pievieno vienu darbību `grade.final` un tabulu `finals`; pārējais darbojas kā V11, un kopsavilkumu izsniegšanas laiks nemainās.
+
+**Secība:** vispirms RouteMaster V5.17.0 (tā strādā ar V9–V12), tad serveris:
+
+1. Atver attiecīgo Apps Script projektu. Testa videi tas ir «Route testa serveris», nevis publiskais «Route īsie kodi».
+2. Aizstāj visu `Code.gs` ar [V12 kodu](../server/apps-script/Code.gs) un saglabā. `install` vēlreiz nav jāpalaiž.
+3. Izvietot → Pārvaldīt izvietošanas → rediģēt (zīmulis) → Versija: **Jauna versija** → Izvietot. Adrese nemainās.
+4. Atver exec URL: jābūt `"version":12`. Pārlādē RouteMaster: jau dotie apstiprinājumi aizies paši.
+
+Ar V11 dalībnieks redz, ka automātiskais kopsavilkums nav vadītāja apstiprināts gala vērtējums, bet neredz, vai apstiprinājums jau ir.
+
+**Atgriešanās pie V11:** izvēlies iepriekšējo versiju vai ielīmē [Code-V11.gs](../server/apps-script/Code-V11.gs).
+
+## Testa serveris (atsevišķs izvietojums)
 
 Testa videi ([TEST-ENV.md](TEST-ENV.md)) ir savs Apps Script projekts ar savu tabulu. Publiskās versijas projektu «Route īsie kodi» neatver un nemaina.
 
 1. <https://script.google.com> → **Jauns projekts**, nosaukums «Route testa serveris». Ieteicams tas pats atsevišķais Google konts, ko lieto testa sinhronizācijai: e-pasta dienas kvota ir vienam kontam kopīga.
-2. Izdzēš sākotnējo kodu, ielīmē visu [`Code.gs`](../server/apps-script/Code.gs) (ne `Code-V9.gs` vai `Code-V10.gs`), saglabā.
+2. Izdzēš sākotnējo kodu, ielīmē visu [`Code.gs`](../server/apps-script/Code.gs) (ne `Code-V9.gs`, `Code-V10.gs` vai `Code-V11.gs`), saglabā.
 3. Funkcija **install** → **Palaist** → atļauj visas prasītās piekļuves (tabulas, e-pasta sūtīšana, trigeri).
 4. **Izvietot → Jauna izvietošana → Tīmekļa lietotne**: izpildīt kā **Es**, piekļuve **Ikvienam**.
-5. `/exec` adresei jāatbild ar `"version":11`. Adrese nav noslēpums; to ieraksta `test-env/server.json` laukā `url`.
+5. `/exec` adresei jāatbild ar `"version":12`. Adrese nav noslēpums; to ieraksta `test-env/server.json` laukā `url`.
 
 Skripta īpašības un cita konfigurācija nav vajadzīga: `install` pati izveido tabulu un ikdienas tīrīšanu.

@@ -938,11 +938,12 @@ function startMaster() {
         const legs = work.detail?.legs;
         if (!legs?.length) return `<p class="muted">${t('Posmu detaļas vēl nav ielādētas.','Leg details are not loaded yet.')}</p>`;
         const cols = [...new Set(legs.flatMap(leg => leg.c.map(c => c[0])))];
-        const tone = {ok:'good', near:'warn', bad:'bad'};
+        // An empty field is not a wrong answer: grey, not red. c[5] marks an imprecise answer (toolResultDetail).
+        const tone = c => c[2] !== 'bad' ? {ok:'good', near:'warn'}[c[2]] || '' : !String(c[1] || '').trim() ? 'empty' : c[5] === 'imp' ? 'imp' : 'bad';
         return `<div class="res-legs-scroll"><table class="res-legs"><thead><tr><th>${t('Posms','Leg')}</th>${cols.map(c => `<th>${escape(c)}</th>`).join('')}</tr></thead><tbody>${legs.map(leg => `<tr><th scope="row">${escape(leg.l)}</th>${cols.map(col => {
             const c = leg.c.find(x => x[0] === col);
             const v = /koordin|coordin/i.test(col) && /^\d{4,12}$/.test(c?.[1] || '') && !(c[1].length % 2) ? c[1].slice(0, c[1].length / 2) + ' ' + c[1].slice(c[1].length / 2) : c?.[1];
-            return c ? `<td class="res-cell ${tone[c[2]] || ''}"><b>${escape(v || '–')}</b><small>${c[3] ?? 0}/${c[4] ?? 0}</small></td>` : '<td class="res-cell">–</td>';
+            return c ? `<td class="res-cell ${tone(c)}"><b>${escape(v || '–')}</b><small>${c[3] ?? 0}/${c[4] ?? 0}</small></td>` : '<td class="res-cell">–</td>';
         }).join('')}</tr>`).join('')}</tbody></table></div>`;
     }
     // V5.12.13 «Kods» in the results row: the result short code is issued right here, in a block under the row (no page
@@ -976,13 +977,15 @@ function startMaster() {
         const r = next.getBoundingClientRect(), top = document.querySelector('header.top')?.getBoundingClientRect().bottom || 0;
         if (r.bottom > innerHeight || r.top < top) next.scrollIntoView({block: 'nearest'});
     }
+    // The result code says what the final grade's state is at this moment (the same fields as toolFinalState in RouteCheck).
+    const finalState = w => w.row.activity.finalApproval === false ? {fin:0} : w.status.id === 'approved' ? {fin:2, fp:data.final[w.status.key].percent} : {fin:1};
     async function issueCode(w) {
         const key = workKey(w);
         resCodes.set(key, {pending: true}); paintCode(key);
         try {
             if (!w.detail?.fb) { const e = Error(t('Šim darbam rezultāta kopsavilkums kodam vēl nav sagatavots (darbs saņemts pirms V5.12.13). Izsniedziet kodu RouteCheck — pēc tam to varēs izsniegt arī šeit.','The result summary for a code is not prepared for this work yet (received before V5.12.13). Issue the code in RouteCheck — after that it can be issued here too.')); e.needCheck = true; throw e; }
             if (!routeShortcode.url) throw Error(t('Īso kodu serveris nav pieejams. Izmantojiet rezultāta QR.','The short code server is unavailable. Use the result QR.'));
-            const code = await routeShortcode.provider.put(await routeResultText(w.detail.fb), {kind: 'result'});
+            const code = await routeShortcode.provider.put(await routeResultText({...w.detail.fb, d:{...w.detail.fb.d, ...finalState(w)}}), {kind: 'result'});
             if (!/^[A-Z2-9]{5}$/.test(code || '')) throw Error(t('Serveris neatgrieza kodu. Izmantojiet rezultāta QR.','The server returned no code. Use the result QR.'));
             resCodes.set(key, {code, expires: Date.now() + 20 * 60000});
         } catch (e) { resCodes.set(key, {error: String(e?.message || e), needCheck: !!e?.needCheck}); }
@@ -1712,7 +1715,7 @@ function startMaster() {
             if (!ownDelivery(assignment, delivery)) return;
             const work = delivery.results.find(item => [suffix, item.id, item.revision].join(':') === approve);
             if (!work || workUntrusted(work, data.activities.find(a => a.id === activity))) return;
-            try { editData(next => { next.final[approve] = { percent: work.percent, time: Date.now() }; }); render(); }
+            try { editData(next => { next.final[approve] = { percent: work.percent, time: Date.now() }; }); render(); routeFinalSync.run(); }
             catch { status.textContent = t('Neizdevās saglabāt.', 'Could not save.'); }
         } else if (event.target.id === 'export') {
             const records = data.activities.flatMap(activity => activity.groups.flatMap(group =>
@@ -1879,7 +1882,7 @@ function startMaster() {
             const works = filterWorks(resultWorks(model())).filter(w => resPicked.has(workKey(w)) && w.status.id === 'pending');
             editData(next => { for (const w of works) next.final[w.status.key] = { percent: w.percent, time: Date.now() }; });
             status.textContent = t(`Apstiprināti: ${works.length}.`, `Approved: ${works.length}.`);
-            refreshResults(); return;
+            refreshResults(); routeFinalSync.run(); return;
         }
         if (event.target.closest('#res-csv-picked, #res-csv-all')) {
             const m = model(), works = event.target.closest('#res-csv-all') ? filterWorks(resultWorks(m)) : filterWorks(resultWorks(m)).filter(w => resPicked.has(workKey(w)));
@@ -2058,6 +2061,7 @@ function startMaster() {
         status.textContent = t('E-pasta paziņojumus vēlāk vari pieslēgt šeit: Iestatījumi → E-pasta paziņojumi.', 'You can connect e-mail notifications later in Settings → E-mail notifications.');
     }
     routeDrive.start();
+    routeFinalSync.start();
     const startup = document.querySelector('#startup');
     document.querySelector('#startup-brand').innerHTML = routeFamily.brand('RouteMaster', en, true);
     setTimeout(() => { startup.remove(); document.body.classList.remove('starting'); }, 1050);

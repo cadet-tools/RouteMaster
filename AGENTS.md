@@ -164,6 +164,11 @@ Pirms jebkuras izmaiņas izlasi [gala produkta koncepciju](docs/PRODUCT-CONCEPT.
 - Master atlase: filtra maiņa notīra atzīmējumu; grupu darbības ņem tikai redzamos.
 - Mērķētais tests: `tests/v51210-flow.cjs`.
 
+## V5.17.0 noteikumi
+- Neaizpildīts lauks nav kļūda: skatos lieto `cellTone`, `fbTone`, `fbWrong`, `fbEmpty`, `resultSplit` (`scripts/result-groups.mjs`), nevis `s === 'bad'`. Krāsa ir pelēka no `--muted`. Punkti nemainās.
+- Automātiskais kopsavilkums nav gala vērtējums. Stāvokli dalībniekam rāda tikai `routeFinalState`; apstiprinājumu serverim nodod `routeFinalSync` (V12). Ja serveris stāvokli nezina, teksts to neapgalvo.
+- Mērķētais tests: `tests/result-status.cjs`.
+
 ## V5.11.7 noteikumi
 - Attālinātas aktivitātes `noIncidents` / `noReturn` piemēro publicēšanā (`strict:false, alarm:0, leaves:0`; `nr:1`); RouteWrite `nr` glabā režīmā un slēpj «Lūgt labot» (`body.route-noreturn`).
 - `routeFormal` darbojas arī simulācijā (`?preview=1`).

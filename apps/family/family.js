@@ -331,7 +331,8 @@ function routeTally(o) {
 // Master/RouteCheck result detail (ok/near/bad from RouteCheck assess; bad includes imprecise and empty, V5.12.10 adds imp/empty).
 function routeTallyDetail(d) {
     if (!d || d.ok === undefined) return null;
-    const imp = +d.imp || 0, empty = +d.empty || 0;
+    // Results saved before V5.12.10 have no separate counts; the empty fields can still be read from the legs.
+    const imp = +d.imp || 0, empty = +(d.empty ?? (d.legs || []).flatMap(leg => leg.c || []).filter(c => c[2] === 'bad' && !String(c[1] || '').trim()).length) || 0;
     return {ok:+d.ok || 0, near:+d.near || 0, imp, bad:Math.max(0, (+d.bad || 0) - imp - empty), empty};
 }
 function routeTallyText(t, tr) {
@@ -705,7 +706,7 @@ const routePid = (() => {
                 : `<p class="muted small">${af === 'all' ? tr('Detalizētais kopsavilkums pa posmiem būs pieejams automātiski, kad visi dalībnieki iesniegs darbus, vai pēc saites termiņa beigām. Lapa to pārbauda pati — nekas nav jāspiež.', 'The detailed summary by stage will be available automatically when all participants have submitted, or after the link expires. This page checks by itself — nothing to press.')
                     : af === 'approve' ? tr('Detalizētais kopsavilkums pa posmiem būs pieejams pēc vadītāja atļaujas. Lapa to pārbauda pati.', 'The detailed summary by stage will be available after the instructor allows it. This page checks by itself.')
                     : tr('Detalizētais kopsavilkums pa posmiem būs pieejams automātiski pēc grupas darba beigām vai saites termiņa beigām. Lapa to pārbauda pati.', 'The detailed summary by stage will be available automatically after the group ends or the link expires. This page checks by itself.')}</p>`}
-            <p class="muted small">${tr('Kopsavilkumu sagatavoja serveris tieši šim iesniegumam; pareizās atbildes tajā nav. Gala vērtējumu apstiprina vadītājs.', 'The server prepared the summary for exactly this submission; it contains no correct answers. The instructor confirms the final mark.')}</p></div>`;
+            <p class="muted small">${tr('Kopsavilkumu sagatavoja serveris tieši šim iesniegumam; pareizās atbildes tajā nav.', 'The server prepared the summary for exactly this submission; it contains no correct answers.')}</p>${routeFinalState.html(routeFinalState.remote(sum, modeOf(taskNow())))}</div>`;
     }
     function countdown() {
         const ms = Math.max(0, (current?.state?.availableAt || 0) - Date.now() - (current?.state?.serverOffset || 0));
@@ -724,7 +725,7 @@ const routePid = (() => {
         const rid = out?.receipt?.id || '';
         if (out?.summary) {
             if (current?.state) current.state.pending = false;
-            routePid.keep(att, { ...out.summary, pid: out.pid, ...(rid ? { rid } : {}), ...(out.detail ? { detail: out.detail } : {}) });
+            routePid.keep(att, { ...out.summary, pid: out.pid, ...(rid ? { rid } : {}), ...(out.detail ? { detail: out.detail } : {}), ...(out.final !== undefined ? { final: out.final } : {}) });
         } else if (rid && routePid.summary(att)?.rid !== rid && routePid.summary(att)) routePid.keep(att, null);
         if (current?.state) save(current.key, current.state);
     }
@@ -792,7 +793,7 @@ const routePid = (() => {
             // Name, group, school and title are kept with the mode (only on this phone): after submitting RouteCheck clears them.
             if (task?.id && task.rm === 1 && (typeof subview === 'undefined' || subview !== 'sent')) {
                 const who = participant(), old = modeOf(task.id);
-                const value = JSON.stringify({ rm: 1, ...(routeRemote.fromTask(task.ch) ? { ch: routeRemote.fromTask(task.ch) } : {}), ...(task.nr === 1 ? { nr: 1 } : {}), ...(['now', 'approve', 'all'].includes(task.af) ? { af: task.af } : {}), ...(task.am === 'codes' ? { am: 'codes' } : {}), who: who.name ? who : old?.who || who });
+                const value = JSON.stringify({ rm: 1, ...(routeRemote.fromTask(task.ch) ? { ch: routeRemote.fromTask(task.ch) } : {}), ...(task.nr === 1 ? { nr: 1 } : {}), ...(['now', 'approve', 'all'].includes(task.af) ? { af: task.af } : {}), ...(task.am === 'codes' ? { am: 'codes' } : {}), ...([0, 1].includes(task.fa) ? { fa: task.fa } : {}), who: who.name ? who : old?.who || who });
                 if (routeLearnerStorage.getItem(modeKey(task.id)) !== value) { try { routeLearnerStorage.setItem(modeKey(task.id), value); } catch { } }
             }
             const modeId = task?.id || (typeof completionView !== 'undefined' ? completionView?.id : '') || '';
@@ -2113,6 +2114,30 @@ document.addEventListener('submit', e => {
     });
 })();
 
+// The automatic summary and the final grade are two things. The participant sees which of the three is true: the automatic
+// summary is prepared, the final grade still waits for the instructor, or it is approved. Without approval in the activity
+// nothing is awaited. A server before V12 cannot tell whether the grade is approved, and then the text does not claim it.
+const routeFinalState = (() => {
+    const tr = (lv, en) => document.documentElement.lang === 'en' ? en : lv;
+    function remote(sum, mode) {
+        if (!sum) return null;
+        if (sum.final) return { id: 'approved', pct: sum.final.pct };
+        if (mode?.fa === 0) return { id: 'none' };
+        return mode?.fa === 1 && sum.final === null ? { id: 'pending' } : { id: 'unknown' };
+    }
+    function html(state) {
+        if (!state) return '';
+        const pct = Number.isFinite(+state.pct) ? Math.round(+state.pct * 100) / 100 : null;
+        const auto = tr('Automātiskais kopsavilkums ir sagatavots.', 'The automatic summary is prepared.');
+        const text = { none: auto,
+            pending: auto + ' <b>' + tr('Gala vērtējums vēl gaida vadītāja apstiprinājumu.', 'The final grade still waits for the instructor’s approval.') + '</b>' + (state.given ? ' <small>' + tr('Tāds bija stāvoklis, kad vadītājs izsniedza šo rezultātu.', 'This was the state when the instructor gave this result.') + '</small>' : ''),
+            approved: '<b>' + tr('Gala vērtējums ir apstiprināts', 'The final grade is approved') + (pct === null ? '' : ': ' + pct + '%') + '.</b>',
+            unknown: auto + ' ' + tr('Tas nav vadītāja apstiprināts gala vērtējums.', 'It is not the final grade approved by the instructor.') }[state.id];
+        return `<p class="fbx-final ${state.id}" data-final="${state.id}" role="status">${text}</p>`;
+    }
+    return { remote, html };
+})();
+
 // V5.11.6: the participant's summary says how the work was done (remotely / in person). `rm` comes with the result;
 // older results in RouteWrite fall back to the mode kept on this phone for the task.
 addEventListener('DOMContentLoaded', () => {
@@ -2126,8 +2151,31 @@ addEventListener('DOMContentLoaded', () => {
         }
         const en = document.documentElement.lang === 'en';
         const line = rm === undefined ? '' : `<p class="fbx-mode"><span class="chip ${rm ? 'remote-chip' : ''}">${rm ? (en ? 'Done remotely' : 'Izpildīts attālināti') : (en ? 'Done in person' : 'Izpildīts klātienē')}</span></p>`;
-        return line + base(o);
+        return line + routeFinalState.html(finalOf(o, rm)) + base(o);
     };
+    // Remote work in RouteWrite: the server's answer kept on this phone; in person: the state when the result was given.
+    const attemptOf = () => (typeof completionView !== 'undefined' && completionView?.attempt) || '';
+    const modeNow = () => { try { return JSON.parse(routeLearnerStorage.getItem('routemaster:routewrite:v1:mode:' + completionView?.id) || 'null'); } catch { return null; } };
+    const finalOf = (o, rm) => {
+        const sum = write && rm ? routePid.summary(attemptOf()) : null;
+        return sum ? routeFinalState.remote(sum, modeNow()) : o?.fin === 2 ? { id: 'approved', pct: o.fp } : o?.fin === 1 ? { id: 'pending', given: !rm } : o?.fin === 0 ? { id: 'none' } : null;
+    };
+    if (!write) return;
+    // The open detailed summary learns about the approval by itself: asked rarely, only while it is awaited and visible.
+    let busy = false;
+    async function ask() {
+        const node = document.querySelector('.fbx-final:is([data-final=pending], [data-final=unknown])'), att = attemptOf(), token = routePid.session(att)?.token, sum = routePid.summary(att);
+        if (!node || !token || !sum || sum.final === undefined || busy || document.hidden || navigator.onLine === false || document.querySelector('#remote-send')) return;
+        busy = true;
+        try {
+            const out = await routeShortcode.call({ action: 'work.result', token });
+            if (!out?.ok || !out.final || (sum.rid && out.receipt?.id !== sum.rid)) return;
+            routePid.keep(att, { ...sum, final: out.final });
+            const now = document.querySelector('.fbx-final'); if (now) now.outerHTML = routeFinalState.html(routeFinalState.remote(routePid.summary(att), modeNow()));
+        } catch { } finally { busy = false; }
+    }
+    setTimeout(ask, 5000); setInterval(ask, 90000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) ask(); });
 });
 
 
@@ -2335,6 +2383,49 @@ const routeAvailability = (() => {
         ? tr('Detalizētais kopsavilkums dalībniekiem kļūs pieejams pēc grupas beigām. Serveris V9 neļauj jau atļautu kopsavilkumu atkal paslēpt.', 'The detailed summary becomes available to participants after the group ends. Server V9 cannot hide an allowed summary again.')
         : tr('Dalībnieki, kuri iesnieguši darbu, varēs atvērt detalizēto kopsavilkumu tūlīt — arī pirms grupas beigām. Serveris V9 neļauj jau atvērtu kopsavilkumu atkal paslēpt.', 'Participants who submitted can open the detailed summary right away — also before the group ends. Server V9 cannot hide an opened summary again.');
     return { rules, status, action, block, confirmText, tr };
+})();
+
+// The approved final grade goes to the participant through the server (Apps Script V12 `grade.final`, inbox key, no names):
+// only for remote works, repeated until the server has it. An approval that is no longer valid (the work was graded again)
+// is taken back. An older server has no such action — then nothing is sent and the participant sees no approval state.
+const routeFinalSync = (() => {
+    const sentKey = w => 'route-suite:v1:final-sent:' + [w.activity, w.group, w.task, w.id].join(':');
+    const boxOf = new Map(), asked = new Map();
+    let busy = false, again = false, timer = 0;
+    async function push(w, publication, percent) {
+        const boxes = routeInbox.live(), first = boxOf.get(publication);
+        for (const box of [...boxes].sort((a, b) => (b.id === first) - (a.id === first))) {
+            const out = await routeShortcode.call({ action: 'grade.final', inbox: box.id, key: box.key, task: publication, attempt: w.id, percent,
+                ...(w.detail?.receipt ? { receipt: String(w.detail.receipt).slice(0, 8) } : {}) }).catch(() => null);
+            if (out?.ok) { boxOf.set(publication, box.id); return true; }
+            // The participant has already sent a newer version: this approval is not for it.
+            if (out?.error === 'stale') return true;
+            if (!['no-result', 'not-found'].includes(out?.error)) return false;
+        }
+        return false;
+    }
+    async function run() {
+        if (busy) { again = true; return; }
+        if (navigator.onLine === false || !routeShortcode.url || !routeInbox.live().length) return;
+        busy = true;
+        try {
+            const master = routeData.master(), acts = new Map((master.activities || []).map(a => [a.id, a]));
+            const todo = routeData.works().filter(w => w.detail?.remote).map(w => {
+                const done = acts.get(w.activity)?.finalApproval !== false ? master.final?.[[w.activity, w.group, w.task, w.id, w.revision].join(':')] : null;
+                return { w, percent: done ? done.percent : null, mark: done ? w.revision + ':' + done.percent : '' };
+            }).filter(({ w, mark }) => (localStorage.getItem(sentKey(w)) || '') !== mark);
+            if (!todo.length || await routeShortcode.version() < 12) return;
+            for (const { w, percent, mark } of todo) {
+                const id = sentKey(w) + mark, publication = routeData.assignment(w.activity, w.group, w.task)?.publication;
+                if (!publication || Date.now() - (asked.get(id) || 0) < 10 * 60000) continue;
+                asked.set(id, Date.now());
+                if (await push(w, publication, percent)) localStorage.setItem(sentKey(w), mark);
+            }
+        } catch { } finally { busy = false; }
+        if (again) { again = false; run(); }
+    }
+    function start() { if (timer) return; setTimeout(run, 3000); timer = setInterval(() => { if (!document.hidden) run(); }, 60000); }
+    return { start, run };
 })();
 
 // V5.13.2 RouteMaster keeps «Dalībniekam izsniegts» in step with the server by itself (Apps Script V10 `grade.status`),

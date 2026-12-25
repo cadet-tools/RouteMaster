@@ -5,11 +5,12 @@ import { scopeRouteWrite, scopedFiles } from './routewrite-scope.mjs';
 import { answerEditFiles, editAnswers } from './answer-edit.mjs';
 import { readMapEngine } from './map-engine.mjs';
 import { addColumns } from './columns-build.mjs';
+import { addResultGroups } from './result-groups.mjs';
 
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
 const target = resolve(process.argv[2] || 'dist');
-const release = '5.16.1';
+const release = '5.17.0';
 // The online test environment (test-env/, docs/TEST-ENV.md): its own server on the same address and a version that grows
 // with every build, because pages and service workers take new files only for a new version.
 const testSite = process.env.ROUTE_TEST_SITE === '1';
@@ -87,6 +88,7 @@ async function buildRole(path, learner, tool) {
     await installBrand(dir, brand);
     await scopeScripts(join(dir, 'js'), namespace);
     await addColumns(edit, (from, to) => cp(new URL(from, root), join(dir, to)), dir, { version: '6.26.5', instructor: !learner });
+    await addResultGroups(edit, dir);
     // Keep Google Drive disabled in both test entry points.
     await writeFile(join(dir, 'js/core/cloud-config.js'), 'window.ROUTECHECK_CONFIG = { googleClientId: "" };\n');
     await edit(dir, 'sw.js', code => code

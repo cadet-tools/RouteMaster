@@ -653,11 +653,23 @@ function toolSendResults() {
 
 const toolResultsWritten = new Set();
 
+// The state of the final grade at the moment a result is shown or given: `fin` 0 — no approval in this activity, 1 — waits
+// for the instructor, 2 — approved (`fp` percent). Approvals live in RouteMaster (`final`), for one revision of the work.
+function toolFinalState(submission) {
+    try {
+        const c = activeRecord()?.routeContext, master = c && routeSuite.read('master'), activity = master?.activities?.find(a => a.id === c.activity);
+        if (!activity || !submission?.id) return {};
+        if (activity.finalApproval === false) return { fin: 0 };
+        const work = routeData.delivery(c.activity, c.group, activeRecord().id).results.find(r => r.id === submission.id);
+        const done = work && master.final?.[[c.activity, c.group, activeRecord().id, work.id, work.revision].join(':')];
+        return done ? { fin: 2, fp: done.percent } : { fin: 1 };
+    } catch { return {}; }
+}
 // V5.12.13: the in-person result summary (the same data as the result QR — codes per field, no correct answers) so
 // RouteMaster can issue a result short code right in its results table (routeResultText encrypts it for the participant).
 function toolResultPayload(submission) {
     if (submission.remote || typeof feedbackData !== 'function' || typeof feedbackTaskId !== 'function') return {};
-    try { const t = feedbackTaskId(submission); return t && submission.id ? { fb: { t, a: submission.id, d: feedbackData(submission) } } : {}; } catch { return {}; }
+    try { const t = feedbackTaskId(submission); return t && submission.id ? { fb: { t, a: submission.id, d: { ...feedbackData(submission), fin: undefined, fp: undefined } } } : {}; } catch { return {}; }
 }
 // V5.12.10: imprecise and empty fields (both are inside assess().bad) so every view can show the same five groups.
 function toolTallyExtra(value) {
@@ -674,7 +686,8 @@ function toolResultDetail(submission, value) {
     const info = typeof isInfo === 'function' ? isInfo : () => false;
     const legs = value.rows.map((row, i) => ({
         l: typeof seg === 'function' ? seg(i) : String(i + 1),
-        c: fields.filter(([k]) => row[k] && row[k].score !== null).map(([k, label]) => [label, String(row[k].v ?? '').slice(0, 40), row[k].s, row[k].pts, row[k].max])
+        c: fields.filter(([k]) => row[k] && row[k].score !== null).map(([k, label]) => [label, String(row[k].v ?? '').slice(0, 40), row[k].s, row[k].pts, row[k].max,
+            ...(typeof cellTone === 'function' && cellTone(i, k, row[k]) === 'imp' ? ['imp'] : [])])
     }));
     return { group: String(submission.group || '').slice(0, 80), school: String(submission.school || '').slice(0, 100), ins: String(submission.ins || '').slice(0, 80),
         sent: String(submission.sent || '').slice(0, 40), dur: Number.isFinite(+submission.dur) && submission.dur !== null ? +submission.dur : null,
@@ -690,7 +703,7 @@ const routePidSeen = new Map();
 let routeMasterImporter = null;
 addEventListener('DOMContentLoaded', () => {
     // V5.11.6: the result for the participant says whether the work was done remotely or in person.
-    if (typeof feedbackData === 'function') { const base = feedbackData; feedbackData = (s, ...rest) => ({ ...base(s, ...rest), rm: s?.remote || publicTask?.rm === 1 ? 1 : 0 }); }
+    if (typeof feedbackData === 'function') { const base = feedbackData; feedbackData = (s, ...rest) => ({ ...base(s, ...rest), rm: s?.remote || publicTask?.rm === 1 ? 1 : 0, ...toolFinalState(s) }); }
     if (typeof validSubmissionShape === 'function') {
         const base = validSubmissionShape;
         validSubmissionShape = (payload, legs) => { const ok = base(payload, legs); if (ok && /^[A-Z2-9]{5}$/.test(payload?.pid || '')) routePidSeen.set(String(payload.id), payload.pid); return ok; };
@@ -1205,7 +1218,8 @@ addEventListener('DOMContentLoaded', () => {
         // V5.11.0 `dl` — the deadline the instructor chose (end of that day); RouteWrite warns after it.
         // V5.11.7: the activity may switch off fair-play incidents and correction requests for remote work.
         const act = activityOf(), off = act?.noIncidents === true ? { strict: false, alarm: 0, leaves: 0 } : {};
-        return { ...task, ...off, rm: 1, am: act?.access === 'codes' ? 'codes' : 'shared', as: Math.max(1, Math.min(300, Math.trunc(+act?.seats || 30))), af: ['now', 'approve', 'all'].includes(act?.feedback) ? act.feedback : 'end', ...(act?.noReturn === true ? { nr: 1 } : {}), ...(ch ? { ch } : {}), ...(dl ? { dl } : {}), ...(box ? { ib: box.id } : {}) };
+        // `fa`: does the instructor approve the final grade (the participant is told what the automatic summary is).
+        return { ...task, ...off, rm: 1, fa: act?.finalApproval === false ? 0 : 1, am: act?.access === 'codes' ? 'codes' : 'shared', as: Math.max(1, Math.min(300, Math.trunc(+act?.seats || 30))), af: ['now', 'approve', 'all'].includes(act?.feedback) ? act.feedback : 'end', ...(act?.noReturn === true ? { nr: 1 } : {}), ...(ch ? { ch } : {}), ...(dl ? { dl } : {}), ...(box ? { ib: box.id } : {}) };
     };
 });
 
@@ -2188,7 +2202,7 @@ addEventListener('DOMContentLoaded', () => {
         const r = assess(s), x = toolTallyExtra(r), bad = Math.max(0, r.bad - x.imp - x.empty);
         const html = `<span class="chip ok">${r.ok} ${tr('precīzi', 'exact')}</span><span class="chip warn">${r.near} ${tr('pielaidē', 'within tolerance')}</span>` +
             `<span class="chip imp" data-tooltip="${tr('Ārpus pielaides', 'Outside tolerance')}">${x.imp} ${tr('neprecīzi', 'imprecise')}</span><span class="chip bad">${bad} ${tr('kļūdas', 'errors')}</span>` +
-            `<span class="chip">${x.empty} ${tr('neaizpildīti', 'empty')}</span>`;
+            `<span class="chip empty">${x.empty} ${tr('neaizpildīti', 'empty')}</span>`;
         if (box.dataset.v51210 !== html) { box.dataset.v51210 = html; box.innerHTML = html; }
     }
     function paint() {
