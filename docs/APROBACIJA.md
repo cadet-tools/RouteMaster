@@ -1,6 +1,6 @@
 # Aprobācijas, lēmumi un atvērtie jautājumi
 
-Stāvoklis: V5.18.0, 2026-12-26. Novērojumu tabulas pa punktiem līdz V5.17: [arhīvā](archive/APROBACIJA-V5.9-V5.17.md). Labojumu cēloņi: [darbu žurnālā](WORK-LOG.md).
+Stāvoklis: V5.18.0, publicēts 2026-12-26. Novērojumu tabulas pa punktiem līdz V5.17: [arhīvā](archive/APROBACIJA-V5.9-V5.17.md). Labojumu cēloņi: [darbu žurnālā](WORK-LOG.md).
 
 «Praktiski» nozīmē, ka pārbaudījis īpašnieks ar īstām ierīcēm. «Ar imitāciju» nozīmē automātisku pārbaudi, kurā Google, serveris vai karte ir aizstāti.
 
@@ -57,7 +57,7 @@ Zināmu kritisku defektu nav.
 | Iedrukātais LKS-92 režģis Topo kartēs nav izslēdzams | Paziņojums un cita pamatkarte |
 | Rezultātu tabula 1366 px platumā ritinās sānis | Tikai ērtība |
 
-Praktiski nav pārbaudīts: papīrs mērogos 1:10 000 un 1:50 000, liela grupa ar īsto serveri.
+Praktiski nav pārbaudīts: Google pieteikšanās un telefons jaunajā publiskajā adresē, papīrs mērogos 1:10 000 un 1:50 000, liela grupa ar īsto serveri.
 
 ## 4. Idejas nākotnei
 
