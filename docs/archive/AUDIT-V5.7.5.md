@@ -1,3 +1,5 @@
+> **Arhivēts 2026-12-25.** Vēsturisks dokuments, nevis pašreizējais norādījums. Aktuālie dokumenti: [saraksts](README.md).
+
 # Pilnais lietotāja audits V5.7.5 (2026-12-19)
 
 Lomas: galvenais dizainers, funkcionālais testeris, beta lietotājs, pārvaldnieks. Pārbaudīts kā parasts vadītājs ar reālu kopiju (tikai lokāli, nav repozitorijā) un automātiski: 34 lapas × 3 ekrāni (390 px telefons, 1280 px dators gaišajā tēmā, 2560 px platekrāns) = 102 skati. Pārbaudīts: horizontāla pārplūde, ikonas bez izmēra, pogas ar nesaderīgu augstumu vienā rindā, teksts, kas neietilpst pogā, JS kļūdas. Ar to papildināti visi lietotāja 19.12. ekrānuzņēmumi.
@@ -108,7 +110,7 @@ Lapas «Par rīku» tukšs saturs (ekrānuzņēmums 01:47) netika atkārtots ne 
 
 ## 7. Lēmumi (2026-12-19) un nākamie posmi
 
-- **Serveris:** Google Apps Script (neaizmieg, ikdienas tīrīšana). Kods un instrukcija: [APPS-SCRIPT.md](APPS-SCRIPT.md). Lieto īsajiem kodiem, nākotnē arī darbu nodošanai bez QR attālināti (iesūtne).
+- **Serveris:** Google Apps Script (neaizmieg, ikdienas tīrīšana). Kods un instrukcija: [APPS-SCRIPT.md](../APPS-SCRIPT.md). Lieto īsajiem kodiem, nākotnē arī darbu nodošanai bez QR attālināti (iesūtne).
 - **Apvienošana:** vadītāja moduļi tiks sasaistīti vienā sistēmā (Master), jo dalījums nav vērtīgs, ja tas nedarbojas pareizi un vienoti. Dalībnieka lietotnes paliek atsevišķas.
 - **Aktivitātes** arhivē; dzēšana tikai no arhīva.
 - **Rezultāti** pa rīku blokiem; tabula vai pa uzdevumiem; filtri abiem.

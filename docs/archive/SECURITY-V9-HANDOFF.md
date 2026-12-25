@@ -1,3 +1,5 @@
+> **Arhivēts 2026-12-25.** Vēsturisks dokuments, nevis pašreizējais norādījums. Aktuālie dokumenti: [saraksts](README.md).
+
 # RouteMaster V5.12.2 / Apps Script V9 — nodošana Claude
 Datums: 2026-12-20. Iepriekšējais audita labojums: V5.12.1/V8, commit 765063a397f0a790355d07f63ea1821208d65577.
 

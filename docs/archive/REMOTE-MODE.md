@@ -1,3 +1,5 @@
+> **Arhivēts 2026-12-25.** Vēsturisks dokuments, nevis pašreizējais norādījums. Aktuālie dokumenti: [saraksts](README.md).
+
 # Attālinātā izpilde (V5.10)
 
 Avots: lietotāja aprobācija 2026-12-20. Lēmumi: kopsavilkumu dalībniekam aprēķina un atsūta Master (pareizās atbildes nekad nenonāk pie dalībnieka); bez servera darbs nonāk pie vadītāja kā saite dalībnieka ziņā. **2026-12-20 (vēlāk): lietotājs piekrīt Apps Script papildināšanai (V3) un pats to izvietos.**

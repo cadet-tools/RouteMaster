@@ -1,6 +1,6 @@
 # Karšu integrācija RouteMaster moduļos
 
-Statuss (2026-12-22): izstrādāts zarā, **nav publicēts**. Parastā būvē nekas no šī nav ieslēgts. Kartes datu modelis: [ROUTEMAP-MODEL.md](ROUTEMAP-MODEL.md).
+Statuss (2026-12-25): darbojas un ir aprobēts (27, 27A–27C). Ieslēdz ar būves slēdžiem; bez tiem kartes daļas nav. Kartes datu modelis: [ROUTEMAP-MODEL.md](ROUTEMAP-MODEL.md).
 
 ```mermaid
 flowchart LR
@@ -71,7 +71,3 @@ Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitor
 | `node tests/map-to-grade.cjs <vietne ar ROUTE_MAP>` | Īstais RouteMap redaktors → RouteCards → RouteWrite → RouteCheck → RouteMaster, trīs veidos: fiziska, tiešsaistes un lokāla karte ar īsto izvēli un paneli |
 
 Kartes paneļa testi `write-map-*`: [ROUTEWRITE-MAP.md](ROUTEWRITE-MAP.md). Vietnei ar `ROUTE_MAP` bez dzinēja der `ROUTE_MAP_ENGINE_UNPINNED=1 ROUTE_MAP_ENGINE=tests/routemap-engine-stub.js`. Kartes flīzes testos ir aizstātas ar attēlu. Nav pārbaudīts: īsts telefons, īsti karšu serveri, uzdevuma QR ar karti nolasīšana ar īstu kameru (nolasīšana no attēla iziet; septiņu punktu kartei QR ir 117 moduļi malā).
-
-## Izmēģinājums bez publicēšanas
-
-`node scripts/build-path-trial.mjs <engine.js> <jauna mape ārpus repozitorija>` izveido mapi, ko Windows datorā palaiž ar «Palaist.bat». Mazs serveris (`serveris.ps1`) atbild tikai šajā datorā. Mape satur privāto dzinēju, tāpēc to nepublicē. Ar dzinēju 0.15.0 un šo serveri `map-to-grade` iziet Linux vidē ar PowerShell 7; Windows datorā ar PowerShell 5.1 tas nav palaists.

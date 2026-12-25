@@ -1,3 +1,5 @@
+> **Arhivēts 2026-12-25.** Vēsturisks dokuments, nevis pašreizējais norādījums. Aktuālie dokumenti: [saraksts](README.md).
+
 # RouteCheck funkciju inventarizācija
 
 Failu ceļi šeit ir relatīvi pret `baseline/routecheck/`. Visas tabulas funkcijas ir saglabātas avota kopijā. Moduļu pārnešanas statuss visām rindām ir **gaida attiecīgo posmu**. Kolonna **Pārbaude** norāda avota testu pārklājumu vai pārbaudi, kas jāveic pārnešanas laikā.

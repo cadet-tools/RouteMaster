@@ -108,7 +108,7 @@ Saderība: klients V5.12.0 ar V6 serveri strādā bez kopsavilkuma (darbs tiek i
 5. Izmēģini jaunu kopīgo grupu un jaunu individuālo grupu. Kopīgajā saitē kvīts uzreiz, rezultāts tikai pēc grupas beigām; ja zināms termiņš, RouteWrite rāda atlikušo laiku (grupas saites termiņš + 3 min tīkla rezerve). Ja termiņš nav noteikts, gaida vadītāja darbību; pārbaude automātiski ik 30 sekundes atvērtā lapā. Individuālajā saitē punkti uzreiz.
 6. Vadītājs spiež «Beigt nodarbību»; V8 atšķir `group.end` no detalizētā kopsavilkuma `grade.release`. Ja savienojums neizdevās, RouteCards mēģina vēlreiz, kad lapa atvērta un savienojums pieejams. Vecais V7 klients nepadod `group.end`, tāpēc paveic abus atjauninājumus.
 
-V8 neievieš dalībnieku kontus. Skat. [V8 audita nodošanu](SECURITY-V8-HANDOFF.md).
+V8 neievieš dalībnieku kontus. Skat. [V8 audita nodošanu](archive/SECURITY-V8-HANDOFF.md).
 
 ## Ierobežojumi
 
@@ -125,7 +125,7 @@ V8 neievieš dalībnieku kontus. Skat. [V8 audita nodošanu](SECURITY-V8-HANDOFF
 5. Veco V7/V8 uzdevumu saites nav derīgas jauna darba sākšanai V9. Izveido jaunu publikāciju; iepriekš saņemtos darbus un kvītis nedzēs.
 6. RouteCards saites kopēšanas pogas parādās tikai pēc V9 apstiprinājuma. Ja tas nav saņemts, redzams kļūdas paziņojums un atkārtošanas poga.
 
-Dalībniekam nav konta/paroles. Individuālais kods vienreizējs, īsais kopsavilkums uzreiz; kopīgās saites kopsavilkums pēc grupas beigām vai saites termiņa (+3 min) ar taimeri. Klātienes plūsma nemainīta. Detalizēti: [SECURITY-V9-HANDOFF.md](SECURITY-V9-HANDOFF.md).
+Dalībniekam nav konta/paroles. Individuālais kods vienreizējs, īsais kopsavilkums uzreiz; kopīgās saites kopsavilkums pēc grupas beigām vai saites termiņa (+3 min) ar taimeri. Klātienes plūsma nemainīta. Detalizēti: [SECURITY-V9-HANDOFF.md](archive/SECURITY-V9-HANDOFF.md).
 
 ## V10 (RouteMaster V5.13.0) — kopsavilkums, kad visi iesnieguši
 

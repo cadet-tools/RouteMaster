@@ -1,3 +1,5 @@
+> **Arhivēts 2026-12-25.** Vēsturisks dokuments, nevis pašreizējais norādījums. Aktuālie dokumenti: [saraksts](README.md).
+
 # Vecā RouteCheck funkciju paritāte RouteMaster saimē
 
 Katra vecā RouteCheck funkcija un ceļš uz to jaunajā saimē. Statuss: ✅ ir un pārbaudīts · 🔶 ir, bet ceļš vai noformējums jāuzlabo · ⏳ nav.

@@ -1,8 +1,8 @@
 # RouteMap datu modelis un funkcionālā arhitektūra
 
-Datums: 2026-12-22. Statuss: **priekšlikums saskaņošanai**. Zarā ir izstrādātas daļas, kurām nevajag kartes ģeometriju (12. sadaļa). Tās nav iekļautas būvē un neko nemaina esošajos rīkos. Pamats ir Masterplan 1.0 4., 5.1. un 10. sadaļa, kā arī īpašnieka 22.12.2026. precizējums, ka Virtual Compass paliek patstāvīgs produkts.
+Datums: 2026-12-22. Statuss 2026-12-25: **izstrādāts un aprobēts**; datu līgums ir spēkā. Pamats ir Masterplan 1.0 4., 5.1. un 10. sadaļa, kā arī īpašnieka 22.12.2026. precizējums, ka Virtual Compass paliek patstāvīgs produkts.
 
-Ar **[P]** atzīmētas pagaidu daļas. Tās precizē, kad ir saskaņota kopīgā kartes dzinēja vai drukas dzinēja arhitektūra.
+Ar **[P]** atzīmēto daļu saturu nosaka kopīgais dzinējs; te pārbauda tikai to ietvaru.
 
 Piemēri: [docs/routemap/examples](routemap/examples). Pārbaudes gadījumi jebkurai realizācijai: [conformance.json](routemap/conformance.json). Testi: `node tests/routemap-contract.cjs`, `node tests/routemap-store.cjs`, `node tests/routemap-ui.cjs`.
 
@@ -268,9 +268,9 @@ RouteMaster vidē RouteMap paliek ar statusu «Izstrādē», līdz tas ir pārba
 
 Ar īsto dzinēju 0.16.0 un aizstātām kartes flīzēm apskatīts: karte, LKS-92 režģis, punkta likšana, maršruta aprēķini un dalībnieka skats datora un telefona izmērā; attēla un PDF karte, kalibrēšana un drukas PDF datorā. PDF mērogā 1:25 000 režģa kvadrāts ir 40,0 mm un kontrolnogrieznis 100,0 mm. Tāds pats kvadrāts ir MGRS lapai un lapām, kas pagrieztas par 30° un −47,5°; velkot pagrieztu lapu, vidus kļūda ir zem 1 m. Ar MGRS režģi 100 km kvadrātu burti (piemēram, 35V LD) redzami ekrānā un drukā, arī kad karte šķērso 24. meridiānu un ir divas zonas. Tie ir mērījumi failā, nevis uz papīra. Integrācijas zarā (PR 72) `tests/map-to-grade.cjs` ar dzinēju 0.4.1 iziet ceļu no kartes līdz 100 % vērtējumam papīra, tiešsaistes un kalibrēta attēla kartei. Studija ar dzinēju 0.17.0 apskatīta 16 ekrāna izmēros (pārlūka tālummaiņa 67–200 %, planšete, telefons 360–430 px stāvus un guļus) gaišā un tumšā izskatā: lapa nepārplūst, un vadīklas nepārklājas. Punktu krāsa, izmērs, līnija un pašu zīmēts simbols PDF failā ir tādi paši kā ekrānā. Pastāvīgie testi lieto dzinēja imitāciju `tests/routemap-engine-stub.js`, jo dzinējs ir privātā repozitorijā.
 
-Nav pārbaudīts: īsts tālrunis, uz papīra izdrukāta karte. Pilnā regresija nav palaista, jo esošais kods nav mainīts.
+Nav pārbaudīts: īsts tālrunis, uz papīra izdrukāta karte. Vēlākās pārbaudes: [WORK-LOG.md](WORK-LOG.md) un [APROBACIJA.md](APROBACIJA.md).
 
-## 10. Lēmumi, kas jāpieņem īpašniekam
+## 10. Darba noklusējumi, ko īpašnieks nav atsevišķi apstiprinājis
 
 Īpašnieks 22.12.2026. noteica, ka vadītājs katram uzdevumam izvēlas fizisku vai interaktīvu karti. Pārējos jautājumus īpašnieks vēl nav apstiprinājis. Ieteikumi ir darba noklusējumi, un kodā tie ir vienā vietā: `DEFAULTS` datnē `apps/map/model.js`.
 
@@ -280,7 +280,7 @@ Nav pārbaudīts: īsts tālrunis, uz papīra izdrukāta karte. Pilnā regresija
 | Režģis pirmajā versijā | LKS-92 noklusējums, MGRS pēc izvēles; atbildes MGRS režģī īpašnieks vēl nav izlēmis |
 | 12 ciparu koordināta | Pilna LKS-92 koordināta, 6 un 6 cipari |
 
-## 11. Darbu secība pēc arhitektūras saskaņošanas
+## 11. Sākotnējā darbu secība (izpildīta)
 
 | Solis | Atkarīgs no | Pabeigts, kad |
 |---|---|---|
@@ -290,7 +290,7 @@ Nav pārbaudīts: īsts tālrunis, uz papīra izdrukāta karte. Pilnā regresija
 | 4. Drukas profili un PDF | drukas dzinēja | izmērīta fiziska izdruka |
 | 5. Publicētā karte RouteWrite | RouteWrite kartes paneļa | dalībnieka datos nav atbilžu, pārbaudīts telefonā |
 
-## 12. Kas ir izstrādāts zarā
+## 12. Pirmkods
 
 | Datne | Saturs |
 |---|---|
@@ -308,4 +308,4 @@ Nav pārbaudīts: īsts tālrunis, uz papīra izdrukāta karte. Pilnā regresija
 
 Skriptus ielādē secībā `handoff.js`, `participant.js`, `model.js`, `store.js`, `assets.js`, `editor.js`, `look.js`, `print.js`, `engine.js`, `ui.js` un beigās `main.js` vai `preview.js`. `engine.js` ir privātā Virtual Compass dzinēja būve. To šajā publiskajā repozitorijā neglabā.
 
-**Pirms apvienošanas:** GitHub Pages publicē visu `main` sakni, tāpēc `apps/map/index.html` pēc apvienošanas būtu atverams ar tiešu adresi, lai gan neviens rīks uz to neved.
+Vecajā GitHub Pages adresē ir redzama visa `main` sakne, tāpēc `apps/map/index.html` (izstrādes priekšskatījums bez dzinēja) tur ir atverams ar tiešu adresi, lai gan neviens rīks uz to neved.

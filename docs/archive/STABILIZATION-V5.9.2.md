@@ -1,3 +1,5 @@
+> **Arhivēts 2026-12-25.** Vēsturisks dokuments, nevis pašreizējais norādījums. Aktuālie dokumenti: [saraksts](README.md).
+
 # RouteMaster V5.9.2 — stabilizācijas pārskats (2026-12-19)
 
 ## Atrastās problēmas un cēloņi

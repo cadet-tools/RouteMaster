@@ -1,6 +1,6 @@
 # Route saimes produkta koncepcija (dzīvs dokuments)
 
-Datums: 2026-12-18, papildināts 2026-12-19 (platformas vīzija, serveris, vienota vadītāja darba vide). Šis ir gala produkta mērķis, nevis apgalvojums, ka visas funkcijas jau darbojas. Dokumentu papildina pēc ar lietotāju saskaņotām izmaiņām. Konkrēto stāvokli un nākamos uzdevumus skata [darbu žurnālā](WORK-LOG.md), tehniskos līgumus — [arhitektūrā](ARCHITECTURE.md).
+Atjaunots 2026-12-25. Šis ir gala produkta mērķis, nevis apgalvojums, ka visas funkcijas jau darbojas. Dokumentu papildina pēc ar lietotāju saskaņotām izmaiņām. Konkrēto stāvokli un nākamos uzdevumus skata [darbu žurnālā](WORK-LOG.md), tehniskos līgumus — [arhitektūrā](ARCHITECTURE.md).
 
 ## 1. Vīzija un auditorija
 **RouteMaster ir vienota topogrāfijas un orientēšanās apmācību pārvaldības platforma**, nevis tikai maršruta kartīšu pārbaudes rīks vai atsevišķu rīku katalogs. Nākotnē tā nodrošinās pilnu apmācību ciklu:
@@ -35,11 +35,11 @@ Gala produkts ir vienota platforma ar reālu darbplūsmu un kopīgām lomām, ne
 
 **RouteWrite** ir viena dalībnieka rakstisko uzdevumu vide ar vairākiem specializētiem paneļiem (maršruta kartīte, kartes lasīšana, aprēķini u.c.). Atvērtā piešķīruma tips izvēlas paneli automātiski: dalībniekam nav jāpārlēkā starp rīkiem. Esošā kartītes paneļa izpildi un uzvedību saglabā.
 
-**RouteMap (nākotnes modulis)** ir kopīgs kartes un punktu redaktors, nevis vēl viena obligāta lietotāja lapa. RouteCards to izmantos kartītē, lai no kartē atzīmētiem punktiem aprēķinātu koordinātes, attālumus, virzienus un aizpildītu kartītes laukus pēc vadītāja apstiprinājuma. RouteGo izmantos to pašu kartes moduli maršrutiem/kontrolpunktiem. Precīzu koordinātu sistēmu, kartes avotus un aprēķinu līgumu projektē atsevišķi; šajā posmā RouteMap netiek būvēts.
+**RouteMap Studio** ir kopīgs kartes, punktu un maršrutu redaktors ar druku. No kartē atzīmētiem punktiem tas aprēķina koordinātas, attālumus un leņķus un nodod tos RouteCards kartītei. Tas nav obligāts: kartīti var veidot arī bez kartes. RouteGo izmantos to pašu karti un punktus. Līgums: [MAP-INTEGRATION.md](MAP-INTEGRATION.md).
 
 Vadītājs sagatavo, konfigurē un publicē vienā RouteCards darba vidē; no atvērtās kartītes tieši pāriet uz tās saņemšanu/pārbaudi, nevis atgriežas katalogā. RouteCheck parāda tās pašas kartītes aktuālo vērtēšanas redakciju un tiešu atgriešanos pie uzdevuma/atļaujām. Master rāda dzīves ciklu un gala statusu.
 
-RouteGo un RouteLab pašreiz ir izstrādes plāns; tie nav aktīvi rīki. Citus uzdevumu veidus var pievienot, neaizstājot esošos moduļus.
+RouteGo un RouteLab ir plāns, nevis aktīvi rīki: [sagatave](ROUTEGO-ROUTELAB.md). Citus uzdevumu veidus var pievienot, neaizstājot esošos moduļus.
 
 ## 3. Divi darba režīmi
 - Pārvaldītais: Master nosūta moduļa kontekstu (aktivitāte, grupa, piešķīrums, atļautā darbība), modulis apstrādā un nodod rezultātu Master. Autoritatīvs gala statuss/pārskats Master; specifiskā rediģēšana un vērtēšana moduļos. Atgriešanās atjauno kontekstu.
@@ -60,7 +60,7 @@ Piemēri: skolotājs lieto Cards+Write+Check; orientēšanās pasākumā vadīt�
 ## 5. Kopējais datu un tiesību modelis (projektēšanas mērķis)
 Aktivitāte, grupa, dalībnieks, uzdevuma definīcija un versija, piešķīrums, iesniegums/mēģinājums, novērtējums, incidents, atļauja, atkārtots mēģinājums un rezultāta statuss. Datu identifikatori ir stabili; saites ar konkrētu aktivitāti/grupu/uzdevumu jāvalidē. Integrācijām nepieciešams versēts līgums, kontrolēta migrācija, dublikātu aizsardzība un kļūdu stāvokļi. Sākuma lokālās glabātuves nav autentifikācija, vairāku lietotāju autorizācija vai sinhronizācija. Vecie QR un datu formāti jāsaglabā savietojami, nepārveidojot kriptogrāfiskās robežas bez atsevišķa plāna.
 
-Nākotnē: organizācijas/individuāli konti, lomas (īpašnieks, administrators, vadītājs/pedagogs, asistents, dalībnieks), **apmācību programmas** (programma → moduļu soļi → piešķīrumi grupām → rezultāti un prasmju progress katram dalībniekam), piekļuves pārbaude katrai darbībai, izolēti organizāciju dati un sinhronizācija; privātuma minimums un rezerves kopijas. Vēl nav izvēlēts backend, licenču vai maksājumu modelis; pieteikšanās un licenču plāns: [konti un licences](ACCOUNTS-LICENSING.md). Dalībniekam licence nekad nav vajadzīga, un beigusies licence nebloķē vadītāja piekļuvi saviem datiem. Nesolīt autentifikāciju/centralizētu sinhronizāciju, pirms tā izstrādāta un pārbaudīta.
+Nākotnē: organizācijas/individuāli konti, lomas (īpašnieks, administrators, vadītājs/pedagogs, asistents, dalībnieks), **apmācību programmas** (programma → moduļu soļi → piešķīrumi grupām → rezultāti un prasmju progress katram dalībniekam), piekļuves pārbaude katrai darbībai, izolēti organizāciju dati un sinhronizācija; privātuma minimums un rezerves kopijas. Vēl nav izvēlēts backend, licenču vai maksājumu modelis; pieteikšanās un licenču plāns: [konti un licences](ACCOUNTS-LICENSING.md). Dalībniekam licence nekad nav vajadzīga, un beigusies licence nebloķē vadītāja piekļuvi saviem datiem. Pašlaik ir viena vadītāja sinhronizācija starp viņa ierīcēm.
 
 ## 6. Simulācijas
 Master piedāvā vienu simulāciju sadaļu visiem uzdevumu veidiem; modulis nodrošina savu simulācijas izpildi. Vadītājs var izmēģināt dalībnieka skatu, norises noteikumus, saņemšanas un rezultāta procesu. Testa mēģinājumi ir marķēti un izolēti no reālajiem dalībnieku rezultātiem, incidentiem un statistikas.
@@ -68,37 +68,27 @@ Master piedāvā vienu simulāciju sadaļu visiem uzdevumu veidiem; modulis nodr
 ## 7. Dizaina un navigācijas standarts
 Vizuālais avots ir lietotāja esošais [RouteCheck](https://github.com/cadet-tools/RouteCheck): pirmām kārtām kopēt fontus, CSS, ikonas, komponentu uzvedību un izkārtojumu, nevis pārveidot par citu dizainu. No V5.11.5 katram modulim ir apstiprināta atšķirīga saimes ikona ([BRANDING.md](BRANDING.md)); darbību ikonas paliek oriģinālā stila. Kopīgā galvene un apakšvirsraksts “Darbina RouteMaster”; pašam Master — “Route pārvaldības centrs”. Vienota kājene, valoda, tēma, profila elements, izvēlnes sakļaušana. Vadītāja rīkos atpakaļ ir oriģinālā ikona bez redzama teksta pirms logo, ar pieejamu nosaukumu un konteksta atgriešanos. Ātrā rīku izvēlne un Rīki saraksts izmanto vienu reģistru, rāda visus rīkus; nepabeigtie ir aptumšoti, neaktīvi un ar “Izstrādē”. Datora galvene un kājene fiksētas izkārtojumā; katra nepieciešamā sadaļa ritinās atsevišķi, bez liekas ritjoslas. Ritināšanas josla darba zonā ir tās ārējā labajā malā; satura platumu var centrēt neatkarīgi. Dalībnieka un mobilais režīms saglabā atbilstošu saskarni.
 
-## 8. Izstrādes secība (atjaunota 2026-12-19)
-Paveiktais (V5.0–V5.8): oriģinālā RouteCheck kopija un testi; Cards/Write/Check sadalīšana; Master kā vadības centrs; viena saņemšanas vieta; Google Drive sinhronizācija; pieteikšanās; rezultātu tabula, meklēšana, arhīvs; Apps Script īsie kodi.
+## 8. Izstrādes secība (atjaunota 2026-12-25)
 
-**A. Stabils pamats (tagad, V5.9–V6.0)**
-1. Vadītāja moduļu sasaiste vienā darba vidē: vienota izvēlne (V5.9), tad Master kā viena lapa ar RouteCards un RouteCheck skatiem un kopīgu datu slāni, saglabājot patstāvīgās adreses un datu formātus.
-2. Posms B: atzīmēšana vairākiem, dzēšana ar datu kopsavilkumu un paziņojumiem, pilna vecā RouteCheck funkciju paritāte (docs/PARITY-ROUTECHECK.md).
-3. Serveris (Apps Script): īsie kodi (V5.9), tad attālināta darbu iesniegšana caur iesūtni ar kvīti un apstiprinājumu (serveris V2 gatavs, klients nākamais).
-4. Telefons kā vadītāja skeneris (QR nodošana no datora uz telefonu).
-5. Reālas ierīču pārbaudes: Google OAuth, Drive starp datoru un telefonu, kameras.
+**A. Stabils pamats: izpildīts.** Kartīte → publicēšana → izpilde → saņemšana → vērtēšana → rezultāti → apstiprināšana klātienē un attālināti, īsie kodi, Google Drive sinhronizācija, RouteMap Studio un interaktīvā karte.
 
-**B. Apmācību cikls (pēc pamata)**
-6. Simulāciju līgums visiem moduļiem.
-7. RouteLab MVP (kompass, koordinātes) → RouteMap kopīgais kartes modulis → RouteGo MVP.
-8. Salikti uzdevumi un apmācību programmas (vairāku moduļu soļi vienā dalībnieka ierakstā), prasmju uzskaite.
+**B. Apmācību cikls: nākamais.** RouteGo un RouteLab ([sagatave](ROUTEGO-ROUTELAB.md)), pēc tam salikti uzdevumi, apmācību programmas un prasmju uzskaite.
 
-**C. Organizācijas (pēc vajadzības un infrastruktūras saskaņošanas)**
-9. Organizāciju konti, lomas, programmu koplietošana, licences ([konti un licences](ACCOUNTS-LICENSING.md)). Maksas ierobežojumus neievieš bez lietotāja lēmuma; dalībniekam licence nav vajadzīga.
+**C. Organizācijas: pēc vajadzības.** Konti, lomas, koplietošana, licences ([plāns](ACCOUNTS-LICENSING.md)). Maksas ierobežojumus neievieš bez īpašnieka lēmuma; dalībniekam licence nav vajadzīga.
 
 ## 9. Kvalitātes kritēriji
 - Oriģinālais RouteCheck netiek mainīts; pārnešana tikai jaunajā repo. Funkcijas nezaudē, izmaiņas nosedz testos.
 - Tiek pārbaudīts viss ceļš no aktivitātes līdz rezultātam, QR un lokālie dati, jauna/veca uzdevuma saderība, incidenti, atļaujas, dublikāti, atkārtots darbs un viesu režīms.
 - Dators (arī 1920px un sakļauta izvēlne), telefons, gaišā/tumšā tēma, LV/EN, bez liekas ritināšanas; svarīgā navigācija sasniedzama ar tastatūru.
 - Jaunas funkcijas tikai pēc to testēšanas ieskaita kā pabeigtas. Publiskā versija kopīga visiem rīkiem VMAJOR.MINOR.PATCH.
-- Pirmkods un publicētā būve atrodas main; ģenerēto saknes failu atbilstība pārbaudāma pret dist. Pirms apvienošanas izolēta zara tests, pēc publicēšanas pārbauda dzīvo vietni. Pārnešanas laikā vienmēr atjauno AGENTS.md norādes un WORK-LOG.md.
+- Pirms apvienošanas izolēta zara tests, pēc publicēšanas pārbauda dzīvo vietni ([RELEASE.md](RELEASE.md)).
 
 
 ## 10. Darba vide un secība no V5.2.0
 
-Vadītājs sāk pārskatā vai izvēlas esošu aktivitāti. Ātrais sākums vienā solī nosaka aktivitāti un grupu un atver RouteCards. Viena redzama bulta, vienota rīku izvēle un lokāli kopīga valoda un palete saglabā saikni starp darba vietām. Vispārīgie iestatījumi pieder saimei. Pielaides, laiks un vērtēšanas kritēriji pieder kartītei. Darba QR un pieprasījuma QR apstrādā attiecīgā loma. Dalībnieks atver tiešo RouteWrite paneli un neredz vadības centru.
+Vadītājs sāk pārskatā vai izvēlas esošu aktivitāti. Ātrais sākums vienā solī nosaka aktivitāti un grupu un atver RouteCards. Viena redzama bulta, vienota rīku izvēle un lokāli kopīga valoda un palete saglabā saikni starp darba vietām. Vispārīgie iestatījumi pieder saimei. Pielaides, laiks un vērtēšanas kritēriji pieder kartītei. Darba QR un pieprasījuma QR saņem RouteMaster un nodod attiecīgajai lomai. Dalībnieks atver tiešo RouteWrite paneli un neredz vadības centru.
 
-Vispirms jāapstiprina praktiskā aizstājamība ar veco RouteCheck, tai skaitā vecas v4 kopijas, tālruņa kamera, atļaujas, pārkārtojums un atjaunošana citā ierīcē. Pēc tam var attīstīt pārējos paneļus. RouteMap būs karšu komponents, ko RouteCards izmantos kartītes sagatavošanai no punktiem un RouteGo maršrutam. RouteLab, RouteMap un RouteGo līdz tam ir neaktīvi. Sadarbība jāveido ar tipizētiem uzdevumiem un konkrētam saņēmējam paredzētu datu kopu. Dalībnieka saite nedrīkst saturēt vadītāja kontekstu vai privātās atslēgas.
+Moduļi sadarbojas ar tipizētiem uzdevumiem un konkrētam saņēmējam paredzētu datu kopu. Dalībnieka saite nedrīkst saturēt vadītāja kontekstu vai privātās atslēgas.
 
 ## 11. Viena saņemšanas vieta
 
@@ -106,7 +96,7 @@ Vadītājs var ieslēgt kameru RouteMaster sadaļā “Iesniegumi” un skenēt 
 
 ## 12. Vadītāja dators un telefons
 
-Vienu personīgo darba vidi var lietot abos virzienos. Gan datorā, gan telefonā iespējams sagatavot kartīti, publicēt, skenēt un pārbaudīt. Master pārvalda Google Drive pieslēgumu. Pirms nodarbības sinhronizē sagatavoto uzdevumu un atver to saņēmēja ierīcē. Pēc iesniegumu saņemšanas sagaida nosūtīšanas apstiprinājumu un atver rezultātus otrā ierīcē. Vadītāja ierīces pārslēdz secīgi. Dalībnieks atver tiešo RouteWrite uzdevumu bez konta. Kopīgs darbs starp dažādu vadītāju kontiem ir atsevišķs nākotnes posms.
+Vienu personīgo darba vidi var lietot abos virzienos. Gan datorā, gan telefonā iespējams sagatavot kartīti, publicēt, skenēt un pārbaudīt. Master pārvalda Google Drive pieslēgumu. Pirms nodarbības sinhronizē sagatavoto uzdevumu un atver to saņēmēja ierīcē. Pēc iesniegumu saņemšanas sagaida nosūtīšanas apstiprinājumu un atver rezultātus otrā ierīcē. Neatkarīgas izmaiņas abās ierīcēs apvienojas pašas; par vienu un to pašu ierakstu jautā vadītājam. Dalībnieks atver tiešo RouteWrite uzdevumu bez konta. Kopīgs darbs starp dažādu vadītāju kontiem ir atsevišķs nākotnes posms.
 
 ## 13. Serveris un attālinātais darbs
 Pirmais serveris ir Google Apps Script ([APPS-SCRIPT.md](APPS-SCRIPT.md), [drošība](SECURITY-APPS-SCRIPT.md)). Tas glabā tikai QR tekstu (darbi ir šifrēti vadītājam) un uztur sevi ar ikdienas tīrīšanu. Īsie kodi tikai papildina QR, kas darbojas arī bez interneta. Attālinātam darbam dalībnieks iesniedz darbu iesūtnē un saņem kvīti ar kontrolsummu. Darbs paliek serverī, līdz vadītājs to saglabā un apstiprina, tāpēc savienojuma kļūda to nepazaudē. Ja organizāciju būs daudz, serveri var pārcelt uz savu infrastruktūru, nemainot klienta līgumu.

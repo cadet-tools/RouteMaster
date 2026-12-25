@@ -1,3 +1,5 @@
+> **Arhivēts 2026-12-25.** Vēsturisks dokuments, nevis pašreizējais norādījums. Aktuālie dokumenti: [saraksts](README.md).
+
 # Pārnešanas plāns
 
 Katra posma izmaiņas salīdzina ar fiksētās RouteCheck kopijas testiem. Posmu pabeidz tad, kad jaunais ieejas punkts iztur savu pieņemšanas pārbaudi. Kļūmes izlabo tajā pašā posmā.
