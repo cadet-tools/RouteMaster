@@ -7,7 +7,7 @@ const { createServer, runAlone } = require('./remote-server.cjs');
 // Then the state of the final grade: automatic summary, waiting for the approval, approved — first with a server before V12.
 module.exports = async ({ browser, site }) => {
     const server = createServer(), shots = process.env.ROUTE_TEST_SHOTS, errors = [], contexts = [];
-    let old = true;
+    let old = true, wait = true, down = false;
     const mock = ctx => ctx.route('https://script.google.com/**', route => {
         const req = route.request(), headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
         if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
@@ -15,7 +15,10 @@ module.exports = async ({ browser, site }) => {
         if (req.method() === 'GET') return reply({ ok: true, version: old ? 11 : 12 });
         const body = JSON.parse(req.postData() || '{}'); server.requests.push(body);
         if (old && body.action === 'grade.final') return reply({ ok: false, error: 'unknown-action' });
+        if (down && body.action === 'work.result') return route.abort();
         const out = server.call(body); if (old) delete out.final;
+        // The summary is not ready yet: the participant can only ask for it.
+        if (wait && /^work\.(submit|result)$/.test(body.action) && out.ok) { delete out.summary; delete out.detail; Object.assign(out, { pending: true, delivered: true }); }
         return reply(out);
     });
     const context = async options => { const ctx = await browser.newContext(options); ctx.setDefaultTimeout(30000); await mock(ctx); contexts.push(ctx); return ctx; };
@@ -83,7 +86,18 @@ module.exports = async ({ browser, site }) => {
         }, refs);
         await pg.evaluate(() => submit());
         await pg.waitForFunction(() => subview === 'sent' && !!packetLink);
+        // 27C: asking for the summary never says that the work could not be sent, never sends it again, and leaves no old message.
+        const ask = pg.locator('#remote-send [data-remote-check]'), note = pg.locator('#remote-send .remote-note'); await ask.waitFor();
+        assert.equal(await ask.innerText(), 'Pārbaudīt kopsavilkumu');
+        down = true; await ask.click(); await note.filter({ hasText: 'neizdevās pārbaudīt' }).waitFor();
+        assert.match(await note.innerText(), /^Darbs ir iesniegts un saglabāts serverī\./);
+        await shot(pg, 'write-ask-offline');
+        down = false; await ask.click(); await note.filter({ hasText: 'kopsavilkums vēl nav pieejams' }).waitFor();
+        wait = false; await ask.click();
         const short = pg.locator('#remote-send .remote-summary'); await pg.locator('[data-remote-summary]').waitFor();
+        assert.deepEqual([await note.count(), await pg.locator('#remote-send .remote-err').count()], [0, 0]);
+        assert.doesNotMatch(await pg.locator('#remote-send').innerText(), /Neizdevās nosūtīt/);
+        assert.equal(server.sent('work.submit').length, 1, 'the work is sent once');
         assert.match(await short.innerText(), /17 kļūdas · 11 neaizpildīti/);
         assert.match(await short.innerText(), /\b0%/);
         // Server before V12: the text says what the automatic summary is and claims nothing about the approval.
@@ -112,6 +126,9 @@ module.exports = async ({ browser, site }) => {
             await shot(pg, 'write-detail-' + theme);
         }
         assert.match(await pg.locator('.fbx-help').innerText(), /Neaizpildīts/);
+        // Answers within tolerance are counted in a leg too, next to its errors and empty fields.
+        const mixed = await pg.evaluate(() => { const box = document.createElement('div'); box.innerHTML = feedbackBody({ ...fbView, c: [0, 2, 2, 24], r: ['c2l3000', '2333000', ...Array(5).fill('3333000')] }); return [...box.querySelectorAll('.fbx-leg')].slice(0, 2).map(leg => [...leg.querySelectorAll('.fbx-tag')].map(t => t.textContent.trim()).join(' + ')); });
+        assert.deepEqual(mixed, ['1 kļūda + 1 neprecīzi + 1 pielaidē + 1 neaizpildīts', '1 pielaidē + 3 neaizpildīti']);
         // The timer of the availability really counts down.
         const left = () => pg.locator('#resultTimer').innerText();
         const before = await left(); await pg.waitForFunction(text => document.querySelector('#resultTimer')?.innerText !== text, before);
@@ -148,9 +165,8 @@ module.exports = async ({ browser, site }) => {
         assert.equal(server.sent('grade.final').length, 0);
         // V12 is deployed: before the leader opens RouteMaster again the participant is told that it still waits.
         old = false;
-        await pg.reload(); await pg.locator('.fbx-final').waitFor();
-        await pg.evaluate(async () => { const att = completionView.attempt, out = await routeShortcode.call({ action: 'work.result', token: routePid.session(att).token }); routePid.keep(att, { ...routePid.summary(att), final: out.final }); });
-        await pg.reload(); await pg.locator('.fbx-final[data-final=pending]').waitFor();
+        // A summary received before V12 learns the state by itself.
+        await pg.reload(); await pg.locator('.fbx-final[data-final=pending]').waitFor({ timeout: 20000 });
         assert.match(await pg.locator('.fbx-final').innerText(), /Automātiskais kopsavilkums ir sagatavots\. Gala vērtējums vēl gaida vadītāja apstiprinājumu/);
         await shot(pg, 'write-pending');
         // The earlier approval reaches the server by itself, once; the open page of the participant changes without a click.

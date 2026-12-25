@@ -244,6 +244,7 @@ button, .button, a.button, label, th, td, h1, h2, h3, .nav-item { hyphens: manua
 .remote-send button { min-height:48px; width:100%; }
 .remote-send .remote-ok { color:var(--ok); font-weight:700; }
 .remote-send .remote-err { color:var(--bad); font-weight:600; }
+.remote-send .remote-note { color:var(--muted); }
 /* V5.9.5 global search */
 .route-find { border:0; padding:0; background:transparent; width:min(760px, calc(100vw - 20px)); max-height:min(80vh, 720px); margin:8vh auto auto; }
 .route-find::backdrop { background:rgba(0,0,0,.55); }

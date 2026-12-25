@@ -15,7 +15,7 @@ const edits = {
         ["const bad = miss.filter(([, c]) => c > 2 && !fbImprecise(c)).length, imp = miss.filter(([, c]) => fbImprecise(c)).length, tone = bad ? 'bad' : imp ? 'imp' : 'near';",
             "const count = test => miss.filter(([, c]) => test(c)).length, bad = count(fbWrong), imp = count(fbImprecise), near = count(c => c === 2), empty = count(fbEmpty), tone = bad ? 'bad' : imp ? 'imp' : near ? 'near' : 'empty';"],
         ["(!bad && !imp ? `<span class=\"fbx-tag near\">${uiText('pielaidē')}</span>` : '');",
-            "(!bad && !imp && near ? `<span class=\"fbx-tag near\">${uiText('pielaidē')}</span>` : '') + (empty ? `<span class=\"fbx-tag empty\">${empty} ${empty === 1 ? columnTr('neaizpildīts', 'empty') : columnTr('neaizpildīti', 'empty')}</span>` : '');"],
+            "(near ? `<span class=\"fbx-tag near\">${near} ${uiText('pielaidē')}</span>` : '') + (empty ? `<span class=\"fbx-tag empty\">${empty} ${empty === 1 ? columnTr('neaizpildīts', 'empty') : columnTr('neaizpildīti', 'empty')}</span>` : '');"],
         ["Posmi, kuros ir kļūda vai pielaide. Pārējie", "Posmi, kuros ir kļūda, pielaide vai neaizpildīts lauks. Pārējie"],
         ["tile(empty, uiText('tukši'), 'empty')", "tile(empty, columnTr('neaizpildīti', 'empty'), 'empty')"],
         ["<dt><i class=\"empty\"></i>Tukšs</dt>", "<dt><i class=\"empty\"></i>Neaizpildīts</dt>"],
