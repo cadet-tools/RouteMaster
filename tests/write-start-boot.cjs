@@ -29,7 +29,7 @@ async function main(dir) {
                     const boot = !!document.getElementById('route-work-boot')?.checkVisibility(), canvas = document.getElementById('rwm-canvas');
                     const tiles = [...canvas?.querySelectorAll('.leaflet-tile') || []], covered = !!document.querySelector('#rwm-message:not([hidden])');
                     const map = !!canvas?.checkVisibility({ visibilityProperty: true }) && !covered;
-                    seen.push({ boot, tutorial: !tutorialDone, half: !boot && map && (!tiles.length || tiles.some(t => !t.classList.contains('leaflet-tile-loaded'))), early: !boot && covered && !!document.querySelector('#rwm-tools .rwm-btn') });
+                    seen.push({ boot, tutorial: !tutorialDone, half: !boot && map && window.mapEngine?.version !== 'stub' && (!tiles.length || tiles.some(t => !t.classList.contains('leaflet-tile-loaded'))), early: !boot && covered && !!document.querySelector('#rwm-tools .rwm-btn') });
                     window.looking = requestAnimationFrame(look);
                 };
                 look();
@@ -54,6 +54,9 @@ async function main(dir) {
             assert.equal(frames.slice(first).filter((f, i, all) => i && f.boot && !all[i - 1].boot).length, 0, name + ': the boot screen does not flicker');
             const after = await page.evaluate(() => ({ startedAt, done: events.filter(e => /Pamācība izpildīta/.test(e.type)).length, violationCount, leaveCount, locked: lockedUntil > Date.now() }));
             assert.deepEqual([after.startedAt, after.done, after.violationCount, after.leaveCount, after.locked], [startedFirst, 1, 0, 0, false], name + ': started once and no incident');
+
+            // The stand-in engine of the CI build draws no tiles and has no instruments: the rest needs the real engine.
+            if (await page.evaluate(() => mapEngine.version === 'stub')) { await context.close(); console.log(name + ': start OK; compass skipped, the stand-in engine has no instruments'); continue; }
 
             // The compass notice: every time, at the top in the middle, 7 seconds, and presses go through it.
             if (name !== 'computer') await page.locator('[data-rwm="view:map"]:visible').first().click();

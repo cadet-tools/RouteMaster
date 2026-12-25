@@ -7,6 +7,7 @@
 - A10, A12: dzinējs 0.20.4: fokusa rāmis tikai tastatūrai, kompasa bāzes un skalas bloķēšana. A11: sākuma ekrāns starp «Esmu gatavs — sākt» un darbu. A13: kompasa mēroga paziņojums augšā pa vidu 7 s katrā atvēršanas reizē.
 - B02 un B03 īpašnieks svītroja: godīgas izpildes skaitītāji un metodiskie teksti nav mainīti.
 - Pilnā regresija atrada divas kļūmes, abas izlabotas. Garš grupas nosaukums RouteCards lapā paplašināja 320 px telefona skatu. Kopš V5.16.1 (A9) grupā izveidotai nodarbībai pēc publicēšanas vairs nevarēja labot pareizās atbildes, pielaides un punktus; tagad atkal var (`scripts/own-session.mjs`).
+- Divi testi (`write-map-choice`, `write-start-boot`) GitHub vidē prasīja instrumentus, kuru aizvietotājdzinējam nav. Tur tagad izlaiž tikai instrumentu un flīžu pārbaudes un to pasaka; ar īsto dzinēju tās palaiž lokāli.
 - Testi: `result-status`, `write-start-boot`, `write-map-panel`, `apps-script` (V12). Nav pārbaudīts: īsts telefons, īsta LVM karte, īstais Apps Script ar V12.
 
 ## 2026-12-25 · V5.16.1 — Aprobācija 27A, A9: publicēta attālinātā nodarbība atvērās klātienes skatā (tikai testa vidē)
