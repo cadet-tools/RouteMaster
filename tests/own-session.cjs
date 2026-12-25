@@ -82,6 +82,16 @@ module.exports = async ({ browser, site }) => {
                 await page.evaluate(() => { const r = activeRecord(); delete workspace.tasks[r.cardId]; delete r.cardId; publicTask.start = Date.now() - 36e5; publicTask.end = Date.now() - 24e5; saveWorkspace(); });
                 await fromMaster(); await panel('an earlier session with a common start');
             }
+            // A mistake in the correct answers or points can still be corrected after publishing, as before the library card was added.
+            const corrected = await page.evaluate(async () => {
+                const back = page; page = 'editor'; render();
+                const el = document.querySelector('[data-ref="0"][data-k="distance"]'), old = refs[0].distance, fixed = String(+old + 5), locked = el.readOnly || !!el.closest('fieldset[disabled]');
+                const put = v => { const x = document.querySelector('[data-ref="0"][data-k="distance"]'); x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); };
+                put(fixed); const now = refs[0].distance; put(old);
+                page = 'settings'; render(); const points = !document.querySelector('[data-points=angle]').closest('fieldset[disabled]'), limit = document.querySelector('#limit').readOnly;
+                page = back; render(); return { locked, ok: now === fixed && refs[0].distance === old, points, limit };
+            });
+            assert.deepEqual(corrected, { locked: false, ok: true, points: true, limit: true });
             const cards = await page.evaluate(() => Object.values(workspace.tasks).filter(r => r.mapLink).map(r => [r.id, !!r.cardTemplate, r.cardId || '']).sort());
             assert.deepEqual(cards, [[card, true, ''], [id, false, card]].sort(), 'one library card and its session');
 

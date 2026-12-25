@@ -220,7 +220,7 @@ async function main(dir, shots) {
         vm.runInContext(require('node:fs').readFileSync(path.join(__dirname, '../server/apps-script/Code.gs'), 'utf8'), server);
         const remote = await page.evaluate(() => ({ spec: { fields: fields.map(([k]) => k), refs, cfg, given }, rows: subs.map(s => [s.name, s.answers.map(a => fields.map(([k]) => String(a[k] ?? '')))]) }));
         assert.ok(server.gradeFields(remote.spec));
-        for (const [name, rows] of remote.rows) { const strip = o => { const { exp, name, rev, dur, rm, ...rest } = JSON.parse(JSON.stringify(o)); return rest; }; assert.deepEqual(strip(server.routeGrade(remote.spec, rows)), strip(one(name).data), 'server: ' + name); }
+        for (const [name, rows] of remote.rows) { const strip = o => { const { exp, name, rev, dur, rm, fin, fp, ...rest } = JSON.parse(JSON.stringify(o)); return rest; }; assert.deepEqual(strip(server.routeGrade(remote.spec, rows)), strip(one(name).data), 'server: ' + name); }
         const delivery = await page.evaluate(() => routeSuite.read('results:' + routeSuite.suffix(toolContext) + ':' + workspace.activeId));
         assert.equal(delivery.results.length, 2);
         // Export: the names of this card; a value that could be a formula stays text.

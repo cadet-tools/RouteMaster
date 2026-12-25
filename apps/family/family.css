@@ -628,3 +628,6 @@ html[data-tool] :is(.grp-block, .grp-qr) { grid-template-columns:minmax(0,1fr); 
     .prep-steps li > button { justify-content:flex-start; } .prep-steps li span { display:none; }
     .prep-nav > * { flex:1 1 100%; margin:0; }
 }
+
+/* A long group name must not widen the page on a narrow phone: the heading column may shrink and the picker follows it. */
+:has(> .grp-picker) { min-width:0; max-width:100%; } .grp-picker > .app-menu-trigger { min-width:0; max-width:min(340px, 100%); }

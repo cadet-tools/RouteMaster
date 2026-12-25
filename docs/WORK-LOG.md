@@ -6,6 +6,7 @@
 - A16: dalībnieks redz, vai ir tikai automātiskais kopsavilkums, gala vērtējums gaida vadītāju vai ir apstiprināts. Apstiprinājums līdz šim palika tikai vadītāja ierīcē, tāpēc attālinātam darbam vajag Apps Script V12 (`grade.final`; sagatavots, nav izvietots, [APPS-SCRIPT.md](APPS-SCRIPT.md)). Ar V11 viss strādā, un teksts neapgalvo to, ko serveris nezina. Kopsavilkumu izsniegšanas laiks nav mainīts. Klātienē stāvokli nes rezultāta QR vai kods (stāvoklis izsniegšanas brīdī).
 - A10, A12: dzinējs 0.20.4: fokusa rāmis tikai tastatūrai, kompasa bāzes un skalas bloķēšana. A11: sākuma ekrāns starp «Esmu gatavs — sākt» un darbu. A13: kompasa mēroga paziņojums augšā pa vidu 7 s katrā atvēršanas reizē.
 - B02 un B03 īpašnieks svītroja: godīgas izpildes skaitītāji un metodiskie teksti nav mainīti.
+- Pilnā regresija atrada divas kļūmes, abas izlabotas. Garš grupas nosaukums RouteCards lapā paplašināja 320 px telefona skatu. Kopš V5.16.1 (A9) grupā izveidotai nodarbībai pēc publicēšanas vairs nevarēja labot pareizās atbildes, pielaides un punktus; tagad atkal var (`scripts/own-session.mjs`).
 - Testi: `result-status`, `write-start-boot`, `write-map-panel`, `apps-script` (V12). Nav pārbaudīts: īsts telefons, īsta LVM karte, īstais Apps Script ar V12.
 
 ## 2026-12-25 · V5.16.1 — Aprobācija 27A, A9: publicēta attālinātā nodarbība atvērās klātienes skatā (tikai testa vidē)

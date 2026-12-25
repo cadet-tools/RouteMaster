@@ -936,7 +936,7 @@ async function receiveFromMaster(token,taskId,publication,revision,acceptOther,r
         if (!parent) return;
         const title = E(workspace.tasks[parent].title || '');
         const legs = [...document.querySelectorAll('#main .section-title h2')].find(h => /^(Posmi|Route legs)/.test(h.textContent));
-        if (page === 'editor' && legs && !document.querySelector('#main .route-card-hint')) {
+        if (page === 'editor' && legs && !toolCorrectable() && !document.querySelector('#main .route-card-hint')) {
             const note = document.createElement('div');
             note.className = 'notice route-card-hint';
             note.innerHTML = `<span>${en() ? `Correct answers are entered in the card «${title}». This group session uses them.` : `Pareizās atbildes ievada kartītē «${title}». Šī grupas nodarbība tās izmanto.`}</span>${button()}`;
@@ -2012,6 +2012,8 @@ const toolOwnSession = r => !!r && !r.cardTemplate && !r.cardId && !r.retake && 
 // go by `cardId`. The published record, its id, keys, link and works stay as they are; only the library card is added.
 // The id of the card follows from the session (the same 12 characters backwards), so two synced devices make the same one.
 const toolOwnCardId = record => [...record.id].reverse().join('');
+// Its grading and correct answers can still be corrected after publishing (scripts/own-session.mjs).
+function toolCorrectable() { const r = activeRecord(); return !!r?.cardId && r.cardId === toolOwnCardId(r) && publishedGroup(); }
 function toolOwnToCard(record) {
     if (!toolCards || !toolOwnSession(record) || toolSessionWaits(record)) return false;
     const id = toolOwnCardId(record);

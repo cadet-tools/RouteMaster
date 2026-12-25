@@ -6,6 +6,7 @@ import { answerEditFiles, editAnswers } from './answer-edit.mjs';
 import { readMapEngine } from './map-engine.mjs';
 import { addColumns } from './columns-build.mjs';
 import { addResultGroups } from './result-groups.mjs';
+import { addOwnSession } from './own-session.mjs';
 
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
@@ -89,6 +90,7 @@ async function buildRole(path, learner, tool) {
     await scopeScripts(join(dir, 'js'), namespace);
     await addColumns(edit, (from, to) => cp(new URL(from, root), join(dir, to)), dir, { version: '6.26.5', instructor: !learner });
     await addResultGroups(edit, dir);
+    await addOwnSession(edit, dir);
     // Keep Google Drive disabled in both test entry points.
     await writeFile(join(dir, 'js/core/cloud-config.js'), 'window.ROUTECHECK_CONFIG = { googleClientId: "" };\n');
     await edit(dir, 'sw.js', code => code
