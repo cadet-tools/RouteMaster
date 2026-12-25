@@ -75,8 +75,10 @@ const { url } = JSON.parse(await readFile(new URL('server.json', import.meta.url
 assert.equal(used, url || '/server/exec', 'only the test server');
 if (url && !local) {
     const info = await (await fetch(url)).json(), wanted = Number((await readFile(new URL('../server/apps-script/Code.gs', import.meta.url), 'utf8')).match(/var VERSION = (\d+)/)[1]);
-    assert.ok(info.service === 'route-shortcode' && info.version === wanted, 'Apps Script must be version ' + wanted + ': ' + JSON.stringify(info));
-    console.log('Apps Script version ' + info.version);
+    // The client is published first and the owner deploys the server after it (AGENTS.md, V5.13.0), so one version behind is the
+    // expected state in between; anything older or unknown is still an error.
+    assert.ok(info.service === 'route-shortcode' && [wanted, wanted - 1].includes(info.version), 'Apps Script must be version ' + wanted + ' or ' + (wanted - 1) + ': ' + JSON.stringify(info));
+    console.log((info.version === wanted ? '' : '::warning::Waiting for the owner to deploy V' + wanted + '. ') + 'Apps Script version ' + info.version);
 }
 const mailbox = await ask('/pasts', { headers });
 assert.equal(mailbox.status, 200); assert.match(await mailbox.text(), /Testa pastkaste/);
