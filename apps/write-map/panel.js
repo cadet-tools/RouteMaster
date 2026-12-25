@@ -100,16 +100,61 @@
             // The participant reads the drawn scale; the engine gives no measured value on screen or in events.
             own.tools = mapEngine.createInstruments(own.map, { allowed: tools, scale: +own.mp.s || BASE_SCALE, compassStart: { dialDeg: ui.dial, size: 'panel' } });
             if (ui.tools) try { own.tools.setState(ui.tools); } catch { ui.tools = null; }
-            if (ui.twist && own.tools.setTwistTarget) own.tools.setTwistTarget(ui.twist);
+            applyTwist();
             own.tools.on('change', () => { ui.tools = own.tools.getState(); saveUi(); paintTools(); });
         }
+        waitForMap(own);
     }
+    // The map and the instruments are shown together, once the first view is drawn. A slow or dead server does not hold
+    // the work back: after a while, or when the engine says that the map does not load, the engine's own notice is shown.
+    const MAP_WAIT = 5000;
+    function waitForMap(own) {
+        const started = Date.now(), canvas = $id('rwm-canvas');
+        const drawn = () => {
+            const problem = canvas.querySelector('.vce-status:not(.is-loading)');
+            if (!own.data.online || problem || !canvas.querySelector('.leaflet-tile-pane')) return true;
+            const tiles = [...canvas.querySelectorAll('.leaflet-tile')];
+            return tiles.length > 0 && tiles.every(tile => tile.classList.contains('leaflet-tile-loaded'));
+        };
+        const step = () => {
+            if (session !== own || !own.map) return;
+            if (!drawn() && Date.now() - started < MAP_WAIT) return setTimeout(step, 100);
+            own.shown = true; paint();
+        };
+        setTimeout(step, 100);
+    }
+    // For the boot screen at the start of the work (family.js): nothing half-made is left behind it.
+    window.routeWorkReady = () => !session || !working(publicTask) || !(session.status === 'loading' || session.status === 'ready' && !session.shown);
     function dropMap() {
-        closeMethods();
+        closeMethods(); hideCompassNotice();
         session?.tools?.destroy?.();
         session?.map?.destroy();
-        if (session) session.tools = session.map = null;
+        if (session) { session.tools = session.map = null; session.shown = false; }
     }
+    // What two fingers turn matters only while turning is free; a locked part stays still and they turn the other one.
+    function applyTwist() {
+        const { tools, ui } = session, lock = tools.lock?.('compass');
+        tools.setTwistTarget?.(lock?.base || lock?.scale ? 'both' : ui.twist || 'both');
+    }
+    // What the compass edge measures, said for 7 seconds every time the compass is opened. It lies over the page and takes no presses.
+    const COMPASS_NOTICE = 7000;
+    let compassTimer = 0;
+    function compassText() {
+        if (session.project.source.georef === 'none') return tr('Šai kartei nav mēroga: lineāls attālumu dabā nerāda', 'This map has no scale: the ruler does not show ground distance');
+        // A compass that is larger or smaller than the map's scale turns true bearings, but its centimetres and its coordinate corner measure nothing.
+        return session.tools.getState().compass.fitted === false ? tr('Kompasa malas mēri der tikai kartes mērogā. Lai ar tiem mērītu, nospiediet «Kompass kartes mērogā».', 'The compass edge measures only in the map scale. To use it, press “Compass to map scale”.')
+            : tr('Kompasa malas mērogs ', 'Compass edge scale ') + ratio(BASE_SCALE);
+    }
+    function showCompassNotice() {
+        hideCompassNotice();
+        const notice = document.createElement('div');
+        notice.id = 'rwm-compass-notice'; notice.className = 'route-toast'; notice.setAttribute('role', 'status');
+        notice.style.top = Math.round(pane.querySelector('.rwm-body').getBoundingClientRect().top) + 10 + 'px';
+        document.body.append(notice);
+        notice.textContent = compassText();
+        compassTimer = setTimeout(hideCompassNotice, COMPASS_NOTICE);
+    }
+    function hideCompassNotice() { clearTimeout(compassTimer); $id('rwm-compass-notice')?.remove(); }
     let noteTimer = 0;
     function mapNote(text) {
         const note = $id('rwm-note');
@@ -229,7 +274,7 @@
         if (action === 'view') setView(value);
         else if (action === 'fit') wholeMap();
         else if (action === 'grid') { session.ui.grid = !session.ui.grid; saveUi(); session.map.update({ project: shownProject() }); printedGrid(); paintTools(); }
-        else if (action === 'compass-fit') { session.tools.fit('compass'); session.ui.tools = session.tools.getState(); saveUi(); paintTools(); }
+        else if (action === 'compass-fit') { session.tools.fit('compass'); hideCompassNotice(); session.ui.tools = session.tools.getState(); saveUi(); paintTools(); }
         else if (action === 'retry') load();
         else if (action === 'methods') { if ($id('rwm-methods').hidden) openMethods(); else closeMethods(true); }
         else if (action === 'method' && session.tools) {
@@ -238,12 +283,18 @@
             session.ui.tools = session.tools.getState(); saveUi(); closeMethods(true);
         }
         else if (action === 'tool' && value === 'coordinateScale' && hasMethods() && !isOpen(value)) { if ($id('rwm-methods').hidden) openMethods(); else closeMethods(true); }
-        else if (action === 'tool' && session.tools) { session.tools[isOpen(value) ? 'hide' : 'show'](value); session.ui.tools = session.tools.getState(); saveUi(); paintTools(); }
+        else if (action === 'tool' && session.tools) { session.tools[isOpen(value) ? 'hide' : 'show'](value); session.ui.tools = session.tools.getState(); saveUi(); paintTools(); if (value === 'compass') isOpen(value) ? showCompassNotice() : hideCompassNotice(); }
     }
     function onChange(event) {
         if (!session) return;
         if (event.target.matches('[data-rwm-file]')) { const file = event.target.files[0]; if (file) load(file); }
-        else if (event.target.id === 'rwm-twist') { session.ui.twist = event.target.value; session.tools.setTwistTarget(session.ui.twist); saveUi(); }
+        else if (event.target.id === 'rwm-twist') { session.ui.twist = event.target.value; applyTwist(); saveUi(); }
+        else if (event.target.id === 'rwm-lock') {
+            const { value } = event.target;
+            session.tools.setLock('compass', { base: ['base', 'all'].includes(value), scale: ['scale', 'all'].includes(value) });
+            applyTwist(); session.ui.tools = session.tools.getState(); saveUi(); paintTools();
+            $id('rwm-lock')?.focus({ preventScroll: true });
+        }
         else if (event.target.id === 'rwm-layer') { session.ui.layer = event.target.value; saveUi(); session.map.update({ project: shownProject() }); printedGrid(); }
     }
     const isOpen = id => !!session.tools?.isVisible(id);
@@ -253,15 +304,19 @@
     const button = (action, label, icon, pressed) => '<button type="button" class="rwm-btn" data-rwm="' + action + '" title="' + E(label) + '" aria-label="' + E(label) + '"' +
         (pressed === undefined ? '' : ' aria-pressed="' + pressed + '"') + '>' + icon + '<span>' + E(label) + '</span></button>';
     function paintTools() {
-        const { map, tools, data, ui } = session;
+        const { map, tools, data, ui, shown } = session;
         let html = '';
-        if (map) {
+        if (map && shown) {
             if (tools) for (const id of allowed()) html += button('tool:' + id, tr(TOOLS[id][0], TOOLS[id][1]), glyph(TOOLS[id][2]), isOpen(id));
             if (isOpen('coordinateScale') && hasMethods()) html += button('methods', tr('Noteikšanas metode', 'Reading method'), glyph('M4 4h7v7H4zM13 13h7v7h-7zM13 4h7v7h-7M4 13h7v7H4z'), !$id('rwm-methods').hidden);
             if (isOpen('compass')) {
                 // Two fingers may enlarge the compass; this brings it back to the size that fits the map.
                 if (session.project.source.georef !== 'none') html += button('compass-fit', tr('Kompass kartes mērogā', 'Compass to map scale'), glyph('M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3M12 5v14'));
-                if (touch() && tools.setTwistTarget) html += '<label class="rwm-layer"><span>' + tr('Divi pirksti griež', 'Two fingers turn') + '</span><select id="rwm-twist">' + [['both', 'visu kompasu', 'the whole compass'], ['base', 'tikai bāzi', 'only the base'], ['scale', 'tikai skalu', 'only the dial']]
+                const held = tools.lock?.('compass'), lock = held?.base ? held.scale ? 'all' : 'base' : held?.scale ? 'scale' : 'free';
+                if (held) html += '<label class="rwm-layer' + (lock === 'free' ? '' : ' is-locked') + '"><span>' + tr('Kompasa griešana', 'Compass turning') + '</span><select id="rwm-lock">' +
+                    [['free', 'Griešana brīva', 'Turning free'], ['base', 'Bāze bloķēta', 'Base locked'], ['scale', 'Skala bloķēta', 'Dial locked'], ['all', 'Griešana bloķēta', 'Turning locked']]
+                        .map(([id, lv, en]) => '<option value="' + id + '"' + (id === lock ? ' selected' : '') + '>' + tr(lv, en) + '</option>').join('') + '</select></label>';
+                if (lock === 'free' && touch() && tools.setTwistTarget) html += '<label class="rwm-layer"><span>' + tr('Divi pirksti griež', 'Two fingers turn') + '</span><select id="rwm-twist">' + [['both', 'visu kompasu', 'the whole compass'], ['base', 'tikai bāzi', 'only the base'], ['scale', 'tikai skalu', 'only the dial']]
                     .map(([id, lv, en]) => '<option value="' + id + '"' + (id === tools.twistTarget ? ' selected' : '') + '>' + tr(lv, en) + '</option>').join('') + '</select></label>';
             }
             if (control('grid') && session.project.grid.type !== 'none') html += button('grid', tr('Režģis', 'Grid'), glyph('M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16'), ui.grid);
@@ -273,16 +328,12 @@
             }
         }
         fill($id('rwm-tools'), html);
-        // The ruler follows the scale of the task, which always stands above the map. The compass edge is always 1 : 25 000.
-        const note = $id('rwm-scale'), geographic = !!map && session.project.source.georef !== 'none', scale = +session.mp.s || BASE_SCALE;
-        // A compass that is larger or smaller than the map's scale turns true bearings, but its centimetres and its coordinate corner measure nothing.
-        const fitted = isOpen('compass') && tools.getState().compass.fitted !== false;
-        const line = geographic ? isOpen('compass') && !fitted ? tr('Kompasa malas mēri der tikai kartes mērogā. Lai ar tiem mērītu, nospiediet «Kompass kartes mērogā».', 'The compass edge measures only in the map scale. To use it, press “Compass to map scale”.')
-            : fitted && scale !== BASE_SCALE && tr('Kompasa malas mērogs ', 'Compass edge scale ') + ratio(BASE_SCALE)
-            : (isOpen('ruler') || isOpen('compass')) && tr('Šai kartei nav mēroga: lineāls attālumu dabā nerāda', 'This map has no scale: the ruler does not show ground distance');
+        // The ruler follows the scale of the task, which always stands above the map.
+        const note = $id('rwm-scale'), geographic = !!map && session.project.source.georef !== 'none';
+        const line = !geographic && isOpen('ruler') && tr('Šai kartei nav mēroga: lineāls attālumu dabā nerāda', 'This map has no scale: the ruler does not show ground distance');
         note.hidden = !line;
         fill(note, line || '');
-        paintTaskScale(!!map, geographic);
+        paintTaskScale(!!map && shown, geographic);
         paintSystem(geographic);
         paintScreenScale();
         // The messages on the map, the engine's own about loading too, stand below the lines in the corner.
@@ -321,7 +372,7 @@
         const task = publicTask, on = working(task), now = on ? view() : 'off', body = document.body.classList;
         for (const name of ['split', 'map', 'card']) body.toggle('rwm-' + name, now === name);
         body.toggle('rwm-narrow', on && !wide());
-        if (now === 'off' || now === 'card') closeMethods();
+        if (now === 'off' || now === 'card') { closeMethods(); hideCompassNotice(); }
         const covered = now === 'map';
         for (const id of ['main', 'foot']) $id(id).inert = covered;
         // Pre-start is the safe moment to choose a file: fair-work supervision is not counting yet.
@@ -333,8 +384,8 @@
         pane.setAttribute('aria-label', tr('Karte', 'Map'));
         $id('rwm-divider').setAttribute('aria-label', tr('Kartes un kartītes platums', 'Map and card width'));
         const message = $id('rwm-message'), { status } = session;
-        message.hidden = status === 'ready';
-        fill(message, status === 'loading' ? '<p role="status">' + tr('Ielādē karti…', 'Loading the map…') + '</p>' : status === 'file' ? askFile() : status === 'error'
+        message.hidden = status === 'ready' && session.shown;
+        fill(message, status === 'loading' || status === 'ready' ? '<p role="status">' + tr('Ielādē karti…', 'Loading the map…') + '</p>' : status === 'file' ? askFile() : status === 'error'
             ? '<p role="alert">' + E(session.error) + '</p><p class="muted mt-s">' + tr('Kartītes atbildes ir saglabātas, darbu var turpināt.', 'Your answers are saved and you can go on with the card.') + '</p><button type="button" class="mt" data-rwm="retry">' + tr('Mēģināt vēlreiz', 'Try again') + '</button>' : '');
         if (status === 'ready' && !session.map) {
             try { createMap(); } catch (error) { console.error(error); session.status = 'error'; session.error = tr('Karti neizdevās atvērt.', 'The map could not be opened.'); return paint(); }

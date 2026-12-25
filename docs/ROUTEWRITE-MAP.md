@@ -29,6 +29,9 @@ Karte ir papildu panelis blakus nemainītajai RouteWrite darba lapai. Uzdevums b
 - Metodes izvēle ir mazs logs. Otrās metodes trīs skatus (abi mērogi stūrī, E, N) pa vienam rāda dzinēja slīdnis `createMethodSlides`: tas mainās pats, līdz dalībnieks pats pārslēdz, un to var apturēt un palaist. Logu atkal atver poga «Noteikšanas metode».
 - Kompass atveras mazāks, pēc kartes laukuma (`compassStart.size`), un ar pagrieztu skalu (`dialDeg`). Nobīdi RouteWrite izvēlas vienu reizi mēģinājumam, vismaz 20° no katra taisnā leņķa, un glabā cilnē. Aizvēršana, atvēršana, tālummaiņa, «Kompass kartes mērogā» un pārlāde skalu neorientē, un RouteWrite par pareizo stāvokli neko nesaka. Kamēr kompass nav kartes mērogā, kartē rakstīts, ka tā malas mēri neder.
 - Kompasam ir poga «Kompass kartes mērogā» (atjauno izmēru pēc palielināšanas) un skārienekrānā izvēle, ko griež divi pirksti: visu, bāzi vai skalu.
+- Izvēle «Kompasa griešana» (no dzinēja 0.20.4, `tools.setLock`): griešana brīva, bloķēta bāze, bloķēta skala vai abas. Bloķētajai daļai pazūd rokturis, un to negriež ne pele, ne pirksti, ne tastatūra; kompasu joprojām var pārvietot. Izvēle paliek pēc pārlādes. Divu pirkstu izvēli rāda tikai tad, kad nekas nav bloķēts.
+- Par kompasa malas mērogu katrā kompasa atvēršanas reizē 7 sekundes saka paziņojums augšā pa vidu, zem instrumentu joslas (`#rwm-compass-notice`). Tas nepieņem klikšķus un pieskārienus. Pastāvīga uzraksta par kompasu kartes laukumā nav.
+- Starp «Esmu gatavs — sākt» un darbu ir saimes sākuma ekrāns (`#route-work-boot`, `family.js`): vismaz 0,9 s, līdz pirmais kartes skats ir uzzīmēts, bet ne ilgāk par 6 s. Sākuma laiku, notikumus un godīgas izpildes uzraudzību tas nemaina. Kartes laukums un rīki parādās kopā (`waitForMap`).
 - Mērogs, režģis un instrumenti: koordinātu noteicēja kilometrs sakrīt ar režģa kilometru katrā tālinājumā. RouteCards brīdina, ja kartītes mērogs nav 1 : 25 000 un atļauts kompass (tā malas centimetri vienmēr ir 1 : 25 000, jo tajā pašā zīmējumā ir arī 1 km noteicējs), ja režģa solis pārsniedz 1000 m vai karte nav kalibrēta. Vērtēšanu brīdinājums nemaina.
 
 ## Atbildes labošana (ar karti un bez tās)
@@ -47,6 +50,7 @@ ROUTE_MAP=1 ROUTE_MAP_ENGINE=<engine.js> node scripts/build-test-site.mjs /tmp/b
 node tests/write-map-none.cjs /tmp/a /tmp/b
 node tests/write-map-panel.cjs /tmp/b
 node tests/write-map-choice.cjs /tmp/b
+node tests/write-start-boot.cjs /tmp/b
 ```
 
 `tests/routemap-engine-stub.js` der kā dzinējs visiem trim; tad kartes bīdīšanu un instrumentus nepārbauda.

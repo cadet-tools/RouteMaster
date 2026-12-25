@@ -45,7 +45,10 @@ async function publishTask(browser, dir, { cfg = {}, patch = {} } = {}) {
     } finally { await context.close(); }
 }
 const finishTutorial = page => page.evaluate(() => { for (let s = 0; s < 30 && !tutorialDone; s++) { tutorialSolve(); tutorialNext(); } render(); });
-const fillPerson = page => page.evaluate(() => { name = 'Anna Testa'; studentGroup = 'Grupa A'; studentSchool = 'Testa skola'; studentIns = 'Ilze Ozola'; saveDraft(true); render(); });
+const fillPerson = async page => {
+    await page.evaluate(() => { name = 'Anna Testa'; studentGroup = 'Grupa A'; studentSchool = 'Testa skola'; studentIns = 'Ilze Ozola'; saveDraft(true); render(); });
+    await page.waitForFunction(() => !document.getElementById('route-work-boot')); // the boot screen between the start and the work
+};
 
 async function launch() {
     const { chromium } = require('playwright');
