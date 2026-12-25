@@ -1,0 +1,75 @@
+# Publiskā versija (docs/RELEASE.md): https://routemaster.cadet-latvia.workers.dev. Publicē, kad main nonāk jauns `release` numurs.
+# Palaižot ar roku un norādot agrāku tagu, atgriežas pie tā.
+name: Publicēšana
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Tags vai commit, ko publicēt (piemēram, v5.18.0)
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: production
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SITE: https://routemaster.cadet-latvia.workers.dev
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      # Dokumentācijas izmaiņas main versiju nemaina, tāpēc arī neko nepublicē.
+      - name: Vai numurs ir jauns
+        id: release
+        run: |
+          VERSION=$(sed -nE "s/^const release = '([0-9.]+)';/\1/p" scripts/build-test-site.mjs)
+          test -n "$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || ! git rev-parse -q --verify "refs/tags/v$VERSION"; then
+            echo "publish=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::V$VERSION jau ir publicēta."
+          fi
+      - name: Ātrie testi
+        if: steps.release.outputs.publish
+        run: |
+          node tests/apps-script.cjs
+          node tests/sync-merge.cjs
+          node tests/server-grading.cjs
+          node tests/map-integration.cjs
+          node tests/routemap-contract.cjs
+          node tests/routemap-store.cjs
+      # Dzinēju glabā tikai šajā darbā; to neliek ne artefaktos, ne žurnālā.
+      - name: Būve un izvietošana
+        if: steps.release.outputs.publish
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node test-env/engine.mjs "$RUNNER_TEMP/engine.js"
+          node production/build.mjs "$RUNNER_TEMP/engine.js"
+          npx --yes wrangler@4.177.0 deploy --config production/wrangler.json
+      - name: Pārbaude tiešsaistē
+        if: steps.release.outputs.publish
+        run: |
+          node production/smoke.mjs "$SITE"
+          npm install --no-save --no-package-lock playwright@1.58.2
+          export ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium)
+          for test in map-to-grade activity-modes sync-devices; do node production/run-test.cjs "$SITE" "tests/$test.cjs"; done
+      # Tags rāda pārbaudītu versiju un ir adrese, pie kuras atgriezties.
+      - name: Tags
+        if: steps.release.outputs.publish && github.event_name == 'push'
+        run: |
+          git tag "v${{ steps.release.outputs.version }}"
+          git push origin "v${{ steps.release.outputs.version }}"
