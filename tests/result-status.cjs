@@ -162,6 +162,19 @@ module.exports = async ({ browser, site }) => {
         await shot(pg, 'write-approved');
         await teacher.evaluate(() => routeFinalSync.run()); assert.equal(server.sent('grade.final').length, 1, 'not sent again');
 
+        // The leader's second device with the synced data: the same approval, and the state on the server does not change.
+        const stored = () => server.rows('finals').map(r => [r[2], r[4]].join()), kept = stored(); assert.equal(kept.length, 1);
+        const copy = await teacher.evaluate(() => Object.entries(localStorage).filter(([k]) => !k.startsWith('route-suite:v1:final-sent:')));
+        const second = await context({ viewport: { width: 1280, height: 900 } });
+        await second.addInitScript(items => { if (!localStorage.length) for (const [k, v] of items) localStorage.setItem(k, v); }, copy);
+        const other = await second.newPage(); other.on('pageerror', e => errors.push('second device: ' + e.message));
+        await other.goto(site + '#results'); await other.locator('.res-row .chip.ok', { hasText: 'Apstiprināts' }).waitFor();
+        await other.waitForFunction(() => Object.keys(localStorage).some(k => k.startsWith('route-suite:v1:final-sent:')));
+        assert.deepEqual(stored(), kept);
+        // A participant has no inbox key, so the participant's session cannot approve anything.
+        const token = await pg.evaluate(() => routePid.session(completionView.attempt).token), sample = server.sent('grade.final')[0];
+        assert.equal(server.call({ ...sample, key: token, percent: 100 }).error, 'not-found'); assert.deepEqual(stored(), kept);
+
         // In person the given result carries the state; without approval in the activity nothing is awaited.
         const states = await teacher.evaluate(() => [{ id: 'pending', given: true }, { id: 'approved', pct: 85 }, { id: 'none' }].map(s => routeFinalState.html(s).replace(/<[^>]+>/g, '')));
         assert.match(states[0], /gaida vadītāja apstiprinājumu.*Tāds bija stāvoklis/); assert.match(states[1], /apstiprināts: 85%/); assert.doesNotMatch(states[2], /gala|vadītāj/i);
