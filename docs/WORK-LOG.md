@@ -1,5 +1,14 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-26 · V5.18.0 — noslēdzošie labojumi pirms publicēšanas
+
+- 27C, RouteWrite «Pārbaudīt kopsavilkumu»: kopsavilkuma pieprasījums lietoja darba sūtīšanas kļūdas tekstu, tāpēc rādīja «Neizdevās nosūtīt», un pēc veiksmīgas saņemšanas to nenoņēma. Tagad pārbaudei ir savs paziņojums (darbs ir iesniegts; kas notika ar pārbaudi), un veiksmīga atbilde noņem iepriekšējos. Pārbaude darbu nesūta; vienlaikus notiek tikai viena sūtīšana un viena pārbaude.
+- Detalizētais kopsavilkums, posmi: kļūdu un neaizpildīto skaits bija pareizs, bet atbildes pielaidē pazuda, ja posmā bija arī kļūda. Tagad birkas rāda visu, un to summa atbilst rindām (`scripts/result-groups.mjs`).
+- A16: kopsavilkums, kas saņemts no servera pirms V12, pēc V12 izvietošanas pats uzzina gala vērtējuma stāvokli.
+- Metodiskie skaidrojumi: teksti un piemēri salīdzināti ar vērtēšanas kodu (`fbCode`); faktu kļūdu nav, teksti nav mainīti. Zināms ierobežojums: ja punkts ir ļoti tuvu kilometru līnijai un neliela novirze to pārceļ blakus kvadrātā, atbildi rāda kā kļūdu X vai Y daļā, nevis kā neprecizitāti. Punktus tas nemaina.
+- Nodarbību statusi: atšķirīgie stāvokļi piederēja divām dažādām kartītēm, defekta nav (īpašnieka apstiprinājums).
+- Serveris nav mainīts: `Code.gs` paliek V12, klients strādā ar V9–V12. Testi: `result-status` (27C, posmu birkas, pāreja uz V12).
+
 ## 2026-12-25 · V5.17.0 — Aprobācija 27A un 27B: A10–A16 un B01 (tikai testa vidē)
 
 - A14, A15, B01 (viens risinājums): dati neaizpildītos laukus jau šķīra, bet skati visu bez punktiem rādīja kā kļūdu. Tagad `scripts/result-groups.mjs` un RouteMaster rezultātu tabula tos rāda atsevišķi un pelēkus: RouteWrite īsajā un detalizētajā kopsavilkumā, joslās, sadaļā «Kur jāpārbauda», RouteCheck pārskatā, drukā, CSV un RouteCards simulācijā. Neprecīzās atbildes vairs nav pieskaitītas kļūdām arī drukā un CSV. Punkti un servera vērtēšana nav mainīta; agrākie rezultāti rādās pareizi bez pārrēķina.
