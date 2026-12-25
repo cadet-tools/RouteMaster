@@ -1,6 +1,14 @@
 # RouteMaster darbu žurnāls
 
-## 2026-12-26 · V5.18.0 — noslēdzošie labojumi pirms publicēšanas
+## 2026-12-26 · V5.18.0 — publicēts, aprobācijas posms noslēgts
+
+- **Publicēts** <https://routemaster.cadet-latvia.workers.dev>: commit `2fb8df7`, tags `v5.18.0`, dzinējs 0.20.4, publiskais Apps Script V12. Vecā adrese paliek ar V5.13.3 kā atgriešanās ceļš.
+- Pilnais komplekts vienā palaišanā sekmīgs uz `15d6286` ([51856516949](https://github.com/cadet-tools/RouteMaster/actions/runs/51856516949)); pēc tā mainīta tikai publicēšanas konfigurācija un dokumentācija. Publiskajā adresē faili sakrīt ar būvi, iziet `map-to-grade`, `activity-modes` un `sync-devices` ar imitētu serveri un Google ([51859928977](https://github.com/cadet-tools/RouteMaster/actions/runs/51859928977)).
+- Dokumentācija sakārtota pēc faktiskā stāvokļa: [AGENTS.md](../AGENTS.md) ir ieejas punkts, vecie dokumenti ir [arhīvā](archive/README.md).
+- Nav pārbaudīts: īsta Google pieteikšanās jaunajā adresē, īsts telefons tajā, atgriešanās ar darbplūsmu uz agrāku tagu.
+- Nākamais posms: [RouteGo un RouteLab](ROUTEGO-ROUTELAB.md); vispirms jāsaskaņo tur uzskaitītie lēmumi.
+
+Labojumi:
 
 - 27C, RouteWrite «Pārbaudīt kopsavilkumu»: kopsavilkuma pieprasījums lietoja darba sūtīšanas kļūdas tekstu, tāpēc rādīja «Neizdevās nosūtīt», un pēc veiksmīgas saņemšanas to nenoņēma. Tagad pārbaudei ir savs paziņojums (darbs ir iesniegts; kas notika ar pārbaudi), un veiksmīga atbilde noņem iepriekšējos. Pārbaude darbu nesūta; vienlaikus notiek tikai viena sūtīšana un viena pārbaude.
 - Detalizētais kopsavilkums, posmi: kļūdu un neaizpildīto skaits bija pareizs, bet atbildes pielaidē pazuda, ja posmā bija arī kļūda. Tagad birkas rāda visu, un to summa atbilst rindām (`scripts/result-groups.mjs`).
