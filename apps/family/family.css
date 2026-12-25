@@ -348,6 +348,9 @@ body.route-remote .student [data-a=scanFeedback], body.route-remote .student [da
 
 /* V5.11.1 boot logo while a short link is resolved */
 .route-boot { visibility:visible !important; position:fixed; inset:0; z-index:2147482000; display:grid; place-items:center; background:var(--bg, #f5f6fa); color:var(--ink, #111); text-align:center; }
+/* The same boot screen between «Esmu gatavs» and the work (family.js). */
+html.route-warm #route-work-boot { display:grid !important; }
+.route-work-boot-text { display:flex; align-items:center; gap:8px; margin:4px 0 0; color:var(--muted); }
 .route-boot-box { display:grid; justify-items:center; gap:6px; }
 .route-boot-box img { width:72px; height:72px; border-radius:18px; }
 .route-boot-box b { font-size:34px; letter-spacing:-.01em; }

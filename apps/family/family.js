@@ -1782,7 +1782,7 @@ addEventListener('click', e => {
 
 
 // V5.10.2 styled confirmation (same look as the danger dialog, centred) instead of the browser's confirm().
-const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) => new Promise(resolve => {
+const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '', onYes = null } = {}) => new Promise(resolve => {
     const d = document.createElement('dialog');
     d.className = 'route-confirm';
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -1790,6 +1790,8 @@ const routeConfirm = ({ title = '', text = '', ok = 'OK', cancel = '' } = {}) =>
     d.innerHTML = `<form method="dialog" class="route-confirm-box"><h2>${esc(title)}</h2>${text ? `<p>${esc(text).replace(/\n/g, '<br>')}</p>` : ''}
         <div class="route-confirm-actions"><button value="no" type="submit">${esc(cancel || (en ? 'Cancel' : 'Atcelt'))}</button><button value="yes" type="submit" class="primary" autofocus>${esc(ok)}</button></div></form>`;
     document.body.append(d);
+    // Before the dialog goes away, so that the page under it is not seen for a moment.
+    if (onYes) d.addEventListener('submit', e => { if (e.submitter?.value === 'yes') onYes(); });
     d.addEventListener('close', () => { resolve(d.returnValue === 'yes'); d.remove(); }, { once: true });
     d.addEventListener('click', e => { if (e.target === d) d.close('no'); });
     d.showModal();
@@ -1960,6 +1962,39 @@ document.addEventListener('submit', e => {
     const remote = () => typeof publicTask !== 'undefined' && publicTask?.rm === 1;
     const inboxOf = id => { let ib = typeof publicTask !== 'undefined' && publicTask?.id === id ? publicTask.ib || '' : ''; if (!ib) { try { ib = routeLearnerStorage.getItem('routemaster:routewrite:v1:inbox:' + id) || ''; } catch { } } return /^[a-f0-9]{20}$/.test(ib) ? ib : ''; };
     const flag = (key, value) => { try { if (value === undefined) return localStorage.getItem('routemaster:routewrite:v1:' + key); localStorage.setItem('routemaster:routewrite:v1:' + key, value); } catch { } return null; };
+    // Boot screen between the confirmed start and the work: it stays while the server opens the work and until the first map
+    // view is drawn, so no page in between and no half-made map is seen. It only covers the page: the start time is still
+    // written once, by tutorialNext, and fair-work supervision sees nothing new.
+    const BOOT_MIN = 900, BOOT_MAX = 6000;
+    let bootRun = 0;
+    function showBoot() {
+        if (document.getElementById('route-work-boot')) return;
+        const boot = document.createElement('div');
+        boot.id = 'route-work-boot'; boot.className = 'startup'; boot.setAttribute('role', 'status');
+        boot.innerHTML = `<div class="startup-content">${entryBrand(true)}<i class="cadet-mark" aria-hidden="true"></i><p class="route-work-boot-text"><span class="sc-spin" aria-hidden="true"></span> ${tr('Sagatavo darba vidi…', 'Preparing the work…')}</p></div>`;
+        document.body.append(boot);
+        document.activeElement?.blur?.();
+    }
+    function hideBoot() { bootRun++; document.getElementById('route-work-boot')?.remove(); }
+    function finishBoot() {
+        const run = ++bootRun, started = Date.now();
+        const step = () => {
+            if (run !== bootRun) return;
+            const passed = Date.now() - started, ready = typeof routeWorkReady !== 'function' || routeWorkReady();
+            if (passed < BOOT_MIN || !ready && passed < BOOT_MAX) return setTimeout(step, 100);
+            hideBoot();
+        };
+        step();
+    }
+    addEventListener('DOMContentLoaded', () => {
+        if (typeof tutorialNext !== 'function' || typeof entryBrand !== 'function') return;
+        const base = tutorialNext;
+        tutorialNext = (...args) => {
+            const before = tutorialDone, out = base(...args);
+            if (!before && tutorialDone) { showBoot(); finishBoot(); }
+            return out;
+        };
+    });
     // «Esmu gatavs»
     document.addEventListener('click', async e => {
         const b = e.target.closest?.('[data-a=tutorialNext]');
@@ -1971,16 +2006,17 @@ document.addEventListener('submit', e => {
         const ok = await routeConfirm({ title: tr('Vai esat gatavs sākt darbu?', 'Are you ready to start?'),
             text: (lim ? tr(`Darba laiks ${lim} min sāksies uzreiz un to nevar apturēt.`, `The ${lim}-minute work time starts at once and cannot be paused.`) : tr('Darbs sāksies uzreiz.', 'The work starts at once.')) + ' ' +
                 tr('Darbu var sākt tikai vienreiz.', 'The work can be started only once.') + (dl ? ' ' + tr('Saite derīga līdz', 'The link is valid until') + ' ' + routeRemote.day(dl) + '.' : ''),
-            ok: tr('Esmu gatavs — sākt', 'I am ready — start'), cancel: tr('Sākšu vēlāk', 'Start later') });
+            ok: tr('Esmu gatavs — sākt', 'I am ready — start'), cancel: tr('Sākšu vēlāk', 'Start later'), onYes: showBoot });
         if (!ok) {
             notice = tr('Darbs nav sākts. Atveriet šo pašu saiti vēlreiz, kad būsiet gatavs', 'The work has not started. Open the same link again when you are ready') + (dl ? ' (' + tr('līdz', 'until') + ' ' + routeRemote.day(dl) + ')' : '') + '.';
             noticeTone = 'ok'; render(); return;
         }
         // V5.12.0 (server V7): the work starts only with a server session (seats / one-time code, server time and deadline).
         // Without internet a remote work cannot start; an older server or a task without grading data starts as before (no summary).
-        const opened = await openSession(t);
+        let opened = false;
+        try { opened = await openSession(t); } finally { if (!opened) hideBoot(); }
         if (!opened) return;
-        try { tutorialNext(); try { saveDraft(); } catch { } render(); window.scrollTo(0, 0); } catch (err) { notice = String(err?.message || err); render(); }
+        try { tutorialNext(); try { saveDraft(); } catch { } render(); window.scrollTo(0, 0); } catch (err) { hideBoot(); notice = String(err?.message || err); render(); }
     }, true);
     async function openSession(t) {
         const ib = inboxOf(t.id), att = typeof attempt === 'string' ? attempt : '';

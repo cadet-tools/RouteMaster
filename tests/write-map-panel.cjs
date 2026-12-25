@@ -241,8 +241,10 @@ async function main(dir) {
             await mapReady(page);
             if (!await page.evaluate(() => typeof mapEngine.createInstruments === 'function')) { console.log('orient: skipped, the engine has no instruments'); return context.close(); }
             const tool = page.locator('[data-rwm="tool:compass"]'), state = async () => (await saved(page)).tools.compass;
+            // The compass takes its size from the map as it was; its own controls may then add a row to the tool bar.
+            const before = await page.locator('#rwm-canvas').boundingBox(), short = Math.min(before.width, before.height);
             await tool.click();
-            const first = await state(), box = await page.locator('.vci-compass .vci-body').boundingBox(), area = await page.locator('#rwm-canvas').boundingBox(), short = Math.min(area.width, area.height);
+            const first = await state(), box = await page.locator('.vci-compass .vci-body').boundingBox(), area = await page.locator('#rwm-canvas').boundingBox();
             if (first.dial === undefined || !first.screen) { console.log('orient: skipped, the engine has no start position'); return context.close(); }
             assert.ok(box.width <= Math.max(302, short * .56) && box.width >= Math.min(290, short * .8), name + ': size ' + box.width + ' on ' + short);
             assert.ok(box.x >= area.x && box.x + box.width <= area.x + area.width && box.y >= area.y && box.y + box.height <= area.y + area.height, name + ': the whole compass is on the map');
@@ -396,10 +398,11 @@ async function main(dir) {
         const tool = id => page.locator(`[data-rwm="tool:${id}"]`), pressed = async id => await tool(id).getAttribute('aria-pressed') === 'true';
         assert.deepEqual([await tool('compass').count(), await tool('protractor').count()], [1, 0], 'only what the instructor permits');
         for (const id of ['compass', 'coordinateScale', 'ruler']) { await press(page, id); assert.ok(await pressed(id), id); }
-        const edge = () => page.locator('#rwm-scale').innerText();
-        if ((await saved(page)).tools.compass.fitted === false) assert.match(await edge(), /tikai kartes mērogā/, 'a compass in the size of the panel does not measure distance');
+        // What the compass edge measures is said each time the compass is opened.
+        const notice = page.locator('#rwm-compass-notice'), reopened = async () => { if (await pressed('compass')) await tool('compass').click(); assert.equal(await notice.count(), 0); await tool('compass').click(); return notice.innerText(); };
+        if ((await saved(page)).tools.compass.fitted === false) assert.match(await reopened(), /tikai kartes mērogā/, 'a compass in the size of the panel does not measure distance');
         await page.locator('[data-rwm="compass-fit"]').click();
-        assert.match(await edge(), /Kompasa malas mērogs 1:25 000/, 'the compass edge has a scale of its own');
+        assert.match(await reopened(), /Kompasa malas mērogs 1:25 000/, 'the compass edge has a scale of its own');
         // The coordinate scale keeps the scale of the map at every zoom: its height against the distance between two points.
         const fit = () => page.evaluate(() => {
             const [a, b] = [0, 4].map(i => document.querySelector('#rwm-canvas .leaflet-marker-pane').children[i].getBoundingClientRect());
@@ -436,11 +439,22 @@ async function main(dir) {
             const capture = Element.prototype.setPointerCapture; Element.prototype.setPointerCapture = () => {};
             send('pointerdown', 11, -30); send('pointerdown', 12, 30); send('pointermove', 11, -55); send('pointermove', 12, 55); send('pointerup', 11, -55); send('pointerup', 12, 55); Element.prototype.setPointerCapture = capture; });
         assert.ok(await compass() > usualSize * 1.2, 'two fingers enlarge the compass');
-        assert.match(await edge(), /tikai kartes mērogā/);
+        assert.match(await reopened(), /tikai kartes mērogā/);
         await page.locator('[data-rwm="compass-fit"]').click();
         assert.ok(Math.abs(await compass() / usualSize - 1) < .02, 'back to the scale of the map');
         const twist = await page.locator('#rwm-twist').count();
         if (twist) await page.locator('#rwm-twist').selectOption('base');
+        // A locked part stays locked over a reload; what two fingers turn is asked only while turning is free.
+        const lock = await page.locator('#rwm-lock').count();
+        if (lock) {
+            await page.locator('#rwm-lock').selectOption('base');
+            assert.deepEqual([await page.locator('#rwm-twist').count(), await page.locator('.vci-compass .vci-grip-body').isVisible(), await page.locator('.vci-compass .vci-grip-dial').isVisible()], [0, false, true]);
+            await page.reload(); await ready(page); await mapReady(page);
+            assert.equal(await page.locator('#rwm-lock').inputValue(), 'base');
+            assert.equal(await notice.count(), 0, 'a reload is not opening the compass');
+            await page.locator('#rwm-lock').selectOption('free');
+            assert.equal(await page.locator('.vci-compass .vci-grip:visible').count(), 2);
+        }
         const state = (await saved(page)).tools;
         assert.ok(state && !/"(distance|bearing|azimuth|angle|lat|lng|e|n)\w*":/i.test(JSON.stringify(state)), JSON.stringify(state));
         await go(page, 'card'); await go(page, 'map');

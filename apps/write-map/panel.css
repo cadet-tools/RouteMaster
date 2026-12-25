@@ -35,6 +35,9 @@ body.rwm-card #rwm-pane { visibility:hidden; }
 .rwm-views .rwm-btn span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 .rwm-layer { display:flex; align-items:center; gap:7px; margin:0; font-size:14px; white-space:nowrap; flex:none; }
 .rwm-layer select { width:auto; min-height:44px; padding-block:6px; }
+/* As narrow as its longest choice, so that the compass controls stay in one row beside the card. */
+@media (hover:hover) and (pointer:fine) { #rwm-lock { width:152px; padding-inline:8px 4px; font-size:14px; } }
+.rwm-layer.is-locked select { border-color:var(--accent); background-color:var(--accent-soft); color:var(--ink); font-weight:600; }
 /* The scale of the task stays in sight and never scrolls away with the tools. */
 #rwm-task-scale { flex:none; align-self:flex-start; display:flex; align-items:center; gap:5px; min-height:44px; margin:0; padding-inline:4px; font-size:16px; line-height:1.25; white-space:nowrap; font-variant-numeric:tabular-nums; }
 #rwm-task-scale span { color:var(--muted); font-size:13px; }
@@ -50,6 +53,8 @@ body.rwm-card #rwm-pane { visibility:hidden; }
 #rwm-message { position:absolute; inset:0; overflow:auto; padding:28px 24px; background:var(--surface); text-align:center; }
 .rwm-notes { position:absolute; top:10px; right:10px; display:grid; gap:4px; justify-items:end; pointer-events:none; }
 #rwm-scale { max-width:250px; text-align:right; margin:0; padding:3px 9px; border-radius:8px; background:var(--surface); color:var(--ink); font-size:13px; font-weight:600; pointer-events:none; }
+/* The family's toast, at the top and in the middle of the screen, under the tools (panel.js sets the height). */
+#rwm-compass-notice { bottom:auto; width:max-content; text-align:center; }
 /* The choice of the coordinate method: a small window over the map, under the tools. */
 #rwm-methods { position:absolute; z-index:2; left:10px; top:10px; width:min(560px, calc(100% - 20px)); max-height:calc(100% - 20px); overflow:auto; padding:8px 12px 12px; border:1px solid var(--line-strong); border-radius:16px; background:var(--surface); color:var(--ink); box-shadow:0 12px 36px rgb(0 0 0 / .28); }
 .rwm-methods-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
