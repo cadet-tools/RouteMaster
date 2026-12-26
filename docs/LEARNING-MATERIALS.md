@@ -53,7 +53,7 @@ V2 versijā panorāmas bibliotēka ir lokāla, un ir labots skārienekrāna izk�
 | V1 `app.js` un `src/app/` palīdzības teksti; V2 `modules/ui/tour.js` | Rīka lietošanas ceļvedis, V2 ap 22 soļi | RouteDemo palīdzība |
 | `wip/local-uncommitted-2026-12-22`: `DEMO-BOARD.md`, `PRODUCT-BLUEPRINT.md`, `student-learn-detailed.html` | Koncepts: klases tāfele pret individuālu mācīšanos | RouteDemo un RouteLab ideju avots |
 
-Pārbaudīta arī īpašnieka datora mape ar Kompasa projektu (pēc failu nosaukumiem): mācību materiālu, kuru nebūtu Git, tur nav.
+Īpašnieka datorā (Kompasa projekta mape, tikai lasot) ir piecas V1 kopijas ar tiem pašiem materiālu failiem. Citu mācību materiālu tur nav; sk. arī 3. sadaļu.
 
 ## 3. Materiāli ārpus Git
 
@@ -69,6 +69,15 @@ Agrākā V1 izvēlne (publiskais `virtual-compass-private`, `oldtest/index.html`
 | `macibu-materiali/citi` | izvērtēt |
 | `lietotaja-celvedis/page` (dators), `page-1` (skārienierīces) | RouteDemo palīdzība |
 | `lietotaja-celvedis/page-2` (lietošanas noteikumi) | izvērtēt |
+
+**Meklēts īpašnieka datorā 2026-12-26** pēc failu nosaukumiem un teksta, arī četros ZIP arhīvos:
+
+| Kopija Kompasa mapē | Deviņas lapas | Kas tur ir |
+|---|---|---|
+| `virtual-compass-cadet-0f690c9…` (mape un ZIP) | nav, tikai saites uz tām failā `index.html` | – |
+| `GITHUB_ 19.06…` (mape un ZIP), `virtual-compass-pro`, `… - vecais stabilais`, `… -clean` (mape un divi ZIP) | nav | `azimuts*.html`, `direkcijas-lenkis-un-azimuts.html`, `merogs-un-attalumi.html`, `topo…` attēli; tas pats, kas Git |
+
+Neviena no deviņām lapām datorā nav atrasta. `.git` un `node_modules` mapes nav pārmeklētas.
 
 **Atlikušais darbs:** īpašnieks no sava vietnes konta saglabā šo lapu tekstu un attēlus (`L11`). Vietnes iestatījumus izstrādātājs neaiztiek. Līdz tam šīs četras tēmas nav uzskatāmas par pārnestām.
 
