@@ -53,7 +53,7 @@ V2 versijā panorāmas bibliotēka ir lokāla, un ir labots skārienekrāna izk�
 | V1 `app.js` un `src/app/` palīdzības teksti; V2 `modules/ui/tour.js` | Rīka lietošanas ceļvedis, V2 ap 22 soļi | RouteDemo palīdzība |
 | `wip/local-uncommitted-2026-12-22`: `DEMO-BOARD.md`, `PRODUCT-BLUEPRINT.md`, `student-learn-detailed.html` | Koncepts: klases tāfele pret individuālu mācīšanos | RouteDemo un RouteLab ideju avots |
 
-Īpašnieka datorā (Kompasa projekta mape, tikai lasot) ir piecas V1 kopijas ar tiem pašiem materiālu failiem. Citu mācību materiālu tur nav; sk. arī 3. sadaļu.
+Īpašnieka datorā (Kompasa projekta mape, tikai lasot) četrās V1 kopijās ir tie paši materiālu faili. Citu mācību materiālu tur nav; sk. arī 3. sadaļu.
 
 ## 3. Materiāli ārpus Git
 
