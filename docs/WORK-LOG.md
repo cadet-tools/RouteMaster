@@ -1,5 +1,17 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-26 · V5.19.0, otrā testa versija — kalibrēšanas veida izvēle un kājene
+
+Dzinējs 0.22.0. Iemesls: īpašnieks aprobācijā konstatēja, ka pēc savas kartes ielikšanas Studio prasa koordinātas, bet saskaņošana ar tiešsaistes karti nav pamanāma. Publiski paliek 5.18.0.
+
+- Pēc savas kartes ielikšanas kartes vidū uzreiz ir izvēle «Kā kalibrēt karti?»: **Abas kartes blakus** (Misija, dalīts ekrāns), **Pa vienai kartei** (VK2: vispirms visi punkti savā, tad tie paši tiešsaistes kartē) un **Ar koordinātām** (manuāli, kā līdz šim). Turpat «Noteikt tikai mērogu» un «Vēlāk».
+- Veidu var mainīt jebkurā brīdī, arī darba vidū; punkti nepazūd, arī tie, kam otras kartes vietas vēl nav.
+- «Pa vienai kartei» ir trīs soļi ar numuriem; otrajā solī mazā savas kartes daļa rāda meklējamo punktu, un pēc pēdējā punkta pārklājums atveras pats.
+- Norāde par nākamo darbību un karte, kurā jāklikšķina, ir izceltas. Kad punktu pietiek, galvenā poga ir «Savienot kartes».
+- RouteMap sākumā, sarakstos un datorā arī darba skatā ir tā pati kājene, kas citiem Route rīkiem. Telefonā un zemā logā darba skatā tās nav, lai paliek vieta kartei.
+- Pārbaudot atrasts un salabots: mazā karte bija zem tiešsaistes kartes; ātrs otrs pieskāriens pietuvināja pārklājumu; pēc izvēles kartītes panelis palika aizvērts; pārklājums telefonā neietilpa skatā.
+- Testi: dzinējam trīs jauni, `map-calibrate` papildināts; esošie `map-mgrs` un `map-to-grade` tagad vispirms izvēlas «Ar koordinātām».
+
 ## 2026-12-26 · V5.19.0 — RouteMap Studio pamatfunkcijas (testa vidē, gaida aprobāciju)
 
 Dzinējs 0.21.0. Testa vidē kopš 2026-12-26 kā 5.19.469 (`36432b1`, PR 93; dzinējs PR 47); publiski paliek 5.18.0. Pilns stāvoklis un nākamais solis: [STUDIO-STATUS.md](STUDIO-STATUS.md); datu formāts: [ROUTEMAP-MODEL.md](ROUTEMAP-MODEL.md).

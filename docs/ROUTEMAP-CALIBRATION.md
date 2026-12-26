@@ -15,6 +15,8 @@ Vadītājs atver savu karti (attēlu vai PDF lapu), atzīmē vienas un tās paš
 | Manuālā mēroga kalibrēšana paliek atsevišķa | Karte bez ģeogrāfiskas piesaistes saņem tikai mērogu |
 | Viss kopīgajā dzinējā | Aprēķins un logs ir `mapEngine`; moduļi tos tikai izsauc |
 
+**Papildinājums pēc aprobācijas (2026-12-26, dzinējs 0.22.0).** Kalibrēšanai ir trīs veidi, un tos var mainīt jebkurā brīdī, nezaudējot punktus: «Abas kartes blakus» (Misija), «Pa vienai kartei» (VK2) un «Ar koordinātām» (manuāli). Izvēle atveras pati pēc savas kartes ielikšanas.
+
 ## 2. Kas jau ir un kas trūkst
 
 Avoti: dzinējs 0.20.4; [V2 PR 44](https://github.com/cadet-tools/virtual-compass-v2/pull/44) (`cef2fb4`, `9add603`); Studio commit `5b2ce6f`; Misija [`align.js`](https://github.com/cadet-tools/misija/blob/d0d0b3436b211e9ccc5e2a56226a54b587fb77c0/align.js); VK2 [`admin.html`](https://github.com/cadet-tools/VK2/blob/c0a975ed5c215b1e0409f5035a16ab06e1893c3a/admin.html).

@@ -35,6 +35,7 @@ module.exports = async ({ browser, site }) => {
         await at(.4, .6); await at(.5, .4); await at(.6, .55);
         await page.getByRole('heading', { name: 'Punkti (3)' }).waitFor();
         await press('Kalibrēt');
+        await press('Ar koordinātām');
         await at(.35, .35); await at(.65, .65);
         for (const [label, value] of [['1. X', '506000'], ['1. Y', '313000'], ['2. X', '508000'], ['2. Y', '311000']]) await page.getByLabel(label).fill(value);
         await press('Saglabāt kalibrēšanu');

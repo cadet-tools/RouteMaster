@@ -2,15 +2,15 @@
 
 Šo lapu atjauno kopā ar katru saglabāto soli. Tā ir pietiekama, lai Codex vai cits AI turpinātu bez vecajām sarunām. Noteikumi: [AGENTS.md](../AGENTS.md).
 
-**Atjaunots:** 2026-12-26 09:05 (Rīga). **Stāvoklis:** V5.19.0 ir testa vidē un gaida īpašnieka praktisko aprobāciju. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
+**Atjaunots:** 2026-12-26 21:00 (Rīga). **Stāvoklis:** kalibrēšana pārkārtota pēc īpašnieka aprobācijas piezīmēm; praktiskā aprobācija sākas no jauna. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
 
-**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.469** (`36432b1`), dzinējs 0.21.0.
+**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.471**, dzinējs 0.22.0.
 
 ## Kur ir darbs
 
 | Repozitorijs | Zars | Kas tur ir |
 |---|---|---|
-| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Kalibrēšana, precizitāte, tikai mērogs, simulētais režģis, plānotājs. Dzinējs `0.21.0` |
+| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Kalibrēšana, precizitāte, tikai mērogs, simulētais režģis, plānotājs, kalibrēšanas veida izvēle. Dzinējs `0.22.0` |
 | `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` paliek `d1198dd` | Studio saskarne: kalibrēšana, tikai mērogs, simulētais režģis, imports, plānotājs. Versija 5.19.0 |
 
 ## Īpašnieka uzdevums (2026-12-26)
@@ -27,7 +27,20 @@ Visas Studio pamatfunkcijas vienā ciklā, secīgi, tad **viena** kopīga prakti
 | 6 | Druka, RouteCards un RouteWrite saglabāti | gatavs, pārbaudīts automātiski ar jauno dzinēju |
 | 7 | Dzinēja saskarnes un to apraksts RouteTools, RouteDemo, RouteGo, RouteLab | gatavs: `engine/README.md`, sadaļa «Kas kuram modulim vajadzīgs» |
 
+## Īpašnieka piezīmes aprobācijā (2026-12-26)
+
+| Piezīme | Stāvoklis |
+|---|---|
+| Koordinātu ievade kā vienīgais redzamais veids ir neērta; to paturēt kā manuālo | izdarīts: «Ar koordinātām» |
+| Vajag VK2 veidu: visi punkti vienā, tad otrā kartē | izdarīts: «Pa vienai kartei» |
+| Vajag Misija veidu: dalīts ekrāns, tad savienot | izdarīts: «Abas kartes blakus», «Savienot kartes» |
+| Veidu jāvar mainīt jebkurā brīdī, ne tikai sākumā | izdarīts: pārslēgs ir gan logā, gan koordinātu panelī |
+| Dalīto ekrānu jāpamana uzreiz, plūsma jāsakārto | izdarīts: izvēle atveras pati pēc kartes ielikšanas |
+| RouteMap Studio nav kājenes | izdarīts: sākumā un datorā arī darba skatā |
+
 ## Kas izdarīts dzinējā
+
+- 0.22.0: `matchCalibration` saņem `method` (`split` vai `steps`), `waiting` (punkti, kas ir tikai savā kartē) un `manual` (rāda «Ar koordinātām»). Ja izvēlas koordinātas, atbildē ir `next: 'coordinates'` un `waiting`. Bez jaunajiem laukiem viss strādā kā agrāk, tāpēc V2 lapa nav mainīta.
 
 - Kalibrēšanas logs (Misija un VK2 pieeja, V2 PR 44): `matchCalibration` atdod `{pairs, checks, excluded, targetM}` vai `null`. **Agrāk tas bija masīvs.**
 - `calibrate(source, pairs, {checks, excluded, targetM})`: kļūda katram punktam, RMSE, lielākā kļūda, stāvoklis `unchecked`, `within` vai `outside` tikai pēc neatkarīgajiem pārbaudes punktiem. Robeža 10 m, maināma; saglabāšanu neaptur. `calibrationAccuracy(source)` un `accuracyVerdict(...)` ir jau saglabātai kartei.
@@ -39,6 +52,8 @@ Visas Studio pamatfunkcijas vienā ciklā, secīgi, tad **viena** kopīga prakti
 - Shēma **v6** ir lauks `plan`: `timings` (temps, pauze, solis, starts, finiša laiks katram maršrutam) un `zones`. Noklusētos laikus neglabā; tukšu plānu izņem.
 
 ## Kas izdarīts Studio
+
+- Kalibrēšanas veida izvēle (`apps/map/editor.js`: `choosing()`, `chooser()`, `calibrationWays()`, `setByHand()`, `matchOnline(method)`). Kājeni būves skripts ņem no `apps/family/family.js` uz `routemap/footer.js`.
 
 - Kalibrēšana: pārbaudes punkti, izslēgšana, robeža, RMSE un lielākā kļūda, brīdinājums pirms nodošanas. Karte tikai ar mērogu: attālumi un druka ir, koordinātu nav.
 - Dalībnieka kopijā no kalibrēšanas nonāk tikai `grid`, `pairs`, `residualM` (vai `lines`); pārbaudes punkti un robeža paliek pie vadītāja.
@@ -66,12 +81,13 @@ Nav pārņemts: V1 maršruts pa ceļiem (OSRM) un augstuma profils. Tiem vajag �
 - Beigās ar dzinēja 0.21.0 kodu: `map-mgrs`, `map-nav`, `map-group`, `map-same-version`, `routemap-print-ui`, `routemap-print-simulated`, `map-calibrate` (trīs reizes vienlaikus), `map-remote`, `map-flow`, `sim-grid-path`, `sim-grid-flow`, `sim-grid-remote`, `write-map-panel`, `write-map-choice`, `write-map-none`, `write-simulation`. V2: `app`, `calibration`, `touch`, `stability`, `pdf-detail`, `standalone`, `workspace`, `web`.
 - Pirms izvietošanas vēlreiz ar gala kodu (`925c656`, dzinējs `d696c2b`): dzinējs 125 no 125 vienības un 94 no 94 pārlūka testi, dzinēja būve sakrīt ar `engine.lock.json`; RouteMaster 6 ātrie un 19 pārlūka testi.
 - Izvietošana ([51912280179](https://github.com/cadet-tools/RouteMaster/actions/runs/51912280179)): sekmīga; vides failu un ieejas pārbaude, septiņi pārlūka ceļi izvietotajā vidē un ceļš ar testa Apps Script izgāja. Kalibrēšana, plānotājs un simulētais režģis izvietotajā vidē atsevišķi nav izieti, tikai lokāli ar to pašu kodu.
+- Pēc kalibrēšanas pārkārtošanas (dzinējs 0.22.0): dzinējs 125 no 125 vienības, 97 no 97 pārlūka testi un V2 `calibration` 17 no 17. RouteMaster: `map-calibrate` (dators un telefons), `map-mgrs`, `map-to-grade`, `routemap-ui`, `map-plan`, `map-simulated-ui`, `map-context`, `map-nav`, `map-group`, `map-same-version`, `routemap-print-ui`, `routemap-contract`, `routemap-store`, `map-integration`. Skati apskatīti latviski un angliski, gaiši un tumši, datorā un telefona izmērā.
 - Nav pārbaudīts: Firefox un WebKit, īsts telefons, īsti skenējumi, PDF ar paroli, īsti karšu serveri, papīrs.
 
 ## Zināmās problēmas
 
 - `write-map-panel`, palaists vienlaikus ar citiem pārlūka testiem, reizēm nepaspēj; viens pats iziet.
-- Dzinējs 0.21.0 un `engine.lock.json` sakrīt; būvei ROUTE_MAP_ENGINE_UNPINNED vairs nevajag.
+- Dzinējs 0.22.0 un `engine.lock.json` sakrīt; būvei ROUTE_MAP_ENGINE_UNPINNED vairs nevajag.
 - Karti no adreses var ielādēt tikai tad, ja vietne to atļauj (CORS); citādi Studio lūdz failu lejupielādēt. Starpniekserveri neliek.
 
 ## Nākamais solis
@@ -82,7 +98,7 @@ Nav pārņemts: V1 maršruts pa ceļiem (OSRM) un augstuma profils. Tiem vajag �
 
 ## Kas jāpārbauda praktiski
 
-1. **Karte no attēla un tā paša apvidus PDF:** ielikt failu, saskaņot 4 līdz 6 vietas, pievienot vismaz 2 pārbaudes punktus. Katram kļūda līdz 10 m; ar apzināti nepareizu punktu jābūt brīdinājumam, un karti tik un tā var saglabāt.
+1. **Karte no attēla un tā paša apvidus PDF:** ielikt failu; izvēlei «Kā kalibrēt karti?» jāatveras pašai. Vienu karti kalibrēt «Abas kartes blakus», otru «Pa vienai kartei», pa vidu pārslēgt veidu. Saskaņot 4 līdz 6 vietas, savienot, pievienot vismaz 2 pārbaudes punktus. Katram kļūda līdz 10 m; ar apzināti nepareizu punktu jābūt brīdinājumam, un karti tik un tā var saglabāt.
 2. **Tikai mērogs:** citam attēlam nomērīt 1 km nogriezni. Attālumi der, koordinātu nav.
 3. **Simulētais režģis:** karte 1:5 000 ar 1:25 000 režģi un izdomātiem numuriem; uzdevums līdz vērtējumam.
 4. **Plānotājs:** temps, pauze, starts, «finišā līdz», zona pāri maršrutam, GPX eksports.

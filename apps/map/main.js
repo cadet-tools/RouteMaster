@@ -18,6 +18,12 @@ document.addEventListener('DOMContentLoaded', () => {
     back.className = 'map-back map-return'; back.href = home; back.title = english ? 'Back to RouteMaster' : 'Atpakaļ uz RouteMaster';
     back.setAttribute('aria-label', back.title); back.append(routeMapIcon('return'), 'RouteMaster');
     document.querySelector('.top').prepend(back);
+    // Tā pati kājene, kas pārējiem Route rīkiem; tekstu būvē no apps/family/family.js.
+    const ua = navigator.userAgent, browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\/|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : english ? 'Unknown browser' : 'Pārlūks nav noteikts';
+    const foot = document.createElement('footer');
+    foot.className = 'foot'; foot.id = 'foot';
+    foot.innerHTML = routeMapFooter.footer('RouteMap V' + routeMapFooter.version, english, browser, '<a href="../#about">' + (english ? 'About' : 'Par rīku') + '</a><a class="privacy-trigger" href="../#privacy">' + (english ? 'Privacy policy' : 'Privātuma politika') + '</a>');
+    root.after(foot);
     if (typeof mapEngine === 'undefined') { root.textContent = english ? 'The map engine is missing.' : 'Kartes dzinējs nav pieejams.'; return; }
     const source = { kind: 'online', layerId: mapEngine.layers().find(l => l.kind === 'base').id, georef: 'georeferenced', rights: { display: 'unknown', print: 'unknown', export: 'unknown', attribution: '' } };
     routeMapUI.start({

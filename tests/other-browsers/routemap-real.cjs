@@ -62,6 +62,7 @@ async function check(browser, device, kind, files) {
         if (kind !== 'online') {
             step = 'calibration';
             await press('Kalibrēt');
+            await press('Ar koordinātām');
             await at(.3, .42); await at(.62, .6);   // both places are marked one after the other, without scrolling back
             for (const [label, value] of [['1. X', '506000'], ['1. Y', '313000'], ['2. X', '507000'], ['2. Y', '312000']]) await page.getByLabel(label).fill(value);
             await press('Saglabāt kalibrēšanu');

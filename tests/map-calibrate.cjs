@@ -46,7 +46,8 @@ module.exports = async ({ browser, site }) => {
             await dialog.getByLabel('Nosaukums').fill(title);
             await press('Izveidot');
             await page.locator('.map-canvas img.leaflet-image-layer').waitFor();
-            await press('Kalibrēt');
+            // A new map offers the calibration at once, with all three ways explained and no coordinates asked.
+            for (const way of ['Abas kartes blakus', 'Pa vienai kartei', 'Ar koordinātām']) await page.getByRole('button', { name: way, exact: true }).waitFor();
             return chart((await project()).source);
         };
         const onPicture = async at => {
@@ -63,7 +64,7 @@ module.exports = async ({ browser, site }) => {
             }, place);
         };
         const tieOnline = async (map, places) => {
-            await press('Saskaņot ar tiešsaistes karti');
+            await press('Abas kartes blakus');
             await page.locator('.vcm-picture img.leaflet-image-layer').first().waitFor();
             await part('layer').selectOption('osm-de');
             for (const place of places) await add(map, place);
@@ -104,6 +105,7 @@ module.exports = async ({ browser, site }) => {
                 await look(title + '-parklajums');
                 await part('done').click();
                 await page.getByText('Karte ir kalibrēta').first().waitFor();
+                assert.equal(await page.locator('.studio-panel:not(.shut)').count(), phone ? 0 : 1, 'the panel is back as it was before the choice');
                 const saved = await project(), off = await offBy(map);
                 assert.deepEqual([saved.source.georef, saved.source.calibration.pairs.length, saved.grid.type], ['calibrated', 4, 'lks92']);
                 assert.deepEqual([saved.source.calibration.checks.length, saved.source.calibration.targetM], [1, 10]);
@@ -112,8 +114,55 @@ module.exports = async ({ browser, site }) => {
                 await look(title + '-studio');
             }
 
+            // One map at a time: all points on the own map, then the same ones online; the overlay opens by itself.
+            const steps = await create(name + ' pa vienai', png);
+            await look('veidi');
+            await tap(await page.locator('.map-canvas').boundingBox().then(b => [b.x + b.width - 30, b.y + b.height * .15]));
+            assert.equal(await page.locator('.map-tie').count(), 0, 'before a way is chosen, a click on the map asks for no coordinates');
+            // The offer can be put off and opened again.
+            await press('Vēlāk');
+            await press('Kalibrēt karti');
+            await press('Pa vienai kartei');
+            await page.locator('.vcm-picture img.leaflet-image-layer').first().waitFor();
+            for (const place of PLACES) await tap(await onPicture(steps.image(place)));
+            assert.equal(await page.locator('.vcm-list li').count(), 4);
+            await look('pa-vienai-1');
+            await part('next').click();
+            await part('layer').selectOption('osm-de');
+            const online = async (place, i) => {
+                await page.waitForFunction(n => document.querySelector('[data-part=status]').textContent.includes('uz ' + n + '. punkta'), i + 1);
+                await part('query').fill(place.e + ' ' + place.n); await part('query').press('Enter');
+                await tap(await onOnline(place));
+            };
+            await online(PLACES[0], 0);
+            await look('pa-vienai-2');
+            // The way can be changed at any time, here and back from the coordinates, and no point is lost.
+            await part('split').click();
+            await online(PLACES[1], 1);
+            await part('coordinates').click();
+            await page.getByLabel('4. X').waitFor();
+            assert.equal(await page.getByLabel('3. X').inputValue(), '');
+            assert.ok(Math.abs(await page.getByLabel('2. X').inputValue() - PLACES[1].e) < 60);
+            await look('koordinatas-no-kartes');
+            await press('Pa vienai kartei');
+            await part('layer').selectOption('osm-de');
+            await online(PLACES[2], 2); await online(PLACES[3], 3);
+            await page.waitForFunction(() => document.querySelector('.vce-matcher.is-overlay .vcm-overlay')?.complete);
+            await page.waitForFunction(() => { const i = document.querySelector('.vcm-overlay').getBoundingClientRect(), m = document.querySelector('.vcm-online .vcm-map').getBoundingClientRect(); return i.width > 100 && i.left >= m.left && i.right <= m.right && i.top >= m.top && i.bottom <= m.bottom; });
+            if (shots) await page.waitForTimeout(500);
+            await look('pa-vienai-3');
+            await part('done').click();
+            await page.getByText('Karte ir kalibrēta').first().waitFor();
+            const missed = await offBy(steps);
+            assert.ok(missed < 60, `one map at a time: ${missed.toFixed(1)} m`);
+
             // Import as in V1 and V2: a dropped PDF shows its pages, an address loads a file, a locked site is explained.
             await page.goto(site + 'routemap/');
+            // The same footer as in the other tools is at the bottom of the start view.
+            const foot = await page.locator('.foot').boundingBox();
+            assert.match(await page.locator('.foot').innerText(), /RouteMap V[\s\S]*Par rīku[\s\S]*Privātuma politika/);
+            assert.ok(foot.y + foot.height >= options.viewport.height - 1, 'the footer is at the bottom');
+            await look('sakums');
             await press('Jauna karte');
             const dialog = page.getByRole('dialog');
             await dialog.locator('select').first().selectOption('file');
@@ -182,6 +231,7 @@ module.exports = async ({ browser, site }) => {
 
             // Known coordinates: kilometres, MGRS in one box, the error beside each point, and cancelling the window changes nothing.
             await create(name + ' koordinātas', png);
+            await press('Ar koordinātām');
             // The panel opens over the lower part on a phone, so the map is measured again for every point.
             for (const [i, [x, y]] of [[.35, .3], [.65, .3], [.35, .55]].entries()) {
                 const canvas = await page.locator('.map-canvas').boundingBox();
@@ -196,7 +246,7 @@ module.exports = async ({ browser, site }) => {
             await page.getByLabel('3. X').fill('505000'); await page.getByLabel('3. Y').fill('311000');
             assert.equal((await page.locator('.map-tie-error').allInnerTexts()).filter(t => /^\d+ m$/.test(t)).length, 3);
             await look('koordinatas');
-            await press('Saskaņot ar tiešsaistes karti');
+            await press('Abas kartes blakus');
             await page.locator('.vcm-list li').nth(2).waitFor();
             await part('cancel').click();
             assert.equal(await page.getByLabel('3. X').inputValue(), '505000');

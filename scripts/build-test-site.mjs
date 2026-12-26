@@ -488,9 +488,11 @@ async function buildMapPage() {
     // The activity and group RouteMaster opened the page for (?activity=&group=), checked the same way as in the other tools.
     await cp(new URL('apps/tools/context.js', root), join(dir, 'context.js'));
     await installBrand(dir, 'RouteMap');
+    // Only the shared footer: the rest of family.js acts on the pages of the other tools.
+    await writeFile(join(dir, 'footer.js'), 'const routeMapFooter = { version: ' + JSON.stringify(version) + ',\n    ' + excerpt(familyCode, 'footer(name, en, browser', 'usesPanels()') + '};\n');
     await edit(dir, 'index.html', html => {
         html = replace(html, 'src="preview.js"', 'src="main.js"');
-        html = replace(html, '<script src="handoff.js"></script>', '<script src="context.js"></script>\n  <script src="handoff.js"></script>');
+        html = replace(html, '<script src="handoff.js"></script>', '<script src="context.js"></script>\n  <script src="footer.js"></script>\n  <script src="handoff.js"></script>');
         html = replace(html, 'RouteMap priekšskatījums', 'RouteMap');
         html = html.replace(/\s*<p [^>]*id="preview-note"[^>]*>[^<]*<\/p>/, '').replaceAll('../family/brand-assets/routemap/logo.svg', 'assets/logo.svg').replaceAll('../../', '../');
         html = replace(html, 'class="brand" href="#"', 'class="brand" href="../"');

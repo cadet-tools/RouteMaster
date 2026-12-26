@@ -372,3 +372,32 @@ body.leaflet-dragging .map-canvas,body.leaflet-dragging .map-canvas :is(.leaflet
 .plan-zone i{width:14px;height:14px;border-radius:4px}
 .plan-zone .row{grid-column:2/-1}
 .plan-new select{flex:1;min-width:120px}
+
+/* Kalibrēšanas veids: sākumā trīs lieli varianti ar aprakstu, vēlāk viena šaura rinda pārslēgšanai. */
+.map-ways{display:grid;gap:8px;margin-top:12px}
+.map-ways .map-way{display:grid;gap:2px;justify-content:start;justify-items:start;text-align:left;white-space:normal;height:auto;padding:12px 14px}
+.map-ways .map-way b{font-weight:700}
+.map-ways .map-way span{font-weight:500;font-size:14px;line-height:1.35}
+.map-ways.small{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.map-ways.small .map-way{padding:6px;min-height:44px;font-size:13px;line-height:1.2;justify-content:center;place-items:center;text-align:center}
+.map-ways .map-way.on{border-color:var(--accent);background:var(--accent-soft)}
+/* Kājene: sākuma skatā un sarakstos vienmēr; darba skatā datorā viena zema rinda, telefonā un zemā logā vietu atdod kartei. */
+.map-page>main{flex:1 0 auto}
+.map-page>.foot{flex:none}
+@media (min-width:901px){
+    .map-page>.foot{padding:6px 22px;font-size:13px;gap:4px 16px;flex-direction:row;justify-content:space-between;text-align:left}
+    .map-page>.foot .cadet-mark{width:72px;height:17px}
+    .map-page>.foot .foot-meta{gap:4px 16px}
+    .map-page>.foot .dev-logo{flex-direction:row}
+    .map-page:has(.studio,.map-print)>.foot{padding-block:3px}
+}
+/* Jaunai kartei izvēle ir kartes vidū, lai to nevar nepamanīt. */
+.studio-hint.choose{top:50%;bottom:auto;translate:-50% -50%;display:block;width:min(560px,100% - 24px);max-height:calc(100% - 24px);overflow-y:auto;padding:18px 20px;border-radius:16px}
+.studio-hint.choose h2{margin:0 0 4px}
+.studio-hint.choose p{margin:0}
+.studio-hint.choose .choose-else{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+@media (max-width:900px){.studio-hint.choose{padding:12px 14px}.studio-hint.choose .map-way{padding:9px 12px}}
+.map-page .foot :is(a,.privacy-trigger){min-height:0;padding-block:2px;align-items:center}
+.map-page main{padding-bottom:32px}
+@media (max-width:900px),(max-height:699px){.map-page:has(.studio,.map-print)>.foot{display:none}}
+@media print{.map-page>.foot{display:none!important}}
