@@ -4,14 +4,14 @@
 
 ## 1. Pirms sāc
 
-1. Izlasi [arhitektūru](docs/ARCHITECTURE.md), [standartus](docs/STANDARDS.md) un [darbu žurnāla](docs/WORK-LOG.md) augšējo ierakstu. Tēmas dokumentu atrodi [README](README.md) tabulā.
+1. Izlasi [attīstības plānu](docs/ROUTE-ROADMAP.md) (vienīgais spēkā esošais nākotnes plāns: koncepts, moduļi, secība, nākamais uzdevums), [arhitektūru](docs/ARCHITECTURE.md), [standartus](docs/STANDARDS.md) un [darbu žurnāla](docs/WORK-LOG.md) augšējo ierakstu. Tēmas dokumentu atrodi [README](README.md) tabulā.
 2. Pārbaudi Git stāvokli: zaru, jaunākos commit, atvērtos PR. Ja repozitorijs un vecs teksts vai saruna atšķiras, pareizs ir repozitorijs.
 3. Atvērtie defekti, pieņemtie lēmumi un idejas ir [APROBACIJA.md](docs/APROBACIJA.md). Jau pieņemtu lēmumu nejautā otrreiz.
 4. Strādā atsevišķā zarā. Apvienošana ar `main` ar jaunu versijas numuru ir publicēšana ([RELEASE.md](docs/RELEASE.md)); to dara tikai ar īpašnieka atļauju.
 
 | Mape | Kas tur ir | Drīkst mainīt |
 |---|---|---|
-| `apps/` | Pirmkods: `family` (kopīgais), `master`, `tools` (RouteCards un RouteCheck), `columns`, `map` (RouteMap Studio), `write-map` (karte RouteWrite), `dev` | jā |
+| `apps/` | Pirmkods: `family` (kopīgais), `master`, `tools` (RouteCards un RouteCheck; tas **nav** RouteTools), `columns`, `map` (RouteMap Studio), `write-map` (karte RouteWrite), `dev` | jā |
 | `scripts/` | Būve un tās soļi | jā |
 | `server/apps-script/` | `Code.gs` ir jaunākā versija; `Code-V9…V11.gs` ir atgriešanās kopijas | tikai `Code.gs` |
 | `baseline/routecheck/` | Iesaldēts RouteCheck, no kura būve veido rīkus | **nē** |
@@ -27,7 +27,7 @@
 - **Rezerves ceļš bez servera.** QR un saite strādā arī tad, ja Apps Script nav pieejams.
 - **Vērtēšana** RouteCheck un serverī ir viens algoritms. Servera bloku ģenerē `scripts/server-grading.mjs`; to nelabo ar roku.
 - **Karšu un instrumentu matemātika.** Ģeometriju, mērogus un aprēķinus nemaina bez pierādītas kļūdas. Dzinējs ir viens; otru neveido.
-- **`baseline/routecheck`, publiskais `cadet-tools/RouteCheck` un Virtual Compass V1** paliek nemainīti.
+- **`baseline/routecheck`, publiskais `cadet-tools/RouteCheck`, Virtual Compass V1, Misija un VK2** paliek nemainīti. No Misija un VK2 kodu tikai pārņem; izpildes laikā Route tos nelieto.
 - Funkciju neizņem, neierobežo un nevienkāršo, lai izlabotu kļūdu vai izietu testu.
 
 ## 3. Jau apstiprināts, nepārbūvēt
@@ -65,7 +65,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 | Sinhronizācija | `sync-merge.cjs` (bez pārlūka), `sync-devices.cjs`, `drive-sync.cjs`, `notices-devices.cjs` |
 | Rezultāti un kopsavilkums | `result-status.cjs`, `v51210-flow.cjs`, `v5116-flow.cjs`, `v5117-flow.cjs` |
 | Paziņojumi un iesniegumi | `v5127-notices.cjs`, `intake-recovery.cjs`, `v5129-flow.cjs` |
-| Kartes | `map-integration.cjs`, `map-flow.cjs`, `map-to-grade.cjs`, `map-remote.cjs`, `map-group.cjs`, `write-map-*.cjs`, `routemap-*.cjs` |
+| Kartes | `map-integration.cjs`, `map-flow.cjs`, `map-to-grade.cjs`, `map-remote.cjs`, `map-group.cjs`, `map-calibrate.cjs` un `map-plan.cjs` (tikai ar īsto dzinēju), `write-map-*.cjs`, `routemap-*.cjs` |
 | Kartītes | `card-columns*.cjs`, `card-prepare.cjs`, `own-session.cjs`, `activity-modes.cjs` |
 | Izskats | `layout-zoom.cjs`, `visual-quality.cjs`, `branding.cjs` |
 
@@ -135,7 +135,13 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 
 ## 6. Kā turpināt
 
-Nākamais posms ir RouteGo un RouteLab. Pirms koda izlasi [ROUTEGO-ROUTELAB.md](docs/ROUTEGO-ROUTELAB.md) un saskaņo ar īpašnieku tur uzskaitītos lēmumus.
+Kārtība, gatavības kritēriji un atvērtie lēmumi ir [ROUTE-ROADMAP.md](docs/ROUTE-ROADMAP.md). Citā dokumentā plānu neraksti; ja plāns mainās, labo to tur.
+
+1. **Pašreizējais darbs:** RouteMap Studio pamatfunkcijas (izstrādātas, gaida aprobāciju). Kur apstājāmies un nākamais solis: [STUDIO-STATUS.md](docs/STUDIO-STATUS.md). Kalibrēšanas uzdevums: [ROUTEMAP-CALIBRATION.md](docs/ROUTEMAP-CALIBRATION.md).
+2. Pirms jaunas funkcijas rakstīšanas skaties [pārņemšanas tabulā](docs/ROUTE-TAKEOVER.md): daudz kas jau ir uzrakstīts. Pēc pārņemšanas tur nomaini statusu.
+3. Moduļa apraksts: [RouteDemo un RouteTools](docs/ROUTEDEMO-ROUTETOOLS.md) vai [RouteGo, RouteLab un RouteAction](docs/ROUTEGO-ROUTELAB.md). Formāti: [ROUTE-DATA-CONTRACTS.md](docs/ROUTE-DATA-CONTRACTS.md). Mācību saturs: [LEARNING-MATERIALS.md](docs/LEARNING-MATERIALS.md).
+4. Ar «priekšlikums» atzīmēto pirms ieviešanas apstiprina īpašnieks (plāna 7. sadaļa).
+5. Vecus zarus un PR neapvieno veselus; pārņem atsevišķus commit uz aktuālā `main`.
 
 Jauna moduļa minimums:
 

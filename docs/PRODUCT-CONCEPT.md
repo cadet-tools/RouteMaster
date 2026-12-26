@@ -1,20 +1,22 @@
 # Route saimes produkta koncepcija (dzīvs dokuments)
 
-Atjaunots 2026-12-25. Šis ir gala produkta mērķis, nevis apgalvojums, ka visas funkcijas jau darbojas. Dokumentu papildina pēc ar lietotāju saskaņotām izmaiņām. Konkrēto stāvokli un nākamos uzdevumus skata [darbu žurnālā](WORK-LOG.md), tehniskos līgumus — [arhitektūrā](ARCHITECTURE.md).
+Atjaunots 2026-12-26. Šis ir gala produkta mērķis, nevis apgalvojums, ka visas funkcijas jau darbojas. Dokumentu papildina pēc ar lietotāju saskaņotām izmaiņām. Konkrēto stāvokli un nākamos uzdevumus skata [darbu žurnālā](WORK-LOG.md), tehniskos līgumus — [arhitektūrā](ARCHITECTURE.md). Moduļu izstrādes secība un lēmumi ir tikai [attīstības plānā](ROUTE-ROADMAP.md).
 
 ## 1. Vīzija un auditorija
+Route ir neatkarīga platforma. Virtual Compass V1 un V2 ir tās iestrāžu avoti; Misija un VK2 ir atsevišķi projekti, no kuriem pārņem tikai atlasītas funkcijas.
+
 **RouteMaster ir vienota topogrāfijas un orientēšanās apmācību pārvaldības platforma**, nevis tikai maršruta kartīšu pārbaudes rīks vai atsevišķu rīku katalogs. Nākotnē tā nodrošinās pilnu apmācību ciklu:
 
-1. teorijas apguvi;
-2. patstāvīgus interaktīvus treniņus (RouteLab);
+1. teorijas apguvi un demonstrēšanu uz tāfeles (RouteDemo, kopīga mācību bibliotēka);
+2. patstāvīgus interaktīvus treniņus (RouteLab, RouteTools);
 3. instruktora un pedagoga vadītus uzdevumus (RouteCards + RouteWrite + RouteCheck);
 4. zināšanu un prasmju pārbaudes;
-5. praktisko orientēšanos apvidū (RouteGo, RouteMap);
+5. praktisko orientēšanos apvidū (RouteMap, RouteGo, RouteAction);
 6. automatizētu vērtēšanu;
 7. individuālo prasmju attīstības uzskaiti;
-8. kompleksas apmācību programmas ar vairākiem saistītiem moduļiem. Piemēram, dalībnieks sagatavo maršruta kartīti RouteWrite, izmanto RouteLab kompasu un koordinātu noteicēju, pēc tam izpilda RouteGo trasi pēc atsevišķiem punktiem vai savas kartītes.
+8. kompleksas apmācību programmas ar vairākiem saistītiem moduļiem. Piemēram, dalībnieks sagatavo maršruta kartīti RouteWrite, izmanto RouteTools kompasu un koordinātu noteicēju, pēc tam izpilda RouteGo trasi pēc atsevišķiem punktiem vai savas kartītes.
 
-**Master** ir centrālā vadības vide, kurā apvieno RouteCards, RouteWrite, RouteCheck, RouteLab, RouteMap, RouteGo un nākotnes moduļus. Katru moduli joprojām var lietot arī patstāvīgi. Darbs notiek klātienē un attālināti.
+**Master** ir centrālā vadības vide, kurā apvieno RouteCards, RouteWrite, RouteCheck, RouteMap, RouteTools, RouteDemo, RouteLab, RouteGo, RouteAction un nākotnes moduļus. Katru moduli joprojām var lietot arī patstāvīgi. Darbs notiek klātienē un attālināti.
 
 **Mērķauditorija** nav tikai Jaunsardze un VAM. Tās ir arī skolas un pedagogi, skauti, orientēšanās klubi, rekreācijas organizācijas un vispārējā topogrāfijas apmācība NBS, kā arī individuāli dalībnieki. Organizācija izvēlas tikai vajadzīgos rīkus. RouteMaster nav obligāts, lai patstāvīgi lietotu kāda moduļa funkciju.
 
@@ -32,6 +34,9 @@ Gala produkts ir vienota platforma ar reālu darbplūsmu un kopīgām lomām, ne
 | RouteCheck | Specializēta iesniegumu saņemšana/skenēšana, pārbaude, pielaides, rezultāti, pārkārtojumu salīdzināšana | Pārbauda iesniegumus un nodod novērtējumu Master; incidentu kompleksi pieprasījumi nododami Cards | Saņem savu atgriezenisko saiti tiešajā saitē, ne vadības panelī |
 | RouteGo | Fiziskā orientēšanās: maršruti, kontrolpunkti, secība, noteikumi un ierašanās fiksēšana | Rediģē maršrutu, izvēlas fiksēšanas metodi, izmēģina pirms pasākuma | Atver maršrutu telefonā, atrod punktus un fiksē paveikto |
 | RouteLab | Interaktīvi treniņi: virtuālais kompass, virzieni, kartes orientēšana un mērījumi | Izvēlas/konfigurē scenāriju, piešķir vingrinājumu | Patstāvīgi trenējas vai izpilda piešķirto vingrinājumu |
+| RouteTools | Kompass, koordinātu noteicējs, lineāls, transportieris, kalkulatori; viena loģika visos moduļos | Lieto brīvi vai atļauj uzdevumā | Lieto atļautos rīkus |
+| RouteDemo | Interaktīvā tāfele un projektors: V2 tāfele, teorija, demonstrācijas | Vada stundu bez obligātas aktivitātes vai konta | Vēro; pats trenējas RouteLab |
+| RouteAction | Jautājums, darbība vai stāsta solis pēc ierašanās vai cita notikuma | Sagatavo uzdevumu un vērtēšanu | Atbild RouteGo vai RouteLab laikā |
 
 **RouteWrite** ir viena dalībnieka rakstisko uzdevumu vide ar vairākiem specializētiem paneļiem (maršruta kartīte, kartes lasīšana, aprēķini u.c.). Atvērtā piešķīruma tips izvēlas paneli automātiski: dalībniekam nav jāpārlēkā starp rīkiem. Esošā kartītes paneļa izpildi un uzvedību saglabā.
 
@@ -39,7 +44,7 @@ Gala produkts ir vienota platforma ar reālu darbplūsmu un kopīgām lomām, ne
 
 Vadītājs sagatavo, konfigurē un publicē vienā RouteCards darba vidē; no atvērtās kartītes tieši pāriet uz tās saņemšanu/pārbaudi, nevis atgriežas katalogā. RouteCheck parāda tās pašas kartītes aktuālo vērtēšanas redakciju un tiešu atgriešanos pie uzdevuma/atļaujām. Master rāda dzīves ciklu un gala statusu.
 
-RouteGo un RouteLab ir plāns, nevis aktīvi rīki: [sagatave](ROUTEGO-ROUTELAB.md). Citus uzdevumu veidus var pievienot, neaizstājot esošos moduļus.
+RouteTools, RouteDemo, RouteGo, RouteLab un RouteAction ir plāns, nevis aktīvi rīki: [ROUTEDEMO-ROUTETOOLS.md](ROUTEDEMO-ROUTETOOLS.md), [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md). Citus uzdevumu veidus var pievienot, neaizstājot esošos moduļus.
 
 ## 3. Divi darba režīmi
 - Pārvaldītais: Master nosūta moduļa kontekstu (aktivitāte, grupa, piešķīrums, atļautā darbība), modulis apstrādā un nodod rezultātu Master. Autoritatīvs gala statuss/pārskats Master; specifiskā rediģēšana un vērtēšana moduļos. Atgriešanās atjauno kontekstu.
@@ -68,11 +73,11 @@ Master piedāvā vienu simulāciju sadaļu visiem uzdevumu veidiem; modulis nodr
 ## 7. Dizaina un navigācijas standarts
 Vizuālais avots ir lietotāja esošais [RouteCheck](https://github.com/cadet-tools/RouteCheck): pirmām kārtām kopēt fontus, CSS, ikonas, komponentu uzvedību un izkārtojumu, nevis pārveidot par citu dizainu. No V5.11.5 katram modulim ir apstiprināta atšķirīga saimes ikona ([BRANDING.md](BRANDING.md)); darbību ikonas paliek oriģinālā stila. Kopīgā galvene un apakšvirsraksts “Darbina RouteMaster”; pašam Master — “Route pārvaldības centrs”. Vienota kājene, valoda, tēma, profila elements, izvēlnes sakļaušana. Vadītāja rīkos atpakaļ ir oriģinālā ikona bez redzama teksta pirms logo, ar pieejamu nosaukumu un konteksta atgriešanos. Ātrā rīku izvēlne un Rīki saraksts izmanto vienu reģistru, rāda visus rīkus; nepabeigtie ir aptumšoti, neaktīvi un ar “Izstrādē”. Datora galvene un kājene fiksētas izkārtojumā; katra nepieciešamā sadaļa ritinās atsevišķi, bez liekas ritjoslas. Ritināšanas josla darba zonā ir tās ārējā labajā malā; satura platumu var centrēt neatkarīgi. Dalībnieka un mobilais režīms saglabā atbilstošu saskarni.
 
-## 8. Izstrādes secība (atjaunota 2026-12-25)
+## 8. Izstrādes secība (atjaunota 2026-12-26)
 
 **A. Stabils pamats: izpildīts.** Kartīte → publicēšana → izpilde → saņemšana → vērtēšana → rezultāti → apstiprināšana klātienē un attālināti, īsie kodi, Google Drive sinhronizācija, RouteMap Studio un interaktīvā karte.
 
-**B. Apmācību cikls: nākamais.** RouteGo un RouteLab ([sagatave](ROUTEGO-ROUTELAB.md)), pēc tam salikti uzdevumi, apmācību programmas un prasmju uzskaite.
+**B. Apmācību cikls: nākamais.** RouteMap Studio pabeigšana, tad RouteGo un paralēli RouteTools, RouteDemo, RouteLab, pēc tam RouteAction un salikti uzdevumi. Detalizēta secība: [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md). Vēlāk apmācību programmas un prasmju uzskaite.
 
 **C. Organizācijas: pēc vajadzības.** Konti, lomas, koplietošana, licences ([plāns](ACCOUNTS-LICENSING.md)). Maksas ierobežojumus neievieš bez īpašnieka lēmuma; dalībniekam licence nav vajadzīga.
 

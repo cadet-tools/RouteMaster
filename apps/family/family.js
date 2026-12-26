@@ -741,7 +741,9 @@ const routePid = (() => {
         if (sum.rid && current?.state?.id && sum.rid !== current.state.id) { const box = document.querySelector('#remote-send'); if (box) check(box, false); return; }
         let rev = 0; try { const rec = typeof readCompletion === 'function' ? readCompletion(id) : null; if (rec?.attempt === att) rev = +rec.returnRevision || 0; } catch { }
         const name = ((current?.who?.name || src?.name || '') + ' · ID ' + (sum.pid || src?.pid || '')).slice(0, 60);
-        const url = new URL(await encodeFeedback(id, att, { ...sum.detail, ...(rev ? { rev } : {}), name, rm: 1, exp: Date.now() + 30 * 864e5 }), location.href);
+        // The server does not know the simulated grid of the task: it was kept on this device with the mode of the task.
+        const { sim } = modeOf(id) || {};
+        const url = new URL(await encodeFeedback(id, att, { ...sum.detail, ...(sim ? { sim } : {}), ...(rev ? { rev } : {}), name, rm: 1, exp: Date.now() + 30 * 864e5 }), location.href);
         const query = new URLSearchParams(location.search); query.delete('c');
         history.replaceState(null, '', url.pathname + (query.size ? '?' + query : '') + url.hash);
         location.reload();
@@ -816,7 +818,7 @@ const routePid = (() => {
             // Name, group, school and title are kept with the mode (only on this phone): after submitting RouteCheck clears them.
             if (task?.id && task.rm === 1 && (typeof subview === 'undefined' || subview !== 'sent')) {
                 const who = participant(), old = modeOf(task.id);
-                const value = JSON.stringify({ rm: 1, ...(routeRemote.fromTask(task.ch) ? { ch: routeRemote.fromTask(task.ch) } : {}), ...(task.nr === 1 ? { nr: 1 } : {}), ...(['now', 'approve', 'all'].includes(task.af) ? { af: task.af } : {}), ...(task.am === 'codes' ? { am: 'codes' } : {}), ...([0, 1].includes(task.fa) ? { fa: task.fa } : {}), who: who.name ? who : old?.who || who });
+                const value = JSON.stringify({ rm: 1, ...(routeSimulation(task.sim) ? { sim: { scale: task.sim.scale, realScale: task.sim.realScale } } : {}), ...(routeRemote.fromTask(task.ch) ? { ch: routeRemote.fromTask(task.ch) } : {}), ...(task.nr === 1 ? { nr: 1 } : {}), ...(['now', 'approve', 'all'].includes(task.af) ? { af: task.af } : {}), ...(task.am === 'codes' ? { am: 'codes' } : {}), ...([0, 1].includes(task.fa) ? { fa: task.fa } : {}), who: who.name ? who : old?.who || who });
                 if (routeLearnerStorage.getItem(modeKey(task.id)) !== value) { try { routeLearnerStorage.setItem(modeKey(task.id), value); } catch { } }
             }
             const modeId = task?.id || (typeof completionView !== 'undefined' ? completionView?.id : '') || '';
@@ -2210,7 +2212,8 @@ addEventListener('DOMContentLoaded', () => {
         }
         const en = document.documentElement.lang === 'en';
         const line = rm === undefined ? '' : `<p class="fbx-mode"><span class="chip ${rm ? 'remote-chip' : ''}">${rm ? (en ? 'Done remotely' : 'Izpildīts attālināti') : (en ? 'Done in person' : 'Izpildīts klātienē')}</span></p>`;
-        return line + routeFinalState.html(finalOf(o, rm)) + base(o);
+        const sim = routeSimulation(o?.sim);
+        return line + (sim ? `<p class="route-sim"><b>${sim.title}</b> <span>${sim.text}</span></p>` : '') + routeFinalState.html(finalOf(o, rm)) + base(o);
     };
     // Remote work in RouteWrite: the server's answer kept on this phone; in person: the state when the result was given.
     const attemptOf = () => (typeof completionView !== 'undefined' && completionView?.attempt) || '';
@@ -2240,6 +2243,30 @@ addEventListener('DOMContentLoaded', () => {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) ask(); });
 });
 
+
+// Simulated training grid (concept agreed 24.12.2026): the task carries `sim: { scale, realScale }`, for a paper map too, and its
+// coordinates and distances belong to the simulated scale. The participant sees it on every page of the work. The numbers
+// always come from the task, because other pairs of scales will follow. A task without `sim` is shown exactly as before.
+const routeSimulation = sim => {
+    const { scale, realScale } = sim || {};
+    if (![scale, realScale].every(n => Number.isInteger(n) && n > 0) || scale === realScale) return null;
+    const en = document.documentElement.lang === 'en', ratio = '1:' + String(scale).replace(/\B(?=(\d{3})+$)/g, ' ');
+    const metres = String(Math.round(1e5 * realScale / scale) / 100).replace('.', en ? '.' : ',');
+    return { scale, realScale, title: (en ? 'Simulated training grid ' : 'Simulēts mācību režģis ') + ratio,
+        text: en ? `1 km on the map = ${metres} m on the ground` : `1 km kartē = ${metres} m dabā` };
+};
+addEventListener('DOMContentLoaded', () => {
+    if (!(/\/routewrite\//.test(location.pathname) || /[?&]preview=1(&|$)/.test(location.search))) return;
+    new MutationObserver(() => {
+        const main = document.getElementById('main'), shown = main?.querySelector('.route-sim[data-task]'); // the result has a line of its own
+        const sim = typeof publicTask !== 'undefined' && typeof page !== 'undefined' && page === 'student' ? routeSimulation(publicTask?.sim) : null;
+        if (!sim) { shown?.remove(); return; }
+        if (shown || !main?.firstElementChild) return;
+        // During the work it stands in the bar that stays in sight, on other pages above the content.
+        const line = `<p class="route-sim" data-task><b>${sim.title}</b> <span>${sim.text}</span></p>`, bar = main.querySelector('.stu-top');
+        if (bar) bar.insertAdjacentHTML('beforeend', line); else main.insertAdjacentHTML('afterbegin', line);
+    }).observe(document.body, { childList: true, subtree: true });
+});
 
 // V5.12.10 RouteWrite (and the participant simulation): «Ievadīt rezultāta kodu» next to «Skenēt rezultāta QR». The code
 // returns exactly the result QR text, which only this device's own work can decrypt — so it shows the same summary

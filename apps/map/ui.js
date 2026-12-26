@@ -10,9 +10,12 @@ const routeMapUI = (() => {
         unchanged: 'Nothing has changed since the last published version.', 'short-route': 'A route needs at least two points.', 'long-route': 'A card can have at most 30 legs. Split the route into two parts.', 'few-points': 'Calibration needs at least two points.', 'bad-calibration': 'These points do not fit together. Check the coordinates and the clicked places.',
         'no-points': 'The map has no points yet.', 'asset-store': 'This browser could not store the map file. Open RouteMap in a normal window, not a private one, and try again.',
         'participant-pdf': 'A PDF map cannot be given to participants as an interactive map yet, because the file may contain other pages. Use an image or a printed map.', 'look-too-large': 'The drawn symbols are too detailed to travel with the task link. Use simpler symbols or fewer of them.', 'participant-too-large': 'The map has too many points to travel with the task link. Hide point names or the route line, or use fewer points.',
-        uncalibrated: 'The map is not calibrated, so angles and distances cannot be calculated.', 'grid-mismatch': 'The map grid does not match the calculation grid.',
+        uncalibrated: 'The map is not calibrated, so angles and distances cannot be calculated.', 'bad-scale': 'These lines cannot set the scale. Draw one horizontally and the other vertically, and check the lengths.', 'bad-check': 'A check point has a wrong coordinate.', 'bad-target': 'The limit must be from 0.1 to 1000 m.',
+        'scale-only': 'The map has only a scale, so it has no coordinates or bearings and a card cannot be made. You can print it and measure distances on it. For a card, tie the map to an online map or to known coordinates.', 'grid-mismatch': 'The map grid does not match the calculation grid.',
+        'bad-plan-file': 'This file has no points, route or zones that can be read. Use GPX, a Virtual Compass V2 plan or points file, or a V1 planner file.', 'source-unplaced': 'The other map is not tied to a place, so its points cannot be put on this map.', 'target-unplaced': 'This map is not tied to a place, so points cannot be added by coordinates. Calibrate the map first.',
+        'outside-map': 'Some points are outside this map image, so nothing was added.', 'many-points': 'The map would have more than 500 points, so nothing was added.', 'many-routes': 'The map would have more than 50 routes, so nothing was added.', 'many-zones': 'The map would have more than 200 zones, so nothing was added.',
         'no-route': 'The route was not found.', 'not-map-file': 'This is not a RouteMap map file.', 'file-damaged': 'The map file is damaged or incomplete.', 'file-too-large': 'The map file is too large.',
-        'nothing-graded': 'Choose at least one graded field.'
+        'nothing-graded': 'Choose at least one graded field.', 'simulation-range': 'A route point is outside the simulated grid numbers. Change the first numbers in the grid settings.'
     };
     function h(tag, props = {}, ...children) {
         const node = document.createElement(tag);
@@ -71,30 +74,83 @@ const routeMapUI = (() => {
             ];
         }
         // Jauna karte: tiešsaistes vai no attēla/PDF. Failu glabā ierīcē; projektā paliek tikai norāde un kontrolsumma.
+        // Kā V1 un V2: failu izvēlas, nomet vai ielādē no adreses, un PDF lapu izvēlas, redzot, cik to ir. Klāt nācis lapas attēls pirms izveides.
         function newMap() {
-            const name = h('input', { type: 'text', maxlength: 120, value: t('Jauna karte', 'New map') }), file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,application/pdf', 'aria-label': t('Kartes fails', 'Map file') });
-            const page = h('input', { type: 'number', min: 1, value: 1 }), pageField = field(t('PDF lapa', 'PDF page'), page), fileField = h('div', { class: 'fields' }, field(t('Attēls vai PDF', 'Image or PDF'), file), pageField);
-            const kind = h('select', { onchange: () => { fileField.hidden = kind.value === 'online'; } }, h('option', { value: 'online' }, t('Tiešsaistes karte', 'Online map')), h('option', { value: 'file' }, t('Attēls vai PDF no ierīces', 'Image or PDF from this device')));
-            const isPdf = () => { const f = file.files[0]; return !!f && (f.type ? f.type === 'application/pdf' : /\.pdf$/i.test(f.name)); };
-            file.addEventListener('change', () => { pageField.hidden = !isPdf(); });
+            const blank = t('Jauna karte', 'New map'), name = h('input', { type: 'text', maxlength: 120, value: blank }), file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,application/pdf', 'aria-label': t('Kartes fails', 'Map file') });
+            const page = h('input', { type: 'number', min: 1, value: 1 }), pageField = field(t('PDF lapa', 'PDF page'), page), note = h('p', { class: 'muted map-import-note', role: 'status' }), preview = h('img', { class: 'map-import-view', alt: t('Izvēlētā karte', 'The chosen map'), hidden: true });
+            const address = h('input', { type: 'url', placeholder: 'https://…', autocomplete: 'off', 'aria-label': t('Kartes adrese internetā', 'Web address of the map') });
+            const zone = h('div', { class: 'map-drop' }, field(t('Attēls vai PDF', 'Image or PDF'), file), h('p', { class: 'muted' }, t('Vai nomet failu šeit. PNG, JPG, WebP vai PDF.', 'Or drop a file here. PNG, JPG, WebP or PDF.')));
+            const load = button(t('Ielādēt', 'Load'), fromAddress), link = h('details', {}, h('summary', {}, t('Ielādēt no interneta adreses', 'Load from a web address')), h('div', { class: 'row map-gap' }, address, load), h('p', { class: 'muted' }, t('Adresei jāved tieši uz attēlu vai PDF. Daudzas vietnes to neļauj; tad failu lejupielādē un izvēlies augstāk.', 'The address must lead straight to an image or PDF. Many sites do not allow this; then download the file and choose it above.')));
+            const fileField = h('div', { class: 'fields' }, zone, link, pageField, note, preview);
+            const kind = h('select', { onchange: () => { fileField.hidden = kind.value === 'online'; } }, h('option', { value: 'online' }, t('Tiešsaistes karte', 'Online map')), h('option', { value: 'file' }, t('Attēls vai PDF', 'Image or PDF')));
+            let chosen = null, named = '', opened = null, asked = 0, shown = '';
+            const isPdf = () => !!chosen && (chosen.type ? chosen.type === 'application/pdf' : /\.pdf$/i.test(chosen.name)), wanted = () => isPdf() ? Math.max(1, Math.floor(+page.value) || 1) : null;
+            const hide = () => { URL.revokeObjectURL(shown); shown = ''; preview.hidden = true; };
+            const busy = () => { note.className = 'muted map-import-note'; note.textContent = t('Atver failu…', 'Opening the file…'); };
+            const failed = e => { opened = null; hide(); note.className = 'field-err map-import-note'; note.textContent = e.code ? explain(e) : e.message; };
+            async function open() {
+                const mine = ++asked, at = wanted();
+                opened = null; hide(); busy();
+                try {
+                    const got = await readMapFile(chosen, at), url = await engine.renderAsset?.(got.blob, got.source);
+                    if (mine !== asked || !fileField.isConnected) { URL.revokeObjectURL(url); return; }
+                    opened = { ...got, at };
+                    if (got.pageCount) page.max = got.pageCount;
+                    if (url) { shown = preview.src = url; await preview.decode().catch(() => {}); if (mine !== asked) return; preview.hidden = false; }
+                    note.textContent = chosen.name + (got.source.kind === 'pdf' ? ' · ' + at + t('. lapa no ', '. page of ') + got.pageCount : '') + ' · ' + got.source.widthPx + ' × ' + got.source.heightPx + ' px';
+                } catch (e) { if (mine === asked) failed(e); }
+            }
+            function choose(next) {
+                if (!next) return;
+                chosen = next; page.value = 1; page.removeAttribute('max');
+                pageField.hidden = !isPdf();
+                // Nosaukumu no faila ņem tikai tad, ja vadītājs savu vēl nav ierakstījis.
+                if ([blank, named].includes(name.value)) { named = next.name.replace(/\.[^.]*$/, '').trim().slice(0, 120) || blank; name.value = named; }
+                open();
+            }
+            async function fromAddress() {
+                let url;
+                try { url = new URL(address.value.trim()); } catch { url = null; }
+                if (url?.protocol !== 'https:') { failed(Error(t('Ieraksti pilnu adresi, kas sākas ar https://.', 'Enter a full address that starts with https://.'))); return; }
+                const mine = ++asked;
+                load.disabled = true; busy();
+                try {
+                    const answer = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+                    if (!answer.ok) throw Error(String(answer.status));
+                    const blob = await answer.blob(), last = decodeURIComponent(url.pathname.split('/').pop() || '') || 'karte';
+                    if (mine === asked) choose(new File([blob], last, { type: /^(image\/(png|jpeg|webp)|application\/pdf)$/.test(blob.type) ? blob.type : '' }));
+                } catch { if (mine === asked) failed(Error(t('No šīs adreses karti ielādēt neizdevās: vietne to neatļauj vai adrese nav pareiza. Lejupielādē failu un izvēlies to augstāk.', 'The map could not be loaded from this address: the site does not allow it or the address is wrong. Download the file and choose it above.'))); }
+                finally { load.disabled = false; }
+            }
+            file.addEventListener('change', () => choose(file.files[0]));
+            page.addEventListener('change', () => { if (chosen) open(); });
+            address.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fromAddress(); } });
+            for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) zone.addEventListener(type, e => {
+                e.preventDefault();
+                zone.classList.toggle('over', type === 'dragenter' || type === 'dragover');
+                if (type === 'drop') choose(e.dataTransfer.files[0]);
+            });
             fileField.hidden = pageField.hidden = true;
-            form({ title: t('Jauna karte', 'New map'), ok: t('Izveidot', 'Create'), content: [field(t('Nosaukums', 'Name'), name), field(t('Karte', 'Map'), kind), fileField], run: async () => {
+            form({ title: blank, ok: t('Izveidot', 'Create'), content: [field(t('Nosaukums', 'Name'), name), field(t('Karte', 'Map'), kind), fileField], done: () => { asked++; hide(); }, run: async () => {
                 if (!name.value.trim()) throw Error(t('Ieraksti nosaukumu.', 'Enter a name.'));
                 if (kind.value === 'online') { go(store.create({ name: name.value, source }).id); return; }
-                if (!file.files[0]) throw Error(t('Izvēlies kartes failu.', 'Choose a map file.'));
-                const opened = await readMapFile(file.files[0], isPdf() ? Math.max(1, Math.floor(+page.value) || 1) : null);
-                await assets.put(opened.assetId, opened.blob);
-                go(store.create({ name: name.value, source: opened.source }).id);
+                if (!chosen) throw Error(t('Izvēlies kartes failu.', 'Choose a map file.'));
+                const ready = opened?.at === wanted() ? opened : await readMapFile(chosen, wanted());
+                await assets.put(ready.assetId, ready.blob);
+                go(store.create({ name: name.value, source: ready.source }).id);
             } });
         }
         async function readMapFile(file, page) {
             let opened;
             // Tipu nosaka pēc satura: dažas ierīces to nenorāda, un bez tā kartes failu vēlāk nevarētu pārnest.
             try { const safe = await routeMapFile.clean(file); opened = await engine.openFile(new File([safe], file.name, { type: safe.type }), { page }); }
-            catch { throw Error(t('Šo failu neizdevās atvērt. Izmanto PNG, JPG, WebP vai PDF.', 'This file could not be opened. Use PNG, JPG, WebP or PDF.')); }
+            catch (e) {
+                if (e.code === 'locked-file') throw Error(t('PDF ir aizsargāts ar paroli. Saglabā to bez paroles un mēģini vēlreiz.', 'The PDF is protected with a password. Save it without one and try again.'));
+                if (e.code === 'no-page') throw Error(t('Šādas lapas PDF failā nav.', 'The PDF has no such page.'));
+                throw Error(t('Šo failu neizdevās atvērt. Izmanto PNG, JPG, WebP vai PDF.', 'This file could not be opened. Use PNG, JPG, WebP or PDF.')); }
             if (page && page > opened.pageCount) throw Error(t('PDF ir tikai lapas: ', 'The PDF only has pages: ') + opened.pageCount);
             const id = await assets.identify(opened.blob), { widthPx, heightPx } = opened.source;
-            return { ...id, blob: opened.blob, source: { kind: opened.source.kind, ...id, fileName: file.name.slice(-255), page: opened.source.kind === 'pdf' ? page || 1 : null, widthPx, heightPx, georef: 'none', calibration: null,
+            return { ...id, blob: opened.blob, pageCount: opened.source.kind === 'pdf' ? opened.pageCount : null, source: { kind: opened.source.kind, ...id, fileName: file.name.slice(-255), page: opened.source.kind === 'pdf' ? page || 1 : null, widthPx, heightPx, georef: 'none', calibration: null,
                 rights: { display: 'unknown', print: 'unknown', export: 'unknown', attribution: '' } } };
         }
         // Tas pats fails citā ierīcē: pieņem tikai, ja kontrolsumma sakrīt, citādi punkti būtu nepareizās vietās.
@@ -128,9 +184,30 @@ const routeMapUI = (() => {
                 go(store.importProject(p).id);
             } });
         }
-        function form({ title, ok, content, run }) {
+        // Punkti, maršruti, laika plāns un zonas no GPX, V2 vai V1 plāna faila vai no citas saglabātas kartes. Vietas pārrēķina dzinējs.
+        function takePoints() {
+            const others = store.list().filter(x => x.state === 'ok' && x.id !== project.id && x.value.points.length).map(x => x.value), has = project.points.length > 0 || project.routes.length > 0;
+            const option = (value, text, selected) => h('option', { value, selected }, text);
+            const from = h('select', { onchange: paint }, option('file', t('Fails: GPX, V2 vai V1 plāns', 'File: GPX, V2 or V1 plan')), others.length > 0 && option('map', t('Cita saglabāta karte', 'Another saved map')));
+            const file = h('input', { type: 'file', accept: '.gpx,.json,application/gpx+xml,application/json' }), map = h('select', { onchange: paintRoutes }, others.map(p => option(p.id, p.name))), part = h('select', {});
+            const how = h('select', {}, option('add', t('Pievienot esošajiem', 'Add to the existing ones')), option('replace', t('Aizstāt esošos punktus un maršrutus', 'Replace the existing points and routes')));
+            const zones = h('input', { type: 'checkbox', checked: true }), fileField = field(t('Fails', 'File'), file), mapField = h('div', { class: 'fields' }, field(t('Karte', 'Map'), map), field(t('Ko ņemt', 'What to take'), part));
+            function paintRoutes() { const p = others.find(x => x.id === map.value); part.replaceChildren(option('', t('Visus punktus un maršrutus', 'All points and routes')), ...(p?.routes || []).filter(r => r.pointIds.length).map(r => option(r.id, t('Tikai maršrutu: ', 'Only the route: ') + r.name))); }
+            function paint() { fileField.hidden = from.value !== 'file'; mapField.hidden = from.value !== 'map'; }
+            paint(); paintRoutes();
+            form({ title: t('Ņemt punktus un maršrutus', 'Take points and routes'), ok: t('Ņemt', 'Take'), content: [field(t('No kurienes', 'From'), from), fileField, mapField, has && field(t('Šajā kartē jau ir punkti', 'This map already has points'), how), h('div', { class: 'map-checks' }, h('label', {}, zones, t('Arī zonas', 'Zones too')))], run: async () => {
+                if (from.value === 'file' && !file.files[0]) throw Error(t('Izvēlies failu.', 'Choose a file.'));
+                if (from.value === 'file' && file.files[0].size > 10e6) throw Error(t('Fails ir pārāk liels.', 'The file is too large.'));
+                const source = from.value === 'file' ? engine.readPlanFile(await file.files[0].text()) : others.find(x => x.id === map.value);
+                const taken = engine.takeFrom(project, source, { replace: has && how.value === 'replace', routeIds: from.value === 'map' && part.value ? [part.value] : null, zones: zones.checked });
+                if (!commit(d => { for (const key of ['points', 'routes', 'groups', 'look', 'plan', 'printProfiles']) if (taken.project[key]) d[key] = taken.project[key]; else delete d[key]; })) throw Error(t('Neizdevās saglabāt. Nekas nav mainīts.', 'Could not save. Nothing was changed.'));
+                editor?.fit?.();
+                say(t('Pievienoti punkti: ', 'Points added: ') + taken.points + t(', maršruti: ', ', routes: ') + taken.routes + (taken.zones ? t(', zonas: ', ', zones: ') + taken.zones : '') + t('. To var atsaukt.', '. You can undo this.'));
+            } });
+        }
+        function form({ title, ok, content, run, done }) {
             const error = h('p', { class: 'field-err', role: 'alert' }), submit = h('button', { type: 'submit', class: 'primary' }, ok);
-            const box = h('dialog', { class: 'map-dialog', 'aria-label': title, onclose: () => box.remove() }, h('form', { onsubmit: async e => {
+            const box = h('dialog', { class: 'map-dialog', 'aria-label': title, onclose: () => { done?.(); box.remove(); } }, h('form', { onsubmit: async e => {
                 e.preventDefault();
                 submit.disabled = true; error.textContent = '';
                 try { await run(); box.close(); } catch (problem) { error.textContent = problem.code && typeof problem.code === 'string' ? explain(problem) : problem.message || t('Neizdevās.', 'It did not work.'); }
@@ -139,12 +216,20 @@ const routeMapUI = (() => {
             document.body.append(box);
             box.showModal();
         }
+        // Pie kartes sarakstā un pirms nodošanas: vai piesaiste ir pārbaudīta neatkarīgos punktos.
+        function accuracyChip(source) { const x = model.accuracy(engine, source, lang === 'en'); return x && chip(x.title, x.state === 'outside' ? 'warn' : x.state === 'within' ? 'ok' : ''); }
+        function accuracyNote() {
+            const x = model.accuracy(engine, project.source, lang === 'en');
+            if (!x || x.state === 'within') return null;
+            return h('p', { class: 'map-warn' }, x.title + '. ' + (x.state === 'unchecked' ? t('Koordinātas kartītē var būt neprecīzas. Kalibrēšanā pievieno pārbaudes punktus.', 'Coordinates on the card may be inaccurate. Add check points in calibration.')
+                : t('Pārbaudes punkti: ', 'Check points: ') + x.checks + t('; robeža ', '; limit ') + x.limit + t('. Kartīti var izveidot arī tā.', '. The card can still be created.')));
+        }
         function item(entry) {
             if (entry.state !== 'ok') return h('li', { class: 'card' }, h('div', { class: 'row' }, h('h2', {}, entry.name || t('Karte bez nosaukuma', 'Unnamed map')), chip(entry.state === 'newer' ? t('Jaunāka versija', 'Newer version') : t('Bojāts ieraksts', 'Damaged record'), 'warn')),
                 h('p', { class: 'muted' }, entry.state === 'newer' ? t('Karte veidota jaunākā programmā. Dati nav mainīti; atjauno lapu, lai to atvērtu.', 'Made in a newer program. The data is unchanged; reload the page to open it.') : t('Šo ierakstu nevar atvērt. Dati nav dzēsti.', 'This record cannot be opened. The data has not been deleted.')));
             const p = entry.value, latest = store.versions(p.id)[0];
             return h('li', { class: 'card' },
-                h('div', { class: 'row' }, h('h2', {}, h('a', { href: '#' + p.id }, p.name)), p.source.georef === 'none' && chip(t('Nekalibrēta', 'Not calibrated'), 'warn'),
+                h('div', { class: 'row' }, h('h2', {}, h('a', { href: '#' + p.id }, p.name)), p.source.georef === 'none' && chip(t('Nekalibrēta', 'Not calibrated'), 'warn'), p.source.georef === 'scaled' && chip(t('Tikai mērogs', 'Scale only')), accuracyChip(p.source), p.grid.simulation && chip(t('Simulēts režģis', 'Simulated grid')),
                     latest ? chip(latest.number + '. ' + t('versija', 'version'), latest.projectRevision === p.revision ? 'ok' : 'warn') : chip(t('Nav publicēta', 'Not published'))),
                 h('p', { class: 'muted' }, t('Punkti: ', 'Points: ') + p.points.length + ' · ' + t('maršruti: ', 'routes: ') + p.routes.length + ' · ' + t('mainīta ', 'changed ') + when(p.updated)),
                 h('div', { class: 'row map-actions' },
@@ -209,16 +294,18 @@ const routeMapUI = (() => {
         const keepView = (view, tell) => { try { project = store.save({ ...project, view }); } catch (e) { if (!e.code) throw e; if (tell) say(explain(e), true); } };
         // Uzdevuma mērogs, pēc kura dalībnieks mēra: vadītāja izvēle, citādi dalībnieka drukas kartes mērogs.
         // Izdotajā kartītē tas iesalst (`cfg.scale`); kartes tuvināšana to nemaina.
-        const taskScale = () => project.view?.taskScale || project.printProfiles.find(p => p.audience === 'participant' && p.extent.scale)?.extent.scale || 25000;
-        const taskScales = () => [...new Set([...SCALES, taskScale(), ...project.printProfiles.map(x => x.extent.scale).filter(Boolean)])].sort((a, b) => a - b);
+        const taskScale = () => project.grid.simulation?.scale || project.view?.taskScale || project.printProfiles.find(p => p.audience === 'participant' && p.extent.scale)?.extent.scale || 25000;
+        const taskScales = () => project.grid.simulation ? [taskScale()] : [...new Set([...SCALES, taskScale(), ...project.printProfiles.map(x => x.extent.scale).filter(Boolean)])].sort((a, b) => a - b);
         const setTaskScale = n => keepView({ ...project.view, taskScale: n }, true);
         function editorView(tab) {
-            editor = routeMapEditor.open({ h, t, english: () => lang === 'en', button, field, edit, commit, undo, canUndo: () => history.length > 0, say, explain, engine, assets, relink, tab, routePanel, project: () => project, route: currentRoute, readOnly: () => readOnly,
+            editor = routeMapEditor.open({ h, t, english: () => lang === 'en', button, field, edit, commit, undo, canUndo: () => history.length > 0, say, explain, engine, assets, relink, tab, routePanel, fileName, take: engine.takeFrom && takePoints, project: () => project, route: currentRoute, readOnly: () => readOnly,
                 // Skats nav satura izmaiņa: neveido redakciju un nerāda paziņojumu.
                 saveView: view => keepView({ ...view, ...(project.view?.taskScale && { taskScale: project.view.taskScale }) }),
                 taskScale, taskScales, setTaskScale });
             return [editor.node];
         }
+        // Tā pati zīme arī sadaļās, kurās kartes nav.
+        const simulationMark = () => { const s = project.grid.simulation, x = s && model.simulationText(s, lang === 'en'); return s && h('p', { class: 'map-sim' }, h('b', {}, x.mark), ' · ', x.note + '. ' + x.real + '.'); };
         function printView() {
             const issued = store.versions(project.id)[0], newer = issued && !model.sameMap(project, issued.snapshot) && h('p', { class: 'map-warn' },
                 t('Karte ir mainīta pēc ' + issued.number + '. versijas publicēšanas. Šeit drukā jaunāko, vēl nepublicēto karti. ', 'The map has changed since version ' + issued.number + ' was published. This prints the newest, unpublished map. '),
@@ -243,7 +330,7 @@ const routeMapUI = (() => {
             project = { ...model.copy(snapshot), schema: 'map.project', v: version.v, id: version.projectId, status: 'active', revision: version.projectRevision, created: version.publishedAt, updated: version.publishedAt, copiedFrom: null };
             readOnly = true;
             if (printing) editor = printVersion(view);
-            else editor = routeMapEditor.open({ h, t, english: () => lang === 'en', button, field, edit, commit: () => false, undo: () => false, canUndo: () => false, say, explain, engine, assets, relink, tab: '', fixed: true, routePanel, project: () => project, route: currentRoute, readOnly: () => true, saveView() {} });
+            else editor = routeMapEditor.open({ h, t, english: () => lang === 'en', button, field, edit, commit: () => false, undo: () => false, canUndo: () => false, say, explain, engine, assets, relink, tab: '', fixed: true, routePanel, fileName, project: () => project, route: currentRoute, readOnly: () => true, saveView() {} });
             const link = (label, to, on) => h('a', { href: versionLink(id, to), 'aria-current': on && 'page' }, label);
             return [h('div', { class: 'map-bar' }, allMaps(),
                 h('div', { class: 'map-title' }, h('b', { class: 'map-name' }, snapshot.name), h('span', { class: 'chip ok' }, version.number + '. ' + t('versija', 'version'))),
@@ -335,11 +422,11 @@ const routeMapUI = (() => {
         function versions() {
             const list = store.versions(project.id), current = list[0]?.projectRevision === project.revision;
             const view = [['points', t('Punkti', 'Points')], ['names', t('Punktu nosaukumi', 'Point names')], ['route', t('Maršruta līnija', 'Route line')], ['grid', t('Režģis', 'Grid')]];
-            return [
+            return [simulationMark(),
                 h('div', { class: 'card' }, h('h2', {}, t('Ko redz dalībnieks', 'What the participant sees')), h('p', { class: 'muted' }, t('Marķējums dabā, piezīmes un aprēķini dalībnieka kartē nenonāk nekad.', 'Site markings, notes and calculations never reach the participant map.')),
                     h('p', { class: 'muted' }, t('Tas attiecas uz interaktīvo karti RouteWrite. Drukātajai kartei to nosaka drukas iestatījumi.', 'This applies to the interactive map in RouteWrite. The printed map follows its print setup.')),
                     // Maršruta līnija iet caur visiem punktiem, tāpēc ar paslēptiem punktiem tā atklātu to vietas.
-                    h('div', { class: 'map-checks' }, view.map(([key, label]) => { const box = h('input', { type: 'checkbox', checked: project.participantView[key], disabled: readOnly || (key === 'route' && !project.participantView.points && !project.participantView.route) || (key === 'grid' && project.source.georef === 'none'), onchange: () => { if (commit(d => { d.participantView[key] = box.checked; if (key === 'points' && !box.checked) d.participantView.route = false; })) draw(); else box.checked = !box.checked; } }); return h('label', {}, box, label); })),
+                    h('div', { class: 'map-checks' }, view.map(([key, label]) => { const box = h('input', { type: 'checkbox', checked: project.participantView[key], disabled: readOnly || (key === 'route' && !project.participantView.points && !project.participantView.route) || (key === 'grid' && !model.placed(project.source)), onchange: () => { if (commit(d => { d.participantView[key] = box.checked; if (key === 'points' && !box.checked) d.participantView.route = false; })) draw(); else box.checked = !box.checked; } }); return h('label', {}, box, label); })),
                     !project.participantView.points && h('p', { class: project.participantView.route ? 'map-warn' : 'muted map-gap' }, project.participantView.route ? t('Maršruta līnija atklāj paslēpto punktu vietas. Izslēdz to.', 'The route line reveals where the hidden points are. Turn it off.') : t('Kamēr punkti ir paslēpti, maršruta līniju nerāda: tā atklātu punktu vietas.', 'While points are hidden, the route line stays off: it would reveal where they are.')),
                     project.participantView.points && h('p', { class: 'muted map-gap' }, t('Ja punkts interaktīvajā kartē ir redzams, zinošs dalībnieks tā koordinātu var izrēķināt arī ar palīgprogrammu. Pārbaudes darbam drošāka ir izdrukāta karte.', 'If a point is visible on the interactive map, a skilled participant could work out its coordinates with a tool. A printed map is safer for a test.')),
                     participantPreview()),
@@ -359,7 +446,7 @@ const routeMapUI = (() => {
             rules.fields = { ...model.DEFAULTS.fields, ...unmeasured };
             let envelope;
             const version = store.versions(project.id).find(v => v.projectRevision === project.revision);
-            try { if (!r) model.fail('no-route'); if (r.pointIds.length < 2) model.fail('short-route'); envelope = model.buildHandoff(project, r.id, engine.measureRoute(model.answerGrid(project), r.id), { ...rules, fields: unmeasured, publishedMapId: version?.id }); }
+            try { if (!r) model.fail('no-route'); if (r.pointIds.length < 2) model.fail('short-route'); envelope = model.buildHandoff(project, r.id, model.measured(engine, project, r.id), { ...rules, fields: unmeasured, publishedMapId: version?.id }); }
             catch (e) { if (!e.code) throw e; return [h('div', { class: 'card quiet' }, h('h2', {}, t('Vēl nevar nodot', 'Not ready to send')), h('p', { class: 'muted' }, e.code === 'no-route' ? t('Vispirms izveido maršrutu.', 'Create a route first.') : explain(e)))]; }
             const labels = { from: t('No', 'From'), to: t('Uz', 'To'), angle: t('Direkcijas leņķis', 'Grid bearing'), distance: t('Attālums', 'Distance'), legend: t('Leģenda', 'Description'), notes: t('Piezīmes', 'Notes'), mark: t('Marķējums', 'Marking') };
             const choose = (label, value, options, set) => { const s = h('select', { onchange: () => { set(s.value); draw(); } }, options.map(([v, text]) => h('option', { value: v, selected: String(v) === String(value) }, text))); return field(label, s); };
@@ -376,7 +463,7 @@ const routeMapUI = (() => {
                 say(done.value || '');
             }, 'primary', { disabled: true });
             const describe = {
-                scale: m => t('Kartītē norādīts mērogs 1:', 'The card says 1:') + m.scale.toLocaleString('lv-LV') + t(', bet dalībnieka drukas karte ir 1:', ', but the printed participant map is 1:') + m.printed.toLocaleString('lv-LV') + '.',
+                scale: m => m.needed ? t('Simulētajam režģim dalībnieka drukas lapai jābūt mērogā 1:', 'For the simulated grid the printed participant map must be 1:') + m.needed.toLocaleString('lv-LV') + t(', bet tā ir 1:', ', but it is 1:') + m.printed.toLocaleString('lv-LV') + '.' : t('Kartītē norādīts mērogs 1:', 'The card says 1:') + m.scale.toLocaleString('lv-LV') + t(', bet dalībnieka drukas karte ir 1:', ', but the printed participant map is 1:') + m.printed.toLocaleString('lv-LV') + '.',
                 fit: () => t('Drukātajai dalībnieka kartei mērogs ir ietilpināts lapā. Drukas studijā to nofiksē un kartītē norādi to pašu.', 'The printed participant map has a fitted scale. Fix it in the print studio and use the same scale on the card.'),
                 digits: m => t('Uz papīra šajā mērogā koordinātu noteicēja mazākā iedaļa ir ', 'On paper at this scale the smallest division of the coordinate reader is ') + m.division + t(' m, tāpēc ', ' m, so ') + m.precision + t(' m precizitāti nolasīt nevar. Izvēlies mazāk ciparu vai citu mērogu.', ' m precision cannot be read. Choose fewer digits or another scale.'),
                 paper: m => t('Drukātā karte: ' + m.message, 'Printed map: the coordinate reader does not fit its grid.'),
@@ -390,7 +477,7 @@ const routeMapUI = (() => {
             }, conflicts = routeMapPrint.mismatches(project, rules, engine.checkInstruments).filter(m => m.code !== 'mgrs' || m.on === 'paper');
             const wrongGrid = conflicts.some(m => m.code === 'mgrs');
             sure.disabled = wrongGrid;
-            return [
+            return [simulationMark(), accuracyNote(),
                 simulated && h('p', { class: 'map-warn' }, t('Šis ir izmēģinājums: nodošana RouteCards tiek tikai simulēta, un kartīte netiek izveidota.', 'This is a trial: the handover to RouteCards is only simulated and no card is created.')),
                 project.routes.length > 1 && routePicker(),
                 h('div', { class: 'card' }, h('h2', {}, t('Karte dalībniekam', 'Map for the participant')), version
@@ -407,7 +494,7 @@ const routeMapUI = (() => {
                     conflicts.length
                     ? h('ul', { class: 'map-conflicts' }, conflicts.map(m => h('li', {}, describe[m.code](m))))
                     : h('p', { class: 'muted' }, t('Nesaderību nav: atbildes var nomērīt ar izvēlēto karti.', 'No conflicts: the answers can be measured on the chosen map.'))),
-                p && h('div', { class: 'card' }, h('h2', {}, t('Aprēķinātās atbildes', 'Calculated answers')), h('p', {}, t('Koordinātu sistēma: LKS-92. Tajā ir gan kartītes skaitļi, gan vērtēšana.', 'Coordinate system: LKS-92, for both the card and the grading.')), h('p', { class: 'muted' }, t('Kurus laukus vērtēt un kurus dot, izvēlies RouteCards.', 'Choose in RouteCards which fields are graded and which are given.')), h('div', { class: 'map-scroll', tabindex: 0, role: 'region', 'aria-label': t('Aprēķinātās atbildes', 'Calculated answers') }, h('table', {},
+                p && h('div', { class: 'card' }, h('h2', {}, t('Aprēķinātās atbildes', 'Calculated answers')), h('p', {}, project.grid.simulation ? t('Koordinātas un attālumi ir simulētajā mācību režģī. Tajā ir gan kartītes skaitļi, gan vērtēšana. Leņķi ir tādi paši kā dabā.', 'Coordinates and distances are in the simulated training grid, for both the card and the grading. Bearings are the same as on the ground.') : t('Koordinātu sistēma: LKS-92. Tajā ir gan kartītes skaitļi, gan vērtēšana.', 'Coordinate system: LKS-92, for both the card and the grading.')), h('p', { class: 'muted' }, t('Kurus laukus vērtēt un kurus dot, izvēlies RouteCards.', 'Choose in RouteCards which fields are graded and which are given.')), h('div', { class: 'map-scroll', tabindex: 0, role: 'region', 'aria-label': t('Aprēķinātās atbildes', 'Calculated answers') }, h('table', {},
                     h('thead', {}, h('tr', {}, h('th', {}, t('Posms', 'Leg')), shown.map(k => h('th', {}, labels[k])))),
                     h('tbody', {}, p.legs.map((l, i) => h('tr', {}, h('th', { scope: 'row' }, p.pointNames[i] + ' → ' + p.pointNames[i + 1]), shown.map(k => h('td', { class: ['legend', 'notes', 'mark'].includes(k) ? '' : 'mono' }, l[k] === '' ? '–' : (k === 'angle' ? l[k].replace('.', ',') : l[k]) + (k === 'angle' ? '°' : k === 'distance' ? ' m' : ''), exact(k, i)))))))),
                     !unmeasured && h('p', { class: 'muted map-gap' }, t('Leņķis ir no LKS-92 režģa ziemeļiem. Dalībniekam jāstrādā ar karti, kurai ir tas pats režģis.', 'Bearings are from LKS-92 grid north. The participant must use a map with the same grid.')),

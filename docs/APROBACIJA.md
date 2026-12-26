@@ -1,6 +1,6 @@
 # Aprobācijas, lēmumi un atvērtie jautājumi
 
-Stāvoklis: V5.18.0, 2026-12-26. Novērojumu tabulas pa punktiem līdz V5.17: [arhīvā](archive/APROBACIJA-V5.9-V5.17.md). Labojumu cēloņi: [darbu žurnālā](WORK-LOG.md).
+Stāvoklis: V5.18.0, publicēts 2026-12-26. Novērojumu tabulas pa punktiem līdz V5.17: [arhīvā](archive/APROBACIJA-V5.9-V5.17.md). Labojumu cēloņi: [darbu žurnālā](WORK-LOG.md).
 
 «Praktiski» nozīmē, ka pārbaudījis īpašnieks ar īstām ierīcēm. «Ar imitāciju» nozīmē automātisku pārbaudi, kurā Google, serveris vai karte ir aizstāti.
 
@@ -25,7 +25,10 @@ Praktiski apstiprināta arī druka mērogā 1:25 000: 1 km ir 4 cm, koordinātas
 
 | Tēma | Lēmums |
 |---|---|
-| Virtual Compass | V2 ir patstāvīgs produkts. RouteMaster lieto kopīgo dzinēju. V1 nemaina |
+| Route koncepts (2026-12-26) | Route ir neatkarīga platforma. V2 vairs nav plānots kā atsevišķs produkts: tāfele pāriet uz RouteDemo, instrumenti uz RouteTools, materiāli uz kopīgu bibliotēku. Aizstāj 22.12.2026. lēmumu par patstāvīgu V2. V1 nemaina |
+| Misija un VK2 | Neatkarīgi projekti; funkcijas pārņem vienā virzienā, pašus nemaina |
+| Savas kartes piesaiste (2026-12-26) | Pirms simulētā režģa. Mērķis līdz 10 m katrā neatkarīgajā pārbaudes punktā; papildus rāda kopējo RMSE un lielāko kļūdu. Robeža ir konfigurējama, pārsniegšana brīdina, bet saglabāt ļauj. Tikai mēroga kalibrēšana ir atsevišķa funkcija. Viss kopīgajā dzinējā |
+| Mācību materiāli (2026-12-26) | Pārņem tikai V1 un V2 repozitorijā esošos. Vecās Mozello lapas ir nelietojami prototipi: nepārņem, neatjauno, nemeklē. Trūkstošo izstrādā RouteDemo un RouteLab posmā |
 | Kartes veids | Fizisku vai interaktīvu karti vadītājs izvēlas katram uzdevumam. Tas nav atkarīgs no klātienes vai attālinātas izpildes, un neko neizvēlas klusi |
 | Koordinātu noteicējs | Divas precīzas metodes ir standarts; brīva griešana tās neaizstāj |
 | Kompass | Pilnu pārbūvi neveic. Ja to vajadzēs, sāk ar maketu. Paziņojums par malas mērogu ir redzams 7 sekundes |
@@ -57,18 +60,18 @@ Zināmu kritisku defektu nav.
 | Iedrukātais LKS-92 režģis Topo kartēs nav izslēdzams | Paziņojums un cita pamatkarte |
 | Rezultātu tabula 1366 px platumā ritinās sānis | Tikai ērtība |
 
-Praktiski nav pārbaudīts: papīrs mērogos 1:10 000 un 1:50 000, liela grupa ar īsto serveri.
+Praktiski nav pārbaudīts: Google pieteikšanās un telefons jaunajā publiskajā adresē, papīrs mērogos 1:10 000 un 1:50 000, liela grupa ar īsto serveri.
 
 ## 4. Idejas nākotnei
 
-Tie nav defekti. Neko no tā neuzsāk bez īpašnieka lēmuma.
+Tie nav defekti. Neko no tā neuzsāk bez īpašnieka lēmuma. Moduļu secība un atvērtie lēmumi: [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md).
 
 | Ideja | Stāvoklis |
 |---|---|
-| RouteGo un RouteLab | Nākamais posms, [sagatave](ROUTEGO-ROUTELAB.md) |
+| RouteDemo, RouteTools, RouteGo, RouteLab, RouteAction | Pēc Studio pabeigšanas, [plāns](ROUTE-ROADMAP.md) |
 | Simulētais mācību režģis | Koncepts apstiprināts, izstrādāts atsevišķā zarā; šajā laidienā nav |
-| Karšu kalibrēšana pret tiešsaistes karti | Izstrādāta atsevišķi; šajā laidienā nav |
-| Virtual Compass V2 publicēšana | Atsevišķs produkts un laidiens |
+| Karšu kalibrēšana pret tiešsaistes karti | Izstrādāta atsevišķi; šajā laidienā nav. [Pirmais nākamā posma uzdevums](ROUTE-ROADMAP.md#6-pirmais-izstrādes-uzdevums) |
+| Virtual Compass V2 publicēšana atsevišķi | Vairs nav plānota; tāfele pāriet uz [RouteDemo](ROUTEDEMO-ROUTETOOLS.md) |
 | Pielaides mērīšana no nenoapaļotas atbildes | Jāmaina reizē RouteCheck un serverī |
 | Atbildes MGRS sistēmā | Vajag lēmumu |
 | PDF karte dalībniekam digitāli | Failā var būt citas lapas |

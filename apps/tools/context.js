@@ -34,6 +34,24 @@ const routeSuite = {
             : 'Kartīte un tās uzdevumi paliek pie šīs versijas. Pēc labošanas publicē karti un nodod maršrutu RouteCards vēlreiz — tiks izveidota jauna kartīte.';
         return `<details class="map-links"${open ? ' open' : ''}><summary>${title}</summary><div class="row">${version && !map ? '' : list.map(([key, href, label]) => `<a class="button sm" data-map-link="${key}" href="${href}">${label}</a>`).join('')}</div><p class="hint">${note}</p></details>`;
     },
+    // Simulated training grid: a real 1:realScale map whose grid is numbered as 1:scale. Takes a card's calc.simulation, a task's
+    // `sim` or a result's `detail.sim`; null for anything else. The factor is always scale / realScale, never a fixed number.
+    sim(value) {
+        const { scale, realScale } = value || {};
+        return Number.isSafeInteger(scale) && Number.isSafeInteger(realScale) && realScale > 0 && scale > realScale && scale <= 1e6 ? { scale, realScale } : null;
+    },
+    simText(value, en = false) {
+        const sim = this.sim(value);
+        if (!sim) return null;
+        const number = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+        const metres = String(Math.round(1e4 * sim.realScale / sim.scale) / 10).replace('.', en ? '.' : ',');
+        return { mark: (en ? 'Simulated training grid 1:' : 'Simulēts mācību režģis 1:') + number(sim.scale),
+            unit: en ? `1 km on the map = ${metres} m on the ground` : `1 km kartē = ${metres} m dabā` };
+    },
+    simChip(value, en = false) {
+        const text = this.simText(value, en);
+        return text ? ` <span class="chip warn sim-grid-chip" title="${text.unit}">${text.mark}</span>` : '';
+    },
     suffix(context) { return context ? context.activity + ':' + context.group : ''; },
     assignments(context) {
         const key = 'assignment:' + this.suffix(context) + ':';

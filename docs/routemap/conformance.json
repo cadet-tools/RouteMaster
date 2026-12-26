@@ -44,7 +44,7 @@
    "name": "jaunāka shēma",
    "base": "project.json",
    "set": {
-    "v": 4
+    "v": 7
    },
    "expect": "newer"
   },
@@ -723,6 +723,929 @@
            "y": 30
           }
          ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "simulēts mācību režģis",
+   "base": "project-simulated.json",
+   "expect": "ok"
+  },
+  {
+   "name": "simulācija paliek bez zīmēta režģa",
+   "base": "project-simulated.json",
+   "set": {
+    "grid.type": "none"
+   },
+   "remove": [
+    "grid.stepM"
+   ],
+   "expect": "ok"
+  },
+  {
+   "name": "cita mērogu kombinācija bez jaunas shēmas",
+   "base": "project-simulated.json",
+   "set": {
+    "grid.stepM": 400,
+    "grid.simulation.realScale": 10000
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "simulācija ar MGRS",
+   "base": "project-simulated.json",
+   "set": {
+    "grid.type": "mgrs"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "simulācija vecākā versijā",
+   "base": "project-simulated.json",
+   "set": {
+    "v": 3
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "v4 bez simulācijas",
+   "base": "project-simulated.json",
+   "remove": [
+    "grid.simulation"
+   ],
+   "expect": "invalid"
+  },
+  {
+   "name": "simulētais mērogs nav mazāks par īsto",
+   "base": "project-simulated.json",
+   "set": {
+    "grid.simulation.scale": 5000
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "enkurpunkts nav režģa krustpunktā",
+   "base": "project-simulated.json",
+   "set": {
+    "grid.simulation.anchor.e": 506100
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "simulētie numuri nesakrīt ar līnijām",
+   "base": "project-simulated.json",
+   "set": {
+    "grid.simulation.as.n": 20200
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "nezināms simulācijas lauks",
+   "base": "project-simulated.json",
+   "set": {
+    "grid.simulation.factor": 5
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "noformējums",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": null,
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": "#0070c0",
+       "labelColor": null,
+       "labelOutline": null,
+       "sizeMm": null,
+       "lineMm": null
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Zīme",
+       "strokes": [
+        {
+         "color": null,
+         "width": 3,
+         "points": [
+          {
+           "x": 4,
+           "y": 4
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "simboli mērogojas kopā ar karti",
+   "base": "project.json",
+   "set": {
+    "v": 3,
+    "look": {
+     "base": {
+      "color": null,
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": "#0070c0",
+       "labelColor": null,
+       "labelOutline": null,
+       "sizeMm": null,
+       "lineMm": null
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Zīme",
+       "strokes": [
+        {
+         "color": null,
+         "width": 3,
+         "points": [
+          {
+           "x": 4,
+           "y": 4
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "scaleWithMap": true
+    }
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "v3 bez mērogošanas",
+   "base": "project.json",
+   "set": {
+    "v": 3,
+    "look": {
+     "base": {
+      "color": null,
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": "#0070c0",
+       "labelColor": null,
+       "labelOutline": null,
+       "sizeMm": null,
+       "lineMm": null
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Zīme",
+       "strokes": [
+        {
+         "color": null,
+         "width": 3,
+         "points": [
+          {
+           "x": 4,
+           "y": 4
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "v3 ar izslēgtu mērogošanu",
+   "base": "project.json",
+   "set": {
+    "v": 3,
+    "look": {
+     "base": {
+      "color": null,
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": "#0070c0",
+       "labelColor": null,
+       "labelOutline": null,
+       "sizeMm": null,
+       "lineMm": null
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Zīme",
+       "strokes": [
+        {
+         "color": null,
+         "width": 3,
+         "points": [
+          {
+           "x": 4,
+           "y": 4
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "scaleWithMap": false
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "v2 ar mērogošanu",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": null,
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": "#0070c0",
+       "labelColor": null,
+       "labelOutline": null,
+       "sizeMm": null,
+       "lineMm": null
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Zīme",
+       "strokes": [
+        {
+         "color": null,
+         "width": 3,
+         "points": [
+          {
+           "x": 4,
+           "y": 4
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "scaleWithMap": true
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "tukšs noformējums",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": null,
+     "points": {},
+     "symbols": []
+    }
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "v2 bez noformējuma",
+   "base": "project.json",
+   "set": {
+    "v": 2
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "v1 ar noformējumu",
+   "base": "project.json",
+   "set": {
+    "v": 1,
+    "look": {
+     "base": {
+      "color": null,
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": "#0070c0",
+       "labelColor": null,
+       "labelOutline": null,
+       "sizeMm": null,
+       "lineMm": null
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Zīme",
+       "strokes": [
+        {
+         "color": null,
+         "width": 3,
+         "points": [
+          {
+           "x": 4,
+           "y": 4
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "noformējums punktam, kura nav",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": null,
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-x": {
+       "color": null,
+       "labelColor": null,
+       "labelOutline": null,
+       "sizeMm": null,
+       "lineMm": null
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Zīme",
+       "strokes": [
+        {
+         "color": null,
+         "width": 3,
+         "points": [
+          {
+           "x": 4,
+           "y": 4
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "krāsa nav #rrggbb",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": "red",
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": null,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": "#0070c0",
+       "labelColor": null,
+       "labelOutline": null,
+       "sizeMm": null,
+       "lineMm": null
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Zīme",
+       "strokes": [
+        {
+         "color": null,
+         "width": 3,
+         "points": [
+          {
+           "x": 4,
+           "y": 4
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "par lielu punkta simbolu",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": null,
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 21,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": "#0070c0",
+       "labelColor": null,
+       "labelOutline": null,
+       "sizeMm": null,
+       "lineMm": null
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Zīme",
+       "strokes": [
+        {
+         "color": null,
+         "width": 3,
+         "points": [
+          {
+           "x": 4,
+           "y": 4
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "savs simbols bez vilkumiem",
+   "base": "project.json",
+   "set": {
+    "v": 2,
+    "look": {
+     "base": {
+      "color": null,
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": "#0070c0",
+       "labelColor": null,
+       "labelOutline": null,
+       "sizeMm": null,
+       "lineMm": null
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Zīme",
+       "strokes": []
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "simulācija ar noformējumu",
+   "base": "project-simulated.json",
+   "set": {
+    "look": {
+     "base": {
+      "color": null,
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": "#0070c0",
+       "labelColor": null,
+       "labelOutline": null,
+       "sizeMm": null,
+       "lineMm": null
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Zīme",
+       "strokes": [
+        {
+         "color": null,
+         "width": 3,
+         "points": [
+          {
+           "x": 4,
+           "y": 4
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "simulācija ar mērogotiem simboliem",
+   "base": "project-simulated.json",
+   "set": {
+    "look": {
+     "base": {
+      "color": null,
+      "labelColor": null,
+      "labelOutline": null,
+      "sizeMm": 8,
+      "lineMm": null
+     },
+     "points": {
+      "pt-1": {
+       "color": "#0070c0",
+       "labelColor": null,
+       "labelOutline": null,
+       "sizeMm": null,
+       "lineMm": null
+      }
+     },
+     "symbols": [
+      {
+       "id": "own-1",
+       "name": "Zīme",
+       "strokes": [
+        {
+         "color": null,
+         "width": 3,
+         "points": [
+          {
+           "x": 4,
+           "y": 4
+          },
+          {
+           "x": 30,
+           "y": 30
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "scaleWithMap": true
+    }
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "karte tikai ar mērogu",
+   "base": "project-uncalibrated.json",
+   "set": {
+    "v": 5,
+    "source.georef": "scaled",
+    "source.calibration": {
+     "lines": [
+      {
+       "a": {
+        "x": 0,
+        "y": 0
+       },
+       "b": {
+        "x": 500,
+        "y": 0
+       },
+       "lengthM": 1000
+      }
+     ]
+    }
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "karte tikai ar mērogu vecākā versijā",
+   "base": "project-uncalibrated.json",
+   "set": {
+    "v": 1,
+    "source.georef": "scaled",
+    "source.calibration": {
+     "lines": [
+      {
+       "a": {
+        "x": 0,
+        "y": 0
+       },
+       "b": {
+        "x": 500,
+        "y": 0
+       },
+       "lengthM": 1000
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "v5 bez mēroga",
+   "base": "project-uncalibrated.json",
+   "set": {
+    "v": 5
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "kartei tikai ar mērogu nav režģa",
+   "base": "project-uncalibrated.json",
+   "set": {
+    "v": 5,
+    "source.georef": "scaled",
+    "source.calibration": {
+     "lines": [
+      {
+       "a": {
+        "x": 0,
+        "y": 0
+       },
+       "b": {
+        "x": 500,
+        "y": 0
+       },
+       "lengthM": 1000
+      }
+     ]
+    },
+    "grid": {
+     "type": "lks92",
+     "stepM": 1000
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "laika plāns un zona",
+   "base": "project.json",
+   "set": {
+    "v": 6,
+    "plan": {
+     "timings": [
+      {
+       "routeId": "rt-1",
+       "mode": "hike",
+       "speedKmh": 4.2,
+       "pauseMin": 3,
+       "stepM": 0.75,
+       "start": "2026-12-26T09:00",
+       "deadline": "12:30"
+      }
+     ],
+     "zones": [
+      {
+       "id": "zn-1",
+       "name": "Purvs",
+       "type": "restricted",
+       "points": [
+        {
+         "space": "wgs84",
+         "lat": 56.9,
+         "lng": 24.1
+        },
+        {
+         "space": "wgs84",
+         "lat": 56.9,
+         "lng": 24.2
+        },
+        {
+         "space": "wgs84",
+         "lat": 57,
+         "lng": 24.1
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "plāns vecākā versijā",
+   "base": "project.json",
+   "set": {
+    "v": 1,
+    "plan": {
+     "timings": [],
+     "zones": []
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "v6 bez plāna",
+   "base": "project.json",
+   "set": {
+    "v": 6
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "plāns maršrutam, kura nav",
+   "base": "project.json",
+   "set": {
+    "v": 6,
+    "plan": {
+     "timings": [
+      {
+       "routeId": "rt-nav",
+       "mode": "hike",
+       "speedKmh": 4.2,
+       "pauseMin": 3,
+       "stepM": 0.75,
+       "start": "2026-12-26T09:00",
+       "deadline": "12:30"
+      }
+     ],
+     "zones": []
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "plānā nederīgs ātrums",
+   "base": "project.json",
+   "set": {
+    "v": 6,
+    "plan": {
+     "timings": [
+      {
+       "routeId": "rt-1",
+       "mode": "hike",
+       "speedKmh": 0,
+       "pauseMin": 3,
+       "stepM": 0.75,
+       "start": "2026-12-26T09:00",
+       "deadline": "12:30"
+      }
+     ],
+     "zones": []
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "zona ar diviem stūriem",
+   "base": "project.json",
+   "set": {
+    "v": 6,
+    "plan": {
+     "timings": [],
+     "zones": [
+      {
+       "id": "zn-1",
+       "name": "Purvs",
+       "type": "restricted",
+       "points": [
+        {
+         "space": "wgs84",
+         "lat": 56.9,
+         "lng": 24.1
+        },
+        {
+         "space": "wgs84",
+         "lat": 56.9,
+         "lng": 24.2
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "nezināms zonas veids",
+   "base": "project.json",
+   "set": {
+    "v": 6,
+    "plan": {
+     "timings": [],
+     "zones": [
+      {
+       "id": "zn-1",
+       "name": "Purvs",
+       "type": "cits",
+       "points": [
+        {
+         "space": "wgs84",
+         "lat": 56.9,
+         "lng": 24.1
+        },
+        {
+         "space": "wgs84",
+         "lat": 56.9,
+         "lng": 24.2
+        },
+        {
+         "space": "wgs84",
+         "lat": 57,
+         "lng": 24.1
         }
        ]
       }

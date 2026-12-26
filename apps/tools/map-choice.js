@@ -31,11 +31,13 @@ addEventListener('DOMContentLoaded', () => {
         else out.push(tr('Punkti kartē nebūs redzami. Pārliecinies, ka dalībnieks tos var atrast pēc dotajām koordinātām vai apraksta.', 'Points will not be visible. Make sure the participant can find them from the given coordinates or description.'));
         if (coordinates && !use.tools.includes('coordinateScale') && !(use.show.grid && map.snapshot.grid.type !== 'none')) out.push(tr('Režģis kartē nebūs redzams, tāpēc koordinātas nolasīt nevar.', 'The grid will not be visible, so coordinates cannot be read.'));
         // Scale, grid step and instruments have to fit together: the ruler follows the card scale, the compass edge is 1 : 25 000, the coordinate scale covers one kilometre square.
-        const grid = map.snapshot.grid, measures = use.tools.includes('ruler') || use.tools.includes('compass'), scale = +cfg.scale || 0;
+        // On a simulated grid the step between two lines is worth more: 200 m of a real 1:5 000 map stand for 1000 m.
+        const grid = map.snapshot.grid, sim = routeSuite.sim(grid.simulation), gridStep = sim ? grid.stepM * sim.scale / sim.realScale : grid.stepM;
+        const measures = use.tools.includes('ruler') || use.tools.includes('compass'), scale = +cfg.scale || 0;
         if (map.snapshot.source.georef === 'none') { if (measures || use.tools.includes('coordinateScale')) out.push(tr('Karte nav kalibrēta: attālumu un koordinātas ar instrumentiem noteikt nevar.', 'The map is not calibrated: distance and coordinates cannot be measured with the instruments.')); }
         else {
             if (use.tools.includes('compass') && graded.distance && !given.distance && scale !== COMPASS_SCALE) out.push(tr('Lineāls atbilst kartītes mērogam 1 : ', 'The ruler follows the card scale 1 : ') + fmtNum(scale) + tr('. Kompasa malas centimetri der tikai mērogam 1 : 25 000, tāpēc attālumu lai mēra ar lineālu.', '. The centimetres on the compass edge fit only 1 : 25 000, so distance should be measured with the ruler.'));
-            if (use.tools.includes('coordinateScale') && use.show.grid && grid.stepM > 1000) out.push(tr('Koordinātu noteicējs der kilometra kvadrātam, bet režģa solis ir ', 'The coordinate scale fits a kilometre square, but the grid step is ') + fmtNum(grid.stepM) + tr(' m. RouteMap izvēlies 1000 m vai mazāku soli.', ' m. In RouteMap choose a step of 1000 m or less.'));
+            if (use.tools.includes('coordinateScale') && use.show.grid && gridStep > 1000) out.push(tr('Koordinātu noteicējs der kilometra kvadrātam, bet režģa solis ir ', 'The coordinate scale fits a kilometre square, but the grid step is ') + fmtNum(gridStep) + tr(' m. RouteMap izvēlies 1000 m vai mazāku soli.', ' m. In RouteMap choose a step of 1000 m or less.'));
         }
         // The participant sees the scale of the card as the scale of the map, so it should be the one set in RouteMap.
         const planned = +activeRecord().mapLink?.calc?.printScale || 0;
@@ -46,7 +48,7 @@ addEventListener('DOMContentLoaded', () => {
     }
     // The coordinate scale without a grid: which setting it comes from, and how to turn the grid on.
     function gridNote(record, map) {
-        if (record.mapUse?.mode !== 'digital' || !map || map.snapshot.source.georef === 'none') return '';
+        if (record.mapUse?.mode !== 'digital' || !map || ['none', 'scaled'].includes(map.snapshot.source.georef)) return '';
         const use = settled(record.mapUse, map), none = map.snapshot.grid.type === 'none';
         if (!use.tools.includes('coordinateScale') || use.show.grid && !none) return '';
         return '<p class="route-map-warn" data-map-grid-note>' + (none ? tr('Šajā kartes versijā nav režģa, tāpēc koordinātas nolasīt nevar un koordinātu noteicējs neder. Ieslēdz režģi RouteMap un nodod karti vēlreiz.', 'This map version has no grid, so coordinates cannot be read and the coordinate scale does not work. Turn the grid on in RouteMap and send the map again.')

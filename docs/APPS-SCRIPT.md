@@ -21,9 +21,9 @@ Kods: [`server/apps-script/Code.gs`](../server/apps-script/Code.gs). Tests ar Go
 - `inbox.take {inbox, key}` darbus nolasa, bet nedzēš.
 - `inbox.ack {inbox, key, ids}` dzēš tikai tos darbus, ko vadītājs jau saglabājis.
 
-Klienta puse vēl nav pieslēgta, to darīs posmā D.
+**Izvietotās versijas (2026-12-26):** publiskais serveris «Route īsie kodi» ir **V12**, un to lieto gan produkcija, gan vecā adrese ar V5.13.3. Adrese kopš pirmās izvietošanas nav mainījusies. Bez servera viss strādā ar QR un saiti. Drošība: [SECURITY-APPS-SCRIPT.md](SECURITY-APPS-SCRIPT.md).
 
-**Izvietotā versija:** 2026-12-19 izvietota V2 (`…/AKfycbxg7Xjq…/exec`, GET atbild `"version":2`). No V5.9.5 klients izmanto iesūtni: RouteCards to veido, RouteWrite sūta darbu ar kvīti, Master paņem un apstiprina. Bez iesūtnes viss strādā ar īsajiem kodiem kā V1. Drošība: [SECURITY-APPS-SCRIPT.md](SECURITY-APPS-SCRIPT.md).
+Zemāk versiju sadaļas ir vēsture: ko katra pievienoja un kā to izvietoja. Jaunai versijai seko pēdējās sadaļas soļiem.
 
 ## Izvietošana (vienreiz, ~10 min)
 
@@ -143,7 +143,7 @@ Jaunais režīms «Automātiski, kad visi dalībnieki iesnieguši darbus, vai p�
 
 **Atgriešanās pie V9:** Apps Script → Pārvaldīt izvietošanas → rediģē izvietojumu → izvēlies iepriekšējo versiju (V9) → Izvietot (vai ielīmē [Code-V9.gs](../server/apps-script/Code-V9.gs)). RouteMaster V5.13.0 strādā ar V9: režīms «kad visi iesnieguši» tad darbojas kā «pēc grupas beigām vai saites termiņa», un Master/RouteCards rāda brīdinājumu. V10 jau pierakstītās izsniegšanas V9 joprojām uzskata par izsniegtām (detalizētais); kopīgās saites īsais kopsavilkums V9 gaida grupas beigas vai termiņu.
 
-## V11 (sagatavots, nav izvietots) — kartītes ar pievienotām kolonnām
+## V11 (iekļauts V12) — kartītes ar pievienotām kolonnām
 
 Vajadzīgs tikai attālinātam darbam ar kartītēm, kurām vadītājs pievienojis savas kolonnas ([CARD-COLUMNS.md](CARD-COLUMNS.md)). Pārējais darbojas kā V10; tabulas un termiņi nemainās.
 
@@ -151,7 +151,7 @@ Vajadzīgs tikai attālinātam darbam ar kartītēm, kurām vadītājs pievienoj
 
 **Atgriešanās pie V10:** tajā pašā logā izvēlies iepriekšējo versiju vai ielīmē [Code-V10.gs](../server/apps-script/Code-V10.gs). Kartītes ar pievienotām kolonnām attālināti tad vairs nevar izdot.
 
-## V12 (sagatavots, nav izvietots) — gala vērtējuma stāvoklis dalībniekam
+## V12 (izvietots) — gala vērtējuma stāvoklis dalībniekam
 
 Vadītāja apstiprinājums līdz šim palika tikai RouteMaster, tāpēc attālināts dalībnieks nevarēja uzzināt, vai gala vērtējums jau ir apstiprināts. V12 pievieno vienu darbību `grade.final` un tabulu `finals`; pārējais darbojas kā V11, un kopsavilkumu izsniegšanas laiks nemainās.
 

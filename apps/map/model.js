@@ -7,8 +7,8 @@ const routeMapModel = (handoff => {
         grid: 'lks92', digits: 8, coordinateRounding: 'truncate', angleStepDeg: 0.1, distanceStepM: 1,
         fields: Object.freeze({ from: 'grade', to: 'grade', angle: 'grade', distance: 'grade', legend: 'given', notes: 'off', mark: 'off' })
     });
-    const { MapError, fail, need, copy, isObject, isId, text, count, within, time, sha, shape, list, parse, MAX_LEGS, MAX_JSON, DIGITS } = handoff.kit;
-    const VERSION = 3, MAX_POINTS = 500, GRIDS = ['none', 'lks92', 'mgrs'];
+    const { MapError, fail, need, copy, isObject, isId, text, count, within, time, sha, shape, list, parse, checkSimulation, MAX_LEGS, MAX_JSON, DIGITS } = handoff.kit;
+    const VERSION = 6, MAX_POINTS = 500, GRIDS = ['none', 'lks92', 'mgrs'];
 
     function checkSource(source) {
         need(isObject(source) && ['online', 'image', 'pdf'].includes(source.kind), 'source.kind');
@@ -23,8 +23,8 @@ const routeMapModel = (handoff => {
             need(text(source.fileName, 255), 'source.fileName');
             need(source.kind === 'pdf' ? count(source.page) : source.page === null, 'source.page');
             need(count(source.widthPx) && count(source.heightPx), 'source.widthPx');
-            need(['none', 'calibrated', 'georeferenced'].includes(source.georef), 'source.georef');
-            need(source.georef === 'calibrated' ? isObject(source.calibration) : source.calibration === null, 'source.calibration');
+            need(['none', 'scaled', 'calibrated', 'georeferenced'].includes(source.georef), 'source.georef');
+            need(['calibrated', 'scaled'].includes(source.georef) ? isObject(source.calibration) : source.calibration === null, 'source.calibration');
         }
         shape(source.rights, ['display', 'print', 'export', 'attribution'], 'source.rights');
         for (const use of ['display', 'print', 'export']) need(['unknown', 'allowed', 'denied'].includes(source.rights[use]), 'source.rights.' + use);
@@ -63,14 +63,53 @@ const routeMapModel = (handoff => {
             need(dots <= LOOK.dots, at + '.strokes');
         });
     }
+    // Karte tikai ar mērogu (`scaled`, v5) zina attālumus, bet ne koordinātas, režģi un ziemeļus.
+    const placed = source => !['none', 'scaled'].includes(source.georef);
+    // Laika plāns un zonas `plan` (v6) ir vadītāja darba dati; dalībnieka kartē tie nenonāk. Robežas ir tās pašas, kas dzinējā.
+    const PLAN = Object.freeze({
+        modes: ['walk', 'hike', 'orienteering', 'game', 'instructor', 'car', 'custom'], types: ['restricted', 'risk', 'task'],
+        speedKmh: [0.1, 300], pauseMin: [0, 1440], stepM: [0.2, 2], zones: 200, corners: 500, zoneName: 80
+    });
+    const TIMING = Object.freeze({ mode: 'walk', speedKmh: 4, pauseMin: 0, stepM: 0.75, start: '', deadline: '' });
+    function checkPlan({ plan, routes, source }, raw) {
+        shape(plan, ['timings', 'zones'], 'plan');
+        need(Array.isArray(plan.timings) && plan.timings.length <= 50, 'plan.timings');
+        const seen = new Set();
+        plan.timings.forEach((x, i) => {
+            const at = 'plan.timings[' + i + ']';
+            shape(x, ['routeId', ...Object.keys(TIMING)], at);
+            need(routes.some(r => r.id === x.routeId) && !seen.has(x.routeId), at + '.routeId');
+            seen.add(x.routeId);
+            need(PLAN.modes.includes(x.mode), at + '.mode');
+            for (const key of ['speedKmh', 'pauseMin', 'stepM']) need(within(x[key], ...PLAN[key]), at + '.' + key);
+            need(x.start === '' || /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(x.start) && time(x.start), at + '.start');
+            need(x.deadline === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(x.deadline), at + '.deadline');
+        });
+        list(plan.zones, PLAN.zones, 'plan.zones');
+        plan.zones.forEach((x, i) => {
+            const at = 'plan.zones[' + i + ']';
+            shape(x, ['id', 'name', 'type', 'points'], at);
+            need(text(x.name, PLAN.zoneName) && x.name.trim(), at + '.name');
+            need(PLAN.types.includes(x.type), at + '.type');
+            need(Array.isArray(x.points) && x.points.length >= 3 && x.points.length <= PLAN.corners, at + '.points');
+            for (const pos of x.points) {
+                need(isObject(pos), at + '.points');
+                // Zona drīkst iziet ārpus kartes attēla.
+                if (pos.space === 'wgs84') { shape(pos, ['space', 'lat', 'lng'], at + '.points'); need(!raw && within(pos.lat, -90, 90) && within(pos.lng, -180, 180), at + '.points'); }
+                else { shape(pos, ['space', 'x', 'y'], at + '.points'); need(pos.space === 'image' && source.kind !== 'online' && within(pos.x, -1e6, 1e6) && within(pos.y, -1e6, 1e6), at + '.points'); }
+            }
+        });
+    }
     // Kopīgā daļa projektam un publicētās versijas momentuzņēmumam.
     function checkContent(p) {
         need(text(p.name, 120) && p.name.trim(), 'name');
         checkSource(p.source);
         need(isObject(p.grid) && GRIDS.includes(p.grid.type), 'grid.type');
-        shape(p.grid, p.grid.type === 'none' ? ['type'] : ['type', 'stepM'], 'grid');
-        const raw = p.source.georef === 'none';
+        // `grid.simulation` (v4): simulētais mācību režģis. Tas paliek arī bez zīmēta režģa, jo pēc tā mēra instrumenti.
+        const simulated = 'simulation' in p.grid, raw = !placed(p.source);
+        shape(p.grid, [...(p.grid.type === 'none' ? ['type'] : ['type', 'stepM']), ...(simulated ? ['simulation'] : [])], 'grid');
         if (p.grid.type !== 'none') need(!raw && within(p.grid.stepM, 1, 100000), 'grid.stepM');
+        if (simulated) { need(!raw && p.grid.type !== 'mgrs', 'grid.simulation'); checkSimulation(p.grid.simulation, p.grid.stepM ?? null, 'grid.simulation'); }
         list(p.layers, 50, 'layers');
         const points = list(p.points, MAX_POINTS, 'points');
         p.points.forEach((point, i) => {
@@ -105,13 +144,16 @@ const routeMapModel = (handoff => {
         need(!(raw && p.participantView.grid), 'participantView.grid');
         need(Array.isArray(p.participantView.instruments) && p.participantView.instruments.length <= 10 && p.participantView.instruments.every(x => ['compass', 'protractor', 'ruler'].includes(x)), 'participantView.instruments');
         if ('look' in p) checkLook(p.look, points);
+        if ('plan' in p) checkPlan(p, raw);
         // Drukas profila saturu nosaka drukas dzinējs; šeit pārbauda tikai to, kas vajadzīgs sarakstam.
         list(p.printProfiles, 30, 'printProfiles');
         p.printProfiles.forEach((x, i) => need(text(x.name, 120) && ['instructor', 'participant'].includes(x.audience), 'printProfiles[' + i + ']'));
     }
     const CONTENT = ['name', 'source', 'grid', 'layers', 'points', 'groups', 'routes', 'participantView', 'printProfiles'];
-    const contentKeys = p => 'look' in p ? [...CONTENT, 'look'] : CONTENT;
-    const versionOf = p => p.look?.scaleWithMap ? 3 : 'look' in p ? 2 : 1;
+    const contentKeys = p => [...CONTENT, ...['look', 'plan'].filter(key => key in p)];
+    // No v4 noformējums drīkst būt vai nebūt; v2 un v3 to nozīmē. v6 nozīmē plānu un pieļauj arī simulāciju un karti tikai ar mērogu.
+    const versionOf = p => p.plan ? 6 : p.source.georef === 'scaled' ? 5 : p.grid.simulation ? 4 : p.look?.scaleWithMap ? 3 : 'look' in p ? 2 : 1;
+    const lookIn = (v, p) => v > 3 ? 'look' in p : v > 1;
     function header(value, schema) {
         need(isObject(value) && value.schema === schema, 'schema');
         need(count(value.v), 'v');
@@ -119,7 +161,7 @@ const routeMapModel = (handoff => {
     }
     function validateProject(p) {
         header(p, 'map.project');
-        shape(p, ['schema', 'v', 'id', 'status', 'revision', 'created', 'updated', 'copiedFrom', 'view', ...CONTENT, ...(p.v > 1 ? ['look'] : [])], 'project');
+        shape(p, ['schema', 'v', 'id', 'status', 'revision', 'created', 'updated', 'copiedFrom', 'view', ...CONTENT, ...(lookIn(p.v, p) ? ['look'] : []), ...(p.v === 6 ? ['plan'] : [])], 'project');
         need(isId(p.id), 'id');
         need(['active', 'archived'].includes(p.status), 'status');
         need(count(p.revision), 'revision');
@@ -138,7 +180,8 @@ const routeMapModel = (handoff => {
         need(count(p.projectRevision) && count(p.number), 'number');
         need(time(p.publishedAt), 'publishedAt');
         need(p.engine === null || text(p.engine, 60), 'engine');
-        shape(p.snapshot, [...CONTENT, ...(p.v > 1 ? ['look'] : [])], 'snapshot');
+        need(isObject(p.snapshot), 'snapshot');
+        shape(p.snapshot, [...CONTENT, ...(lookIn(p.v, p.snapshot) ? ['look'] : []), ...(p.v === 6 ? ['plan'] : [])], 'snapshot');
         checkContent(p.snapshot);
         need(p.v === versionOf(p.snapshot), 'v');
         need(p.participantSha256 === null || sha(p.participantSha256), 'participantSha256');
@@ -150,13 +193,15 @@ const routeMapModel = (handoff => {
     // Projekts ar citu saturu (atsaukšana, atgriešanās pie versijas): tukšu noformējumu izņem, un `v` atbilst laukiem.
     function withContent(project, source) {
         const next = { ...copy(project), ...copy(content(source)) };
-        if (!('look' in source)) delete next.look;
+        for (const key of ['look', 'plan']) if (!(key in source)) delete next[key];
         return tidy(next);
     }
     function tidy(p) {
         if (p.look && p.look.base && STYLE.every(key => p.look.base[key] === null)) p.look.base = null;
         for (const [id, style] of Object.entries(p.look?.points || {})) if (STYLE.every(key => style[key] === null) || !p.points.some(x => x.id === id)) delete p.look.points[id];
         if (p.look && !p.look.base && !Object.keys(p.look.points).length && !p.look.symbols.length && !p.look.scaleWithMap) delete p.look;
+        if (p.plan) p.plan.timings = p.plan.timings.filter(x => p.routes.some(r => r.id === x.routeId));
+        if (p.plan && !p.plan.timings.length && !p.plan.zones.length) delete p.plan;
         p.v = versionOf(p);
         return p;
     }
@@ -164,12 +209,12 @@ const routeMapModel = (handoff => {
 
     // Vai izdrukā būtu cita karte: drukas iestatījumi, dalībnieka skats un nosaukums karti nemaina.
     function sameMap(a, b) {
-        const map = p => { const { name, participantView, printProfiles, ...rest } = content(p); return JSON.stringify(rest); };
+        const map = p => { const { name, participantView, printProfiles, plan, ...rest } = content(p); return JSON.stringify([rest, plan?.zones || []]); };
         return map(a) === map(b);
     }
 
     function blankProject({ id, name, source, now }) {
-        const geo = source.georef !== 'none';
+        const geo = placed(source);
         return validateProject({
             schema: 'map.project', v: 1, id, name: name.trim(), status: 'active', revision: 1, created: now, updated: now, copiedFrom: null,
             source: copy(source), grid: geo ? { type: DEFAULTS.grid, stepM: 1000 } : { type: 'none' }, layers: source.kind === 'online' ? [{ id: source.layerId, visible: true, opacity: 1 }] : [],
@@ -201,13 +246,19 @@ const routeMapModel = (handoff => {
         validateProject(project);
         const route = project.routes.find(r => r.id === routeId);
         if (!route) fail('no-route');
-        if (project.source.georef === 'none') fail('uncalibrated');
+        if (!placed(project.source)) fail(project.source.georef === 'scaled' ? 'scale-only' : 'uncalibrated');
         const total = route.pointIds.length - 1;
         if (total < 1) fail('short-route');
         if (total > MAX_LEGS) fail('long-route', String(total));
         const rules = { ...DEFAULTS, ...options, fields: { ...DEFAULTS.fields, ...options.fields } };
         if (rules.coordinateRounding !== 'truncate') fail('invalid', 'coordinateRounding');
-        if (measure.grid !== rules.grid || ![rules.grid, 'mgrs'].includes(project.grid.type)) fail('grid-mismatch', project.grid.type + '/' + measure.grid);
+        // Simulētā projektā der tikai simulētie skaitļi un otrādi: īstie un simulētie nekad nesajaucas.
+        const simulation = project.grid.simulation;
+        if (simulation) {
+            if (measure.grid !== 'simulated') fail('grid-mismatch', 'simulated/' + measure.grid);
+            rules.grid = 'simulated'; rules.printScale = simulation.scale;
+            if (measure.planar.some(p => [p.e, p.n].some(v => !within(Math.round(v * 1000) / 1000, 0, 999999.999)))) fail('simulation-range');
+        } else if (measure.grid !== rules.grid || ![rules.grid, 'mgrs'].includes(project.grid.type)) fail('grid-mismatch', project.grid.type + '/' + measure.grid);
         need(rules.angleStepDeg > 0 && rules.distanceStepM > 0 && count(rules.printScale), 'rules');
         need(measure.planar.length === total + 1 && measure.legs.length === total && measure.planar.every((p, i) => p.id === route.pointIds[i]), 'measure');
         const points = route.pointIds.map(id => project.points.find(p => p.id === id));
@@ -221,7 +272,7 @@ const routeMapModel = (handoff => {
                 map: { projectId: project.id, projectRevision: project.revision, routeId, publishedMapId: options.publishedMapId || null },
                 calc: {
                     engine: measure.engine, grid: rules.grid, angleFrom: 'gridNorth', distance: 'gridPlane', digits: rules.digits,
-                    coordinateRounding: rules.coordinateRounding, angleStepDeg: rules.angleStepDeg, distanceStepM: rules.distanceStepM, printScale: rules.printScale
+                    coordinateRounding: rules.coordinateRounding, angleStepDeg: rules.angleStepDeg, distanceStepM: rules.distanceStepM, printScale: rules.printScale, ...(simulation && { simulation: copy(simulation) })
                 },
                 fields, pointNames: points.map(p => p.name),
                 planar: measure.planar.map(({ id, e, n }) => ({ id, e, n })),
@@ -240,6 +291,22 @@ const routeMapModel = (handoff => {
     }
     // MGRS ir tikai kartes režģis: leņķus, attālumus un atbildes vienmēr rēķina LKS-92.
     const answerGrid = project => project.grid.type === 'mgrs' ? { ...project, grid: { ...project.grid, type: DEFAULTS.grid } } : project;
-    return { answerGrid, withContent, tidy, versionOf, STYLE, LOOK, DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, sameMap, blankProject, publishedFrom, gridDigits, buildHandoff };
+    // Simulētā projektā Studio un kartīte rāda dzinēja simulētos skaitļus; `measureRoute` vienmēr paliek īstais.
+    const measured = (engine, project, routeId) => project.grid.simulation ? engine.simulateRoute(project, routeId) : engine.measureRoute(answerGrid(project), routeId);
+    // Piesaistes precizitāte vārdos. To katrreiz rēķina dzinējs no punktiem; null, ja karte nav piesaistīta pēc punktiem vai dzinējs to neprot.
+    function accuracy(engine, source, english = false) {
+        if (source.georef !== 'calibrated' || !engine.calibrationAccuracy) return null;
+        const x = engine.calibrationAccuracy(source), m = v => (v < 10 ? v.toFixed(1).replace('.', english ? '.' : ',') : Math.round(v)) + ' m';
+        const errors = (max, rms) => max === null ? (english ? 'error unknown' : 'kļūda nav zināma') : english ? 'largest error ' + m(max) + ', RMSE ' + m(rms) : 'lielākā kļūda ' + m(max) + ', RMSE ' + m(rms);
+        return { state: x.accuracy, title: engine.accuracyVerdict(x.accuracy, english ? 'en' : 'lv'), limit: m(x.targetM),
+            checks: x.checkResiduals.length ? errors(x.checkMaxM, x.checkRmsM) : null, pairs: errors(x.residualM, x.rmsM) };
+    }
+    // Pastāvīgā zīme visur, kur redzami simulētie skaitļi.
+    function simulationText({ scale, realScale }, english = false) {
+        const n = v => v.toLocaleString('lv-LV');
+        return english ? { mark: 'Simulated training grid 1:' + n(scale), note: '1 km on the map = ' + n(1000 * realScale / scale) + ' m on the ground', real: 'Real map scale 1:' + n(realScale) }
+            : { mark: 'Simulēts mācību režģis 1:' + n(scale), note: '1 km kartē = ' + n(1000 * realScale / scale) + ' m dabā', real: 'Īstais kartes mērogs 1:' + n(realScale) };
+    }
+    return { accuracy, placed, measured, simulationText, answerGrid, withContent, tidy, versionOf, STYLE, LOOK, PLAN, TIMING, DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, sameMap, blankProject, publishedFrom, gridDigits, buildHandoff };
 })(typeof module !== 'undefined' ? require('./handoff.js') : routeMapHandoff);
 if (typeof module !== 'undefined') module.exports = routeMapModel;

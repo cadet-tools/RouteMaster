@@ -1,6 +1,36 @@
 # RouteMaster darbu žurnāls
 
-## 2026-12-26 · V5.18.0 — noslēdzošie labojumi pirms publicēšanas
+## 2026-12-26 · V5.19.0 — RouteMap Studio pamatfunkcijas (tikai testa videi, gaida aprobāciju)
+
+Dzinējs 0.21.0. Zars `claude/project-thread-ahz3y2` abos repozitorijos. Pilns stāvoklis un nākamais solis: [STUDIO-STATUS.md](STUDIO-STATUS.md); datu formāts: [ROUTEMAP-MODEL.md](ROUTEMAP-MODEL.md).
+
+- Savas kartes piesaiste: saskaņošana ar tiešsaistes karti, neatkarīgi pārbaudes punkti, RMSE, lielākā kļūda un maināma robeža (10 m), kas tikai brīdina. Atsevišķi karte tikai ar mērogu, bez koordinātām.
+- Imports: fails, nomešana ar peli, https adrese, PDF lapa ar priekšskatījumu.
+- Simulētais mācību režģis no jau gatavajiem zariem.
+- Maršruta plānotājs: tempi, pauzes, soļi, starts, «finišā līdz», zonas, GPX, laika tabula. Punktus un maršrutus var ņemt no V1, V2 un GPX failiem vai citas saglabātas kartes.
+- Atrasts un salabots: mēroga logā pēc pirmā nogriežņa parādījās garuma lauks, un attēls starp klikšķiem nobīdījās. Tāpēc arī `map-calibrate` reizēm neizdevās.
+- Shēmas: v4 simulētais režģis, v5 tikai mērogs, v6 plāns un zonas. Agrākas kartes nemainās.
+- Testi: jauni `map-calibrate`, `map-plan`; pārējie ir uzskaitīti stāvokļa lapā. Nav pārbaudīts: Firefox, WebKit, īsts telefons, īsti skenējumi, īsti karšu serveri, papīrs.
+
+## 2026-12-26 · Route saimes attīstības plāns (tikai dokumentācija)
+
+- Īpašnieka jaunais koncepts: Route ir neatkarīga platforma; Virtual Compass V2 vairs nav atsevišķs nākotnes produkts, tā tāfele pāriet uz RouteDemo, instrumenti uz RouteTools; jauns modulis ir arī RouteAction. Misija un VK2 paliek neatkarīgi avoti.
+- Jauni dokumenti: [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md) (vienīgais spēkā esošais plāns), [ROUTE-TAKEOVER.md](ROUTE-TAKEOVER.md), [LEARNING-MATERIALS.md](LEARNING-MATERIALS.md), [ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md), [ROUTEDEMO-ROUTETOOLS.md](ROUTEDEMO-ROUTETOOLS.md). [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md) pārrakstīts; pārējās atsauces saskaņotas.
+- Konstatēts: kalibrēšanas commit uzliekas uz 5.18.0 un dzinēja 0.20.4 bez simulētā režģa (tikai teksta savietojamība, bez būves un testiem). Četrām mācību tēmām saturs Git nav: agrākās lapas ir nepublicētajā CADET.LV vietnē.
+- Kods, versija, `engine.lock.json`, testa un publiskā vide nav mainīta. Testi nav palaisti; pārbaudītas dokumentu saites.
+- Īpašnieka lēmumi pēc apskates: kalibrēšana pirms simulētā režģa, mērķis līdz 10 m neatkarīgajos pārbaudes punktos, robeža konfigurējama, mēroga kalibrēšana atsevišķi, viss kopīgajā dzinējā. Uzdevums: [ROUTEMAP-CALIBRATION.md](ROUTEMAP-CALIBRATION.md). Programmēšana nav sākta.
+- Konstatēts: esošais `residualM` ir lielākā kļūda, nevis RMSE; neatkarīgu pārbaudes punktu nav nevienā avotā; VK2 kļūda ir Web Mercator vienībās, nevis metros dabā.
+- Īpašnieka precizējums: 10 m attiecas uz katru pārbaudes punktu, papildus rāda kopējo RMSE un lielāko kļūdu. Vecās Mozello lapas ir nelietojami prototipi, tās nepārņem un nemeklē; trūkstošās četras tēmas izstrādā RouteDemo un RouteLab posmā.
+
+## 2026-12-26 · V5.18.0 — publicēts, aprobācijas posms noslēgts
+
+- **Publicēts** <https://routemaster.cadet-latvia.workers.dev>: commit `2fb8df7`, tags `v5.18.0`, dzinējs 0.20.4, publiskais Apps Script V12. Vecā adrese paliek ar V5.13.3 kā atgriešanās ceļš.
+- Pilnais komplekts vienā palaišanā sekmīgs uz `15d6286` ([51856516949](https://github.com/cadet-tools/RouteMaster/actions/runs/51856516949)); pēc tā mainīta tikai publicēšanas konfigurācija un dokumentācija. Publiskajā adresē faili sakrīt ar būvi, iziet `map-to-grade`, `activity-modes` un `sync-devices` ar imitētu serveri un Google ([51859928977](https://github.com/cadet-tools/RouteMaster/actions/runs/51859928977)).
+- Dokumentācija sakārtota pēc faktiskā stāvokļa: [AGENTS.md](../AGENTS.md) ir ieejas punkts, vecie dokumenti ir [arhīvā](archive/README.md).
+- Nav pārbaudīts: īsta Google pieteikšanās jaunajā adresē, īsts telefons tajā, atgriešanās ar darbplūsmu uz agrāku tagu.
+- Nākamais posms tolaik: [RouteGo un RouteLab](ROUTEGO-ROUTELAB.md); aizstāts ar [attīstības plānu](ROUTE-ROADMAP.md).
+
+Labojumi:
 
 - 27C, RouteWrite «Pārbaudīt kopsavilkumu»: kopsavilkuma pieprasījums lietoja darba sūtīšanas kļūdas tekstu, tāpēc rādīja «Neizdevās nosūtīt», un pēc veiksmīgas saņemšanas to nenoņēma. Tagad pārbaudei ir savs paziņojums (darbs ir iesniegts; kas notika ar pārbaudi), un veiksmīga atbilde noņem iepriekšējos. Pārbaude darbu nesūta; vienlaikus notiek tikai viena sūtīšana un viena pārbaude.
 - Detalizētais kopsavilkums, posmi: kļūdu un neaizpildīto skaits bija pareizs, bet atbildes pielaidē pazuda, ja posmā bija arī kļūda. Tagad birkas rāda visu, un to summa atbilst rindām (`scripts/result-groups.mjs`).
@@ -49,6 +79,20 @@
 - Ap 15:15 UTC vide sāka atbildēt 429 uz visu. Ticamākais cēlonis: Cloudflare bezmaksas dienas limitu iztērēja pašu tiešsaistes pārbaudes (14 izvietošanas dienā). Cloudflare panelī tas nav apskatīts.
 - Lokāli mērīts: seši pārlūka testi kopā 1672 pieprasījumi, agrāk vismaz 13 551 (divi testi tajā mērījumā nepaspēja beigties). `smoke.mjs`: 466, nav mainīts. Pārbaudes nav izņemtas; sk. [TEST-ENV.md](TEST-ENV.md).
 - Lietotne nav mainīta. Tiešsaistē labojums vēl nav palaists: jāgaida limita atjaunošanās 00:00 UTC.
+
+## 2026-12-24 — simulētais mācību režģis: RouteCards, RouteCheck un RouteMaster (atsevišķā zarā, nav testa vidē)
+
+- Kartīte no RouteMap ar simulētu režģi nodod uzdevumam tikai abus mērogus (`sim`), arī papīra kartei; rezultātā paliek tas pats. Apzīmējums «Simulēts mācību režģis 1:25 000» un «1 km kartē = 200 m dabā» ir kartītē, vērtēšanas un sākšanas lapā, prezentācijā, RouteCheck (arī drukā), RouteMaster sarakstos un CSV. CSV kolonna «Režģis» ir tikai tad, ja izlasē ir simulēts darbs.
+- Ja kartītei uzliek citu mērogu nekā simulētajam režģim, lapa par to brīdina. Koordinātu noteicēja brīdinājums rēķina ar simulēto režģa soli.
+- `Code.gs` un vērtēšanas formulas nav mainītas. Reizinātāja kodā nav: `sim-grid-flow` pārbauda divus mērogu pārus.
+- Testi: `sim-grid-flow` (klātienē, parasta un simulēta kartīte), `sim-grid-remote` (attālināti, digitāla karte, īstais Code.gs atmiņā). `sim-grid-path` iziet visu ceļu no Studio līdz rezultātam un pārrēķina koordinātas, leņķus un attālumus; tam vajag dzinēju ar simulāciju, ar imitāciju tas tiek izlaists. Ar priekšlaidienu 0.21.0-rc1 iziet arī pārējie karšu testi. `engine.lock.json` paliek 0.20.2. Druka uz papīra un īsts tālrunis nav pārbaudīti.
+- Produkcijā un testa vidē nekas nav publicēts.
+
+## 2026-12-24 — simulētais mācību režģis: RouteWrite daļa (atsevišķā zarā, testa vidē nav)
+
+- Dalībnieks visās darba lapās un rezultātā redz simulācijas zīmi, arī ar papīra karti (attālināti izsniegtam rezultātam mērogu pieliek ierīce, jo serveris to nezina); kartē arī ekrāna mērogs ir simulētajā sistēmā. Uzdevums bez `sim` izskatās kā līdz šim.
+- Karti ar citu simulāciju nekā uzdevumā RouteWrite atsaka. Pārbaudes: `write-simulation` un `write-map-panel` daļa `simulated`.
+- Ar dzinēja 0.21.0 priekšlaidienu pārbaudīts: izdomātie numuri stāv pareizajās līnijās, un lineāls, kompasa mala un koordinātu noteicējs ir tieši 5 reizes mazāki nekā īstajā 1:25 000 kartē tajā pašā skatā. Dzinēju bez simulācijas atbalsta (0.20.2) RouteWrite simulētai kartei atsaka. Ar gala laidienu, īstu karti un telefonā nav pārbaudīts.
 
 ## 2026-12-24 · V5.15.0 — atkārtotās aprobācijas 23 punktu apvienošana (tikai testa vidē)
 
@@ -113,6 +157,7 @@
 - Jauns tests `tests/notices-devices.cjs`: dators un telefons, īstais Code.gs, imitēts Google.
 - Nav pārbaudīts: īsta Google pieteikšanās, īsts telefons, vēstules piegāde īstā pastkastē.
 - Nākamais: īpašnieks pieslēdzas testa vidē ar atsevišķu Google kontu.
+
 ## 2026-12-23 — praktiskās aprobācijas 9.–12. un 15. punkts: darbs nepazūd starp kodu un rezultātiem
 
 **Atkārtotā kļūda.** Kartīte no RouteMap, nodarbība sākta RouteCards bez aktivitātes, dalībnieka darbs ievadīts ar īso kodu divas reizes. Pirmā reize izlietoja vienreizējo kodu un ielika laukā garu saiti, otrā atbildēja «Kods nav atrasts», un nākamais mēģinājums izdzēsa vienīgo darba kopiju (tā bija tikai cilnes atmiņā).
@@ -889,6 +934,7 @@ Zars `claude/project-thread-anlxb2`. `baseline/` nav mainīts. Apraksts: [ROUTEW
 - **Vajag** dzinēju pēc 0.18.0 (V2 PR 40). Ar 0.17.2 metodes logs rāda skatus zem cita un kompass atveras kā iepriekš.
 - **Testi**: `write-map-panel` (jaunas daļas `frame`, `orient`, `permissions`) ar 0.18.0 un PR 40, `write-map-choice`, `write-map-none` ar 0.17.2, Chromium, zīmētas kartes flīzes.
 - **Nav pārbaudīts**: īsts telefons, īstās LVM kartes, Firefox un Safari pēc šīm izmaiņām.
+
 ## 2026-12-23 — RouteCards sagatavošanas soļi un izpildes veids (32 punktu 5., 6., 7. un 8. punkts; nav publicēts)
 Zars `claude/project-thread-7stusl`, no c2d52b1. Apraksts: [CARD-PREPARE.md](CARD-PREPARE.md). `baseline/` nav mainīts, serveris nav mainīts.
 - **Soļu josla** kartītei, vērtēšanai un uzdevumu sākšanai; vērtēšanu apstiprina pirms pirmās publicēšanas, atkārtoti tikai pēc tās maiņas.

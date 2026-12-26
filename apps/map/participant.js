@@ -3,7 +3,7 @@
 // Karte ir vai nu `online` (kopīgā dzinēja slānis noteiktās robežās), vai `image` (pievienots attēls).
 // Punkta vieta ir daļa 0–1 no kreisās un augšējās malas; tiešsaistes kartē to mēra Web Mercator plaknē.
 const routeMapParticipant = (() => {
-    const VERSION = 3, MAX_TEXT = 1500, FILE_LIMIT = 40e6, NAMELESS = '·';
+    const VERSION = 5, MAX_TEXT = 1500, FILE_LIMIT = 40e6, NAMELESS = '·';
     const MESSAGES = {
         invalid: 'Uzdevuma karte ir bojāta vai nepilnīga.',
         newer: 'Uzdevuma karte veidota jaunākā programmas versijā. Atjauno lapu un mēģini vēlreiz.',
@@ -27,18 +27,27 @@ const routeMapParticipant = (() => {
     const count = v => Number.isSafeInteger(v) && v >= 1;
     const text = (v, max) => typeof v === 'string' && v.length <= max;
 
-    function checkGrid(grid, where) {
+    // v4 pievieno `simulation` (simulētais mācību režģis) un to vienmēr satur. Tā paliek arī tad, ja režģi nerāda: pēc tās mēra instrumenti.
+    function checkGrid(grid, where, v) {
         need(isObject(grid) && ['none', 'lks92', 'mgrs'].includes(grid.type), where);
-        shape(grid, grid.type === 'none' ? ['type'] : ['type', 'stepM'], where);
+        shape(grid, [...(grid.type === 'none' ? ['type'] : ['type', 'stepM']), ...(v === 4 ? ['simulation'] : [])], where);
         need(grid.type === 'none' || within(grid.stepM, 1, 100000), where);
+        if (v !== 4) return;
+        const s = grid.simulation, at = where + '.simulation';
+        shape(s, ['realScale', 'scale', 'anchor', 'as'], at);
+        need(grid.type !== 'mgrs' && count(s.realScale) && count(s.scale) && s.scale > s.realScale && s.scale <= 1e6, at);
+        for (const key of ['anchor', 'as']) { shape(s[key], ['e', 'n'], at); need(['e', 'n'].every(k => Number.isSafeInteger(s[key][k]) && within(s[key][k], 0, 999999)), at); }
+        if (grid.type === 'none') return;
+        const step = grid.stepM * s.scale / s.realScale, on = (x, by) => Math.abs(x / by - Math.round(x / by)) < 1e-9;
+        need(on(step, 1) && ['e', 'n'].every(k => on(s.anchor[k], grid.stepM) && on(s.as[k], step)), at);
     }
     // Noformējums (tikai v2): stili pēc punkta kārtas numura sarakstā; vilkumi īsā pierakstā [krāsa, biezums, [x, y, x, y …]].
     const STYLE = ['color', 'labelColor', 'labelOutline', 'sizeMm', 'lineMm'], hex = v => v === null || typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
     const checkStyle = s => need(Array.isArray(s) && s.length === 5 && s.slice(0, 3).every(hex) && (s[3] === null || within(s[3], 3, 20)) && (s[4] === null || within(s[4], .1, 2)), 'look');
     // v3 pievieno `scaleWithMap: true`: simboli ekrānā aug un sarūk līdzi kartei.
     function checkLook(look, points, v) {
-        shape(look, ['base', 'points', 'symbols', ...(v > 2 ? ['scaleWithMap'] : [])], 'look');
-        need(v < 3 || look.scaleWithMap === true, 'look.scaleWithMap');
+        shape(look, ['base', 'points', 'symbols', ...(v === 3 || v > 3 && 'scaleWithMap' in look ? ['scaleWithMap'] : [])], 'look');
+        need(!('scaleWithMap' in look) || look.scaleWithMap === true, 'look.scaleWithMap');
         if (look.base !== null) checkStyle(look.base);
         need(Array.isArray(look.points) && look.points.every(x => Array.isArray(x) && x.length === 2 && Number.isSafeInteger(x[0]) && x[0] >= 0 && x[0] < points), 'look.points');
         for (const [, style] of look.points) checkStyle(style);
@@ -59,11 +68,13 @@ const routeMapParticipant = (() => {
     }
     const openLook = look => ({ ...(look.scaleWithMap && { scaleWithMap: true }), base: look.base && openStyle(look.base), points: Object.fromEntries(look.points.map(([i, s]) => ['p-' + (i + 1), openStyle(s)])),
         symbols: look.symbols.map(({ id, strokes }) => ({ id, name: id, strokes: strokes.map(([color, width, v]) => ({ color, width, points: v.flatMap((x, i) => i % 2 ? [] : [{ x, y: v[i + 1] }]) })) })) });
+    const hasLook = data => data.v > 3 ? 'look' in data : data.v > 1;
     function validate(data) {
         need(isObject(data) && data.schema === 'map.participant' && count(data.v), 'schema');
         if (data.v > VERSION) fail('newer', String(data.v));
         const online = 'online' in data;
-        shape(data, ['schema', 'v', 'id', online ? 'online' : 'image', 'points', 'routes', 'attribution', ...(data.v > 1 ? ['look'] : [])], 'participant');
+        need(!online || data.v !== 5, 'v');
+        shape(data, ['schema', 'v', 'id', online ? 'online' : 'image', 'points', 'routes', 'attribution', ...(hasLook(data) ? ['look'] : [])], 'participant');
         need(isId(data.id), 'id');
         if (online) {
             const { layerId, overlays, bounds, grid } = data.online || {};
@@ -71,25 +82,30 @@ const routeMapParticipant = (() => {
             need(isId(layerId) && Array.isArray(overlays) && overlays.length <= 10 && overlays.every(isId), 'online.layerId');
             shape(bounds, ['south', 'west', 'north', 'east'], 'online.bounds');
             need(within(bounds.south, -85, 85) && within(bounds.north, -85, 85) && within(bounds.west, -180, 180) && within(bounds.east, -180, 180) && bounds.south < bounds.north && bounds.west < bounds.east, 'online.bounds');
-            checkGrid(grid, 'online.grid');
+            checkGrid(grid, 'online.grid', data.v);
         } else {
             const { image } = data;
             shape(image, ['assetId', 'sha256', 'widthPx', 'heightPx', 'calibration', 'grid'], 'image');
             need(isId(image.assetId) && /^[0-9a-f]{64}$/.test(image.sha256) && count(image.widthPx) && count(image.heightPx), 'image');
-            const c = image.calibration;
-            if (c !== null) {
+            const c = image.calibration, scaled = data.v === 5;
+            // v5: karte tikai ar mērogu. Nogriežņi ir attēla vietas un garumi, koordinātu tur nav.
+            if (scaled) {
+                shape(c, ['lines'], 'image.calibration');
+                need(Array.isArray(c.lines) && c.lines.length >= 1 && c.lines.length <= 2 && image.grid?.type === 'none', 'image.calibration');
+                for (const x of c.lines) { shape(x, ['a', 'b', 'lengthM'], 'image.calibration'); need(within(x.lengthM, .001, 1e7), 'image.calibration'); for (const end of [x.a, x.b]) { shape(end, ['x', 'y'], 'image.calibration'); need(Object.values(end).every(v => within(v, -1e7, 1e7)), 'image.calibration'); } }
+            } else if (c !== null) {
                 shape(c, ['grid', 'pairs', 'residualM'], 'image.calibration');
                 need(c.grid === 'lks92' && (c.residualM === null || within(c.residualM, 0, 1e6)) && Array.isArray(c.pairs) && c.pairs.length >= 2 && c.pairs.length <= 20, 'image.calibration');
                 for (const x of c.pairs) { shape(x, ['x', 'y', 'e', 'n'], 'image.calibration'); need(Object.values(x).every(v => within(v, -1e7, 1e7)), 'image.calibration'); }
             }
-            checkGrid(image.grid, 'image.grid');
+            checkGrid(image.grid, 'image.grid', data.v);
             need(c !== null || image.grid.type === 'none', 'image.grid');
         }
         need(Array.isArray(data.points) && data.points.length <= 500, 'points');
         for (const p of data.points) { shape(p, ['name', 'symbol', 'x', 'y'], 'points'); need(text(p.name, 10) && text(p.symbol, 20) && p.symbol && within(p.x, 0, 1) && within(p.y, 0, 1), 'points'); }
         need(Array.isArray(data.routes) && data.routes.length <= 50 && data.routes.every(r => Array.isArray(r) && r.length <= 61 && r.every(at => Array.isArray(at) && at.length === 2 && at.every(v => within(v, 0, 1)))), 'routes');
         need(text(data.attribution, 300), 'attribution');
-        if (data.v > 1) checkLook(data.look, data.points.length, data.v);
+        if (hasLook(data)) checkLook(data.look, data.points.length, data.v);
         return data;
     }
 
@@ -105,13 +121,20 @@ const routeMapParticipant = (() => {
         return { space: 'wgs84', lat: (Math.atan(Math.exp(m)) - Math.PI / 4) * 360 / Math.PI, lng: b.west + x * (b.east - b.west) };
     }
 
+    // Pārbaudes punkti, izslēgtie punkti un robeža ir vadītāja darba dati, tāpēc nodod tikai to, no kā rodas kartes vieta.
+    function calibrationOf({ georef, calibration: c }) {
+        if (georef !== 'calibrated' && georef !== 'scaled') return null;
+        const { grid, pairs, residualM, lines } = JSON.parse(JSON.stringify(c));
+        return georef === 'scaled' ? { lines } : { grid, pairs, residualM };
+    }
+
     // Vadītāja pusē no publicētās versijas: tikai atļautie lauki, katrs nosaukts. Koordinātas neraksta, tikai vietu kartē.
     // `show` aizstāj projekta `participantView`, jo gala izvēli vadītājs izdara RouteCards. `text` ir tieši tas, ko sūta un kam rēķina kontrolsummu.
     // `routeId`: kartītes maršruts. Tad citu grupu maršrutus dalībniekam nedod. Bez tā dod visus, kā agrāk izsniegtajos uzdevumos.
     // `answers`: koordinātu sistēma, kurā ir kartītes dotie un vērtētie skaitļi. MGRS ir tikai vadītāja kartes slānis,
     // tāpēc uzdevumā dalībnieks redz to režģi, kurā viņu vērtē. Bez šīs izvēles režģis paliek kā versijā (agrāk izdotiem uzdevumiem).
     function from(published, { show = {}, routeId = null, answers = null } = {}) {
-        need(isObject(published) && published.schema === 'map.published' && [1, 2, 3].includes(published.v), 'published');
+        need(isObject(published) && published.schema === 'map.published' && [1, 2, 3, 4, 5, 6].includes(published.v), 'published');
         const { snapshot: s } = published, view = { ...s.participantView, ...show }, { source } = s, online = source.kind === 'online';
         for (const key of ['points', 'names', 'route', 'grid']) need(typeof view[key] === 'boolean', 'show.' + key);
         // PDF failā var būt arī citas lapas, tāpēc oriģinālu dalībniekam nedod.
@@ -133,12 +156,12 @@ const routeMapParticipant = (() => {
         const placed = view.points ? s.points.map(p => ({ id: p.id, name: view.names ? p.name : '', symbol: p.symbol, ...place(p) })).sort((a, b) => a.x - b.x || a.y - b.y) : [];
         const points = placed.map(({ id, ...p }) => p), look = s.look && points.length ? packLook(s.look, placed) : null;
         need(answers === null || answers === 'lks92', 'answers');
-        const grid = view.grid && source.georef !== 'none' ? { ...s.grid, ...(answers && s.grid.type === 'mgrs' && { type: answers }) } : { type: 'none' };
+        const scaled = source.georef === 'scaled', grid = view.grid && source.georef !== 'none' && !scaled ? { ...s.grid, ...(answers && s.grid.type === 'mgrs' && { type: answers }) } : { type: 'none', ...(s.grid.simulation && { simulation: s.grid.simulation }) };
         const data = validate({
-            schema: 'map.participant', v: look?.scaleWithMap ? 3 : look ? 2 : 1, id: published.id,
+            schema: 'map.participant', v: scaled ? 5 : s.grid.simulation ? 4 : look?.scaleWithMap ? 3 : look ? 2 : 1, id: published.id,
             ...(online
                 ? { online: { layerId: source.layerId, overlays: s.layers.filter(l => l.visible && l.id !== source.layerId).map(l => l.id), bounds, grid } }
-                : { image: { assetId: source.assetId, sha256: source.sha256, widthPx: source.widthPx, heightPx: source.heightPx, calibration: source.georef === 'calibrated' ? JSON.parse(JSON.stringify(source.calibration)) : null, grid } }),
+                : { image: { assetId: source.assetId, sha256: source.sha256, widthPx: source.widthPx, heightPx: source.heightPx, calibration: calibrationOf(source), grid } }),
             points, routes: view.route ? routes.map(r => r.pointIds.map(id => { const { x, y } = place(s.points.find(p => p.id === id)); return [x, y]; })) : [],
             attribution: source.rights.attribution, ...(look && { look })
         });
@@ -159,10 +182,10 @@ const routeMapParticipant = (() => {
         const grid = { ...(online || image).grid }, now = '2000-01-01T00:00:00.000Z';
         return {
             schema: 'map.project', v: data.v, id: data.id, name: 'Uzdevuma karte', status: 'active', revision: 1, created: now, updated: now, copiedFrom: null,
-            source: online ? { kind: 'online', layerId: online.layerId, georef: 'georeferenced', rights } : { kind: 'image', assetId: image.assetId, sha256: image.sha256, fileName: 'karte', page: null, widthPx: image.widthPx, heightPx: image.heightPx, georef: image.calibration ? 'calibrated' : 'none', calibration: image.calibration, rights },
+            source: online ? { kind: 'online', layerId: online.layerId, georef: 'georeferenced', rights } : { kind: 'image', assetId: image.assetId, sha256: image.sha256, fileName: 'karte', page: null, widthPx: image.widthPx, heightPx: image.heightPx, georef: data.v === 5 ? 'scaled' : image.calibration ? 'calibrated' : 'none', calibration: image.calibration, rights },
             grid, layers: online ? [online.layerId, ...online.overlays].map(id => ({ id, visible: true, opacity: 1 })) : [],
             points, groups: [], routes, view: null,
-            participantView: { points: points.length > 0, names: true, route: routes.length > 0, grid: grid.type !== 'none', instruments: [] }, printProfiles: [], ...(data.v > 1 && { look: openLook(data.look) })
+            participantView: { points: points.length > 0, names: true, route: routes.length > 0, grid: grid.type !== 'none', instruments: [] }, printProfiles: [], ...(hasLook(data) && { look: openLook(data.look) })
         };
     }
 

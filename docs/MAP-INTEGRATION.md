@@ -1,6 +1,6 @@
 # Karšu integrācija RouteMaster moduļos
 
-Statuss (2026-12-25): darbojas un ir aprobēts (27, 27A–27C). Ieslēdz ar būves slēdžiem; bez tiem kartes daļas nav. Kartes datu modelis: [ROUTEMAP-MODEL.md](ROUTEMAP-MODEL.md).
+Statuss (2026-12-25): darbojas un ir aprobēts (27, 27A–27C). Ieslēdz ar būves slēdžiem; bez tiem kartes daļas nav. Kartes datu modelis: [ROUTEMAP-MODEL.md](ROUTEMAP-MODEL.md). Karšu nodošana jaunajiem moduļiem: [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md).
 
 ```mermaid
 flowchart LR
@@ -35,11 +35,12 @@ Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitor
 - **Aktivitātes un grupas konteksts** ceļo tikai adresē: `?activity=<id>&group=<id>`, tāpat kā citos rīkos, un to pārbauda `routeSuite.context()`. Jaunu datu nav. RouteMaster grupā ir četras izvēles: esoša vai jauna kartīte, esoša (`routemap/?…#<projekts>/cards`) vai jauna (`routemap/?…&new=1`) karte. RouteMap nodod `routecards/?map=<nonce>&activity=&group=`, un RouteCards izveido kartīti uzreiz šai grupai, tāpat kā ar «Jauna kartīte» (`new=1`). Bez konteksta kartīte nonāk tikai bibliotēkā, kā līdz šim.
 - **Kartes veids RouteMaster:** kartītei no RouteMap pie uzdevuma redzams «Kartes veids: fiziska / interaktīva / nav izvēlēts». To izvēlas tikai RouteCards.
 - **Versijas piesaiste:** grupas nodarbība un pārkārtojums saglabā to kartes versiju, ar kuru tie izveidoti. Jaunāka karte vai izmainīta kartīte izdoto darbu nemaina. Pēc izdošanas vadītājs var pārvietot punktus, publicēt nākamo versiju un arhivēt karti; izdotā versija, uzdevuma saite un vērtējums paliek. Karti ar publicētām versijām izdzēst nevar. To klātienē un attālināti pārbauda `map-to-grade` un `map-remote`.
+- **Simulēts mācību režģis:** kartītē `mapLink.calc.grid: 'simulated'` un `calc.simulation`, publicētajā uzdevumā tikai `sim: { scale, realScale }` (arī papīra kartei), rezultātā `detail.sim` un dalībnieka rezultātā `sim`. Reizinātājs vienmēr ir `scale / realScale`; to un tekstus dod `routeSuite.sim`, `simText`, `simChip`. Nodotam uzdevumam režīms vairs nemainās, jauna nodarbība to ņem no kartītes. Vērtēšana un `Code.gs` nemainās, jo atbildes un mērogs kartītē jau ir simulētie. Bez simulācijas uzdevumā, rezultātā un CSV nekā jauna nav.
 - **Vērtēšana:** `mapLink` un `mapUse` nav vērtēšanas lauki. Tie atjauno pārbaudes kopiju, bet nepaceļ `reviewRevision` un neaiziet serverim. Tāpēc tos nekad neliek `refs` vai `cfg`.
 - **Vadītāja izvēle:** `apps/tools/map-choice.js` RouteCards iestatījumos; pēc publicēšanas to mainīt nevar. **Kartes panelis:** `apps/write-map/`.
 - **Noapaļošana:** atbilde kartītē ir 0,1° un 1 m (darba noklusējums, `DEFAULTS` failā `apps/map/model.js`; vadītājs to var mainīt RouteMap). Pielaidi mēra no tās, tāpēc robeža nobīdās ne vairāk kā par 0,05° un 0,5 m. Blakne: rupjāk nolasīta atbilde ir «pielaidē», ne «precīzi»; ar noklusējuma `nearCredit` 100 % punkti nemainās.
 - **Nākamais solis, kad serveri tik un tā maina:** pielaidi mērīt no `calc.exact` un noapaļotu atbildi atzīt par precīzu. Tas jāmaina vienlaikus RouteCheck un `Code.gs`, citādi abi vērtējumi atšķirtos.
-- **Posmi:** ne vairāk kā 30, jo tik pieņem RouteWrite.
+- **Posmi:** ne vairāk kā 30 vienā kartītē, jo tik pieņem RouteWrite. Studio, dzinējs un serveris pieļauj 60 posmus maršrutā.
 
 ## Karte pie dalībnieka
 
