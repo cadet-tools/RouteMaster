@@ -351,3 +351,12 @@ body.leaflet-dragging .map-canvas,body.leaflet-dragging .map-canvas :is(.leaflet
 .map-tie-limit{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:14px}
 .map-tie-limit input{width:84px;text-align:right}
 .map-tie-scale{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.map-drop{padding:14px;border:2px dashed var(--line-strong);border-radius:12px}
+.map-drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.map-drop p{margin-top:6px}
+.map-import-view{display:block;max-width:100%;max-height:min(240px,30vh);margin:0 auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+.map-import-view[hidden]{display:none}
+.map-import-note:empty{display:none}
+.map-import-note{overflow-wrap:anywhere}
+.map-dialog details .row{flex-wrap:nowrap}
+.map-dialog details input{flex:1;min-width:0}

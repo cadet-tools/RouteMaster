@@ -72,30 +72,83 @@ const routeMapUI = (() => {
             ];
         }
         // Jauna karte: tiešsaistes vai no attēla/PDF. Failu glabā ierīcē; projektā paliek tikai norāde un kontrolsumma.
+        // Kā V1 un V2: failu izvēlas, nomet vai ielādē no adreses, un PDF lapu izvēlas, redzot, cik to ir. Klāt nācis lapas attēls pirms izveides.
         function newMap() {
-            const name = h('input', { type: 'text', maxlength: 120, value: t('Jauna karte', 'New map') }), file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,application/pdf', 'aria-label': t('Kartes fails', 'Map file') });
-            const page = h('input', { type: 'number', min: 1, value: 1 }), pageField = field(t('PDF lapa', 'PDF page'), page), fileField = h('div', { class: 'fields' }, field(t('Attēls vai PDF', 'Image or PDF'), file), pageField);
-            const kind = h('select', { onchange: () => { fileField.hidden = kind.value === 'online'; } }, h('option', { value: 'online' }, t('Tiešsaistes karte', 'Online map')), h('option', { value: 'file' }, t('Attēls vai PDF no ierīces', 'Image or PDF from this device')));
-            const isPdf = () => { const f = file.files[0]; return !!f && (f.type ? f.type === 'application/pdf' : /\.pdf$/i.test(f.name)); };
-            file.addEventListener('change', () => { pageField.hidden = !isPdf(); });
+            const blank = t('Jauna karte', 'New map'), name = h('input', { type: 'text', maxlength: 120, value: blank }), file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,application/pdf', 'aria-label': t('Kartes fails', 'Map file') });
+            const page = h('input', { type: 'number', min: 1, value: 1 }), pageField = field(t('PDF lapa', 'PDF page'), page), note = h('p', { class: 'muted map-import-note', role: 'status' }), preview = h('img', { class: 'map-import-view', alt: t('Izvēlētā karte', 'The chosen map'), hidden: true });
+            const address = h('input', { type: 'url', placeholder: 'https://…', autocomplete: 'off', 'aria-label': t('Kartes adrese internetā', 'Web address of the map') });
+            const zone = h('div', { class: 'map-drop' }, field(t('Attēls vai PDF', 'Image or PDF'), file), h('p', { class: 'muted' }, t('Vai nomet failu šeit. PNG, JPG, WebP vai PDF.', 'Or drop a file here. PNG, JPG, WebP or PDF.')));
+            const load = button(t('Ielādēt', 'Load'), fromAddress), link = h('details', {}, h('summary', {}, t('Ielādēt no interneta adreses', 'Load from a web address')), h('div', { class: 'row map-gap' }, address, load), h('p', { class: 'muted' }, t('Adresei jāved tieši uz attēlu vai PDF. Daudzas vietnes to neļauj; tad failu lejupielādē un izvēlies augstāk.', 'The address must lead straight to an image or PDF. Many sites do not allow this; then download the file and choose it above.')));
+            const fileField = h('div', { class: 'fields' }, zone, link, pageField, note, preview);
+            const kind = h('select', { onchange: () => { fileField.hidden = kind.value === 'online'; } }, h('option', { value: 'online' }, t('Tiešsaistes karte', 'Online map')), h('option', { value: 'file' }, t('Attēls vai PDF', 'Image or PDF')));
+            let chosen = null, named = '', opened = null, asked = 0, shown = '';
+            const isPdf = () => !!chosen && (chosen.type ? chosen.type === 'application/pdf' : /\.pdf$/i.test(chosen.name)), wanted = () => isPdf() ? Math.max(1, Math.floor(+page.value) || 1) : null;
+            const hide = () => { URL.revokeObjectURL(shown); shown = ''; preview.hidden = true; };
+            const busy = () => { note.className = 'muted map-import-note'; note.textContent = t('Atver failu…', 'Opening the file…'); };
+            const failed = e => { opened = null; hide(); note.className = 'field-err map-import-note'; note.textContent = e.code ? explain(e) : e.message; };
+            async function open() {
+                const mine = ++asked, at = wanted();
+                opened = null; hide(); busy();
+                try {
+                    const got = await readMapFile(chosen, at), url = await engine.renderAsset?.(got.blob, got.source);
+                    if (mine !== asked || !fileField.isConnected) { URL.revokeObjectURL(url); return; }
+                    opened = { ...got, at };
+                    if (got.pageCount) page.max = got.pageCount;
+                    if (url) { shown = preview.src = url; await preview.decode().catch(() => {}); if (mine !== asked) return; preview.hidden = false; }
+                    note.textContent = chosen.name + (got.source.kind === 'pdf' ? ' · ' + at + t('. lapa no ', '. page of ') + got.pageCount : '') + ' · ' + got.source.widthPx + ' × ' + got.source.heightPx + ' px';
+                } catch (e) { if (mine === asked) failed(e); }
+            }
+            function choose(next) {
+                if (!next) return;
+                chosen = next; page.value = 1; page.removeAttribute('max');
+                pageField.hidden = !isPdf();
+                // Nosaukumu no faila ņem tikai tad, ja vadītājs savu vēl nav ierakstījis.
+                if ([blank, named].includes(name.value)) { named = next.name.replace(/\.[^.]*$/, '').trim().slice(0, 120) || blank; name.value = named; }
+                open();
+            }
+            async function fromAddress() {
+                let url;
+                try { url = new URL(address.value.trim()); } catch { url = null; }
+                if (url?.protocol !== 'https:') { failed(Error(t('Ieraksti pilnu adresi, kas sākas ar https://.', 'Enter a full address that starts with https://.'))); return; }
+                const mine = ++asked;
+                load.disabled = true; busy();
+                try {
+                    const answer = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+                    if (!answer.ok) throw Error(String(answer.status));
+                    const blob = await answer.blob(), last = decodeURIComponent(url.pathname.split('/').pop() || '') || 'karte';
+                    if (mine === asked) choose(new File([blob], last, { type: /^(image\/(png|jpeg|webp)|application\/pdf)$/.test(blob.type) ? blob.type : '' }));
+                } catch { if (mine === asked) failed(Error(t('No šīs adreses karti ielādēt neizdevās: vietne to neatļauj vai adrese nav pareiza. Lejupielādē failu un izvēlies to augstāk.', 'The map could not be loaded from this address: the site does not allow it or the address is wrong. Download the file and choose it above.'))); }
+                finally { load.disabled = false; }
+            }
+            file.addEventListener('change', () => choose(file.files[0]));
+            page.addEventListener('change', () => { if (chosen) open(); });
+            address.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fromAddress(); } });
+            for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) zone.addEventListener(type, e => {
+                e.preventDefault();
+                zone.classList.toggle('over', type === 'dragenter' || type === 'dragover');
+                if (type === 'drop') choose(e.dataTransfer.files[0]);
+            });
             fileField.hidden = pageField.hidden = true;
-            form({ title: t('Jauna karte', 'New map'), ok: t('Izveidot', 'Create'), content: [field(t('Nosaukums', 'Name'), name), field(t('Karte', 'Map'), kind), fileField], run: async () => {
+            form({ title: blank, ok: t('Izveidot', 'Create'), content: [field(t('Nosaukums', 'Name'), name), field(t('Karte', 'Map'), kind), fileField], done: () => { asked++; hide(); }, run: async () => {
                 if (!name.value.trim()) throw Error(t('Ieraksti nosaukumu.', 'Enter a name.'));
                 if (kind.value === 'online') { go(store.create({ name: name.value, source }).id); return; }
-                if (!file.files[0]) throw Error(t('Izvēlies kartes failu.', 'Choose a map file.'));
-                const opened = await readMapFile(file.files[0], isPdf() ? Math.max(1, Math.floor(+page.value) || 1) : null);
-                await assets.put(opened.assetId, opened.blob);
-                go(store.create({ name: name.value, source: opened.source }).id);
+                if (!chosen) throw Error(t('Izvēlies kartes failu.', 'Choose a map file.'));
+                const ready = opened?.at === wanted() ? opened : await readMapFile(chosen, wanted());
+                await assets.put(ready.assetId, ready.blob);
+                go(store.create({ name: name.value, source: ready.source }).id);
             } });
         }
         async function readMapFile(file, page) {
             let opened;
             // Tipu nosaka pēc satura: dažas ierīces to nenorāda, un bez tā kartes failu vēlāk nevarētu pārnest.
             try { const safe = await routeMapFile.clean(file); opened = await engine.openFile(new File([safe], file.name, { type: safe.type }), { page }); }
-            catch { throw Error(t('Šo failu neizdevās atvērt. Izmanto PNG, JPG, WebP vai PDF.', 'This file could not be opened. Use PNG, JPG, WebP or PDF.')); }
+            catch (e) {
+                if (e.code === 'locked-file') throw Error(t('PDF ir aizsargāts ar paroli. Saglabā to bez paroles un mēģini vēlreiz.', 'The PDF is protected with a password. Save it without one and try again.'));
+                if (e.code === 'no-page') throw Error(t('Šādas lapas PDF failā nav.', 'The PDF has no such page.'));
+                throw Error(t('Šo failu neizdevās atvērt. Izmanto PNG, JPG, WebP vai PDF.', 'This file could not be opened. Use PNG, JPG, WebP or PDF.')); }
             if (page && page > opened.pageCount) throw Error(t('PDF ir tikai lapas: ', 'The PDF only has pages: ') + opened.pageCount);
             const id = await assets.identify(opened.blob), { widthPx, heightPx } = opened.source;
-            return { ...id, blob: opened.blob, source: { kind: opened.source.kind, ...id, fileName: file.name.slice(-255), page: opened.source.kind === 'pdf' ? page || 1 : null, widthPx, heightPx, georef: 'none', calibration: null,
+            return { ...id, blob: opened.blob, pageCount: opened.source.kind === 'pdf' ? opened.pageCount : null, source: { kind: opened.source.kind, ...id, fileName: file.name.slice(-255), page: opened.source.kind === 'pdf' ? page || 1 : null, widthPx, heightPx, georef: 'none', calibration: null,
                 rights: { display: 'unknown', print: 'unknown', export: 'unknown', attribution: '' } } };
         }
         // Tas pats fails citā ierīcē: pieņem tikai, ja kontrolsumma sakrīt, citādi punkti būtu nepareizās vietās.
@@ -129,9 +182,9 @@ const routeMapUI = (() => {
                 go(store.importProject(p).id);
             } });
         }
-        function form({ title, ok, content, run }) {
+        function form({ title, ok, content, run, done }) {
             const error = h('p', { class: 'field-err', role: 'alert' }), submit = h('button', { type: 'submit', class: 'primary' }, ok);
-            const box = h('dialog', { class: 'map-dialog', 'aria-label': title, onclose: () => box.remove() }, h('form', { onsubmit: async e => {
+            const box = h('dialog', { class: 'map-dialog', 'aria-label': title, onclose: () => { done?.(); box.remove(); } }, h('form', { onsubmit: async e => {
                 e.preventDefault();
                 submit.disabled = true; error.textContent = '';
                 try { await run(); box.close(); } catch (problem) { error.textContent = problem.code && typeof problem.code === 'string' ? explain(problem) : problem.message || t('Neizdevās.', 'It did not work.'); }

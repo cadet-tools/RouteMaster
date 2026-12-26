@@ -112,6 +112,35 @@ module.exports = async ({ browser, site }) => {
                 await look(title + '-studio');
             }
 
+            // Import as in V1 and V2: a dropped PDF shows its pages, an address loads a file, a locked site is explained.
+            await page.goto(site + 'routemap/');
+            await press('Jauna karte');
+            const dialog = page.getByRole('dialog');
+            await dialog.locator('select').first().selectOption('file');
+            await dialog.locator('.map-drop').evaluate((zone, text) => { const data = new DataTransfer(); data.items.add(new File([text], 'purvs.pdf', { type: 'application/pdf' })); zone.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data })); }, PDF);
+            await dialog.getByText('1. lapa no 2').waitFor();
+            assert.equal(await dialog.getByLabel('Nosaukums').inputValue(), 'purvs');
+            const tall = await dialog.locator('.map-import-view').boundingBox();
+            await dialog.getByLabel('PDF lapa').fill('2'); await dialog.getByLabel('PDF lapa').press('Tab');
+            await dialog.getByText('2. lapa no 2').waitFor();
+            const wide = await dialog.locator('.map-import-view').boundingBox();
+            assert.ok(tall.height > tall.width && wide.width > wide.height, 'the preview is the chosen page');
+            await look('imports');
+            await dialog.getByLabel('PDF lapa').fill('5'); await dialog.getByLabel('PDF lapa').press('Tab');
+            await dialog.getByText('Šādas lapas PDF failā nav').waitFor();
+            await dialog.getByText('Ielādēt no interneta adreses').click();
+            await context.route('https://maps.example/**', route => route.request().url().endsWith('.png') ? route.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(png) }) : route.abort());
+            await dialog.getByLabel('Kartes adrese internetā').fill('https://maps.example/slegts.pdf');
+            await press('Ielādēt');
+            await dialog.getByText('vietne to neatļauj').waitFor();
+            await dialog.getByLabel('Kartes adrese internetā').fill('https://maps.example/meza-karte.png');
+            await press('Ielādēt');
+            await dialog.getByText('512 × 512 px').waitFor();
+            assert.equal(await dialog.getByLabel('Nosaukums').inputValue(), 'meza-karte');
+            await press('Izveidot');
+            await page.locator('.map-canvas img.leaflet-image-layer').waitFor();
+            assert.deepEqual([(await project()).source.fileName, (await project()).source.kind], ['meza-karte.png', 'image']);
+
             // The participant's copy of the map holds only what places it: no check points and no limit. An older copy is byte for byte the same.
             await create(name + ' dalībnieks', png);
             const copies = await page.evaluate(() => {
