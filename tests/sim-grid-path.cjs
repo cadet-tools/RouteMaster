@@ -63,7 +63,7 @@ module.exports = async ({ browser, site }) => {
 
         // Paper: only the two scales. Digital: the map of the task is simulated too, and RouteWrite opens it.
         const scales = { scale: simulation.scale, realScale: simulation.realScale };
-        const paper = await grade({ browser, page, site, errors, ready }, card.title, 'Papīrs', card.answers, card.given);
+        const paper = await grade({ browser, page, site, errors, ready }, card.title, 'Papīrs', card.answers, card.given, { async card(page) { await page.evaluate(() => { window.page = page = 'settings'; render(); }); await page.locator('[data-map-use="mode:paper"]').check(); } });
         assert.deepEqual([paper.public.sim, paper.public.mp, paper.checked.delivery.results[0].detail.sim], [scales, undefined, scales]);
         const digital = await grade({ browser, page, site, errors, ready }, card.title, 'Digitāla', card.answers, card.given, {
             async card(page) { await page.evaluate(() => { window.page = page = 'settings'; render(); }); await page.locator('[data-map-use="mode:digital"]').check(); },

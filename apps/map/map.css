@@ -185,6 +185,7 @@ body.leaflet-dragging .map-canvas,body.leaflet-dragging .map-canvas :is(.leaflet
 .studio-visit{display:flex;align-items:center;gap:6px;padding-left:6px}
 .studio-place{font-weight:600;font-size:14px;min-width:0;overflow-wrap:anywhere;flex:1 1 140px}
 .map-canvas:has(~.studio-search:not([hidden])) .leaflet-top{margin-top:54px}
+.map-canvas:has(~.studio-search[hidden]) .leaflet-top.leaflet-right{margin-top:54px}
 /* Dzinēja paziņojums par kartes ielādi ir zem meklētāja un pogām. */
 .map-canvas:has(~.studio-search:not([hidden])){--vce-status-top:64px}
 .studio-quick{position:absolute;z-index:3;top:10px;right:10px;display:flex;gap:8px}
@@ -340,3 +341,13 @@ body.leaflet-dragging .map-canvas,body.leaflet-dragging .map-canvas :is(.leaflet
     .studio-hint{bottom:58px}
     .studio-foot{min-height:30px}
 }
+.map-tie-kind{display:block;width:100%;min-height:36px;padding:4px 8px;font-size:14px}
+.map-tie tr:has(+.map-tie-more)>*{border-bottom:0}
+.map-tie .map-tie-more td{padding-bottom:10px}
+.map-tie-sum{display:grid;gap:2px;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-left-width:4px;border-radius:8px;font-size:14px;font-variant-numeric:tabular-nums}
+.map-tie-sum[hidden]{display:none}
+.map-tie-sum[data-state=within]{border-left-color:var(--ok,#1d6b3a)}
+.map-tie-sum[data-state=outside]{border-left-color:var(--warn,#c98a00)}
+.map-tie-limit{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:14px}
+.map-tie-limit input{width:84px;text-align:right}
+.map-tie-scale{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}

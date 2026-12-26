@@ -22,6 +22,7 @@ const routeMapHandoff = (() => {
         'short-route': 'Maršrutā vajag vismaz divus punktus.',
         'long-route': 'Kartītē var būt ne vairāk kā 30 posmu. Sadali maršrutu divās daļās.',
         uncalibrated: 'Karte nav kalibrēta, tāpēc leņķus un attālumus nevar aprēķināt.',
+        'scale-only': 'Kartei ir tikai mērogs, tāpēc koordinātu un leņķu tai nav un kartīti izveidot nevar. Karti var drukāt un mērīt tajā attālumus. Kartītei piesaisti karti tiešsaistes kartei vai zināmām koordinātām.',
         'grid-mismatch': 'Kartes režģis nesakrīt ar aprēķina režģi.',
         'simulation-range': 'Kāds maršruta punkts ir ārpus simulētā režģa numuriem. Maini sākuma numurus režģa iestatījumos.',
         'not-map-file': 'Šis nav RouteMap kartes fails.',

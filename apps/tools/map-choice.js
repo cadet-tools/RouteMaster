@@ -48,7 +48,7 @@ addEventListener('DOMContentLoaded', () => {
     }
     // The coordinate scale without a grid: which setting it comes from, and how to turn the grid on.
     function gridNote(record, map) {
-        if (record.mapUse?.mode !== 'digital' || !map || map.snapshot.source.georef === 'none') return '';
+        if (record.mapUse?.mode !== 'digital' || !map || ['none', 'scaled'].includes(map.snapshot.source.georef)) return '';
         const use = settled(record.mapUse, map), none = map.snapshot.grid.type === 'none';
         if (!use.tools.includes('coordinateScale') || use.show.grid && !none) return '';
         return '<p class="route-map-warn" data-map-grid-note>' + (none ? tr('Šajā kartes versijā nav režģa, tāpēc koordinātas nolasīt nevar un koordinātu noteicējs neder. Ieslēdz režģi RouteMap un nodod karti vēlreiz.', 'This map version has no grid, so coordinates cannot be read and the coordinate scale does not work. Turn the grid on in RouteMap and send the map again.')

@@ -10,7 +10,8 @@ const routeMapUI = (() => {
         unchanged: 'Nothing has changed since the last published version.', 'short-route': 'A route needs at least two points.', 'long-route': 'A card can have at most 30 legs. Split the route into two parts.', 'few-points': 'Calibration needs at least two points.', 'bad-calibration': 'These points do not fit together. Check the coordinates and the clicked places.',
         'no-points': 'The map has no points yet.', 'asset-store': 'This browser could not store the map file. Open RouteMap in a normal window, not a private one, and try again.',
         'participant-pdf': 'A PDF map cannot be given to participants as an interactive map yet, because the file may contain other pages. Use an image or a printed map.', 'look-too-large': 'The drawn symbols are too detailed to travel with the task link. Use simpler symbols or fewer of them.', 'participant-too-large': 'The map has too many points to travel with the task link. Hide point names or the route line, or use fewer points.',
-        uncalibrated: 'The map is not calibrated, so angles and distances cannot be calculated.', 'grid-mismatch': 'The map grid does not match the calculation grid.',
+        uncalibrated: 'The map is not calibrated, so angles and distances cannot be calculated.', 'bad-scale': 'These lines cannot set the scale. Draw one horizontally and the other vertically, and check the lengths.', 'bad-check': 'A check point has a wrong coordinate.', 'bad-target': 'The limit must be from 0.1 to 1000 m.',
+        'scale-only': 'The map has only a scale, so it has no coordinates or bearings and a card cannot be made. You can print it and measure distances on it. For a card, tie the map to an online map or to known coordinates.', 'grid-mismatch': 'The map grid does not match the calculation grid.',
         'no-route': 'The route was not found.', 'not-map-file': 'This is not a RouteMap map file.', 'file-damaged': 'The map file is damaged or incomplete.', 'file-too-large': 'The map file is too large.',
         'nothing-graded': 'Choose at least one graded field.', 'simulation-range': 'A route point is outside the simulated grid numbers. Change the first numbers in the grid settings.'
     };
@@ -139,12 +140,20 @@ const routeMapUI = (() => {
             document.body.append(box);
             box.showModal();
         }
+        // Pie kartes sarakstā un pirms nodošanas: vai piesaiste ir pārbaudīta neatkarīgos punktos.
+        function accuracyChip(source) { const x = model.accuracy(engine, source, lang === 'en'); return x && chip(x.title, x.state === 'outside' ? 'warn' : x.state === 'within' ? 'ok' : ''); }
+        function accuracyNote() {
+            const x = model.accuracy(engine, project.source, lang === 'en');
+            if (!x || x.state === 'within') return null;
+            return h('p', { class: 'map-warn' }, x.title + '. ' + (x.state === 'unchecked' ? t('Koordinātas kartītē var būt neprecīzas. Kalibrēšanā pievieno pārbaudes punktus.', 'Coordinates on the card may be inaccurate. Add check points in calibration.')
+                : t('Pārbaudes punkti: ', 'Check points: ') + x.checks + t('; robeža ', '; limit ') + x.limit + t('. Kartīti var izveidot arī tā.', '. The card can still be created.')));
+        }
         function item(entry) {
             if (entry.state !== 'ok') return h('li', { class: 'card' }, h('div', { class: 'row' }, h('h2', {}, entry.name || t('Karte bez nosaukuma', 'Unnamed map')), chip(entry.state === 'newer' ? t('Jaunāka versija', 'Newer version') : t('Bojāts ieraksts', 'Damaged record'), 'warn')),
                 h('p', { class: 'muted' }, entry.state === 'newer' ? t('Karte veidota jaunākā programmā. Dati nav mainīti; atjauno lapu, lai to atvērtu.', 'Made in a newer program. The data is unchanged; reload the page to open it.') : t('Šo ierakstu nevar atvērt. Dati nav dzēsti.', 'This record cannot be opened. The data has not been deleted.')));
             const p = entry.value, latest = store.versions(p.id)[0];
             return h('li', { class: 'card' },
-                h('div', { class: 'row' }, h('h2', {}, h('a', { href: '#' + p.id }, p.name)), p.source.georef === 'none' && chip(t('Nekalibrēta', 'Not calibrated'), 'warn'), p.grid.simulation && chip(t('Simulēts režģis', 'Simulated grid')),
+                h('div', { class: 'row' }, h('h2', {}, h('a', { href: '#' + p.id }, p.name)), p.source.georef === 'none' && chip(t('Nekalibrēta', 'Not calibrated'), 'warn'), p.source.georef === 'scaled' && chip(t('Tikai mērogs', 'Scale only')), accuracyChip(p.source), p.grid.simulation && chip(t('Simulēts režģis', 'Simulated grid')),
                     latest ? chip(latest.number + '. ' + t('versija', 'version'), latest.projectRevision === p.revision ? 'ok' : 'warn') : chip(t('Nav publicēta', 'Not published'))),
                 h('p', { class: 'muted' }, t('Punkti: ', 'Points: ') + p.points.length + ' · ' + t('maršruti: ', 'routes: ') + p.routes.length + ' · ' + t('mainīta ', 'changed ') + when(p.updated)),
                 h('div', { class: 'row map-actions' },
@@ -341,7 +350,7 @@ const routeMapUI = (() => {
                 h('div', { class: 'card' }, h('h2', {}, t('Ko redz dalībnieks', 'What the participant sees')), h('p', { class: 'muted' }, t('Marķējums dabā, piezīmes un aprēķini dalībnieka kartē nenonāk nekad.', 'Site markings, notes and calculations never reach the participant map.')),
                     h('p', { class: 'muted' }, t('Tas attiecas uz interaktīvo karti RouteWrite. Drukātajai kartei to nosaka drukas iestatījumi.', 'This applies to the interactive map in RouteWrite. The printed map follows its print setup.')),
                     // Maršruta līnija iet caur visiem punktiem, tāpēc ar paslēptiem punktiem tā atklātu to vietas.
-                    h('div', { class: 'map-checks' }, view.map(([key, label]) => { const box = h('input', { type: 'checkbox', checked: project.participantView[key], disabled: readOnly || (key === 'route' && !project.participantView.points && !project.participantView.route) || (key === 'grid' && project.source.georef === 'none'), onchange: () => { if (commit(d => { d.participantView[key] = box.checked; if (key === 'points' && !box.checked) d.participantView.route = false; })) draw(); else box.checked = !box.checked; } }); return h('label', {}, box, label); })),
+                    h('div', { class: 'map-checks' }, view.map(([key, label]) => { const box = h('input', { type: 'checkbox', checked: project.participantView[key], disabled: readOnly || (key === 'route' && !project.participantView.points && !project.participantView.route) || (key === 'grid' && !model.placed(project.source)), onchange: () => { if (commit(d => { d.participantView[key] = box.checked; if (key === 'points' && !box.checked) d.participantView.route = false; })) draw(); else box.checked = !box.checked; } }); return h('label', {}, box, label); })),
                     !project.participantView.points && h('p', { class: project.participantView.route ? 'map-warn' : 'muted map-gap' }, project.participantView.route ? t('Maršruta līnija atklāj paslēpto punktu vietas. Izslēdz to.', 'The route line reveals where the hidden points are. Turn it off.') : t('Kamēr punkti ir paslēpti, maršruta līniju nerāda: tā atklātu punktu vietas.', 'While points are hidden, the route line stays off: it would reveal where they are.')),
                     project.participantView.points && h('p', { class: 'muted map-gap' }, t('Ja punkts interaktīvajā kartē ir redzams, zinošs dalībnieks tā koordinātu var izrēķināt arī ar palīgprogrammu. Pārbaudes darbam drošāka ir izdrukāta karte.', 'If a point is visible on the interactive map, a skilled participant could work out its coordinates with a tool. A printed map is safer for a test.')),
                     participantPreview()),
@@ -392,7 +401,7 @@ const routeMapUI = (() => {
             }, conflicts = routeMapPrint.mismatches(project, rules, engine.checkInstruments).filter(m => m.code !== 'mgrs' || m.on === 'paper');
             const wrongGrid = conflicts.some(m => m.code === 'mgrs');
             sure.disabled = wrongGrid;
-            return [simulationMark(),
+            return [simulationMark(), accuracyNote(),
                 simulated && h('p', { class: 'map-warn' }, t('Šis ir izmēģinājums: nodošana RouteCards tiek tikai simulēta, un kartīte netiek izveidota.', 'This is a trial: the handover to RouteCards is only simulated and no card is created.')),
                 project.routes.length > 1 && routePicker(),
                 h('div', { class: 'card' }, h('h2', {}, t('Karte dalībniekam', 'Map for the participant')), version

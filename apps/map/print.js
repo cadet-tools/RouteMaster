@@ -15,17 +15,17 @@ const routeMapPrint = (() => {
         return { realScale, scale, factor, stepM: grid.stepM ?? stepFor(scale) / factor };
     }
     function profile(project, audience, id, name) {
-        const geo = project.source.georef !== 'none', learner = audience === 'participant', sim = simulationOf(project);
+        const geo = project.source.georef !== 'none', placed = project.source.georef !== 'scaled' && geo, learner = audience === 'participant', sim = simulationOf(project);
         const scale = sim?.realScale || project.view?.taskScale || 25000; // uzdevuma mērogs, ja vadītājs to izvēlējies
         return {
             id, name, audience, page: { size: 'A4', orientation: 'landscape', marginsMm: [10, 10, 10, 10] },
             extent: { area: 'route', paddingM: 200, mode: geo ? 'fixed' : 'fit', scale: geo ? scale : null, rotationDeg: 0 },
             layers: null, // tie paši, kas redaktorā; savus slāņus vadītājs izvēlas apzināti
             map: { opacity: 1 }, // kartes košums tikai šai drukai
-            grid: geo ? { type: project.grid.type === 'mgrs' ? 'mgrs' : 'lks92', stepM: sim?.stepM ?? stepFor(scale), ...GRID } : { type: 'none' },
+            grid: placed ? { type: project.grid.type === 'mgrs' ? 'mgrs' : 'lks92', stepM: sim?.stepM ?? stepFor(scale), ...GRID } : { type: 'none' },
             points: { show: 'all', ids: [], names: true, symbolMm: 6 },
             routes: { ids: learner ? [] : project.routes.slice(0, 1).map(r => r.id), widthMm: 0.6 },
-            frame: { coordinates: geo }, legend: { north: true, scaleText: geo, scaleBar: geo, attribution: true },
+            frame: { coordinates: placed }, legend: { north: placed || !geo, scaleText: geo, scaleBar: geo, attribution: true },
             text: { title: learner ? 'Orientēšanās uzdevums' : project.name, note: '', date: '', fields: [] }, control: { segmentMm: 100 }, output: { format: 'pdf', minDpi: 300 }
         };
     }
@@ -141,7 +141,7 @@ const routeMapPrint = (() => {
         // Karti lapā pabīda par dotajiem milimetriem (pa labi, uz leju).
         function move(plan, dx, dy) {
             const { frame } = plan, place = engine.pagePlace(plan)({ x: frame.x + frame.w / 2 - dx, y: frame.y + frame.h / 2 - dy });
-            const at = plan.plane === 'lks92' ? place : engine.geo.toPlane(engine.geo.fromPlane(place, plan.plane), 'lks92');
+            const at = ['lks92', 'local'].includes(plan.plane) ? place : engine.geo.toPlane(engine.geo.fromPlane(place, plan.plane), 'lks92');
             change(p => setCenter(p, at));
         }
         // Telefonā un ar tastatūru: katrs solis pārvieto drukājamo laukumu par 20 mm lapā.
@@ -297,7 +297,7 @@ const routeMapPrint = (() => {
             notice.replaceChildren(h('div', { class: 'row' }, h('b', {}, t('Ārpus lapas ir ' + n + (one ? ' punkts' : ' punkti'), n + (n === 1 ? ' point is' : ' points are') + ' off the page')), h('span', { class: 'spacer' }),
                 button('×', () => { dismissed = outside; notice.hidden = true; }, 'iconbtn', { 'aria-label': t('Paslēpt paziņojumu', 'Hide the message') })),
                 h('details', { open: !!open }, h('summary', {}, t('Rādīt punktus', 'Show the points')), h('div', { class: 'row' }, list.map(q => canMove
-                    ? button(q.name, () => change(p => setCenter(p, engine.placeToGrid(project(), q.pos, 'lks92'))), 'sm', { title: t('Pārvietot lapu pie šī punkta', 'Move the page to this point') })
+                    ? button(q.name, () => change(p => setCenter(p, engine.placeToGrid(project(), q.pos, project().source.georef === 'scaled' ? 'local' : 'lks92'))), 'sm', { title: t('Pārvietot lapu pie šī punkta', 'Move the page to this point') })
                     : h('span', { class: 'chip' }, q.name)))));
         }
         function shown() {
@@ -404,7 +404,7 @@ const routeMapPrint = (() => {
             id = p.id;
             draft = null; clearTimeout(timer); clearTimeout(saving);
             const fit = p.extent.mode === 'fit', custom = !fit && (own === id || !SCALES.includes(p.extent.scale));
-            const sim = simulationOf(project()), geo = project().source.georef !== 'none', gridOn = p.grid.type !== 'none', side = h('div', { class: 'map-print-side' },
+            const sim = simulationOf(project()), geo = project().source.georef !== 'none', placed = geo && project().source.georef !== 'scaled', gridOn = p.grid.type !== 'none', side = h('div', { class: 'map-print-side' },
                 h('div', { class: 'card' }, choosePlain(t('Drukas iestatījums', 'Print setup'), id, list.map(x => [x.id, x.name]), v => { id = v; paint(); }), h('div', { class: 'row map-actions' }, add,
                     !readOnly && !ctx.fixed && button(t('Pārdēvēt', 'Rename'), () => ask({ title: t('Nosaukums', 'Name'), value: p.name, ok: t('Saglabāt', 'Save'), run: name => change(x => { x.name = name; }) }), 'sm'),
                     !readOnly && !ctx.fixed && button(t('Dzēst', 'Delete'), () => { if (commit(d => { d.printProfiles = d.printProfiles.filter(x => x.id !== id); })) { id = null; paint(); } }, 'sm danger')),
@@ -424,7 +424,7 @@ areaChoice(p, fit),
                         x.points.ids = v === 'ends' ? ends(project()) : v === 'selected' ? project().points.map(q => q.id) : [];
                         x.points.show = v === 'ends' ? 'selected' : v;
                     }),
-                    geo && choose(t('Režģis', 'Grid'), p.grid.type, [['none', t('Bez režģa', 'No grid')], ['lks92', sim ? t('Simulēts ', 'Simulated ') + scaleText(sim.scale) : 'LKS-92'], ...(!sim || p.grid.type === 'mgrs' ? [['mgrs', 'MGRS']] : [])], (x, v) => {
+                    placed && choose(t('Režģis', 'Grid'), p.grid.type, [['none', t('Bez režģa', 'No grid')], ['lks92', sim ? t('Simulēts ', 'Simulated ') + scaleText(sim.scale) : 'LKS-92'], ...(!sim || p.grid.type === 'mgrs' ? [['mgrs', 'MGRS']] : [])], (x, v) => {
                         x.frame.coordinates = v !== 'none' && (!gridOn || x.frame.coordinates);
                         x.grid = v === 'none' ? { type: v } : { stepM: sim ? sim.stepM : x.extent.mode === 'fit' ? null : stepFor(x.extent.scale), ...GRID, ...(gridOn ? x.grid : {}), type: v };
                     }),
@@ -435,7 +435,7 @@ areaChoice(p, fit),
                     p.audience === 'participant' && p.grid.type === 'mgrs' && h('p', { class: 'map-warn' }, t('Kartītes atbildes ir LKS-92 režģī. Ar MGRS karti dalībnieka koordinātas un leņķi ar tām nesakritīs.', 'Card answers are in LKS-92. With an MGRS map the participant’s coordinates and bearings will not match them.')),
                     h('div', { class: 'map-checks' }, tick(t('Punktu nosaukumi', 'Point names'), p.points.names, (x, v) => { x.points.names = v; }),
                         project().routes.map(r => tick(t('Līnija: ', 'Line: ') + r.name, p.routes.ids.includes(r.id), (x, v) => { x.routes.ids = x.routes.ids.filter(q => q !== r.id); if (v) x.routes.ids.push(r.id); })),
-                        gridOn && tick(t('Koordinātas rāmī', 'Coordinates on the frame'), p.frame.coordinates, (x, v) => { x.frame.coordinates = v; }), tick(t('Ziemeļu bulta', 'North arrow'), p.legend.north, (x, v) => { x.legend.north = v; }),
+                        gridOn && tick(t('Koordinātas rāmī', 'Coordinates on the frame'), p.frame.coordinates, (x, v) => { x.frame.coordinates = v; }), (placed || !geo) && tick(t('Ziemeļu bulta', 'North arrow'), p.legend.north, (x, v) => { x.legend.north = v; }),
                         geo && tick(t('Mēroga josla', 'Scale bar'), p.legend.scaleBar, (x, v) => { x.legend.scaleBar = v; })),
                     p.audience === 'participant' && p.routes.ids.length > 0 && h('p', { class: 'map-warn' }, t('Dalībnieks redzēs maršruta līniju.', 'The participant will see the route line.'))),
                 section('texts', t('Teksti', 'Texts'), h('div', { class: 'fields' }, textFields(p))));

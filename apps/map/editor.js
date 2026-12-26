@@ -110,7 +110,7 @@ const routeMapEditor = (() => {
     function open(ctx) {
         const { h, t, button, field, edit, commit, say, engine } = ctx, edits = routeMapEdits, icon = routeMapIcon;
         const p = () => ctx.project(), readOnly = ctx.readOnly();
-        let view = ctx.tab, mode = 'select', selected = null, inRoute = true, map = null, closed = false, pairs = [], mounted = '', role = null, popup = '', placed = 0;
+        let view = ctx.tab, mode = 'select', selected = null, inRoute = true, map = null, closed = false, pairs = [], target = 10, mounted = '', role = null, popup = '', placed = 0;
         panel ??= innerWidth > 900;
         const sourceKey = () => JSON.stringify([p().source.georef, p().source.calibration]);
         const canvas = h('div', { class: 'map-canvas', role: 'application', 'aria-label': t('Karte', 'Map') });
@@ -118,10 +118,10 @@ const routeMapEditor = (() => {
         const hint = h('div', { class: 'studio-hint', role: 'status', hidden: true }), quick = h('div', { class: 'studio-quick' }), pop = h('div', { class: 'studio-pop', hidden: true }), search = h('form', { class: 'studio-search', role: 'search' });
         const side = h('div', { class: 'studio-panel map-side' }), title = h('h2', {}), body = h('div', { class: 'studio-panel-body' });
         const km = n => n.toLocaleString('lv-LV');
-        const geo = () => p().source.georef !== 'none', online = () => p().source.kind === 'online';
+        const geo = () => routeMapModel.placed(p().source), scaled = () => p().source.georef === 'scaled', online = () => p().source.kind === 'online';
 
         function setMode(next) {
-            if (next === 'calibrate' && mode !== next) { selected = null; pairs = (p().source.calibration?.pairs || []).map(({ x, y, e, n }) => ({ x, y, e: String(e), n: String(n) })); }
+            if (next === 'calibrate' && mode !== next) { selected = null; const c = p().source.calibration, extras = engine.calibrationExtras?.(c); target = extras?.targetM ?? 10; pairs = rowsOf({ pairs: c?.pairs || [], ...extras }, String); }
             if (next === 'add' && mode !== next) { placed = 0; role = null; }
             mode = next;
             if (next === 'calibrate') togglePanel(true);
@@ -129,55 +129,100 @@ const routeMapEditor = (() => {
             map?.update({ project: shown(), mode: mode === 'add' || mode === 'calibrate' ? 'add' : 'select', selectedId: selected });
             paint();
         }
-        // Kalibrēšanas laikā kartē redzami tikai kalibrēšanas krusti; projektā tos neraksta.
+        const rowsOf = ({ pairs = [], checks = [], excluded = [] }, text = v => String(+v.toFixed(1))) => [...pairs.map(x => [x, false, false]), ...checks.map(x => [x, true, false]), ...excluded.map(x => [x, !!x.check, true])]
+            .map(([{ x, y, e, n }, check, off]) => ({ x, y, e: text(e), n: text(n), check, off }));
+        // Kalibrēšanas laikā kartē redzami tikai kalibrēšanas krusti (pārbaudes punktiem trijstūri); projektā tos neraksta.
         function shown() {
             // Uzdevuma mērogs projekta skatā ir Studio pašas atzīme; dzinējam nodod tikai skatu.
             const { taskScale, ...seen } = p().view || {}, project = { ...p(), view: seen.center ? seen : null };
             if (mode !== 'calibrate') return project;
             const { look, ...rest } = project, { simulation, ...grid } = rest.grid;
-            return { ...rest, grid, v: 1, routes: [], groups: [], points: pairs.map((x, i) => ({ id: 'cal-' + i, name: String(i + 1), role: 'control', symbol: 'cross', legend: '', code: '', notes: '', pos: { space: 'image', x: x.x, y: x.y } })) };
+            if (scaled()) rest.source = bare();
+            return { ...rest, grid, v: 1, routes: [], groups: [], points: pairs.map((x, i) => ({ id: 'cal-' + i, name: String(i + 1), role: 'control', symbol: x.check ? 'triangle' : 'cross', legend: '', code: '', notes: '', pos: { space: 'image', x: x.x, y: x.y } })) };
         }
         // Režģa krustpunktam kartes malā ir tikai kilometri: 506 un 312.
         const metres = v => /^\d{3}$/.test(v = v.replace(/\s/g, '')) ? v * 1000 : /^\d{6}([.,]\d+)?$/.test(v) ? +v.replace(',', '.') : NaN;
-        const tied = () => pairs.map(({ x, y, e, n }) => ({ x, y, e: metres(e), n: metres(n) }));
+        const tied = () => pairs.map(x => ({ ...x, e: metres(x.e), n: metres(x.n) }));
         const bare = () => ({ ...p().source, georef: 'none', calibration: null });
-        const tie = ({ x, y, e, n }) => ({ x, y, e: String(+e.toFixed(1)), n: String(+n.toFixed(1)) });
-        // Kļūda pie katra punkta; ar diviem punktiem vai nepilnām koordinātām tās nav.
+        const numeric = v => Number(String(v).trim().replace(',', '.'));
+        const known = x => x.e && x.n;
+        // Kalibrēšanas punkti karti piesaista, pārbaudes punkti tikai parāda kļūdu, izslēgtie paliek sarakstā.
+        function solve(rows) {
+            const used = rows.filter(x => !x.check && !x.off), checks = rows.filter(x => x.check && !x.off), clean = ({ x, y, e, n }) => ({ x, y, e, n });
+            const result = engine.calibrate(bare(), used.map(clean), { checks: checks.map(clean), excluded: rows.filter(x => x.off).map(x => ({ ...clean(x), check: !!x.check })), targetM: target });
+            // Ar diviem punktiem atlikums vienmēr ir nulle, tāpēc kļūda nav zināma.
+            const errors = rows.map(x => x.off ? null : x.check ? result.checkResiduals?.[checks.indexOf(x)] : result.residualM === null ? null : result.residuals[used.indexOf(x)]);
+            return { ...result, errors };
+        }
+        const m = v => (v < 10 ? v.toFixed(1).replace('.', ctx.english() ? '.' : ',') : Math.round(v)) + ' m';
+        const summary = () => body.querySelector('.map-tie-sum');
         function tieErrors() {
-            const ready = tied(), cells = [...body.querySelectorAll('.map-tie-error')];
-            let residuals = [];
-            if (ready.length > 2 && ready.every(x => x.e && x.n)) try { residuals = engine.calibrate(bare(), ready).residuals; } catch (e) { if (!e.code) throw e; }
-            const most = Math.max(...residuals);
-            cells.forEach((cell, i) => { const v = residuals[i]; cell.textContent = v === undefined ? '' : (v < 10 ? v.toFixed(1).replace('.', ',') : Math.round(v)) + ' m'; cell.classList.toggle('most', residuals.length > 0 && most >= .1 && v === most); });
+            const rows = tied(), cells = [...body.querySelectorAll('.map-tie-error')];
+            let result = null;
+            if (rows.every(known) && rows.filter(x => !x.check && !x.off).length > 1) try { result = solve(rows); } catch (e) { if (!e.code) throw e; }
+            cells.forEach((cell, i) => { const v = result?.errors[i]; cell.textContent = typeof v === 'number' ? m(v) : ''; cell.classList.toggle('most', typeof v === 'number' && v > target); });
+            if (!summary()) return;
+            const text = result && routeMapModel.accuracy(engine, result.source, ctx.english());
+            summary().hidden = !text;
+            summary().dataset.state = text?.state || '';
+            if (text) summary().replaceChildren(h('b', {}, text.title), h('span', {}, t('Pārbaudes punkti: ', 'Check points: ') + (text.checks || t('nav', 'none'))), h('span', {}, t('Kalibrēšanas punkti: ', 'Calibration points: ') + text.pairs));
+        }
+        const theme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+        async function mapFile() {
+            const blob = await ctx.assets.get(p().source.assetId);
+            if (!blob) say(t('Kartes fails šajā ierīcē nav atrasts.', 'The map file is not on this device.'), true);
+            return blob;
         }
         async function matchOnline() {
-            const id = p().id, blob = await ctx.assets.get(p().source.assetId);
-            if (!blob) { say(t('Kartes fails šajā ierīcē nav atrasts.', 'The map file is not on this device.'), true); return; }
-            const known = tied().filter(x => x.e && x.n);
-            const found = await engine.matchCalibration({ source: bare(), blob, pairs: known, lang: ctx.english() ? 'en' : 'lv', theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light' });
+            const id = p().id, blob = await mapFile();
+            if (!blob) return;
+            const rows = tied().filter(known), pick = test => rows.filter(test).map(({ x, y, e, n }) => ({ x, y, e, n }));
+            const found = await engine.matchCalibration({ source: bare(), blob, pairs: pick(x => !x.check && !x.off), checks: pick(x => x.check && !x.off), excluded: rows.filter(x => x.off).map(({ x, y, e, n, check }) => ({ x, y, e, n, check: !!check })), targetM: target, lang: ctx.english() ? 'en' : 'lv', theme: theme() });
             if (!found || closed || mode !== 'calibrate' || p().id !== id) return;
-            pairs = found.map(tie);
+            pairs = rowsOf(found);
+            target = found.targetM;
             map?.update({ project: shown() });
             paintPanel();
-            if (pairs.length > 1) calibrate();
+            if (found.pairs.length > 1) calibrate();
         }
         function calibrate() {
             const ready = tied();
             if (ready.some(x => Number.isNaN(x.e) || Number.isNaN(x.n))) { say(t('Katram punktam ieraksti pilnu LKS-92 koordinātu: 6 cipari X un 6 cipari Y. Režģa krustpunktam pietiek ar 3 un 3 cipariem.', 'Enter a full LKS-92 coordinate for every point: 6 digits for X and 6 for Y. For a grid crossing, 3 and 3 digits are enough.'), true); return; }
             let result;
-            try { result = engine.calibrate(bare(), ready); }
+            try { result = solve(ready); }
             catch (e) { if (!e.code) throw e; say(ctx.explain(e), true); return; }
-            const first = p().source.georef === 'none';
+            const first = !geo();
             if (!change(d => { d.source = result.source; if (first) { d.grid = { type: 'lks92', stepM: 1000 }; d.participantView.grid = true; } })) return;
             setMode('select');
-            say(result.residualM === null ? t('Karte ir kalibrēta. Ar diviem punktiem kļūdu nevar noteikt; drošāk ir pievienot trešo.', 'The map is calibrated. Two points cannot show the error; a third is safer.') : t('Karte ir kalibrēta. Lielākā kļūda: ', 'The map is calibrated. Largest error: ') + result.residualM.toFixed(1).replace('.', ',') + ' m.');
+            const text = routeMapModel.accuracy(engine, result.source, ctx.english());
+            const detail = !text ? t('Lielākā kļūda: ', 'Largest error: ') + m(result.residualM ?? 0) : text.title + '. ' + (text.checks ? t('Pārbaudes punkti: ', 'Check points: ') + text.checks : t('Kalibrēšanas punkti: ', 'Calibration points: ') + text.pairs);
+            say(t('Karte ir kalibrēta. ', 'The map is calibrated. ') + (result.residualM === null && !text?.checks ? t('Ar diviem punktiem kļūdu nevar noteikt; drošāk ir pievienot trešo un pārbaudes punktus.', 'Two points cannot show the error; a third and check points are safer.') : detail + '.'), text?.state === 'outside');
+        }
+        // Tikai mērogs: attālumi un druka mērogā bez koordinātām. Esošu piesaisti tas aizstāj, un to var atsaukt.
+        async function scaleOnly() {
+            const id = p().id, blob = await mapFile();
+            if (!blob) return;
+            const lines = await engine.measureScale({ source: bare(), blob, lines: p().source.calibration?.lines || [], lang: ctx.english() ? 'en' : 'lv', theme: theme() });
+            if (!lines || closed || p().id !== id) return;
+            let result;
+            try { result = engine.calibrateScale(bare(), lines); } catch (e) { if (!e.code) throw e; say(ctx.explain(e), true); return; }
+            const had = geo(), old = p();
+            const done = change(d => {
+                // Punkts, kas likts pēc koordinātām, paliek savā vietā attēlā.
+                for (const x of d.points) if (x.pos.space !== 'image') x.pos = engine.placeToImage(old, x.pos);
+                d.source = result.source; d.grid = { type: 'none' }; d.participantView.grid = false;
+                for (const x of d.printProfiles) { x.grid = { type: 'none' }; x.frame.coordinates = false; x.legend.north = false; delete x.extent.center; if (x.extent.area === 'center') x.extent.area = 'route'; }
+            });
+            if (!done) return;
+            setMode('select');
+            say(t('Kartes mērogs ir noteikts. Attālumi un druka mērogā darbojas; koordinātu un režģa šai kartei nav.', 'The map scale is set. Distances and printing to scale work; this map has no coordinates or grid.') + (had ? t(' Agrākā piesaiste noņemta; to var atsaukt.', ' The earlier reference was removed; you can undo this.') : ''));
         }
         function select(id) { selected = id; if (view === 'style' && id) styleTarget = 'id:' + id; map?.update({ selectedId: id }); paintPanel(); paintReadout(); }
         function sync() {
             if (selected && !p().points.some(x => x.id === selected)) selected = null;
             if (map && mounted !== sourceKey()) { map.destroy(); map = null; remount(); }
             else map?.update({ project: shown(), selectedId: selected });
-            paintTools(); paintHint(); paintQuick(); paintReadout(); paintTask(); panelSoon();
+            paintTools(); paintHint(); paintQuick(); paintReadout(); paintTask(); paintSearch(); panelSoon();
         }
         const change = work => commit(work); // pēc saglabāšanas saskarne pati izsauc sync()
         const undo = () => { if (ctx.undo()) sync(); };
@@ -332,7 +377,8 @@ const routeMapEditor = (() => {
         });
         search.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') clearSearch(); });
         search.append(h('div', { class: 'studio-query' }, query, h('button', { type: 'submit', class: 'iconbtn', 'aria-label': t('Meklēt', 'Search') }, icon('search'))), found);
-        search.hidden = !engine.findPlace || !geo();
+        const paintSearch = () => { search.hidden = !engine.findPlace || !geo(); };
+        paintSearch();
 
         // ---- Panelis
         const place = (pos, by = role) => { let id; if (change(d => { id = edits.addPoint(d, pos, inRoute ? ctx.route()?.id ?? null : undefined, by); })) { placed++; role = null; select(id); paintHint(); } };
@@ -364,24 +410,38 @@ const routeMapEditor = (() => {
                     // Vienā lauciņā var ielīmēt visu vietu: MGRS, WGS-84 vai abas LKS-92 koordinātas.
                     const place = Number.isNaN(metres(i.value)) && engine.readKnownPlace?.(i.value);
                     if (!place) return;
-                    Object.assign(x, tie({ ...x, ...place }));
+                    Object.assign(x, { e: String(+place.e.toFixed(1)), n: String(+place.n.toFixed(1)) });
                     i.closest('tr').querySelectorAll('input').forEach((box, k) => { box.value = x[k ? 'n' : 'e']; });
                     tieErrors();
                 } });
                 return i;
             };
             queueMicrotask(tieErrors);
-            return [engine.matchCalibration && [button(t('Saskaņot ar tiešsaistes karti', 'Match with an online map'), matchOnline, pairs.length ? '' : 'primary')],
+            const kinds = [['pair', t('Kalibrēšanas punkts', 'Calibration point')], ['check', t('Pārbaudes punkts', 'Check point')], ['off', t('Izslēgts', 'Off')]], kindOf = x => x.off ? 'off' : x.check ? 'check' : 'pair', graded = !!engine.calibrationAccuracy;
+            const kind = (x, i) => h('select', { class: 'map-tie-kind', 'aria-label': (i + 1) + t('. punkta veids', '. point type'), onchange: e => { const v = e.target.value; x.off = v === 'off'; if (!x.off) x.check = v === 'check'; map?.update({ project: shown() }); tieErrors(); } }, kinds.map(([id, name]) => h('option', { value: id, selected: id === kindOf(x) }, name)));
+            const limit = h('input', { type: 'text', inputmode: 'decimal', name: 'tie-limit', value: String(target).replace('.', ctx.english() ? '.' : ','), onchange: () => { const v = numeric(limit.value); if (v >= .1 && v <= 1000) target = v; else { say(t('Robežai jābūt no 0,1 līdz 1000 m.', 'The limit must be from 0.1 to 1000 m.'), true); limit.value = String(target).replace('.', ctx.english() ? '.' : ','); } tieErrors(); } });
+            // Kad punkti jau ir, skaidrojumi pazūd: telefonā karti un sarakstu vajag redzēt vienlaikus.
+            const fresh = !pairs.length;
+            return [fresh && h('h3', {}, t('Piesaistīt īstajai kartei', 'Tie to the real map')), fresh && h('p', { class: 'muted' }, t('Būs koordinātas, režģis, leņķi un attālumi; karti varēs nodot kartītei.', 'Gives coordinates, a grid, bearings and distances; the map can be sent to a card.')),
+                engine.matchCalibration && [button(t('Saskaņot ar tiešsaistes karti', 'Match with an online map'), matchOnline, pairs.length ? '' : 'primary')],
                 h('p', { class: 'muted map-gap' }, t('Vai klikšķini kartē vietās, kurām zini koordinātu, piemēram, režģa krustpunktos. Vislabāk der četri punkti pie kartes stūriem.', 'Or click places on the map whose coordinates you know, such as grid crossings. Four points near the corners work best.')),
                 engine.readKnownPlace && pairs.length > 0 && h('p', { class: 'muted' }, t('LKS-92 metri vai kilometri (506 un 312). MGRS vai WGS-84 raksti X lauciņā.', 'LKS-92 metres or kilometres (506 and 312). Write MGRS or WGS-84 in the X box.')),
-                pairs.length > 0 && h('table', { class: 'map-tie' }, h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, 'X'), h('th', {}, 'Y'), h('th', {}, t('Kļūda', 'Error')), h('th', {}, ''))), h('tbody', {}, pairs.map((x, i) => h('tr', {}, h('th', { scope: 'row' }, String(i + 1)), h('td', {}, input(x, 'e', (i + 1) + '. X')), h('td', {}, input(x, 'n', (i + 1) + '. Y')), h('td', { class: 'map-tie-error mono' }),
-                    h('td', {}, button('×', () => { pairs.splice(i, 1); map?.update({ project: shown() }); paintPanel(); }, 'iconbtn ghost', { 'aria-label': t('Izņemt ', 'Remove ') + (i + 1) })))))),
-                h('div', { class: 'row map-gap' }, button(t('Saglabāt kalibrēšanu', 'Save calibration'), calibrate, 'primary', { disabled: pairs.length < 2 }), button(t('Atcelt', 'Cancel'), () => setMode('select')))];
+                pairs.length > 0 && h('table', { class: 'map-tie' }, h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, 'X'), h('th', {}, 'Y'), h('th', {}, t('Kļūda', 'Error')), h('th', {}, ''))), h('tbody', {}, pairs.flatMap((x, i) => [h('tr', {}, h('th', { scope: 'row' }, String(i + 1)), h('td', {}, input(x, 'e', (i + 1) + '. X')), h('td', {}, input(x, 'n', (i + 1) + '. Y')), h('td', { class: 'map-tie-error mono' }),
+                    h('td', {}, button('×', () => { pairs.splice(i, 1); map?.update({ project: shown() }); paintPanel(); }, 'iconbtn ghost', { 'aria-label': t('Izņemt ', 'Remove ') + (i + 1) }))),
+                    graded && h('tr', { class: 'map-tie-more' }, h('td', {}), h('td', { colspan: 4 }, kind(x, i)))].filter(Boolean)))),
+                graded && pairs.length > 1 && [h('div', { class: 'map-tie-sum', role: 'status', hidden: true }), h('label', { class: 'map-tie-limit' }, t('Robeža katram pārbaudes punktam, m', 'Limit for every check point, m'), limit),
+                    h('p', { class: 'muted' }, t('Pārbaudes punkts karti nepiesaista, bet parāda, cik precīza tā ir citur. Pietiek ar 4 kalibrēšanas un 2 pārbaudes punktiem. Karti var saglabāt arī tad, ja robeža ir pārsniegta.', 'A check point does not tie the map; it shows how accurate it is elsewhere. 4 calibration and 2 check points are enough. The map can be saved even over the limit.'))],
+                h('div', { class: 'row map-gap' }, button(t('Saglabāt kalibrēšanu', 'Save calibration'), calibrate, 'primary', { disabled: pairs.length < 2 }), button(t('Atcelt', 'Cancel'), () => setMode('select'))),
+                engine.measureScale && fresh && h('div', { class: 'map-tie-scale' }, h('h3', {}, t('Tikai mērogs', 'Scale only')), h('p', { class: 'muted' }, t('Kartei, kuras vietu nezini vai kas nav īsta: atzīmē nogriezni ar zināmu garumu, piemēram, 1 km. Būs attālumi un druka mērogā, bet ne koordinātas un režģis.', 'For a map whose place you do not know, or one that is not real: mark a line of known length, such as 1 km. Gives distances and printing to scale, but no coordinates or grid.')),
+                    button(scaled() ? t('Labot mērogu', 'Correct the scale') : t('Noteikt tikai mērogu', 'Set the scale only'), scaleOnly))];
         }
         function pointPanel() {
             const order = ctx.route()?.pointIds || [], x = p().points.find(y => y.id === selected);
             if (x) return pointForm(x);
-            return [!geo() && h('p', { class: 'map-warn' }, t('Karte nav kalibrēta. Punktus var likt un drukāt, bet koordinātas, leņķi un attālumi nav pieejami.', 'The map is not calibrated. Points can be placed and printed, but coordinates, bearings and distances are not available.') + (engine.calibrate && !readOnly ? t(' Izvēlies «Kalibrēt».', ' Choose “Calibrate”.') : '')),
+            const exact = routeMapModel.accuracy(engine, p().source, ctx.english());
+            return [exact && h('p', { class: exact.state === 'outside' ? 'map-warn' : 'muted' }, exact.title + (exact.checks ? ': ' + exact.checks + t(', robeža ', ', limit ') + exact.limit : t('. Kalibrēšanā pievieno pārbaudes punktus.', '. Add check points in calibration.'))),
+                scaled() && h('p', { class: 'muted' }, t('Kartei ir tikai mērogs: attālumi un druka mērogā darbojas, bet koordinātu, leņķu un režģa nav.', 'The map has only a scale: distances and printing to scale work, but there are no coordinates, bearings or grid.')),
+                !geo() && !scaled() && h('p', { class: 'map-warn' }, t('Karte nav kalibrēta. Punktus var likt un drukāt, bet koordinātas, leņķi un attālumi nav pieejami.', 'The map is not calibrated. Points can be placed and printed, but coordinates, bearings and distances are not available.') + (engine.calibrate && !readOnly ? t(' Izvēlies «Kalibrēt».', ' Choose “Calibrate”.') : '')),
                 p().points.length ? h('ul', { class: 'map-picks' }, p().points.map(y => h('li', {}, button([h('b', {}, y.name), h('span', { class: 'muted' }, order.includes(y.id) ? y.legend : t('nav maršrutā', 'not in the route'))], () => select(y.id)))))
                     : h('p', { class: 'muted' }, readOnly ? t('Kartē nav punktu.', 'The map has no points.') : t('Izvēlies «Likt punktus» un klikšķini kartē. Punktu vēlāk var pārvilkt.', 'Choose “Place points” and click the map. You can drag a point later.')),
                 !readOnly && h('div', { class: 'map-checks' }, (() => { const box = h('input', { type: 'checkbox', checked: inRoute, name: 'in-route', onchange: () => { inRoute = box.checked; } }); return h('label', {}, box, t('Jaunus punktus pievienot maršrutam', 'Add new points to the route')); })()),
@@ -415,8 +475,8 @@ const routeMapEditor = (() => {
                 try {
                     const m = routeMapModel.measured(engine, p(), route.id), total = m.legs.reduce((sum, l) => sum + l.distance, 0);
                     content = [h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, t('Posms', 'Leg')), h('th', {}, t('Leņķis', 'Bearing')), h('th', {}, t('Attālums', 'Distance')))),
-                        h('tbody', {}, m.legs.map((l, i) => h('tr', {}, h('th', { scope: 'row' }, names[route.pointIds[i]] + ' → ' + names[route.pointIds[i + 1]]), h('td', { class: 'mono' }, (Math.round(l.angle * 10) / 10 % 360).toFixed(1).replace('.', ',') + '°'), h('td', { class: 'mono' }, km(Math.round(l.distance)) + ' m'))))),
-                        h('p', { class: 'muted map-gap' }, t('Kopā ', 'Total ') + km(Math.round(total)) + ' m. ' + t('Leņķi ir no LKS-92 režģa ziemeļiem.', 'Bearings are from LKS-92 grid north.')),
+                        h('tbody', {}, m.legs.map((l, i) => h('tr', {}, h('th', { scope: 'row' }, names[route.pointIds[i]] + ' → ' + names[route.pointIds[i + 1]]), h('td', { class: 'mono' }, l.angle === null ? '–' : (Math.round(l.angle * 10) / 10 % 360).toFixed(1).replace('.', ',') + '°'), h('td', { class: 'mono' }, km(Math.round(l.distance)) + ' m'))))),
+                        h('p', { class: 'muted map-gap' }, t('Kopā ', 'Total ') + km(Math.round(total)) + ' m. ' + (scaled() ? t('Leņķu nav, jo karte nav piesaistīta.', 'There are no bearings, because the map is not tied to a place.') : t('Leņķi ir no LKS-92 režģa ziemeļiem.', 'Bearings are from LKS-92 grid north.'))),
                         sim() && h('p', { class: 'map-sim' }, t('Attālumi ir simulētie: ', 'Distances are simulated: ') + routeMapModel.simulationText(sim(), ctx.english()).note + '.')];
                 } catch (e) { if (!e.code) throw e; content = h('p', { class: 'muted' }, ctx.explain(e)); }
             }
@@ -425,8 +485,8 @@ const routeMapEditor = (() => {
         function paintReadout() {
             const x = p().points.find(y => y.id === selected);
             scale.classList.toggle('yield', !!x); // telefonā vietu vajag punkta koordinātām
-            if (!x) { readout.textContent = geo() ? p().points.length + t(' punkti · režģis ', ' points · grid ') + (sim() && p().grid.type !== 'none' ? t('simulēts', 'simulated') : p().grid.type === 'none' ? t('izslēgts', 'off') : { lks92: 'LKS-92', mgrs: 'MGRS' }[p().grid.type]) : t('Karte nav kalibrēta', 'The map is not calibrated'); return; }
-            if (!geo()) { readout.textContent = x.name + ' · ' + t('karte nav kalibrēta', 'the map is not calibrated'); return; }
+            if (!x) { readout.textContent = geo() ? p().points.length + t(' punkti · režģis ', ' points · grid ') + (sim() && p().grid.type !== 'none' ? t('simulēts', 'simulated') : p().grid.type === 'none' ? t('izslēgts', 'off') : { lks92: 'LKS-92', mgrs: 'MGRS' }[p().grid.type]) : scaled() ? p().points.length + t(' punkti · tikai mērogs', ' points · scale only') : t('Karte nav kalibrēta', 'The map is not calibrated'); return; }
+            if (!geo()) { readout.textContent = x.name + ' · ' + (scaled() ? t('tikai mērogs, koordinātu nav', 'scale only, no coordinates') : t('karte nav kalibrēta', 'the map is not calibrated')); return; }
             if (sim()) { const s = engine.placeToSimulated(p(), x.pos); readout.textContent = x.name + t(' · simulēts X ', ' · simulated X ') + km(Math.floor(s.e)) + ' Y ' + km(Math.floor(s.n)); return; }
             const g = lks(x);
             readout.textContent = x.name + ' · LKS-92 X ' + km(Math.floor(g.e)) + ' Y ' + km(Math.floor(g.n)) + (p().grid.type === 'mgrs' && engine.toMgrs ? ' · MGRS ' + engine.toMgrs(wgs(x, g), 5) : '');
@@ -462,10 +522,10 @@ const routeMapEditor = (() => {
                 assets = { [p().source.assetId]: blob };
             }
             mounted = sourceKey();
-            map = engine.createMap(canvas, { project: shown(), mode: mode === 'add' || mode === 'calibrate' ? 'add' : 'select', selectedId: selected, readOnly, assets, scaleBar: geo(), lang: ctx.english() ? 'en' : 'lv' });
+            map = engine.createMap(canvas, { project: shown(), mode: mode === 'add' || mode === 'calibrate' ? 'add' : 'select', selectedId: selected, readOnly, assets, scaleBar: geo() || scaled(), lang: ctx.english() ? 'en' : 'lv' });
             map.on('click', ({ pos }) => {
                 if (popup) openPop('');
-                if (mode === 'calibrate') { if (pairs.length < 20) { pairs.push({ x: pos.x, y: pos.y, e: '', n: '' }); map.update({ project: shown() }); paintPanel(); if (!touched) body.querySelector('tbody tr:last-child input')?.focus({ preventScroll: true }); } return; }
+                if (mode === 'calibrate') { if (pairs.length < 20) { pairs.push({ x: pos.x, y: pos.y, e: '', n: '', check: false, off: false }); map.update({ project: shown() }); paintPanel(); if (!touched) [...body.querySelectorAll('.map-tie tr:has(.map-tie-error) td:nth-child(2) input')].at(-1)?.focus({ preventScroll: true }); } return; }
                 if (readOnly || mode !== 'add') { if (selected) select(null); return; }
                 place(pos);
             });

@@ -8,7 +8,7 @@ const routeMapModel = (handoff => {
         fields: Object.freeze({ from: 'grade', to: 'grade', angle: 'grade', distance: 'grade', legend: 'given', notes: 'off', mark: 'off' })
     });
     const { MapError, fail, need, copy, isObject, isId, text, count, within, time, sha, shape, list, parse, checkSimulation, MAX_LEGS, MAX_JSON, DIGITS } = handoff.kit;
-    const VERSION = 4, MAX_POINTS = 500, GRIDS = ['none', 'lks92', 'mgrs'];
+    const VERSION = 5, MAX_POINTS = 500, GRIDS = ['none', 'lks92', 'mgrs'];
 
     function checkSource(source) {
         need(isObject(source) && ['online', 'image', 'pdf'].includes(source.kind), 'source.kind');
@@ -23,8 +23,8 @@ const routeMapModel = (handoff => {
             need(text(source.fileName, 255), 'source.fileName');
             need(source.kind === 'pdf' ? count(source.page) : source.page === null, 'source.page');
             need(count(source.widthPx) && count(source.heightPx), 'source.widthPx');
-            need(['none', 'calibrated', 'georeferenced'].includes(source.georef), 'source.georef');
-            need(source.georef === 'calibrated' ? isObject(source.calibration) : source.calibration === null, 'source.calibration');
+            need(['none', 'scaled', 'calibrated', 'georeferenced'].includes(source.georef), 'source.georef');
+            need(['calibrated', 'scaled'].includes(source.georef) ? isObject(source.calibration) : source.calibration === null, 'source.calibration');
         }
         shape(source.rights, ['display', 'print', 'export', 'attribution'], 'source.rights');
         for (const use of ['display', 'print', 'export']) need(['unknown', 'allowed', 'denied'].includes(source.rights[use]), 'source.rights.' + use);
@@ -63,13 +63,15 @@ const routeMapModel = (handoff => {
             need(dots <= LOOK.dots, at + '.strokes');
         });
     }
+    // Karte tikai ar mērogu (`scaled`, v5) zina attālumus, bet ne koordinātas, režģi un ziemeļus.
+    const placed = source => !['none', 'scaled'].includes(source.georef);
     // Kopīgā daļa projektam un publicētās versijas momentuzņēmumam.
     function checkContent(p) {
         need(text(p.name, 120) && p.name.trim(), 'name');
         checkSource(p.source);
         need(isObject(p.grid) && GRIDS.includes(p.grid.type), 'grid.type');
         // `grid.simulation` (v4): simulētais mācību režģis. Tas paliek arī bez zīmēta režģa, jo pēc tā mēra instrumenti.
-        const simulated = 'simulation' in p.grid, raw = p.source.georef === 'none';
+        const simulated = 'simulation' in p.grid, raw = !placed(p.source);
         shape(p.grid, [...(p.grid.type === 'none' ? ['type'] : ['type', 'stepM']), ...(simulated ? ['simulation'] : [])], 'grid');
         if (p.grid.type !== 'none') need(!raw && within(p.grid.stepM, 1, 100000), 'grid.stepM');
         if (simulated) { need(!raw && p.grid.type !== 'mgrs', 'grid.simulation'); checkSimulation(p.grid.simulation, p.grid.stepM ?? null, 'grid.simulation'); }
@@ -113,8 +115,8 @@ const routeMapModel = (handoff => {
     }
     const CONTENT = ['name', 'source', 'grid', 'layers', 'points', 'groups', 'routes', 'participantView', 'printProfiles'];
     const contentKeys = p => 'look' in p ? [...CONTENT, 'look'] : CONTENT;
-    // v4 noformējumu drīkst nesaturēt; v2 un v3 to nozīmē.
-    const versionOf = p => p.grid.simulation ? 4 : p.look?.scaleWithMap ? 3 : 'look' in p ? 2 : 1;
+    // v4 un v5 noformējumu drīkst nesaturēt; v2 un v3 to nozīmē.
+    const versionOf = p => p.source.georef === 'scaled' ? 5 : p.grid.simulation ? 4 : p.look?.scaleWithMap ? 3 : 'look' in p ? 2 : 1;
     const lookIn = (v, p) => v > 3 ? 'look' in p : v > 1;
     function header(value, schema) {
         need(isObject(value) && value.schema === schema, 'schema');
@@ -174,7 +176,7 @@ const routeMapModel = (handoff => {
     }
 
     function blankProject({ id, name, source, now }) {
-        const geo = source.georef !== 'none';
+        const geo = placed(source);
         return validateProject({
             schema: 'map.project', v: 1, id, name: name.trim(), status: 'active', revision: 1, created: now, updated: now, copiedFrom: null,
             source: copy(source), grid: geo ? { type: DEFAULTS.grid, stepM: 1000 } : { type: 'none' }, layers: source.kind === 'online' ? [{ id: source.layerId, visible: true, opacity: 1 }] : [],
@@ -206,7 +208,7 @@ const routeMapModel = (handoff => {
         validateProject(project);
         const route = project.routes.find(r => r.id === routeId);
         if (!route) fail('no-route');
-        if (project.source.georef === 'none') fail('uncalibrated');
+        if (!placed(project.source)) fail(project.source.georef === 'scaled' ? 'scale-only' : 'uncalibrated');
         const total = route.pointIds.length - 1;
         if (total < 1) fail('short-route');
         if (total > MAX_LEGS) fail('long-route', String(total));
@@ -253,12 +255,20 @@ const routeMapModel = (handoff => {
     const answerGrid = project => project.grid.type === 'mgrs' ? { ...project, grid: { ...project.grid, type: DEFAULTS.grid } } : project;
     // Simulētā projektā Studio un kartīte rāda dzinēja simulētos skaitļus; `measureRoute` vienmēr paliek īstais.
     const measured = (engine, project, routeId) => project.grid.simulation ? engine.simulateRoute(project, routeId) : engine.measureRoute(answerGrid(project), routeId);
+    // Piesaistes precizitāte vārdos. To katrreiz rēķina dzinējs no punktiem; null, ja karte nav piesaistīta pēc punktiem vai dzinējs to neprot.
+    function accuracy(engine, source, english = false) {
+        if (source.georef !== 'calibrated' || !engine.calibrationAccuracy) return null;
+        const x = engine.calibrationAccuracy(source), m = v => (v < 10 ? v.toFixed(1).replace('.', english ? '.' : ',') : Math.round(v)) + ' m';
+        const errors = (max, rms) => max === null ? (english ? 'error unknown' : 'kļūda nav zināma') : english ? 'largest error ' + m(max) + ', RMSE ' + m(rms) : 'lielākā kļūda ' + m(max) + ', RMSE ' + m(rms);
+        return { state: x.accuracy, title: engine.accuracyVerdict(x.accuracy, english ? 'en' : 'lv'), limit: m(x.targetM),
+            checks: x.checkResiduals.length ? errors(x.checkMaxM, x.checkRmsM) : null, pairs: errors(x.residualM, x.rmsM) };
+    }
     // Pastāvīgā zīme visur, kur redzami simulētie skaitļi.
     function simulationText({ scale, realScale }, english = false) {
         const n = v => v.toLocaleString('lv-LV');
         return english ? { mark: 'Simulated training grid 1:' + n(scale), note: '1 km on the map = ' + n(1000 * realScale / scale) + ' m on the ground', real: 'Real map scale 1:' + n(realScale) }
             : { mark: 'Simulēts mācību režģis 1:' + n(scale), note: '1 km kartē = ' + n(1000 * realScale / scale) + ' m dabā', real: 'Īstais kartes mērogs 1:' + n(realScale) };
     }
-    return { measured, simulationText, answerGrid, withContent, tidy, versionOf, STYLE, LOOK, DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, sameMap, blankProject, publishedFrom, gridDigits, buildHandoff };
+    return { accuracy, placed, measured, simulationText, answerGrid, withContent, tidy, versionOf, STYLE, LOOK, DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, sameMap, blankProject, publishedFrom, gridDigits, buildHandoff };
 })(typeof module !== 'undefined' ? require('./handoff.js') : routeMapHandoff);
 if (typeof module !== 'undefined') module.exports = routeMapModel;

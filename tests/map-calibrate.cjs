@@ -26,7 +26,7 @@ const chart = ({ widthPx: w, heightPx: h }) => {
 };
 
 module.exports = async ({ browser, site }) => {
-    for (const [name, options] of [['dators', { viewport: { width: 1366, height: 768 }, colorScheme: 'light' }], ['telefons', { viewport: { width: 390, height: 844 }, colorScheme: 'dark', hasTouch: true, isMobile: true }]]) {
+    for (const [name, options] of [['dators', { viewport: { width: 1366, height: 768 }, colorScheme: 'light' }], ['telefons', { viewport: { width: 390, height: 844 }, colorScheme: 'dark', hasTouch: true, isMobile: true }]].filter(([name]) => !process.env.MAP_ONLY || name === process.env.MAP_ONLY)) {
         const context = await browser.newContext(options), errors = [];
         context.setDefaultTimeout(15000);
         const page = await context.newPage();
@@ -66,7 +66,9 @@ module.exports = async ({ browser, site }) => {
             await press('Saskaņot ar tiešsaistes karti');
             await page.locator('.vcm-picture img.leaflet-image-layer').first().waitFor();
             await part('layer').selectOption('osm-de');
-            for (const place of places) {
+            for (const place of places) await add(map, place);
+        };
+        const add = async (map, place) => {
                 await part('query').fill(place.e + ' ' + place.n);
                 await part('query').press('Enter');
                 await tap(await onPicture(map.image(place)));
@@ -74,7 +76,6 @@ module.exports = async ({ browser, site }) => {
                 const before = await page.locator('.vcm-list li').count();
                 await tap(await onOnline(place));
                 await page.waitForFunction(n => document.querySelectorAll('.vcm-list li').length === n + 1, before);
-            }
         };
         // The largest distance between the calibrated map and the truth, in metres, over the whole picture.
         const offBy = async map => {
@@ -90,7 +91,11 @@ module.exports = async ({ browser, site }) => {
                 const map = await create(name + ' ' + title, file, pdfPage), inside = PLACES.filter(p => { const { x, y } = map.image(p); return x > 0 && y > 0; });
                 assert.equal(inside.length, 4);
                 await tieOnline(map, inside);
-                assert.match(await part('status').innerText(), /Lielākā kļūda/);
+                assert.match(await part('pairErrors').innerText(), /lielākā kļūda .* m \(\d\.\), RMSE/);
+                assert.match(await part('verdict').innerText(), /nav pārbaudīta/);
+                await part('asCheck').click();
+                await add(map, { e: 506500, n: 312500 });
+                assert.match(await part('checkErrors').innerText(), /Pārbaudes punkti \(1\): lielākā kļūda/);
                 const box = await page.locator('[data-part=search] button').boundingBox();
                 assert.ok(box.x + box.width <= options.viewport.width, 'the search button is on the screen');
                 await look(title + '-abas');
@@ -101,10 +106,50 @@ module.exports = async ({ browser, site }) => {
                 await page.getByText('Karte ir kalibrēta').first().waitFor();
                 const saved = await project(), off = await offBy(map);
                 assert.deepEqual([saved.source.georef, saved.source.calibration.pairs.length, saved.grid.type], ['calibrated', 4, 'lks92']);
+                assert.deepEqual([saved.source.calibration.checks.length, saved.source.calibration.targetM], [1, 10]);
                 // A finger or a mouse hits whole screen pixels; on a phone the whole 8 km fit in 360 of them.
                 assert.ok(off < (phone ? 70 : 40), `${name} ${title}: ${off.toFixed(1)} m`);
                 await look(title + '-studio');
             }
+
+            // The participant's copy of the map holds only what places it: no check points and no limit. An older copy is byte for byte the same.
+            await create(name + ' dalībnieks', png);
+            const copies = await page.evaluate(() => {
+                const pairs = [[100, 100], [400, 110], [120, 420], [430, 400]].map(([x, y]) => ({ x, y, e: 505000 + x * 5, n: 314000 - y * 5 })), checks = [{ x: 250, y: 250, e: 506300, n: 312800 }];
+                const store = routeMapStore.create({ storage: localStorage }), p = store.get(location.hash.slice(1).split('/')[0]);
+                const text = extras => { const project = { ...p, source: mapEngine.calibrate(p.source, pairs, extras).source, points: [{ id: 'a', name: 'S', role: 'start', symbol: 'triangle', legend: '', code: '', notes: '', pos: { space: 'image', x: 200, y: 200 } }] };
+                    return routeMapParticipant.from(routeMapModel.publishedFrom(project, { id: 'pub-1', number: 1, now: '2026-12-26T00:00:00.000Z' })).text; };
+                return [text(), text({ checks, targetM: 5, excluded: [{ x: 1, y: 1, e: 1, n: 1, check: true }] })];
+            });
+            assert.equal(copies[1], copies[0]);
+            assert.ok(copies[0].includes('"calibration":{"grid":"lks92","pairs":['));
+
+            // Scale only: two lines of known length, then distances and printing, but no coordinates, grid or card.
+            await create(name + ' mērogs', png);
+            await press('Noteikt tikai mērogu');
+            await page.locator('.vcm-picture img.leaflet-image-layer').first().waitFor();
+            for (const at of [{ x: 100, y: 100 }, { x: 350, y: 100 }, { x: 100, y: 180 }, { x: 100, y: 430 }]) await tap(await onPicture(at));
+            await look('merogs-logs');
+            await part('done').click();
+            await page.getByText('Kartes mērogs ir noteikts').first().waitFor();
+            const flat = await project();
+            assert.deepEqual([flat.v, flat.source.georef, flat.source.calibration.lines.length, flat.grid.type], [5, 'scaled', 2, 'none']);
+            const per = await page.evaluate(s => mapEngine.calibrateScale(s, s.calibration.lines).metresPerPx, flat.source);
+            assert.ok(Math.abs(per.x - 4) < .1 && Math.abs(per.y - 4) < .1, JSON.stringify(per));
+            await look('merogs-studio');
+            await page.goto(site + 'routemap/#' + flat.id + '/route');
+            await press('Likt punktus');
+            for (const [x, y] of [[.4, .35], [.6, .35]]) { const b = await page.locator('.map-canvas').boundingBox(); await tap([b.x + b.width * x, b.y + b.height * y]); }
+            await page.keyboard.press('Escape');
+            await page.locator('.studio-legs tbody td', { hasText: '–' }).first().waitFor({ state: 'attached' });
+            assert.match(await page.locator('.studio-legs').textContent(), /Kopā [\d\s]+ m\. Leņķu nav/);
+            await look('merogs-marsruts');
+            await page.goto(site + 'routemap/#' + flat.id + '/cards');
+            await page.getByText('Kartei ir tikai mērogs, tāpēc').waitFor();
+            await page.goto(site + 'routemap/#' + flat.id + '/print');
+            await press('Jauna dalībnieka karte');
+            await page.locator('.map-sheet svg').first().waitFor();
+            await look('merogs-druka');
 
             // Known coordinates: kilometres, MGRS in one box, the error beside each point, and cancelling the window changes nothing.
             await create(name + ' koordinātas', png);

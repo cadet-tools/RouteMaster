@@ -59,6 +59,7 @@ module.exports = async ({ browser, site }) => {
             await page.evaluate(v => { cfg.scale = v; saveWorkspace(); render(); }, scale);
 
             const task = await grade({ browser, page, site, errors, ready }, title, 'Simulētā ' + scale, card.answers, card.given, {
+                card: page => page.evaluate(() => { activeRecord().mapUse = { mode: 'paper' }; }),
                 published: async page => {
                     assert.ok(await page.evaluate(m => presentView(sessionState()).includes(m), mark), 'the presentation has the mark');
                     // An issued task keeps its scales when the card changes later.
