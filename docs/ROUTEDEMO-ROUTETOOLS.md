@@ -49,7 +49,7 @@ RouteDemo parādīts atrisinājums nekad nav dalībnieka iesniegums.
 | Ierīces | Tāfele, dators, planšete, telefons stāvus un guļus | `phone-layout.js`, `css/touch.css` |
 | Bez interneta | Instalējama lietotne; strādā vietējā karte, instrumenti, materiāli, druka | `scripts/build-web.mjs`; nav publicēts |
 
-Kas V2 trūkst pret V1: ceļu maršrutēšana, augstuma profils un četru tēmu saturs. Sīkāk: `v2/docs/V2-GAPS.md` un [inventārs](LEARNING-MATERIALS.md).
+Kas V2 trūkst pret V1: ceļu maršrutēšana un augstuma profils. Četru tēmu satura nav arī V1; to izstrādā no jauna šajā posmā. Sīkāk: `v2/docs/V2-GAPS.md` un [inventārs](LEARNING-MATERIALS.md).
 
 Projektora prasību izcelsme (klases tāfele pret individuālu darbu, ap 150 % saskarnes izmērs) ir V2 zarā `wip/local-uncommitted-2026-12-22`, `design-prototypes/product-system/DEMO-BOARD.md`.
 
