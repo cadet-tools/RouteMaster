@@ -1,54 +1,49 @@
 # Lietotāja ceļvedis
 
-Stāvoklis 2026-12-26: **plānots, koda nav.** Īpašnieka uzdevums: viens ceļvedis visam rīkam un nākamajiem moduļiem, lai lietotājs varētu izveidot visu, ko rīks piedāvā. Ceļvedis ir gan rīkā, gan kā dokuments, to atver no navigācijas paneļa, pirmajā pieslēgšanās reizē par to paziņo, un to papildina ar katru jaunu funkciju.
+Stāvoklis 2026-12-26: **uzbūvēts zarā `claude/project-thread-ahz3y2`, nav izvietots.** Testa vidē to liek pēc 5.19.479 aprobācijas vai ar īpašnieka atļauju. Vecās instrukcijas šajā zarā ir izņemtas: ceļvedis ir vienīgā vadītāja pamācība.
 
 Statusi ir skaidroti [plānā](ROUTE-ROADMAP.md). Šeit papildus: **Testa vidē** nozīmē, ka funkcija ir testa versijā un gaida īpašnieka aprobāciju, bet publiskajā 5.18.0 tās nav.
 
-## 1. Kas ir tagad
+## 1. Kas notika ar vecajām instrukcijām
 
-| Esošais | Vieta | Saturs | Ko darīt |
-|---|---|---|---|
-| RouteMaster «Instrukcija» (`#help`) | `guide()` un `help()` failā `apps/master/entry.js` | 7 soļi un īss kopsavilkums; RouteMap Studio un attālinātā ceļa nav | Aizstāt; `#help` paliek kā pāreja uz ceļvedi |
-| RouteCheck un RouteCards «Instrukcija» | `helpPage()` failā `baseline/routecheck/js/ui/instructor.js` | Plaša, bet rakstīta agrākajam atsevišķajam RouteCheck | Derīgo pārņemt; `baseline` nemaina, skatu aizstāj `apps/tools` |
-| RouteWrite pamācība | `baseline/routecheck/js/ui/tutorial.js`, papildināta `apps/family/family.js` | Dalībnieka soļi un noteikumi pirms darba | Atstāt, kā ir |
-| V2 ceļvedis | `virtual-compass-v2`, `v2/js/modules/ui/tour.js` | Ap 22 soļiem; izceļ pogu, izlaiž neredzamo | Pārņemt izcelšanas darbību |
-| RouteMap Studio | – | Pamācības nav | Uzrakstīt no jauna |
+| Vecā | Tagad |
+|---|---|
+| RouteMaster «Instrukcija» (`#help`) un «Kā tas darbojas» lapā «Par rīku» | Izņemtas. `#help` ved uz `#guide`; «Par rīku» ir poga «Atvērt ceļvedi» |
+| RouteCards un RouteCheck «Instrukcija» (`helpPage()`) | Būvē aizstāta ar pāreju uz ceļvedi; izvēlnē «Ceļvedis». `baseline` nav mainīts |
+| Derīgais no vecajām | Pārņemts scenārijos: kvītes 10 minūtes, labošanas 3 minūtes, incidenta QR, īsais kods, darbs bez interneta, Drive parole, kopijas parole, ekrānuzņēmumi |
+| Novecojušais | Izmests: atsevišķā RouteCheck uzdevumu veidošana un sinhronizācija |
+| RouteWrite pamācība dalībniekam | Paliek, kā ir; dalībnieks ceļvedi neredz |
 
 ## 2. Kā tas strādā lietotājam
 
-1. **Izvēlne.** «Ceļvedis» sadaļā «Vispārīgi» visos vadītāja rīkos; telefonā zem «Vairāk». RouteMap Studio nav kopīgās sānu izvēlnes un zvaniņa, tāpēc tur vajag savu pogu joslā un sākumā.
-2. **Pirmā pieslēgšanās.** Pēc izvēles «Pieslēgties ar Google» vai «Turpināt lokāli» parādās paziņojums «Sāc ar ceļvedi»: «Atvērt ceļvedi» un «Vēlāk». Tas neaizsedz darbu un paliek zvaniņā, līdz to atver vai aizver. To rāda vienu reizi arī esošajiem lietotājiem.
-3. **Jaunums.** Pēc atjaunināšanas zvaniņā ir viens kopīgs paziņojums par jaunajām nodaļām, nevis pa vienam par katru.
-4. **«?» darba vietā** atver šīs lapas nodaļu.
-5. **Nodaļa:** ko iegūsi, kas vajadzīgs, soļi, kā jāizskatās rezultātam, biežākās kļūdas, poga «Atvērt» uz īsto vietu. Izlasīto var atzīmēt.
-6. **«Parādi man»** izceļ īsto pogu un ved pa soļiem. Pats neko neieslēdz un neaizpilda.
-7. **Dokuments.** «Saglabāt kā dokumentu»: viss ceļvedis vai izvēlētas nodaļas drukas izkārtojumā (PDF), ar versiju un datumu.
-
-Dalībnieks ceļvedi, izvēlni un paziņojumu neredz. Ceļvedis nerāda pareizās atbildes un īstus datus; paraugi ir izdomāti.
+1. **Kur atver.** Izvēlnē «Vispārīgi» → «Ceļvedis» (telefonā zem «Vairāk»), poga «?» galvenē datorā un vienmēr RouteMap Studio, globālais meklētājs, «Par rīku».
+2. **Pirmā reize.** Darba vidē pārskata augšā ir «Sāc ar ceļvedi» un viens ieraksts zvaniņā. Tas pazūd, kad ceļvedi atver vai izvēlas «Vēlāk».
+3. **«Ko gribi izdarīt?»** Lietotājs apraksta saviem vārdiem, un rīks saliek ieteikto ceļu no viena vai vairākiem scenārijiem darba secībā. Pie katra raksta, kāpēc tas ieteikts. Ja vispirms vajag karti, kartīti vai saņemtu darbu un tā nav, to pieliek priekšā. Ja lūdz to, kā rīkā vēl nav (piemēram, distance ar GPS), to pasaka un piedāvā tuvāko, ko var izdarīt tagad. Ja nekas neder, to pasaka.
+4. **Bloki.** Sākums, Sagatavošana, Karte, Pārbaude pirms nodarbības, Nodarbība, Rezultāti, Ierīces un dati, Ja kaut kas nestrādā. Katram scenārijam ir rezultāts, soļi un piezīmes; izietais ir atzīmēts.
+5. **«Vadi mani».** Uz īstās lapas izceļ īsto pogu vai lauku, pasaka, ko darīt un ko tas dod. Pogu nospiež pats lietotājs, un ceļvedis pāriet tālāk arī uz citu rīku. Ceļvedis pats neko nenospiež un neaizpilda. Var iet atpakaļ, izlaist, aizvērt; soli, kas jau izdarīts, var pāriet.
+6. **Mazais logs** (poga «?») jebkurā rīkā: tas pats lauks un scenāriji šai lapai.
+7. **Dokuments.** «Atvērt kā dokumentu» → «Drukāt vai saglabāt PDF»: viss saturs ar versiju un datumu.
 
 ## 3. Uzbūve
 
-Viens saturs, trīs skati: lapa rīkā, «Parādi man» un dokuments. Otru tekstu nekur neraksta.
-
-| Daļa | Priekšlikums |
+| Daļa | Vieta |
 |---|---|
-| Saturs | `apps/guide/chapters/*.js`: `id`, `module`, `status` (`ready`, `test`, `planned`), `since` (versija), `lv` un `en` teksti, soļi ar `href` un `target` |
-| Skats | `apps/guide/guide.js`; adrese `#guide` un `#guide/<nodaļa>` |
-| Meklēšana | Nodaļas `routeFind`, lai tās atrod arī globālais meklētājs |
-| Paziņojums | Esošais `routeNotices.add()`; otru paziņojumu sistēmu neveido |
-| Lietotāja stāvoklis | `route-suite:v1:guide`: `{v:1, greeted, seen, done[]}`. Sinhronizācijai vajag pārbaudi `backup.js`, noteikumu `merge.js` (izlasītais apvienojas) un gadījumu `tests/sync-merge.cjs` |
-| Būve | Nodaļu ar `planned` lietotājam nerāda. `test` rāda tikai testa būvē; publicējot funkciju, statusu maina uz `ready` |
+| Saturs: bloki, scenāriji, soļi, plānotie moduļi; LV un EN blakus | `apps/guide/content.js` |
+| Lapa, lauks un izvērtēšana, vadīšana, paziņojums, poga galvenē | `apps/guide/guide.js` |
+| Izskats, druka | `apps/guide/guide.css` |
+| Pievienošana rīkiem | `addGuide()` failā `scripts/build-test-site.mjs`; RouteWrite to nesaņem |
 
-**Pārbaude, kas neļauj ceļvedim novecot** (`tests/guide.cjs`):
+**Solis** ir `[vieta, mērķis, darbība, ko darīt, ko tas dod]`. Vieta: `m:` RouteMaster, `c:` RouteCards, `k:` RouteCheck, `r:` RouteMap Studio. Mērķis ir CSS vai pogas uzraksts. `done` nozīmē, ka pogas var nebūt, jo solis jau izdarīts. RouteMap Studio scenārijus rāda tikai būvē, kurā tas ir.
 
-- katrai vadītāja izvēlnes lapai un katrai RouteMap Studio sadaļai ir nodaļa;
-- katra saite atveras un katrs «Parādi man» mērķis ir atrodams;
-- katrai nodaļai ir latviešu un angļu teksts;
-- pirmais paziņojums parādās vienu reizi, un RouteWrite to nerāda nekad.
+**Izvērtēšana** notiek pārlūkā; tekstu nekur nesūta un nesaglabā. Vārdus salīdzina bez garumzīmēm un galotnēm un pieļauj vienu pārrakstīšanās kļūdu. Retāks vārds sver vairāk. Izvēlas scenāriju, kas izskaidro visvairāk, tad pārējiem vārdiem meklē nākamo, līdz pieciem. Tas nav mākslīgais intelekts: neparastu teikumu var nesaprast, un tad palīdz bloki. Labo, papildinot scenārija `words` un `wordsEn`.
+
+**Stāvoklis.** Aktīvais ceļš ir tikai šajā cilnē (`sessionStorage`). `route-suite:v1:guide` glabā, vai paziņojums redzēts un kuri scenāriji izieti; tas paliek šajā ierīcē, rezerves kopijā un sinhronizācijā neiet. «Notīrīt visus datus» to izdzēš.
+
+**Pārbaude** `tests/guide.cjs` iziet scenārijus kā lietotājs: ar peli nospiež vietu, kur ir izcēlums. Ja poga pārdēvēta, pazudusi vai aizsegta, tests krīt. Tas pārbauda arī ieteikumus vairākiem teikumiem, abas valodas, dokumentu, paziņojumu, telefonu un to, ka RouteWrite ceļveža nav. Pa daļām: `GUIDE_ONLY=map-own,phone`.
 
 ## 4. Nodaļas un funkciju stāvoklis
 
-Šis ir arī kopējais saraksts, kas rīkā ir un kas vēl nav. Nodaļas teksts nevienai nav uzrakstīts.
+Šis ir arī kopējais saraksts, kas rīkā ir un kas vēl nav. Funkcijām 1–21 ceļvedī ir scenārijs vai solis; interaktīvās kartes izvēlei dalībniekam (16) ir tikai solis «No kartes uz kartīti», bet savas kartes zemkarte un kartes nomaiņa (6) ir scenārija «Sava karte» piezīmēs.
 
 ### Realizēts
 
@@ -92,26 +87,30 @@ Nodaļu raksta kopā ar moduli. Modulis nav gatavs, kamēr nodaļas nav.
 
 Mazākas idejas, kam vēl vajag lēmumu: ceļu maršrutēšana un augstuma profils (L12), atbildes MGRS sistēmā, PDF karte dalībniekam digitāli ([APROBACIJA.md](APROBACIJA.md)).
 
-## 5. Izstrādes kārtas
+## 5. Kas vēl nav
 
-| Kārta | Saturs | Gatavs, kad |
-|---|---|---|
-| C1 Pamats | Lapa «Ceļvedis», izvēlne visos rīkos, pirmais paziņojums, «?», 1.–3. un 11.–21. nodaļa | Jauns lietotājs pēc 2. nodaļas bez palīdzības nonāk līdz rezultātam |
-| C2 RouteMap Studio | 4.–10. nodaļa pēc 5.19 aprobācijas, lai apraksta apstiprināto | Lietotājs pēc ceļveža kalibrē savu karti un izdrukā to pareizā mērogā |
-| C3 «Parādi man» un dokuments | Pogu izcelšana, drukas izkārtojums, jaunumu paziņojums | Dokumenta un rīka teksts sakrīt; katrs solis izceļ redzamu pogu |
-| C4 Katrs jaunais modulis | 22.–27. nodaļa kopā ar moduli | Modulis bez nodaļas netiek pieņemts |
-
-C1 var sākt atsevišķā zarā, bet testa vidē to liek tikai pēc 5.19.479 aprobācijas, lai aprobējamā versija nemainās.
+| Darbs | Kad |
+|---|---|
+| Izvietošana testa vidē un īpašnieka aprobācija | Pēc 5.19.479 aprobācijas vai ar atļauju |
+| Paziņojums par jaunumiem pēc atjaunināšanas | Kad būs pirmā nākamā versija ar ceļvedi |
+| Izieto scenāriju sinhronizācija starp ierīcēm | Ja vajadzēs |
+| 22.–27. funkcija | Kopā ar moduli; modulis bez scenārija netiek pieņemts |
 
 ## 6. Kā uzturēt
 
-Ar katru funkciju, kas maina to, ko lietotājs redz: tajā pašā zarā papildina nodaļu abās valodās, uzliek `since` un `status`, atjauno 4. sadaļu un palaiž `tests/guide.cjs`. Ja pogas nosaukums mainās, maina arī nodaļu. Līdz C1 kodam papildina tikai 4. sadaļu.
+Ar katru funkciju, kas maina to, ko lietotājs redz, tajā pašā zarā:
+
+1. `apps/guide/content.js` pievieno vai labo scenāriju abās valodās ar vārdiem, kā lietotājs to prasītu. Kad modulis gatavs, izņem to no `planned`.
+2. Scenāriju pievieno `tests/guide.cjs` un palaiž testu; jaunam lūguma veidam pievieno teikumu `PHRASES`.
+3. Atjauno 4. sadaļu.
+
+Citu instrukcijas lapu neveido.
 
 ## 7. Lēmumi īpašniekam
 
-| Nr. | Jautājums | Ieteikums |
+| Nr. | Jautājums | Stāvoklis |
 |---|---|---|
-| L15 | Vai lietotājam ceļvedī rādīt plānotos moduļus | Nē; tikai «Izstrādē» rīku sarakstā kā tagad. Plānoto redz šajā dokumentā |
-| L16 | Dokumenta veids | PDF no rīka: vienmēr atbilst versijai, un to var izdrukāt |
-| L17 | Vai C1 sākt aprobācijas laikā | Jā, atsevišķā zarā, bez izvietošanas |
+| L15 | Vai lietotājam ceļvedī rādīt plānotos moduļus | Īstenots ieteikums: nerāda, bet pasaka, ja lietotājs par to prasa. Gaida apstiprinājumu |
+| L16 | Dokumenta veids | Īstenots ieteikums: PDF no rīka. Gaida apstiprinājumu |
+| L17 | Vai kodu sākt aprobācijas laikā | Jā, atsevišķā zarā (īpašnieks, 2026-12-26) |
 | L18 | Vai dalībniekam vajag savu īso ceļvedi | Pagaidām nē; ir pamācība pirms darba |

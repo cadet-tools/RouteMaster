@@ -47,7 +47,7 @@ Paziņojumā, e-pastā un žurnālā nav dalībnieku atbilžu, atslēgu un pilnu
 
 ### Palīdzība
 
-Viens [lietotāja ceļvedis](USER-GUIDE.md) visiem vadītāja rīkiem (plānots). Jauns modulis savu instrukcijas lapu neveido, bet pievieno nodaļu. Līdz tam palīdzība ir RouteMaster «Instrukcija» (`#help`) un RouteCheck sava lapa. Dalībniekam ir tikai pamācība pirms darba RouteWrite.
+Viens [lietotāja ceļvedis](USER-GUIDE.md) visiem vadītāja rīkiem (`apps/guide`). Jauns modulis savu instrukcijas lapu neveido, bet pievieno scenāriju ar soļiem uz īstajām pogām. Ja maina pogas uzrakstu vai `id`, palaiž `tests/guide.cjs`. Dalībniekam ir tikai pamācība pirms darba RouteWrite.
 
 ## 5. Google pieteikšanās un sinhronizācija
 

@@ -123,7 +123,7 @@ Nav pārņemts: V1 maršruts pa ceļiem (OSRM) un augstuma profils. Tiem vajag �
 
 1. Testa versija: **izdarīts** 2026-12-26. Turpmākie labojumi: vispirms V2 zars `claude/project-thread-j83w82`, tad RouteMaster `claude/project-thread-yow1nj`. Katrs push šajos zaros izvieto testa vidi (dokumentācijai RouteMaster lieto `[skip ci]`), tāpēc labojumus krāj un izvieto kopā.
 2. **Tagad:** īpašnieka praktiskā aprobācija no jauna ar 5.19.479. Īpašniekam ir privāts aizpildāms dokuments «RouteMap Studio 5.19.479 aprobācija»: atšķirības no 5.18.0 un soļi A–M. Kamēr tas nav atgriezts, testa versiju nemaina; izņēmums ir kļūda, kas neļauj turpināt. Pēc tam piezīmes labo kopā. Īss saraksts ir zemāk.
-3. [Lietotāja ceļvedis](USER-GUIDE.md): plāns gatavs, gaida lēmumus L15–L18. Kodu var sākt atsevišķā zarā; aprobācijas laikā neizvieto.
+3. [Lietotāja ceļvedis](USER-GUIDE.md): uzbūvēts zarā `claude/project-thread-ahz3y2` ar visiem scenārijiem, lauku «Ko gribi izdarīt?» un vadīšanu pa pogām; vecās instrukcijas izņemtas. Aprobācijas laikā neizvieto.
 4. Tikai ar īpašnieka atļauju: apvienošana ar `main` jeb publicēšana ([RELEASE.md](RELEASE.md)). Citus Route moduļus pirms tam nesāk.
 
 ## Kas jāpārbauda praktiski

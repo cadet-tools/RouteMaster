@@ -54,7 +54,7 @@ module.exports = async ({browser,site,submission}) => {
         await page.locator('#main a[href="routecards/?view=editor"]').waitFor();
         // About and privacy explain the tool and are linked from the footer.
         await page.locator('#foot a[href="#about"]').click();
-        await page.locator('#main').getByText('Kā tas darbojas').waitFor();
+        await page.locator('#main').getByRole('link',{name:'Atvērt ceļvedi'}).waitFor();
         await page.locator('#foot a[href="#privacy"]').click();
         await page.locator('#main').getByText('Kur dati glabājas').waitFor();
         // The logo reloads the instructor page like RouteCheck.

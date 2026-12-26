@@ -60,7 +60,7 @@ RouteCards, RouteCheck un RouteWrite būve veido no viena iesaldēta RouteCheck 
 | `masterIntake` | `apps/master/intake.js` | Vienīgā saņemšanas vieta: kamera, attēls, kods, serveris |
 | `mapEngine` | `engine.js` (tikai būvē) | Karte, režģis, instrumenti, druka |
 
-Palīdzība tagad ir atsevišķās vietās: RouteMaster `#help`, RouteCards un RouteCheck `helpPage()`, RouteWrite pamācība dalībniekam; RouteMap Studio tās nav. To apvienos [lietotāja ceļvedis](USER-GUIDE.md).
+Palīdzība vadītājam ir viens [ceļvedis](USER-GUIDE.md) `apps/guide` (saturs, izvērtēšana, vadīšana pa pogām), ko būve pievieno RouteMaster, RouteCards, RouteCheck un RouteMap Studio. RouteWrite ir tikai pamācība dalībniekam pirms darba. (Zarā; testa vidē 5.19.479 vēl ir vecās instrukcijas.)
 
 ## 3. Dati un identifikatori
 

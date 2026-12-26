@@ -1,5 +1,19 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-26 · Lietotāja ceļvedis (zarā, nav izvietots)
+
+Īpašnieka uzdevums: viena jauna pamācība vecās vietā, pa blokiem un interaktīva, ar vadīšanu pa rīka pogām un lauku, kurā lietotājs apraksta, ko grib. Testa vide 5.19.479 un publiskā 5.18.0 nav mainīta.
+
+- **Ceļvedis** `apps/guide`: 32 scenāriji 8 blokos latviski un angliski RouteMaster, RouteCards, RouteCheck un RouteMap Studio. Lapa `#guide`, mazais logs (poga «?»), dokuments drukai vai PDF, ieraksts pirmajā reizē.
+- **«Ko gribi izdarīt?»** izvērtē aprakstu pārlūkā, saliek ceļu no vairākiem scenārijiem, pieliek priekšā trūkstošo un pasaka, ja kā rīkā vēl nav.
+- **«Vadi mani»** izceļ īsto pogu un iet līdzi starp rīkiem. Pogas nospiež lietotājs.
+- **Vecās instrukcijas izņemtas**: RouteMaster `guide()` un `help()`, RouteCards un RouteCheck `helpPage()` (būvē). `#help` ved uz `#guide`.
+- RouteCards tagad atver arī `?view=qr`, `student`, `permissions` un `move` bez aktivitātes adresē; agrāk šādas saites aizveda uz sākumu.
+- Atrasts un izlabots, izejot scenārijus: poga ārpus ekrāna pēc lapas pašritināšanās, poga aiz tabulas malas, karte bez maršruta vai kalibrēšanas, paziņojums tukšā pārlūkā pēc «Notīrīt visus datus», kartīte virs kalibrējamās kartes (tagad to var sakļaut).
+- Testi sekmīgi: `guide` (visi scenāriji ar soļiem, pa daļām; būvē bez kartēm telefons un mazais logs), `module-flow` posmi pa daļām, `own-session`, `notices-devices`, `card-prepare`, `map-nav`, `v5127-notices`. `mobile-suite` un `workspace-entry` pielāgoti jaunajai lapai.
+- `remote-submit` šajā vidē krīt 133. rindā (pārlūks neļauj mainīt pilnekrāna loga izmēru); tieši tāpat arī bez šīm izmaiņām. `own-session` vienā reizē krita uz saites salīdzinājuma, kad vienlaikus gāja vairāki testi; atkārtoti izgāja pilnībā.
+- Nav pārbaudīts: īsts telefons, Firefox un Safari, īpašnieka karte.
+
 ## 2026-12-26 · Lietotāja ceļveža plāns un dokumentācijas pārbaude (tikai dokumentācija)
 
 - Īpašnieka uzdevums: viens lietotāja ceļvedis visam rīkam un nākamajiem moduļiem, rīkā un kā dokuments, ar vietu navigācijā un paziņojumu pirmajā pieslēgšanās reizē. Plāns, 27 nodaļas un funkciju saraksts «realizēts / plānots»: [USER-GUIDE.md](USER-GUIDE.md). Kods nav sākts.

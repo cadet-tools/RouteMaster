@@ -67,7 +67,6 @@ a.master-tool:hover { border-color: var(--accent); background: var(--accent-soft
 #master-back[hidden] { display:none; }
 .route-master #main :is(label,input,select,.button,.rows li > *) { max-width:100%; min-width:0; }
 .route-master #main { overflow-wrap:break-word; hyphens:manual; }
-.route-master .master-guide li { padding:.3rem 0; }
 .route-master .about .cadet-mark { margin-inline:auto; }
 .route-master .master-menu .nav-item { display:flex; text-decoration:none; align-items:center; min-height:46px; }
 @media screen and (max-width:900px) {

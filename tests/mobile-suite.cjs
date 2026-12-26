@@ -15,8 +15,14 @@ module.exports = async (browser, site) => {
         await page.goto(site);
         await page.locator('#master-tabs a').last().click();
         await page.locator('.master-menu [href="#about"]').click();
-        await page.locator('.master-guide').waitFor();
+        await page.locator('#main a[href="#guide"]').waitFor();
         await fits();
+        // The guide replaced the old instructions: opened from the same page, and it fits too.
+        await page.locator('#main a[href="#guide"]').click();
+        await page.locator('.rg-block').first().waitFor();
+        await fits();
+        await page.goBack();
+        await page.locator('#main a[href="#guide"]').waitFor();
         await page.locator('#master-back').click();
         await page.locator('.master-menu [href="#settings"]').click();
         await page.locator('[data-pref=sound]').uncheck();

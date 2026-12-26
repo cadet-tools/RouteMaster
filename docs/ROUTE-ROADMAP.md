@@ -84,7 +84,7 @@ Pārtrauktā līnija ir vienreizēja pirmkoda vai satura pārņemšana, nevis sa
 | RouteLab | Individuāli un piešķirti treniņi ar ģenerētiem uzdevumiem un skaidrojumiem | Plānots; ir zīme un vieta saskarnē | priekšlikums `apps/lab` |
 | RouteGo | Orientēšanās dabā: distance, KP, atzīmes, laiks, darbs bez tīkla | Plānots; ir zīme un vieta saskarnē | priekšlikums `apps/go` |
 | RouteAction | Uzdevums, jautājums, darbība vai stāsta solis pēc ierašanās vai cita notikuma | Plānots | priekšlikums `apps/action` |
-| Lietotāja ceļvedis | Viena pamācība visiem rīkiem: lapa, pirmais paziņojums, dokuments | Plānots ([USER-GUIDE.md](USER-GUIDE.md)) | priekšlikums `apps/guide` |
+| Lietotāja ceļvedis | Viena pamācība visiem rīkiem: lauks «Ko gribi izdarīt?», scenāriji pa blokiem, vadīšana pa īstajām pogām, dokuments | Automātiski pārbaudīts zarā, nav izvietots ([USER-GUIDE.md](USER-GUIDE.md)) | `apps/guide` |
 | Mācību bibliotēka | Viens tēmu, materiālu un ģeneratoru avots RouteDemo un RouteLab | Plānots; divas tēmas gatavas V2 | priekšlikums `apps/learning-content` |
 
 **Uzmanību:** esošā mape `apps/tools` ir RouteCards un RouteCheck integrācija, nevis RouteTools. To nepārdēvē.
@@ -140,7 +140,7 @@ Pēc 0. posma 2A un 2B var iet paralēli. Katru posmu slēdz ar vienu mērķētu
 
 ### 1C. Lietotāja ceļvedis
 
-Kārtas C1–C3 pēc RouteMap Studio aprobācijas; C1 var gatavot jau tagad atsevišķā zarā. Katrs nākamais modulis nāk kopā ar savu nodaļu ([USER-GUIDE.md](USER-GUIDE.md)).
+Uzbūvēts zarā, vecās instrukcijas izņemtas. Testa vidē liek pēc 5.19.479 aprobācijas vai ar īpašnieka atļauju. Katrs nākamais modulis nāk kopā ar savu scenāriju ([USER-GUIDE.md](USER-GUIDE.md)).
 
 **Gatavs, kad** jauns lietotājs pēc ceļveža bez palīdzības izveido uzdevumu un saņem rezultātu, un katrai vadītāja lapai ir nodaļa.
 
@@ -197,7 +197,7 @@ Pieņemti 2026-12-26: **L1** kalibrēšana iet pirms simulētā režģa; **L2** 
 | L12 | Ceļu maršrutēšana un augstuma profils (vajag ārējus serverus) | Maršrutu plānotāja otrās kārtas | Vispirms ar roku iezīmēts ceļš |
 | L13 | V2 testa adrese, kad RouteDemo būs gatavs | 2B noslēguma | Atstāt līdz RouteDemo pieņemšanai |
 | L14 | Dzinēja pārcelšana uz Route repozitoriju | Nav steidzams | Pēc 1. posma, ja tas traucē |
-| L15–L18 | Ceļvedis: vai rādīt plānoto, dokumenta veids, kad sākt, dalībnieka ceļvedis | 1C | [Ieteikumi](USER-GUIDE.md#7-lēmumi-īpašniekam) |
+| L15, L16, L18 | Ceļvedis: vai rādīt plānoto, dokumenta veids, dalībnieka ceļvedis | 1C | [Īstenoti ieteikumi, gaida apstiprinājumu](USER-GUIDE.md#7-lēmumi-īpašniekam) |
 
 ## 8. Ko šis plāns neatļauj
 

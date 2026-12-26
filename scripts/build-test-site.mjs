@@ -86,6 +86,13 @@ async function buildRole(path, learner, tool) {
         await cp(new URL(entry, source), join(dir, entry), { recursive: true });
     }
     for (const file of answerEditFiles) await edit(dir, file, code => editAnswers(file, code));
+    await edit(dir, 'js/ui/render.js', code => replace(code, "['help', 'book', 'Instrukcija']", "['help', 'book', uiLanguage === 'en' ? 'Guide' : 'Ceļvedis']"));
+    // The old standalone instructions are gone: the only instructor guide is apps/guide (docs/USER-GUIDE.md).
+    await edit(dir, 'js/ui/instructor.js', code => {
+        const start = code.indexOf('function helpPage() {'), end = code.indexOf('function menuPage()', start);
+        if (start < 0 || end < 0) throw Error('Help page changed');
+        return code.slice(0, start) + `function helpPage() { return header(uiLanguage === 'en' ? 'Guide' : 'Ceļvedis') + '<section class="card"><a class="button primary" href="../#guide">' + (uiLanguage === 'en' ? 'Open the guide' : 'Atvērt ceļvedi') + '</a></section>'; }\n` + code.slice(end);
+    });
     await installBrand(dir, brand);
     await scopeScripts(join(dir, 'js'), namespace);
     await addColumns(edit, (from, to) => cp(new URL(from, root), join(dir, to)), dir, { version: '6.26.5', instructor: !learner });
@@ -177,6 +184,7 @@ async function buildRole(path, learner, tool) {
     }
     await addFamily(dir, brand, tool);
     if (learner && mapEngineCode) await addTaskMap(dir);
+    if (tool) await addGuide(dir, '<script src="js/ui/common.js?v=' + version + '"></script>');
     // Preparation steps, grading approval and the buttons between the card, its grading and the start (docs/CARD-PREPARE.md).
     if (tool === 'cards') {
         await cp(new URL('apps/tools/prepare-flow.js', root), join(dir, 'js/ui/prepare-flow.js'));
@@ -285,6 +293,13 @@ async function addFamily(dir, brand, tool) {
     }
 }
 
+// The guide (docs/USER-GUIDE.md) for the instructor tools, never for RouteWrite. It needs family.js, so it comes right after it.
+async function addGuide(dir, before) {
+    for (const name of ['content.js', 'guide.js', 'guide.css']) await cp(new URL('apps/guide/' + name, root), join(dir, name.replace('content', 'guide-content')));
+    await edit(dir, 'index.html', html => replace(replace(html, '</head>', '<link rel="stylesheet" href="guide.css?v=' + version + '"></head>'), before,
+        '<script src="guide-content.js?v=' + version + '"></script>\n<script src="guide.js?v=' + version + '"></script>\n' + before));
+}
+
 async function specialize(dir, tool, brand) {
     if (tool === 'check') await edit(dir, 'js/core/store.js', code =>
         replace(code,'async function mergeTasks(tasks) {', `async function mergeTasks(tasks) {
@@ -315,11 +330,8 @@ async function specialize(dir, tool, brand) {
         if (start < 0 || end < 0) throw Error('About section changed');
         code = (code.slice(0,start) + code.slice(end))
             .replace(/ Ja ieslēdz sinhronizāciju, šifrēta kopija[^<]+/, '')
-            .replace(/^ +uiText.*(?:Sinhronizācijas parole ir sadaļā|Ja Google Drive ir pieslēgts|Bez Google Drive sinhronizācijas).*$/gm, '')
-            .replace("const go = (p, l) => btn(l, 'page', p, 'sm ghost');", "const go = toolGuideLink;")
-            .replace("return header('Instrukcija',", "return toolGuideIntro() + header('Instrukcija',")
-            .replace('Kā novadīt nodarbību ar RouteCheck','Kā pārbaudīt darbus ar RouteCheck');
-        return replace(code, ' + tools +\n        uiText`<section class="card about">', ' + tools + toolGuideIntro() +\n        uiText`<section class="card about">');
+            .replace(/^ +uiText.*(?:Sinhronizācijas parole ir sadaļā|Ja Google Drive ir pieslēgts|Bez Google Drive sinhronizācijas).*$/gm, '');
+        return code;
     });
     await edit(dir, 'js/core/state.js', code => replace(code, "name: 'RouteCheck'", "name: '" + brand + "'"));
     // V5.8.0: task search finds a word part anywhere in card title, session, group or school, without diacritics.
@@ -461,6 +473,8 @@ await edit(target,'intake.js',code => replace(code,'/* ROUTE_DECODERS */',[
     excerpt(scanner,'const QR_SPLIT_AT', '// Izglītojamā ekrānā'),
     excerpt(scanner,'let jsQRLoading', 'async function decodeImageFile').replace('stopAlarm();','').replace("'js/vendor/jsQR.js'", "'routecheck/js/vendor/jsQR.js'")
 ].join('\n')));
+await addGuide(target, '<script src="context.js?v=' + version + '" defer></script>');
+await edit(target, 'index.html', html => html.replace(/(<script src="guide[^"]+")>/g, '$1 defer>'));
 await cp(new URL('apps/tools/context.js', root), join(target, 'context.js'));
 await cp(new URL('assets/', source), join(target, 'assets'), { recursive: true });
 await installBrand(target, 'RouteMaster');
@@ -498,6 +512,7 @@ async function buildMapPage() {
         html = replace(html, 'class="brand" href="#"', 'class="brand" href="../"');
         return html.replace(/((?:src|href)="[^"?]+\.(?:js|css|svg))"/g, '$1?v=' + version + '"');
     });
+    await addGuide(dir, '<script src="engine.js?v=' + version + '"></script>');
 }
 
 // RouteWrite: the task map and the map panel, just before app.js. app.js starts the page and has to stay last: scripts after it

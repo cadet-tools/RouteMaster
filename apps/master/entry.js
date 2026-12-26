@@ -346,7 +346,7 @@ function startMaster() {
         const recent = m.works.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 8);
         const reviewOf = row => toolPath('routecheck', row.activity, row.group, row.assignment.task, 'overview') + '&view=review';
         const counts = {RouteCards: m.cards.length + ' ' + t('kartītes','cards'), RouteCheck: m.works.length + ' ' + t('darbi','works'), RouteWrite: live.length + ' ' + t('aktīvi uzdevumi','live tasks')};
-        return looseNote(m) +
+        return routeGuide.hello() + looseNote(m) +
             `<section class="hero"><div class="row"><span class="chip ${acc.live ? 'ok' : ''}">${acc.live ? 'Google · ' + escape(acc.email) : t('Lokāli šajā pārlūkā','Local in this browser')}</span><span class="chip">RouteMaster V${ROUTE_FAMILY_VERSION}</span></div>
                 <h1 class="mt-s">${t('Darba pārskats','Workspace overview')}</h1>
                 <p class="meta">${profile ? escape(profile) + ' · ' : ''}${data.activities.length} ${t('aktivitātes','activities')} · ${data.groups.length} ${t('grupas','groups')} · ${m.cards.length} ${t('kartītes','cards')}</p>
@@ -643,8 +643,7 @@ function startMaster() {
             `</p><dl class="mt"><dt>${t('Versija','Version')}</dt><dd>RouteMaster V${ROUTE_FAMILY_VERSION}</dd>
                 <dt>${t('Izstrādātājs','Developer')}</dt><dd><a href="https://cadet.lv/" target="_blank" rel="noopener">CADET.LV</a></dd>
                 <dt>${t('Darba vide','Workspace')}</dt><dd>${routeDrive.account().live ? 'Google · ' + escape(routeDrive.account().email) : t('Lokāli šajā pārlūkā','Local in this browser')}</dd></dl>
-                <div class="row mt">${actions('#help',t('Atvērt instrukciju','Open instructions'))}${actions('#privacy',t('Privātuma politika','Privacy policy'))}</div></section>` +
-            section(t('Kā tas darbojas','How it works'), guide()) +
+                <div class="row mt">${actions('#guide',t('Atvērt ceļvedi','Open the guide'))}${actions('#privacy',t('Privātuma politika','Privacy policy'))}</div></section>` +
             section(t('Route saimes rīki','Route family tools'), '<ul class="sim-steps">' +
                 tool('RouteMaster','vadības centrs: aktivitātes, grupas, saņemšana, rezultāti, simulācijas, kopijas.','control center: activities, groups, receiving, results, simulations, backups.') +
                 tool('RouteCards','maršruta kartīšu sagatavošana, publicēšana, incidenti un labošanas atļaujas.','route card preparation, publishing, incidents and correction permissions.') +
@@ -1161,6 +1160,8 @@ function startMaster() {
     function wipeLocal() {
         for (const key of wipeKeys(localStorage)) localStorage.removeItem(key);
         for (const key of wipeKeys(sessionStorage)) sessionStorage.removeItem(key);
+        // Whoever clears a browser is not new here: the guide must not write its first notice into the empty browser.
+        try { sessionStorage.setItem('route-guide-told', '1'); } catch { }
         // Other open Route tabs reload so they cannot write their old in-memory state back.
         try { localStorage.setItem('route-suite:wiped', String(Date.now())); localStorage.removeItem('route-suite:wiped'); } catch { }
         return wipeKeys(localStorage).length === 0;
@@ -1251,8 +1252,8 @@ function startMaster() {
         location.hash = '#account';
     }
     // V5.9.2: a bookmarked instructor page (e.g. #activities) also asks for the workspace first, as the tools do;
-    // after the choice the page that was asked for opens. Public pages (privacy, help, about) never ask.
-    const publicViews = new Set(['privacy', 'help', 'about']);
+    // after the choice the page that was asked for opens. Public pages (privacy, guide, about) never ask.
+    const publicViews = new Set(['privacy', 'guide', 'about']);
     const showingEntry = view => view === 'account' || (!routeDrive.entered() && !publicViews.has((view || '').split('/')[0]));
     function entryPage() {
         const acc = routeDrive.account(), chosen = entryChoice();
@@ -1328,28 +1329,6 @@ function startMaster() {
                 '<p class="muted">'+t('Pielaides, vērtēšanas kritērijus un uzraudzību iestati katrai kartītei atsevišķi RouteCards.','Set tolerances, grading and monitoring per card in RouteCards.')+'</p>'+actions('#assignments',t('Atvērt uzdevumus','Open assignments')));
     }
 
-    function guide() {
-        const steps = [
-            ['overview','Sagatavošana','Preparation','Pārskatā atver ātro sākumu. Izvēlies grupu vai izveido jaunu. RouteCards ievadi etalonu, pielaides un vērtēšanas kritērijus.','Use Quick start in Overview. Select or create a group. Enter reference values, tolerances and grading rules in RouteCards.'],
-            ['simulations','Izmēģinājums','Preview','Pirms nodarbības pārbaudi dalībnieka skatu un ievadāmos laukus.','Preview the participant screen and input fields before the session.'],
-            ['assignments','Izsniegšana','Distribution','Publicē kartīti RouteCards. Dalībnieks atver QR vai saiti tieši RouteWrite, aizpilda kartīti un parāda iesnieguma QR.','Publish in RouteCards. The participant opens the link or QR directly in RouteWrite, fills the card and shows the submission QR.'],
-            ['incidents','Incidenti un atļaujas','Incidents and permissions','Atver attiecīgo kartīti RouteCards. Noskenē pieprasījumu, izvērtē iemeslu un parādi dalībniekam atbildes QR.','Open the card in RouteCards, scan the request, review the reason and show the response QR.'],
-            ['settings','Darbs vairākās ierīcēs','Multiple devices','Pieslēdz Google Drive datorā. Sagaidi “Sinhronizēts”. Telefonā pieslēdz to pašu kontu ar to pašu sinhronizācijas paroli. Pirms skenēšanas pārliecinies, ka uzdevums ir sarakstā.','Connect Drive on your computer. Wait for “Synced”. Use the same account and sync password on your phone. Check that the task is listed before scanning.'],
-            ['inbox','Saņemšana','Collection','RouteMaster sadaļā “Iesniegumi” noskenē iesniegumu vai ielīmē tā kodu. Pārbaudi vārdu, grupu un vērtējumu.','In RouteMaster Submissions, scan or paste the submission and verify the name, group and grade.'],
-            ['results','Rezultāti','Results','Pārskati saņemto vērtējumu un apstiprini to, ja aktivitāte to prasa. Pēc kritēriju maiņas atver RouteCheck atkārtoti.','Review the grade and approve it if required. Reopen RouteCheck after changing grading rules.']
-        ];
-        return '<ol class="master-guide">'+steps.map(([view,lv,title,body,english]) =>
-            `<li><a href="#${view}"><strong>${t(lv,title)}</strong></a><p>${t(body,english)}</p></li>`).join('')+'</ol>';
-    }
-
-    function help() {
-        return heading(t('Instrukcija', 'Instructions')) + section(t('Soli pa solim','Step by step'), guide()) + section(t('Darbs ar aktivitāti', 'Working with an activity'), '<ol><li>' +
-            t('Izveido aktivitāti un pievieno grupu.', 'Create an activity and assign a group.') + '</li><li>' +
-            t('No aktivitātes atver RouteCards un publicē kartīti. Izglītojamais atver uzdevumu ar saiti vai QR.', 'Open RouteCards from the activity and publish the card. The participant opens the link or QR.') + '</li><li>' +
-            t('RouteCheck saņem iesniegumu. Rezultāts automātiski parādās aktivitātē šajā pārlūkā.', 'RouteCheck receives the submission. The result appears in the activity in this browser.') + '</li></ol><p>' +
-            t('Atsevišķās ierīcēs izmanto rīku pārsūtīšanas skatus vai rezerves kopiju.', 'Use the tool’s transfer screens or a backup on a different device.') + '</p>');
-    }
-
     // Counters as in RouteCheck navigation (V5.7.5): incidents are highlighted.
     function navCounts() {
         const out = {activities:(routeSuite.read('master')?.activities || []).filter(a => !a.archived).length, assignments:0, results:0, incidents:0};
@@ -1365,6 +1344,8 @@ function startMaster() {
         masterIntake.close();
         document.documentElement.lang = en ? 'en' : 'lv';
         language.textContent = en ? 'EN' : 'LV';
+        // The address of the old instructions keeps working.
+        if (location.hash === '#help') history.replaceState(null, '', '#guide');
         const [view, id, group, task] = location.hash.slice(1).split('/');
         const routes = [
             ['overview', t('Pārskats', 'Overview'), overview, 'home'],
@@ -1379,7 +1360,8 @@ function startMaster() {
             ['tools', t('Rīki', 'Tools'), () => heading(t('Rīki', 'Tools')) + toolCards(true), 'route'],
             ['data', t('Dati un kopija', 'Data and backup'), dataPage, 'data'],
             ['settings', t('Iestatījumi', 'Settings'), settings, 'sliders'],
-            ['help', t('Instrukcija', 'Instructions'), help, 'book'],
+            // The only instructor guide (docs/USER-GUIDE.md); #guide/<scenario> and #guide/document are its pages.
+            ['guide', t('Ceļvedis', 'Guide'), () => { routeGuide.greeted(); return routeGuide.page(id); }, 'book'],
             ['about', t('Par rīku', 'About'), about, 'info'],
             ['privacy', t('Privātuma politika', 'Privacy policy'), privacy, 'info']
         ];
@@ -1465,6 +1447,7 @@ function startMaster() {
         main.querySelectorAll('form:has([data-activity-plan])').forEach(form => syncActivityPlan(form, true));
         routeDrive.paint();
         if (current[0] === 'inbox') masterIntake.mount(t,refreshInbox);
+        if (routeDrive.entered() && current[0] !== 'guide') routeGuide.greet();
         footer();
     }
     function footer() {

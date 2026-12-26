@@ -2,7 +2,7 @@ const toolCards = document.documentElement.dataset.tool === 'cards';
 const toolContext = routeSuite.context();
 const toolContextInvalid = !toolContext && ['activity','group'].some(key => new URLSearchParams(location.search).has(key));
 const toolViews = new Set([
-    'home', 'transfer', 'data', 'move', 'about', 'prefs', 'privacy', 'help', 'menu', 'workspace',
+    'home', 'transfer', 'data', 'move', 'about', 'prefs', 'privacy', 'menu', 'workspace',
     ...(toolCards ? ['tasks', 'editor', 'settings', 'qr', 'incidents', 'permissions', 'student', 'retake'] : ['review', 'feedbackPresent'])
 ]);
 const toolSpecificActions = {
@@ -20,7 +20,7 @@ function toolForwardLearnerLink(hash) {
 
 function toolAllowsAction(action, value) {
     if (standalone || previewMode) return true;
-    if (toolContextInvalid) return action === 'page' && ['help','about','prefs','data'].includes(value);
+    if (toolContextInvalid) return action === 'page' && ['about','prefs','data'].includes(value);
     return action === 'page' ? toolViews.has(value) || value === 'account' : !toolSpecificActions[toolCards ? 'cards' : 'check'].has(action);
 }
 
@@ -41,7 +41,7 @@ function toolNavigation(groups) {
     return [
         ...(standalone || previewMode ? [] : [['RouteMaster', master]]),
         [APP.name, items(toolCards ? ['home', 'tasks', 'editor', 'settings', 'qr', 'student', 'transfer', 'incidents', 'permissions'] : ['home', 'transfer', 'review'])],
-        [uiText('Vispārīgi'), items(['data', 'move', 'prefs', 'help', 'about'])]
+        [uiText('Vispārīgi'), [...items(['data', 'move', 'prefs']), ...(standalone || previewMode ? [] : [['href:../#guide', 'book', en ? 'Guide' : 'Ceļvedis']]), ...items(['about'])]]
     ];
 }
 
@@ -516,7 +516,7 @@ async function toolStart() {
     const url = new URL(location.href);
     if (typeof ROUTE_MAP !== 'undefined' && toolCards && await toolReceiveMap(url)) return;
     const requestedView = url.searchParams.get('view');
-    if (!toolContext && ['data','prefs','transfer','tasks','review','editor','settings','incidents'].includes(requestedView)
+    if (!toolContext && ['data','prefs','transfer','tasks','review','editor','settings','incidents','permissions','qr','student','move'].includes(requestedView)
         && toolViews.has(requestedView)) page = requestedView;
     const action = toolCards ? 'retake' : 'review';
     const offer = routeSuite.id(url.searchParams.get(action));
@@ -828,27 +828,6 @@ async function toolReceivePacket() {
     }
     sessionStorage.removeItem(key);
     await importSubmission('submit=' + item.token, {forwardedTask:item.taskId});
-}
-
-function toolGuideIntro() {
-    const en = uiLanguage === 'en';
-    const detail = toolCards
-        ? (en ? 'Set up the card, grading and QR here. Handle incidents and permissions here. RouteCheck receives the submissions.' :
-            'Šeit sagatavo kartīti, iestati vērtēšanu, publicē QR un izskati incidentus un atļaujas. Iesniegumus saņem RouteCheck.')
-        : (en ? 'Scan submissions here, review results and show the result QR. Use RouteCards for editing, incidents and permissions.' :
-            'Šeit skenē iesniegumus, pārbaudi vērtējumus un parādi rezultāta QR. Kartīti, incidentus un atļaujas pārvaldi RouteCards.');
-    return `<section class="card"><h2>${APP.name}</h2><p>${detail}</p><p class="muted">${en ?
-        'One browser connects the instructor tools. Participants work directly in RouteWrite. Use backups for other devices.' :
-        'Vadītāja rīki apmainās ar datiem vienā pārlūkā. Dalībnieks strādā tieši RouteWrite. Citām ierīcēm izmanto rezerves kopijas.'}</p></section>`;
-}
-function toolGuideLink(view, label) {
-    const target = ['review','transfer'].includes(view) ? 'RouteCheck' : 'RouteCards';
-    if (target === APP.name || ['move','data','prefs'].includes(view)) return btn(label,'page',view,'sm ghost');
-    if (target === 'RouteCheck' && !toolContext && publicTask)
-        return btn('RouteCheck · ' + label, 'toolReview', '', 'sm ghost');
-    const url = new URL(routeFamily.url(target,toolContext,workspace.activeId),location.href);
-    url.searchParams.set('view',view);
-    return `<a class="button" href="${E(url.href)}">${target} · ${E(label)}</a>`;
 }
 
 // Same-origin Master calls this only inside a dedicated, short-lived tool frame.

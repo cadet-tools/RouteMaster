@@ -152,4 +152,4 @@ Jauna moduļa minimums:
 4. Uzdevuma un rezultāta formāts ar versiju, aktivitātes un grupas pārbaude, rezultāta bloks RouteMaster lapā «Rezultāti».
 5. Dalībnieka skats bez vadītāja daļas un bez pareizajām atbildēm.
 6. Mērķēts tests un tēmas dokuments.
-7. Nodaļa [lietotāja ceļvedī](docs/USER-GUIDE.md) latviski un angliski.
+7. Scenārijs [lietotāja ceļvedī](docs/USER-GUIDE.md) latviski un angliski.

@@ -928,7 +928,7 @@ const routeFind = (() => {
             ['routecards/?view=permissions', 'RouteCards · Atļaujas', 'RouteCards · Permissions', 'labošanas pieprasījums lauka atļauja'],
             ['routecards/?view=data', 'RouteCards · Dati', 'RouteCards · Data', 'pārcelt routecheck kopija imports google drive'],
             ['routecheck/?view=transfer', 'RouteCheck · Saņemt darbus', 'RouteCheck · Receive work', 'skenēt iesniegumi kamera'],
-            ['#help', 'Instrukcija', 'Help', 'palīdzība'], ['#about', 'Par rīku', 'About', 'versija izstrādātājs'], ['#privacy', 'Privātuma politika', 'Privacy policy', 'dati privātums']];
+            ['#guide', 'Ceļvedis', 'Guide', 'palīdzība instrukcija pamācība help instructions kā'], ['#about', 'Par rīku', 'About', 'versija izstrādātājs'], ['#privacy', 'Privātuma politika', 'Privacy policy', 'dati privātums']];
         for (const [href, lv, english, words] of pages) items.push({type: tr('Lapa', 'Page'), title: tr(lv, english), sub: '', search: [lv, english, words].join(' '), href: root + href});
         // Sections inside pages (settings, data and backup) — the instructor looks for them by their own names.
         const sections = [
@@ -1105,7 +1105,7 @@ const routeNotices = (() => {
         if (!Object.hasOwn(v.cases || {}, id)) return false;
         return write({...v, cases:{...v.cases, [id]:{...v.cases[id], archived}}});
     }
-    function add({kind = 'info', id = '', title, detail = '', href = '', category: eventType = '', group = '', at = Date.now(), target = '', ref = ''}) {
+    function add({kind = 'info', id = '', title, detail = '', href = '', category: eventType = '', group = '', at = Date.now(), target = '', ref = '', quiet = false}) {
         const v = read();
         const item = {id: id || kind + ':' + at + ':' + Math.random().toString(36).slice(2, 7), kind, category:eventType, group:String(group || ''), title, detail, href, at, read: false,
             ...(target ? {target:String(target)} : {}), ...(ref ? {ref:String(ref)} : {})};
@@ -1114,8 +1114,7 @@ const routeNotices = (() => {
         const same = x => item.ref && x.ref === item.ref && /^(security|error|review)$/.test(category(x)) && category(x) === category(item);
         v.items = [item, ...v.items.filter(x => (!id || x.id !== id) && !same(x))];
         if (!write(v)) return null;
-        toast(item);
-        desktop(item);
+        if (!quiet) { toast(item); desktop(item); }
         return item;
     }
     // V5.10.0: optional system notifications (Windows / macOS / Chrome) while a RouteMaster tab or installed app is open.
