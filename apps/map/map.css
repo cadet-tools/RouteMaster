@@ -360,3 +360,15 @@ body.leaflet-dragging .map-canvas,body.leaflet-dragging .map-canvas :is(.leaflet
 .map-import-note{overflow-wrap:anywhere}
 .map-dialog details .row{flex-wrap:nowrap}
 .map-dialog details input{flex:1;min-width:0}
+.plan-panel{display:grid;gap:10px;margin-top:20px}
+.plan-panel h3{margin:10px 0 0}
+.plan-panel p{margin:0}
+.plan-panel .map-warn{margin:0}
+.plan-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.plan-scroll{overflow-x:auto}
+.plan-times{width:100%}
+.plan-times th,.plan-times td{padding:7px 5px;font-size:14px;white-space:nowrap}
+.plan-zone{display:grid;grid-template-columns:14px minmax(0,1fr) minmax(0,120px);gap:8px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.plan-zone i{width:14px;height:14px;border-radius:4px}
+.plan-zone .row{grid-column:2/-1}
+.plan-new select{flex:1;min-width:120px}

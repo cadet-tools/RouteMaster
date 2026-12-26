@@ -134,7 +134,7 @@ const routeMapParticipant = (() => {
     // `answers`: koordinātu sistēma, kurā ir kartītes dotie un vērtētie skaitļi. MGRS ir tikai vadītāja kartes slānis,
     // tāpēc uzdevumā dalībnieks redz to režģi, kurā viņu vērtē. Bez šīs izvēles režģis paliek kā versijā (agrāk izdotiem uzdevumiem).
     function from(published, { show = {}, routeId = null, answers = null } = {}) {
-        need(isObject(published) && published.schema === 'map.published' && [1, 2, 3, 4].includes(published.v), 'published');
+        need(isObject(published) && published.schema === 'map.published' && [1, 2, 3, 4, 5, 6].includes(published.v), 'published');
         const { snapshot: s } = published, view = { ...s.participantView, ...show }, { source } = s, online = source.kind === 'online';
         for (const key of ['points', 'names', 'route', 'grid']) need(typeof view[key] === 'boolean', 'show.' + key);
         // PDF failā var būt arī citas lapas, tāpēc oriģinālu dalībniekam nedod.

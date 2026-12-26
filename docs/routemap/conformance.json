@@ -44,7 +44,7 @@
    "name": "jaunāka shēma",
    "base": "project.json",
    "set": {
-    "v": 6
+    "v": 7
    },
    "expect": "newer"
   },
@@ -1476,6 +1476,180 @@
     "grid": {
      "type": "lks92",
      "stepM": 1000
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "laika plāns un zona",
+   "base": "project.json",
+   "set": {
+    "v": 6,
+    "plan": {
+     "timings": [
+      {
+       "routeId": "rt-1",
+       "mode": "hike",
+       "speedKmh": 4.2,
+       "pauseMin": 3,
+       "stepM": 0.75,
+       "start": "2026-12-26T09:00",
+       "deadline": "12:30"
+      }
+     ],
+     "zones": [
+      {
+       "id": "zn-1",
+       "name": "Purvs",
+       "type": "restricted",
+       "points": [
+        {
+         "space": "wgs84",
+         "lat": 56.9,
+         "lng": 24.1
+        },
+        {
+         "space": "wgs84",
+         "lat": 56.9,
+         "lng": 24.2
+        },
+        {
+         "space": "wgs84",
+         "lat": 57,
+         "lng": 24.1
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "plāns vecākā versijā",
+   "base": "project.json",
+   "set": {
+    "v": 1,
+    "plan": {
+     "timings": [],
+     "zones": []
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "v6 bez plāna",
+   "base": "project.json",
+   "set": {
+    "v": 6
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "plāns maršrutam, kura nav",
+   "base": "project.json",
+   "set": {
+    "v": 6,
+    "plan": {
+     "timings": [
+      {
+       "routeId": "rt-nav",
+       "mode": "hike",
+       "speedKmh": 4.2,
+       "pauseMin": 3,
+       "stepM": 0.75,
+       "start": "2026-12-26T09:00",
+       "deadline": "12:30"
+      }
+     ],
+     "zones": []
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "plānā nederīgs ātrums",
+   "base": "project.json",
+   "set": {
+    "v": 6,
+    "plan": {
+     "timings": [
+      {
+       "routeId": "rt-1",
+       "mode": "hike",
+       "speedKmh": 0,
+       "pauseMin": 3,
+       "stepM": 0.75,
+       "start": "2026-12-26T09:00",
+       "deadline": "12:30"
+      }
+     ],
+     "zones": []
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "zona ar diviem stūriem",
+   "base": "project.json",
+   "set": {
+    "v": 6,
+    "plan": {
+     "timings": [],
+     "zones": [
+      {
+       "id": "zn-1",
+       "name": "Purvs",
+       "type": "restricted",
+       "points": [
+        {
+         "space": "wgs84",
+         "lat": 56.9,
+         "lng": 24.1
+        },
+        {
+         "space": "wgs84",
+         "lat": 56.9,
+         "lng": 24.2
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "nezināms zonas veids",
+   "base": "project.json",
+   "set": {
+    "v": 6,
+    "plan": {
+     "timings": [],
+     "zones": [
+      {
+       "id": "zn-1",
+       "name": "Purvs",
+       "type": "cits",
+       "points": [
+        {
+         "space": "wgs84",
+         "lat": 56.9,
+         "lng": 24.1
+        },
+        {
+         "space": "wgs84",
+         "lat": 56.9,
+         "lng": 24.2
+        },
+        {
+         "space": "wgs84",
+         "lat": 57,
+         "lng": 24.1
+        }
+       ]
+      }
+     ]
     }
    },
    "expect": "invalid"

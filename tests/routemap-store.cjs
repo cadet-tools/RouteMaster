@@ -80,7 +80,7 @@ code(() => store.remove(p.id), 'has-versions');
 store.setStatus(p.id, 'active');
 
 // 6. Bojāts un jaunākas programmas ieraksts ir redzams, bet netiek aiztikts.
-const newer = JSON.stringify({ ...example, id: 'map-new', v: 6, future: true });
+const newer = JSON.stringify({ ...example, id: 'map-new', v: 7, future: true });
 storage.setItem('route-suite:v1:map:map-new', newer);
 storage.setItem('route-suite:v1:map:map-bad', '{nav json');
 storage.setItem('route-suite:v1:master', '{}');

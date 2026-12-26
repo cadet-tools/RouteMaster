@@ -7,6 +7,9 @@ const routeMapPrint = (() => {
     const STEPS = [100, 200, 500, 1000, 2000, 5000, 10000];
     // Tās pašas robežas kā dzinējam (`gridStepForScale`), lai arī savam mērogam solis būtu samērīgs.
     const stepFor = scale => scale <= 2500 ? 100 : scale <= 7500 ? 200 : scale <= 15000 ? 500 : scale <= 30000 ? 1000 : scale <= 60000 ? 2000 : scale <= 120000 ? 5000 : 10000;
+    // Zonas pēc noklusējuma ir tikai vadītāja lapā; dalībniekam tās rāda, ja vadītājs to izvēlas.
+    const zonesShown = p => p.zones ?? p.audience === 'instructor';
+    const optionsFor = (engine, project, id) => ({ ...OPTIONS, areas: engine.planAreas && zonesShown(project.printProfiles.find(p => p.id === id)) ? engine.planAreas(project) : [] });
     const OPTIONS = { brand: 'RouteMaster · RouteMap Studio · cadet.lv' };
     // Simulēts mācību režģis: lapa ir īstajā mērogā, bet numurus un instrumentus skaita simulētajos metros. Reizinātājs vienmēr ir no datiem.
     function simulationOf({ grid }) {
@@ -322,7 +325,7 @@ const routeMapPrint = (() => {
             out.replaceChildren();
             reset.disabled = p.extent.area !== 'center'; // poga paliek savā vietā, lai lapa nelec
             let result;
-            try { result = engine.planPrint(printable(shown(), id), id, OPTIONS); }
+            try { result = engine.planPrint(printable(shown(), id), id, optionsFor(engine, shown(), id)); }
             catch (e) { if (!e.code) throw e; refuse(h('p', { class: 'map-warn' }, ctx.explain(e))); return; }
             if (!result.ok) {
                 const sim = simulationOf(project());
@@ -436,7 +439,8 @@ areaChoice(p, fit),
                     h('div', { class: 'map-checks' }, tick(t('Punktu nosaukumi', 'Point names'), p.points.names, (x, v) => { x.points.names = v; }),
                         project().routes.map(r => tick(t('Līnija: ', 'Line: ') + r.name, p.routes.ids.includes(r.id), (x, v) => { x.routes.ids = x.routes.ids.filter(q => q !== r.id); if (v) x.routes.ids.push(r.id); })),
                         gridOn && tick(t('Koordinātas rāmī', 'Coordinates on the frame'), p.frame.coordinates, (x, v) => { x.frame.coordinates = v; }), (placed || !geo) && tick(t('Ziemeļu bulta', 'North arrow'), p.legend.north, (x, v) => { x.legend.north = v; }),
-                        geo && tick(t('Mēroga josla', 'Scale bar'), p.legend.scaleBar, (x, v) => { x.legend.scaleBar = v; })),
+                        geo && tick(t('Mēroga josla', 'Scale bar'), p.legend.scaleBar, (x, v) => { x.legend.scaleBar = v; }),
+                        !!engine.planAreas && project().plan?.zones.length > 0 && tick(t('Zonas', 'Zones'), zonesShown(p), (x, v) => { x.zones = v; })),
                     p.audience === 'participant' && p.routes.ids.length > 0 && h('p', { class: 'map-warn' }, t('Dalībnieks redzēs maršruta līniju.', 'The participant will see the route line.'))),
                 section('texts', t('Teksti', 'Texts'), h('div', { class: 'fields' }, textFields(p))));
             box.replaceChildren(h('div', { class: 'map-print-main' }, ctx.newer, project().source.rights.print !== 'allowed' && h('p', { class: 'map-warn' }, t('Šīs kartes drukas tiesības nav apstiprinātas. Pirms izdales pārbaudi kartes lietošanas noteikumus.', 'Print rights for this map are not confirmed. Check its terms before handing it out.')), ownLayers(p), actions, verdict, stage), side);

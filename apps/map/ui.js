@@ -12,6 +12,8 @@ const routeMapUI = (() => {
         'participant-pdf': 'A PDF map cannot be given to participants as an interactive map yet, because the file may contain other pages. Use an image or a printed map.', 'look-too-large': 'The drawn symbols are too detailed to travel with the task link. Use simpler symbols or fewer of them.', 'participant-too-large': 'The map has too many points to travel with the task link. Hide point names or the route line, or use fewer points.',
         uncalibrated: 'The map is not calibrated, so angles and distances cannot be calculated.', 'bad-scale': 'These lines cannot set the scale. Draw one horizontally and the other vertically, and check the lengths.', 'bad-check': 'A check point has a wrong coordinate.', 'bad-target': 'The limit must be from 0.1 to 1000 m.',
         'scale-only': 'The map has only a scale, so it has no coordinates or bearings and a card cannot be made. You can print it and measure distances on it. For a card, tie the map to an online map or to known coordinates.', 'grid-mismatch': 'The map grid does not match the calculation grid.',
+        'bad-plan-file': 'This file has no points, route or zones that can be read. Use GPX, a Virtual Compass V2 plan or points file, or a V1 planner file.', 'source-unplaced': 'The other map is not tied to a place, so its points cannot be put on this map.', 'target-unplaced': 'This map is not tied to a place, so points cannot be added by coordinates. Calibrate the map first.',
+        'outside-map': 'Some points are outside this map image, so nothing was added.', 'many-points': 'The map would have more than 500 points, so nothing was added.', 'many-routes': 'The map would have more than 50 routes, so nothing was added.', 'many-zones': 'The map would have more than 200 zones, so nothing was added.',
         'no-route': 'The route was not found.', 'not-map-file': 'This is not a RouteMap map file.', 'file-damaged': 'The map file is damaged or incomplete.', 'file-too-large': 'The map file is too large.',
         'nothing-graded': 'Choose at least one graded field.', 'simulation-range': 'A route point is outside the simulated grid numbers. Change the first numbers in the grid settings.'
     };
@@ -182,6 +184,27 @@ const routeMapUI = (() => {
                 go(store.importProject(p).id);
             } });
         }
+        // Punkti, maršruti, laika plāns un zonas no GPX, V2 vai V1 plāna faila vai no citas saglabātas kartes. Vietas pārrēķina dzinējs.
+        function takePoints() {
+            const others = store.list().filter(x => x.state === 'ok' && x.id !== project.id && x.value.points.length).map(x => x.value), has = project.points.length > 0 || project.routes.length > 0;
+            const option = (value, text, selected) => h('option', { value, selected }, text);
+            const from = h('select', { onchange: paint }, option('file', t('Fails: GPX, V2 vai V1 plāns', 'File: GPX, V2 or V1 plan')), others.length > 0 && option('map', t('Cita saglabāta karte', 'Another saved map')));
+            const file = h('input', { type: 'file', accept: '.gpx,.json,application/gpx+xml,application/json' }), map = h('select', { onchange: paintRoutes }, others.map(p => option(p.id, p.name))), part = h('select', {});
+            const how = h('select', {}, option('add', t('Pievienot esošajiem', 'Add to the existing ones')), option('replace', t('Aizstāt esošos punktus un maršrutus', 'Replace the existing points and routes')));
+            const zones = h('input', { type: 'checkbox', checked: true }), fileField = field(t('Fails', 'File'), file), mapField = h('div', { class: 'fields' }, field(t('Karte', 'Map'), map), field(t('Ko ņemt', 'What to take'), part));
+            function paintRoutes() { const p = others.find(x => x.id === map.value); part.replaceChildren(option('', t('Visus punktus un maršrutus', 'All points and routes')), ...(p?.routes || []).filter(r => r.pointIds.length).map(r => option(r.id, t('Tikai maršrutu: ', 'Only the route: ') + r.name))); }
+            function paint() { fileField.hidden = from.value !== 'file'; mapField.hidden = from.value !== 'map'; }
+            paint(); paintRoutes();
+            form({ title: t('Ņemt punktus un maršrutus', 'Take points and routes'), ok: t('Ņemt', 'Take'), content: [field(t('No kurienes', 'From'), from), fileField, mapField, has && field(t('Šajā kartē jau ir punkti', 'This map already has points'), how), h('div', { class: 'map-checks' }, h('label', {}, zones, t('Arī zonas', 'Zones too')))], run: async () => {
+                if (from.value === 'file' && !file.files[0]) throw Error(t('Izvēlies failu.', 'Choose a file.'));
+                if (from.value === 'file' && file.files[0].size > 10e6) throw Error(t('Fails ir pārāk liels.', 'The file is too large.'));
+                const source = from.value === 'file' ? engine.readPlanFile(await file.files[0].text()) : others.find(x => x.id === map.value);
+                const taken = engine.takeFrom(project, source, { replace: has && how.value === 'replace', routeIds: from.value === 'map' && part.value ? [part.value] : null, zones: zones.checked });
+                if (!commit(d => { for (const key of ['points', 'routes', 'groups', 'look', 'plan', 'printProfiles']) if (taken.project[key]) d[key] = taken.project[key]; else delete d[key]; })) throw Error(t('Neizdevās saglabāt. Nekas nav mainīts.', 'Could not save. Nothing was changed.'));
+                editor?.fit?.();
+                say(t('Pievienoti punkti: ', 'Points added: ') + taken.points + t(', maršruti: ', ', routes: ') + taken.routes + (taken.zones ? t(', zonas: ', ', zones: ') + taken.zones : '') + t('. To var atsaukt.', '. You can undo this.'));
+            } });
+        }
         function form({ title, ok, content, run, done }) {
             const error = h('p', { class: 'field-err', role: 'alert' }), submit = h('button', { type: 'submit', class: 'primary' }, ok);
             const box = h('dialog', { class: 'map-dialog', 'aria-label': title, onclose: () => { done?.(); box.remove(); } }, h('form', { onsubmit: async e => {
@@ -275,7 +298,7 @@ const routeMapUI = (() => {
         const taskScales = () => project.grid.simulation ? [taskScale()] : [...new Set([...SCALES, taskScale(), ...project.printProfiles.map(x => x.extent.scale).filter(Boolean)])].sort((a, b) => a - b);
         const setTaskScale = n => keepView({ ...project.view, taskScale: n }, true);
         function editorView(tab) {
-            editor = routeMapEditor.open({ h, t, english: () => lang === 'en', button, field, edit, commit, undo, canUndo: () => history.length > 0, say, explain, engine, assets, relink, tab, routePanel, project: () => project, route: currentRoute, readOnly: () => readOnly,
+            editor = routeMapEditor.open({ h, t, english: () => lang === 'en', button, field, edit, commit, undo, canUndo: () => history.length > 0, say, explain, engine, assets, relink, tab, routePanel, fileName, take: engine.takeFrom && takePoints, project: () => project, route: currentRoute, readOnly: () => readOnly,
                 // Skats nav satura izmaiņa: neveido redakciju un nerāda paziņojumu.
                 saveView: view => keepView({ ...view, ...(project.view?.taskScale && { taskScale: project.view.taskScale }) }),
                 taskScale, taskScales, setTaskScale });
@@ -307,7 +330,7 @@ const routeMapUI = (() => {
             project = { ...model.copy(snapshot), schema: 'map.project', v: version.v, id: version.projectId, status: 'active', revision: version.projectRevision, created: version.publishedAt, updated: version.publishedAt, copiedFrom: null };
             readOnly = true;
             if (printing) editor = printVersion(view);
-            else editor = routeMapEditor.open({ h, t, english: () => lang === 'en', button, field, edit, commit: () => false, undo: () => false, canUndo: () => false, say, explain, engine, assets, relink, tab: '', fixed: true, routePanel, project: () => project, route: currentRoute, readOnly: () => true, saveView() {} });
+            else editor = routeMapEditor.open({ h, t, english: () => lang === 'en', button, field, edit, commit: () => false, undo: () => false, canUndo: () => false, say, explain, engine, assets, relink, tab: '', fixed: true, routePanel, fileName, project: () => project, route: currentRoute, readOnly: () => true, saveView() {} });
             const link = (label, to, on) => h('a', { href: versionLink(id, to), 'aria-current': on && 'page' }, label);
             return [h('div', { class: 'map-bar' }, allMaps(),
                 h('div', { class: 'map-title' }, h('b', { class: 'map-name' }, snapshot.name), h('span', { class: 'chip ok' }, version.number + '. ' + t('versija', 'version'))),

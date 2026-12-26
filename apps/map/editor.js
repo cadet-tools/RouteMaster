@@ -93,7 +93,7 @@ const routeMapEdits = (() => {
 // Vienas krāsas līniju ikonas, zīmētas 24 × 24 laukumā.
 const routeMapIcon = (() => {
     const PATHS = {
-        select: 'M5 3l6 17 2.5-7L20 10.500z', add: 'M12 21s-7-6.200-7-11.500a7 7 0 0114 0C19 14.800 12 21 12 21zM12 6.500v6M9 9.500h6', calibrate: 'M12 3v18M3 12h18M12 7a5 5 0 100 10 5 5 0 000-10z', undo: 'M9 7L4 12l5 5M4 12h10a6 6 0 016 6', fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', full: 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',
+        select: 'M5 3l6 17 2.5-7L20 10.500z', add: 'M12 21s-7-6.200-7-11.500a7 7 0 0114 0C19 14.800 12 21 12 21zM12 6.500v6M9 9.500h6', calibrate: 'M12 3v18M3 12h18M12 7a5 5 0 100 10 5 5 0 000-10z', zone: 'M5 8l8-4 7 6-3 9-10 1z', undo: 'M9 7L4 12l5 5M4 12h10a6 6 0 016 6', fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', full: 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',
         layers: 'M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5', grid: 'M4 9h16M4 15h16M9 4v16M15 4v16', search: 'M10.500 4a6.500 6.500 0 100 13 6.500 6.500 0 000-13zM15.500 15.500L21 21', find: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 100 8 4 4 0 000-8z', route: 'M6 19a2 2 0 100-4 2 2 0 000 4zM18 9a2 2 0 100-4 2 2 0 000 4zM8 17h7a3 3 0 000-6H9a3 3 0 010-6h7', scale: 'M3 15.500L15.500 3 21 8.500 8.500 21zM7 11.500l2 2M10 8.500l3 3M13 5.500l2 2', panel: 'M4 5h16v14H4zM14.500 5v14', close: 'M6 6l12 12M18 6L6 18', back: 'M15 5l-7 7 7 7', return: 'M19 12H5M11 6l-6 6 6 6', table: 'M4 5h16v14H4zM4 10h16M10 10v9', style: 'M4 20c3 0 4-1.500 4-3.500a2.500 2.500 0 015 0C13 19 10 21 4 20zM12 14L20 4l1 1-7 11', link: 'M5 19l5-9 4 5 5-10'
     };
     return name => { const box = document.createElement('span'); box.className = 'icon'; box.setAttribute('aria-hidden', 'true'); box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + PATHS[name] + '"/></svg>'; return box; };
@@ -110,7 +110,7 @@ const routeMapEditor = (() => {
     function open(ctx) {
         const { h, t, button, field, edit, commit, say, engine } = ctx, edits = routeMapEdits, icon = routeMapIcon;
         const p = () => ctx.project(), readOnly = ctx.readOnly();
-        let view = ctx.tab, mode = 'select', selected = null, inRoute = true, map = null, closed = false, pairs = [], target = 10, mounted = '', role = null, popup = '', placed = 0;
+        let view = ctx.tab, mode = 'select', selected = null, inRoute = true, map = null, closed = false, pairs = [], target = 10, mounted = '', draft = null, clicked = 0, role = null, popup = '', placed = 0;
         panel ??= innerWidth > 900;
         const sourceKey = () => JSON.stringify([p().source.georef, p().source.calibration]);
         const canvas = h('div', { class: 'map-canvas', role: 'application', 'aria-label': t('Karte', 'Map') });
@@ -124,10 +124,27 @@ const routeMapEditor = (() => {
             if (next === 'calibrate' && mode !== next) { selected = null; const c = p().source.calibration, extras = engine.calibrationExtras?.(c); target = extras?.targetM ?? 10; pairs = rowsOf({ pairs: c?.pairs || [], ...extras }, String); }
             if (next === 'add' && mode !== next) { placed = 0; role = null; }
             mode = next;
+            draft = next === 'zone' ? { type: draft?.type || 'restricted', points: [] } : null;
             if (next === 'calibrate') togglePanel(true);
-            canvas.classList.toggle('adding', mode === 'add' || mode === 'calibrate');
-            map?.update({ project: shown(), mode: mode === 'add' || mode === 'calibrate' ? 'add' : 'select', selectedId: selected });
+            // Telefonā panelis aizsedz karti, tāpēc zīmējot zonu tas pazūd.
+            if (next === 'zone' && innerWidth <= 900) togglePanel(false);
+            canvas.classList.toggle('adding', placing());
+            map?.update({ project: shown(), mode: placing() ? 'add' : 'select', selectedId: selected, zoneDraft: draft });
             paint();
+        }
+        const placing = () => ['add', 'calibrate', 'zone'].includes(mode);
+        const setDraft = next => { draft = next; map?.update({ zoneDraft: draft }); paintHint(); };
+        function addCorner(pos) {
+            // Dubultklikšķa pirmais klikšķis stūri jau ir ielicis, otrais zonu pabeidz.
+            const again = performance.now() - clicked < 350;
+            clicked = performance.now();
+            if (again && draft.points.length > 2) finishZone();
+            else if (!again && draft.points.length < routeMapModel.PLAN.corners) setDraft({ ...draft, points: [...draft.points, pos] });
+        }
+        function finishZone() {
+            const zone = draft;
+            if (zone.points.length < 3) return;
+            if (change(d => routeMapPlan.addZone(d, zone, t('Zona ', 'Zone ')))) setMode('select');
         }
         const rowsOf = ({ pairs = [], checks = [], excluded = [] }, text = v => String(+v.toFixed(1))) => [...pairs.map(x => [x, false, false]), ...checks.map(x => [x, true, false]), ...excluded.map(x => [x, !!x.check, true])]
             .map(([{ x, y, e, n }, check, off]) => ({ x, y, e: text(e), n: text(n), check, off }));
@@ -136,7 +153,7 @@ const routeMapEditor = (() => {
             // Uzdevuma mērogs projekta skatā ir Studio pašas atzīme; dzinējam nodod tikai skatu.
             const { taskScale, ...seen } = p().view || {}, project = { ...p(), view: seen.center ? seen : null };
             if (mode !== 'calibrate') return project;
-            const { look, ...rest } = project, { simulation, ...grid } = rest.grid;
+            const { look, plan, ...rest } = project, { simulation, ...grid } = rest.grid;
             if (scaled()) rest.source = bare();
             return { ...rest, grid, v: 1, routes: [], groups: [], points: pairs.map((x, i) => ({ id: 'cal-' + i, name: String(i + 1), role: 'control', symbol: x.check ? 'triangle' : 'cross', legend: '', code: '', notes: '', pos: { space: 'image', x: x.x, y: x.y } })) };
         }
@@ -210,6 +227,7 @@ const routeMapEditor = (() => {
             const done = change(d => {
                 // Punkts, kas likts pēc koordinātām, paliek savā vietā attēlā.
                 for (const x of d.points) if (x.pos.space !== 'image') x.pos = engine.placeToImage(old, x.pos);
+                for (const x of d.plan?.zones || []) x.points = x.points.map(pos => pos.space === 'image' ? pos : engine.placeToImage(old, pos));
                 d.source = result.source; d.grid = { type: 'none' }; d.participantView.grid = false;
                 for (const x of d.printProfiles) { x.grid = { type: 'none' }; x.frame.coordinates = false; x.legend.north = false; delete x.extent.center; if (x.extent.area === 'center') x.extent.area = 'route'; }
             });
@@ -259,6 +277,12 @@ const routeMapEditor = (() => {
                     h('div', { class: 'seg', role: 'group', 'aria-label': t('Nākamā punkta veids', 'Type of the next point') }, pick('start', t('Starts', 'Start')), pick('control', 'KP'), pick('finish', t('Finišs', 'Finish'))),
                     button(t('Pabeigt', 'Done'), () => setMode('select'), 'primary'));
             } else if (mode === 'link') hint.replaceChildren(h('b', {}, t('Klikšķini uz punktiem tādā secībā, kādā tie jāapmeklē.', 'Click the points in the order they are visited.')), button(t('Pabeigt', 'Done'), () => setMode('select'), 'primary'));
+            else if (mode === 'zone') {
+                const n = draft.points.length, names = routeMapPlan.zoneNames(ctx.english());
+                hint.replaceChildren(h('b', {}, t('Klikšķini zonas stūrus. ', 'Click the corners of the zone. ') + (n < 3 ? t('Vajag vismaz trīs, ir ', 'At least three are needed, now ') + n + '.' : t('Stūri: ', 'Corners: ') + n + '.')),
+                    h('div', { class: 'seg', role: 'group', 'aria-label': t('Zonas veids', 'Zone type') }, routeMapModel.PLAN.types.map(key => button(names[key], () => setDraft({ ...draft, type: key }), key === draft.type ? 'on' : '', { 'aria-pressed': String(key === draft.type) }))),
+                    button(t('Pabeigt', 'Done'), finishZone, 'primary', { disabled: n < 3 }), button(t('Noņemt stūri', 'Remove corner'), () => setDraft({ ...draft, points: draft.points.slice(0, -1) }), '', { disabled: !n }), button(t('Atcelt', 'Cancel'), () => setMode('select')));
+            }
             else if (mode === 'calibrate') hint.replaceChildren(h('b', {}, t('Klikšķini vietās, kurām zini koordinātu.', 'Click places whose coordinates you know.')), button(t('Atcelt', 'Cancel'), () => setMode('select')));
             else if (!p().points.length && !readOnly) hint.replaceChildren(h('b', {}, t('Kartē vēl nav punktu.', 'The map has no points yet.')), button(t('Sākt likt punktus', 'Start placing points'), () => setMode('add'), 'primary'));
             else { hint.hidden = true; return; }
@@ -403,7 +427,9 @@ const routeMapEditor = (() => {
             body.dataset.view = view + mode + selected;
         }
         const stylePanel = () => routeMapLook.panel({ h, t, button, field, engine, english: ctx.english(), project: p, readOnly, change, say, target: () => styleTarget, setTarget: key => { styleTarget = key; selected = key.startsWith('id:') ? key.slice(3) : null; map?.update({ selectedId: selected }); paintPanel(); paintReadout(); } });
-        const routePanel = () => [...ctx.routePanel({ select, selected }), legs()];
+        const routePanel = () => [...ctx.routePanel({ select, selected }), legs(), planPanel()];
+        const planPanel = () => !!engine.planRoute && routeMapPlan.panel({ h, t, button, field, engine, english: ctx.english(), project: p, route: ctx.route, readOnly, change, say, explain: ctx.explain, fileName: ctx.fileName,
+            drawing: mode === 'zone', draw: type => { draft = { type }; setMode('zone'); }, showZone: id => { if (innerWidth <= 900) togglePanel(false); map?.showZone?.(id); }, take: ctx.take });
         function tiePanel() {
             const input = (x, key, label) => {
                 const i = h('input', { type: 'text', inputmode: key === 'n' ? 'decimal' : 'text', maxlength: 40, value: x[key], 'aria-label': label, oninput: () => { x[key] = i.value; tieErrors(); }, onchange: () => {
@@ -445,7 +471,7 @@ const routeMapEditor = (() => {
                 p().points.length ? h('ul', { class: 'map-picks' }, p().points.map(y => h('li', {}, button([h('b', {}, y.name), h('span', { class: 'muted' }, order.includes(y.id) ? y.legend : t('nav maršrutā', 'not in the route'))], () => select(y.id)))))
                     : h('p', { class: 'muted' }, readOnly ? t('Kartē nav punktu.', 'The map has no points.') : t('Izvēlies «Likt punktus» un klikšķini kartē. Punktu vēlāk var pārvilkt.', 'Choose “Place points” and click the map. You can drag a point later.')),
                 !readOnly && h('div', { class: 'map-checks' }, (() => { const box = h('input', { type: 'checkbox', checked: inRoute, name: 'in-route', onchange: () => { inRoute = box.checked; } }); return h('label', {}, box, t('Jaunus punktus pievienot maršrutam', 'Add new points to the route')); })()),
-                !ctx.fixed && p().points.length > 0 && h('a', { class: 'btn sm', href: '#' + p().id + '/points' }, t('Tabula un punktu grupas', 'Table and point groups'))];
+                !ctx.fixed && (p().points.length > 0 || (!readOnly && !!ctx.take)) && h('div', { class: 'row' }, p().points.length > 0 && h('a', { class: 'btn sm', href: '#' + p().id + '/points' }, t('Tabula un punktu grupas', 'Table and point groups')), !readOnly && ctx.take && button(t('Ņemt no faila vai citas kartes', 'Take from a file or another map'), ctx.take, 'sm'))];
         }
         function pointForm(x) {
             const at = y => y.points.find(z => z.id === x.id) || {}, roles = [['start', t('Starts', 'Start')], ['control', t('Kontrolpunkts', 'Control')], ['finish', t('Finišs', 'Finish')]];
@@ -522,16 +548,18 @@ const routeMapEditor = (() => {
                 assets = { [p().source.assetId]: blob };
             }
             mounted = sourceKey();
-            map = engine.createMap(canvas, { project: shown(), mode: mode === 'add' || mode === 'calibrate' ? 'add' : 'select', selectedId: selected, readOnly, assets, scaleBar: geo() || scaled(), lang: ctx.english() ? 'en' : 'lv' });
+            map = engine.createMap(canvas, { project: shown(), mode: placing() ? 'add' : 'select', zoneDraft: draft, selectedId: selected, readOnly, assets, scaleBar: geo() || scaled(), lang: ctx.english() ? 'en' : 'lv' });
             map.on('click', ({ pos }) => {
                 if (popup) openPop('');
                 if (mode === 'calibrate') { if (pairs.length < 20) { pairs.push({ x: pos.x, y: pos.y, e: '', n: '', check: false, off: false }); map.update({ project: shown() }); paintPanel(); if (!touched) [...body.querySelectorAll('.map-tie tr:has(.map-tie-error) td:nth-child(2) input')].at(-1)?.focus({ preventScroll: true }); } return; }
+                if (mode === 'zone') { addCorner(pos); return; }
                 if (readOnly || mode !== 'add') { if (selected) select(null); return; }
                 place(pos);
             });
             map.on('pointMoved', ({ id, pos }) => { if (mode === 'calibrate') { Object.assign(pairs[+id.slice(4)], { x: pos.x, y: pos.y }); map.update({ project: shown() }); tieErrors(); return; } if (readOnly || !change(d => edits.movePoint(d, id, pos))) map.update({ project: shown() }); else select(id); });
             map.on('pointSelected', ({ id }) => {
                 if (mode === 'calibrate') return;
+                if (mode === 'zone') { addCorner(p().points.find(x => x.id === id).pos); return; }
                 if (mode !== 'link') { select(id); if (view !== 'route') togglePanel(true); return; }
                 const route = ctx.route();
                 if (route?.pointIds.at(-1) === id) return;
@@ -557,6 +585,7 @@ const routeMapEditor = (() => {
         const key = e => {
             if (e.defaultPrevented || document.querySelector('dialog[open]') || (e.target.closest?.('input,select,textarea') && !(e.key === 'Escape' && pop.contains(e.target)))) return;
             if (e.key === 'Escape') { if (popup) openPop(''); else if (mode !== 'select') setMode('select'); else if (selected) select(null); }
+            else if (mode === 'zone' && e.key === 'Enter' && !e.target.closest?.('button')) finishZone();
             else if (!readOnly && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
             else if (!readOnly && e.key === 'Delete' && selected && mode !== 'calibrate') remove(selected);
         };
@@ -571,6 +600,7 @@ const routeMapEditor = (() => {
         return {
             node: h('div', { class: 'studio map-editor' }, tools, h('div', { class: 'studio-stage' }, canvas, search, quick, pop, hint, mark, h('div', { class: 'studio-foot' }, readout, scale)), side),
             sync,
+            fit: () => map?.fit(),
             show(next) { if (next !== view) { view = next; popup = ''; if (mode !== 'select') setMode('select'); if (innerWidth <= 900) panel = next !== ''; togglePanel(panel); } if (view === 'style') styleTarget = selected ? 'id:' + selected : styleTarget.startsWith('id:') ? 'all' : styleTarget; sync(); },
             close() { closed = true; watch.disconnect(); document.removeEventListener('keydown', key); for (const type of ['pointerdown', 'pointerup', 'pointercancel']) document.removeEventListener(type, press, true); map?.destroy(); map = null; }
         };
