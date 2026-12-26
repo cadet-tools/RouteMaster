@@ -2,14 +2,16 @@
 
 Šo lapu atjauno kopā ar katru saglabāto soli. Tā ir pietiekama, lai Codex vai cits AI turpinātu bez vecajām sarunām. Noteikumi: [AGENTS.md](../AGENTS.md).
 
-**Atjaunots:** 2026-12-26 07:33 (Rīga). **Stāvoklis:** izstrādē. Testa un publiskā vide nav mainīta (publiski 5.18.0, dzinējs 0.20.4).
+**Atjaunots:** 2026-12-26 09:05 (Rīga). **Stāvoklis:** V5.19.0 ir testa vidē un gaida īpašnieka praktisko aprobāciju. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
+
+**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.469** (`36432b1`), dzinējs 0.21.0.
 
 ## Kur ir darbs
 
 | Repozitorijs | Zars | Kas tur ir |
 |---|---|---|
-| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-ahz3y2`, pamatā `claude/project-thread-j83w82` | Kalibrēšana, precizitāte, tikai mērogs, simulētais režģis, plānotājs. Dzinējs `0.21.0` |
-| `RouteMaster` | `claude/project-thread-ahz3y2`, pamatā `main` (d1198dd) un `claude/project-thread-yow1nj-sim` | Studio saskarne: kalibrēšana, tikai mērogs, simulētais režģis, imports, plānotājs. Versija 5.19.0 |
+| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Kalibrēšana, precizitāte, tikai mērogs, simulētais režģis, plānotājs. Dzinējs `0.21.0` |
+| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` paliek `d1198dd` | Studio saskarne: kalibrēšana, tikai mērogs, simulētais režģis, imports, plānotājs. Versija 5.19.0 |
 
 ## Īpašnieka uzdevums (2026-12-26)
 
@@ -62,6 +64,8 @@ Nav pārņemts: V1 maršruts pa ceļiem (OSRM) un augstuma profils. Tiem vajag �
 - RouteMaster ar šo dzinēju (Chromium, serveris imitēts): `routemap-store`, `routemap-contract`, `map-calibrate` (dators un telefons, ar importu), `routemap-ui`, `routemap-print-ui`, `routemap-print-simulated`, `map-simulated-ui`, `map-same-version`, `map-to-grade`, `map-flow`, `map-remote`, `map-context`, `sim-grid-path`, `sim-grid-flow`, `sim-grid-remote`, `write-map-panel`.
 - Plānotājs: dzinējs 125 no 125 vienības un 78 no 78 pārlūka testiem; V2 plāna un punktu pārlūka testi pēc koda pārcelšanas izdevās. RouteMaster: jauns `tests/map-plan.cjs` (dators un telefons, īstais dzinējs), atkārtoti `routemap-ui`, `routemap-store`, `routemap-contract`, `map-integration`, `map-simulated`, `map-simulated-ui`, `map-to-grade`, `map-context`, `sync-merge`.
 - Beigās ar dzinēja 0.21.0 kodu: `map-mgrs`, `map-nav`, `map-group`, `map-same-version`, `routemap-print-ui`, `routemap-print-simulated`, `map-calibrate` (trīs reizes vienlaikus), `map-remote`, `map-flow`, `sim-grid-path`, `sim-grid-flow`, `sim-grid-remote`, `write-map-panel`, `write-map-choice`, `write-map-none`, `write-simulation`. V2: `app`, `calibration`, `touch`, `stability`, `pdf-detail`, `standalone`, `workspace`, `web`.
+- Pirms izvietošanas vēlreiz ar gala kodu (`925c656`, dzinējs `d696c2b`): dzinējs 125 no 125 vienības un 94 no 94 pārlūka testi, dzinēja būve sakrīt ar `engine.lock.json`; RouteMaster 6 ātrie un 19 pārlūka testi.
+- Izvietošana ([51912280179](https://github.com/cadet-tools/RouteMaster/actions/runs/51912280179)): sekmīga; vides failu un ieejas pārbaude, septiņi pārlūka ceļi izvietotajā vidē un ceļš ar testa Apps Script izgāja. Kalibrēšana, plānotājs un simulētais režģis izvietotajā vidē atsevišķi nav izieti, tikai lokāli ar to pašu kodu.
 - Nav pārbaudīts: Firefox un WebKit, īsts telefons, īsti skenējumi, PDF ar paroli, īsti karšu serveri, papīrs.
 
 ## Zināmās problēmas
@@ -72,8 +76,8 @@ Nav pārņemts: V1 maršruts pa ceļiem (OSRM) un augstuma profils. Tiem vajag �
 
 ## Nākamais solis
 
-1. Testa versija: vispirms V2 zars `claude/project-thread-j83w82` (no tā testa vide paņem dzinēju), tad RouteMaster `claude/project-thread-yow1nj`. Katrs push šajos zaros izvieto testa vidi, tāpēc labojumus krāj un izvieto kopā.
-2. Īpašnieka praktiskā aprobācija; atrasto labo šajā pašā posmā.
+1. Testa versija: **izdarīts** 2026-12-26. Turpmākie labojumi: vispirms V2 zars `claude/project-thread-j83w82`, tad RouteMaster `claude/project-thread-yow1nj`. Katrs push šajos zaros izvieto testa vidi (dokumentācijai RouteMaster lieto `[skip ci]`), tāpēc labojumus krāj un izvieto kopā.
+2. **Tagad:** īpašnieka praktiskā aprobācija pēc saraksta zemāk; atrasto labo šajā pašā posmā.
 3. Tikai ar īpašnieka atļauju: apvienošana ar `main` jeb publicēšana ([RELEASE.md](RELEASE.md)). Citus Route moduļus pirms tam nesāk.
 
 ## Kas jāpārbauda praktiski

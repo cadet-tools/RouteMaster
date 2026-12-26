@@ -1,8 +1,8 @@
 # RouteMaster darbu žurnāls
 
-## 2026-12-26 · V5.19.0 — RouteMap Studio pamatfunkcijas (tikai testa videi, gaida aprobāciju)
+## 2026-12-26 · V5.19.0 — RouteMap Studio pamatfunkcijas (testa vidē, gaida aprobāciju)
 
-Dzinējs 0.21.0. Zars `claude/project-thread-ahz3y2` abos repozitorijos. Pilns stāvoklis un nākamais solis: [STUDIO-STATUS.md](STUDIO-STATUS.md); datu formāts: [ROUTEMAP-MODEL.md](ROUTEMAP-MODEL.md).
+Dzinējs 0.21.0. Testa vidē kopš 2026-12-26 kā 5.19.469 (`36432b1`, PR 93; dzinējs PR 47); publiski paliek 5.18.0. Pilns stāvoklis un nākamais solis: [STUDIO-STATUS.md](STUDIO-STATUS.md); datu formāts: [ROUTEMAP-MODEL.md](ROUTEMAP-MODEL.md).
 
 - Savas kartes piesaiste: saskaņošana ar tiešsaistes karti, neatkarīgi pārbaudes punkti, RMSE, lielākā kļūda un maināma robeža (10 m), kas tikai brīdina. Atsevišķi karte tikai ar mērogu, bez koordinātām.
 - Imports: fails, nomešana ar peli, https adrese, PDF lapa ar priekšskatījumu.
