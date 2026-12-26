@@ -49,7 +49,7 @@ V2 versijā panorāmas bibliotēka ir lokāla, un ir labots skārienekrāna izk�
 | `Arhive/direkcijas-lenkis-un-azimuts.html` | Tāds pats agrāks variants | Tas pats |
 | `coming-soon.html`, `Arhive/coming-soon-arhived.html` | Tukšas «drīzumā» lapas | Nepārnest |
 | `Arhive/chrome60-test.html`, `Arhive/compat.html` | Tehniskas pārbaudes | Nepārnest |
-| V1 `app.js` un `src/app/` palīdzības teksti; V2 `modules/ui/tour.js` | Rīka lietošanas ceļvedis, V2 ap 22 soļi | RouteDemo palīdzība |
+| V1 `app.js` un `src/app/` palīdzības teksti; V2 `modules/ui/tour.js` | Rīka lietošanas ceļvedis, V2 ap 22 soļi | Tāfeles soļi RouteDemo palīdzībai; pogu izcelšana visu rīku [ceļvedim](USER-GUIDE.md) |
 | `wip/local-uncommitted-2026-12-22`: `DEMO-BOARD.md`, `PRODUCT-BLUEPRINT.md`, `student-learn-detailed.html` | Koncepts: klases tāfele pret individuālu mācīšanos | RouteDemo un RouteLab ideju avots |
 
 Īpašnieka datorā (Kompasa projekta mape, tikai lasot) četrās V1 kopijās ir tie paši materiālu faili. Citu mācību materiālu tur nav.

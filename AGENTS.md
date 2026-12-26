@@ -50,6 +50,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 - Skaidri nošķir: izstrādāts, pārbaudīts ar imitāciju, pārbaudīts praktiski, publicēts. Neizpildītu testu nesauc par sekmīgu.
 - Katrā posmā tajā pašā zarā papildini [WORK-LOG.md](docs/WORK-LOG.md): datums, versija, paveiktais, testi, atvērtais. Ja mainās datu līgums vai standarts, izlabo arī tēmas dokumentu. Novecojušu dokumentu pārceļ uz `docs/archive/`.
 - Repozitorijs ir publisks. Tajā neliek paroles, atslēgas, piekļuves frāzi, īstus darbus, vārdus, rezerves kopijas un karšu dzinēja būvi (`engine.js`). Testos ir tikai izdomāti dati.
+- Katru izmaiņu, ko lietotājs redz, tajā pašā zarā ieraksta [lietotāja ceļvedī](docs/USER-GUIDE.md#6-kā-uzturēt).
 - Licenču vai maksas ierobežojumus neievieš bez īpašnieka lēmuma.
 
 ### Testu apjoms (īpašnieka lēmums)
@@ -151,3 +152,4 @@ Jauna moduļa minimums:
 4. Uzdevuma un rezultāta formāts ar versiju, aktivitātes un grupas pārbaude, rezultāta bloks RouteMaster lapā «Rezultāti».
 5. Dalībnieka skats bez vadītāja daļas un bez pareizajām atbildēm.
 6. Mērķēts tests un tēmas dokuments.
+7. Nodaļa [lietotāja ceļvedī](docs/USER-GUIDE.md) latviski un angliski.

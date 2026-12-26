@@ -17,6 +17,8 @@ Stāvoklis: V5.18.0, publicēts 2026-12-26. Novērojumu tabulas pa punktiem līd
 | 27C | Kopsavilkuma saņemšana RouteWrite | Kopumā sekmīga; maldinošais paziņojums «Neizdevās nosūtīt» izlabots V5.18.0 |
 | 28 | Google sinhronizācija starp datoru un telefonu | **13 no 13 sekmīgi**, jaunu defektu nav |
 
+**Notiek:** RouteMap Studio testa versijas 5.19.479 aprobācija, sākta no jauna 2026-12-26. Aizpildāmais dokuments ir pie īpašnieka; līdzšinējās piezīmes un stāvoklis: [STUDIO-STATUS.md](STUDIO-STATUS.md).
+
 Aprobācija 28 praktiski apstiprināja divvirzienu sinhronizāciju vienā Google kontā: agrākās un jaunas aktivitātes, grupas abos virzienos, kartītes un to saturs, RouteMap karte ar versiju, datorā sākta nodarbība telefonā ar laiku un kartes veidu, darba saņemšana ar telefona kameru un pieejamība datorā, atkārtota koda atpazīšana («Jau saņemts»), rezultāta apstiprināšana, nodarbības beigšana un arhīvs. Sinhronizāciju nepārbūvē un šo aprobāciju neatkārto.
 
 Praktiski apstiprināta arī druka mērogā 1:25 000: 1 km ir 4 cm, koordinātas un leņķi sakrīt.
@@ -69,8 +71,9 @@ Tie nav defekti. Neko no tā neuzsāk bez īpašnieka lēmuma. Moduļu secība u
 | Ideja | Stāvoklis |
 |---|---|
 | RouteDemo, RouteTools, RouteGo, RouteLab, RouteAction | Pēc Studio pabeigšanas, [plāns](ROUTE-ROADMAP.md) |
-| Simulētais mācību režģis | Koncepts apstiprināts, izstrādāts atsevišķā zarā; šajā laidienā nav |
-| Karšu kalibrēšana pret tiešsaistes karti | Izstrādāta atsevišķi; šajā laidienā nav. [Pirmais nākamā posma uzdevums](ROUTE-ROADMAP.md#6-pirmais-izstrādes-uzdevums) |
+| Simulētais mācību režģis | Testa vidē (5.19), gaida aprobāciju; publiskajā 5.18.0 nav |
+| Karšu kalibrēšana pret tiešsaistes karti | Testa vidē (5.19), gaida aprobāciju; publiskajā 5.18.0 nav |
+| Lietotāja ceļvedis rīkā un kā dokuments | Īpašnieka uzdevums 2026-12-26, [plāns](USER-GUIDE.md) |
 | Virtual Compass V2 publicēšana atsevišķi | Vairs nav plānota; tāfele pāriet uz [RouteDemo](ROUTEDEMO-ROUTETOOLS.md) |
 | Pielaides mērīšana no nenoapaļotas atbildes | Jāmaina reizē RouteCheck un serverī |
 | Atbildes MGRS sistēmā | Vajag lēmumu |

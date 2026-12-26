@@ -45,6 +45,10 @@
 
 Paziņojumā, e-pastā un žurnālā nav dalībnieku atbilžu, atslēgu un pilnu kodu.
 
+### Palīdzība
+
+Viens [lietotāja ceļvedis](USER-GUIDE.md) visiem vadītāja rīkiem (plānots). Jauns modulis savu instrukcijas lapu neveido, bet pievieno nodaļu. Līdz tam palīdzība ir RouteMaster «Instrukcija» (`#help`) un RouteCheck sava lapa. Dalībniekam ir tikai pamācība pirms darba RouteWrite.
+
 ## 5. Google pieteikšanās un sinhronizācija
 
 - Viena pieteikšanās vieta: RouteMaster (`#account`). Citi rīki uz to pāradresē ar `?return=`. Dalībniekam pieteikšanās nav nekad.

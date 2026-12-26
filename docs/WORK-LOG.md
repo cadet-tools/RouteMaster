@@ -1,5 +1,12 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-26 · Lietotāja ceļveža plāns un dokumentācijas pārbaude (tikai dokumentācija)
+
+- Īpašnieka uzdevums: viens lietotāja ceļvedis visam rīkam un nākamajiem moduļiem, rīkā un kā dokuments, ar vietu navigācijā un paziņojumu pirmajā pieslēgšanās reizē. Plāns, 27 nodaļas un funkciju saraksts «realizēts / plānots»: [USER-GUIDE.md](USER-GUIDE.md). Kods nav sākts.
+- Konstatēts: RouteMaster un RouteCheck instrukcijas ir atsevišķas un daļēji novecojušas, RouteMap Studio pamācības nav, un šis dokumentos nebija aprakstīts.
+- Salabots: plāns, pārņemšanas tabula, aprobāciju lapa un README kalibrēšanu un simulēto režģi vēl sauca par nākamo darbu vai atsevišķu zaru, lai gan tie ir testa vidē; stāvokļa lapā bija veca dzinēja un rīka versija; arhitektūrā nebija laika plāna un printera testa lapu.
+- Kods, versija un testa vide nav mainīta; testi nav palaisti. Pārbaudītas dokumentu saites.
+
 ## 2026-12-26 · V5.19.0, devītā testa versija — karte kustas lapā
 
 Dzinējs 0.27.0. Pēc īpašnieka piezīmes pirms aprobācijas. Publiski paliek 5.18.0.

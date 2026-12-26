@@ -10,8 +10,8 @@
 
 | Repozitorijs | Zars | Kas tur ir |
 |---|---|---|
-| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Kalibrēšana, precizitāte, tikai mērogs, simulētais režģis, plānotājs, kalibrēšanas veida izvēle. Dzinējs `0.22.0` |
-| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` paliek `d1198dd` | Studio saskarne: kalibrēšana, tikai mērogs, simulētais režģis, imports, plānotājs. Versija 5.19.0 |
+| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.27.0` |
+| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` paliek `d1198dd` | Studio saskarne. Testa versija 5.19.479 (`6c13744`) |
 
 ## Īpašnieka uzdevums (2026-12-26)
 
@@ -123,7 +123,8 @@ Nav pārņemts: V1 maršruts pa ceļiem (OSRM) un augstuma profils. Tiem vajag �
 
 1. Testa versija: **izdarīts** 2026-12-26. Turpmākie labojumi: vispirms V2 zars `claude/project-thread-j83w82`, tad RouteMaster `claude/project-thread-yow1nj`. Katrs push šajos zaros izvieto testa vidi (dokumentācijai RouteMaster lieto `[skip ci]`), tāpēc labojumus krāj un izvieto kopā.
 2. **Tagad:** īpašnieka praktiskā aprobācija no jauna ar 5.19.479. Īpašniekam ir privāts aizpildāms dokuments «RouteMap Studio 5.19.479 aprobācija»: atšķirības no 5.18.0 un soļi A–M. Kamēr tas nav atgriezts, testa versiju nemaina; izņēmums ir kļūda, kas neļauj turpināt. Pēc tam piezīmes labo kopā. Īss saraksts ir zemāk.
-3. Tikai ar īpašnieka atļauju: apvienošana ar `main` jeb publicēšana ([RELEASE.md](RELEASE.md)). Citus Route moduļus pirms tam nesāk.
+3. [Lietotāja ceļvedis](USER-GUIDE.md): plāns gatavs, gaida lēmumus L15–L18. Kodu var sākt atsevišķā zarā; aprobācijas laikā neizvieto.
+4. Tikai ar īpašnieka atļauju: apvienošana ar `main` jeb publicēšana ([RELEASE.md](RELEASE.md)). Citus Route moduļus pirms tam nesāk.
 
 ## Kas jāpārbauda praktiski
 

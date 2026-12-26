@@ -30,7 +30,7 @@ flowchart LR
 | RouteCards | Kartītes, pareizās atbildes, vērtēšanas iestatījumi, nodarbības sākšana, atļaujas, pārkārtojumi | `baseline/routecheck` + `apps/tools`, `apps/columns` | Darbojas |
 | RouteWrite | Uzdevuma izpilde, iesniegšana, kopsavilkuma saņemšana, kartes panelis | `baseline/routecheck` + `apps/write-map`, `scripts/*.mjs` | Darbojas |
 | RouteCheck | Atšifrēšana, vērtēšana, salīdzināšana, rezultātu izsniegšana, eksports | `baseline/routecheck` + `apps/tools` | Darbojas |
-| RouteMap Studio | Kartes projekts, punkti, maršruti, noformējums, versijas, druka, nodošana RouteCards | `apps/map` | Darbojas būvē ar karšu dzinēju |
+| RouteMap Studio | Kartes projekts, punkti, maršruti, noformējums, versijas, druka, nodošana RouteCards. Testa vidē arī kalibrēšana pret tiešsaistes karti, simulētais režģis, laika plāns un zonas, kartes maiņa, printera testa lapas | `apps/map` (`plan.js`, `printer.js`) | Darbojas būvē ar karšu dzinēju |
 | RouteGo, RouteLab | Orientēšanās dabā; vingrinājumi | tikai zīmes un vietas saskarnē | Plānoti, sk. [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md) |
 | RouteTools, RouteDemo, RouteAction | Instrumenti; instruktora tāfele; uzdevumi pie KP | nav; instrumenti ir dzinējā | Plānoti, sk. [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md) |
 
@@ -59,6 +59,8 @@ RouteCards, RouteCheck un RouteWrite būve veido no viena iesaldēta RouteCheck 
 | `routeDrive`, `routeMerge`, `instructorBackup` | `apps/master` | Sinhronizācija, apvienošana, šifrētā kopija |
 | `masterIntake` | `apps/master/intake.js` | Vienīgā saņemšanas vieta: kamera, attēls, kods, serveris |
 | `mapEngine` | `engine.js` (tikai būvē) | Karte, režģis, instrumenti, druka |
+
+Palīdzība tagad ir atsevišķās vietās: RouteMaster `#help`, RouteCards un RouteCheck `helpPage()`, RouteWrite pamācība dalībniekam; RouteMap Studio tās nav. To apvienos [lietotāja ceļvedis](USER-GUIDE.md).
 
 ## 3. Dati un identifikatori
 

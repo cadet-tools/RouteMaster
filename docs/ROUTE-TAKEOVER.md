@@ -19,14 +19,14 @@ V1 pirmkods ir V2 repozitorijā (`src/app/`). Publiskajā `virtual-compass` ir t
 |---|---|---|---|
 | Karšu bibliotēka, KP, maršruti, versijas, druka, nodošana RouteCards | `apps/map` | Publicēts, aprobēts | – |
 | Kalibrēšana ar zināmām koordinātām | dzinējs `calibrate`, `apps/map/editor.js` | Publicēts, automātiski pārbaudīts | Īsts skenējums un PDF |
-| Kalibrēšana, saskaņojot ar tiešsaistes karti: pāri, pārklājums, kļūda metros, atsaukšana | [V2 PR 44](https://github.com/cadet-tools/virtual-compass-v2/pull/44) `engine/calibration/`; Studio commit `5b2ce6f` ([PR 71](https://github.com/cadet-tools/RouteMaster/pull/71)) | Izstrādāts zarā `claude/project-thread-ahz3y2`, automātiski pārbaudīts | Praktiskā aprobācija |
-| Tikai mēroga kalibrēšana (1 km nogrieznis) | V1 `src/app/12-precision-calibration.js`, V2 `v2/js/modules/instruments/local-km.js` | Izstrādāts zarā `claude/project-thread-ahz3y2`, automātiski pārbaudīts (dzinējs `scaler.js`) | Praktiskā aprobācija |
-| Pāru faila imports | Misija [`align.js`](https://github.com/cadet-tools/misija/blob/d0d0b3436b211e9ccc5e2a56226a54b587fb77c0/align.js), VK2 [`admin.html`](https://github.com/cadet-tools/VK2/blob/c0a975ed5c215b1e0409f5035a16ab06e1893c3a/admin.html); lasītājs PR 44 `pair-file.js` | Izstrādāts zarā `claude/project-thread-ahz3y2`, automātiski pārbaudīts | Pārbaudīt ar īstu Misija un VK2 failu |
-| Simulētais mācību režģis | [V2 PR 43](https://github.com/cadet-tools/virtual-compass-v2/pull/43); RouteMaster zars `claude/project-thread-yow1nj-sim` | Izstrādāts zarā `claude/project-thread-ahz3y2`, automātiski pārbaudīts | Praktiskā aprobācija |
-| V2 punktu pārvēršana kartes projektos | dzinējs `projectsFromV2` (`engine/project/from-v2.js`) | Izstrādāts zarā `claude/project-thread-ahz3y2`, automātiski pārbaudīts: «Ņemt no faila vai citas kartes» | – |
-| GPX 1.1, V2 punkti, `mp4pro@1` lasīšana | V2 `v2/js/modules/map/points-format.js` | Izstrādāts zarā `claude/project-thread-ahz3y2`, automātiski pārbaudīts (`engine/plan/points-format.js`) | – |
-| Temps, pauzes, soļi, ierašanās laiki, termiņš | V1 `src/app/08-mp4-pro-pack.js`; labotā versija V2 `v2/js/modules/plan/plan-math.js` | Izstrādāts zarā `claude/project-thread-ahz3y2`, automātiski pārbaudīts (`engine/plan/schedule.js`) | – |
-| Maršruta varianti A/B/C, mapes, birkas, zonas | V2 `v2/js/modules/plan/` | Izstrādāts zarā `claude/project-thread-ahz3y2`, automātiski pārbaudīts; varianti ir atsevišķi maršruti, zonas shēmā v6 | Mapes un birkas nav pārņemtas: Studio karšu bibliotēkai to nav |
+| Kalibrēšana, saskaņojot ar tiešsaistes karti: pāri, pārklājums, kļūda metros, atsaukšana | [V2 PR 44](https://github.com/cadet-tools/virtual-compass-v2/pull/44) `engine/calibration/`; Studio commit `5b2ce6f` ([PR 71](https://github.com/cadet-tools/RouteMaster/pull/71)) | Testa vidē (5.19), automātiski pārbaudīts | Praktiskā aprobācija |
+| Tikai mēroga kalibrēšana (1 km nogrieznis) | V1 `src/app/12-precision-calibration.js`, V2 `v2/js/modules/instruments/local-km.js` | Testa vidē (5.19), automātiski pārbaudīts (dzinējs `scaler.js`) | Praktiskā aprobācija |
+| Pāru faila imports | Misija [`align.js`](https://github.com/cadet-tools/misija/blob/d0d0b3436b211e9ccc5e2a56226a54b587fb77c0/align.js), VK2 [`admin.html`](https://github.com/cadet-tools/VK2/blob/c0a975ed5c215b1e0409f5035a16ab06e1893c3a/admin.html); lasītājs PR 44 `pair-file.js` | Testa vidē (5.19), automātiski pārbaudīts | Pārbaudīt ar īstu Misija un VK2 failu |
+| Simulētais mācību režģis | [V2 PR 43](https://github.com/cadet-tools/virtual-compass-v2/pull/43); RouteMaster zars `claude/project-thread-yow1nj-sim` | Testa vidē (5.19), automātiski pārbaudīts | Praktiskā aprobācija |
+| V2 punktu pārvēršana kartes projektos | dzinējs `projectsFromV2` (`engine/project/from-v2.js`) | Testa vidē (5.19), automātiski pārbaudīts: «Ņemt no faila vai citas kartes» | – |
+| GPX 1.1, V2 punkti, `mp4pro@1` lasīšana | V2 `v2/js/modules/map/points-format.js` | Testa vidē (5.19), automātiski pārbaudīts (`engine/plan/points-format.js`) | – |
+| Temps, pauzes, soļi, ierašanās laiki, termiņš | V1 `src/app/08-mp4-pro-pack.js`; labotā versija V2 `v2/js/modules/plan/plan-math.js` | Testa vidē (5.19), automātiski pārbaudīts (`engine/plan/schedule.js`) | – |
+| Maršruta varianti A/B/C, mapes, birkas, zonas | V2 `v2/js/modules/plan/` | Testa vidē (5.19), automātiski pārbaudīts; varianti ir atsevišķi maršruti, zonas shēmā v6 | Mapes un birkas nav pārņemtas: Studio karšu bibliotēkai to nav |
 | Punktu secības maiņa velkot | V1 `src/app/07-mission-planner-v43.js` | Darbojas V1 | Salīdzināt ar esošo Studio secības rediģēšanu |
 | Ceļu maršrutēšana, braukšanas norādes | V1 `07-mission-planner-v43.js` (ārējs OSRM serveris) | Darbojas V1 | Lēmums [L12](ROUTE-ROADMAP.md#7-lēmumi-kas-vēl-jāpieņem-īpašniekam) |
 | Augstuma profils | V1 `08-mp4-pro-pack.js` (ārējs Open-Meteo) | Darbojas V1 | Tas pats |
@@ -50,6 +50,7 @@ V1 leņķis ir īstais azimuts, Studio leņķis ir režģa direkcijas leņķis. 
 | Funkcija | Avots | Statuss | Atlikušais darbs |
 |---|---|---|---|
 | Pilnā tāfele: doks, instrumenti, karte, druka, plāns, ceļvedis | V2 `v2/` | Automātiski pārbaudīts, ir V2 testa vidē; tāfeles aprobācijas ieraksta nav | [ROUTEDEMO-ROUTETOOLS.md](ROUTEDEMO-ROUTETOOLS.md) |
+| Ceļvedis, kas izceļ pogu | V2 `v2/js/modules/ui/tour.js` | Automātiski pārbaudīts V2 | Darbību lietot visu rīku [ceļvedī](USER-GUIDE.md), pogai «Parādi man» |
 | Darbs bez interneta un instalēšana | V2 `v2/scripts/build-web.mjs` | Sagatavots, nav publicēts | Pielāgot Route būvei |
 | Tāfeles lietošanas koncepts un prototipi | V2 zars `wip/local-uncommitted-2026-12-22`, `design-prototypes/product-system/` | Dizaina materiāls | Lasīt pirms RouteDemo izkārtojuma |
 | Tēmas, demonstrācijas, ģeneratori | V1 un V2 materiāli | [Inventārs](LEARNING-MATERIALS.md) | Turpat |
@@ -98,15 +99,13 @@ Misija un VK2 nav licences faila; abi pieder īpašniekam, tāpēc koda pārņem
 
 ## 8. Atvērtie zari un PR
 
-Stāvoklis 2026-12-26. Neviens nav jāapvieno vesels.
+Stāvoklis 2026-12-26. Neviens nav jāapvieno vesels. Kalibrēšana, simulētais režģis un pārējais 5.19 saturs testa zaros nonāca ar dzinēja PR 47 un RouteMaster PR 93.
 
 | PR vai zars | Saturs | Ko ar to darīt |
 |---|---|---|
 | [V2 PR 3](https://github.com/cadet-tools/virtual-compass-v2/pull/3) | Viss dzinējs un V2 līdz 0.20.4 | Dzinēja bāze. V2 PR 1, 2 un 4 saturs tajā jau ir |
-| [V2 PR 43](https://github.com/cadet-tools/virtual-compass-v2/pull/43) | Simulētais režģis, shēma v4 | Gaida izmēģinājumu |
-| [V2 PR 44](https://github.com/cadet-tools/virtual-compass-v2/pull/44) | Kalibrēšana pret tiešsaistes karti | Pārcelt `cef2fb4` un `9add603` |
-| [RouteMaster PR 71](https://github.com/cadet-tools/RouteMaster/pull/71) | Studio simulētais režģis **un** kalibrēšana | Kalibrēšanai ņemt tikai `5b2ce6f` |
-| RouteMaster `claude/project-thread-yow1nj-sim` | Simulētais režģis RouteCards, RouteWrite un rezultātos | Kopā ar PR 43 |
+| [V2 PR 43](https://github.com/cadet-tools/virtual-compass-v2/pull/43) | Simulētais režģis, shēma v4 | Saturs ir testa zarā ar PR 47 |
+| [V2 PR 44](https://github.com/cadet-tools/virtual-compass-v2/pull/44) | Kalibrēšana pret tiešsaistes karti | Pārcelts, saturs ir testa zarā ar PR 47 |
+| [RouteMaster PR 71](https://github.com/cadet-tools/RouteMaster/pull/71) | Studio simulētais režģis **un** kalibrēšana | Pārcelts, saturs ir testa zarā ar PR 93 |
+| RouteMaster `claude/project-thread-yow1nj-sim` | Simulētais režģis RouteCards, RouteWrite un rezultātos | Saturs ir testa zarā ar PR 93 |
 | [RouteMaster PR 74](https://github.com/cadet-tools/RouteMaster/pull/74) | Testi | Pārskatīt atsevišķi |
-
-Savietojamība pārbaudīta tikai teksta līmenī (izmēģinājuma pārnešana bez saglabāšanas); būves un testu šiem salikumiem nav.

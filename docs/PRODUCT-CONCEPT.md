@@ -73,6 +73,10 @@ Master piedāvā vienu simulāciju sadaļu visiem uzdevumu veidiem; modulis nodr
 ## 7. Dizaina un navigācijas standarts
 Vizuālais avots ir lietotāja esošais [RouteCheck](https://github.com/cadet-tools/RouteCheck): pirmām kārtām kopēt fontus, CSS, ikonas, komponentu uzvedību un izkārtojumu, nevis pārveidot par citu dizainu. No V5.11.5 katram modulim ir apstiprināta atšķirīga saimes ikona ([BRANDING.md](BRANDING.md)); darbību ikonas paliek oriģinālā stila. Kopīgā galvene un apakšvirsraksts “Darbina RouteMaster”; pašam Master — “Route pārvaldības centrs”. Vienota kājene, valoda, tēma, profila elements, izvēlnes sakļaušana. Vadītāja rīkos atpakaļ ir oriģinālā ikona bez redzama teksta pirms logo, ar pieejamu nosaukumu un konteksta atgriešanos. Ātrā rīku izvēlne un Rīki saraksts izmanto vienu reģistru, rāda visus rīkus; nepabeigtie ir aptumšoti, neaktīvi un ar “Izstrādē”. Datora galvene un kājene fiksētas izkārtojumā; katra nepieciešamā sadaļa ritinās atsevišķi, bez liekas ritjoslas. Ritināšanas josla darba zonā ir tās ārējā labajā malā; satura platumu var centrēt neatkarīgi. Dalībnieka un mobilais režīms saglabā atbilstošu saskarni.
 
+### Lietotāja ceļvedis
+
+Visiem rīkiem ir viens ceļvedis, kas ved līdz gatavam rezultātam: lapa navigācijas panelī, paziņojums pirmajā pieslēgšanās reizē un tas pats saturs kā dokuments. To papildina ar katru jaunu funkciju un moduli ([USER-GUIDE.md](USER-GUIDE.md)).
+
 ## 8. Izstrādes secība (atjaunota 2026-12-26)
 
 **A. Stabils pamats: izpildīts.** Kartīte → publicēšana → izpilde → saņemšana → vērtēšana → rezultāti → apstiprināšana klātienē un attālināti, īsie kodi, Google Drive sinhronizācija, RouteMap Studio un interaktīvā karte.
