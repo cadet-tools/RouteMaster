@@ -60,7 +60,8 @@ Viena `v` nozīmē vienu lauku kopu. Nezināms lauks ir kļūda, un jaunam lauka
 | `georef` | Ko var darīt | Ko nedrīkst piedāvāt |
 |---|---|---|
 | `none`, nekalibrēta | Likt punktus, drukāt kā attēlu | Režģi, koordinātas, attālumus, leņķus, mērogu, nodošanu RouteCards |
-| `calibrated` | Visu, norādot kalibrācijas atlikumu metros | Slēpt atlikumu |
+| `scaled`, tikai mērogs (v5) | Attālumus, instrumentus un druku mērogā | Režģi, koordinātas, leņķus, nodošanu RouteCards |
+| `calibrated` | Visu, norādot kalibrācijas atlikumu metros un precizitātes stāvokli | Slēpt atlikumu vai pārsniegtu robežu |
 | `georeferenced` | Visu | |
 
 Lokālam failam glabā `assetId`, kontrolsummu, izmēru pikseļos un PDF lapu. Faila nosaukums vien neidentificē karti, jo diviem dažādiem failiem tas var sakrist. Kalibrācija satur koordinātu sistēmu, punktu pārus un atlikumu **[P]**.
@@ -262,6 +263,29 @@ Kartītes dotie un vērtētie skaitļi vienmēr ir LKS-92. MGRS režģis ir vad�
 
 Paraugi: `examples/project-simulated.json`, `published-participant-simulated.json`, `handoff-simulated.json`. Pārbauda `tests/map-simulated.cjs` un `tests/map-simulated-ui.cjs`.
 
+### Sava karte: piesaiste, precizitāte un tikai mērogs
+
+- `source.calibration` ir `{grid, pairs, residualM}` un pēc izvēles `checks` (neatkarīgie pārbaudes punkti), `excluded` (izslēgtie; `check` atceras veidu) un `targetM` (robeža, noklusējums 10 m). Tie nemaina shēmas numuru. Bez tiem ieraksts ir tāds pats kā agrāk.
+- Precizitāti neglabā, to rēķina `mapEngine.calibrationAccuracy(source)`. Stāvokli «robežā» vai «ārpus robežas» nosaka tikai pārbaudes punkti, katrs atsevišķi. Pārsniegta robeža brīdina arī pirms nodošanas, bet neko neaptur.
+- Dalībnieka kopijā nonāk tikai `grid`, `pairs` un `residualM`.
+- Karte tikai ar mērogu: `georef: 'scaled'`, `calibration: {lines: [{a, b, lengthM}]}`, viens vai divi nogriežņi, shēma `v` 5. `grid.type` ir `none`, posma `angle` ir `null`.
+
+### Laika plāns un zonas (`plan`)
+
+Shēma `v` 6 projektā un publicētajā versijā tieši tad, kad lauks ir. Dalībnieka kartē tā nekad nav, tāpēc tās lielākā versija paliek 5.
+
+```json
+"plan": { "timings": [{ "routeId": "rt-1", "mode": "walk", "speedKmh": 4, "pauseMin": 5, "stepM": 0.75, "start": "2026-12-27T09:00", "deadline": "12:00" }],
+  "zones": [{ "id": "zn-1", "name": "Zona 1", "type": "risk", "points": [{ "space": "wgs84", "lat": 56.953, "lng": 24.117 }] }] }
+```
+
+- `type` ir `restricted`, `risk` vai `task`; zonai ir 3 līdz 500 stūri, kartei līdz 200 zonām un 50 laika ierakstiem. Stūri drīkst būt ārpus kartes attēla.
+- Maršrutam ar noklusētajiem iestatījumiem ieraksta nav; tukšu plānu izņem. Laikus neglabā, tos rēķina `mapEngine.planRoute`, vienmēr pēc īstā attāluma.
+- Drukā zonas nosaka profila lauks `zones`; bez tā tās ir tikai vadītāja kartē.
+- `takePoints()` (`ui.js`) punktus, maršrutus un zonas ņem no GPX, V1 vai V2 faila vai citas saglabātas kartes. Tas maina tikai atvērto projektu, un to var atsaukt.
+
+**Savietojamība.** Publiskā 5.18.0 karti ar v4 līdz v6 rāda kā jaunāku un neatver. Karti ar pārbaudes punktiem tā atver, bet interaktīvu dalībnieka karti no tās neizveido, jo tur lieki kalibrēšanas lauki ir kļūda. Tas skar tikai kartes, kas ar Drive sinhronizāciju vai failu nonāk no jaunākas versijas vecākā.
+
 ### Saites no citiem moduļiem
 
 | Saite | Atver |
@@ -325,11 +349,12 @@ Nav pārbaudīts: īsts tālrunis, uz papīra izdrukāta karte. Vēlākās pārb
 | `apps/map/assets.js` | Lokālo karšu faili ierīcē un `.routemap` fails |
 | `apps/map/editor.js` | Karte ar punktu likšanu, vilkšanu, maršrutiem, slāņiem un dzīviem aprēķiniem |
 | `apps/map/look.js` | Punktu noformējums un simbolu zīmēšana |
+| `apps/map/plan.js` | Laika plāns, zonas, laika tabula un failu pogas sadaļā «Maršruts» |
 | `apps/map/print.js` | Drukas studija. Cilne parādās, kad dzinējam ir `planPrint` |
 | `apps/map/ui.js`, `map.css` | Bibliotēka, cilnes, versijas, nodošana; latviski un angliski |
 | `apps/map/main.js` | Īstās lapas palaišana RouteMaster vietnē |
 | `apps/map/preview.js`, `index.html` | Izstrādes priekšskatījums ar izdomātiem datiem un atsevišķu glabātuvi |
 
-Skriptus ielādē secībā `handoff.js`, `participant.js`, `model.js`, `store.js`, `assets.js`, `editor.js`, `look.js`, `print.js`, `engine.js`, `ui.js` un beigās `main.js` vai `preview.js`. `engine.js` ir privātā Virtual Compass dzinēja būve. To šajā publiskajā repozitorijā neglabā.
+Skriptus ielādē secībā `handoff.js`, `participant.js`, `model.js`, `store.js`, `assets.js`, `editor.js`, `look.js`, `plan.js`, `print.js`, `engine.js`, `ui.js` un beigās `main.js` vai `preview.js`. `engine.js` ir privātā Virtual Compass dzinēja būve. To šajā publiskajā repozitorijā neglabā.
 
 Vecajā GitHub Pages adresē ir redzama visa `main` sakne, tāpēc `apps/map/index.html` (izstrādes priekšskatījums bez dzinēja) tur ir atverams ar tiešu adresi, lai gan neviens rīks uz to neved.

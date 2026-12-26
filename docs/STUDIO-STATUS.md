@@ -8,8 +8,8 @@
 
 | Repozitorijs | Zars | Kas tur ir |
 |---|---|---|
-| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-ahz3y2`, pamatā `claude/project-thread-j83w82` | Kalibrēšana, precizitāte, tikai mērogs, simulētais režģis, plānotājs. Dzinējs `0.21.0-rc4`. PR vēl nav |
-| `RouteMaster` | `claude/project-thread-ahz3y2`, pamatā `main` (d1198dd) un `claude/project-thread-yow1nj-sim` | Studio saskarne: kalibrēšana, tikai mērogs, simulētais režģis, imports, plānotājs. PR vēl nav |
+| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-ahz3y2`, pamatā `claude/project-thread-j83w82` | Kalibrēšana, precizitāte, tikai mērogs, simulētais režģis, plānotājs. Dzinējs `0.21.0` |
+| `RouteMaster` | `claude/project-thread-ahz3y2`, pamatā `main` (d1198dd) un `claude/project-thread-yow1nj-sim` | Studio saskarne: kalibrēšana, tikai mērogs, simulētais režģis, imports, plānotājs. Versija 5.19.0 |
 
 ## Īpašnieka uzdevums (2026-12-26)
 
@@ -22,8 +22,8 @@ Visas Studio pamatfunkcijas vienā ciklā, secīgi, tad **viena** kopīga prakti
 | 3 | Simulētais mācību režģis | gatavs, pārbaudīts automātiski |
 | 4 | Maršrutu plānotājs no V1 un V2 (tempi, pauzes, punkti, imports, eksports) | gatavs, pārbaudīts automātiski |
 | 5 | Kontrolpunktu, karšu un maršrutu atkārtota izmantošana | gatavs, pārbaudīts automātiski |
-| 6 | Druka, RouteCards un RouteWrite saglabāti | galvenie ceļi pārbaudīti ar jauno dzinēju; beigās vēl `map-mgrs`, `map-group`, `map-nav` |
-| 7 | Dzinēja saskarnes un to apraksts RouteTools, RouteDemo, RouteGo, RouteLab | saskarnes ir, apraksts jāuzraksta |
+| 6 | Druka, RouteCards un RouteWrite saglabāti | gatavs, pārbaudīts automātiski ar jauno dzinēju |
+| 7 | Dzinēja saskarnes un to apraksts RouteTools, RouteDemo, RouteGo, RouteLab | gatavs: `engine/README.md`, sadaļa «Kas kuram modulim vajadzīgs» |
 
 ## Kas izdarīts dzinējā
 
@@ -54,26 +54,35 @@ Visas Studio pamatfunkcijas vienā ciklā, secīgi, tad **viena** kopīga prakti
 | V2 PR 43, PR 42 | Simulētais režģis ekrānā un drukā |
 | V2 `modules/plan`, V1 maršrutu faili | Laiku aprēķins, zonas, GPX un plāna failu lasīšana |
 
-Nav pārņemts: V1 maršruts pa ceļiem (OSRM) un augstuma profils. Tiem vajag ārējus serverus, kas saņemtu maršruta punktus; to izlemj īpašnieks. V2 plāna faila eksporta nav, jo visu glabā `.routemap`.
+Nav pārņemts: V1 maršruts pa ceļiem (OSRM) un augstuma profils. Tiem vajag ārējus serverus, kas saņemtu maršruta punktus; to izlemj īpašnieks (L12). V2 mapes un birkas plāniem nav pārņemtas, jo Studio karšu bibliotēkai to nav. V2 plāna faila eksporta nav, jo visu glabā `.routemap`.
 
 ## Pārbaudes
 
 - Dzinējs 0.21.0-rc4: 108 no 108 vienības testiem, 93 no 93 pārlūka testiem (Chromium, izdomātas kartes). Pēc tam pievienoti tikai `placeToImage`, `renderAsset` eksports un kļūda `locked-file`.
 - RouteMaster ar šo dzinēju (Chromium, serveris imitēts): `routemap-store`, `routemap-contract`, `map-calibrate` (dators un telefons, ar importu), `routemap-ui`, `routemap-print-ui`, `routemap-print-simulated`, `map-simulated-ui`, `map-same-version`, `map-to-grade`, `map-flow`, `map-remote`, `map-context`, `sim-grid-path`, `sim-grid-flow`, `sim-grid-remote`, `write-map-panel`.
 - Plānotājs: dzinējs 125 no 125 vienības un 78 no 78 pārlūka testiem; V2 plāna un punktu pārlūka testi pēc koda pārcelšanas izdevās. RouteMaster: jauns `tests/map-plan.cjs` (dators un telefons, īstais dzinējs), atkārtoti `routemap-ui`, `routemap-store`, `routemap-contract`, `map-integration`, `map-simulated`, `map-simulated-ui`, `map-to-grade`, `map-context`, `sync-merge`.
+- Beigās ar dzinēja 0.21.0 kodu: `map-mgrs`, `map-nav`, `map-group`, `map-same-version`, `routemap-print-ui`, `routemap-print-simulated`, `map-calibrate` (trīs reizes vienlaikus), `map-remote`, `map-flow`, `sim-grid-path`, `sim-grid-flow`, `sim-grid-remote`, `write-map-panel`, `write-map-choice`, `write-map-none`, `write-simulation`. V2: `app`, `calibration`, `touch`, `stability`, `pdf-detail`, `standalone`, `workspace`, `web`.
 - Nav pārbaudīts: Firefox un WebKit, īsts telefons, īsti skenējumi, PDF ar paroli, īsti karšu serveri, papīrs.
 
 ## Zināmās problēmas
 
-- Vienu reizi, kad vairāki testi gāja reizē, `map-calibrate` telefona daļa neizdevās; visās atkārtotajās reizēs izdevās. Iemesls nav atrasts.
-- `engine.lock.json` paliek 0.20.4 līdz kopīgajai testa versijai; būvei ar jauno dzinēju vajag `ROUTE_MAP_ENGINE_UNPINNED=1`.
+- `write-map-panel`, palaists vienlaikus ar citiem pārlūka testiem, reizēm nepaspēj; viens pats iziet.
+- Dzinējs 0.21.0 un `engine.lock.json` sakrīt; būvei ROUTE_MAP_ENGINE_UNPINNED vairs nevajag.
 - Karti no adreses var ielādēt tikai tad, ja vietne to atļauj (CORS); citādi Studio lūdz failu lejupielādēt. Starpniekserveri neliek.
 
 ## Nākamais solis
 
-1. Atlikušās pārbaudes ar gala dzinēju (posms 6) un dokumenti (posms 7): `engine/README.md`, `ROUTEMAP-MODEL.md`, `ROUTE-TAKEOVER.md`, `ROUTE-ROADMAP.md`, `WORK-LOG.md`.
-2. Noslēgumā: dzinējs 0.21.0 vispirms V2 zarā `claude/project-thread-j83w82`, tad `engine.lock.json` un versija RouteMaster zarā `claude/project-thread-yow1nj`. Katrs push šajos divos zaros izvieto testa vidi, tāpēc to dara **vienreiz**.
+1. Testa versija: vispirms V2 zars `claude/project-thread-j83w82` (no tā testa vide paņem dzinēju), tad RouteMaster `claude/project-thread-yow1nj`. Katrs push šajos zaros izvieto testa vidi, tāpēc labojumus krāj un izvieto kopā.
+2. Īpašnieka praktiskā aprobācija; atrasto labo šajā pašā posmā.
+3. Tikai ar īpašnieka atļauju: apvienošana ar `main` jeb publicēšana ([RELEASE.md](RELEASE.md)). Citus Route moduļus pirms tam nesāk.
 
 ## Kas jāpārbauda praktiski
 
-Pagaidām nekas. Viena kopīga aprobācijas instrukcija būs kopā ar testa versiju.
+1. **Karte no attēla un tā paša apvidus PDF:** ielikt failu, saskaņot 4 līdz 6 vietas, pievienot vismaz 2 pārbaudes punktus. Katram kļūda līdz 10 m; ar apzināti nepareizu punktu jābūt brīdinājumam, un karti tik un tā var saglabāt.
+2. **Tikai mērogs:** citam attēlam nomērīt 1 km nogriezni. Attālumi der, koordinātu nav.
+3. **Simulētais režģis:** karte 1:5 000 ar 1:25 000 režģi un izdomātiem numuriem; uzdevums līdz vērtējumam.
+4. **Plānotājs:** temps, pauze, starts, «finišā līdz», zona pāri maršrutam, GPX eksports.
+5. **Atkārtota izmantošana:** jaunā kartē paņemt punktus un maršrutu no iepriekšējās; atvērt GPX vai vecu V1 vai V2 failu.
+6. **Druka 1:25 000, 100 %:** 1 km kvadrāts ir 4 cm.
+7. **Telefons:** 1. un 4. punkts īsā veidā.
+8. **Vecās kartes un kartītes:** atveras un strādā kā līdz šim.

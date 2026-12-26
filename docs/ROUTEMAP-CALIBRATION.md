@@ -1,6 +1,6 @@
 # Izstrādes uzdevums: savas kartes ģeogrāfiskā piesaiste
 
-Sagatavots 2026-12-26 pēc īpašnieka prasībām. Statuss: **uzdevums gatavs, programmēšana nav sākta**; to sāk tikai pēc īpašnieka ziņas. Vieta plānā: [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md), 1. posms.
+Sagatavots 2026-12-26 pēc īpašnieka prasībām. Statuss: **izstrādāts un automātiski pārbaudīts** (2026-12-26, dzinējs 0.21.0), gaida praktisko aprobāciju; stāvoklis ir [STUDIO-STATUS.md](STUDIO-STATUS.md). Atšķirība no uzdevuma: karte tikai ar mērogu ir shēma v5, jo v4 jau bija simulētais režģis. Vieta plānā: [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md), 1. posms.
 
 ## 1. Mērķis
 

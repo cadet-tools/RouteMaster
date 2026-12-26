@@ -65,7 +65,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 | Sinhronizācija | `sync-merge.cjs` (bez pārlūka), `sync-devices.cjs`, `drive-sync.cjs`, `notices-devices.cjs` |
 | Rezultāti un kopsavilkums | `result-status.cjs`, `v51210-flow.cjs`, `v5116-flow.cjs`, `v5117-flow.cjs` |
 | Paziņojumi un iesniegumi | `v5127-notices.cjs`, `intake-recovery.cjs`, `v5129-flow.cjs` |
-| Kartes | `map-integration.cjs`, `map-flow.cjs`, `map-to-grade.cjs`, `map-remote.cjs`, `map-group.cjs`, `write-map-*.cjs`, `routemap-*.cjs` |
+| Kartes | `map-integration.cjs`, `map-flow.cjs`, `map-to-grade.cjs`, `map-remote.cjs`, `map-group.cjs`, `map-calibrate.cjs` un `map-plan.cjs` (tikai ar īsto dzinēju), `write-map-*.cjs`, `routemap-*.cjs` |
 | Kartītes | `card-columns*.cjs`, `card-prepare.cjs`, `own-session.cjs`, `activity-modes.cjs` |
 | Izskats | `layout-zoom.cjs`, `visual-quality.cjs`, `branding.cjs` |
 
@@ -137,7 +137,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 
 Kārtība, gatavības kritēriji un atvērtie lēmumi ir [ROUTE-ROADMAP.md](docs/ROUTE-ROADMAP.md). Citā dokumentā plānu neraksti; ja plāns mainās, labo to tur.
 
-1. **Pašreizējais darbs:** RouteMap Studio pamatfunkcijas. Kur apstājāmies un nākamais solis: [STUDIO-STATUS.md](docs/STUDIO-STATUS.md). Kalibrēšanas uzdevums: [ROUTEMAP-CALIBRATION.md](docs/ROUTEMAP-CALIBRATION.md).
+1. **Pašreizējais darbs:** RouteMap Studio pamatfunkcijas (izstrādātas, gaida aprobāciju). Kur apstājāmies un nākamais solis: [STUDIO-STATUS.md](docs/STUDIO-STATUS.md). Kalibrēšanas uzdevums: [ROUTEMAP-CALIBRATION.md](docs/ROUTEMAP-CALIBRATION.md).
 2. Pirms jaunas funkcijas rakstīšanas skaties [pārņemšanas tabulā](docs/ROUTE-TAKEOVER.md): daudz kas jau ir uzrakstīts. Pēc pārņemšanas tur nomaini statusu.
 3. Moduļa apraksts: [RouteDemo un RouteTools](docs/ROUTEDEMO-ROUTETOOLS.md) vai [RouteGo, RouteLab un RouteAction](docs/ROUTEGO-ROUTELAB.md). Formāti: [ROUTE-DATA-CONTRACTS.md](docs/ROUTE-DATA-CONTRACTS.md). Mācību saturs: [LEARNING-MATERIALS.md](docs/LEARNING-MATERIALS.md).
 4. Ar «priekšlikums» atzīmēto pirms ieviešanas apstiprina īpašnieks (plāna 7. sadaļa).

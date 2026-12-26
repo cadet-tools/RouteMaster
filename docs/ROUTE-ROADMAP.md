@@ -75,7 +75,7 @@ Pārtrauktā līnija ir vienreizēja pirmkoda vai satura pārņemšana, nevis sa
 |---|---|---|---|
 | RouteMaster | Aktivitātes, grupas, saņemšana, rezultāti, sinhronizācija | Publicēts, aprobēts | `apps/master` |
 | RouteCards, RouteWrite, RouteCheck | Maršruta kartīte: sagatavošana, izpilde, vērtēšana | Publicēts, aprobēts | `baseline/routecheck`, `apps/tools`, `apps/write-map` |
-| RouteMap Studio | Karšu bibliotēka, piesaiste, KP, maršruti, noformējums, druka, izdotas versijas, nodošana citiem | Publicēts; kalibrēšana pret tiešsaistes karti citā zarā; maršrutu plānotājs plānots | `apps/map` |
+| RouteMap Studio | Karšu bibliotēka, piesaiste, KP, maršruti, noformējums, druka, izdotas versijas, nodošana citiem | Publicēts; kalibrēšana, simulētais režģis un maršrutu plānotājs izstrādāts, gaida aprobāciju | `apps/map` |
 | RouteTools | Kompass, koordinātu noteicējs, lineāls, transportieris, kalkulatori; brīvi un iegulti citos moduļos | Instrumenti publicēti RouteWrite kartē; atsevišķs modulis plānots | dzinējs; priekšlikums `apps/route-tools` |
 | RouteDemo | Instruktora tāfele un projektors: visa V2 tāfeles pieredze un V1/V2 materiāli | Plānots; avots ir V2 `v2/` | priekšlikums `apps/demo` |
 | RouteLab | Individuāli un piešķirti treniņi ar ģenerētiem uzdevumiem un skaidrojumiem | Plānots; ir zīme un vieta saskarnē | priekšlikums `apps/lab` |
@@ -128,7 +128,9 @@ Pēc 0. posma 2A un 2B var iet paralēli. Katru posmu slēdz ar vienu mērķētu
 2. Punktu un maršrutu imports: GPX, V1 `mp4pro@1`, V2 punktu un plānu faili. Pirms importa rāda, ko pievienos, ko neatpazina un kam trūkst faila.
 3. Maršrutu plānotājs: varianti, temps, pauzes, ierašanās laiki, zonas. Taisnais mācību posms un reālā ceļa līnija ir divi atsevišķi lielumi.
 4. Atsevišķa nodošana RouteGo, RouteLab un RouteDemo ar kartes versiju, atļautajiem rīkiem un trūkstošo failu sarakstu.
-5. Simulētais mācību režģis (V2 PR 43, RouteMaster `claude/project-thread-yow1nj-sim`), kad īpašnieks to atļauj izmēģināt.
+5. Simulētais mācību režģis (V2 PR 43, RouteMaster `claude/project-thread-yow1nj-sim`).
+
+1., 2., 3. un 5. punkts ir izstrādāts un automātiski pārbaudīts 2026-12-26 ([STUDIO-STATUS.md](STUDIO-STATUS.md)); reālā ceļa līnija gaida lēmumu L12. 4. punktu dara kopā ar attiecīgo moduli.
 
 **Gatavs, kad** īstam attēlam un īstai PDF lapai katrs neatkarīgais pārbaudes punkts ir mērķī (sākumā līdz 10 m); pēc atkārtotas atvēršanas KP un izdotā versija ir tie paši; vienas kartes divi maršruti ar kopīgu KP viens otru nemaina.
 
@@ -162,7 +164,7 @@ Vēlāk, bez termiņa: apmācību programmas, organizācijas un licences ([PRODU
 
 ## 6. Pirmais izstrādes uzdevums
 
-**RouteMap Studio: savas kartes ģeogrāfiskā piesaiste ar precizitātes kontroli.** Pilns uzdevums ar datiem, soļiem un pieņemšanu: **[ROUTEMAP-CALIBRATION.md](ROUTEMAP-CALIBRATION.md)**. Programmēšanu sāk tikai pēc īpašnieka ziņas.
+**RouteMap Studio: savas kartes ģeogrāfiskā piesaiste ar precizitātes kontroli.** Pilns uzdevums ar datiem, soļiem un pieņemšanu: **[ROUTEMAP-CALIBRATION.md](ROUTEMAP-CALIBRATION.md)**. Izstrādāts 2026-12-26 kopā ar pārējām Studio pamatfunkcijām (imports, tikai mērogs, simulētais režģis, plānotājs, atkārtota izmantošana); gaida vienu kopīgu praktisko aprobāciju. Stāvoklis un nākamais solis: **[STUDIO-STATUS.md](STUDIO-STATUS.md)**.
 
 Pamats jau ir uzrakstīts divos zaros un uzliekas uz pašreizējās versijas (pārbaudīta tikai teksta savietojamība, būve un testi nav palaisti): V2 PR 44 commit `cef2fb4` un `9add603`, RouteMaster PR 71 **tikai** commit `5b2ce6f`. Klāt jāizstrādā RMSE, neatkarīgi pārbaudes punkti, konfigurējama robeža ar noklusējumu 10 m un atsevišķa mēroga kalibrēšana. Viss ir kopīgajā dzinējā.
 

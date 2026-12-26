@@ -1,5 +1,17 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-26 · V5.19.0 — RouteMap Studio pamatfunkcijas (tikai testa videi, gaida aprobāciju)
+
+Dzinējs 0.21.0. Zars `claude/project-thread-ahz3y2` abos repozitorijos. Pilns stāvoklis un nākamais solis: [STUDIO-STATUS.md](STUDIO-STATUS.md); datu formāts: [ROUTEMAP-MODEL.md](ROUTEMAP-MODEL.md).
+
+- Savas kartes piesaiste: saskaņošana ar tiešsaistes karti, neatkarīgi pārbaudes punkti, RMSE, lielākā kļūda un maināma robeža (10 m), kas tikai brīdina. Atsevišķi karte tikai ar mērogu, bez koordinātām.
+- Imports: fails, nomešana ar peli, https adrese, PDF lapa ar priekšskatījumu.
+- Simulētais mācību režģis no jau gatavajiem zariem.
+- Maršruta plānotājs: tempi, pauzes, soļi, starts, «finišā līdz», zonas, GPX, laika tabula. Punktus un maršrutus var ņemt no V1, V2 un GPX failiem vai citas saglabātas kartes.
+- Atrasts un salabots: mēroga logā pēc pirmā nogriežņa parādījās garuma lauks, un attēls starp klikšķiem nobīdījās. Tāpēc arī `map-calibrate` reizēm neizdevās.
+- Shēmas: v4 simulētais režģis, v5 tikai mērogs, v6 plāns un zonas. Agrākas kartes nemainās.
+- Testi: jauni `map-calibrate`, `map-plan`; pārējie ir uzskaitīti stāvokļa lapā. Nav pārbaudīts: Firefox, WebKit, īsts telefons, īsti skenējumi, īsti karšu serveri, papīrs.
+
 ## 2026-12-26 · Route saimes attīstības plāns (tikai dokumentācija)
 
 - Īpašnieka jaunais koncepts: Route ir neatkarīga platforma; Virtual Compass V2 vairs nav atsevišķs nākotnes produkts, tā tāfele pāriet uz RouteDemo, instrumenti uz RouteTools; jauns modulis ir arī RouteAction. Misija un VK2 paliek neatkarīgi avoti.
