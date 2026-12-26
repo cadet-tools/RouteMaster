@@ -68,6 +68,20 @@ Labojumi:
 - Lokāli mērīts: seši pārlūka testi kopā 1672 pieprasījumi, agrāk vismaz 13 551 (divi testi tajā mērījumā nepaspēja beigties). `smoke.mjs`: 466, nav mainīts. Pārbaudes nav izņemtas; sk. [TEST-ENV.md](TEST-ENV.md).
 - Lietotne nav mainīta. Tiešsaistē labojums vēl nav palaists: jāgaida limita atjaunošanās 00:00 UTC.
 
+## 2026-12-24 — simulētais mācību režģis: RouteCards, RouteCheck un RouteMaster (atsevišķā zarā, nav testa vidē)
+
+- Kartīte no RouteMap ar simulētu režģi nodod uzdevumam tikai abus mērogus (`sim`), arī papīra kartei; rezultātā paliek tas pats. Apzīmējums «Simulēts mācību režģis 1:25 000» un «1 km kartē = 200 m dabā» ir kartītē, vērtēšanas un sākšanas lapā, prezentācijā, RouteCheck (arī drukā), RouteMaster sarakstos un CSV. CSV kolonna «Režģis» ir tikai tad, ja izlasē ir simulēts darbs.
+- Ja kartītei uzliek citu mērogu nekā simulētajam režģim, lapa par to brīdina. Koordinātu noteicēja brīdinājums rēķina ar simulēto režģa soli.
+- `Code.gs` un vērtēšanas formulas nav mainītas. Reizinātāja kodā nav: `sim-grid-flow` pārbauda divus mērogu pārus.
+- Testi: `sim-grid-flow` (klātienē, parasta un simulēta kartīte), `sim-grid-remote` (attālināti, digitāla karte, īstais Code.gs atmiņā). `sim-grid-path` iziet visu ceļu no Studio līdz rezultātam un pārrēķina koordinātas, leņķus un attālumus; tam vajag dzinēju ar simulāciju, ar imitāciju tas tiek izlaists. Ar priekšlaidienu 0.21.0-rc1 iziet arī pārējie karšu testi. `engine.lock.json` paliek 0.20.2. Druka uz papīra un īsts tālrunis nav pārbaudīti.
+- Produkcijā un testa vidē nekas nav publicēts.
+
+## 2026-12-24 — simulētais mācību režģis: RouteWrite daļa (atsevišķā zarā, testa vidē nav)
+
+- Dalībnieks visās darba lapās un rezultātā redz simulācijas zīmi, arī ar papīra karti (attālināti izsniegtam rezultātam mērogu pieliek ierīce, jo serveris to nezina); kartē arī ekrāna mērogs ir simulētajā sistēmā. Uzdevums bez `sim` izskatās kā līdz šim.
+- Karti ar citu simulāciju nekā uzdevumā RouteWrite atsaka. Pārbaudes: `write-simulation` un `write-map-panel` daļa `simulated`.
+- Ar dzinēja 0.21.0 priekšlaidienu pārbaudīts: izdomātie numuri stāv pareizajās līnijās, un lineāls, kompasa mala un koordinātu noteicējs ir tieši 5 reizes mazāki nekā īstajā 1:25 000 kartē tajā pašā skatā. Dzinēju bez simulācijas atbalsta (0.20.2) RouteWrite simulētai kartei atsaka. Ar gala laidienu, īstu karti un telefonā nav pārbaudīts.
+
 ## 2026-12-24 · V5.15.0 — atkārtotās aprobācijas 23 punktu apvienošana (tikai testa vidē)
 
 - Apvienots: sinhronizācija un e-pasts (1., 18.), dzinējs 0.20.2 (2., 3., 5.), RouteMap Studio (4., 6.–8.), druka (9.–17.), RouteMaster (19., 21.), RouteWrite (20., 21.). Versija 5.15.0: savietojamas jaunas funkcijas; QR un servera formāts nemainās, `Code.gs` nav mainīts.
@@ -131,6 +145,7 @@ Labojumi:
 - Jauns tests `tests/notices-devices.cjs`: dators un telefons, īstais Code.gs, imitēts Google.
 - Nav pārbaudīts: īsta Google pieteikšanās, īsts telefons, vēstules piegāde īstā pastkastē.
 - Nākamais: īpašnieks pieslēdzas testa vidē ar atsevišķu Google kontu.
+
 ## 2026-12-23 — praktiskās aprobācijas 9.–12. un 15. punkts: darbs nepazūd starp kodu un rezultātiem
 
 **Atkārtotā kļūda.** Kartīte no RouteMap, nodarbība sākta RouteCards bez aktivitātes, dalībnieka darbs ievadīts ar īso kodu divas reizes. Pirmā reize izlietoja vienreizējo kodu un ielika laukā garu saiti, otrā atbildēja «Kods nav atrasts», un nākamais mēģinājums izdzēsa vienīgo darba kopiju (tā bija tikai cilnes atmiņā).
@@ -907,6 +922,7 @@ Zars `claude/project-thread-anlxb2`. `baseline/` nav mainīts. Apraksts: [ROUTEW
 - **Vajag** dzinēju pēc 0.18.0 (V2 PR 40). Ar 0.17.2 metodes logs rāda skatus zem cita un kompass atveras kā iepriekš.
 - **Testi**: `write-map-panel` (jaunas daļas `frame`, `orient`, `permissions`) ar 0.18.0 un PR 40, `write-map-choice`, `write-map-none` ar 0.17.2, Chromium, zīmētas kartes flīzes.
 - **Nav pārbaudīts**: īsts telefons, īstās LVM kartes, Firefox un Safari pēc šīm izmaiņām.
+
 ## 2026-12-23 — RouteCards sagatavošanas soļi un izpildes veids (32 punktu 5., 6., 7. un 8. punkts; nav publicēts)
 Zars `claude/project-thread-7stusl`, no c2d52b1. Apraksts: [CARD-PREPARE.md](CARD-PREPARE.md). `baseline/` nav mainīts, serveris nav mainīts.
 - **Soļu josla** kartītei, vērtēšanai un uzdevumu sākšanai; vērtēšanu apstiprina pirms pirmās publicēšanas, atkārtoti tikai pēc tās maiņas.

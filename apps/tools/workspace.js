@@ -286,6 +286,54 @@ if (toolCards && typeof ROUTE_MAP !== 'undefined') addEventListener('DOMContentL
     };
 });
 
+// Simulated training grid (docs/MAP-INTEGRATION.md): the card has it from RouteMap, the task gets only the two scales, also with a
+// paper map, and the result repeats them. An issued task keeps what it was published with.
+const toolCardSim = record => record?.mapLink?.calc?.grid === 'simulated' ? routeSuite.sim(record.mapLink.calc.simulation) : null;
+function toolSimOf(record) {
+    const task = record && record.id === workspace.activeId ? publicTask : record?.published;
+    return task ? routeSuite.sim(task.sim) : toolCardSim(record);
+}
+addEventListener('DOMContentLoaded', () => {
+    if (standalone || previewMode) return;
+    if (toolCards) {
+        const base = draftTask;
+        draftTask = (...args) => { const sim = toolCardSim(activeRecord()); return { ...base(...args), ...(sim ? { sim } : {}) }; };
+        const basePresent = presentView;
+        presentView = (...args) => {
+            const text = routeSuite.simText(toolSimOf(activeRecord()), uiLanguage === 'en');
+            return text ? basePresent(...args).replace('</h1>', () => `</h1><p class="pv-group pv-sim">${text.mark}</p>`) : basePresent(...args);
+        };
+    } else {
+        // The CSV of an ordinary task keeps its columns.
+        const baseResults = resultsCSV, baseCSV = toCSV;
+        let column = null;
+        toCSV = rows => baseCSV(column ? rows.map((row, i) => [...row, i ? column : uiLanguage === 'en' ? 'Grid' : 'Režģis']) : rows);
+        resultsCSV = (...args) => {
+            const text = routeSuite.simText(toolSimOf(activeRecord()), uiLanguage === 'en');
+            column = text && `${text.mark}; ${text.unit}`;
+            try { return baseResults(...args); } finally { column = null; }
+        };
+    }
+    const pages = toolCards ? ['editor', 'settings', 'qr'] : ['transfer', 'review'];
+    const paint = () => {
+        const old = document.getElementById('simNote'), record = activeRecord();
+        const text = !presentMode && !presentWin && pages.includes(page) ? routeSuite.simText(toolSimOf(record), uiLanguage === 'en') : null;
+        if (!text) return old?.remove();
+        const en = uiLanguage === 'en', sim = toolSimOf(record);
+        const other = toolCards && +cfg.scale !== sim.scale ? (en ? ' The card scale is different, so the distance tolerance does not match this grid.' : ' Kartītei ir cits mērogs, tāpēc attāluma pielaide neatbilst šim režģim.') : '';
+        const html = `<b>${text.mark}.</b> ${text.unit}. ${en ? 'All coordinates and distances of this task are simulated, not real.' : 'Visas šī uzdevuma koordinātas un attālumi ir simulēti, nevis īsti.'}${other ? `<strong>${other}</strong>` : ''}`;
+        if (old?.dataset.was === html) return;
+        old?.remove();
+        const note = Object.assign(document.createElement('p'), { id: 'simNote', className: 'sim-grid-note', innerHTML: html });
+        note.dataset.was = html;
+        document.querySelector('#main .page-head')?.after(note);
+    };
+    const baseRender = render;
+    render = function () { const result = baseRender.apply(this, arguments); paint(); return result; };
+    document.addEventListener('change', event => { if (event.target.id === 'scaleSel' || event.target.dataset?.cfg === 'scale') setTimeout(paint); });
+    paint();
+});
+
 // A route prepared in RouteMap (?map=<nonce>) becomes a new unpublished card. It never changes an existing card.
 // Off unless the build has ROUTE_MAP=1; the envelope check and conversion belong to RouteMap (apps/map/handoff.js).
 async function toolReceiveMap(url) {
@@ -692,6 +740,7 @@ function toolResultDetail(submission, value) {
     return { group: String(submission.group || '').slice(0, 80), school: String(submission.school || '').slice(0, 100), ins: String(submission.ins || '').slice(0, 80),
         sent: String(submission.sent || '').slice(0, 40), dur: Number.isFinite(+submission.dur) && submission.dur !== null ? +submission.dur : null,
         viol: (submission.events || []).filter(e => !info(e)).length, ...((submission.events || []).some(toolStoppedEvent) ? { stopped: 1 } : {}), ok: value.ok, near: value.near, bad: value.bad, ...toolTallyExtra(value), legs,
+        ...(routeSuite.sim(publicTask?.sim) ? { sim: routeSuite.sim(publicTask.sim) } : {}),
         ...(submission.remote ? { remote: 1 } : {}), ...(submission.remoteTrust ? {trust:submission.remoteTrust} : {}), ...(submission.receipt ? { receipt: String(submission.receipt).slice(0, 12) } : {}),
         ...(/^[A-Z2-9]{5}$/.test(submission.pid || '') ? { pid: submission.pid } : {}), ...(submission.issued ? { issued: submission.issued } : {}),
         ...toolResultPayload(submission) };
@@ -703,7 +752,7 @@ const routePidSeen = new Map();
 let routeMasterImporter = null;
 addEventListener('DOMContentLoaded', () => {
     // V5.11.6: the result for the participant says whether the work was done remotely or in person.
-    if (typeof feedbackData === 'function') { const base = feedbackData; feedbackData = (s, ...rest) => ({ ...base(s, ...rest), rm: s?.remote || publicTask?.rm === 1 ? 1 : 0, ...toolFinalState(s) }); }
+    if (typeof feedbackData === 'function') { const base = feedbackData; feedbackData = (s, ...rest) => ({ ...base(s, ...rest), rm: s?.remote || publicTask?.rm === 1 ? 1 : 0, ...toolFinalState(s), ...(routeSuite.sim(publicTask?.sim) ? { sim: routeSuite.sim(publicTask.sim) } : {}) }); }
     if (typeof validSubmissionShape === 'function') {
         const base = validSubmissionShape;
         validSubmissionShape = (payload, legs) => { const ok = base(payload, legs); if (ok && /^[A-Z2-9]{5}$/.test(payload?.pid || '')) routePidSeen.set(String(payload.id), payload.pid); return ok; };

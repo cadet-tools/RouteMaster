@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 // → participant opens the link (also when the message system encoded it) → «Sākšu vēlāk» / «Esmu gatavs» → personal time
 // → start notice in Master → incident → «Iesniegt darbu tādu, kāds tas ir» → Master receives start, incident and work →
 // «Lūgt labot» goes to Master by itself → ended group «Sākt vēlreiz» → simulation of the remote group.
-// `extra` lets tests/map-remote.cjs repeat the same path with a digital map: card(teacher) before the start, work(learner) during it.
+// `extra` lets tests/map-remote.cjs repeat the same path with a digital map: card(teacher) before the start, work(learner) during it, done(teacher) at the end.
 module.exports = async ({browser, site, extra = {}}) => {
     // V5.12.7: inboxes, sessions and grading run on the real server/apps-script/Code.gs (V9) in memory; short codes stay
     // imitated (fixed code shapes). The earlier V4 imitation could not register remote access, so no message appeared.
@@ -200,6 +200,7 @@ module.exports = async ({browser, site, extra = {}}) => {
         await teacher.locator('#phoneSimulationQR [data-sim-pick=phone]').click();
         await shot(teacher, 'v5113-sim-dialog');
         await teacher.keyboard.press('Escape');
+        await extra.done?.(teacher);
         assert.equal(errors.length, 0, errors.join('\n'));
         console.log('Passed: remote flow V5.11.3 — chosen card and «Atvērt uzdevuma lapu», group time before «Sākt», remote start without common start, ?c= and encoded links, «Sākšu vēlāk» / «Esmu gatavs», personal timer, start notice and repeated-start flag in Master, stopped work submitted, «Lūgt labot» sent, «Sākt vēlreiz», remote simulation.');
     } finally {

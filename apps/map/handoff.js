@@ -23,6 +23,7 @@ const routeMapHandoff = (() => {
         'long-route': 'Kartītē var būt ne vairāk kā 30 posmu. Sadali maršrutu divās daļās.',
         uncalibrated: 'Karte nav kalibrēta, tāpēc leņķus un attālumus nevar aprēķināt.',
         'grid-mismatch': 'Kartes režģis nesakrīt ar aprēķina režģi.',
+        'simulation-range': 'Kāds maršruta punkts ir ārpus simulētā režģa numuriem. Maini sākuma numurus režģa iestatījumos.',
         'not-map-file': 'Šis nav RouteMap kartes fails.',
         'file-damaged': 'Kartes fails ir bojāts vai nepilnīgs.',
         'file-too-large': 'Kartes fails ir par lielu.',
@@ -47,6 +48,16 @@ const routeMapHandoff = (() => {
         for (const key of Object.keys(value)) need(keys.includes(key), at + '.' + key);
         for (const key of keys) need(key in value, at + '.' + key);
     }
+    // Simulētais mācību režģis: īsta `realScale` karte ar `scale` numuriem. Reizinātāju vienmēr rēķina no abiem mērogiem.
+    // `anchor` ir īstais LKS-92 krustpunkts, `as` ir tā simulētie numuri; `stepM` ir īstais solis (null, ja režģi nezīmē).
+    function checkSimulation(s, stepM, at) {
+        shape(s, ['realScale', 'scale', 'anchor', 'as'], at);
+        need(count(s.realScale) && count(s.scale) && s.scale > s.realScale && s.scale <= 1e6, at + '.scale');
+        for (const key of ['anchor', 'as']) { shape(s[key], ['e', 'n'], at + '.' + key); need(['e', 'n'].every(k => Number.isSafeInteger(s[key][k]) && within(s[key][k], 0, 999999)), at + '.' + key); }
+        if (stepM === null) return;
+        const step = stepM * s.scale / s.realScale, on = (v, by) => Math.abs(v / by - Math.round(v / by)) < 1e-9;
+        need(Math.abs(step - Math.round(step)) < 1e-9 && ['e', 'n'].every(k => on(s.anchor[k], stepM) && on(s.as[k], step)), at + '.stepM');
+    }
     function list(value, max, at) {
         need(Array.isArray(value) && value.length <= max, at);
         const ids = new Set();
@@ -69,9 +80,11 @@ const routeMapHandoff = (() => {
         need(text(p.title, 120) && p.title.trim(), 'title');
         shape(p.map, ['projectId', 'projectRevision', 'routeId', 'publishedMapId'], 'map');
         need(isId(p.map.projectId) && isId(p.map.routeId) && count(p.map.projectRevision) && (p.map.publishedMapId === null || isId(p.map.publishedMapId)), 'map');
-        shape(p.calc, ['engine', 'grid', 'angleFrom', 'distance', 'digits', 'coordinateRounding', 'angleStepDeg', 'distanceStepM', 'printScale'], 'calc');
-        need(text(p.calc.engine, 60) && p.calc.engine && ['lks92', 'mgrs'].includes(p.calc.grid) && p.calc.angleFrom === 'gridNorth' && p.calc.distance === 'gridPlane'
+        shape(p.calc, ['engine', 'grid', 'angleFrom', 'distance', 'digits', 'coordinateRounding', 'angleStepDeg', 'distanceStepM', 'printScale', ...(p.calc?.grid === 'simulated' ? ['simulation'] : [])], 'calc');
+        need(text(p.calc.engine, 60) && p.calc.engine && ['lks92', 'mgrs', 'simulated'].includes(p.calc.grid) && p.calc.angleFrom === 'gridNorth' && p.calc.distance === 'gridPlane'
             && DIGITS.includes(p.calc.digits) && p.calc.coordinateRounding === 'truncate' && p.calc.angleStepDeg > 0 && p.calc.distanceStepM > 0 && count(p.calc.printScale), 'calc');
+        // Simulētā kartītē visi skaitļi (cipari, planar, exact, posmi) ir simulētie; īstos nesūta.
+        if (p.calc.grid === 'simulated') { checkSimulation(p.calc.simulation, null, 'calc.simulation'); need(p.calc.printScale === p.calc.simulation.scale, 'calc.printScale'); }
         shape(p.fields, FIELDS, 'fields');
         need(FIELDS.every(k => MODES.includes(p.fields[k])), 'fields');
         if (!FIELDS.some(k => p.fields[k] === 'grade')) fail('nothing-graded');
@@ -106,6 +119,6 @@ const routeMapHandoff = (() => {
             mapLink: { ...p.map, calc: { ...p.calc, exact: { points: p.planar.map(({ e, n }) => ({ e, n })), legs: copy(p.exact) } } }
         };
     }
-    return { check, toCard, FIELDS, MODES, kit: { MapError, fail, need, copy, isObject, isId, text, count, within, time, sha, shape, list, parse, MAX_LEGS, MAX_JSON, DIGITS } };
+    return { check, toCard, FIELDS, MODES, kit: { MapError, fail, need, copy, isObject, isId, text, count, within, time, sha, shape, list, parse, checkSimulation, MAX_LEGS, MAX_JSON, DIGITS } };
 })();
 if (typeof module !== 'undefined') module.exports = routeMapHandoff;

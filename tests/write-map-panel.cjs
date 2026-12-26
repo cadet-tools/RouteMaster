@@ -690,7 +690,92 @@ async function main(dir) {
         console.log('loading: OK');
     };
 
-    const parts = { loading, frame, orient, permissions, methods, glide, fingers, instruments, computer, phone, limited, file, offline }, wanted = process.argv.slice(3);
+    // A simulated training grid: the map, the instruments and the task say the same scale, and data that do not match are refused.
+    const simulated = async () => {
+        const map = structuredClone(require('../docs/routemap/examples/published-participant-simulated.json')), sim = { scale: 25000, realScale: 5000 };
+        map.online.layerId = 'ortho';
+        const other = structuredClone(map); other.online.grid.simulation.realScale = 10000;
+        const plain = structuredClone(example); plain.online.layerId = map.online.layerId;
+        const patch = (m, extra) => ({ ...online({ s: 25000, m, id: m.id, h: sha256(JSON.stringify(m)) }), ...extra });
+        // Keeps the map the panel made and offers one more map type with the real grid printed in it.
+        const spy = (context, old) => context.addInitScript(old => {
+            let engine; Object.defineProperty(window, 'mapEngine', { configurable: true, get: () => engine, set(value) {
+                engine = { ...value, ...(old && { simulations: undefined }), layers: () => [...value.layers(), { ...value.layers()[0], id: 'printed', title: 'Ar iedrukātu režģi', printedGrid: { type: 'lks92' } }],
+                    createMap(element, options) { return window.made = value.createMap(element, options); } };
+            } });
+        }, old);
+        const begin = async (m, extra, view = PC, old = false) => {
+            const task = await publishTask(browser, dir, { cfg: { limit: 0 }, patch: patch(m, extra) }), { context } = await serve(browser, dir, view);
+            await spy(context, old); const page = await context.newPage(); page.on('pageerror', e => errors.push(e.message));
+            await page.goto(BASE + 'routewrite/' + task.link.slice(task.link.indexOf('#'))); await ready(page); await finishTutorial(page); await fillPerson(page);
+            return { page, context };
+        };
+        for (const view of [PC, PHONE]) {
+            const { page, context } = await begin(map, { sim }, view);
+            if (view === PHONE) await go(page, 'map');
+            await mapReady(page);
+            assert.equal((await page.locator('#rwm-system').innerText()).replace(/\s+/g, ' '), 'Simulēts mācību režģis 1:25 000 1 km kartē = 200 m dabā');
+            const grid = () => page.evaluate(() => made.project().grid), known = !await real(page); // only the stand-in tells what it was given
+            if (known) assert.deepEqual(await grid(), map.online.grid);
+            await page.locator('[data-rwm=grid]').click();
+            if (known) assert.deepEqual(await grid(), { type: 'none', simulation: map.online.grid.simulation }, 'the instruments keep their scale without the drawn grid');
+            await page.locator('[data-rwm=grid]').click();
+            if (known) assert.deepEqual(await grid(), map.online.grid);
+            assert.equal(await page.locator('#rwm-layer option[value=printed]').count(), 0, 'no map with the real grid printed in it');
+            if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/simmap-' + (view === PC ? 'pc' : 'ph') + '.png' });
+            await context.close();
+        }
+        // With the real engine: invented numbers, and every instrument belongs to the simulated kilometre (200 m of ground).
+        const check = await begin(map, { sim }); await mapReady(check.page);
+        if (await real(check.page)) {
+            const same = structuredClone(map); same.v = 1; same.online.grid = { type: 'lks92', stepM: 1000 };
+            const normal = await begin(same, {}); await mapReady(normal.page);
+            const measured = async page => {
+                for (const id of ['compass', 'ruler', 'coordinateScale']) await press(page, id);
+                await page.locator('[data-rwm="compass-fit"]').click();
+                // A quick second press can be lost while the map still moves, so every step is waited for.
+                const at = () => page.locator('#rwm-screen-scale').innerText();
+                for (let i = 0; i < 3; i++) { const was = await at(); await page.locator('#rwm-canvas .leaflet-control-zoom-in').click(); await page.waitForFunction(was => document.getElementById('rwm-screen-scale').innerText !== was && !document.querySelector('.leaflet-zoom-anim'), was); await page.waitForTimeout(400); }
+                return page.evaluate(() => {
+                    const box = q => document.querySelector(q).getBoundingClientRect(), points = [...document.querySelectorAll('#rwm-canvas .leaflet-marker-pane > *')].map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+                    const lines = side => [...document.querySelectorAll('.vce-grid-labels .' + side + ':not([data-arrow])')].map(e => [+e.textContent, parseFloat(side === 'is-east' ? e.style.left : e.style.top)]);
+                    const top = box('.vce-grid-labels').y;
+                    return { from: points[0][1] - top, apart: Math.hypot(points[0][0] - points[5][0], points[0][1] - points[5][1]), compass: box('.vci-compass img').width, ruler: box('.vci-ruler .vci-body').width, scale: box('.vci-coordinateScale .vci-image').width, east: lines('is-east'), north: lines('is-north') };
+                });
+            };
+            const drawn = await measured(check.page), usual = await measured(normal.page);
+            // The first view can differ by a quarter of a zoom step, so sizes are taken against the distance between two points.
+            for (const id of ['compass', 'ruler', 'scale']) assert.ok(Math.abs(usual[id] / usual.apart / (drawn[id] / drawn.apart) - 5) < .02, id + ': ' + [usual[id], usual.apart, drawn[id], drawn.apart]);
+            // The line of 312 km north is called 20 and that of 506 km east is called 10; every number is 200 m further.
+            const metres = await check.page.evaluate(m => { const project = routeMapParticipant.toProject(m), points = project.points.map(p => mapEngine.placeToGrid(project, p.pos, 'lks92')); return Math.hypot(points[0].e - points[5].e, points[0].n - points[5].n); }, map);
+            for (const side of ['east', 'north']) {
+                const [a, b] = drawn[side]; assert.ok(b, side + ' numbers: ' + JSON.stringify(drawn[side]));
+                assert.ok(Math.abs(Math.abs((b[1] - a[1]) / (b[0] - a[0])) / (200 * drawn.apart / metres) - 1) < .01, side + ': one simulated kilometre is 200 m');
+            }
+            const line313 = usual.north.find(([n]) => n === 313), line25 = drawn.north.find(([n]) => n === 25);
+            assert.ok(line313 && line25 && Math.abs((line313[1] - usual.from) / usual.apart - (line25[1] - drawn.from) / drawn.apart) < .002, '313 km north is called 25');
+            assert.equal(await check.page.locator('.vce-simulated:visible').count(), 0, 'one mark, not two');
+            if (process.env.SHOTS) await check.page.screenshot({ path: process.env.SHOTS + '/simmap-tools.png' });
+            await normal.context.close();
+        }
+        await check.context.close();
+        // An engine that knows no simulation would draw the real numbers: the map is refused.
+        const old = await begin(map, { sim }, PC, true);
+        await old.page.locator('#rwm-message', { hasText: 'jaunāku programmas versiju' }).waitFor(); await old.context.close();
+        // The same map without a simulation still has every map type.
+        const usual = await begin(plain, {}); await mapReady(usual.page);
+        assert.equal(await usual.page.locator('#rwm-layer option[value=printed]').count(), 1);
+        await usual.context.close();
+        for (const [m, extra, at] of [[map, {}, 'only the map'], [plain, { sim }, 'only the task'], [other, { sim }, 'another scale']]) {
+            const { page, context } = await begin(m, extra);
+            await page.locator('#rwm-message', { hasText: 'neatbilst šim uzdevumam' }).waitFor();
+            assert.equal(await page.evaluate(() => typeof made), 'undefined', at + ': nothing is drawn');
+            await context.close();
+        }
+        console.log('simulated: OK');
+    };
+
+    const parts = { simulated, loading, frame, orient, permissions, methods, glide, fingers, instruments, computer, phone, limited, file, offline }, wanted = process.argv.slice(3);
     try {
         const run = list => Promise.allSettled(list.map(([name, part]) => part().catch(e => { console.error(name + ': FAILED', e); throw e; })));
         const chosen = Object.entries(parts).filter(([name]) => !wanted.length || wanted.includes(name));

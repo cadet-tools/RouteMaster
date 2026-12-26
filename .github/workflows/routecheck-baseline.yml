@@ -40,6 +40,7 @@ jobs:
           node tests/v5124-security.cjs
           node tests/map-integration.cjs
           node tests/routemap-contract.cjs
+          node tests/map-simulated.cjs
           node tests/routemap-store.cjs
       - name: Build and verify RouteMaster test site
         working-directory: .
@@ -120,6 +121,7 @@ jobs:
           node tests/v5131-auto.cjs "$route_test_site"
           node tests/result-status.cjs "$route_test_site"
           node tests/map-flow.cjs "$route_test_site"
+          node tests/sim-grid-flow.cjs "$route_test_site"
           node tests/card-columns.cjs "$RUNNER_TEMP/route-site/RouteMaster"
           node tests/card-columns-look.cjs "$RUNNER_TEMP/route-site/RouteMaster"
           node tests/card-columns-remote.cjs "$route_test_site"
@@ -133,7 +135,9 @@ jobs:
           curl --retry 5 --retry-connrefused --fail --silent http://127.0.0.1:3037/RouteMaster/ -o /dev/null
           node tests/routemap-ui.cjs
           node tests/map-same-version.cjs
+          node tests/map-simulated-ui.cjs
           node tests/routemap-print-ui.cjs
+          node tests/routemap-print-simulated.cjs
           node tests/map-to-grade.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/map-mgrs.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/map-nav.cjs http://127.0.0.1:3037/RouteMaster/
@@ -141,10 +145,13 @@ jobs:
           node tests/map-group.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/own-session.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/map-remote.cjs http://127.0.0.1:3037/RouteMaster/
+          node tests/sim-grid-remote.cjs http://127.0.0.1:3037/RouteMaster/
+          node tests/sim-grid-path.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/activity-modes.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/intake-recovery.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/start-stopped.cjs http://127.0.0.1:3037/RouteMaster/
           node tests/write-stopped-code.cjs "$RUNNER_TEMP/map-site/RouteMaster"
+          node tests/write-simulation.cjs "$RUNNER_TEMP/map-site/RouteMaster"
           node tests/write-answer-edit.cjs "$RUNNER_TEMP/route-site/RouteMaster"
           node tests/write-map-none.cjs "$RUNNER_TEMP/route-site/RouteMaster" "$RUNNER_TEMP/map-site/RouteMaster"
           node tests/write-map-choice.cjs "$RUNNER_TEMP/map-site/RouteMaster"
