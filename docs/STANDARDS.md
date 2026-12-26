@@ -1,6 +1,6 @@
 # Route saimes kopīgie standarti
 
-Šeit ir jau apstiprinātie un kodā esošie standarti. Jauns modulis (arī RouteGo un RouteLab) lieto šīs pašas sistēmas un neveido savas. Ikonas un krāsas: [BRANDING.md](BRANDING.md). Datu un drošības principi: [ARCHITECTURE.md](ARCHITECTURE.md).
+Šeit ir jau apstiprinātie un kodā esošie standarti. Jauns modulis (arī RouteDemo, RouteTools, RouteGo, RouteLab un RouteAction) lieto šīs pašas sistēmas un neveido savas. Ikonas un krāsas: [BRANDING.md](BRANDING.md). Datu un drošības principi: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 1. Galvene, kājene, navigācija
 

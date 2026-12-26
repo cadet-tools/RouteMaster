@@ -1,12 +1,21 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-26 · Route saimes attīstības plāns (tikai dokumentācija)
+
+- Īpašnieka jaunais koncepts: Route ir neatkarīga platforma; Virtual Compass V2 vairs nav atsevišķs nākotnes produkts, tā tāfele pāriet uz RouteDemo, instrumenti uz RouteTools; jauns modulis ir arī RouteAction. Misija un VK2 paliek neatkarīgi avoti.
+- Jauni dokumenti: [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md) (vienīgais spēkā esošais plāns), [ROUTE-TAKEOVER.md](ROUTE-TAKEOVER.md), [LEARNING-MATERIALS.md](LEARNING-MATERIALS.md), [ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md), [ROUTEDEMO-ROUTETOOLS.md](ROUTEDEMO-ROUTETOOLS.md). [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md) pārrakstīts; pārējās atsauces saskaņotas.
+- Konstatēts: kalibrēšanas commit uzliekas uz 5.18.0 un dzinēja 0.20.4 bez simulētā režģa (tikai teksta savietojamība, bez būves un testiem). Četrām mācību tēmām saturs Git nav: agrākās lapas ir nepublicētajā CADET.LV vietnē.
+- Kods, versija, `engine.lock.json`, testa un publiskā vide nav mainīta. Testi nav palaisti; pārbaudītas dokumentu saites.
+- Īpašnieka lēmumi pēc apskates: kalibrēšana pirms simulētā režģa, mērķis līdz 10 m neatkarīgajos pārbaudes punktos, robeža konfigurējama, mēroga kalibrēšana atsevišķi, viss kopīgajā dzinējā. Uzdevums: [ROUTEMAP-CALIBRATION.md](ROUTEMAP-CALIBRATION.md). Programmēšana nav sākta.
+- Konstatēts: esošais `residualM` ir lielākā kļūda, nevis RMSE; neatkarīgu pārbaudes punktu nav nevienā avotā; VK2 kļūda ir Web Mercator vienībās, nevis metros dabā.
+
 ## 2026-12-26 · V5.18.0 — publicēts, aprobācijas posms noslēgts
 
 - **Publicēts** <https://routemaster.cadet-latvia.workers.dev>: commit `2fb8df7`, tags `v5.18.0`, dzinējs 0.20.4, publiskais Apps Script V12. Vecā adrese paliek ar V5.13.3 kā atgriešanās ceļš.
 - Pilnais komplekts vienā palaišanā sekmīgs uz `15d6286` ([51856516949](https://github.com/cadet-tools/RouteMaster/actions/runs/51856516949)); pēc tā mainīta tikai publicēšanas konfigurācija un dokumentācija. Publiskajā adresē faili sakrīt ar būvi, iziet `map-to-grade`, `activity-modes` un `sync-devices` ar imitētu serveri un Google ([51859928977](https://github.com/cadet-tools/RouteMaster/actions/runs/51859928977)).
 - Dokumentācija sakārtota pēc faktiskā stāvokļa: [AGENTS.md](../AGENTS.md) ir ieejas punkts, vecie dokumenti ir [arhīvā](archive/README.md).
 - Nav pārbaudīts: īsta Google pieteikšanās jaunajā adresē, īsts telefons tajā, atgriešanās ar darbplūsmu uz agrāku tagu.
-- Nākamais posms: [RouteGo un RouteLab](ROUTEGO-ROUTELAB.md); vispirms jāsaskaņo tur uzskaitītie lēmumi.
+- Nākamais posms tolaik: [RouteGo un RouteLab](ROUTEGO-ROUTELAB.md); aizstāts ar [attīstības plānu](ROUTE-ROADMAP.md).
 
 Labojumi:
 

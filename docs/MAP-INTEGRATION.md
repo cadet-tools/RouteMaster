@@ -1,6 +1,6 @@
 # Karšu integrācija RouteMaster moduļos
 
-Statuss (2026-12-25): darbojas un ir aprobēts (27, 27A–27C). Ieslēdz ar būves slēdžiem; bez tiem kartes daļas nav. Kartes datu modelis: [ROUTEMAP-MODEL.md](ROUTEMAP-MODEL.md).
+Statuss (2026-12-25): darbojas un ir aprobēts (27, 27A–27C). Ieslēdz ar būves slēdžiem; bez tiem kartes daļas nav. Kartes datu modelis: [ROUTEMAP-MODEL.md](ROUTEMAP-MODEL.md). Karšu nodošana jaunajiem moduļiem: [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md).
 
 ```mermaid
 flowchart LR
@@ -39,7 +39,7 @@ Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitor
 - **Vadītāja izvēle:** `apps/tools/map-choice.js` RouteCards iestatījumos; pēc publicēšanas to mainīt nevar. **Kartes panelis:** `apps/write-map/`.
 - **Noapaļošana:** atbilde kartītē ir 0,1° un 1 m (darba noklusējums, `DEFAULTS` failā `apps/map/model.js`; vadītājs to var mainīt RouteMap). Pielaidi mēra no tās, tāpēc robeža nobīdās ne vairāk kā par 0,05° un 0,5 m. Blakne: rupjāk nolasīta atbilde ir «pielaidē», ne «precīzi»; ar noklusējuma `nearCredit` 100 % punkti nemainās.
 - **Nākamais solis, kad serveri tik un tā maina:** pielaidi mērīt no `calc.exact` un noapaļotu atbildi atzīt par precīzu. Tas jāmaina vienlaikus RouteCheck un `Code.gs`, citādi abi vērtējumi atšķirtos.
-- **Posmi:** ne vairāk kā 30, jo tik pieņem RouteWrite.
+- **Posmi:** ne vairāk kā 30 vienā kartītē, jo tik pieņem RouteWrite. Studio, dzinējs un serveris pieļauj 60 posmus maršrutā.
 
 ## Karte pie dalībnieka
 

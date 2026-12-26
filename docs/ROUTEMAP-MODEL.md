@@ -1,6 +1,6 @@
 # RouteMap datu modelis un funkcionālā arhitektūra
 
-Datums: 2026-12-22. Statuss 2026-12-25: **izstrādāts un aprobēts**; datu līgums ir spēkā. Pamats ir Masterplan 1.0 4., 5.1. un 10. sadaļa, kā arī īpašnieka 22.12.2026. precizējums, ka Virtual Compass paliek patstāvīgs produkts.
+Datums: 2026-12-22. Statuss 2026-12-25: **izstrādāts un aprobēts**; datu līgums ir spēkā. Pamats ir Masterplan 1.0 4., 5.1. un 10. sadaļa, kā arī īpašnieka 22.12.2026. precizējumi. Kopš 26.12.2026. Virtual Compass V2 vairs nav plānots kā atsevišķs produkts; Studio nākamie darbi ir [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md).
 
 Ar **[P]** atzīmēto daļu saturu nosaka kopīgais dzinējs; te pārbauda tikai to ietvaru.
 
@@ -10,7 +10,7 @@ Piemēri: [docs/routemap/examples](routemap/examples). Pārbaudes gadījumi jebk
 
 1. **Kartes projekts, publicētā karte un atbilžu atslēga ir trīs atsevišķi objekti.** Atbilžu atslēga paliek tur, kur tā ir šodien: RouteCards ierakstā un vērtēšanas kopijā.
 2. **RouteMap neveido savu vērtēšanu.** Tas sagatavo maršruta posmus, un RouteCards no tiem izveido parastu kartīti. Kartītes, QR, iesnieguma un rezultāta formāts nemainās.
-3. **Kartes projekts nav atkarīgs no RouteMaster.** Tajā nav aktivitātes, grupas, konta vai servera lauku, tāpēc to pašu projektu var atvērt arī patstāvīgais Virtual Compass. Piesaiste aktivitātei rodas tikai kartītē.
+3. **Kartes projekts nav atkarīgs no RouteMaster.** Tajā nav aktivitātes, grupas, konta vai servera lauku, tāpēc to pašu projektu var atvērt jebkurš Route modulis, arī RouteDemo bez aktivitātes. Piesaiste aktivitātei rodas tikai kartītē.
 4. **Atrašanās vietu glabā avota telpā, nevis ekrāna pikseļos.** Tiešsaistes kartei tās ir ģeogrāfiskas koordinātas, nekalibrētam attēlam vai PDF tie ir attēla pikseļi.
 5. **Aprēķinātās vērtības projektā neglabā.** Leņķus un attālumus rēķina kopīgais dzinējs. Nodošanas brīdī tos fiksē kopā ar aprēķina noteikumiem.
 
@@ -81,7 +81,7 @@ Lokālam failam glabā `assetId`, kontrolsummu, izmēru pikseļos un PDF lapu. F
 
 ### 3.3. Maršruts
 
-`{id, name, pointIds[]}`. Punktu var iekļaut vairākos maršrutos un vienā maršrutā atkārtot, piemēram, ja starts un finišs sakrīt. Posmu skaits ir 1 līdz 60, jo tik pieņem esošais vērtēšanas serveris.
+`{id, name, pointIds[]}`. Punktu var iekļaut vairākos maršrutos un vienā maršrutā atkārtot, piemēram, ja starts un finišs sakrīt. Posmu skaits ir 1 līdz 60, jo tik pieņem esošais vērtēšanas serveris. Vienā kartītē var nodot ne vairāk kā 30, jo tik atver RouteWrite; garāku maršrutu sadala vairākās kartītēs un klusi nenogriež.
 
 ### 3.4. Punktu noformējums (`look`)
 
@@ -196,7 +196,7 @@ Noteikumi:
 |---|---|---|
 | Projekti un publicēto karšu vadītāja daļa | RouteMaster vidē `route-suite:v1:map:<id>` un `route-suite:v1:map-pub:<id>` | Atļauto atslēgu saraksts un pārbaude `apps/master/backup.js`. No tā automātiski izriet arī rezerves kopija un Drive |
 | Kartes attēli un PDF | IndexedDB `route-suite-map`, krātuve `assets`, jo `localStorage` tiem ir par mazu. Ieraksts ir `{type, bytes}`: WebKit privātajā logā Blob nepieņem. Vecie Blob ieraksti paliek lasāmi | Pilnā datu dzēšana un rezerves kopija šobrīd IndexedDB neaptver |
-| Pārnešana uz citu programmu vai ierīci | `.routemap` fails: `map.file` v1 ar projektu un kartes failu | Virtual Compass pusē atvēršana vēl nav |
+| Pārnešana uz citu programmu vai ierīci | `.routemap` fails: `map.file` v1 ar projektu un kartes failu | Atvēršana citos moduļos (RouteDemo, RouteGo) vēl nav |
 
 Pirmajā versijā lokālais kartes fails paliek ierīcē, kurā to pievienoja. Citā ierīcē projekts atveras ar paziņojumu, ka fails jāpievieno vēlreiz, un kontrolsumma pārbauda, vai tas ir tas pats.
 

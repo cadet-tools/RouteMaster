@@ -25,7 +25,9 @@ Praktiski apstiprināta arī druka mērogā 1:25 000: 1 km ir 4 cm, koordinātas
 
 | Tēma | Lēmums |
 |---|---|
-| Virtual Compass | V2 ir patstāvīgs produkts. RouteMaster lieto kopīgo dzinēju. V1 nemaina |
+| Route koncepts (2026-12-26) | Route ir neatkarīga platforma. V2 vairs nav plānots kā atsevišķs produkts: tāfele pāriet uz RouteDemo, instrumenti uz RouteTools, materiāli uz kopīgu bibliotēku. Aizstāj 22.12.2026. lēmumu par patstāvīgu V2. V1 nemaina |
+| Misija un VK2 | Neatkarīgi projekti; funkcijas pārņem vienā virzienā, pašus nemaina |
+| Savas kartes piesaiste (2026-12-26) | Pirms simulētā režģa. Mērķis līdz 10 m neatkarīgajos pārbaudes punktos; robeža ir konfigurējama un saglabāšanu neaizliedz. Tikai mēroga kalibrēšana ir atsevišķa funkcija. Viss kopīgajā dzinējā |
 | Kartes veids | Fizisku vai interaktīvu karti vadītājs izvēlas katram uzdevumam. Tas nav atkarīgs no klātienes vai attālinātas izpildes, un neko neizvēlas klusi |
 | Koordinātu noteicējs | Divas precīzas metodes ir standarts; brīva griešana tās neaizstāj |
 | Kompass | Pilnu pārbūvi neveic. Ja to vajadzēs, sāk ar maketu. Paziņojums par malas mērogu ir redzams 7 sekundes |
@@ -61,14 +63,14 @@ Praktiski nav pārbaudīts: Google pieteikšanās un telefons jaunajā publiskaj
 
 ## 4. Idejas nākotnei
 
-Tie nav defekti. Neko no tā neuzsāk bez īpašnieka lēmuma.
+Tie nav defekti. Neko no tā neuzsāk bez īpašnieka lēmuma. Moduļu secība un atvērtie lēmumi: [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md).
 
 | Ideja | Stāvoklis |
 |---|---|
-| RouteGo un RouteLab | Nākamais posms, [sagatave](ROUTEGO-ROUTELAB.md) |
+| RouteDemo, RouteTools, RouteGo, RouteLab, RouteAction | Pēc Studio pabeigšanas, [plāns](ROUTE-ROADMAP.md) |
 | Simulētais mācību režģis | Koncepts apstiprināts, izstrādāts atsevišķā zarā; šajā laidienā nav |
-| Karšu kalibrēšana pret tiešsaistes karti | Izstrādāta atsevišķi; šajā laidienā nav |
-| Virtual Compass V2 publicēšana | Atsevišķs produkts un laidiens |
+| Karšu kalibrēšana pret tiešsaistes karti | Izstrādāta atsevišķi; šajā laidienā nav. [Pirmais nākamā posma uzdevums](ROUTE-ROADMAP.md#6-pirmais-izstrādes-uzdevums) |
+| Virtual Compass V2 publicēšana atsevišķi | Vairs nav plānota; tāfele pāriet uz [RouteDemo](ROUTEDEMO-ROUTETOOLS.md) |
 | Pielaides mērīšana no nenoapaļotas atbildes | Jāmaina reizē RouteCheck un serverī |
 | Atbildes MGRS sistēmā | Vajag lēmumu |
 | PDF karte dalībniekam digitāli | Failā var būt citas lapas |

@@ -1,6 +1,6 @@
 # Route saimes arhitektūra
 
-Šis dokuments apraksta esošo stāvokli. Plāni ir [PRODUCT-CONCEPT.md](PRODUCT-CONCEPT.md) un [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md). Sīkākas piezīmes pa versijām līdz V5.13 ir [arhīvā](archive/ARCHITECTURE-V5.0-V5.13.md); ja tās atšķiras no šī dokumenta, spēkā ir šis.
+Šis dokuments apraksta esošo stāvokli. Plānotā arhitektūra un secība ir [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md). Sīkākas piezīmes pa versijām līdz V5.13 ir [arhīvā](archive/ARCHITECTURE-V5.0-V5.13.md); ja tās atšķiras no šī dokumenta, spēkā ir šis.
 
 ## 1. Kopskats
 
@@ -32,6 +32,7 @@ flowchart LR
 | RouteCheck | Atšifrēšana, vērtēšana, salīdzināšana, rezultātu izsniegšana, eksports | `baseline/routecheck` + `apps/tools` | Darbojas |
 | RouteMap Studio | Kartes projekts, punkti, maršruti, noformējums, versijas, druka, nodošana RouteCards | `apps/map` | Darbojas būvē ar karšu dzinēju |
 | RouteGo, RouteLab | Orientēšanās dabā; vingrinājumi | tikai zīmes un vietas saskarnē | Plānoti, sk. [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md) |
+| RouteTools, RouteDemo, RouteAction | Instrumenti; instruktora tāfele; uzdevumi pie KP | nav; instrumenti ir dzinējā | Plānoti, sk. [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md) |
 
 RouteCards, RouteCheck un RouteWrite būve veido no viena iesaldēta RouteCheck pirmkoda, katram pievienojot savu lomu. Tāpēc vecie QR, saites un kopijas paliek lasāmi. `test-instructor/` ir agrākā kopīgā vadītāja vide veciem datiem.
 
@@ -39,7 +40,8 @@ RouteCards, RouteCheck un RouteWrite būve veido no viena iesaldēta RouteCheck 
 
 - Moduļi cits citu tieši neimportē. Tie sazinās ar adresi, kopīgu glabātuvi vai šifrētu paketi.
 - `apps/family` nezina par konkrētu moduli, izņemot rīku sarakstu.
-- Karšu dzinējs ir atsevišķs produkts privātā repozitorijā. RouteMaster lieto dzinēju; dzinējs un Virtual Compass par RouteMaster neko nezina. Virtual Compass V2 ir patstāvīgs un nav šīs lietotnes daļa.
+- Karšu dzinējs `mapEngine` ir kopīgais Route dzinējs. Tā kods ir privātajā `virtual-compass-v2` repozitorijā; dzinējs par moduļiem neko nezina. Virtual Compass V1 un V2 ir iestrāžu avoti, nevis šīs lietotnes daļa ([plāns](ROUTE-ROADMAP.md)).
+- Misija un VK2 ir neatkarīgi projekti. Izpildes laikā Route tos nelieto.
 - Visi vadītāja rīki strādā vienā tīmekļa izcelsmē. Katram ir savs servisa darbinieka tvērums.
 
 ## 2. Kopīgie komponenti
