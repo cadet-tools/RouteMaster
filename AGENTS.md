@@ -137,7 +137,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 
 Kārtība, gatavības kritēriji un atvērtie lēmumi ir [ROUTE-ROADMAP.md](docs/ROUTE-ROADMAP.md). Citā dokumentā plānu neraksti; ja plāns mainās, labo to tur.
 
-1. **Nākamais uzdevums:** RouteMap Studio savas kartes piesaiste, [ROUTEMAP-CALIBRATION.md](docs/ROUTEMAP-CALIBRATION.md). Sāc tikai pēc īpašnieka ziņas.
+1. **Pašreizējais darbs:** RouteMap Studio pamatfunkcijas. Kur apstājāmies un nākamais solis: [STUDIO-STATUS.md](docs/STUDIO-STATUS.md). Kalibrēšanas uzdevums: [ROUTEMAP-CALIBRATION.md](docs/ROUTEMAP-CALIBRATION.md).
 2. Pirms jaunas funkcijas rakstīšanas skaties [pārņemšanas tabulā](docs/ROUTE-TAKEOVER.md): daudz kas jau ir uzrakstīts. Pēc pārņemšanas tur nomaini statusu.
 3. Moduļa apraksts: [RouteDemo un RouteTools](docs/ROUTEDEMO-ROUTETOOLS.md) vai [RouteGo, RouteLab un RouteAction](docs/ROUTEGO-ROUTELAB.md). Formāti: [ROUTE-DATA-CONTRACTS.md](docs/ROUTE-DATA-CONTRACTS.md). Mācību saturs: [LEARNING-MATERIALS.md](docs/LEARNING-MATERIALS.md).
 4. Ar «priekšlikums» atzīmēto pirms ieviešanas apstiprina īpašnieks (plāna 7. sadaļa).
