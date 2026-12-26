@@ -6,7 +6,8 @@
 - Jauni dokumenti: [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md) (vienīgais spēkā esošais plāns), [ROUTE-TAKEOVER.md](ROUTE-TAKEOVER.md), [LEARNING-MATERIALS.md](LEARNING-MATERIALS.md), [ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md), [ROUTEDEMO-ROUTETOOLS.md](ROUTEDEMO-ROUTETOOLS.md). [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md) pārrakstīts; pārējās atsauces saskaņotas.
 - Konstatēts: kalibrēšanas commit uzliekas uz 5.18.0 un dzinēja 0.20.4 bez simulētā režģa (tikai teksta savietojamība, bez būves un testiem). Četrām mācību tēmām saturs Git nav: agrākās lapas ir nepublicētajā CADET.LV vietnē.
 - Kods, versija, `engine.lock.json`, testa un publiskā vide nav mainīta. Testi nav palaisti; pārbaudītas dokumentu saites.
-- Nākamais: RouteMap Studio kalibrēšana, plāna 6. sadaļa.
+- Īpašnieka lēmumi pēc apskates: kalibrēšana pirms simulētā režģa, mērķis līdz 10 m neatkarīgajos pārbaudes punktos, robeža konfigurējama, mēroga kalibrēšana atsevišķi, viss kopīgajā dzinējā. Uzdevums: [ROUTEMAP-CALIBRATION.md](ROUTEMAP-CALIBRATION.md). Programmēšana nav sākta.
+- Konstatēts: esošais `residualM` ir lielākā kļūda, nevis RMSE; neatkarīgu pārbaudes punktu nav nevienā avotā; VK2 kļūda ir Web Mercator vienībās, nevis metros dabā.
 
 ## 2026-12-26 · V5.18.0 — publicēts, aprobācijas posms noslēgts
 

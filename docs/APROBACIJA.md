@@ -27,6 +27,7 @@ Praktiski apstiprināta arī druka mērogā 1:25 000: 1 km ir 4 cm, koordinātas
 |---|---|
 | Route koncepts (2026-12-26) | Route ir neatkarīga platforma. V2 vairs nav plānots kā atsevišķs produkts: tāfele pāriet uz RouteDemo, instrumenti uz RouteTools, materiāli uz kopīgu bibliotēku. Aizstāj 22.12.2026. lēmumu par patstāvīgu V2. V1 nemaina |
 | Misija un VK2 | Neatkarīgi projekti; funkcijas pārņem vienā virzienā, pašus nemaina |
+| Savas kartes piesaiste (2026-12-26) | Pirms simulētā režģa. Mērķis līdz 10 m neatkarīgajos pārbaudes punktos; robeža ir konfigurējama un saglabāšanu neaizliedz. Tikai mēroga kalibrēšana ir atsevišķa funkcija. Viss kopīgajā dzinējā |
 | Kartes veids | Fizisku vai interaktīvu karti vadītājs izvēlas katram uzdevumam. Tas nav atkarīgs no klātienes vai attālinātas izpildes, un neko neizvēlas klusi |
 | Koordinātu noteicējs | Divas precīzas metodes ir standarts; brīva griešana tās neaizstāj |
 | Kompass | Pilnu pārbūvi neveic. Ja to vajadzēs, sāk ar maketu. Paziņojums par malas mērogu ir redzams 7 sekundes |

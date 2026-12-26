@@ -27,6 +27,7 @@ Sāc ar [AGENTS.md](AGENTS.md): kas ir apstiprināts, ko nedrīkst sabojāt, kā
 | Jautājums | Dokuments |
 |---|---|
 | **Kurp ejam: koncepts, moduļi, secība, nākamais uzdevums** | [docs/ROUTE-ROADMAP.md](docs/ROUTE-ROADMAP.md) |
+| Nākamais izstrādes uzdevums: savas kartes piesaiste | [docs/ROUTEMAP-CALIBRATION.md](docs/ROUTEMAP-CALIBRATION.md) |
 | Ko pārņemt no Virtual Compass, Misija un VK2 | [docs/ROUTE-TAKEOVER.md](docs/ROUTE-TAKEOVER.md), mācību saturs: [docs/LEARNING-MATERIALS.md](docs/LEARNING-MATERIALS.md) |
 | Kā sistēma uzbūvēta, dati, identifikatori, sinhronizācija, drošība | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Kopīgie standarti: dizains, navigācija, paziņojumi, versijas | [docs/STANDARDS.md](docs/STANDARDS.md), ikonas: [docs/BRANDING.md](docs/BRANDING.md) |

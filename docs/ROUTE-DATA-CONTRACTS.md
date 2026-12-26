@@ -39,6 +39,8 @@ Atjaunots 2026-12-26. 1. sadaļa apraksta formātus, kas jau ir kodā. 2. sadaļ
 
 Dzinējā jau ir `projectsFromV2`, kas V2 punktus pārvērš kartes projektos un atdod arī to, kas gaida failu (`waiting`) vai neietilpst shēmā (`unmapped`). Studio to vēl neizsauc.
 
+Piesaistes papildinājums (`checks`, `targetM`) un karte tikai ar mērogu: [ROUTEMAP-CALIBRATION.md](ROUTEMAP-CALIBRATION.md#4-dati), priekšlikums.
+
 ### Skaita robežas
 
 | Kas | Robeža | Kur |

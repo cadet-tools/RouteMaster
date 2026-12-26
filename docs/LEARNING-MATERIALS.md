@@ -59,16 +59,17 @@ V2 versijā panorāmas bibliotēka ir lokāla, un ir labots skārienekrāna izk�
 
 Agrākā V1 izvēlne (publiskais `virtual-compass-private`, `oldtest/index.html`, 1349.–1362. rinda) ved uz lapām CADET.LV vietnē. Šo lapu saturs nav nevienā repozitorijā. 2026-12-26 vietne atbild, ka tā **nav publicēta**, tāpēc saturs nav pārbaudīts; zināmi tikai nosaukumi.
 
-| Lapa (`virtualais-kompass-macibu-materiali-un-instrukcija/…`) | Galamērķis |
-|---|---|
-| `macibu-materiali/topografiskas-kartes` | `topo-maps` |
-| `macibu-materiali/merogs-un-attalumi` | `scale`, salīdzināt ar esošo |
-| `macibu-materiali/apzimejumi-kartes` | `topo-symbols` |
-| `macibu-materiali/direkcijas-lenkis-un-azimuts` | `grid-bearing`, `azimuth` |
-| `macibu-materiali/koordinates` | `coordinates` |
-| `macibu-materiali/citi` | izvērtēt |
-| `lietotaja-celvedis/page` (dators), `page-1` (skārienierīces) | RouteDemo palīdzība |
-| `lietotaja-celvedis/page-2` (lietošanas noteikumi) | izvērtēt |
+| Nr. | Lapa | Adrese | Galamērķis |
+|---|---|---|---|
+| 1 | Topogrāfiskās kartes | <https://cadet.mozello.lv/virtualais-kompass-macibu-materiali-un-instrukcija/macibu-materiali/topografiskas-kartes/> | `topo-maps` |
+| 2 | Mērogs un attālumi | <https://cadet.mozello.lv/virtualais-kompass-macibu-materiali-un-instrukcija/macibu-materiali/merogs-un-attalumi/> | `scale`, salīdzināt ar esošo |
+| 3 | Apzīmējumi kartēs | <https://cadet.mozello.lv/virtualais-kompass-macibu-materiali-un-instrukcija/macibu-materiali/apzimejumi-kartes/> | `topo-symbols` |
+| 4 | Direkcijas leņķis un azimuts | <https://cadet.mozello.lv/virtualais-kompass-macibu-materiali-un-instrukcija/macibu-materiali/direkcijas-lenkis-un-azimuts/> | `grid-bearing`, `azimuth` |
+| 5 | Koordinātes | <https://cadet.mozello.lv/virtualais-kompass-macibu-materiali-un-instrukcija/macibu-materiali/koordinates/> | `coordinates` |
+| 6 | Citi materiāli | <https://cadet.mozello.lv/virtualais-kompass-macibu-materiali-un-instrukcija/macibu-materiali/citi/> | izvērtēt |
+| 7 | Ceļvedis: dators | <https://cadet.mozello.lv/virtualais-kompass-macibu-materiali-un-instrukcija/lietotaja-celvedis/page/> | RouteDemo palīdzība |
+| 8 | Ceļvedis: skārienierīces | <https://cadet.mozello.lv/virtualais-kompass-macibu-materiali-un-instrukcija/lietotaja-celvedis/page-1/> | RouteDemo palīdzība |
+| 9 | Lietošanas noteikumi | <https://cadet.mozello.lv/virtualais-kompass-macibu-materiali-un-instrukcija/lietotaja-celvedis/page-2/> | izvērtēt |
 
 **Meklēts īpašnieka datorā 2026-12-26** pēc failu nosaukumiem un teksta, arī četros ZIP arhīvos:
 

@@ -9,6 +9,7 @@
 | Datu objekti un to versijas | [ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md) |
 | RouteDemo (tāfele) un RouteTools (instrumenti) | [ROUTEDEMO-ROUTETOOLS.md](ROUTEDEMO-ROUTETOOLS.md) |
 | RouteGo, RouteLab un RouteAction | [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md) |
+| **Nākamais izstrādes uzdevums** | [ROUTEMAP-CALIBRATION.md](ROUTEMAP-CALIBRATION.md) |
 | RouteMap Studio datu modelis | [ROUTEMAP-MODEL.md](ROUTEMAP-MODEL.md) |
 | Kā sistēma uzbūvēta tagad | [ARCHITECTURE.md](ARCHITECTURE.md) |
 
@@ -123,13 +124,13 @@ Pēc 0. posma 2A un 2B var iet paralēli. Katru posmu slēdz ar vienu mērķētu
 
 ### 1. RouteMap Studio un dzinējs
 
-1. Kalibrēšana pret tiešsaistes karti ([pirmais uzdevums](#6-pirmais-izstrādes-uzdevums)).
+1. Savas kartes piesaiste ar precizitātes kontroli un atsevišķa mēroga kalibrēšana ([pirmais uzdevums](#6-pirmais-izstrādes-uzdevums)).
 2. Punktu un maršrutu imports: GPX, V1 `mp4pro@1`, V2 punktu un plānu faili. Pirms importa rāda, ko pievienos, ko neatpazina un kam trūkst faila.
 3. Maršrutu plānotājs: varianti, temps, pauzes, ierašanās laiki, zonas. Taisnais mācību posms un reālā ceļa līnija ir divi atsevišķi lielumi.
 4. Atsevišķa nodošana RouteGo, RouteLab un RouteDemo ar kartes versiju, atļautajiem rīkiem un trūkstošo failu sarakstu.
 5. Simulētais mācību režģis (V2 PR 43, RouteMaster `claude/project-thread-yow1nj-sim`), kad īpašnieks to atļauj izmēģināt.
 
-**Gatavs, kad** īsts attēls un īsta PDF lapa iztur neatkarīgu kontroli; pēc atkārtotas atvēršanas KP un izdotā versija ir tie paši; vienas kartes divi maršruti ar kopīgu KP viens otru nemaina.
+**Gatavs, kad** īstam attēlam un īstai PDF lapai neatkarīgie pārbaudes punkti ir mērķī (sākumā līdz 10 m); pēc atkārtotas atvēršanas KP un izdotā versija ir tie paši; vienas kartes divi maršruti ar kopīgu KP viens otru nemaina.
 
 ### 2A. RouteGo: pirmā pilnā distance
 
@@ -160,36 +161,18 @@ Vēlāk, bez termiņa: apmācību programmas, organizācijas un licences ([PRODU
 
 ## 6. Pirmais izstrādes uzdevums
 
-**RouteMap Studio: savas kartes piesaiste reālajai kartei.** Funkcija ir uzrakstīta divos zaros, tāpēc darbs ir atlasīta pārņemšana un praktiska pārbaude, nevis jauna izstrāde.
+**RouteMap Studio: savas kartes ģeogrāfiskā piesaiste ar precizitātes kontroli.** Pilns uzdevums ar datiem, soļiem un pieņemšanu: **[ROUTEMAP-CALIBRATION.md](ROUTEMAP-CALIBRATION.md)**. Programmēšanu sāk tikai pēc īpašnieka ziņas.
 
-| Daļa | Avots | Kas konstatēts 2026-12-26 |
-|---|---|---|
-| Dzinējs `mapEngine.matchCalibration` | [V2 PR 44](https://github.com/cadet-tools/virtual-compass-v2/pull/44), commit `cef2fb4` un `9add603` | Balstīts uz simulētā režģa zara, taču abi commit bez konflikta uzliekas tieši uz 0.20.4 |
-| Studio poga un logs | [RouteMaster PR 71](https://github.com/cadet-tools/RouteMaster/pull/71), **tikai** commit `5b2ce6f` | Kods uz `main` uzliekas tīri; konflikts ir vienā `ROUTEMAP-MODEL.md` rindkopā. Pārējais PR 71 ir simulētais režģis |
-
-Pārbaudīta tikai teksta savietojamība. Būve un testi šim salikumam **nav palaisti**.
-
-Soļi:
-
-1. Jauni zari no aktuālā `main` un no dzinēja 0.20.4. Vecos zarus veselus neapvieno.
-2. Pārcelt minētos trīs commit. Projekta shēma paliek v1–v3; v4 vajag tikai simulētajam režģim.
-3. Dzinējam jauna versija, būve un jauns `engine.lock.json`. PR 44 autors paredzēja 0.22.0 pēc simulētā režģa 0.21.0; ja kalibrēšana iet pirmā, numuri jāsaskaņo.
-4. Saglabāt esošo manuālo kalibrēšanu ar zināmām koordinātām.
-5. Palaist dzinēja kalibrēšanas testus un `tests/map-calibrate.cjs` (nāk ar `5b2ce6f`, vajag īsto dzinēju), tad `map-to-grade`.
-6. Praktiski: viena teritorija kā attēls un kā PDF lapa. 4–6 izkliedēti orientieri piesaistei un vēl 1–2 punkti, kas piesaistei **nav** izmantoti. Pierakstīt kļūdu metros, kartes avotu, izmēru un lapu.
-7. Saglabāt, aizvērt, atvērt vēlreiz; salīdzināt KP, attālumu un režģa leņķi. Pārbaudīt izdruku.
-8. Izveidot mazu paraugkarti ar startu, diviem KP un finišu; to pašu lietos RouteGo un RouteLab.
-
-Ja kontroles punkts neatbilst pieļaujamajai nobīdei, karte paliek melnrakstā vai drukai bez ģeogrāfiska solījuma. Izvieto tikai testa vidē.
+Pamats jau ir uzrakstīts divos zaros un uzliekas uz pašreizējās versijas (pārbaudīta tikai teksta savietojamība, būve un testi nav palaisti): V2 PR 44 commit `cef2fb4` un `9add603`, RouteMaster PR 71 **tikai** commit `5b2ce6f`. Klāt jāizstrādā RMSE, neatkarīgi pārbaudes punkti, konfigurējama robeža ar noklusējumu 10 m un atsevišķa mēroga kalibrēšana. Viss ir kopīgajā dzinējā.
 
 ## 7. Lēmumi, kas vēl jāpieņem īpašniekam
 
 Līdz lēmumam darbs balstās uz ieteikumu, un to viegli mainīt.
 
+Pieņemti 2026-12-26: **L1** kalibrēšana iet pirms simulētā režģa; **L2** mērķis ir līdz 10 m neatkarīgajos pārbaudes punktos, robeža ir konfigurējama un saglabāšanu neaizliedz; manuālā mēroga kalibrēšana paliek atsevišķa funkcija; visa kalibrēšana ir kopīgajā dzinējā.
+
 | Nr. | Jautājums | Vajadzīgs pirms | Ieteikums |
 |---|---|---|---|
-| L1 | Vai kalibrēšana iet pirms simulētā režģa | 1. posma | Jā, tie viens no otra nav atkarīgi |
-| L2 | Pieļaujamā piesaistes nobīde metros | Kalibrēšanas pieņemšanas | Noteikt pēc pirmā īstā mērījuma, atsevišķi drukai un GPS |
 | L3 | Pirmās distances veids un vērtējums | 2A | Pavēles distance ar QR |
 | L4 | Kas notiek, ja QR pie KP nav nolasāms | 2A | Rakstīts rezerves kods, rezultātā redzams kā cita metode |
 | L5 | GPS rādiuss un precizitātes slieksnis; vai glabā dalībnieka ceļu | 4 | Slieksni nosaka katrai distancei; ceļu neglabā |
