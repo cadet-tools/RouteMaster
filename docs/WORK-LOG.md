@@ -1,5 +1,19 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-26 · V5.19.0, devītā testa versija — karte kustas lapā
+
+Dzinējs 0.27.0. Pēc īpašnieka piezīmes pirms aprobācijas. Publiski paliek 5.18.0.
+
+- Velkot vairs nekustas visa drukas lapa. Lapa, virsraksts un tabula stāv; karte, režģis, tā numuri un punkti rāmī iet līdzi pelei vai pirkstam, un atlaižot nekas nepārlec.
+- Mērogu maina peles rullītis virs kartes (vieta zem peles paliek), pogas − un + blakus mērogam vai divi pirksti, kad ieslēgts «Vilkt ar pirkstu». Mērogi ir tikai apaļi (1:10 000, 1:12 500 …); režģa solis mainās līdzi kā izvēlnē.
+- Virs lapas malām rullītis karti nemaina. Telefona platumā, kur ritinās visa lapa, vajag Ctrl + rullīti.
+- Ar simulēto režģi lapai der viens mērogs, tāpēc tālummaiņa to pasaka un neko nemaina.
+- **Saglabāt vai tikai šai izdrukai.** Ar roku mainīta vieta un mērogs projektu nemaina: PDF ir tāds, kā redz lapā, un virs lapas ir jautājums. «Saglabāt kartē» to ieraksta drukas iestatījumā un sadaļā «Karte» parāda to pašu vietu un mērogu (ar roku izvēlēts uzdevuma mērogs mainās tikai no dalībnieka lapas). «Nē, tikai šai izdrukai» jautājumu noņem. Nesaglabātais paliek, pārejot uz citu sadaļu, bet ne pēc lapas pārlādes. Citu drukas iestatījumu maiņa to nesaglabā netīšām.
+- **Slēdzis «Kustināt: Karti / Lapu».** «Lapu»: rullītis, vilkšana, − / + un bultiņas kustina un palielina visu lapu tikai ekrānā, izdruka nemainās; «Ietilpināt lapu logā» atjauno skatu. Aizstāj pogu «Palielināt lapu». Palielinātā lapā karti var kustināt tālāk.
+- «Atiestatīt novietojumu» atjauno arī sākuma mērogu (`extent.fromScale`).
+- Velkot jaunus kartes gabalus nelādē: mala, kas iebrauc rāmī, aizpildās pēc atlaišanas. Līdz tam redzama iepriekšējā karte.
+- Tests: `map-print-hand`; sava karte ar simulētu režģi – `map-grid-area`.
+
 ## 2026-12-26 · V5.19.0, astotā testa versija — režģis savā kartē
 
 Dzinējs 0.26.0. Pēc īpašnieka piezīmēm aprobācijā. Publiski paliek 5.18.0.

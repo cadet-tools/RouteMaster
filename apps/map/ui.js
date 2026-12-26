@@ -355,13 +355,19 @@ const routeMapUI = (() => {
                 taskScale, taskScales, setTaskScale });
             return [editor.node];
         }
+        // Drukā izvēlēto vietu un mērogu parāda arī sadaļā «Karte». Uzdevuma mērogu maina tikai dalībnieka lapa, ja tas bija izvēlēts ar roku.
+        function showPrinted(place, scale, learner) {
+            if (!engine.viewAt) return;
+            const { taskScale: task, under } = project.view || {};
+            keepView({ ...engine.viewAt(project, place, scale), ...(task && { taskScale: learner && !project.grid.simulation ? scale : task }), ...(under && { under }) }, true);
+        }
         // Tā pati zīme arī sadaļās, kurās kartes nav.
         const simulationMark = () => { const s = project.grid.simulation, x = s && model.simulationText(s, lang === 'en'); return s && h('p', { class: 'map-sim' }, h('b', {}, x.mark), ' · ', x.note + '. ' + x.real + '.'); };
         function printView() {
             const issued = store.versions(project.id)[0], newer = issued && !model.sameMap(project, issued.snapshot) && h('p', { class: 'map-warn' },
                 t('Karte ir mainīta pēc ' + issued.number + '. versijas publicēšanas. Šeit drukā jaunāko, vēl nepublicēto karti. ', 'The map has changed since version ' + issued.number + ' was published. This prints the newest, unpublished map. '),
                 h('a', { href: versionLink(issued.id, 'participant') }, t('Drukāt izdoto versiju', 'Print the issued version')));
-            editor = routeMapPrint.open({ h, t, button, field, commit, ask, say, explain, engine, assets, fileName, newer, english: () => lang === 'en', project: () => project, readOnly: () => readOnly });
+            editor = routeMapPrint.open({ showPrinted, h, t, button, field, commit, ask, say, explain, engine, assets, fileName, newer, english: () => lang === 'en', project: () => project, readOnly: () => readOnly });
             return [editor.node];
         }
 

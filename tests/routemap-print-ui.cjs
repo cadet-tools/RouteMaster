@@ -110,8 +110,11 @@ const DEVICES = { dators: { viewport: { width: 1280, height: 860 } }, telefons: 
             await page.getByText('Teritorija ir pārvietota ar roku.').waitFor();
             await page.getByText('Rādīt punktus').click();
             assert.equal(await page.locator('.map-outside details button').count(), 2);
+            assert.deepEqual(await profile(), before, 'līdz atbildei projekts nemainās');
+            await page.getByRole('button', { name: 'Saglabāt kartē' }).click();
             const centre = (await profile()).extent.center;
             await page.locator('.map-outside details button').first().click();
+            await page.getByRole('button', { name: 'Saglabāt kartē' }).click();
             assert.notDeepEqual((await profile()).extent.center, centre);
             await page.getByRole('button', { name: 'Paslēpt paziņojumu' }).click();
             assert.ok(await page.locator('.map-outside').isHidden());
@@ -124,9 +127,10 @@ const DEVICES = { dators: { viewport: { width: 1280, height: 860 } }, telefons: 
 
             // 17.: poga sauc savu nākamo darbību; mērogs nemainās.
             if (device === 'dators') {
-                await page.getByRole('button', { name: 'Palielināt lapu' }).click();
-                await page.getByRole('button', { name: 'Samazināt lapu' }).click();
-                await page.getByRole('button', { name: 'Palielināt lapu' }).waitFor();
+                await page.getByRole('button', { name: 'Lapu', exact: true }).click();
+                await page.getByRole('button', { name: 'Tuvināt lapu' }).click();
+                await page.getByRole('button', { name: 'Ietilpināt lapu logā' }).click();
+                await page.getByRole('button', { name: 'Karti', exact: true }).click();
                 assert.deepEqual(await profile(), before);
             }
             // PDF lejupielādējas pats; otras pogas nav, un lapa paliek savā vietā. Tikko ievadītais tekstā jau ir iekšā.

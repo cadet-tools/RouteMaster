@@ -105,6 +105,24 @@ module.exports = async ({ browser, site }) => {
             assert.ok(paper.lines >= 6 && paper.out === 0, JSON.stringify(paper));
             await page.waitForTimeout(500);
             await look('druka');
+            // Savu karti lapā velk tāpat: lapa stāv, attēls iet līdzi. Simulētajam režģim mērogu nemaina, un to pasaka.
+            if (!phone) {
+                const at = () => page.evaluate(() => ['svg', 'svg [data-print-map]'].map(q => { const r = document.querySelector('.map-sheet ' + q).getBoundingClientRect(); return [r.x, r.y, r.width]; }));
+                const [sheet, map] = await at(), x = sheet[0] + sheet[2] / 2, y = sheet[1] + 150;
+                await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 50, y + 30, { steps: 4 });
+                await page.waitForTimeout(150);
+                const [still, went] = await at();
+                assert.deepEqual(still, sheet);
+                assert.ok(Math.abs(went[0] - map[0] - 50) < 1 && Math.abs(went[1] - map[1] - 30) < 1 && went[2] === map[2], JSON.stringify([map, went]));
+                await look('druka-velk');
+                await page.mouse.up();
+                const { revision } = await project();
+                await page.mouse.wheel(0, -120);
+                await page.getByText('Ar simulēto režģi lapas mērogs ir tikai').waitFor();
+                await page.waitForTimeout(450);
+                assert.equal((await project()).revision, revision);
+                assert.equal((await printed()).out, 0);
+            }
             const area = await page.evaluate(() => {
                 const p = routeMapStore.create({ storage: localStorage }).get(location.hash.slice(1).split('/')[0]);
                 p.points = [{ id: 'p-1', name: 'S', role: 'start', symbol: 'triangle', legend: '', code: '', notes: '', pos: { space: 'image', x: 500, y: 400 } }];

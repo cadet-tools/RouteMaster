@@ -374,6 +374,7 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             await page.locator('.stub-sheet').scrollIntoViewIfNeeded();
             const paper = await page.locator('.stub-sheet').boundingBox(), px = paper.width / 210;
             await page.mouse.move(paper.x + 50, paper.y + 50); await page.mouse.down(); await page.mouse.move(paper.x + 50 + 25 * px, paper.y + 50, { steps: 3 }); await page.mouse.up();
+            await press('Saglabāt kartē');
             const moved = await page.evaluate(() => JSON.parse(sessionStorage.getItem('route-map-preview:map:' + location.hash.slice(1).split('/')[0])).printProfiles[0].extent);
             assert.deepEqual([moved.area, moved.scale, moved.center.n], ['center', 25000, 313000]);
             assert.ok(Math.abs(moved.center.e - 506375) <= 10, String(moved.center.e));
@@ -387,6 +388,7 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             await page.locator('.stub-sheet').scrollIntoViewIfNeeded();
             const turned = await page.locator('.stub-sheet').boundingBox();
             await page.mouse.move(turned.x + 50, turned.y + 150); await page.mouse.down(); await page.mouse.move(turned.x + 50 + 25 * px, turned.y + 150, { steps: 3 }); await page.mouse.up();
+            await press('Saglabāt kartē');
             const after = (await stored()).extent.center;
             assert.ok(Math.abs(after.e - moved.center.e) <= 1 && Math.abs(after.n - (moved.center.n - 625)) <= 10, JSON.stringify(after));
             await turn.fill('0'); await turn.press('Tab');
@@ -434,8 +436,12 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             // Bultiņas: 20 mm lapā mērogā 1:25 000 ir 500 m; fokuss paliek uz pogas.
             const arrow = page.getByRole('button', { name: 'Pārvietot laukumu uz augšu' });
             await arrow.click();
+            await press('Saglabāt kartē');
+            await arrow.focus();
             const up = (await stored()).extent.center;
             await page.keyboard.press('Enter');
+            assert.equal(await arrow.evaluate(n => n === document.activeElement), true);
+            await press('Saglabāt kartē');
             assert.equal((await stored()).extent.center.n - up.n, 500);
             // Īsti pirksta notikumi: izslēgta poga ritina lapu, ieslēgta pārvieto laukumu; mērogs paliek.
             const byFinger = page.getByRole('button', { name: 'Vilkt ar pirkstu' });
@@ -452,7 +458,9 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
                     // Ritināšana pēc pirksta atlaišanas vēl slīd: gaida, līdz lapa stāv.
                     await page.evaluate(async () => { let last, still = 0; while (still < 5) { await new Promise(r => setTimeout(r, 60)); still = scrollY === last ? still + 1 : 0; last = scrollY; } });
                     await page.locator('.stub-sheet').waitFor();
-                    return { scrolled: await page.evaluate(() => scrollY) - before, mm: 210 / box.width, extent: (await stored()).extent };
+                    const scrolled = await page.evaluate(() => scrollY) - before, keep = page.getByRole('button', { name: 'Saglabāt kartē' });
+                    if (await keep.count()) await keep.click();
+                    return { scrolled, mm: 210 / box.width, extent: (await stored()).extent };
                 };
                 await byFinger.scrollIntoViewIfNeeded();
                 const still = (await stored()).extent, off = await swipe(0, 120);

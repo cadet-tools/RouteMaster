@@ -2,6 +2,14 @@
 // Mērogu nekad nemaina klusām: ja teritorija neietilpst, vadītājam piedāvā variantus, kas tiešām der.
 const routeMapPrint = (() => {
     const SCALES = [5000, 10000, 25000, 50000, 100000], WIDTHS = [0.1, 0.2, 0.3, 0.5], MIN_SCALE = 1000, MAX_SCALE = 1000000;
+    // Tālummaiņa iet pa apaļiem mērogiem, lai lapā nekad nebūtu nejauša skaitļa, piemēram, 1:17 342.
+    const ZOOMS = [1000, 1500, 2000, 2500, 3000, 4000, 5000, 7500, 10000, 12500, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000, 150000, 200000, 250000, 300000, 400000, 500000, 750000, 1000000];
+    // Nākamais mērogs: plus tuvina, mīnus attālina.
+    function zoomed(scale, steps) {
+        for (; steps > 0; steps--) scale = ZOOMS.findLast(x => x < scale) ?? scale;
+        for (; steps < 0; steps++) scale = ZOOMS.find(x => x > scale) ?? scale;
+        return scale;
+    }
     // V1 vēsturē apstiprinātie režģa soļi. 1:5000, 1:25 000 un 1:50 000 kvadrāts ir 40 mm.
     const GRID = { color: '#1E5F96', widthMm: 0.2, labels: true };
     const STEPS = [100, 200, 500, 1000, 2000, 5000, 10000];
@@ -60,7 +68,7 @@ const routeMapPrint = (() => {
         if (screen.status !== 'ok') found.push({ code: 'screen', message: screen.message });
         return found;
     }
-    function setScale(p, scale) { Object.assign(p.extent, { mode: 'fixed', scale }); if (p.grid.type !== 'none') p.grid.stepM = stepFor(scale); }
+    function setScale(p, scale) { delete p.extent.fromScale; Object.assign(p.extent, { mode: 'fixed', scale }); if (p.grid.type !== 'none') p.grid.stepM = stepFor(scale); }
     // Simulētajam režģim der tikai viens lapas mērogs un solis.
     function setSimulated(p, project) {
         const sim = simulationOf(project);
@@ -69,6 +77,7 @@ const routeMapPrint = (() => {
     }
     // Ietilpināta lapa: mērogu un režģa soli aprēķina dzinējs. Vajag teritoriju ar izmēru, nevis tikai vidu.
     function setFit(p, project) {
+        delete p.extent.fromScale;
         Object.assign(p.extent, { mode: 'fit', scale: null });
         if (!['route', 'points'].includes(p.extent.area)) p.extent.area = project.routes.length ? 'route' : 'points';
         if (p.grid.type !== 'none') p.grid.stepM = null;
@@ -91,13 +100,23 @@ const routeMapPrint = (() => {
     function setFields(p, work) { const fields = JSON.parse(JSON.stringify(fieldsOf(p))); p.text = { title: p.text.title, note: '', date: '', fields: work(fields) || fields }; }
     // Ar roku pārvietota teritorija atceras, no kuras izvēles sākta, lai uz to varētu atgriezties.
     function setCenter(p, { e, n }) { const { area, from } = p.extent; Object.assign(p.extent, { area: 'center', from: area === 'center' ? from : area, center: { e: Math.round(e), n: Math.round(n) } }); }
+    // Tuvinot ar roku, atceras arī mērogu, no kura sākts.
+    function zoomTo(p, scale) {
+        const { mode, scale: was, fromScale = { mode, scale: was } } = p.extent;
+        setScale(p, scale);
+        p.extent.fromScale = fromScale;
+    }
     function setArea(p, area, project) {
         delete p.extent.from; delete p.extent.center;
         p.extent.area = area;
         // Izdotajā versijā redaktora skata nav, tāpēc tā vidu glabā arī šeit.
         if (area === 'view' && project.view?.center) p.extent.viewCenter = { ...project.view.center };
     }
-    const resetArea = (p, project) => setArea(p, p.extent.from || (project.routes.length ? 'route' : 'points'), project);
+    function resetArea(p, project) {
+        const back = p.extent.fromScale;
+        setArea(p, p.extent.from || (project.routes.length ? 'route' : 'points'), project);
+        if (back) back.mode === 'fit' ? setFit(p, project) : setScale(p, back.scale);
+    }
     // Tikai starts un finišs ir gatava izvēle; citādi vadītājs atzīmē punktus pats.
     const ends = project => project.points.filter(q => q.role !== 'control').map(q => q.id);
     function shownPoints(p, project) {
@@ -120,38 +139,181 @@ const routeMapPrint = (() => {
     }
     // Kuras iestatījumu grupas atvērtas: paliek arī pēc pārzīmēšanas un citā kartē.
     const opened = { page: typeof innerWidth === 'undefined' || innerWidth > 900 };
+    // Ar roku pārvietota vai tuvināta karte der tikai šai izdrukai, līdz vadītājs to saglabā. Paliek, pārejot uz citu sadaļu, bet ne pēc pārlādes.
+    let handles = 'map'; // ko kustina rullītis, vilkšana un pogas: karti lapā vai visu lapu
+    const trials = new Map(), copyOf = x => JSON.parse(JSON.stringify(x));
     function open(ctx) {
         const { h, t, button, field, commit, ask, say, engine } = ctx, project = () => ctx.project(), readOnly = ctx.readOnly();
         const box = h('div', { class: 'map-print' }), sheet = h('div', { class: 'map-sheet' }), verdict = h('div', {}), out = h('div', { class: 'map-done' }), notice = h('div', { class: 'map-outside', role: 'status', hidden: true });
         let files = { source: project().source, assets: {} };
-        let own = null, id = project().printProfiles[0]?.id, closed = false, busy = false, turn = 0, movable = null, grip = null, finger = false, plan = null, draft = null, timer = 0, saving = 0, outside = '', dismissed = '';
-        // Karti lapā var pavilkt: mērogs paliek, mainās tikai lapas vidus (vienmēr LKS-92 metros, arī pagrieztai vai MGRS lapai).
-        sheet.addEventListener('pointerdown', e => {
+        let own = null, id = project().printProfiles[0]?.id, closed = false, busy = false, turn = 0, movable = null, zoomable = null, grip = null, finger = false, plan = null, draft = null, timer = 0, saving = 0, outside = '', dismissed = '';
+        // Lapa stāv uz vietas: velkot un tālummainot kustas tikai karte rāmī. Kamēr kustas, zīmē ātro priekšskatījumu (`hand`),
+        // projektā ieraksta vienreiz, kad kustība beigusies. Lapas vidus vienmēr ir LKS-92 metros, arī pagrieztai vai MGRS lapai.
+        // Lapas palielinājums ir tikai ekrānam: izdruku tas nemaina. 1 nozīmē, ka lapa ietilpst logā.
+        let near = 1, free = false;
+        const inWindow = () => getComputedStyle(sheet).position === 'absolute';
+        // Pirmoreiz kustinot, ap lapu rodas brīva vieta, lai to varētu pabīdīt arī nepalielinātu; uz ekrāna lapa tobrīd nepārvietojas.
+        function loosen() {
             const page = sheet.firstElementChild;
-            if (!movable || busy || grip || e.button || !page || e.pointerType === 'touch' && !finger) return; // pirksts lapu ritina, līdz ieslēdz vilkšanu
-            grip = { page, plan: movable, id: e.pointerId, x: e.clientX, y: e.clientY, mm: movable.page.widthMm / page.getBoundingClientRect().width };
+            if (free || !page || !inWindow()) return;
+            const was = page.getBoundingClientRect();
+            free = true; sheet.classList.add('free');
+            const now = page.getBoundingClientRect();
+            sheet.scrollLeft += now.left - was.left; sheet.scrollTop += now.top - was.top;
+        }
+        function fitPage() {
+            near = 1; free = false;
+            sheet.style.setProperty('--page-near', 1);
+            sheet.classList.remove('near', 'free');
+            sheet.scrollLeft = sheet.scrollTop = 0;
+            paintScaler();
+        }
+        function shiftPage(dx, dy) { loosen(); sheet.scrollLeft -= dx; sheet.scrollTop -= dy; paintScaler(); }
+        const byPage = () => handles === 'page' || !zoomable;
+        function magnify(next, x, y) {
+            const page = sheet.firstElementChild, was = near;
+            if (!page) return;
+            loosen();
+            near = Math.max(1, Math.min(8, next));
+            if (near < 1.02) near = 1;
+            const r = page.getBoundingClientRect(), s = sheet.getBoundingClientRect();
+            x ??= s.left + s.width / 2; y ??= s.top + s.height / 2;
+            const fx = (x - r.left) / r.width, fy = (y - r.top) / r.height;
+            sheet.style.setProperty('--page-near', near);
+            sheet.classList.toggle('near', near > 1);
+            const now = page.getBoundingClientRect();
+            sheet.scrollLeft += now.left + fx * now.width - x; sheet.scrollTop += now.top + fy * now.height - y;
+            if (was !== near) paintScaler();
+        }
+        // Palielinātu lapu ar peli pārbīda skatā; pirksts to ritina pats.
+        function grabPage(e) {
+            if (e.button || e.pointerType === 'touch' || !inWindow() && near === 1) return;
+            loosen();
+            const from = { x: e.clientX + sheet.scrollLeft, y: e.clientY + sheet.scrollTop }, go = m => { sheet.scrollLeft = from.x - m.clientX; sheet.scrollTop = from.y - m.clientY; };
             sheet.setPointerCapture(e.pointerId);
             e.preventDefault();
+            sheet.addEventListener('pointermove', go);
+            const stop = () => { sheet.removeEventListener('pointermove', go); sheet.removeEventListener('pointerup', stop); sheet.removeEventListener('pointercancel', stop); paintScaler(); };
+            sheet.addEventListener('pointerup', stop); sheet.addEventListener('pointercancel', stop);
+        }
+        const fingers = new Map();
+        let hand = null, frameId = 0, handTimer = 0, wheel = 0;
+        const base = () => hand?.plan || movable || zoomable;
+        // Vieta lapā milimetros zem peles vai pirksta.
+        function paperAt(x, y) {
+            const r = sheet.firstElementChild.getBoundingClientRect(), k = base().page.widthMm / r.width;
+            return { x: (x - r.left) * k, y: (y - r.top) * k };
+        }
+        const inFrame = ({ x, y }) => { const f = base().frame; return x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h; };
+        // Karti novieto tā, lai vieta `place` ir lapas punktā `at`.
+        function put(plan, place, at, scale) {
+            const off = engine.pagePlace({ ...plan, center: { e: 0, n: 0 }, scale })(at), center = { e: place.e - off.e, n: place.n - off.n };
+            hand = { plan: { ...plan, center, scale }, from: hand?.from || plan };
+            frameId ||= requestAnimationFrame(() => { frameId = 0; if (hand && !closed) glide(); });
+        }
+        const lks = plan => ['lks92', 'local'].includes(plan.plane) ? plan.center : engine.geo.toPlane(engine.geo.fromPlane(plan.center, plan.plane), 'lks92');
+        const byHand = ({ plan, from }) => p => { if (plan.scale !== from.scale || p.extent.mode === 'fit') zoomTo(p, plan.scale); setCenter(p, lks(plan)); };
+        function glide() {
+            const d = shown(byHand(hand)), result = engine.planPrint(printable(d, id), id, optionsFor(engine, d, id));
+            paintScaler();
+            if (result.ok) Promise.resolve(engine.renderPreview(result.plan, sheet, { ...files, moving: true })).catch(console.error);
+        }
+        function settle() {
+            clearTimeout(handTimer); cancelAnimationFrame(frameId); frameId = 0; wheel = 0;
+            if (!hand) return;
+            const work = byHand(hand);
+            hand = null;
+            tryOut(work);
+        }
+        // Ar roku mainīts novietojums vispirms ir tikai izmēģinājums.
+        function tryOut(work) {
+            if (ctx.fixed) { change(work); return; }
+            if (draft) keep();
+            const p = current();
+            work(p, project());
+            setTrial(p);
+            paint();
+        }
+        const settleSoon = () => { clearTimeout(handTimer); handTimer = setTimeout(() => { if (!closed && !grip) settle(); }, 350); };
+        // Tālummaiņa: `at` ir lapas vieta, kas paliek nekustīga; bez tās – kartes vidus.
+        function zoomBy(steps, at) {
+            const plan = base();
+            if (!plan || busy) return;
+            const sim = simulationOf(project());
+            if (sim) { say(t('Ar simulēto režģi lapas mērogs ir tikai ', 'With the simulated grid the page scale is always ') + scaleText(sim.realScale) + '.', true); return; }
+            const { frame } = plan, spot = at || { x: frame.x + frame.w / 2, y: frame.y + frame.h / 2 }, scale = zoomed(plan.scale, steps);
+            if (scale !== plan.scale) put(plan, engine.pagePlace(plan)(spot), spot, scale);
+        }
+        const spread = () => { const [a, b] = [...fingers.values()]; return { size: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+        function hold(x, y) {
+            const plan = base(), at = paperAt(x, y);
+            grip = { plan, x, y, place: engine.pagePlace(plan)(at), moved: !!hand, size: fingers.size > 1 ? Math.max(spread().size, 1) : 0 };
+        }
+        sheet.addEventListener('pointerdown', e => {
+            if (byPage()) { grabPage(e); return; }
+            if (!movable || busy || e.button || !sheet.firstElementChild || e.pointerType === 'touch' && !finger || fingers.size > 1) return; // pirksts lapu ritina, līdz ieslēdz vilkšanu
+            if (!fingers.size && !inFrame(paperAt(e.clientX, e.clientY))) return;
+            clearTimeout(handTimer);
+            fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            sheet.setPointerCapture(e.pointerId);
+            e.preventDefault();
+            if (fingers.size > 1) { const s = spread(); hold(s.x, s.y); } else hold(e.clientX, e.clientY);
         });
-        sheet.addEventListener('pointermove', e => { if (grip?.id === e.pointerId) grip.page.style.transform = 'translate(' + (e.clientX - grip.x) + 'px,' + (e.clientY - grip.y) + 'px)'; });
-        sheet.addEventListener('pointercancel', () => { if (grip) grip.page.style.transform = ''; grip = null; });
-        sheet.addEventListener('pointerup', e => {
-            if (grip?.id !== e.pointerId) return;
-            const { page, plan, x, y, mm } = grip, dx = e.clientX - x, dy = e.clientY - y;
-            grip = null; page.style.transform = '';
-            if (Math.hypot(dx, dy) < 4) return;
-            move(plan, dx * mm, dy * mm);
+        sheet.addEventListener('pointermove', e => {
+            if (!grip || !fingers.has(e.pointerId)) return;
+            fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            const s = fingers.size > 1 ? spread() : { x: e.clientX, y: e.clientY };
+            if (!grip.moved && !grip.size && Math.hypot(s.x - grip.x, s.y - grip.y) < 4) return;
+            grip.moved = true;
+            let { scale } = grip.plan;
+            if (grip.size && s.size && !simulationOf(project())) {
+                const wanted = scale * grip.size / s.size;
+                scale = [...ZOOMS, scale].reduce((a, b) => Math.abs(Math.log(b / wanted)) < Math.abs(Math.log(a / wanted)) ? b : a);
+            }
+            put(grip.plan, grip.place, paperAt(s.x, s.y), scale);
         });
+        const release = e => {
+            if (!fingers.delete(e.pointerId)) return;
+            if (fingers.size) { const [f] = fingers.values(); hold(f.x, f.y); return; } // viens pirksts turpina vilkt
+            grip = null;
+            settle();
+        };
+        sheet.addEventListener('pointerup', release);
+        sheet.addEventListener('pointercancel', release);
+        // Rullītis virs kartes tuvina ap peli. Ārpus kartes rāmja tas ritina kā parasti. Telefona izkārtojumā lapa ritinās, tāpēc tur vajag Ctrl + rullīti.
+        sheet.addEventListener('wheel', e => {
+            if (!e.deltaY || !sheet.firstElementChild) return;
+            if (byPage()) {
+                if (!e.ctrlKey && !inWindow()) return;
+                e.preventDefault();
+                magnify(near * Math.exp(-Math.max(-150, Math.min(150, (e.deltaMode ? e.deltaY * 40 : e.deltaY) * (e.ctrlKey && Math.abs(e.deltaY) < 40 ? 5 : 1))) * .0018), e.clientX, e.clientY);
+                return;
+            }
+            if (!base() || readOnly || busy) return;
+            const at = paperAt(e.clientX, e.clientY);
+            if (!inFrame(at) || !e.ctrlKey && !inWindow()) return;
+            e.preventDefault();
+            if (grip) return;
+            const size = e.deltaMode ? e.deltaY * 40 : e.ctrlKey && Math.abs(e.deltaY) < 40 ? e.deltaY * 6 : e.deltaY;
+            if (wheel * size < 0) wheel = 0;
+            wheel += size;
+            const steps = Math.trunc(wheel / 80);
+            if (steps) { wheel -= steps * 80; zoomBy(Math.max(-1, Math.min(1, -steps)), at); }
+            if (hand) settleSoon();
+        }, { passive: false });
+        sheet.addEventListener('pointerleave', () => { if (!grip) settle(); });
         // Karti lapā pabīda par dotajiem milimetriem (pa labi, uz leju).
         function move(plan, dx, dy) {
-            const { frame } = plan, place = engine.pagePlace(plan)({ x: frame.x + frame.w / 2 - dx, y: frame.y + frame.h / 2 - dy });
-            const at = ['lks92', 'local'].includes(plan.plane) ? place : engine.geo.toPlane(engine.geo.fromPlane(place, plan.plane), 'lks92');
-            change(p => setCenter(p, at));
+            const { frame } = plan, at = { x: frame.x + frame.w / 2, y: frame.y + frame.h / 2 };
+            put(plan, engine.pagePlace(plan)(at), { x: at.x + dx, y: at.y + dy }, plan.scale);
+            settle();
         }
         // Telefonā un ar tastatūru: katrs solis pārvieto drukājamo laukumu par 20 mm lapā.
-        const nudge = h('div', { class: 'row map-nudge', hidden: true, role: 'group', 'aria-label': t('Pārvietot kartes laukumu', 'Move the map area') }, h('span', { class: 'muted' }, t('Pārvietot laukumu', 'Move area')),
+        const arrows = [], nudgeWord = h('span', { class: 'muted' }, t('Pārvietot laukumu', 'Move area'));
+        const nudge = h('div', { class: 'row map-nudge', hidden: true, role: 'group', 'aria-label': t('Pārvietot kartes laukumu', 'Move the map area') }, nudgeWord,
             [['←', t('pa kreisi', 'left'), 20, 0], ['↑', t('uz augšu', 'up'), 0, 20], ['↓', t('uz leju', 'down'), 0, -20], ['→', t('pa labi', 'right'), -20, 0]].map(([sign, name, dx, dy]) => {
-                const b = button(sign, () => { if (movable && !busy) { move(movable, dx, dy); b.focus(); } }, 'iconbtn', { 'aria-label': t('Pārvietot laukumu ', 'Move the area ') + name });
+                const b = button(sign, () => { if (byPage()) shiftPage(-dx * 4, dy * 4 * -1); else if (movable && !busy) move(movable, dx, dy); b.focus(); }, 'iconbtn', { 'aria-label': t('Pārvietot laukumu ', 'Move the area ') + name });
+                arrows.push([b, name]);
                 return b;
             }), navigator.maxTouchPoints > 0 && button(t('Vilkt ar pirkstu', 'Drag with a finger'), e => {
                 finger = !finger;
@@ -159,16 +321,86 @@ const routeMapPrint = (() => {
                 e.currentTarget.classList.toggle('on', finger);
                 e.currentTarget.setAttribute('aria-pressed', String(finger));
             }, '', { 'aria-pressed': 'false' }));
-        // Datorā lapa ietilpst loga augstumā; sīkumu apskatei to var parādīt visā platumā.
-        const zoomText = () => sheet.classList.contains('wide') ? '⤡ ' + t('Samazināt lapu', 'Shrink the page') : '⤢ ' + t('Palielināt lapu', 'Enlarge the page');
-        const zoom = button(zoomText(), () => { sheet.classList.toggle('wide'); zoom.textContent = zoomText(); }, 'sm map-zoom');
+        const scaleNow = h('b', { class: 'map-scale-now', 'aria-live': 'polite' });
+        const zoomer = (sign, steps) => { const b = button(sign, () => { if (byPage()) magnify(near * (steps > 0 ? 1.25 : .8)); else { zoomBy(steps); if (hand) settle(); } b.focus(); }, 'iconbtn'); return b; };
+        const less = zoomer('−', -1), more = zoomer('+', 1), scaleWord = h('span', { class: 'muted' });
+        const modes = [['map', t('Karti', 'Map'), t('Rullītis, vilkšana un pogas maina karti lapā', 'The wheel, dragging and buttons change the map on the page')], ['page', t('Lapu', 'Page'), t('Rullītis, vilkšana un pogas palielina visu lapu tikai ekrānā; izdruka nemainās', 'The wheel, dragging and buttons enlarge the whole page on screen only; the printout does not change')]]
+            .map(([key, label, title]) => { const b = button(label, () => { settle(); handles = key; paintScaler(); }, 'sm', { title }); b.dataset.mode = key; return b; });
+        const fitted = button(t('Ietilpināt lapu logā', 'Fit the page in the window'), fitPage, 'sm', { hidden: true });
+        const switcher = h('div', { class: 'row map-modes', role: 'group', 'aria-label': t('Ko kustināt', 'What to move') }, h('span', { class: 'muted' }, t('Kustināt', 'Move')), modes);
+        function paintScaler() {
+            const whole = byPage();
+            switcher.hidden = !zoomable;
+            for (const b of modes) { const on = b.dataset.mode === (whole ? 'page' : 'map'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+            scaleWord.textContent = whole ? t('Lapa ekrānā', 'Page on screen') : t('Mērogs', 'Scale');
+            scaleNow.textContent = whole ? Math.round(near * 100) + ' %' : scaleText((hand?.plan || zoomable).scale);
+            for (const [b, name] of [[less, whole ? t('Attālināt lapu', 'Zoom the page out') : t('Attālināt karti lapā', 'Zoom the map out')], [more, whole ? t('Tuvināt lapu', 'Zoom the page in') : t('Tuvināt karti lapā', 'Zoom the map in')]]) { b.setAttribute('aria-label', name); b.title = name; }
+            sheet.classList.toggle('movable', !whole && !!movable);
+            sheet.classList.toggle('paged', whole);
+            fitted.hidden = !free && near === 1;
+            for (const [b, name] of arrows) b.setAttribute('aria-label', (whole ? t('Pārvietot lapu ', 'Move the page ') : t('Pārvietot laukumu ', 'Move the area ')) + name);
+            nudgeWord.textContent = whole ? t('Pārvietot lapu', 'Move page') : t('Pārvietot laukumu', 'Move area');
+        }
+        const scaler = h('div', { class: 'row map-scaler', hidden: true, role: 'group', 'aria-label': t('Tālummaiņa', 'Zoom') }, scaleWord, less, scaleNow, more, fitted);
         // Atjauno tikai vietu lapā; mērogs, lapa, teksti, simboli un režģis paliek.
-        const reset = button('↺ ' + t('Atiestatīt novietojumu', 'Reset the position'), () => change((p, d) => resetArea(p, d)), 'sm', { hidden: true });
+        const reset = button('↺ ' + t('Atiestatīt novietojumu', 'Reset the position'), () => { if (trial()) { trials.delete(trialKey()); paint(); } else change((p, d) => resetArea(p, d)); }, 'sm', { hidden: true });
         const make = button(t('Izveidot PDF', 'Create PDF'), makePdf, 'primary');
         // Printera pārbaude ir pieejama vienmēr, arī kamēr drukas iestatījumu vēl nav.
         const tester = () => typeof routeMapPrinter !== 'undefined' && routeMapPrinter.available(engine) && button(t('Printera testa lapas', 'Printer test pages'), () => routeMapPrinter.open({ h, t, button, field, engine, english: ctx.english, fileName: ctx.fileName, page: current()?.page }));
-        const actions = h('div', { class: 'row map-print-do' }, make, tester(), zoom, reset, nudge), stage = h('div', { class: 'map-stage' }, notice, sheet, out);
-        const current = () => project().printProfiles.find(x => x.id === id);
+        const actions = h('div', { class: 'row map-print-do' }, make, tester(), reset, switcher, scaler, nudge), stage = h('div', { class: 'map-stage' }, notice, sheet, out);
+        const trialKey = () => project().id + ' ' + id, saved = () => project().printProfiles.find(x => x.id === id);
+        function trial() {
+            const x = trials.get(trialKey());
+            return x && !ctx.fixed && x.source === JSON.stringify(project().source) ? x : null; // citai kartei vai kalibrēšanai vieta vairs neder
+        }
+        function withTrial(p) {
+            const x = trial();
+            if (!x) return p;
+            p.extent = copyOf(x.extent);
+            if (p.grid.type !== 'none') p.grid.stepM = x.stepM;
+            return p;
+        }
+        function setTrial({ extent, grid }) {
+            const quiet = trial()?.quiet;
+            if (JSON.stringify(extent) === JSON.stringify(saved().extent)) trials.delete(trialKey());
+            else trials.set(trialKey(), { extent: copyOf(extent), stepM: grid.stepM, quiet, source: JSON.stringify(project().source) });
+        }
+        // Drukas iestatījums tā, kā to redz lapā.
+        const current = () => { const p = saved(); return p && withTrial(copyOf(p)); };
+        // Rinda vienmēr aizņem to pašu vietu, lai lapa zem tās nelec.
+        const keeper = h('div', { class: 'row map-keep', role: 'status' });
+        function paintKeeper() {
+            const x = trial();
+            keeper.hidden = !zoomable || ctx.fixed;
+            keeper.replaceChildren(...(!x ? [h('span', { class: 'muted' }, t('Karti lapā var pavilkt un tuvināt. Tas maina tikai šo izdruku, līdz izvēlies saglabāt.', 'You can drag and zoom the map on the page. This changes only this printout until you choose to save.'))]
+                : [h(x.quiet ? 'span' : 'b', {}, x.quiet ? t('Tikai šai izdrukai; karte nav mainīta.', 'For this printout only; the map is unchanged.') : t('Vai šo vietu un mērogu saglabāt arī kartē?', 'Save this place and scale to the map too?')),
+                    button(t('Saglabāt kartē', 'Save to the map'), keepTrial, x.quiet ? 'sm' : 'sm primary'),
+                    !x.quiet && button(t('Nē, tikai šai izdrukai', 'No, this printout only'), () => { x.quiet = true; paintKeeper(); }, 'sm')].filter(Boolean)));
+        }
+        function keepTrial() {
+            settle();
+            if (draft) keep();
+            const plan = zoomable;
+            if (!trial() || !plan) return;
+            if (!commit(d => withTrial(d.printProfiles.find(x => x.id === id)))) return;
+            trials.delete(trialKey());
+            ctx.showPrinted?.(lks(plan), plan.scale, saved().audience === 'participant');
+            say(t('Saglabāts. Sadaļā «Karte» tagad ir tā pati vieta un mērogs.', 'Saved. The Map section now shows the same place and scale.'));
+            paint();
+        }
+        // Kamēr novietojums nav saglabāts, citu iestatījumu maiņa to nesaglabā netīšām: vieta un mērogs paliek izmēģinājumā, pārējais iet projektā.
+        function around(work) {
+            const x = trial();
+            if (!x) return work;
+            return (p, d) => {
+                const q = withTrial(copyOf(p)), { extent, grid } = p, sim = simulationOf(d);
+                work(q, d);
+                const step = grid.type === 'none' ? sim ? sim.stepM : extent.mode === 'fit' ? null : stepFor(extent.scale) : q.grid.stepM !== x.stepM && q.extent.scale === x.extent.scale ? q.grid.stepM : grid.stepM;
+                around.next = copyOf(q);
+                Object.assign(p, q, { extent });
+                if (q.grid.type !== 'none') p.grid = { ...q.grid, stepM: step };
+            };
+        }
         const metres = m => m >= 1000 ? String(m / 1000).replace('.', ',') + ' km' : String(+m.toFixed(1)).replace('.', ',') + ' m';
         const scaleText = s => '1:' + s.toLocaleString('lv-LV');
         const pageText = p => p.size + ' ' + (p.orientation === 'portrait' ? t('stāvus', 'portrait') : t('guļus', 'landscape'));
@@ -176,7 +408,15 @@ const routeMapPrint = (() => {
         function change(work) {
             const pending = draft;
             draft = null;
-            commit(d => { const p = d.printProfiles.find(x => x.id === id); pending?.(p, d); work(p, d); });
+            const all = around(work), run = d => { const p = d.printProfiles.find(x => x.id === id); pending?.(p, d); all(p, d); };
+            around.next = null;
+            if (all === work) commit(run);
+            else {
+                const copy = copyOf(project());
+                run(copy);
+                const next = around.next;
+                if (JSON.stringify(copy) === JSON.stringify(project()) || commit(run)) setTrial(next);
+            }
             paint();
         }
         // Rakstot maina tikai priekšskatījumu; saglabā, kad ievade apstājas vai lauku atstāj. Laukus nepārzīmē, tāpēc kursors paliek vietā.
@@ -277,7 +517,7 @@ const routeMapPrint = (() => {
             const name = audience === 'participant' ? t('Dalībnieka karte', 'Participant map') : t('Vadītāja karte', 'Instructor map');
             let n = project().printProfiles.length + 1;
             while (project().printProfiles.some(x => x.id === 'pp-' + n)) n++;
-            if (commit(d => { d.printProfiles.push(profile(d, audience, 'pp-' + n, name)); })) { id = 'pp-' + n; paint(); }
+            if (commit(d => { d.printProfiles.push(profile(d, audience, 'pp-' + n, name)); })) { id = 'pp-' + n; trials.delete(trialKey()); paint(); }
         }
         const AREAS = {
             // Bez punktiem lapu novieto pēc pašas kartes (dzinējs), un to var pārvietot ar roku.
@@ -305,13 +545,14 @@ const routeMapPrint = (() => {
             notice.replaceChildren(h('div', { class: 'row' }, h('b', {}, t('Ārpus lapas ir ' + n + (one ? ' punkts' : ' punkti'), n + (n === 1 ? ' point is' : ' points are') + ' off the page')), h('span', { class: 'spacer' }),
                 button('×', () => { dismissed = outside; notice.hidden = true; }, 'iconbtn', { 'aria-label': t('Paslēpt paziņojumu', 'Hide the message') })),
                 h('details', { open: !!open }, h('summary', {}, t('Rādīt punktus', 'Show the points')), h('div', { class: 'row' }, list.map(q => canMove
-                    ? button(q.name, () => change(p => setCenter(p, engine.placeToGrid(project(), q.pos, project().source.georef === 'scaled' ? 'local' : 'lks92'))), 'sm', { title: t('Pārvietot lapu pie šī punkta', 'Move the page to this point') })
+                    ? button(q.name, () => tryOut(p => setCenter(p, engine.placeToGrid(project(), q.pos, project().source.georef === 'scaled' ? 'local' : 'lks92'))), 'sm', { title: t('Pārvietot lapu pie šī punkta', 'Move the page to this point') })
                     : h('span', { class: 'chip' }, q.name)))));
         }
-        function shown() {
-            if (!draft) return project();
+        function shown(also) {
+            if (!draft && !also && !trial()) return project();
             const copy = { ...project(), printProfiles: JSON.parse(JSON.stringify(project().printProfiles)) };
-            draft(copy.printProfiles.find(x => x.id === id), copy);
+            const p = copy.printProfiles.find(x => x.id === id);
+            draft?.(p, copy); withTrial(p); also?.(p, copy);
             return copy;
         }
         function middleOf(d) {
@@ -319,8 +560,8 @@ const routeMapPrint = (() => {
             return { e: mid('e'), n: mid('n') };
         }
         function refuse(...content) {
-            turn++; plan = null; movable = null;
-            make.hidden = zoom.hidden = reset.hidden = nudge.hidden = true;
+            turn++; plan = null; movable = zoomable = null;
+            make.hidden = reset.hidden = nudge.hidden = scaler.hidden = switcher.hidden = keeper.hidden = true;
             sheet.classList.remove('movable'); sheet.replaceChildren(); warnOutside([]);
             verdict.replaceChildren(...content);
         }
@@ -328,7 +569,7 @@ const routeMapPrint = (() => {
         function preview() {
             const p = current();
             out.replaceChildren();
-            reset.disabled = p.extent.area !== 'center'; // poga paliek savā vietā, lai lapa nelec
+            reset.disabled = !trial() && p.extent.area !== 'center'; // poga paliek savā vietā, lai lapa nelec
             let result;
             try { result = engine.planPrint(printable(shown(), id), id, optionsFor(engine, shown(), id)); }
             catch (e) { if (!e.code) throw e; refuse(h('p', { class: 'map-warn' }, ctx.explain(e))); return; }
@@ -350,8 +591,11 @@ const routeMapPrint = (() => {
             sheet.style.setProperty('--page-ratio', plan.page.widthMm / plan.page.heightMm);
             Promise.resolve(engine.renderPreview(plan, sheet, files)).catch(e => { console.error(e); if (!closed && mine === turn) say(t('Priekšskatījumu neizdevās parādīt.', 'The preview could not be shown.'), true); });
             movable = !readOnly && plan.scale && plan.center && p.extent.mode === 'fixed' ? plan : null;
-            sheet.classList.toggle('movable', !!movable);
-            make.hidden = zoom.hidden = false; nudge.hidden = reset.hidden = !movable;
+            zoomable = !readOnly && plan.scale && plan.center ? plan : null;
+            scaler.hidden = false;
+            paintKeeper();
+            paintScaler();
+            make.hidden = false; nudge.hidden = reset.hidden = !movable && !trial();
             const warnings = plan.warnings || [], fitted = plan.scale && p.extent.mode === 'fit' ? plan.scale : 0;
             warnOutside(warnings.filter(w => w.code === 'point-outside').flatMap(w => w.ids || []));
             // Drukas tiesības un maršruta līniju studija jau parāda pati.
@@ -363,6 +607,7 @@ const routeMapPrint = (() => {
         }
         const report = (...content) => out.replaceChildren(h('div', {}, content), button('×', () => out.replaceChildren(), 'iconbtn', { 'aria-label': t('Paslēpt paziņojumu', 'Hide the message') }));
         async function makePdf() {
+            settle();
             if (draft) keep(); // PDF ir tieši tas, kas ir ievadīts
             if (busy || !plan) return;
             busy = true; make.disabled = true;
@@ -405,11 +650,12 @@ const routeMapPrint = (() => {
         }
         const controls = () => [...box.querySelectorAll('.map-print-side :is(input,select,button,summary)')];
         function paint() {
-            const list = project().printProfiles, p = current() || list[0];
+            const list = project().printProfiles;
+            id = saved()?.id ?? list[0]?.id;
+            const p = current();
             const focus = controls().indexOf(document.activeElement), tag = document.activeElement?.tagName, top = box.querySelector('.map-print-side')?.scrollTop;
             const add = !readOnly && !ctx.fixed && h('div', { class: 'row' }, button(t('Jauna dalībnieka karte', 'New participant map'), () => create('participant'), 'sm'), button(t('Jauna vadītāja karte', 'New instructor map'), () => create('instructor'), 'sm'));
             if (!p) { box.replaceChildren(h('div', { class: 'card quiet' }, h('h2', {}, t('Vēl nav drukas iestatījumu', 'No print setup yet')), h('p', { class: 'muted map-gap' }, t('Dalībnieka kartē maršruta līnija pēc noklusējuma nav redzama.', 'The route line is hidden on the participant map by default.')), add, tester() && h('div', { class: 'map-gap' }, tester()))); return; }
-            id = p.id;
             draft = null; clearTimeout(timer); clearTimeout(saving);
             const fit = p.extent.mode === 'fit', custom = !fit && (own === id || !SCALES.includes(p.extent.scale));
             const sim = simulationOf(project()), geo = project().source.georef !== 'none', placed = geo && project().source.georef !== 'scaled', gridOn = p.grid.type !== 'none', side = h('div', { class: 'map-print-side' },
@@ -424,7 +670,7 @@ const routeMapPrint = (() => {
 areaChoice(p, fit),
                     rotation(p)),
                     geo && h('p', { class: 'muted map-gap' }, AREAS[!project().points.length && ['route', 'points'].includes(p.extent.area) ? 'empty' : p.extent.area]?.()),
-                    geo && !fit && !readOnly && h('p', { class: 'muted map-gap' }, t('Karti priekšskatījumā var pavilkt ar peli vai pārvietot ar bultiņām. Mērogs nemainās.', 'You can drag the map in the preview with a mouse or move it with the arrows. The scale does not change.')),
+                    geo && !fit && !readOnly && h('p', { class: 'muted map-gap' }, t('Virs lapas izvēlies, ko kustināt. «Karti»: vilkšana maina vietu, rullītis un − / + maina mērogu. «Lapu»: tas pats tikai palielina lapu ekrānā.', 'Choose above the page what to move. “Map”: dragging changes the place, the wheel and − / + change the scale. “Page”: the same only enlarges the page on screen.')),
                     geo && (sim || gridOn && !fit) && readerNote(p)),
                 layerCard(p),
                 section('shows', t('Kas redzams kartē', 'What the map shows'), h('div', { class: 'map-rules' },
@@ -448,9 +694,12 @@ areaChoice(p, fit),
                         !!engine.planAreas && project().plan?.zones.length > 0 && tick(t('Zonas', 'Zones'), zonesShown(p), (x, v) => { x.zones = v; })),
                     p.audience === 'participant' && p.routes.ids.length > 0 && h('p', { class: 'map-warn' }, t('Dalībnieks redzēs maršruta līniju.', 'The participant will see the route line.'))),
                 section('texts', t('Teksti', 'Texts'), h('div', { class: 'fields' }, textFields(p))));
-            box.replaceChildren(h('div', { class: 'map-print-main' }, ctx.newer, project().source.rights.print !== 'allowed' && h('p', { class: 'map-warn' }, t('Šīs kartes drukas tiesības nav apstiprinātas. Pirms izdales pārbaudi kartes lietošanas noteikumus.', 'Print rights for this map are not confirmed. Check its terms before handing it out.')), ownLayers(p), actions, verdict, stage), side);
+            const seenAt = [sheet.scrollLeft, sheet.scrollTop], mainTop = box.querySelector('.map-print-main')?.scrollTop || 0;
+            box.replaceChildren(h('div', { class: 'map-print-main' }, ctx.newer, project().source.rights.print !== 'allowed' && h('p', { class: 'map-warn' }, t('Šīs kartes drukas tiesības nav apstiprinātas. Pirms izdales pārbaudi kartes lietošanas noteikumus.', 'Print rights for this map are not confirmed. Check its terms before handing it out.')), ownLayers(p), actions, keeper, verdict, stage), side);
             const next = controls()[focus];
             side.scrollTop = top || 0;
+            box.querySelector('.map-print-main').scrollTop = mainTop;
+            [sheet.scrollLeft, sheet.scrollTop] = seenAt; // lapa skatā paliek, kur bija
             if (focus >= 0 && next?.tagName === tag) next.focus({ preventScroll: true });
             preview();
         }
@@ -469,7 +718,9 @@ areaChoice(p, fit),
             keep();
             paint();
         })().catch(e => { console.error(e); if (!closed) say(t('Kartes failu neizdevās nolasīt.', 'The map file could not be read.'), true); });
-        return { node: box, close() { closed = true; turn++; clearTimeout(timer); clearTimeout(saving); } };
+        return { node: box, close() {
+            if (hand && !ctx.fixed && saved()) { const p = current(); byHand(hand)(p); setTrial(p); }
+            closed = true; turn++; clearTimeout(handTimer); cancelAnimationFrame(frameId); clearTimeout(timer); clearTimeout(saving); } };
     }
     return { open, profile, fieldsOf, setFields, setCenter, setArea, resetArea, setScale, setFit, setSimulated, simulationOf, stepFor, printable, shownPoints, alternatives, mismatches };
 })();
