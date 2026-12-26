@@ -83,7 +83,7 @@ const routeMapEdits = (() => {
     function setPrinted(d, { realScale, scale }, real, as) {
         d.grid = { type: 'none', simulation: { realScale, scale, anchor: { e: Math.round(real.e), n: Math.round(real.n) }, as: { ...as } } };
         d.participantView.grid = false;
-        for (const x of d.printProfiles) { x.grid = { type: 'none' }; x.frame.coordinates = false; }
+        for (const x of d.printProfiles) { x.grid = { type: 'none' }; x.frame.coordinates = false; if (x.extent.mode === 'fixed') x.extent.scale = realScale; }
     }
     // Simulētais mācību režģis: `corner` ir īstā LKS-92 vieta, no kuras uz austrumiem un ziemeļiem sākas izdomātie numuri.
     const START = { e: 10000, n: 20000 };

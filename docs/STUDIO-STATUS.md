@@ -4,7 +4,7 @@
 
 **Atjaunots:** 2026-12-26 21:00 (Rīga). **Stāvoklis:** kalibrēšana pārkārtota pēc īpašnieka aprobācijas piezīmēm; praktiskā aprobācija sākas no jauna. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
 
-**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.476**, dzinējs 0.25.0.
+**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.477**, dzinējs 0.25.1.
 
 ## Kur ir darbs
 
@@ -39,6 +39,7 @@ Visas Studio pamatfunkcijas vienā ciklā, secīgi, tad **viena** kopīga prakti
 | Drukas daļā nav testa lapu mērīšanai, printeri nevar iestatīt | izdarīts: «Printera testa lapas» drukas daļā un RouteMap sākumā |
 | Uz kartēm visur vajag sarkanu kursoru, arī kalibrējot | izdarīts dzinējā: visām kartēm, arī RouteWrite |
 | Pēc kalibrēšanas redzama tikai sava karte; nevar ieslēgt tiešsaistes karti un mainīt caurspīdību | izdarīts: «Slāņi» arī savai kartei; pēc kalibrēšanas ieslēgts uzreiz |
+| Karti nevar izdrukāt bez kontrolpunktiem | kļūda, salabota: lapas vidu noteica tikai pēc maršruta punktiem |
 | Darba laikā jāvar nomainīt lokālo karti | izdarīts: «Mainīt karti» rīkjoslā, telefonā «Slāņi» → «Nomainīt karti» |
 | Jāvar izslēgt īstās koordinātas, ja kartē jau ir simulētās | izdarīts: «Izslēgt īstās koordinātas» logos «Režģis» un «Slāņi» |
 | Uz savas kartes režģi neuzliek | kļūda, salabota: līnijas bija zem kartes attēla, redzami bija tikai numuri |
@@ -48,6 +49,7 @@ Visas Studio pamatfunkcijas vienā ciklā, secīgi, tad **viena** kopīga prakti
 
 ## Kas izdarīts dzinējā
 
+- 0.25.1: drukas teritorija bez punktiem ir savas kartes vidus vai pēdējais skats; bez maršruta – visi punkti.
 - 0.25.0: `replaceSource` un `sameShape`: savas kartes maiņa, punktiem paliekot savās vietās.
 - 0.24.0: `createMap`/`update` ar `under` rāda tiešsaistes karti zem kalibrēta attēla (`map/online-under.js`); attēls ir savā līmenī zem režģa; `matchCalibration` atdod `layerId`.
 - 0.23.1: sarkanie kursori visām kartēm (`map/map.css`, `--vce-cur-…`); agrāk tie bija tikai Studio stilā.
@@ -104,7 +106,7 @@ Nav pārņemts: V1 maršruts pa ceļiem (OSRM) un augstuma profils. Tiem vajag �
 ## Zināmās problēmas
 
 - `write-map-panel`, palaists vienlaikus ar citiem pārlūka testiem, reizēm nepaspēj; viens pats iziet.
-- Dzinējs 0.25.0 un `engine.lock.json` sakrīt; būvei ROUTE_MAP_ENGINE_UNPINNED vairs nevajag.
+- Dzinējs 0.25.1 un `engine.lock.json` sakrīt; būvei ROUTE_MAP_ENGINE_UNPINNED vairs nevajag.
 - Karti no adreses var ielādēt tikai tad, ja vietne to atļauj (CORS); citādi Studio lūdz failu lejupielādēt. Starpniekserveri neliek.
 
 ## Nākamais solis

@@ -119,6 +119,26 @@ module.exports = async ({ browser, site }) => {
             assert.deepEqual([grid.type, participantView.grid, grid.simulation.as, grid.simulation.scale / grid.simulation.realScale], ['none', false, { e: 25000, n: 41000 }, 5]);
             const { e, n } = plane(300, 700), miss = phone ? 5 : 2;
             assert.ok(Math.abs(grid.simulation.anchor.e - e) <= miss && Math.abs(grid.simulation.anchor.n - n) <= miss, JSON.stringify(grid.simulation.anchor));
+            // The map prints before any point: the middle of the own map, at its real scale, with nothing drawn over it.
+            const editor = page.url();
+            await page.goto(editor.replace(/(#[^/]*).*$/, '$1/print'));
+            await press('Jauna dalībnieka karte');
+            await page.locator('.map-sheet canvas, .map-sheet img, .map-sheet svg').first().waitFor();
+            await page.getByText('lapas vidū ir kartes vidus').waitFor({ state: 'attached' });
+            assert.equal(await page.getByText('Nav ko drukāt').count(), 0);
+            const print = await page.evaluate(() => { const d = routeMapStore.create({ storage: localStorage }).get(location.hash.slice(1).split('/')[0]), r = mapEngine.planPrint(d, d.printProfiles[0].id, {}); return { scale: r.plan.scale, e: mapEngine.geo.toPlane(r.plan.center, 'lks92').e, kinds: [...new Set(r.plan.items.map(i => i.kind))] }; });
+            assert.equal(print.scale, 5000);
+            assert.ok(Math.abs(print.e - REAL.e - W / 2) < 2, JSON.stringify(print));
+            assert.ok(!print.kinds.some(k => k.startsWith('grid')), print.kinds.join());
+            await page.waitForTimeout(500);
+            await look('druka');
+            const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /PDF/ }).last().click()]);
+            assert.match(pdf.suggestedFilename(), /\.pdf$/);
+            if (shots) await pdf.saveAs(path.join(shots, `druka-${name}.pdf`));
+            await page.goto(editor);
+            await page.locator('.map-canvas img.leaflet-image-layer').waitFor();
+            await page.waitForTimeout(300);
+
             // Another crossing reads as on the map, and nothing real is shown for the point.
             await press('Sākt likt punktus');
             await tap(700, 300);

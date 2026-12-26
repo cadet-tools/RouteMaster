@@ -23,7 +23,7 @@ const routeMapPrint = (() => {
         const scale = sim?.realScale || project.view?.taskScale || 25000; // uzdevuma mērogs, ja vadītājs to izvēlējies
         return {
             id, name, audience, page: { size: 'A4', orientation: 'landscape', marginsMm: [10, 10, 10, 10] },
-            extent: { area: 'route', paddingM: 200, mode: geo ? 'fixed' : 'fit', scale: geo ? scale : null, rotationDeg: 0 },
+            extent: { area: 'route', ...(!project.points.length && project.view?.center && { viewCenter: { ...project.view.center } }), paddingM: 200, mode: geo ? 'fixed' : 'fit', scale: geo ? scale : null, rotationDeg: 0 },
             layers: null, // tie paši, kas redaktorā; savus slāņus vadītājs izvēlas apzināti
             map: { opacity: 1 }, // kartes košums tikai šai drukai
             grid: placed && !printed ? { type: project.grid.type === 'mgrs' ? 'mgrs' : 'lks92', stepM: sim?.stepM ?? stepFor(scale), ...GRID } : { type: 'none' },
@@ -280,6 +280,8 @@ const routeMapPrint = (() => {
             if (commit(d => { d.printProfiles.push(profile(d, audience, 'pp-' + n, name)); })) { id = 'pp-' + n; paint(); }
         }
         const AREAS = {
+            // Bez punktiem lapu novieto pēc pašas kartes (dzinējs), un to var pārvietot ar roku.
+            empty: () => project().source.kind === 'online' ? t('Kartē nav punktu, tāpēc lapas vidū ir pēdējais skats. Lapu vari pārvietot ar roku.', 'The map has no points, so the page is centred on the last view. You can move the page by hand.') : t('Kartē nav punktu, tāpēc lapas vidū ir kartes vidus. Lapu vari pārvietot ar roku.', 'The map has no points, so the page is centred on the middle of the map. You can move the page by hand.'),
             route: () => t('Lapas vidū ir izvēlētā maršruta punkti.', 'The page is centred on the points of the chosen route.'),
             points: () => t('Lapas vidū ir visi projekta punkti, arī tie, kas nav maršrutā.', 'The page is centred on all points of the project, including those outside the route.'),
             view: () => t('Lapas vidū ir vieta, kas pēdējā bija redzama kartes redaktora vidū.', 'The page is centred on the place last seen in the middle of the map editor.'),
@@ -421,7 +423,7 @@ const routeMapPrint = (() => {
                     geo && custom && !sim && ownScale(p),
 areaChoice(p, fit),
                     rotation(p)),
-                    geo && h('p', { class: 'muted map-gap' }, AREAS[p.extent.area]?.()),
+                    geo && h('p', { class: 'muted map-gap' }, AREAS[!project().points.length && ['route', 'points'].includes(p.extent.area) ? 'empty' : p.extent.area]?.()),
                     geo && !fit && !readOnly && h('p', { class: 'muted map-gap' }, t('Karti priekšskatījumā var pavilkt ar peli vai pārvietot ar bultiņām. Mērogs nemainās.', 'You can drag the map in the preview with a mouse or move it with the arrows. The scale does not change.')),
                     geo && (sim || gridOn && !fit) && readerNote(p)),
                 layerCard(p),

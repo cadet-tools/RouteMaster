@@ -1,5 +1,15 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-26 · V5.19.0, septītā testa versija — druka bez punktiem
+
+Dzinējs 0.25.1. Pēc īpašnieka piezīmes aprobācijā. Publiski paliek 5.18.0.
+
+- **Kļūda:** drukas teritorija pēc noklusējuma ir «Maršruts», tāpēc karti bez punktiem vai bez maršruta nevarēja izdrukāt («Nav ko drukāt»).
+- Tagad bez maršruta lapas vidū ir visi punkti; bez punktiem savas kartes vidus, bet tiešsaistes kartei pēdējais skats. «Ietilpināt lapā» savai kartei bez punktiem parāda to visu.
+- Paziņojums «Nav ko drukāt» paliek tikai tiešsaistes kartei, kas redaktorā vēl nav atvērta.
+- Izslēdzot īstās koordinātas, esošie drukas iestatījumi pāriet uz kartes īsto mērogu.
+- Testi: `print.test.js`, `map-under` (druka un PDF bez punktiem).
+
 ## 2026-12-26 · V5.19.0, sestā testa versija — savas kartes maiņa darba laikā
 
 Dzinējs 0.25.0. Pēc īpašnieka piezīmes aprobācijā. Publiski paliek 5.18.0.
