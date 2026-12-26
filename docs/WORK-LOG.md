@@ -1,5 +1,9 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-26 · V5.19.0, ceturtā testa versija — sarkans kursors uz visām kartēm
+
+Dzinējs 0.23.1. Īpašnieka prasība: uz kartēm visur sarkans kursors, arī kalibrējot. Agrāk tas bija tikai Studio kartes stilā, tāpēc kalibrēšanas un mēroga logā, RouteWrite kartē un instrumentiem to nebija. Tagad to dod dzinējs visām kartēm: roka, satverta roka, rādītājs un krustiņš, kur klikšķis liek punktu. Jauns `tests/map-cursor.cjs`. Publiski paliek 5.18.0.
+
 ## 2026-12-26 · V5.19.0, trešā testa versija — printera testa lapas
 
 Dzinējs 0.23.0. Iemesls: īpašnieks konstatēja, ka drukas daļā nav lapu mērīšanai, tāpēc printeri nevar iestatīt. Repozitoriju vēsturē tādu lapu nebija; īpašnieks atsūtīja savu «Drukas mēroga pārbaude, A4 ainava», un 1. lapa ir pēc tās. Publiski paliek 5.18.0.

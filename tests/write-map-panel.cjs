@@ -121,6 +121,7 @@ async function main(dir) {
         if (await real(page)) for (let i = 0; i < 2; i++) { await page.locator('#rwm-canvas .leaflet-control-zoom-in').click(); await page.waitForTimeout(400); }
         const place = await map(page);
         // Drag the map, then to the card and back: same place, same card, same scroll.
+        if (await real(page)) await require('./map-cursor.cjs')(page, 'RouteWrite');
         const box = await page.locator('#rwm-canvas').boundingBox();
         await page.mouse.move(200, box.y + 300); await page.mouse.down(); await page.mouse.move(260, box.y + 350, { steps: 6 }); await page.waitForTimeout(150); await page.mouse.up();
         await page.waitForTimeout(400);

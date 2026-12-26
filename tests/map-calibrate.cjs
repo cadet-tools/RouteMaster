@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { run } = require('./map-flow.cjs');
+const redCursor = require('./map-cursor.cjs');
 
 // A picture and a PDF page tied to an online map in RouteMap Studio with the real engine (built as for tests/map-to-grade.cjs).
 // The picture has a known scale and turn, and places on the online map are worked out from the tile addresses, so the result is
@@ -100,9 +101,11 @@ module.exports = async ({ browser, site }) => {
                 const box = await page.locator('[data-part=search] button').boundingBox();
                 assert.ok(box.x + box.width <= options.viewport.width, 'the search button is on the screen');
                 await look(title + '-abas');
+                await redCursor(page, name + ' abas');
                 await part('overlay').click();
                 await page.waitForFunction(() => document.querySelector('.vcm-overlay')?.complete);
                 await look(title + '-parklajums');
+                await redCursor(page, name + ' parklajums');
                 await part('done').click();
                 await page.getByText('Karte ir kalibrēta').first().waitFor();
                 assert.equal(await page.locator('.studio-panel:not(.shut)').count(), phone ? 0 : 1, 'the panel is back as it was before the choice');
@@ -112,11 +115,13 @@ module.exports = async ({ browser, site }) => {
                 // A finger or a mouse hits whole screen pixels; on a phone the whole 8 km fit in 360 of them.
                 assert.ok(off < (phone ? 70 : 40), `${name} ${title}: ${off.toFixed(1)} m`);
                 await look(title + '-studio');
+                await redCursor(page, name + ' studio');
             }
 
             // One map at a time: all points on the own map, then the same ones online; the overlay opens by itself.
             const steps = await create(name + ' pa vienai', png);
             await look('veidi');
+            await redCursor(page, name + ' veidi');
             await tap(await page.locator('.map-canvas').boundingBox().then(b => [b.x + b.width - 30, b.y + b.height * .15]));
             assert.equal(await page.locator('.map-tie').count(), 0, 'before a way is chosen, a click on the map asks for no coordinates');
             // The offer can be put off and opened again.
@@ -136,6 +141,7 @@ module.exports = async ({ browser, site }) => {
             };
             await online(PLACES[0], 0);
             await look('pa-vienai-2');
+            await redCursor(page, name + ' pa-vienai-2');
             // The way can be changed at any time, here and back from the coordinates, and no point is lost.
             await part('split').click();
             await online(PLACES[1], 1);

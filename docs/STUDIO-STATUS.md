@@ -4,7 +4,7 @@
 
 **Atjaunots:** 2026-12-26 21:00 (Rīga). **Stāvoklis:** kalibrēšana pārkārtota pēc īpašnieka aprobācijas piezīmēm; praktiskā aprobācija sākas no jauna. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
 
-**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.473**, dzinējs 0.23.0.
+**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.474**, dzinējs 0.23.1.
 
 ## Kur ir darbs
 
@@ -37,10 +37,12 @@ Visas Studio pamatfunkcijas vienā ciklā, secīgi, tad **viena** kopīga prakti
 | Veidu jāvar mainīt jebkurā brīdī, ne tikai sākumā | izdarīts: pārslēgs ir gan logā, gan koordinātu panelī |
 | Dalīto ekrānu jāpamana uzreiz, plūsma jāsakārto | izdarīts: izvēle atveras pati pēc kartes ielikšanas |
 | Drukas daļā nav testa lapu mērīšanai, printeri nevar iestatīt | izdarīts: «Printera testa lapas» drukas daļā un RouteMap sākumā |
+| Uz kartēm visur vajag sarkanu kursoru, arī kalibrējot | izdarīts dzinējā: visām kartēm, arī RouteWrite |
 | RouteMap Studio nav kājenes | izdarīts: sākumā un datorā arī darba skatā |
 
 ## Kas izdarīts dzinējā
 
+- 0.23.1: sarkanie kursori visām kartēm (`map/map.css`, `--vce-cur-…`); agrāk tie bija tikai Studio stilā.
 - 0.23.0: `planPrinterTest`, `printerTestSizes`, `checkPrinter`; `renderPdf` pieņem vairākus plānus un liek tos vienā PDF.
 - 0.22.0: `matchCalibration` saņem `method` (`split` vai `steps`), `waiting` (punkti, kas ir tikai savā kartē) un `manual` (rāda «Ar koordinātām»). Ja izvēlas koordinātas, atbildē ir `next: 'coordinates'` un `waiting`. Bez jaunajiem laukiem viss strādā kā agrāk, tāpēc V2 lapa nav mainīta.
 
@@ -84,6 +86,7 @@ Nav pārņemts: V1 maršruts pa ceļiem (OSRM) un augstuma profils. Tiem vajag �
 - Pirms izvietošanas vēlreiz ar gala kodu (`925c656`, dzinējs `d696c2b`): dzinējs 125 no 125 vienības un 94 no 94 pārlūka testi, dzinēja būve sakrīt ar `engine.lock.json`; RouteMaster 6 ātrie un 19 pārlūka testi.
 - Izvietošana ([51912280179](https://github.com/cadet-tools/RouteMaster/actions/runs/51912280179)): sekmīga; vides failu un ieejas pārbaude, septiņi pārlūka ceļi izvietotajā vidē un ceļš ar testa Apps Script izgāja. Kalibrēšana, plānotājs un simulētais režģis izvietotajā vidē atsevišķi nav izieti, tikai lokāli ar to pašu kodu.
 - Pēc kalibrēšanas pārkārtošanas (dzinējs 0.22.0): dzinējs 125 no 125 vienības, 97 no 97 pārlūka testi un V2 `calibration` 17 no 17. RouteMaster: `map-calibrate` (dators un telefons), `map-mgrs`, `map-to-grade`, `routemap-ui`, `map-plan`, `map-simulated-ui`, `map-context`, `map-nav`, `map-group`, `map-same-version`, `routemap-print-ui`, `routemap-contract`, `routemap-store`, `map-integration`. Skati apskatīti latviski un angliski, gaiši un tumši, datorā un telefona izmērā.
+- Sarkanais kursors (dzinējs 0.23.1): `matcher` 14 no 14; `tests/map-cursor.cjs` pārbauda visu kartes laukumu Studio, abos kalibrēšanas veidos, pārklājumā (`map-calibrate`) un RouteWrite (`write-map-panel`).
 - Printera testa lapas (dzinējs 0.23.0): dzinējs 129 no 129 vienības un 78 no 78 `engine.browser`; jauns `map-printer-test` (dators un telefons, īsts PDF), `routemap-ui`, `routemap-print-ui`, `routemap-print-simulated`, `routemap-store`, `map-same-version`, `map-plan`, `map-integration`. PDF izmērīts 600 punktos collā: H, V, K40 un K20 sakrīt ar īpašnieka lapu līdz 0,05 mm. **Uz papīra nav pārbaudīts.**
 - Otrā izvietošana ([51992098588](https://github.com/cadet-tools/RouteMaster/actions/runs/51992098588)): sekmīga, 5.19.471 (`fa13a96`), dzinējs 0.22.0; visi 9 darbi izgāja. Jaunā kalibrēšanas izvēle pārbaudīta tikai lokāli ar to pašu kodu.
 - Nav pārbaudīts: Firefox un WebKit, īsts telefons, īsti skenējumi, PDF ar paroli, īsti karšu serveri, papīrs.
@@ -91,7 +94,7 @@ Nav pārņemts: V1 maršruts pa ceļiem (OSRM) un augstuma profils. Tiem vajag �
 ## Zināmās problēmas
 
 - `write-map-panel`, palaists vienlaikus ar citiem pārlūka testiem, reizēm nepaspēj; viens pats iziet.
-- Dzinējs 0.23.0 un `engine.lock.json` sakrīt; būvei ROUTE_MAP_ENGINE_UNPINNED vairs nevajag.
+- Dzinējs 0.23.1 un `engine.lock.json` sakrīt; būvei ROUTE_MAP_ENGINE_UNPINNED vairs nevajag.
 - Karti no adreses var ielādēt tikai tad, ja vietne to atļauj (CORS); citādi Studio lūdz failu lejupielādēt. Starpniekserveri neliek.
 
 ## Nākamais solis
