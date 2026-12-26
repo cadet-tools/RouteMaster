@@ -94,7 +94,10 @@ const routeMapParticipant = (() => {
                 need(Array.isArray(c.lines) && c.lines.length >= 1 && c.lines.length <= 2 && image.grid?.type === 'none', 'image.calibration');
                 for (const x of c.lines) { shape(x, ['a', 'b', 'lengthM'], 'image.calibration'); need(within(x.lengthM, .001, 1e7), 'image.calibration'); for (const end of [x.a, x.b]) { shape(end, ['x', 'y'], 'image.calibration'); need(Object.values(end).every(v => within(v, -1e7, 1e7)), 'image.calibration'); } }
             } else if (c !== null) {
-                shape(c, ['grid', 'pairs', 'residualM'], 'image.calibration');
+                shape(c, ['grid', 'pairs', 'residualM', ...('fit' in c ? ['fit'] : []), ...('gridArea' in c ? ['gridArea'] : [])], 'image.calibration');
+                need(!('fit' in c) || c.fit === 'straight', 'image.calibration');
+                // Laukums, ārpus kura režģi nerāda.
+                if ('gridArea' in c) { const a = c.gridArea; shape(a, ['x', 'y', 'w', 'h'], 'image.calibration'); need(within(a.x, 0, image.widthPx) && within(a.y, 0, image.heightPx) && within(a.w, 1, image.widthPx) && within(a.h, 1, image.heightPx), 'image.calibration'); }
                 need(c.grid === 'lks92' && (c.residualM === null || within(c.residualM, 0, 1e6)) && Array.isArray(c.pairs) && c.pairs.length >= 2 && c.pairs.length <= 20, 'image.calibration');
                 for (const x of c.pairs) { shape(x, ['x', 'y', 'e', 'n'], 'image.calibration'); need(Object.values(x).every(v => within(v, -1e7, 1e7)), 'image.calibration'); }
             }
@@ -124,8 +127,8 @@ const routeMapParticipant = (() => {
     // Pārbaudes punkti, izslēgtie punkti un robeža ir vadītāja darba dati, tāpēc nodod tikai to, no kā rodas kartes vieta.
     function calibrationOf({ georef, calibration: c }) {
         if (georef !== 'calibrated' && georef !== 'scaled') return null;
-        const { grid, pairs, residualM, lines } = JSON.parse(JSON.stringify(c));
-        return georef === 'scaled' ? { lines } : { grid, pairs, residualM };
+        const { grid, pairs, residualM, lines, fit, gridArea } = JSON.parse(JSON.stringify(c));
+        return georef === 'scaled' ? { lines } : { grid, pairs, residualM, ...(fit && { fit }), ...(gridArea && { gridArea }) };
     }
 
     // Vadītāja pusē no publicētās versijas: tikai atļautie lauki, katrs nosaukts. Koordinātas neraksta, tikai vietu kartē.

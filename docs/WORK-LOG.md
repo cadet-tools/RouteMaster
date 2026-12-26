@@ -1,5 +1,17 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-26 · V5.19.0, astotā testa versija — režģis savā kartē
+
+Dzinējs 0.26.0. Pēc īpašnieka piezīmēm aprobācijā. Publiski paliek 5.18.0.
+
+- **Režģa laukums.** «Režģis» → «Nogriezt lieko režģi» (arī «Noformējums»): sarkanu kasti ar 8 rokturiem pavelk līdz kartes malām. Ārpus tās nav ne īstā, ne simulētā režģa: ne Studio, ne drukā, ne dalībnieka kartē. Numuri ir kastes ārpusē. Glabājas `source.calibration.gridArea`, shēmas numurs nemainās; kalibrējot vēlreiz, laukums paliek.
+- **Kāpēc režģis atšķīrās no tiešsaistes kartes.** Projekcija un līniju aprēķins ir tie paši, kas publiskajā 5.18.0. Atšķirību radīja kalibrēšana: no četriem punktiem tā bija afīna un drīkstēja karti sašķiebt, tāpēc neprecīzi klikšķi salieca režģi. Īpašnieka attēlā horizontālās līnijas pa labi cēlās, kaut tur tām jākrīt par 0,14°.
+- Tagad jauna kalibrēšana ir pagrieziens ar savu mērogu platumā un augstumā (`calibration.fit: 'straight'`). Afīno izvēlas tikai tad, ja punkti šķiebumu pierāda (F tests, 1 %).
+- Agrāk saglabātas kalibrēšanas nemainās, lai izdotās kartes un kartītes paliktu tādas pašas. Lai režģi iztaisnotu, karti vēlreiz saglabā kalibrēšanas panelī.
+- **Druka bez punktiem.** 5.19.477 to labi darīja tikai tad, ja tiešsaistes karte bija pabīdīta: skatu saglabā pēc kustības. Tagad nepakustinātai kartei drukā to pašu vidu, ko tā rāda atverot, un bez punktiem teritorijas izvēlē ir «Kartes vidus». Tests `map-print-plain`.
+- Publiskajā 5.18.0 ir tā pati afīnā kalibrēšana; labojums tur nonāks tikai ar nākamo publisko versiju.
+- Testi: `map-grid-area`, `map-grid-truth`; dzinējā `geo/calibration.test.js`, druka un kaste pārlūkā.
+
 ## 2026-12-26 · V5.19.0, septītā testa versija — druka bez punktiem
 
 Dzinējs 0.25.1. Pēc īpašnieka piezīmes aprobācijā. Publiski paliek 5.18.0.

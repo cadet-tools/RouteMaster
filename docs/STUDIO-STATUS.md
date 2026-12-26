@@ -4,7 +4,7 @@
 
 **Atjaunots:** 2026-12-26 21:00 (Rīga). **Stāvoklis:** kalibrēšana pārkārtota pēc īpašnieka aprobācijas piezīmēm; praktiskā aprobācija sākas no jauna. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
 
-**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.477**, dzinējs 0.25.1.
+**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.478**, dzinējs 0.26.0.
 
 ## Kur ir darbs
 
@@ -39,6 +39,9 @@ Visas Studio pamatfunkcijas vienā ciklā, secīgi, tad **viena** kopīga prakti
 | Drukas daļā nav testa lapu mērīšanai, printeri nevar iestatīt | izdarīts: «Printera testa lapas» drukas daļā un RouteMap sākumā |
 | Uz kartēm visur vajag sarkanu kursoru, arī kalibrējot | izdarīts dzinējā: visām kartēm, arī RouteWrite |
 | Pēc kalibrēšanas redzama tikai sava karte; nevar ieslēgt tiešsaistes karti un mainīt caurspīdību | izdarīts: «Slāņi» arī savai kartei; pēc kalibrēšanas ieslēgts uzreiz |
+| Karti bez punktiem joprojām nevar izdrukāt, ja tā tikko izveidota un nav pakustināta | izdarīts: lapas vidus vienmēr ir kartes vidus; punktus likt nevajag |
+| Lokālai kartei jāvar nogriezt lieko režģi (simulēto un īsto) | izdarīts: «Režģis» → «Nogriezt lieko režģi», kaste ar velkamām malām; darbojas arī drukā un dalībnieka kartē |
+| Kāpēc lokālajā kartē režģis ir citāds nekā tiešsaistes kartē | cēlonis atrasts un novērsts: no 4 punktiem kalibrēšana drīkstēja karti sašķiebt. Agrāk kalibrētai kartei: «Kalibrēt» → «Saglabāt kalibrēšanu» |
 | Karti nevar izdrukāt bez kontrolpunktiem | kļūda, salabota: lapas vidu noteica tikai pēc maršruta punktiem |
 | Darba laikā jāvar nomainīt lokālo karti | izdarīts: «Mainīt karti» rīkjoslā, telefonā «Slāņi» → «Nomainīt karti» |
 | Jāvar izslēgt īstās koordinātas, ja kartē jau ir simulētās | izdarīts: «Izslēgt īstās koordinātas» logos «Režģis» un «Slāņi» |
@@ -49,6 +52,7 @@ Visas Studio pamatfunkcijas vienā ciklā, secīgi, tad **viena** kopīga prakti
 
 ## Kas izdarīts dzinējā
 
+- 0.26.0: režģa laukums (`gridFrame`, `setGridArea`); kalibrēšana no 4 punktiem pēc noklusējuma bez šķiebuma (`calibration.fit`).
 - 0.25.1: drukas teritorija bez punktiem ir savas kartes vidus vai pēdējais skats; bez maršruta – visi punkti.
 - 0.25.0: `replaceSource` un `sameShape`: savas kartes maiņa, punktiem paliekot savās vietās.
 - 0.24.0: `createMap`/`update` ar `under` rāda tiešsaistes karti zem kalibrēta attēla (`map/online-under.js`); attēls ir savā līmenī zem režģa; `matchCalibration` atdod `layerId`.
@@ -96,6 +100,7 @@ Nav pārņemts: V1 maršruts pa ceļiem (OSRM) un augstuma profils. Tiem vajag �
 - Pirms izvietošanas vēlreiz ar gala kodu (`925c656`, dzinējs `d696c2b`): dzinējs 125 no 125 vienības un 94 no 94 pārlūka testi, dzinēja būve sakrīt ar `engine.lock.json`; RouteMaster 6 ātrie un 19 pārlūka testi.
 - Izvietošana ([51912280179](https://github.com/cadet-tools/RouteMaster/actions/runs/51912280179)): sekmīga; vides failu un ieejas pārbaude, septiņi pārlūka ceļi izvietotajā vidē un ceļš ar testa Apps Script izgāja. Kalibrēšana, plānotājs un simulētais režģis izvietotajā vidē atsevišķi nav izieti, tikai lokāli ar to pašu kodu.
 - Pēc kalibrēšanas pārkārtošanas (dzinējs 0.22.0): dzinējs 125 no 125 vienības, 97 no 97 pārlūka testi un V2 `calibration` 17 no 17. RouteMaster: `map-calibrate` (dators un telefons), `map-mgrs`, `map-to-grade`, `routemap-ui`, `map-plan`, `map-simulated-ui`, `map-context`, `map-nav`, `map-group`, `map-same-version`, `routemap-print-ui`, `routemap-contract`, `routemap-store`, `map-integration`. Skati apskatīti latviski un angliski, gaiši un tumši, datorā un telefona izmērā.
+- Režģis savā kartē (dzinējs 0.26.0): `map-grid-truth` kalibrē karti ar iedrukātām patiesām līnijām, klikšķiem kļūdoties par 1–2 pikseļiem: lielākā nobīde 6,9 m, slīpums 0,24° pret 0,16° tiešsaistes kartē, līnijas taisnā leņķī, drukā 200 m = 40 mm. `map-grid-area` (dators, telefons). **Nav pārbaudīts ar īpašnieka karti.**
 - Kartes maiņa (dzinējs 0.25.0): četri vienības testi un `map-replace` (dators, telefons) ar zīmētām kartēm. **Nav pārbaudīta ar īpašnieka kartēm.**
 - Tiešsaistes karte zem savas un iedrukātais režģis (dzinējs 0.24.0): dzinējs 129 vienības, 79 `engine.browser`, 20 kalibrēšanas testi. Jaunais dzinēja tests salīdzina vietas ar flīžu adresēm 9° pagrieztai kartei: novirze zem 2 flīzes pikseļiem, arī pēc bīdīšanas un tuvinot. Jauns `map-under` (dators, telefons). **Nav pārbaudīts ar īstiem kartes serveriem un īpašnieka karti.**
 - Sarkanais kursors (dzinējs 0.23.1): `matcher` 14 no 14; `tests/map-cursor.cjs` pārbauda visu kartes laukumu Studio, abos kalibrēšanas veidos, pārklājumā (`map-calibrate`) un RouteWrite (`write-map-panel`).
@@ -106,7 +111,7 @@ Nav pārņemts: V1 maršruts pa ceļiem (OSRM) un augstuma profils. Tiem vajag �
 ## Zināmās problēmas
 
 - `write-map-panel`, palaists vienlaikus ar citiem pārlūka testiem, reizēm nepaspēj; viens pats iziet.
-- Dzinējs 0.25.1 un `engine.lock.json` sakrīt; būvei ROUTE_MAP_ENGINE_UNPINNED vairs nevajag.
+- Dzinējs 0.26.0 un `engine.lock.json` sakrīt; būvei ROUTE_MAP_ENGINE_UNPINNED vairs nevajag.
 - Karti no adreses var ielādēt tikai tad, ja vietne to atļauj (CORS); citādi Studio lūdz failu lejupielādēt. Starpniekserveri neliek.
 
 ## Nākamais solis

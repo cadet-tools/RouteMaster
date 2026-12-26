@@ -289,7 +289,7 @@ const routeMapPrint = (() => {
         };
         function areaChoice(p, fit) {
             const { routes } = project(), wanted = p.extent.routeIds?.find(x => routes.some(r => r.id === x)) || '';
-            return [choose(t('Teritorija', 'Area'), p.extent.area, [['route', t('Maršruts', 'Route')], ['points', t('Visi punkti', 'All points')], ...(fit ? [] : [['view', t('Pēdējais skats', 'Last view')]]), ...(p.extent.area === 'center' ? [['center', t('Pārvietota ar roku', 'Moved by hand')]] : [])], (x, v) => { if (v !== 'center') setArea(x, v, project()); }),
+            return [choose(t('Teritorija', 'Area'), p.extent.area, [...(project().points.length ? [['route', t('Maršruts', 'Route')], ['points', t('Visi punkti', 'All points')]] : [[p.extent.area === 'points' ? 'points' : 'route', t('Kartes vidus', 'Middle of the map')]]), ...(fit ? [] : [['view', t('Pēdējais skats', 'Last view')]]), ...(p.extent.area === 'center' ? [['center', t('Pārvietota ar roku', 'Moved by hand')]] : [])], (x, v) => { if (v !== 'center') setArea(x, v, project()); }),
                 p.extent.area === 'route' && routes.length > 1 && choose(t('Teritorijas maršruts', 'Route for the area'), wanted, [['', t('Kā redzamās līnijas vai visi', 'As the visible lines, or all')], ...routes.map(r => [r.id, r.name])], (x, v) => { if (v) x.extent.routeIds = [v]; else delete x.extent.routeIds; })];
         }
         // Viens paziņojums virs lapas. To atjaunina uz vietas, un lapu tas nepabīda.

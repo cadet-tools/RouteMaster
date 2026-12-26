@@ -117,9 +117,9 @@ const routeMapEditor = (() => {
     function open(ctx) {
         const { h, t, button, field, edit, commit, say, engine } = ctx, edits = routeMapEdits, icon = routeMapIcon;
         const p = () => ctx.project(), readOnly = ctx.readOnly();
-        let view = ctx.tab, mode = 'select', byHand = false, panelBefore = false, selected = null, inRoute = true, cross = null, map = null, closed = false, pairs = [], target = 10, mounted = '', draft = null, clicked = 0, role = null, popup = '', placed = 0, under = null;
+        let view = ctx.tab, mode = 'select', byHand = false, panelBefore = false, selected = null, inRoute = true, cross = null, gridBox = null, map = null, closed = false, pairs = [], target = 10, mounted = '', draft = null, clicked = 0, role = null, popup = '', placed = 0, under = null;
         panel ??= innerWidth > 900;
-        const sourceKey = () => JSON.stringify([p().source.assetId, p().source.page, p().source.georef, p().source.calibration]);
+        const sourceKey = () => { const { gridArea, ...tie } = p().source.calibration || {}; return JSON.stringify([p().source.assetId, p().source.page, p().source.georef, tie]); };
         const canvas = h('div', { class: 'map-canvas', role: 'application', 'aria-label': t('Karte', 'Map') });
         const tools = h('div', { class: 'studio-rail', role: 'toolbar', 'aria-label': t('Kartes rīki', 'Map tools') }), readout = h('p', { class: 'map-readout mono' }), scale = h('p', { class: 'studio-task' }), mark = h('p', { class: 'map-sim studio-sim', hidden: true });
         const hint = h('div', { class: 'studio-hint', role: 'status', hidden: true }), quick = h('div', { class: 'studio-quick' }), pop = h('div', { class: 'studio-pop', hidden: true }), search = h('form', { class: 'studio-search', role: 'search' });
@@ -136,12 +136,14 @@ const routeMapEditor = (() => {
             if (chose && !choosing()) togglePanel(panelBefore);
             else if (!chose && choosing()) panelBefore = panel;
             cross = null;
+            gridBox = next === 'gridarea' ? engine.gridAreaOf(p().source) || wholeMap() : null;
+            if (next === 'gridarea' && innerWidth <= 900) togglePanel(false);
             draft = next === 'zone' ? { type: draft?.type || 'restricted', points: [] } : null;
             if (next === 'calibrate') togglePanel(!choosing());
             // Telefonā panelis aizsedz karti, tāpēc zīmējot zonu tas pazūd.
             if (next === 'zone' && innerWidth <= 900) togglePanel(false);
             canvas.classList.toggle('adding', placing());
-            map?.update({ project: shown(), mode: placing() ? 'add' : 'select', selectedId: selected, zoneDraft: draft, under: underMap() });
+            map?.update({ project: shown(), mode: placing() ? 'add' : 'select', selectedId: selected, zoneDraft: draft, under: underMap(), gridFrame: gridBox });
             paint();
         }
         const placing = () => ['add', 'zone', 'printed'].includes(mode) || (mode === 'calibrate' && byHand);
@@ -236,7 +238,8 @@ const routeMapEditor = (() => {
             try { result = solve(ready); }
             catch (e) { if (!e.code) throw e; say(ctx.explain(e), true); return; }
             const first = !geo();
-            if (!change(d => { d.source = result.source; if (first) { d.grid = { type: 'lks92', stepM: 1000 }; d.participantView.grid = true; } })) return;
+            const cut = engine.gridAreaOf?.(p().source);
+            if (!change(d => { d.source = cut ? engine.setGridArea(result.source, cut) : result.source; if (first) { d.grid = { type: 'lks92', stepM: 1000 }; d.participantView.grid = true; } })) return;
             // Uzreiz redzams, cik labi karte sakrīt: tiešsaistes karte ieslēgta, un slāņu logs ar redzamību atvērts.
             setUnder({ on: true });
             setMode('select');
@@ -303,6 +306,7 @@ const routeMapEditor = (() => {
         function paintHint() {
             hint.classList.toggle('choose', choosing());
             hint.classList.toggle('printed', mode === 'printed');
+            hint.classList.toggle('gridarea', mode === 'gridarea');
             if (mode === 'add') {
                 const next = role || edits.nextRole(p().points), full = p().points.length >= 500;
                 const pick = (key, label) => button(label, () => { role = key; paintHint(); }, next === key ? 'on' : '', { 'aria-pressed': String(next === key) });
@@ -317,6 +321,8 @@ const routeMapEditor = (() => {
                     button(t('Pabeigt', 'Done'), finishZone, 'primary', { disabled: n < 3 }), button(t('Noņemt stūri', 'Remove corner'), () => setDraft({ ...draft, points: draft.points.slice(0, -1) }), '', { disabled: !n }), button(t('Atcelt', 'Cancel'), () => setMode('select')));
             }
             else if (mode === 'printed') hint.replaceChildren(...printedHint());
+            else if (mode === 'gridarea') hint.replaceChildren(h('b', {}, t('Pavelc sarkanās kastes malas līdz kartes malām. Ārpus kastes režģa nebūs.', 'Drag the sides of the red box to the edges of the map. There is no grid outside the box.')),
+                button(t('Saglabāt', 'Save'), saveGridBox, 'primary'), button(t('Visa lapa', 'Whole sheet'), () => { gridBox = wholeMap(); map?.update({ gridFrame: gridBox }); }), button(t('Atcelt', 'Cancel'), () => setMode('select')));
             else if (choosing()) hint.replaceChildren(...chooser());
             else if (mode === 'calibrate' && !byHand) hint.replaceChildren(h('b', {}, t('Punktu pievieno, izvēloties veidu panelī.', 'To add a point, choose a method in the panel.')), button(t('Atcelt', 'Cancel'), () => setMode('select')));
             else if (mode === 'calibrate') hint.replaceChildren(h('b', {}, t('Klikšķini vietās, kurām zini koordinātu.', 'Click places whose coordinates you know.')), button(t('Atcelt', 'Cancel'), () => setMode('select')));
@@ -365,6 +371,24 @@ const routeMapEditor = (() => {
                 u.on && h('div', { class: 'pop-list', role: 'radiogroup', 'aria-label': t('Tiešsaistes karte', 'Online map') }, engine.layers().filter(l => l.kind === 'base').map(l => h('label', {}, h('input', { type: 'radio', name: 'map-under-base', value: l.id, checked: l.id === u.layerId, onchange: () => setUnder({ layerId: l.id }) }), l.title))),
                 u.on && h('p', { class: 'muted' }, t('To redzi tikai tu Studio. Dalībnieka kartē un drukā ir tikai tava karte.', 'Only you see it, in Studio. The participant map and prints have only your map.'))];
         }
+        // Režģa laukums savā kartē: režģis, īstais vai simulētais, neiet pāri kartes malām ne ekrānā, ne drukā.
+        const canCut = () => !online() && geo() && !readOnly && p().grid.type !== 'none' && !!engine.setGridArea;
+        const wholeMap = () => ({ x: 0, y: 0, w: p().source.widthPx, h: p().source.heightPx });
+        function startGridBox() {
+            if (popup) openPop('');
+            setMode('gridarea');
+            // Visām malām jābūt satveramām: ne zem meklētāja, ne zem šīs joslas.
+            const box = canvas.getBoundingClientRect(), bar = hint.getBoundingClientRect(), over = search.getBoundingClientRect();
+            map?.resize?.();
+            map?.fitMap?.({ top: Math.max(0, over.bottom - box.top), bottom: Math.max(0, box.bottom - bar.top) });
+        }
+        function saveGridBox() {
+            const box = gridBox;
+            if (!change(d => { d.source = engine.setGridArea(d.source, box); })) return;
+            setMode('select');
+            say(engine.gridAreaOf(p().source) ? t('Režģis tagad ir tikai kastē, arī drukā.', 'The grid now stays inside the box, in prints too.') : t('Režģis iet līdz lapas malām.', 'The grid reaches the edges of the sheet.'));
+        }
+        const cutBox = () => canCut() && h('div', { class: 'scale-task' }, h('p', {}, h('b', {}, t('Vai režģis iet pāri kartes malām?', 'Does the grid run past the map edges?'))), button(engine.gridAreaOf(p().source) ? t('Mainīt režģa laukumu', 'Change the grid area') : t('Nogriezt lieko režģi', 'Trim the grid'), startGridBox, 'sm'));
         // Savā kartē iedrukāts simulēts režģis: dzinējs neko nezīmē virsū, un īstās koordinātas Studio nerāda.
         const ownGrid = () => !online() && p().grid.type === 'none' && !!sim();
         function printedHint() {
@@ -439,6 +463,7 @@ const routeMapEditor = (() => {
                 if (sim() && id === 'mgrs') x.firstChild.disabled = true;
                 return x;
             })),
+                cutBox(),
                 !online() && geo() && !readOnly && engine.simulations && h('div', { class: 'scale-task' }, h('p', {}, h('b', {}, t('Kartē jau ir iedrukāts mācību režģis?', 'Is a training grid already printed on the map?'))), button(t('Izslēgt īstās koordinātas', 'Turn off real coordinates'), () => setMode('printed'), 'sm')),
                 simulationBox(),
                 printedGrid(),
@@ -508,7 +533,7 @@ const routeMapEditor = (() => {
         }
         const stylePanel = () => [mapStyle(), ...routeMapLook.panel({ h, t, button, field, engine, english: ctx.english(), project: p, readOnly, change, say, target: () => styleTarget, setTarget: key => { styleTarget = key; selected = key.startsWith('id:') ? key.slice(3) : null; map?.update({ selectedId: selected }); paintPanel(); paintReadout(); } })];
         // Režģis un slāņi ir tie paši, kas kartes augšā; noformējot tos meklē šeit, un punktus tam nevajag.
-        const mapStyle = () => (geo() || online()) && h('div', { class: 'studio-mapstyle' }, h('h3', {}, t('Karte un režģis', 'Map and grid')), h('div', { class: 'row' }, geo() && button([icon('grid'), h('span', {}, t('Režģis', 'Grid'))], () => openPop('grid'), 'sm'), (online() || canUnder() || canReplace()) && button([icon('layers'), h('span', {}, t('Slāņi', 'Layers'))], () => openPop('layers'), 'sm')));
+        const mapStyle = () => (geo() || online()) && h('div', { class: 'studio-mapstyle' }, h('h3', {}, t('Karte un režģis', 'Map and grid')), h('div', { class: 'row' }, geo() && button([icon('grid'), h('span', {}, t('Režģis', 'Grid'))], () => openPop('grid'), 'sm'), canCut() && button(t('Režģa laukums', 'Grid area'), startGridBox, 'sm'), (online() || canUnder() || canReplace()) && button([icon('layers'), h('span', {}, t('Slāņi', 'Layers'))], () => openPop('layers'), 'sm')));
         const routePanel = () => [...ctx.routePanel({ select, selected }), legs(), planPanel()];
         const planPanel = () => !!engine.planRoute && routeMapPlan.panel({ h, t, button, field, engine, english: ctx.english(), project: p, route: ctx.route, readOnly, change, say, explain: ctx.explain, fileName: ctx.fileName,
             drawing: mode === 'zone', draw: type => { draft = { type }; setMode('zone'); }, showZone: id => { if (innerWidth <= 900) togglePanel(false); map?.showZone?.(id); }, take: ctx.take });
@@ -644,7 +669,7 @@ const routeMapEditor = (() => {
                 assets = { [p().source.assetId]: blob };
             }
             mounted = sourceKey();
-            map = engine.createMap(canvas, { project: shown(), mode: placing() ? 'add' : 'select', zoneDraft: draft, selectedId: selected, readOnly, assets, under: underMap(), scaleBar: geo() || scaled(), lang: ctx.english() ? 'en' : 'lv' });
+            map = engine.createMap(canvas, { project: shown(), mode: placing() ? 'add' : 'select', zoneDraft: draft, selectedId: selected, readOnly, assets, under: underMap(), gridFrame: gridBox, scaleBar: geo() || scaled(), lang: ctx.english() ? 'en' : 'lv' });
             map.on('click', ({ pos }) => {
                 if (popup) openPop('');
                 if (mode === 'calibrate') { if (!byHand) return; if (pairs.length < 20) { pairs.push({ x: pos.x, y: pos.y, e: '', n: '', check: false, off: false }); map.update({ project: shown() }); paintPanel(); if (!touched) [...body.querySelectorAll('.map-tie tr:has(.map-tie-error) td:nth-child(2) input')].at(-1)?.focus({ preventScroll: true }); } return; }
@@ -653,9 +678,10 @@ const routeMapEditor = (() => {
                 if (readOnly || mode !== 'add') { if (selected) select(null); return; }
                 place(pos);
             });
+            map.on('gridFrameChanged', ({ area }) => { gridBox = area; });
             map.on('pointMoved', ({ id, pos }) => { if (mode === 'printed') { cross.pos = pos; map.update({ project: shown() }); return; } if (mode === 'calibrate') { Object.assign(pairs[+id.slice(4)], { x: pos.x, y: pos.y }); map.update({ project: shown() }); tieErrors(); return; } if (readOnly || !change(d => edits.movePoint(d, id, pos))) map.update({ project: shown() }); else select(id); });
             map.on('pointSelected', ({ id }) => {
-                if (['calibrate', 'printed'].includes(mode)) return;
+                if (['calibrate', 'printed', 'gridarea'].includes(mode)) return;
                 if (mode === 'zone') { addCorner(p().points.find(x => x.id === id).pos); return; }
                 if (mode !== 'link') { select(id); if (view !== 'route') togglePanel(true); return; }
                 const route = ctx.route();
