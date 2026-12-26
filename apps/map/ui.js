@@ -58,6 +58,7 @@ const routeMapUI = (() => {
             input?.select();
         }
 
+        const routeMapPrinterReady = () => typeof routeMapPrinter !== 'undefined' && routeMapPrinter.available(engine);
         // ---- Bibliotēka
         function library() {
             const all = store.list(), shown = all.filter(e => e.state !== 'ok' || (e.value.status === 'archived') === archived);
@@ -66,6 +67,7 @@ const routeMapUI = (() => {
             return [
                 h('div', { class: 'row map-head' }, h('div', {}, h('h1', {}, archived ? t('Arhīvs', 'Archive') : t('Kartes', 'Maps')), h('p', { class: 'muted' }, t('Kartes glabājas šajā ierīcē.', 'Maps are stored on this device.'))), h('div', { class: 'spacer' }),
                     (hidden > 0 || archived) && button(archived ? t('Atpakaļ uz kartēm', 'Back to maps') : t('Arhīvs', 'Archive') + ' (' + hidden + ')', () => { archived = !archived; draw(); }),
+                    !archived && routeMapPrinterReady() && button(t('Printera testa lapas', 'Printer test pages'), () => routeMapPrinter.open({ h, t, button, field, engine, english: () => lang === 'en', fileName })),
                     !archived && button(t('Atvērt failu', 'Open file'), openFile),
                     !archived && button(t('Jauna karte', 'New map'), newMap, 'primary')),
                 lost > 0 && h('p', { class: 'map-warn' }, t('Publicētās versijas, ko šī programma nevar atvērt: ', 'Published versions this program cannot open: ') + lost + '.'),

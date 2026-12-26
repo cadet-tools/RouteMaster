@@ -1,5 +1,16 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-26 · V5.19.0, trešā testa versija — printera testa lapas
+
+Dzinējs 0.23.0. Iemesls: īpašnieks konstatēja, ka drukas daļā nav lapu mērīšanai, tāpēc printeri nevar iestatīt. Repozitoriju vēsturē tādu lapu nebija; īpašnieks atsūtīja savu «Drukas mēroga pārbaude, A4 ainava», un 1. lapa ir pēc tās. Publiski paliek 5.18.0.
+
+- Poga «Printera testa lapas» ir drukas daļā (arī pirms ir drukas iestatījumi un nekalibrētai kartei) un RouteMap sākumā. Karti nevajag, kartes dati nemainās.
+- 1. lapa: H 200 mm, V 100 mm, K40, K20, diagonāle 113,1 mm, mērījumu tabula un printera lauki. A4 stāvus H ir 170 mm, jo 200 mm neietilpst. 2. lapa: 40 mm režģis koordinātu noteicējam, mērogu joslas, līniju biezumi, toņi un lapas stūri.
+- A4 un A3, guļus un stāvus, latviešu un angļu valodā; drukas daļā lapa jau ir tā pati, kas kartei.
+- Logā ieraksta izmērīto. Atbilde: printeris drukā pareizi, kādus procentus iestatīt, platums un augstums atšķiras dažādi, vai kurš mērs jāizmēra vēlreiz. Pieļaujamā novirze ir 0,5 %, bet ne mazāk par 0,5 mm.
+- Lapas iet pa to pašu PDF ceļu kā kartes, tāpēc mērījums attiecas arī uz tām. Mērījumus nesaglabā, un procentus kartei nepieliek: tos iestata printera logā.
+- Testi: dzinējam `printer-test`, šeit jauns `map-printer-test`. Nav pārbaudīts: īsts printeris un papīrs, Firefox, Safari, īsts telefons.
+
 ## 2026-12-26 · V5.19.0, otrā testa versija — kalibrēšanas veida izvēle un kājene
 
 Dzinējs 0.22.0. Iemesls: īpašnieks aprobācijā konstatēja, ka pēc savas kartes ielikšanas Studio prasa koordinātas, bet saskaņošana ar tiešsaistes karti nav pamanāma. Publiski paliek 5.18.0.

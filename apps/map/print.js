@@ -164,7 +164,9 @@ const routeMapPrint = (() => {
         // Atjauno tikai vietu lapā; mērogs, lapa, teksti, simboli un režģis paliek.
         const reset = button('↺ ' + t('Atiestatīt novietojumu', 'Reset the position'), () => change((p, d) => resetArea(p, d)), 'sm', { hidden: true });
         const make = button(t('Izveidot PDF', 'Create PDF'), makePdf, 'primary');
-        const actions = h('div', { class: 'row map-print-do' }, make, zoom, reset, nudge), stage = h('div', { class: 'map-stage' }, notice, sheet, out);
+        // Printera pārbaude ir pieejama vienmēr, arī kamēr drukas iestatījumu vēl nav.
+        const tester = () => typeof routeMapPrinter !== 'undefined' && routeMapPrinter.available(engine) && button(t('Printera testa lapas', 'Printer test pages'), () => routeMapPrinter.open({ h, t, button, field, engine, english: ctx.english, fileName: ctx.fileName, page: current()?.page }));
+        const actions = h('div', { class: 'row map-print-do' }, make, tester(), zoom, reset, nudge), stage = h('div', { class: 'map-stage' }, notice, sheet, out);
         const current = () => project().printProfiles.find(x => x.id === id);
         const metres = m => m >= 1000 ? String(m / 1000).replace('.', ',') + ' km' : String(+m.toFixed(1)).replace('.', ',') + ' m';
         const scaleText = s => '1:' + s.toLocaleString('lv-LV');
@@ -403,7 +405,7 @@ const routeMapPrint = (() => {
             const list = project().printProfiles, p = current() || list[0];
             const focus = controls().indexOf(document.activeElement), tag = document.activeElement?.tagName, top = box.querySelector('.map-print-side')?.scrollTop;
             const add = !readOnly && !ctx.fixed && h('div', { class: 'row' }, button(t('Jauna dalībnieka karte', 'New participant map'), () => create('participant'), 'sm'), button(t('Jauna vadītāja karte', 'New instructor map'), () => create('instructor'), 'sm'));
-            if (!p) { box.replaceChildren(h('div', { class: 'card quiet' }, h('h2', {}, t('Vēl nav drukas iestatījumu', 'No print setup yet')), h('p', { class: 'muted map-gap' }, t('Dalībnieka kartē maršruta līnija pēc noklusējuma nav redzama.', 'The route line is hidden on the participant map by default.')), add)); return; }
+            if (!p) { box.replaceChildren(h('div', { class: 'card quiet' }, h('h2', {}, t('Vēl nav drukas iestatījumu', 'No print setup yet')), h('p', { class: 'muted map-gap' }, t('Dalībnieka kartē maršruta līnija pēc noklusējuma nav redzama.', 'The route line is hidden on the participant map by default.')), add, tester() && h('div', { class: 'map-gap' }, tester()))); return; }
             id = p.id;
             draft = null; clearTimeout(timer); clearTimeout(saving);
             const fit = p.extent.mode === 'fit', custom = !fit && (own === id || !SCALES.includes(p.extent.scale));

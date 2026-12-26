@@ -401,3 +401,15 @@ body.leaflet-dragging .map-canvas,body.leaflet-dragging .map-canvas :is(.leaflet
 .map-page main{padding-bottom:32px}
 @media (max-width:900px),(max-height:699px){.map-page:has(.studio,.map-print)>.foot{display:none}}
 @media print{.map-page>.foot{display:none!important}}
+
+/* Printera testa lapas */
+.printer-dialog{width:min(720px,100vw - 24px);max-width:none}
+.printer-step{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.printer-step h3{margin:0 0 6px}
+.printer-step>.primary{margin-top:10px}
+.printer-out:not(:empty){margin-top:8px}
+.printer-sheets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;margin-top:12px}
+.printer-sheet svg{display:block;max-width:100%;max-height:min(260px,36dvh);margin-inline:auto;border:1px solid var(--line-strong);background:#fff}
+.printer-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:8px}
+.printer-verdict:not(:empty){margin-top:10px;scroll-margin-bottom:20px}
+.printer-ok{margin:0;padding:10px 12px;border-left:4px solid var(--ok,#1d6b3a);border-radius:8px;background:color-mix(in srgb,var(--ok,#1d6b3a) 12%,transparent)}
