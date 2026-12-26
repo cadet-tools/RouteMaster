@@ -2,6 +2,8 @@
 
 Lēmums (2026-12-19): dalījums moduļos nav vērtīgs, ja tas nedarbojas pareizi un vienoti. Vadītāja moduļi tiek sasaistīti vienā vidē. Dalībnieka lietotnes paliek atsevišķas.
 
+Šis dokuments attiecas tikai uz RouteCards un RouteCheck. 6. un 7. solis nav attīstības plāna daļa, un jaunie moduļi uz to negaida ([ROUTE-ROADMAP.md](ROUTE-ROADMAP.md)).
+
 ## Kāpēc pakāpeniski
 
 RouteCards un RouteCheck ir pilnas vecā RouteCheck kopijas ar savām glabātuvēm (`routemaster:routecards:…`, `routemaster:routecheck:…`). Uz tām balstās visi vecie QR, saites un rezerves kopijas. Pārrakstīšana vienā reizē apdraudētu datu savietojamību un jau testētās funkcijas. Tāpēc katrs solis saglabā:

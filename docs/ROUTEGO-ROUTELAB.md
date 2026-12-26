@@ -1,74 +1,83 @@
-# RouteGo un RouteLab: sagatave nākamajam posmam
+# RouteGo, RouteLab un RouteAction
 
-Stāvoklis 2026-12-25. Neviens no šiem moduļiem nav izstrādāts. Šis dokuments pasaka, no kā sākt; tas nav apstiprināts projekts.
+Stāvoklis 2026-12-26: **plānoti moduļi, koda nav.** Šis dokuments apraksta katru moduli un to, uz kā to būvēt. Secība un gatavības kritēriji ir [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md), pārņemamais kods [ROUTE-TAKEOVER.md](ROUTE-TAKEOVER.md), formāti [ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md). RouteDemo un RouteTools: [ROUTEDEMO-ROUTETOOLS.md](ROUTEDEMO-ROUTETOOLS.md).
 
-## Kas ir tagad
+Līdz 2026-12-26 šis bija nākamā posma sagatave ar atvērtiem jautājumiem. Tos tagad risina plāna 7. sadaļa.
 
-| | RouteGo | RouteLab |
-|---|---|---|
-| Iecere | Orientēšanās dabā: trase, kontrolpunkti, ierašanās, rezultāts | Vingrinājumi: kompass, virzieni, koordinātas, mērījumi |
-| Apstiprināts | Nosaukums, zīme, krāsa | Nosaukums, zīme (reljefa profils un lineāls), krāsa |
-| Saskarnē | Neaktīvs rīks «Izstrādē», vieta pārskatā un rezultātos | Tas pats |
-| Adrese, lapa, dati, testi | nav | nav |
+## 1. Kas ir tagad
+
+| | RouteGo | RouteLab | RouteAction |
+|---|---|---|---|
+| Nosaukums, zīme, krāsa | apstiprināti | apstiprināti | nosaukums ir; zīmes un krāsas nav |
+| Saskarnē | Neaktīvs rīks «Izstrādē» | Tas pats | nav |
+| Adrese, lapa, dati, testi | nav | nav | nav |
 
 Vietas saskarnē: `routeFamily.tools` (`apps/family/family.js`); moduļu pārskats, jaunas aktivitātes rīku izvēle un rezultātu bloki (`apps/master/entry.js`). Skaitļi tur ir «—», jo datu nav. Zīmes: `apps/family/brand-assets/routego` un `routelab`, rezerves varianti `apps/family/design-archive/routelab`.
 
-**Strādā:** tikai šīs norādes. **Nestrādā:** viss pārējais; no saskarnes neko nevar atvērt. Saknes `app.js` un `style.css` ir agrākā prototipa skati, ko būve neizmanto; no tiem neko nepārņem.
+Saknes `app.js` un `style.css` ir agrākais prototips; no tiem neko nepārņem.
 
-## Ko var izmantot uzreiz
+## 2. RouteGo
 
-| Vajadzība | Esošais risinājums | Der |
-|---|---|---|
-| Karte, punkti, maršruts, versijas, druka | RouteMap Studio un `map.project` ([ROUTEMAP-MODEL.md](ROUTEMAP-MODEL.md)) | abiem |
-| Karte dalībniekam bez vadītāja datiem | `apps/map/participant.js`, `apps/write-map/panel.js` | abiem |
-| Kompass, koordinātu noteicējs, lineāls, transportieris | karšu dzinējs, `mapEngine` instrumenti | RouteLab |
-| Koordinātu, leņķa un attāluma aprēķini | dzinēja `geo` daļa | abiem |
-| Aktivitātes, grupas, konteksts, klātienes un attālināta izpilde | RouteMaster, `routeSuite`, `activity.remote` | abiem |
-| Darba šifrēšana, QR, īsie kodi, iesūtne, kvītis | RouteCheck kodols, `routeShortcode`, `routeInbox`, Apps Script | abiem |
-| Saņemšana, izskatīšana, paziņojumi | `masterIntake`, `routeNotices` | abiem |
-| Rezultāti, filtri, gala apstiprinājums | RouteMaster lapa «Rezultāti» | abiem |
-| Pielaides un vērtēšana | RouteCheck vērtēšana un servera kopija | RouteLab; RouteGo tikai daļēji |
-| Sinhronizācija, kopijas, dzēšana | `sync.js`, `merge.js`, `backup.js` | abiem |
+**Uzdevums:** praktiska orientēšanās. Studio dod karti, KP un maršrutu; RouteGo tos pārvērš distancē, pavada dalībnieku un atdod rezultātu.
 
-Servera sesija, vērtēšana un kopsavilkums pašlaik pazīst tikai maršruta kartītes laukus. Jaunam uzdevuma veidam vajadzēs jaunu servera versiju vai vērtēšanu tikai vadītāja ierīcē.
+| Loma | Skats |
+|---|---|
+| Vadītājs | Distances veids, secība, laiks, atzīmes veids, sodi; gatavība pirms starta |
+| Izvietotājs | KP saraksts, kartes fragments, statuss «Izvietots», arī bez tīkla |
+| Dalībnieks vai komanda | Starts, KP atzīmes, karte, ja atļauta, finišs, kvīts; bez konta |
 
-## Plānotā integrācija
+| Kārta | Saturs |
+|---|---|
+| G1 | Pavēles distance ar QR: S → KP1 → KP2 → F, darbs bez tīkla |
+| G2 | GPS atzīmes ar rādiusu un precizitātes slieksni; tuvums pats par sevi KP neieskaita |
+| G3 | Brīva secība, rogainings, punktu vērtības, kavējuma sods, komandas |
+
+- Pietura nav tas pats, kas KP: vienu KP distancē var apmeklēt vairākas reizes.
+- Pirms starta ierīce pārbauda, vai karte un uzdevumi ir saglabāti, un pasaka, ja nav.
+- Pēc noklusējuma glabā atzīmi, laiku un metodi, nevis nepārtrauktu dalībnieka ceļu.
+- Simulētā režģa skaitļus GPS pārbaudei nelieto.
+
+## 3. RouteLab
+
+**Uzdevums:** individuāls treniņš. Uzdevumu ģenerē, dalībnieks mēra ar RouteTools, saņem skaidrojumu un atkārto.
+
+- Tēmas, materiālu ID un ģeneratori ir tie paši, ko rāda RouteDemo ([inventārs](LEARNING-MATERIALS.md)).
+- Pirmais treniņš (priekšlikums): 1:25 000 un 36 mm → 900 m. Atbilde 850 m saņem skaidrojumu un kļūdu 50 m, pēc tam cits piemērs.
+- Saglabā konkrēto ģenerēto piemēru, visus mēģinājumus un ģeneratora versiju.
+- Brīvs treniņš paliek ierīcē; piešķirtu darbu saņem RouteMaster.
+- RouteWrite pārbaudes darbā mācību norādes un paraugatbildes nerāda.
+
+## 4. RouteAction
+
+**Uzdevums:** viena uzdevumu loģika visiem, kas to izsauc. RouteGo pārbauda ierašanos, RouteAction uzdod jautājumu un atdod atbildi izsaucējam.
 
 ```mermaid
 flowchart LR
-    MAP[RouteMap Studio] -->|publicēta karte un punkti| G[RouteGo]
-    MAP -->|publicēta karte| L[RouteLab]
-    M[RouteMaster] <-->|aktivitāte, grupa| G
-    M <-->|aktivitāte, grupa| L
-    G -->|šifrēts rezultāts| M
-    L -->|šifrēts rezultāts| M
-    E[Karšu dzinējs] --> L
-    E --> G
+    G[RouteGo: KP apstiprināts] --> A[RouteAction: uzdevums]
+    L[RouteLab: treniņa solis] --> A
+    A -->|atbilde, laiks, statuss| G
+    A -->|atbilde, laiks, statuss| L
 ```
 
-- RouteMaster paliek vieta, kur izveido aktivitāti, saņem darbu un apstiprina rezultātu.
-- Katrs modulis publicē versētu uzdevumu un atdod versētu rezultātu. RouteMaster katram pievieno savu saņemšanas apstrādi (`parse`, `match`, `accept` failā `apps/master/intake.js`) un rezultātu bloku.
-- Vispārīgais apmaiņas līgums `route-exchange`, kas aprakstīts [vecajā arhitektūrā](archive/ARCHITECTURE-V5.0-V5.13.md), ir priekšlikums; kodā to nelieto.
-- Dalībnieka skats strādā bez konta un bez vadītāja izvēlnes. RouteGo jāstrādā arī bez interneta trasē.
-- Moduļi strādā arī patstāvīgi, bez RouteMaster aktivitātes.
-- Kopīgie standarti: [STANDARDS.md](STANDARDS.md); jauna moduļa minimums: [AGENTS.md](../AGENTS.md), 6. sadaļa.
+- Ierašanās un atbilde ir divi atsevišķi vērtējumi. Atkārtots QR atver nepabeigto uzdevumu, nevis dod punktus vēlreiz.
+- Vadītājs nosaka, vai uzdevumu drīkst izlaist.
+- Ja vērtē vadītājs, pareizā atbilde ierīcē nav.
+- Atsevišķas iesniegšanas nav: atbilde ietilpst RouteGo vai RouteLab rezultātā.
+- Sāk ar vienu skaitlisku jautājumu; redaktors, izvēles tests un stāsta zari ir vēlāk.
 
-## Kas jāizlemj kopā ar īpašnieku
+## 5. Ko lietot uzreiz
 
-| Jautājums | Kāpēc vispirms |
-|---|---|
-| Ar kuru moduli sāk | Nosaka pirmo jauno datu formātu |
-| RouteGo pirmais distances veids: noteikta secība, brīva izvēle vai punkti ar vērtību | No tā atkarīgs rezultāts un vērtēšana |
-| Kā RouteGo fiksē ierašanos: QR pie punkta, kods, GPS vai vairāki veidi | Ietekmē privātumu, darbu bez tīkla un krāpšanās iespējas |
-| Vai glabā dalībnieka atrašanās vietu un cik ilgi | Personas dati, bieži par bērniem |
-| RouteLab pirmā tēma: kompass vai koordinātas, un kad vingrinājums ir izpildīts | Nosaka pirmo ekrānu un vērtējumu |
-| Vai treniņa rezultāts vienmēr nonāk RouteMaster vai paliek dalībniekam | Nosaka, vai vajag kontu, grupu un sinhronizāciju |
-| Vai RouteLab uzdevumu pilda RouteWrite vidē vai savā lapā | Produkta koncepcijā RouteWrite ir viena dalībnieka vide ar vairākiem paneļiem |
-| RouteLab attiecības ar patstāvīgo Virtual Compass V2 | V2 paliek neatkarīgs produkts; jāizvairās no dubulta rīka |
+| Vajadzība | Esošais risinājums | Der |
+|---|---|---|
+| Karte, punkti, maršruts, versijas, druka | RouteMap Studio un `map.project` ([ROUTEMAP-MODEL.md](ROUTEMAP-MODEL.md)) | visiem |
+| Karte dalībniekam bez vadītāja datiem | `apps/map/participant.js`, `apps/write-map/panel.js` | Go, Lab |
+| Instrumenti un aprēķini | karšu dzinējs | Lab, Go |
+| Aktivitātes, grupas, klātienes un attālināta izpilde | RouteMaster, `routeSuite`, `activity.remote` | visiem |
+| Darba šifrēšana, QR, īsie kodi, iesūtne, kvītis | RouteCheck kodols, `routeShortcode`, `routeInbox`, Apps Script | Go, Lab |
+| Saņemšana, izskatīšana, paziņojumi | `masterIntake`, `routeNotices` | Go, Lab |
+| Rezultāti, filtri, gala apstiprinājums | RouteMaster lapa «Rezultāti» | Go, Lab |
+| Sinhronizācija, kopijas, dzēšana | `sync.js`, `merge.js`, `backup.js` | Go, Lab |
 
-## Ieteicamais sākums
+Servera sesija, vērtēšana un kopsavilkums pazīst tikai maršruta kartītes laukus. Jaunam veidam sākumā vērtē vadītāja ierīcē; citādi vajag jaunu servera versiju.
 
-1. Īss apraksts vienam modulim: pirmais lietojums, pieņemšanas kritērijs, atbildes uz jautājumiem augstāk.
-2. Uzdevuma un rezultāta formāts ar paraugiem un pārbaudi, vēl bez saskarnes.
-3. Viens pilns ceļš klātienē: aktivitāte, uzdevums, izpilde, saņemšana, rezultāts RouteMaster.
-4. Tikai tad attālinātā izpilde un pārējie uzdevumu veidi.
+Kopīgie standarti: [STANDARDS.md](STANDARDS.md); jauna moduļa minimums: [AGENTS.md](../AGENTS.md), 6. sadaļa.

@@ -10,6 +10,7 @@ RouteMaster ir Route saime: vienota platforma topogrāfijas un orientēšanās u
 | RouteWrite | `/routewrite/` | Dalībnieka darba vide; konts nav vajadzīgs |
 | RouteCheck | `/routecheck/` | Darbu atšifrēšana, vērtēšana, rezultātu izsniegšana |
 | RouteGo, RouteLab | – | Plānoti, saskarnē redzams «Izstrādē» |
+| RouteTools, RouteDemo, RouteAction | – | Plānoti: instrumenti, instruktora tāfele, uzdevumi pie kontrolpunktiem |
 
 ## Sākt lietot
 
@@ -25,6 +26,8 @@ Sāc ar [AGENTS.md](AGENTS.md): kas ir apstiprināts, ko nedrīkst sabojāt, kā
 
 | Jautājums | Dokuments |
 |---|---|
+| **Kurp ejam: koncepts, moduļi, secība, nākamais uzdevums** | [docs/ROUTE-ROADMAP.md](docs/ROUTE-ROADMAP.md) |
+| Ko pārņemt no Virtual Compass, Misija un VK2 | [docs/ROUTE-TAKEOVER.md](docs/ROUTE-TAKEOVER.md), mācību saturs: [docs/LEARNING-MATERIALS.md](docs/LEARNING-MATERIALS.md) |
 | Kā sistēma uzbūvēta, dati, identifikatori, sinhronizācija, drošība | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Kopīgie standarti: dizains, navigācija, paziņojumi, versijas | [docs/STANDARDS.md](docs/STANDARDS.md), ikonas: [docs/BRANDING.md](docs/BRANDING.md) |
 | Publicēšana un atgriešanās pie iepriekšējās versijas | [docs/RELEASE.md](docs/RELEASE.md) |
@@ -33,7 +36,8 @@ Sāc ar [AGENTS.md](AGENTS.md): kas ir apstiprināts, ko nedrīkst sabojāt, kā
 | Kartes | [docs/MAP-INTEGRATION.md](docs/MAP-INTEGRATION.md), [docs/ROUTEMAP-MODEL.md](docs/ROUTEMAP-MODEL.md), [docs/ROUTEWRITE-MAP.md](docs/ROUTEWRITE-MAP.md) |
 | Kartītes | [docs/CARD-COLUMNS.md](docs/CARD-COLUMNS.md), [docs/CARD-PREPARE.md](docs/CARD-PREPARE.md) |
 | Aprobācijas, lēmumi, atvērtie defekti, idejas | [docs/APROBACIJA.md](docs/APROBACIJA.md) |
-| RouteGo un RouteLab sagatave | [docs/ROUTEGO-ROUTELAB.md](docs/ROUTEGO-ROUTELAB.md) |
+| Plānotie moduļi | [docs/ROUTEDEMO-ROUTETOOLS.md](docs/ROUTEDEMO-ROUTETOOLS.md), [docs/ROUTEGO-ROUTELAB.md](docs/ROUTEGO-ROUTELAB.md) |
+| Datu objekti un formātu versijas | [docs/ROUTE-DATA-CONTRACTS.md](docs/ROUTE-DATA-CONTRACTS.md) |
 | Produkta mērķis | [docs/PRODUCT-CONCEPT.md](docs/PRODUCT-CONCEPT.md), [docs/ACCOUNTS-LICENSING.md](docs/ACCOUNTS-LICENSING.md) (plāns) |
 | Kas un kad darīts | [docs/WORK-LOG.md](docs/WORK-LOG.md) |
 | Vēsturiski dokumenti | [docs/archive/](docs/archive/README.md) |

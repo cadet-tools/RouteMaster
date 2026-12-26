@@ -12,6 +12,8 @@
 | RouteMap | Karte ar maršrutu | #73E2DC |
 | RouteLab | Reljefa profils un mēroga lineāls | #FFA8B5 |
 
+RouteTools, RouteDemo un RouteAction apstiprinātas ikonas un krāsas **vēl nav**. Līdz īpašnieka lēmumam tos saskarnē nerāda un cita rīka zīmi neaizņemas.
+
 ## Pirmkods un būve
 - `apps/family/brand-assets/<rīks>/` (mazie burti) ir vienīgais aktīvo zīmju avots. Zīmei ir SVG, vienkrāsas glyph, maskable SVG, ICO un PNG 16/32/48/180/192/512, maskable 512.
 - `scripts/build-test-site.mjs` ģenerē `ROUTE_BRAND_ICONS` no septiņiem SVG un kopē katram izplatītajam rīkam pareizos aktīvus; `test-instructor` ir Master zīme. `routeFamily.brandIcon(name)` atlasa pēc pilna nosaukuma, `routeFamily.brand()` veido galveni ar vārdu. Darbību ikonas `routeFamily.icon()` ir atsevišķas. Dev panelī Master logo.
