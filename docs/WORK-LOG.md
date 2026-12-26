@@ -8,6 +8,7 @@
 - Kods, versija, `engine.lock.json`, testa un publiskā vide nav mainīta. Testi nav palaisti; pārbaudītas dokumentu saites.
 - Īpašnieka lēmumi pēc apskates: kalibrēšana pirms simulētā režģa, mērķis līdz 10 m neatkarīgajos pārbaudes punktos, robeža konfigurējama, mēroga kalibrēšana atsevišķi, viss kopīgajā dzinējā. Uzdevums: [ROUTEMAP-CALIBRATION.md](ROUTEMAP-CALIBRATION.md). Programmēšana nav sākta.
 - Konstatēts: esošais `residualM` ir lielākā kļūda, nevis RMSE; neatkarīgu pārbaudes punktu nav nevienā avotā; VK2 kļūda ir Web Mercator vienībās, nevis metros dabā.
+- Īpašnieka precizējums: 10 m attiecas uz katru pārbaudes punktu, papildus rāda kopējo RMSE un lielāko kļūdu. Vecās Mozello lapas ir nelietojami prototipi, tās nepārņem un nemeklē; trūkstošās četras tēmas izstrādā RouteDemo un RouteLab posmā.
 
 ## 2026-12-26 · V5.18.0 — publicēts, aprobācijas posms noslēgts
 

@@ -9,8 +9,9 @@ Vadītājs atver savu karti (attēlu vai PDF lapu), atzīmē vienas un tās paš
 | Īpašnieka lēmums (2026-12-26) | Ko tas nozīmē |
 |---|---|
 | Kalibrēšana pirms simulētā režģa | Simulētā režģa zarus šajā darbā neaiztiek |
-| Mērķis ir līdz 10 m neatkarīgajos pārbaudes punktos | Noklusējums 10 m; izpildīts, ja **katrs** pārbaudes punkts ir robežā (izstrādes interpretācija). Rāda arī pārbaudes punktu RMSE |
-| Robežas ir konfigurējamas, nevis stingras | Pārsniegums ir brīdinājums. Karti vienmēr var saglabāt |
+| Mērķis ir līdz 10 m **katrā** neatkarīgajā pārbaudes punktā | Noklusējums 10 m; mērķis nav sasniegts, ja kaut viens pārbaudes punkts ir ārpus robežas, arī ja RMSE ir laba |
+| Papildus rāda kopējo RMSE un lielāko konstatēto kļūdu | Abas redzamas vienmēr, kad tās var aprēķināt; spriedumu tās neaizstāj |
+| Robežas ir konfigurējamas, nevis stingras | Pārsniegšana rada brīdinājumu, nevis bloķē saglabāšanu |
 | Manuālā mēroga kalibrēšana paliek atsevišķa | Karte bez ģeogrāfiskas piesaistes saņem tikai mērogu |
 | Viss kopīgajā dzinējā | Aprēķins un logs ir `mapEngine`; moduļi tos tikai izsauc |
 
@@ -36,7 +37,7 @@ No VK2 **neņem kļūdas formulu**: `residualMeters` rēķina Web Mercator vien�
 ## 3. Aprēķins
 
 - Kļūda punktam: attālums LKS-92 plaknē starp piesaistes aprēķināto un tiešsaistes kartē norādīto vietu, metros.
-- `RMSE = √(Σ d² / n)`. Rāda **divas atsevišķas** vērtības: kalibrēšanas punktiem un pārbaudes punktiem. Tās nesajauc.
+- `RMSE = √(Σ d² / n)`. RMSE un lielāko kļūdu ar punkta numuru rāda **atsevišķi** kalibrēšanas punktiem un pārbaudes punktiem. Tās nesajauc.
 - Pārbaudes punkts nekad nepiedalās piesaistes aprēķinā. Ja to pārvērš par kalibrēšanas punktu, precizitāti rēķina no jauna.
 - Ar 2 kalibrēšanas punktiem to kļūda nav zināma, ar 3–4 tā izskatās labāka, nekā ir. Tāpēc spriedumu dod tikai pārbaudes punkti.
 
@@ -44,7 +45,7 @@ No VK2 **neņem kļūdas formulu**: `residualMeters` rēķina Web Mercator vien�
 |---|---|---|
 | Nav pārbaudīta | Nav pārbaudes punktu | «Precizitāte nav pārbaudīta. Pievieno pārbaudes punktu.» |
 | Mērķī | Visi pārbaudes punkti robežā | Lielākā kļūda, RMSE, punktu skaits |
-| Ārpus mērķa | Kāds pārbaudes punkts pārsniedz robežu | Kurš punkts un par cik; karti drīkst saglabāt |
+| Ārpus mērķa | Kāds pārbaudes punkts pārsniedz robežu | Brīdinājums: kuri punkti un par cik; lielākā kļūda, RMSE; karti drīkst saglabāt |
 
 Ieteikums lietotājam: 4–6 kalibrēšanas punkti pie dažādām malām un vismaz 2 pārbaudes punkti citur. Tas ir padoms, nevis nosacījums. Arī tiešsaistes kartei ir sava kļūda; to pasaka.
 
@@ -108,7 +109,7 @@ Katrs solis ir atsevišķi pārbaudāms. A–C var nodot testa vidē bez D.
 
 **C. Saskarne.**
 1. Punktu sarakstā katram punktam veids «kalibrēšana» vai «pārbaude», kļūda metros, «Labot», «Izslēgt», «Dzēst». Pārbaudes punkts kartē ir ar citu zīmi, ne tikai citu krāsu.
-2. Kopsavilkums: abas RMSE, lielākā pārbaudes kļūda, stāvoklis, robežas lauks (10 m).
+2. Kopsavilkums: abas RMSE, abas lielākās kļūdas, stāvoklis, robežas lauks (10 m).
 3. Precizitātes stāvoklis redzams arī kartes projektā un pirms nodošanas citiem moduļiem.
 4. Latviski un angliski, gaišs un tumšs, dators un telefons; tekstos «pārbaudes punkts» un «vidējā kvadrātiskā kļūda (RMSE)».
 
@@ -122,7 +123,7 @@ Automātiski:
 
 1. Zīmēta karte ar zināmu mērogu un pagriezienu: kļūdas un RMSE sakrīt ar patiesību, nevis ar paša dzinēja atbildi.
 2. Pārbaudes punkta pārvietošana nemaina piesaisti; kalibrēšanas punkta pārvietošana maina.
-3. Punkts 12 m nobīdē dod «ārpus mērķa» pie 10 m un «mērķī» pie 15 m; saglabāt var abos gadījumos.
+3. Viens pārbaudes punkts 12 m nobīdē, pārējie precīzi (RMSE zem 10 m), dod «ārpus mērķa» pie 10 m un «mērķī» pie 15 m; saglabāt var abos gadījumos.
 4. Publicētas 5.18.0 kartes un izdoti uzdevumi atveras nemainīti; dalībnieka kopijā nav pārbaudes punktu.
 5. Karte tikai ar mērogu: attālums ir pareizs, koordinātu un režģa nav, nodošana ar koordinātām ir atteikta ar paskaidrojumu.
 6. `map-to-grade` un `write-map-panel` ar īsto dzinēju.

@@ -130,7 +130,7 @@ Pēc 0. posma 2A un 2B var iet paralēli. Katru posmu slēdz ar vienu mērķētu
 4. Atsevišķa nodošana RouteGo, RouteLab un RouteDemo ar kartes versiju, atļautajiem rīkiem un trūkstošo failu sarakstu.
 5. Simulētais mācību režģis (V2 PR 43, RouteMaster `claude/project-thread-yow1nj-sim`), kad īpašnieks to atļauj izmēģināt.
 
-**Gatavs, kad** īstam attēlam un īstai PDF lapai neatkarīgie pārbaudes punkti ir mērķī (sākumā līdz 10 m); pēc atkārtotas atvēršanas KP un izdotā versija ir tie paši; vienas kartes divi maršruti ar kopīgu KP viens otru nemaina.
+**Gatavs, kad** īstam attēlam un īstai PDF lapai katrs neatkarīgais pārbaudes punkts ir mērķī (sākumā līdz 10 m); pēc atkārtotas atvēršanas KP un izdotā versija ir tie paši; vienas kartes divi maršruti ar kopīgu KP viens otru nemaina.
 
 ### 2A. RouteGo: pirmā pilnā distance
 
@@ -140,8 +140,9 @@ Pavēles distance ar QR: S → KP1 → KP2 → F. Atzīmes glabā ierīcē, darb
 
 ### 2B. RouteTools, RouteDemo, RouteLab
 
-1. V2 instrumenti un tāfele ar V1/V2 materiāliem kā RouteDemo.
+1. V2 instrumenti un tāfele ar V1/V2 repozitorijā esošajiem materiāliem kā RouteDemo.
 2. Viena kopīga tēma: demonstrācija RouteDemo un ģenerēts individuāls treniņš RouteLab. Priekšlikums ir «Mērogs un attālumi», jo tam jau ir ģenerators.
+3. Trūkstošās tēmas izstrādāt no jauna: direkcijas leņķis, koordinātes, topogrāfiskās kartes, topogrāfiskie apzīmējumi ([inventārs](LEARNING-MATERIALS.md#1-tēmas)).
 
 **Gatavs, kad** instruktors uz tāfeles atver V1 tēmu, ieslēdz kompasu uz Studio kartes un parāda aprēķinu; dalībnieks pēc tam to pašu tēmu trenē RouteLab, un aprēķina loģika ir viena.
 
@@ -169,7 +170,7 @@ Pamats jau ir uzrakstīts divos zaros un uzliekas uz pašreizējās versijas (p�
 
 Līdz lēmumam darbs balstās uz ieteikumu, un to viegli mainīt.
 
-Pieņemti 2026-12-26: **L1** kalibrēšana iet pirms simulētā režģa; **L2** mērķis ir līdz 10 m neatkarīgajos pārbaudes punktos, robeža ir konfigurējama un saglabāšanu neaizliedz; manuālā mēroga kalibrēšana paliek atsevišķa funkcija; visa kalibrēšana ir kopīgajā dzinējā.
+Pieņemti 2026-12-26: **L1** kalibrēšana iet pirms simulētā režģa; **L2** mērķis ir līdz 10 m **katrā** neatkarīgajā pārbaudes punktā, papildus rāda kopējo RMSE un lielāko kļūdu, robeža ir konfigurējama un tās pārsniegšana tikai brīdina; manuālā mēroga kalibrēšana paliek atsevišķa funkcija; visa kalibrēšana ir kopīgajā dzinējā; **L11** vecās Mozello lapas nepārņem un nemeklē, trūkstošos materiālus izstrādā RouteDemo un RouteLab posmā.
 
 | Nr. | Jautājums | Vajadzīgs pirms | Ieteikums |
 |---|---|---|---|
@@ -181,7 +182,6 @@ Pieņemti 2026-12-26: **L1** kalibrēšana iet pirms simulētā režģa; **L2** 
 | L8 | Jauno formātu nosaukumi un lauki | 2A, 2B, 3 | [Priekšlikumi](ROUTE-DATA-CONTRACTS.md) |
 | L9 | RouteTools, RouteDemo un RouteAction ikona un krāsa | Moduļa parādīšanas saskarnē | Vajag īpašnieka paraugu ([BRANDING.md](BRANDING.md)) |
 | L10 | Attēlu un karšu izmantošanas tiesības materiālos | RouteDemo publicēšanas | [Saraksts](LEARNING-MATERIALS.md#5-attēlu-un-karšu-tiesības) |
-| L11 | Agrākie materiāli nepublicētajā CADET.LV vietnē | Bibliotēkas pabeigšanas | [Jāeksportē īpašniekam](LEARNING-MATERIALS.md#3-materiāli-ārpus-git) |
 | L12 | Ceļu maršrutēšana un augstuma profils (vajag ārējus serverus) | Maršrutu plānotāja otrās kārtas | Vispirms ar roku iezīmēts ceļš |
 | L13 | V2 testa adrese, kad RouteDemo būs gatavs | 2B noslēguma | Atstāt līdz RouteDemo pieņemšanai |
 | L14 | Dzinēja pārcelšana uz Route repozitoriju | Nav steidzams | Pēc 1. posma, ja tas traucē |
