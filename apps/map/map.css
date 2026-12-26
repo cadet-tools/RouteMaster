@@ -408,3 +408,8 @@
 .printer-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:8px}
 .printer-verdict:not(:empty){margin-top:10px;scroll-margin-bottom:20px}
 .printer-ok{margin:0;padding:10px 12px;border-left:4px solid var(--ok,#1d6b3a);border-radius:8px;background:color-mix(in srgb,var(--ok,#1d6b3a) 12%,transparent)}
+
+/* Tiešsaistes karte zem savas kartes un iedrukātā režģa krustpunkts */
+.look-slider output{font-variant-numeric:tabular-nums}
+.studio-hint.printed .map-field{margin:0;width:118px}
+.studio-hint.printed input{min-height:40px}

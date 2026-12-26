@@ -1,5 +1,16 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-26 · V5.19.0, piektā testa versija — tiešsaistes karte zem savas, iedrukātais režģis
+
+Dzinējs 0.24.0. Viss pēc īpašnieka piezīmēm aprobācijā. Publiski paliek 5.18.0.
+
+- **Tiešsaistes karte zem savas kalibrētās kartes.** Poga «Slāņi»: ieslēgt, izvēlēties karti, mainīt savas kartes redzamību 0–100 %. Pēc kalibrēšanas tā ieslēdzas pati ar to karti, pēc kuras saskaņoja. Tas ir tikai Studio skats (`view.under`): redakciju neveido un dalībniekam vai drukā nenonāk. Punkti, režģis un mērogs paliek savas kartes telpā.
+- **Īstās koordinātas var izslēgt**, ja kartē jau ir iedrukāts mācību režģis: norāda vienu krustpunktu un tā numurus, piemēram, 25 un 41. Dzinējs numurus un līnijas virsū neliek; koordinātas un posmus rēķina pēc kartes numuriem. Datos tas ir jau esošais `grid: { type: 'none', simulation }`, tāpēc shēma nemainās. Krustpunktam nav jābūt uz īstās LKS-92 kilometra līnijas. Pieņem, ka iedrukātais režģis nav pagriezts pret LKS-92.
+- **Kļūda:** savai kartei režģa līnijas bija zem attēla, tāpēc redzami bija tikai numuri. Attēls tagad ir savā līmenī zem režģa.
+- **Noformējums bez punktiem:** pogas «Režģis» un «Slāņi», punktu krāsas un izmērs; formu izvēlas, kad ir punkti.
+- **Kļūda:** joslā «Kartē vēl nav punktu» bija lieks uzraksts «false».
+- Testi: jauns `map-under`, papildināts `map-calibrate`; dzinējā vietu sakritība un režģa līmenis.
+
 ## 2026-12-26 · V5.19.0, ceturtā testa versija — sarkans kursors uz visām kartēm
 
 Dzinējs 0.23.1. Īpašnieka prasība: uz kartēm visur sarkans kursors, arī kalibrējot. Agrāk tas bija tikai Studio kartes stilā, tāpēc kalibrēšanas un mēroga logā, RouteWrite kartē un instrumentiem to nebija. Tagad to dod dzinējs visām kartēm: roka, satverta roka, rādītājs un krustiņš, kur klikšķis liek punktu. Jauns `tests/map-cursor.cjs`. Publiski paliek 5.18.0.

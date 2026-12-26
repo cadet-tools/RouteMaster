@@ -255,6 +255,7 @@ Kartītes dotie un vērtētie skaitļi vienmēr ir LKS-92. MGRS režģis ir vad�
 - Simulētā vērtība = (īstā − `anchor`) × `scale / realScale` + `as`. Reizinātāju kodā neraksta. Leņķi nemainās. Punktu vietas un `stepM` paliek īstie.
 - `anchor` dalās ar `stepM`, `as` ar reizināto soli, citādi numuri nesakristu ar līnijām. Ar MGRS un nekalibrētu karti simulācija nav atļauta.
 - Bez zīmēta režģa paliek `{ "type": "none", "simulation": … }`: pēc simulācijas mēra instrumenti, tāpēc tā nav atkarīga no režģa redzamības. `anchor` tad ir arī dalībnieka kartes datos.
+- Savā kartē, kurā mācību režģis jau ir iedrukāts, Studio saglabā to pašu `{ "type": "none", "simulation": … }`. `anchor` ir vadītāja norādītā krustpunkta īstā vieta veselos metros, `as` ir kartē iedrukātie numuri; režģi nezīmē nekur.
 - Mērogu kombināciju sarakstu dod dzinējs (`mapEngine.simulations()`). Jaunai kombinācijai shēma un moduļi nav jāmaina.
 - Dzinēja `measureRoute` un `placeToGrid` vienmēr ir īstie. Simulētos dod `simulateRoute` (`grid: 'simulated'`) un `placeToSimulated`. `buildHandoff` atsaka, ja tie sajaukti, un ja punkts ir ārpus numuriem 0–999 999 (`simulation-range`).
 - Nodošanā `calc.grid` ir `simulated`, `calc.simulation` ir tas pats lauks, un `printScale` ir simulētais mērogs. `planar`, `exact` un posmi ir tikai simulētie. Kartītē tas nonāk `mapLink.calc.simulation`.

@@ -114,6 +114,10 @@ module.exports = async ({ browser, site }) => {
                 assert.deepEqual([saved.source.calibration.checks.length, saved.source.calibration.targetM], [1, 10]);
                 // A finger or a mouse hits whole screen pixels; on a phone the whole 8 km fit in 360 of them.
                 assert.ok(off < (phone ? 70 : 40), `${name} ${title}: ${off.toFixed(1)} m`);
+                // What was matched stays under the own map, with its visibility at hand.
+                await page.locator('.vce-under img.leaflet-tile').first().waitFor({ state: 'attached' });
+                assert.deepEqual(saved.view.under, { on: true, opacity: 1, layerId: 'osm-de' });
+                await page.locator('.studio-pop input[name=under-opacity]').waitFor();
                 await look(title + '-studio');
                 await redCursor(page, name + ' studio');
             }

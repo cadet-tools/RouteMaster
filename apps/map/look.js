@@ -68,7 +68,8 @@ const routeMapLook = (() => {
         const p = project(), list = targets(p, t), chosen = list.find(([key]) => key === target()) || list[0], ids = chosen[2];
         const style = styleOf(p, ids && ids[0]);
         const same = ids ? p.points.filter(x => ids.includes(x.id)) : p.points, symbol = same.length && same.every(x => x.symbol === same[0].symbol) ? same[0].symbol : null;
-        if (!p.points.length) return [h('p', { class: 'muted' }, t('Kad kartē būs punkti, šeit varēs mainīt to formu, krāsu un izmēru.', 'Once the map has points, change their shape, colour and size here.'))];
+        // Krāsas un izmēru var izvēlēties jau pirms pirmā punkta; forma pieder konkrētam punktam.
+        const none = !p.points.length;
         const picture = id => { const box = h('span', { class: 'look-pic', 'aria-hidden': 'true' }); box.innerHTML = engine.symbolSvg ? engine.symbolSvg(id, { style: { ...NONE, color: style.color }, strokes: p.look?.symbols.find(s => s.id === id)?.strokes }) : ''; return box; };
         const own = p.look?.symbols || [];
         const shape = (id, name) => button(engine.symbolSvg ? picture(id) : name, () => change(d => setSymbol(d, ids, id)), 'look-shape' + (symbol === id ? ' on' : ''), { 'aria-label': name, title: name, 'aria-pressed': String(symbol === id), disabled: readOnly });
@@ -87,15 +88,16 @@ const routeMapLook = (() => {
         const styled = ids ? ids.some(id => p.look?.points[id]) : p.look?.base || Object.keys(p.look?.points || {}).length;
         const flat = p.source.georef === 'none', scaling = h('input', { type: 'checkbox', checked: !!p.look?.scaleWithMap, disabled: readOnly || flat, onchange: () => { if (!change(d => setScaling(d, scaling.checked))) scaling.checked = !scaling.checked; } });
         return [
+            h('h3', {}, t('Punkti', 'Points')),
             h('div', { class: 'map-checks' }, h('label', {}, scaling, t('Kontrolpunktu simboli mērogojas kopā ar karti', 'Point symbols scale with the map'))),
             h('p', { class: 'muted' }, flat ? t('Vispirms kalibrē karti: bez mēroga simboli tai līdzi nemainās.', 'Calibrate the map first: without a scale the symbols cannot follow it.')
                 : p.look?.scaleWithMap ? t('Tuvinot simboli aug, tālinot sarūk. Zemāk izvēlētais izmērs ir spēkā mērogā 1:25 000. Izdruku tas nemaina.', 'Symbols grow as you zoom in and shrink as you zoom out. The size below applies at 1:25 000. Prints do not change.')
                     : t('Simboli ekrānā vienmēr ir vienā izmērā. Izdruku slēdzis nemaina.', 'Symbols keep one size on the screen. The switch does not change prints.')),
-            field(t('Ko noformēt', 'What to style'), h('select', { onchange: e => setTarget(e.target.value) }, list.map(([key, name]) => h('option', { value: key, selected: key === chosen[0] }, name)))),
-            h('h3', {}, t('Forma', 'Shape')),
-            h('div', { class: 'look-shapes', role: 'group', 'aria-label': t('Forma', 'Shape') }, names.map(([id, name]) => shape(id, name))),
-            engine.symbolSvg && h('h3', {}, t('Savi simboli', 'Own symbols')),
-            engine.symbolSvg && h('div', { class: 'look-shapes', role: 'group', 'aria-label': t('Savi simboli', 'Own symbols') }, own.map(s => shape(s.id, s.name)),
+            none ? h('p', { class: 'muted' }, t('Kartē vēl nav punktu. Krāsas un izmērs būs visiem punktiem, ko liksi; formu varēs mainīt, kad punkti būs.', 'The map has no points yet. The colours and size will apply to all points you place; the shape can be changed once there are points.')) : field(t('Ko noformēt', 'What to style'), h('select', { onchange: e => setTarget(e.target.value) }, list.map(([key, name]) => h('option', { value: key, selected: key === chosen[0] }, name)))),
+            !none && h('h3', {}, t('Forma', 'Shape')),
+            !none && h('div', { class: 'look-shapes', role: 'group', 'aria-label': t('Forma', 'Shape') }, names.map(([id, name]) => shape(id, name))),
+            !none && engine.symbolSvg && h('h3', {}, t('Savi simboli', 'Own symbols')),
+            !none && engine.symbolSvg && h('div', { class: 'look-shapes', role: 'group', 'aria-label': t('Savi simboli', 'Own symbols') }, own.map(s => shape(s.id, s.name)),
                 !readOnly && button('+', () => draw({ h, t, button, field, project: p, start: symbol, save: s => change(d => { const id = saveSymbol(d, s); setSymbol(d, ids, id); }) }), 'look-shape', { 'aria-label': t('Zīmēt jaunu simbolu', 'Draw a new symbol'), title: t('Zīmēt jaunu simbolu', 'Draw a new symbol'), disabled: own.length >= MAX_SYMBOLS })),
             own.some(s => s.id === symbol) && !readOnly && h('div', { class: 'row' }, button(t('Labot simbolu', 'Edit symbol'), () => draw({ h, t, button, field, project: p, edit: own.find(s => s.id === symbol), save: s => change(d => saveSymbol(d, s)) }), 'sm'),
                 button(t('Dzēst simbolu', 'Delete symbol'), () => { if (change(d => removeSymbol(d, symbol))) say(t('Simbols dzēsts. To var atsaukt.', 'Symbol deleted. You can undo this.')); }, 'sm danger')),

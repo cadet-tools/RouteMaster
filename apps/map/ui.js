@@ -302,7 +302,8 @@ const routeMapUI = (() => {
         function editorView(tab) {
             editor = routeMapEditor.open({ h, t, english: () => lang === 'en', button, field, edit, commit, undo, canUndo: () => history.length > 0, say, explain, engine, assets, relink, tab, routePanel, fileName, take: engine.takeFrom && takePoints, project: () => project, route: currentRoute, readOnly: () => readOnly,
                 // Skats nav satura izmaiņa: neveido redakciju un nerāda paziņojumu.
-                saveView: view => keepView({ ...view, ...(project.view?.taskScale && { taskScale: project.view.taskScale }) }),
+                saveView: view => keepView({ ...view, ...(project.view?.taskScale && { taskScale: project.view.taskScale }), ...(project.view?.under && { under: project.view.under }) }),
+                saveUnder: under => keepView({ ...project.view, under }),
                 taskScale, taskScales, setTaskScale });
             return [editor.node];
         }
