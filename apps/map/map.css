@@ -413,3 +413,14 @@
 .look-slider output{font-variant-numeric:tabular-nums}
 .studio-hint.printed .map-field{margin:0;width:118px}
 .studio-hint.printed input{min-height:40px}
+
+/* Kartes maiņa */
+.map-ways{display:grid;gap:8px}
+.map-ways[hidden]{display:none}
+.map-way-row{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.map-way-row:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.map-way-row:has(input:disabled){opacity:.6;cursor:default}
+.map-way-row span{display:grid;gap:2px}
+.map-mine{overflow-wrap:anywhere;margin:0}
+/* Telefonā poga ir logā «Slāņi»: rīkjoslā tai vietas nav */
+@media (max-width:900px){.studio-tool.tool-replace{display:none}}

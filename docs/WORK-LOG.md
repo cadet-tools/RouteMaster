@@ -1,5 +1,18 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-26 · V5.19.0, sestā testa versija — savas kartes maiņa darba laikā
+
+Dzinējs 0.25.0. Pēc īpašnieka piezīmes aprobācijā. Publiski paliek 5.18.0.
+
+- **«Mainīt karti»** rīkjoslā; telefonā logā «Slāņi». Punkti, maršruti, noformējums un zonas paliek, `id` nemainās, un visu atsauc ar vienu soli.
+- **Tā pati lapa, cits fails:** kalibrēšana un vietas pārrēķinātas uz jauno izšķirtspēju. Failu ar citām malu attiecībām nepieņem.
+- **Cita karte:** jauno karti vispirms saskaņo ar tiešsaistes karti, un punkti paliek savās vietās dabā. Ja kāds punkts būtu ārpus jaunās kartes, nekas nemainās un punkti ir nosaukti.
+- **Cita saglabāta karte:** ja tā jau ir kalibrēta, saskaņot nevajag. Tā nomaina karti arī tad, kad jauno kalibrē ar koordinātām.
+- No nekalibrētas kartes punktus uz citu karti pārnest nevar; to pasaka uzreiz. Projektā bez punktiem der jebkura karte, un kalibrēšanu piedāvā uzreiz.
+- Vecajā kartē iedrukātais mācību režģis uz citu karti neiet līdzi: tur atkal ir parastais LKS-92 režģis.
+- Neizdarīts: tiešsaistes kartes projektu par savas kartes projektu ar šo pogu nepārveido. To var ar «Ņemt no faila vai citas kartes».
+- Testi: `map-replace`, dzinējā `replace-source.test.js`; `map-under` papildināts.
+
 ## 2026-12-26 · V5.19.0, piektā testa versija — tiešsaistes karte zem savas, iedrukātais režģis
 
 Dzinējs 0.24.0. Viss pēc īpašnieka piezīmēm aprobācijā. Publiski paliek 5.18.0.

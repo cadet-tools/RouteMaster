@@ -75,17 +75,15 @@ const routeMapUI = (() => {
                     h('p', { class: 'muted' }, archived ? t('Šeit nonāk kartes, ko tu arhivē.', 'Maps you archive appear here.') : t('Izveido pirmo karti ar pogu «Jauna karte».', 'Create the first one with “New map”.')))
             ];
         }
-        // Jauna karte: tiešsaistes vai no attēla/PDF. Failu glabā ierīcē; projektā paliek tikai norāde un kontrolsumma.
-        // Kā V1 un V2: failu izvēlas, nomet vai ielādē no adreses, un PDF lapu izvēlas, redzot, cik to ir. Klāt nācis lapas attēls pirms izveides.
-        function newMap() {
-            const blank = t('Jauna karte', 'New map'), name = h('input', { type: 'text', maxlength: 120, value: blank }), file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,application/pdf', 'aria-label': t('Kartes fails', 'Map file') });
+        // Kartes faila izvēle jaunai kartei un kartes maiņai: failu izvēlas, nomet vai ielādē no adreses; PDF lapu izvēlas, redzot attēlu.
+        function mapFilePicker(onChosen) {
+            const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,application/pdf', 'aria-label': t('Kartes fails', 'Map file') });
             const page = h('input', { type: 'number', min: 1, value: 1 }), pageField = field(t('PDF lapa', 'PDF page'), page), note = h('p', { class: 'muted map-import-note', role: 'status' }), preview = h('img', { class: 'map-import-view', alt: t('Izvēlētā karte', 'The chosen map'), hidden: true });
             const address = h('input', { type: 'url', placeholder: 'https://…', autocomplete: 'off', 'aria-label': t('Kartes adrese internetā', 'Web address of the map') });
             const zone = h('div', { class: 'map-drop' }, field(t('Attēls vai PDF', 'Image or PDF'), file), h('p', { class: 'muted' }, t('Vai nomet failu šeit. PNG, JPG, WebP vai PDF.', 'Or drop a file here. PNG, JPG, WebP or PDF.')));
             const load = button(t('Ielādēt', 'Load'), fromAddress), link = h('details', {}, h('summary', {}, t('Ielādēt no interneta adreses', 'Load from a web address')), h('div', { class: 'row map-gap' }, address, load), h('p', { class: 'muted' }, t('Adresei jāved tieši uz attēlu vai PDF. Daudzas vietnes to neļauj; tad failu lejupielādē un izvēlies augstāk.', 'The address must lead straight to an image or PDF. Many sites do not allow this; then download the file and choose it above.')));
             const fileField = h('div', { class: 'fields' }, zone, link, pageField, note, preview);
-            const kind = h('select', { onchange: () => { fileField.hidden = kind.value === 'online'; } }, h('option', { value: 'online' }, t('Tiešsaistes karte', 'Online map')), h('option', { value: 'file' }, t('Attēls vai PDF', 'Image or PDF')));
-            let chosen = null, named = '', opened = null, asked = 0, shown = '';
+            let chosen = null, opened = null, asked = 0, shown = '';
             const isPdf = () => !!chosen && (chosen.type ? chosen.type === 'application/pdf' : /\.pdf$/i.test(chosen.name)), wanted = () => isPdf() ? Math.max(1, Math.floor(+page.value) || 1) : null;
             const hide = () => { URL.revokeObjectURL(shown); shown = ''; preview.hidden = true; };
             const busy = () => { note.className = 'muted map-import-note'; note.textContent = t('Atver failu…', 'Opening the file…'); };
@@ -106,8 +104,7 @@ const routeMapUI = (() => {
                 if (!next) return;
                 chosen = next; page.value = 1; page.removeAttribute('max');
                 pageField.hidden = !isPdf();
-                // Nosaukumu no faila ņem tikai tad, ja vadītājs savu vēl nav ierakstījis.
-                if ([blank, named].includes(name.value)) { named = next.name.replace(/\.[^.]*$/, '').trim().slice(0, 120) || blank; name.value = named; }
+                onChosen(next);
                 open();
             }
             async function fromAddress() {
@@ -132,12 +129,25 @@ const routeMapUI = (() => {
                 zone.classList.toggle('over', type === 'dragenter' || type === 'dragover');
                 if (type === 'drop') choose(e.dataTransfer.files[0]);
             });
-            fileField.hidden = pageField.hidden = true;
-            form({ title: blank, ok: t('Izveidot', 'Create'), content: [field(t('Nosaukums', 'Name'), name), field(t('Karte', 'Map'), kind), fileField], done: () => { asked++; hide(); }, run: async () => {
+            pageField.hidden = true;
+            return { node: fileField, done() { asked++; hide(); }, async read() {
+                if (!chosen) throw Error(t('Izvēlies kartes failu.', 'Choose a map file.'));
+                return opened?.at === wanted() ? opened : readMapFile(chosen, wanted());
+            } };
+        }
+        // Jauna karte: tiešsaistes vai no attēla/PDF. Failu glabā ierīcē; projektā paliek tikai norāde un kontrolsumma.
+        // Kā V1 un V2: failu izvēlas, nomet vai ielādē no adreses, un PDF lapu izvēlas, redzot, cik to ir. Klāt nācis lapas attēls pirms izveides.
+        function newMap() {
+            const blank = t('Jauna karte', 'New map'), name = h('input', { type: 'text', maxlength: 120, value: blank });
+            const kind = h('select', { onchange: () => { fileField.hidden = kind.value === 'online'; } }, h('option', { value: 'online' }, t('Tiešsaistes karte', 'Online map')), h('option', { value: 'file' }, t('Attēls vai PDF', 'Image or PDF')));
+            let named = '';
+            // Nosaukumu no faila ņem tikai tad, ja vadītājs savu vēl nav ierakstījis.
+            const picker = mapFilePicker(next => { if ([blank, named].includes(name.value)) { named = next.name.replace(/\.[^.]*$/, '').trim().slice(0, 120) || blank; name.value = named; } }), fileField = picker.node;
+            fileField.hidden = true;
+            form({ title: blank, ok: t('Izveidot', 'Create'), content: [field(t('Nosaukums', 'Name'), name), field(t('Karte', 'Map'), kind), fileField], done: picker.done, run: async () => {
                 if (!name.value.trim()) throw Error(t('Ieraksti nosaukumu.', 'Enter a name.'));
                 if (kind.value === 'online') { go(store.create({ name: name.value, source }).id); return; }
-                if (!chosen) throw Error(t('Izvēlies kartes failu.', 'Choose a map file.'));
-                const ready = opened?.at === wanted() ? opened : await readMapFile(chosen, wanted());
+                const ready = await picker.read();
                 await assets.put(ready.assetId, ready.blob);
                 go(store.create({ name: name.value, source: ready.source }).id);
             } });
@@ -154,6 +164,44 @@ const routeMapUI = (() => {
             const id = await assets.identify(opened.blob), { widthPx, heightPx } = opened.source;
             return { ...id, blob: opened.blob, pageCount: opened.source.kind === 'pdf' ? opened.pageCount : null, source: { kind: opened.source.kind, ...id, fileName: file.name.slice(-255), page: opened.source.kind === 'pdf' ? page || 1 : null, widthPx, heightPx, georef: 'none', calibration: null,
                 rights: { display: 'unknown', print: 'unknown', export: 'unknown', attribution: '' } } };
+        }
+        // Savas kartes maiņa darba laikā. Punkti, maršruti un noformējums paliek; vietas pārrēķina dzinējs. Visu var atsaukt ar vienu soli.
+        function replaceMap() {
+            const now = project.source, filled = project.points.length > 0 || project.plan?.zones.length > 0, placed = model.placed(now);
+            const others = store.list().filter(x => x.state === 'ok' && x.id !== project.id && x.value.source.kind !== 'online' && x.value.source.assetId !== now.assetId && (!filled || model.placed(x.value.source))).map(x => x.value);
+            const picker = mapFilePicker(() => {}), option = (value, text) => h('option', { value }, text);
+            const from = h('select', { onchange: paint }, option('file', t('Attēls vai PDF', 'Image or PDF')), others.length > 0 && option('map', t('Cita saglabāta karte', 'Another saved map')));
+            const map = h('select', {}, others.map(p => option(p.id, p.name))), mapField = field(t('Karte', 'Map'), map);
+            const how = (value, title, text, checked, disabled) => h('label', { class: 'map-way-row' }, h('input', { type: 'radio', name: 'replace-how', value, checked, disabled, onchange: paint }), h('span', {}, h('b', {}, title), h('small', { class: 'muted' }, text)));
+            const ways = h('div', { class: 'map-ways', role: 'radiogroup', 'aria-label': t('Kāda ir jaunā karte', 'What the new map is') },
+                how('same', t('Tā pati lapa, cits fails', 'The same sheet, another file'), t('Piemēram, labāka kvalitāte. Punkti un kalibrēšana paliek.', 'For example, a better scan. Points and calibration stay.'), filled && !placed, false),
+                how('other', t('Cita karte', 'A different map'), !filled ? t('Pēc tam to kalibrē.', 'You calibrate it afterwards.') : placed ? t('Punkti paliek savās vietās dabā. Jauno karti vispirms saskaņo ar tiešsaistes karti.', 'Points keep their real places. The new map is first matched with the online map.') : t('Punktus var pārnest tikai no kalibrētas kartes. Vispirms kalibrē pašreizējo.', 'Points can only be moved from a calibrated map. Calibrate the current one first.'), !filled || placed, filled && !placed));
+            const same = () => from.value === 'file' && ways.querySelector('input:checked').value === 'same';
+            function paint() { picker.node.hidden = ways.hidden = from.value !== 'file'; mapField.hidden = from.value !== 'map'; }
+            paint();
+            form({ title: t('Nomainīt karti', 'Change the map'), ok: t('Nomainīt', 'Change'), done: picker.done, content: [h('p', { class: 'muted' }, t('Tagad: ', 'Now: ') + now.fileName), others.length > 0 && field(t('Jaunā karte', 'New map'), from), ways, picker.node, mapField], run: async () => {
+                const id = project.id, other = from.value === 'map' && others.find(x => x.id === map.value);
+                let next, blob;
+                if (other) { next = other.source; blob = await assets.get(next.assetId); if (!blob) throw Error(t('Šīs kartes fails šajā ierīcē nav atrasts.', 'The file of this map is not on this device.')); }
+                else { const ready = await picker.read(); next = ready.source; blob = ready.blob; }
+                if (next.assetId === now.assetId && next.page === now.page) throw Error(t('Tas ir tas pats fails, kas jau ir kartē.', 'This is the file the map already has.'));
+                if (same() && !engine.sameShape(now, next)) throw Error(t('Šim failam ir citas malu attiecības, tāpēc tā nav tā pati lapa. Izvēlies «Cita karte».', 'This file has different proportions, so it is not the same sheet. Choose “A different map”.'));
+                let layerId = null;
+                if (!same() && filled && !other) {
+                    const found = await engine.matchCalibration({ source: next, blob, pairs: [], checks: [], excluded: [], targetM: 10, layerId: project.view?.under?.layerId || 'lvm-osm', manual: false, lang: lang === 'en' ? 'en' : 'lv', theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light' });
+                    if (!found || found.pairs.length < 2) throw Error(t('Karte nav nomainīta: jaunā karte vēl nav saskaņota.', 'The map was not changed: the new map is not matched yet.'));
+                    if (project?.id !== id) return;
+                    next = engine.calibrate(next, found.pairs, { checks: found.checks, excluded: found.excluded, targetM: found.targetM }).source; layerId = found.layerId;
+                }
+                let changed;
+                try { changed = engine.replaceSource(project, next, { samePicture: same() }); }
+                catch (e) { if (e.code !== 'outside-map') throw e; throw Error(t('Karte nav nomainīta: ārpus jaunās kartes būtu punkti ', 'The map was not changed: these points would be outside the new map: ') + e.names.join(', ') + '.'); }
+                if (!other) await assets.put(next.assetId, blob);
+                const { taskScale: scale, under } = project.view || {};
+                if (!commit(d => { for (const key of Object.keys(d)) if (key !== 'view' && !(key in changed)) delete d[key]; Object.assign(d, changed, { view: { ...(scale && { taskScale: scale }), ...((under || layerId) && { under: { on: true, opacity: 1, ...under, ...(layerId && { on: true, layerId }) } }) } }); })) throw Error(t('Neizdevās saglabāt. Nekas nav mainīts.', 'Could not save. Nothing was changed.'));
+                editor?.replaced?.();
+                say(t('Karte ir nomainīta. To var atsaukt.', 'The map has been changed. You can undo this.'));
+            } });
         }
         // Tas pats fails citā ierīcē: pieņem tikai, ja kontrolsumma sakrīt, citādi punkti būtu nepareizās vietās.
         function relink() {
@@ -300,7 +348,7 @@ const routeMapUI = (() => {
         const taskScales = () => project.grid.simulation ? [taskScale()] : [...new Set([...SCALES, taskScale(), ...project.printProfiles.map(x => x.extent.scale).filter(Boolean)])].sort((a, b) => a - b);
         const setTaskScale = n => keepView({ ...project.view, taskScale: n }, true);
         function editorView(tab) {
-            editor = routeMapEditor.open({ h, t, english: () => lang === 'en', button, field, edit, commit, undo, canUndo: () => history.length > 0, say, explain, engine, assets, relink, tab, routePanel, fileName, take: engine.takeFrom && takePoints, project: () => project, route: currentRoute, readOnly: () => readOnly,
+            editor = routeMapEditor.open({ h, t, english: () => lang === 'en', button, field, edit, commit, undo, canUndo: () => history.length > 0, say, explain, engine, assets, relink, tab, routePanel, fileName, take: engine.takeFrom && takePoints, replaceMap: engine.replaceSource && replaceMap, project: () => project, route: currentRoute, readOnly: () => readOnly,
                 // Skats nav satura izmaiņa: neveido redakciju un nerāda paziņojumu.
                 saveView: view => keepView({ ...view, ...(project.view?.taskScale && { taskScale: project.view.taskScale }), ...(project.view?.under && { under: project.view.under }) }),
                 saveUnder: under => keepView({ ...project.view, under }),

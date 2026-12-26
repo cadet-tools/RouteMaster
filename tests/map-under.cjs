@@ -39,7 +39,11 @@ module.exports = async ({ browser, site }) => {
             await dialog.getByLabel('Nosaukums').fill('Iedrukāts režģis');
             await press('Izveidot');
             await page.locator('.map-canvas img.leaflet-image-layer').waitFor();
-            assert.equal(await page.getByRole('button', { name: 'Slāņi' }).count(), 0, 'no online map before the calibration');
+            // Before the calibration the layers window says when the online map will be there.
+            await page.getByRole('button', { name: 'Slāņi' }).first().click();
+            await pop.getByText('pēc kalibrēšanas').waitFor();
+            assert.equal(await pop.getByLabel('Rādīt tiešsaistes karti').count(), 0);
+            await closePop();
             // Four corners with coordinates, as the instructor types them.
             await press('Ar koordinātām');
             for (const [i, [x, y]] of [[60, 60], [1240, 60], [60, 840], [1240, 840]].entries()) {
