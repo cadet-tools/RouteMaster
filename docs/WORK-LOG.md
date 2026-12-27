@@ -10,6 +10,7 @@
 - **Laika plāns** ar atrastu ceļu rēķina pa ceļu, nevis taisnē (tabula, termiņš, izklājlapa). Kartītes atbildes paliek taisnē.
 - **Rokturis** starp karti un paneli Studio un drukas skatā, ar pulsāciju; telefonā tas ir guļus un maina paneļa augstumu. Izvēle paliek ierīcē, dubultklikšķis atjauno.
 - Atrasts testējot un izlabots pirms izvietošanas: rokturis drukas skatā izjauca lapas un iestatījumu novietojumu; telefonā paneļa galva bija par augstu.
+- Aprobācija saīsināta pēc īpašnieka lūguma: astoņi soļi vienā gājienā, apmēram 20 minūtes, un turpat saraksts ar trūkstošajām funkcijām, kurā atzīmē «Gribu», «Vēlāk» vai «Nevajag». Garais dokuments vairs nav jāaizpilda.
 - Pārbaudīts ar īsto ceļu serveri: kājām, ar velosipēdu un ar auto dod dažādus ceļus. Nav pārbaudīts: augstuma un stāvuma grafiks ar īstiem datiem (serveris testa mašīnai atteica), īsts telefons, Firefox un Safari.
 
 ## 2026-12-27 · Labojumi pēc aprobācijas (5.19.489)

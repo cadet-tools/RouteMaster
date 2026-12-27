@@ -49,7 +49,7 @@ Vērtība ir ieteikums tieši šim rīkam: vadītājs gatavo mācību uzdevumu, 
 
 | Nr. | Funkcija | Kam to dara | Ko dotu vadītājam | Apjoms |
 |---|---|---|---|---|
-| 16 | **Nogāžu stāvums** grafikā un kartē ar krāsām | CalTopo, Gaia GPS | Redz, kur grupai būs grūti | V grafikā, L kartē |
+| 16 | **Nogāžu stāvums** kartē ar krāsām (grafikā ir kopš 5.19.490) | CalTopo, Gaia GPS | Redz, kur grupai būs grūti | L |
 | 17 | **Redzamība no punkta** (ko no turienes redz) | CalTopo, ATAK | Novērošanas uzdevumi, sakari | L; vajag augstumu režģi |
 | 18 | **Ceļa segums un veids**: asfalts, grants, taka | Komoot | Apavi, velosipēds, laika precizitāte | V |
 | 19 | **3D skats un pārlidojums** | OS Maps | Reljefa mācīšana; labāk RouteDemo | L |
@@ -68,7 +68,7 @@ Vērtība ir ieteikums tieši šim rīkam: vadītājs gatavo mācību uzdevumu, 
 ## 3. Ieteikums
 
 1. **Pirmā kārta: 1, 2, 8, 10 un saules laiki no 6.** Tie uzlabo tieši to, ko vadītājs dara katru reizi, un jaunu serveri nevajag.
-2. **Otrā kārta: 3, 5, 7, 9 un stāvums grafikā no 16.** Tie šo rīku atšķir no brīvdienu plānotājiem: mācīšana un drošība.
+2. **Otrā kārta: 3, 5, 7 un 9.** Tie šo rīku atšķir no brīvdienu plānotājiem: mācīšana un drošība.
 3. **Kopā ar RouteGo: 13, 20, 21.** Bez darba dabā tiem nav jēgas.
 4. **Pirms 4., 18. un 24. jāizvēlas ceļu serveris.** Pašreizējais bezmaksas OSRM serveris neļauj norādīt aizliegtās zonas; BRouter to prot, bet publisko serveri intensīvi lietot nav godīgi, tāpēc būtu vajadzīgs savs.
 5. **Neieteicu tagad: 19, 22, 23, 25** un citu lietotāju iecienīto ceļu karti: daudz darba vai personas datu, maz ieguvuma mācību uzdevumam.
