@@ -1,6 +1,6 @@
 # RouteMaster darbu žurnāls
 
-## 2026-12-27 · Labojumi pēc aprobācijas (5.19.486)
+## 2026-12-27 · Labojumi pēc aprobācijas (5.19.487)
 
 Īpašnieka lēmums aprobācijā bija «Vispirms jāizlabo». Visas deviņas piezīmes izlabotas kopā; tabula: [STUDIO-STATUS.md](STUDIO-STATUS.md). Publiskā 5.18.0 nav mainīta.
 
@@ -10,11 +10,13 @@
 - **Atrasts testējot un izlabots**: telefonā režģa logs un apakšējais panelis bija atvērti reizē; kartes josla telefonā lūza divās rindās; neietilpstošai lapai piedāvāja neparastus mērogus.
 - **Ceļvedis**: divi jauni scenāriji (ceļš un augstums, režģa krāsa), pastāvīgs lauks Pārskatā.
 - **Ceļvedī var paiet atpakaļ** (īpašnieka lūgums): poga «Atpakaļ» katrā ceļveža lapā ved uz iepriekšējo vietu ar to pašu ritinājumu un ierakstīto tekstu; soļu kartītē tā ir arī pirmajā solī un ved uz scenārija lapu, bet pēc «Tālāk» uz citu scenāriju — uz iepriekšējā pēdējo soli. Tests `guide-back` (dators latviski, telefons angliski).
+- **Ceļvedi var paslēpt un atvērt** (īpašnieka lūgums): soļu kartītē «Paslēpt» to pārvērš mazā pogā «Ceļvedis 2/6 Atvērt», kas paliek visās lapās un rīkos; atver arī galvenes poga. Pārskata lauku un ceļveža lapas sadaļas paslēpj atsevišķi vai visas reizē, izvēle paliek pēc pārlādes.
 - **Salīdzinājums** ar citiem maršrutu plānotājiem: [ROUTE-PLANNING-GAPS.md](ROUTE-PLANNING-GAPS.md). Tikai saraksts, nekas no tā nav sākts.
 - Četri testi pārrakstīti uz jauno uzvedību (mērogu izvēle simulētajam režģim, shēma v7, meklētāja nosaukums), jo vecā bija tieši tas, ko īpašnieks lūdza mainīt.
 - Pārbaudes: palaisti visi repozitorija testi, izņemot beigās nosauktos. Pilnajā komplektā kritušie izlaboti un atkārtoti izgāja (`routemap-ui`, `routemap-print-ui`, `map-nav`, `map-under`, `map-grid-area`, `map-print-hand`). `map-mgrs` un `map-to-grade` iziet ar īsto dzinēju, ar aizstājēju ne. `remote-submit` atsevišķi iziet, bet `module-flow` un `card-columns-remote` iekšienē šajā vidē krīt uz pilnekrāna loga izmēra maiņas; `module-flow` pārējie posmi iziet. `branding`, `audit-workflow` un `notification-export` lokāli nav palaisti. Pārbaudot ceļveža pogu 320 px platumā, RouteCards un RouteCheck galvene izgāja par malu; izlabots.
 - Ārpus RouteMap mainīts tikai ceļvedis: poga galvenē RouteMaster, RouteCards un RouteCheck, lauks Pārskatā. RouteWrite kartē ir jaunais dzinējs: simulācijas zīme savā joslā.
-- Nav pārbaudīts: īstie ceļu un augstuma serveri (vide tos bloķē), īsts telefons, Firefox un Safari, papīrs.
+- Ceļu serveris pārbaudīts pa īstam: kājām un ar velosipēdu atrod ceļu, laiku un pagriezienus. Augstuma serveris no testa mašīnas atbildēja, ka tās tīklam beigusies dienas norma, tāpēc grafiks ar īstiem augstumiem nav redzēts; rīks šādā gadījumā parāda ceļu un paziņo, ka augstuma datu nav.
+- Nav pārbaudīts: augstuma grafiks ar īstiem datiem, īsts telefons, Firefox un Safari, papīrs.
 
 ## 2026-12-27 · Lietotāja ceļvedis testa vidē (5.19.483)
 

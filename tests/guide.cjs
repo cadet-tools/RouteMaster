@@ -163,8 +163,9 @@ module.exports = async ({ browser, site }) => {
         await settle(page); await page.waitForTimeout(500); await shot(page, 'phone-tour');
         const over = () => page.evaluate(() => { const a = document.querySelector('.rg-ring').getBoundingClientRect(), b = document.querySelector('.rg-card').getBoundingClientRect(); return a.top < b.bottom - 8 && b.top < a.bottom - 8 || b.top < 0 || b.bottom > innerHeight || b.right > innerWidth; });
         assert.equal(await over(), false, 'the card covers the field');
-        const tall = await card(page).evaluate(e => e.offsetHeight); await card(page).locator('[data-rg=fold]').click();
-        assert.ok(await card(page).evaluate(e => e.offsetHeight) < tall * .7, 'the card folds to show what is under it'); await card(page).locator('[data-rg=fold]').click();
+        const tall = await card(page).evaluate(e => e.offsetHeight); await card(page).locator('[data-rg=hide]').click();
+        assert.ok(await card(page).evaluate(e => e.offsetHeight) < tall * .5, 'the card hides to show what is under it'); await card(page).locator('[data-rg=unhide]').click();
+        assert.ok(await card(page).evaluate(e => e.offsetHeight) > tall * .9, 'the card opens again');
         await page.locator('#activity [name=name]').fill('Phone'); await card(page).locator('[data-rg=next]').click(); await settle(page); await card(page).locator('[data-rg=next]').click(); await settle(page); await page.waitForTimeout(500);
         assert.equal(await over(), false, 'the card covers the button'); await shot(page, 'phone-press');
         await page.locator('#activity button[type=submit]').click(); await page.waitForURL(/#activities\/./); await settle(page);

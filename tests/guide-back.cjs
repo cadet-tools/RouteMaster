@@ -1,3 +1,4 @@
+// Ceļvedi var paslēpt un atvērt: soļu kartīti visos rīkos, lauku Pārskatā un sadaļas ceļveža lapā.
 // Ceļvedī var paiet atpakaļ: lapās uz iepriekšējo vietu (ar ritinājumu un ierakstīto tekstu), soļos līdz pirmajam un ārā. Abās valodās, datorā un telefonā.
 const assert = require('node:assert/strict');
 
@@ -38,6 +39,33 @@ module.exports = async ({ browser, site }) => {
             await counter.filter({ hasText: '1/' }).waitFor();
             await page.locator('[data-rg=back]').click(); await at('#guide/tour');
             assert.equal(await page.locator('.rg-card').count(), 0);
+            // Paslēpts solis paliek paslēpts citā rīkā un pēc atvēršanas turpina no tās pašas vietas.
+            const card = page.locator('.rg-card'), HIDE = language === 'lv' ? 'Paslēpt' : 'Hide', OPEN = language === 'lv' ? 'Atvērt' : 'Open';
+            await page.locator('[data-guide-start=tour]').click(); await page.locator('[data-rg=next]').click();
+            assert.equal(await page.locator('[data-rg=hide]').innerText(), HIDE);
+            await page.locator('[data-rg=hide]').click();
+            assert.match(await card.innerText(), new RegExp('2/6\\s+' + OPEN));
+            assert.equal(await page.locator('.rg-ring').isVisible(), false);
+            await page.goto(site + 'routecards/');
+            await page.locator('[data-rg=unhide]').waitFor();
+            await page.locator('header .rg-btn').click(); // galvenes poga to arī atver
+            await counter.filter({ hasText: '2/' }).waitFor();
+            await page.locator('[data-rg=close]').click(); assert.equal(await card.count(), 0);
+            // Pārskats: izvēle paliek pēc pārlādes.
+            await page.evaluate(() => routeGuide.greeted()); await page.goto(site + '#overview');
+            const fold = page.locator('[data-guide-fold]'), field = page.locator('.rg-home #rg-q');
+            const starts = () => page.waitForFunction(() => document.querySelector('[data-guide-fold]')?.innerText); // sākuma ekrāns vēl var aizsegt lapu
+            await starts(); assert.equal(await fold.innerText(), HIDE); await fold.click(); assert.equal(await field.isVisible(), false);
+            await page.reload(); await starts(); assert.equal(await fold.innerText(), OPEN); assert.equal(await field.isVisible(), false);
+            await fold.click(); assert.equal(await field.isVisible(), true);
+            // Sadaļas ceļveža lapā: visas, viena, un lēciens uz sadaļu to atver.
+            await page.goto(site + '#guide');
+            const lists = page.locator('.rg-block .rg-list'), seen = () => lists.evaluateAll(all => all.filter(x => x.offsetHeight).length), n = await lists.count();
+            await page.locator('[data-guide-all="1"]').click(); assert.equal(await seen(), 0);
+            await page.reload(); await lists.first().waitFor({ state: 'attached' }); assert.equal(await seen(), 0);
+            await page.locator('[data-guide-block]').first().click(); assert.equal(await seen(), 1);
+            await page.locator('[data-guide-jump]').nth(2).click(); assert.equal(await seen(), 2);
+            await page.locator('[data-guide-all=""]').click(); assert.equal(await seen(), n);
             assert.deepEqual(errors, []);
         } finally { await context.close(); }
         console.log('guide-back: ' + name + ' OK');

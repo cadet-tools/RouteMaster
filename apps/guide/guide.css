@@ -52,7 +52,6 @@ header .rg-btn { display:inline-flex; align-items:center; gap:.4rem; width:auto;
 .rg-card[data-mode=ok] .rg-note { color:#C2410C; }
 [data-theme=dark] .rg-card[data-mode=ok] .rg-note { color:#FFA866; }
 .rg-tools { flex:none; white-space:nowrap; }
-.rg-card.small > :not(.rg-head, .rg-do) { display:none; }
 .rg-x { min-width:36px; min-height:36px; padding:0; margin:-6px -8px -6px 0; border:0 !important; background:none !important; color:var(--ink); font-size:1.5rem; line-height:1; cursor:pointer; }
 .rg-bar { height:4px; margin-top:.5rem; border-radius:4px; background:var(--line); overflow:hidden; }
 .rg-bar i { display:block; height:100%; background:#E8590C; }
@@ -77,3 +76,11 @@ header .rg-btn { display:inline-flex; align-items:center; gap:.4rem; width:auto;
 /* Ļoti šaurs telefons: galvenes pogas saspiež, lai ceļvedis ietilpst. */
 @media (max-width:350px) { header.top:has(.rg-btn):not(:has(#master-brand)) { gap:0 !important; padding-inline:4px !important; } header.top:has(.rg-btn):not(:has(#master-brand)) :is(.iconbtn,.rg-btn,.brand,.profbtn) { width:28px !important; min-width:28px !important; padding-inline:0 !important; } }
 .rg-back { min-height:44px; margin-bottom:.8rem; }
+.card .rg-home-head h2 { flex:1; min-width:0; margin:0; }
+.rg-block .rg-home-head { margin-bottom:.3rem; }
+.rg-folds { display:flex; flex-wrap:wrap; gap:.45rem; margin:0 0 1rem; }
+.rg-home.folded > .rg-ask, .rg-block.folded > :not(.rg-home-head) { display:none; }
+.folded .rg-home-head { margin-bottom:0; }
+.rg-hide { min-height:36px; margin:-6px .35rem -6px 0; padding:.2rem .7rem; font-size:.9rem; }
+.rg-card.tucked { width:auto; padding:0; border:0; border-radius:999px; background:none; }
+.rg-card.tucked button { min-height:44px; margin:0; padding:.4rem 1rem; border:2px solid #E8590C; border-radius:999px; background:var(--surface); color:var(--ink); }

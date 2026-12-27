@@ -127,8 +127,9 @@ const routeGuide = (() => {
         return `<div class="page-head"><h1>${tr('Ceļvedis', 'Guide')}</h1><p class="muted">${tr('Pasaki, ko gribi izdarīt, un ceļvedis parādīs īstās pogas pa soļiem.', 'Say what you want to do and the guide shows the real buttons step by step.')}</p>
             <div class="actions"><a class="button" href="#guide/document">${tr('Atvērt kā dokumentu', 'Open as a document')}</a></div></div>
             <section class="card rg-top">${ask()}</section>
-            <nav class="rg-jump" aria-label="${tr('Ceļveža bloki', 'Guide blocks')}">${blocks.map(b => `<button type="button" class="sm" data-guide-jump="${b.id}">${esc(t(b.name))}</button>`).join('')}</nav>` +
-            blocks.map(b => { const list = scenarios.filter(y => y.block === b.id); return `<section class="card rg-block" id="rg-${b.id}"><h2>${esc(t(b.name))}</h2><p class="muted">${esc(t(b.about))}</p><ul class="rg-list">${list.map(y =>
+            <nav class="rg-jump" aria-label="${tr('Ceļveža bloki', 'Guide blocks')}">${blocks.map(b => `<button type="button" class="sm" data-guide-jump="${b.id}">${esc(t(b.name))}</button>`).join('')}</nav>
+            <div class="rg-folds"><button type="button" class="sm" data-guide-all="1">${tr('Paslēpt visas sadaļas', 'Hide all sections')}</button><button type="button" class="sm" data-guide-all="">${tr('Atvērt visas sadaļas', 'Open all sections')}</button></div>` +
+            blocks.map(b => { const list = scenarios.filter(y => y.block === b.id); return `<section class="card rg-block${state().shut?.includes(b.id) ? ' folded' : ''}" id="rg-${b.id}"><div class="rg-home-head"><h2>${esc(t(b.name))}</h2>${foldButton(state().shut?.includes(b.id), `data-guide-block="${b.id}"`)}</div><p class="muted">${esc(t(b.about))}</p><ul class="rg-list">${list.map(y =>
                 `<li${done[y.id] ? ' class="done"' : ''}><div><b>${link(y)}</b><small>${esc(t(y.goal))}${y.steps?.length ? ' · ' + count(y.steps.length) : ''}${done[y.id] ? ` · <span class="rg-ok">${tr('iziets', 'completed')}</span>` : ''}</small></div>${start(y)}</li>`).join('')}</ul></section>`; }).join('') +
             (seen ? `<p class="muted rg-seen">${tr('Izieti', 'Completed')}: ${seen} ${tr('no', 'of')} ${scenarios.filter(y => y.steps?.length).length}.</p>` : '');
     }
@@ -137,6 +138,8 @@ const routeGuide = (() => {
     let box;
     const here = () => { const at = app + ':' + place(), list = test => scenarios.filter(x => x.steps?.some(test)).slice(0, 6), exact = list(q => q.at === at); return exact.length ? exact : list(q => q.at.startsWith(app + ':')); };
     function open() {
+        if (tour?.hide) return tuck(false);
+        if (state().folded && document.querySelector('.rg-home')) foldHome(false);
         // Lapā lauks jau ir: to parāda, nevis atver otru tādu pašu.
         const field = [...document.querySelectorAll('#rg-q')].find(x => !box?.contains(x));
         if (field) { field.closest('section').scrollIntoView({ block: 'center' }); field.focus({ preventScroll: true }); return; }
@@ -241,10 +244,12 @@ const routeGuide = (() => {
         const modal = [...document.querySelectorAll('dialog[open]')].filter(d => { try { return d.matches(':modal'); } catch { return true; } }).at(-1), home = modal || document.body;
         if (!view) { view = document.createElement('div'); view.className = 'rg-tour'; view.innerHTML = '<div class="rg-ring" hidden></div><section class="rg-card" role="region"></section>'; if (view.showPopover) view.popover = 'manual';
             view.addEventListener('click', e => { const b = e.target.closest('[data-rg]'); if (!b) return; e.stopPropagation();
-                ({ close: end, back: previous, next: () => go(tour.s + 1), more: next, show: () => { show(); lay(); }, fold: () => { const small = view.querySelector('.rg-card').classList.toggle('small'); b.textContent = small ? '+' : '−'; lay(); }, open: () => { const q = now().steps[tour.s]; step(); const to = new URL(url(q, tour), location.href); if (to.href === location.href) location.reload(); else location.href = to.href; } })[b.dataset.rg]?.(); }); }
+                ({ close: end, back: previous, next: () => go(tour.s + 1), more: next, show: () => { show(); lay(); }, hide: () => tuck(true), unhide: () => tuck(false), open: () => { const q = now().steps[tour.s]; step(); const to = new URL(url(q, tour), location.href); if (to.href === location.href) location.reload(); else location.href = to.href; } })[b.dataset.rg]?.(); }); }
         if (view.parentElement !== home) { home.append(view); was = ''; }
         if (view.showPopover && !view.matches(':popover-open')) try { view.showPopover(); } catch { }
     }
+    // Paslēpts ceļvedis paliek paslēpts visās lapās un rīkos; soli tas atceras.
+    function tuck(on) { if (on) tour.hide = true; else delete tour.hide; save(); step(); tick(); view?.querySelector(`[data-rg=${on ? 'unhide' : 'hide'}]`)?.focus({ preventScroll: true }); }
     function tick() {
         if (!tour) return;
         const x = now(); if (!x) return end();
@@ -259,11 +264,11 @@ const routeGuide = (() => {
         mount();
         const q = x.steps[tour.s], right = q && at(q), target = right ? find(q) : null, late = Date.now() - since > 1400;
         const mode = !q ? 'end' : target ? (target.disabled ? 'off' : 'ok') : !late ? 'wait' : right ? 'lost' : 'away';
-        const key = [x.id, tour.s, mode, en()].join();
+        const key = [x.id, tour.s, mode, en(), !!tour.hide].join();
         if (key !== was) { was = key; card(x, q, mode); }
         mark = target;
         // Pēc atvēršanas lapa vēl var pati pārvietoties (piemēram, uz QR), tāpēc pirmās sekundes mērķi tur redzamu, ja vien lietotājs neritina pats.
-        if (target) {
+        if (target && !tour.hide) {
             if (shown !== target) { shown = target; first = Date.now(); }
             const r = target.getBoundingClientRect();
             if (Date.now() - first < 2600 && first > moved && (r.top < 70 || Math.min(r.bottom, r.top + 200) > innerHeight - 70 || hidden(target))) show();
@@ -276,8 +281,9 @@ const routeGuide = (() => {
     for (const name of ['wheel', 'touchmove']) addEventListener(name, () => { moved = Date.now(); }, { capture: true, passive: true });
     function card(x, q, mode) {
         const n = x.steps.length, b = (id, label, cls = '') => `<button type="button" class="${cls}" data-rg="${id}">${label}</button>`;
-        const head = `<div class="rg-head"><small>${esc(t(x.title))}${q ? ` · ${tour.s + 1}/${n}` : ''}</small><span class="rg-tools"><button type="button" class="rg-x" data-rg="fold" aria-label="${tr('Sakļaut vai atvērt kartīti', 'Fold or unfold the card')}" title="${tr('Sakļaut, lai redzētu zem kartītes', 'Fold to see what is under the card')}">−</button><button type="button" class="rg-x" data-rg="close" aria-label="${tr('Aizvērt ceļvedi', 'Close the guide')}">×</button></span></div><div class="rg-bar"><i style="width:${Math.round(tour.s / n * 100)}%"></i></div>`;
-        const box = view.querySelector('.rg-card'); box.setAttribute('aria-label', tr('Ceļvedis', 'Guide')); box.dataset.mode = mode; box.classList.remove('small'); box.dataset.step = tour.i + '.' + tour.s;
+        const head = `<div class="rg-head"><small>${esc(t(x.title))}${q ? ` · ${tour.s + 1}/${n}` : ''}</small><span class="rg-tools"><button type="button" class="rg-hide" data-rg="hide" title="${tr('Paslēpt visās lapās; soli ceļvedis atcerēsies', 'Hide on every page; the guide remembers the step')}">${tr('Paslēpt', 'Hide')}</button><button type="button" class="rg-x" data-rg="close" aria-label="${tr('Aizvērt ceļvedi', 'Close the guide')}">×</button></span></div><div class="rg-bar"><i style="width:${Math.round(tour.s / n * 100)}%"></i></div>`;
+        const box = view.querySelector('.rg-card'); box.setAttribute('aria-label', tr('Ceļvedis', 'Guide')); box.dataset.mode = mode; box.classList.toggle('tucked', !!tour.hide); box.dataset.step = tour.i + '.' + tour.s;
+        if (tour.hide) { box.innerHTML = `<button type="button" data-rg="unhide" title="${esc(t(x.title))}"><b>${tr('Ceļvedis', 'Guide')}${q ? ` ${tour.s + 1}/${n}` : ''}</b> ${tr('Atvērt', 'Open')}</button>`; return; }
         if (!q) { const after = byId(tour.q[tour.i + 1]);
             box.innerHTML = head + `<p class="rg-do" role="status">${tr('Gatavs!', 'Done!')} ${esc(t(x.goal))}</p><div class="rg-btns">${b('back', tr('Atpakaļ', 'Back'))}${after ? b('more', tr('Tālāk', 'Next') + ': ' + esc(t(after.title)), 'primary') : `<a class="button" href="${root}#guide">${tr('Izvēlēties nākamo', 'Choose another')}</a>` + b('close', tr('Pabeigt', 'Finish'), 'primary')}</div>`; return; }
         const press = q.act === 'click' || q.act === 'form', where = t(PLACES[q.at]);
@@ -290,10 +296,11 @@ const routeGuide = (() => {
     function lay() {
         if (!view) return;
         const ring = view.querySelector('.rg-ring'), box = view.querySelector('.rg-card'), r = mark?.isConnected ? mark.getBoundingClientRect() : null, W = innerWidth, H = innerHeight;
-        ring.hidden = !r || r.bottom < 0 || r.top > H;
+        ring.hidden = tour?.hide || !r || r.bottom < 0 || r.top > H;
         const far = box.querySelector('.rg-show'); if (far) far.hidden = !r || (r.bottom > 40 && r.top < H - 40);
         if (r) { const x = Math.max(2, r.left - 6), y = Math.max(2, r.top - 6); Object.assign(ring.style, { left: x + 'px', top: y + 'px', width: Math.min(W - 2, r.right + 6) - x + 'px', height: Math.min(H - 2, r.bottom + 6) - y + 'px' }); }
         const w = box.offsetWidth, h = box.offsetHeight, gap = 16;
+        if (tour?.hide) { Object.assign(box.style, { left: W - w - 12 + 'px', top: H - h - (W > 700 ? 52 : app === 'c' ? 128 : 76) + 'px' }); return; }
         if (W <= 700) { const low = r && (r.top + r.bottom) / 2 > H / 2; Object.assign(box.style, { left: '8px', top: low ? '64px' : H - h - 72 + 'px' }); return; }
         let x = W - w - 20, y = H - h - 60;
         if (r && !ring.hidden) {
@@ -334,14 +341,17 @@ const routeGuide = (() => {
 
     // ---------- Pogas un pirmais paziņojums ----------
     document.addEventListener('click', e => {
-        const b = e.target.closest?.('[data-guide-start], [data-guide-example], [data-guide-print], [data-guide-jump], [data-guide-later], [data-guide-open], [data-guide-back]');
+        const b = e.target.closest?.('[data-guide-start], [data-guide-example], [data-guide-print], [data-guide-jump], [data-guide-later], [data-guide-open], [data-guide-back], [data-guide-fold], [data-guide-block], [data-guide-all]');
         if (!b) return;
         if (b.dataset.guideStart) begin(b.dataset.guideStart);
         else if ('guideOpen' in b.dataset) open();
+        else if ('guideFold' in b.dataset) foldHome(!state().folded);
+        else if ('guideAll' in b.dataset) foldBlocks(blocks.map(x => x.id), !!b.dataset.guideAll);
+        else if (b.dataset.guideBlock) foldBlocks([b.dataset.guideBlock], b.getAttribute('aria-expanded') === 'true');
         else if ('guideBack' in b.dataset) backward();
         else if ('guidePrint' in b.dataset) print();
         else if ('guideLater' in b.dataset) { greeted(); b.closest('.rg-hello')?.remove(); document.querySelector('.rg-home')?.removeAttribute('hidden'); }
-        else if (b.dataset.guideJump) document.getElementById('rg-' + b.dataset.guideJump)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        else if (b.dataset.guideJump) foldBlocks([b.dataset.guideJump], false), document.getElementById('rg-' + b.dataset.guideJump)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
         else if ('guideExample' in b.dataset) { const area = b.closest('form').querySelector('textarea'); area.value = b.textContent; judge(area); }
     });
     let wait = 0;
@@ -351,8 +361,12 @@ const routeGuide = (() => {
     document.addEventListener('keydown', e => { if (e.target.id === 'rg-q' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); clearTimeout(wait); judge(e.target); } });
 
     const greeted = () => { keep(v => { v.greeted = true; }); };
+    const foldButton = (shut, name) => `<button type="button" class="sm" ${name} aria-expanded="${!shut}">${shut ? tr('Atvērt', 'Open') : tr('Paslēpt', 'Hide')}</button>`;
+    const foldMark = (section, shut) => { if (!section) return; section.classList.toggle('folded', shut); const b = section.querySelector('[aria-expanded]'); b.setAttribute('aria-expanded', !shut); b.textContent = shut ? tr('Atvērt', 'Open') : tr('Paslēpt', 'Hide'); };
+    const foldHome = shut => { keep(v => { v.folded = shut; }); foldMark(document.querySelector('.rg-home'), shut); };
+    const foldBlocks = (ids, shut) => { keep(v => { v.shut = blocks.map(b => b.id).filter(id => ids.includes(id) ? shut : v.shut?.includes(id)); }); for (const id of ids) foldMark(document.getElementById('rg-' + id), shut); };
     // Pārskatā ceļvedis ir vienmēr: tas pats lauks, kas ceļveža lapā.
-    const homeCard = () => { const seenList = scenarios.filter(x => x.steps?.length), n = seenList.filter(x => state().done[x.id]).length; return `<section class="card rg-home"${state().greeted ? '' : ' hidden'}><div class="rg-home-head"><h2>${tr('Ceļvedis', 'Guide')}</h2><a class="button sm" href="#guide">${tr('Visi scenāriji', 'All scenarios')}${n ? ` · ${n}/${seenList.length}` : ''}</a></div>${ask()}</section>`; };
+    const homeCard = () => { const seenList = scenarios.filter(x => x.steps?.length), n = seenList.filter(x => state().done[x.id]).length; return `<section class="card rg-home${state().folded ? ' folded' : ''}"${state().greeted ? '' : ' hidden'}><div class="rg-home-head"><h2>${tr('Ceļvedis', 'Guide')}</h2><a class="button sm" href="#guide">${tr('Visi scenāriji', 'All scenarios')}${n ? ` · ${n}/${seenList.length}` : ''}</a>${foldButton(state().folded, 'data-guide-fold')}</div>${ask()}</section>`; };
     // Pirmajā reizē darba vidē: zvaniņā un pārskata augšā, līdz atver ceļvedi vai izvēlas «Vēlāk».
     const hello = () => state().greeted ? '' : `<section class="card rg-hello"><div><h2>${tr('Sāc ar ceļvedi', 'Start with the guide')}</h2><p>${tr('Uzraksti, ko gribi izdarīt, un tas parādīs īstās pogas pa soļiem.', 'Write what you want to do and it shows the real buttons step by step.')}</p></div>
         <div class="row"><a class="button primary" href="#guide">${tr('Atvērt ceļvedi', 'Open the guide')}</a><button type="button" data-guide-later>${tr('Vēlāk', 'Later')}</button></div></section>`;
