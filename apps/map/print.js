@@ -729,7 +729,7 @@ areaChoice(p, fit),
                     p.audience === 'participant' && p.routes.ids.length > 0 && h('p', { class: 'map-warn' }, t('Dalībnieks redzēs maršruta līniju.', 'The participant will see the route line.'))),
                 section('texts', t('Teksti', 'Texts'), h('div', { class: 'fields' }, textFields(p))));
             const seenAt = [sheet.scrollLeft, sheet.scrollTop], mainTop = box.querySelector('.map-print-main')?.scrollTop || 0;
-            box.replaceChildren(h('div', { class: 'map-print-main' }, ctx.newer, project().source.rights.print !== 'allowed' && h('p', { class: 'map-warn' }, t('Šīs kartes drukas tiesības nav apstiprinātas. Pirms izdales pārbaudi kartes lietošanas noteikumus.', 'Print rights for this map are not confirmed. Check its terms before handing it out.')), ownLayers(p), actions, keeper, verdict, stage), side);
+            box.replaceChildren(h('div', { class: 'map-print-main' }, ctx.newer, project().source.rights.print !== 'allowed' && h('p', { class: 'map-warn' }, t('Šīs kartes drukas tiesības nav apstiprinātas. Pirms izdales pārbaudi kartes lietošanas noteikumus.', 'Print rights for this map are not confirmed. Check its terms before handing it out.')), ownLayers(p), actions, keeper, verdict, stage), side, ctx.divider(side));
             const next = controls()[focus];
             side.scrollTop = top || 0;
             box.querySelector('.map-print-main').scrollTop = mainTop;

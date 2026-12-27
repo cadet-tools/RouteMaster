@@ -1,5 +1,5 @@
 // RouteMap: ceļš, pa kuru iet maršruts – pa ceļiem un takām vai taisnē –, pagriezieni un augstuma grafiks (V1 kompasa iespējas).
-// Ceļu meklē FOSSGIS serveris ar OpenStreetMap datiem, augstumu dod Open-Meteo. Punktu vietas tiem nosūta tikai pēc pogas.
+// Ceļu meklē FOSSGIS serveris ar OpenStreetMap datiem, augstumu dod Open-Meteo. Punktu vietas tiem nosūta tikai pēc veida izvēles.
 // Rezultāts ir vadītāja dati `plan.paths` (docs/ROUTEMAP-MODEL.md, v7): kartītes atbildes paliek taisnē starp punktiem.
 const routeMapPath = (() => {
     const ROUTER = 'https://routing.openstreetmap.de/routed-', HEIGHTS = 'https://api.open-meteo.com/v1/elevation';
@@ -134,21 +134,21 @@ const routeMapPath = (() => {
         const f = v => v.toFixed(1);
         return dots.map(([x, y], i) => { if (!i) return 'M' + f(x) + ' ' + f(y); const [x0, y0] = dots[i - 1], d = (x - x0) / 3; return 'C' + [x0 + d, y0 + lean[i - 1] * d, x - d, y - lean[i] * d, x, y].map(f).join(' '); }).join('');
     }
-    function chart({ h, t, english, path, names, spot }) {
+    function chart({ h, t, english, path, names, view = 'height', spot }) {
         const s = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text !== undefined) n.textContent = text; return n; };
-        const W = 320, H = 186, L = 34, R = 14, T = 38, B = 26, fill = 'path-fill-' + ++charts, heights = path.heights, length = total(path) || 1, info = climbs(heights);
-        const steps = [5, 10, 20, 50, 100, 200, 500, 1000], span = Math.max(10, info.max - info.min), step = steps.find(x => span / x <= 4) || 2000;
-        const low = Math.floor(Math.min(...heights) / step) * step, high = Math.max(low + step, Math.ceil(Math.max(...heights) / step) * step);
+        const W = 320, H = 186, L = 34, R = 14, T = 38, B = 26, fill = 'path-fill-' + ++charts, length = total(path) || 1, slope = view === 'slope', heights = slope ? slopes(path.heights, length) : path.heights, info = climbs(path.heights), unit = slope ? ' %' : ' m';
+        const top = Math.max(...heights), bottom = Math.min(...heights), steps = [2, 5, 10, 20, 50, 100, 200, 500, 1000].slice(slope ? 0 : 1), span = Math.max(slope ? 4 : 10, top - bottom), step = steps.find(x => span / x <= 4) || 2000;
+        const low = Math.floor((slope ? Math.min(0, bottom) : bottom) / step) * step, high = Math.max(low + step, Math.ceil((slope ? Math.max(0, top) : top) / step) * step), floor = slope ? 0 : low;
         const x = k => L + k * (W - L - R), y = v => T + (high - v) / (high - low) * (H - T - B), km = m => (m / 1000).toLocaleString(english ? 'en' : 'lv-LV', { maximumFractionDigits: length < 3000 ? 2 : 1 }) + ' km';
         const dots = heights.map((v, i) => [x(i / (heights.length - 1)), y(v)]), line = curve(dots);
         const heightAt = k => { const i = k * (heights.length - 1), a = Math.floor(i), b = Math.min(heights.length - 1, a + 1); return heights[a] + (heights[b] - heights[a]) * (i - a); };
-        const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'path-chart', role: 'slider', tabindex: 0, 'aria-label': t('Augstuma grafiks: ar bultiņām pārvietojies pa ceļu', 'Elevation chart: use the arrow keys to move along the path'), 'aria-valuemin': 0, 'aria-valuemax': Math.round(length), 'aria-valuenow': 0 });
+        const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'path-chart', role: 'slider', tabindex: 0, 'aria-label': slope ? t('Stāvuma grafiks: ar bultiņām pārvietojies pa ceļu', 'Steepness chart: use the arrow keys to move along the path') : t('Augstuma grafiks: ar bultiņām pārvietojies pa ceļu', 'Elevation chart: use the arrow keys to move along the path'), 'aria-valuemin': 0, 'aria-valuemax': Math.round(length), 'aria-valuenow': 0 });
         const shade = s('linearGradient', { id: fill, x1: 0, x2: 0, y1: 0, y2: 1 });
         shade.append(s('stop', { offset: 0, class: 'fill-top' }), s('stop', { offset: 1, class: 'fill-end' }));
         svg.append(shade);
-        for (let v = low; v <= high; v += step) svg.append(s('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' }), s('text', { x: L - 7, y: y(v) + 4, 'text-anchor': 'end' }, v));
+        for (let v = low; v <= high; v += step) svg.append(s('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: slope && !v ? 'grid zero' : 'grid' }), s('text', { x: L - 7, y: y(v) + 4, 'text-anchor': 'end' }, v));
         svg.append(s('text', { x: L, y: H - 8 }, '0'), s('text', { x: (L + W - R) / 2, y: H - 8, 'text-anchor': 'middle' }, km(length / 2)), s('text', { x: W - R, y: H - 8, 'text-anchor': 'end' }, km(length)),
-            s('path', { d: line + `L${W - R} ${H - B}L${L} ${H - B}Z`, fill: `url(#${fill})` }), s('path', { d: line, class: 'glow' }), s('path', { d: line, class: 'line' }));
+            s('path', { d: line + `L${W - R} ${y(floor)}L${L} ${y(floor)}Z`, fill: `url(#${fill})` }), s('path', { d: line, class: 'glow' }), s('path', { d: line, class: 'line' }));
         // Maršruta punkti uz līnijas; ja tie ir pārāk tuvu, nosaukumu raksta tikai pirmajam un pēdējam.
         const labels = s('g', { class: 'names' });
         let at = 0, free = -1;
@@ -170,7 +170,7 @@ const routeMapPath = (() => {
             const on = i >= 0;
             cursor.setAttribute('visibility', on ? 'visible' : 'hidden'); labels.classList.toggle('dim', on);
             if (!on) { spot(null); return; }
-            const [px, py] = dots[i], k = i / (heights.length - 1), words = km(k * length) + ' · ' + Math.round(heights[i]) + ' m', width = words.length * 6.8 + 22, mid = Math.min(Math.max(px, width / 2 + 1), W - width / 2 - 1);
+            const [px, py] = dots[i], k = i / (heights.length - 1), words = km(k * length) + ' · ' + (slope ? (heights[i] > 0 ? '+' : heights[i] < 0 ? '−' : '') + Math.abs(heights[i]).toLocaleString(english ? 'en' : 'lv-LV', { maximumFractionDigits: 1 }) : Math.round(heights[i])) + unit, width = words.length * 6.8 + 22, mid = Math.min(Math.max(px, width / 2 + 1), W - width / 2 - 1);
             for (const [n, a, v] of [[cross, 'x1', px], [cross, 'x2', px], [halo, 'cx', px], [halo, 'cy', py], [dot, 'cx', px], [dot, 'cy', py], [text, 'x', mid], [plate, 'x', mid - width / 2], [plate, 'width', width]]) n.setAttribute(a, v);
             text.textContent = words;
             svg.setAttribute('aria-valuenow', Math.round(k * length)); svg.setAttribute('aria-valuetext', words);
@@ -186,58 +186,110 @@ const routeMapPath = (() => {
             e.preventDefault(); e.stopPropagation(); pick(to);
         });
         const part = (name, value) => h('div', {}, h('span', {}, name), h('b', {}, value));
+        const near = v => Math.abs(Math.round(v)) + ' %', steep = heights.filter(v => Math.abs(v) >= 10).length / heights.length * length;
+        if (slope) return h('div', { class: 'path-heights' }, svg, h('div', { class: 'path-foot three' }, part(t('Stāvākais kāpums', 'Steepest climb'), near(Math.max(0, top))), part(t('Stāvākais kritums', 'Steepest descent'), near(Math.min(0, bottom))), part(t('Stāvāks par 10 %', 'Steeper than 10 %'), Math.round(steep) + ' m')));
         return h('div', { class: 'path-heights' }, svg, h('div', { class: 'path-foot' }, part(t('Zemākā', 'Lowest'), info.min + ' m'), part(t('Augstākā', 'Highest'), info.max + ' m'), part(t('Kāpums', 'Climb'), '+' + info.up + ' m'), part(t('Kritums', 'Descent'), '−' + info.down + ' m')));
     }
 
-    // ctx: { h, t, button, field, engine, english, project(), route(), readOnly, change, say, fileName, spot(at, open), busy, setBusy(text) }
-    const chosen = new Map(); // izvēlētais veids, līdz ceļš ir aprēķināts
+    // Stāvums procentos no tiem pašiem augstumiem: ņem 5 mērījumu posmu, lai augstuma datu troksnis neizskatītos pēc kraujas.
+    function slopes(heights, length) {
+        const part = length / (heights.length - 1), n = heights.length - 1;
+        return heights.map((_, i) => { const a = Math.max(0, i - 2), b = Math.min(n, i + 2), way = (b - a) * part; return way ? Math.round((heights[b] - heights[a]) / way * 1000) / 10 : 0; });
+    }
+
+    // ctx: { h, t, button, field, engine, english, project(), route(), readOnly, change, say, fileName, spot(at, open), busy, setBusy(text), closed() }
+    const chosen = new Map(); // veids, ko lietotājs tikko izvēlējās, līdz ceļš ir aprēķināts
+    const views = new Map(); // atvērtais grafiks katram maršrutam
+    const got = new Map(); // šajā apmeklējumā jau saņemtie ceļi: veidu mainot, serverim to pašu neprasa vēlreiz
+    const tried = new Set(); // ko rīks jau atjaunoja pats: pēc «Atsaukt» tas nesāk no jauna
+    const LINES = 'route-suite:v1:map-straight';
+    // Vai kartē līdzās ceļam rādīt arī taisnes starp punktiem; izvēle paliek šajā ierīcē.
+    const straight = on => { try { if (on !== undefined) localStorage.setItem(LINES, on ? '1' : ''); return localStorage.getItem(LINES) === '1'; } catch { return !!on; } };
+    const keyOf = (project, route) => project.id + ' ' + route.id;
+    async function find(ctx, next, again) {
+        const { t, engine, english, change, say } = ctx, project = ctx.project(), route = ctx.route();
+        if (ctx.busy()) return;
+        const places = placesOf(engine, project, route.id), key = keyOf(project, route), known = next + JSON.stringify(places);
+        chosen.set(key, next);
+        let found = again ? null : got.get(known), high = '';
+        try {
+            if (!found) { ctx.setBusy(t('Meklē ceļu…', 'Finding the path…')); found = { ...await findPath(next, places), heights: null }; }
+            if (!found.heights) {
+                ctx.setBusy(t('Nolasa augstumus…', 'Reading heights…'));
+                try { found.heights = await findHeights(found.line); } catch (e) { if (!WHY[e.code]) throw e; high = e.code; }
+            }
+        } catch (e) { if (!WHY[e.code]) { console.error(e); e.code = 'service'; } ctx.setBusy(''); if (!ctx.closed()) say(WHY[e.code][english ? 1 : 0], true); return; }
+        if (got.size > 40) got.clear();
+        got.set(known, found);
+        ctx.setBusy('');
+        if (ctx.closed()) return;
+        const now = ctx.project();
+        if (now?.id !== project.id || !now.routes.some(r => r.id === route.id) || !same(places, placesOf(engine, now, route.id))) { follow(ctx); return; }
+        chosen.delete(key);
+        if (change(d => store(d, { routeId: route.id, kind: next, places, ...structuredClone(found) })) && high) say(t('Ceļš ir atrasts, bet augstuma serveris neatbildēja. Augstuma grafikam vēlāk nospied «Aprēķināt vēlreiz».', 'The path was found, but the elevation service did not answer. For the elevation chart press “Find again” later.'), true);
+    }
+    // Ja maršrutam ceļš jau bija un punkti ir mainīti, to atjauno pats: citādi kartē paliktu tikai taisnes.
+    let later = 0;
+    function follow(ctx) {
+        clearTimeout(later);
+        const project = ctx.project(), route = ctx.route();
+        if (ctx.readOnly || !route || route.pointIds.length < 2 || ['none', 'scaled'].includes(project.source.georef)) return;
+        const path = pathOf(project, route.id), sign = () => keyOf(ctx.project(), ctx.route()) + JSON.stringify(placesOf(ctx.engine, ctx.project(), ctx.route().id));
+        if (!path || fresh(ctx.engine, project, path)) return;
+        const mine = sign();
+        if (tried.has(mine)) return;
+        later = setTimeout(() => {
+            if (ctx.closed() || !ctx.project() || !ctx.route() || sign() !== mine || ctx.busy()) return;
+            tried.add(mine);
+            find(ctx, path.kind);
+        }, 900);
+    }
+
+    // Posmi blakus: kurš ir garākais un cik laika paņem.
+    function legBars({ h, names, legs, values, words }) {
+        const most = Math.max(...values, 1);
+        return h('div', { class: 'path-bars' }, legs.map((_, i) => h('div', {}, h('b', {}, names[i] + ' → ' + names[i + 1]), h('span', { class: 'mono' }, words[i]), h('i', {}, h('i', { style: 'width:' + Math.max(1, values[i] / most * 100).toFixed(1) + '%' })))));
+    }
     function panel(ctx) {
         const { h, t, button, field, engine, english, readOnly, change, say } = ctx, project = ctx.project(), route = ctx.route();
         const head = h('h3', { id: 'path-title' }, t('Ceļš un augstums', 'Path and elevation'));
         if (['none', 'scaled'].includes(project.source.georef)) return h('div', { class: 'path-panel' }, head, h('p', { class: 'muted' }, t('Lai rīks atrastu ceļu un augstumu, karti vispirms kalibrē.', 'Calibrate the map first so the tool can find the path and heights.')));
         if (!route || route.pointIds.length < 2) return h('div', { class: 'path-panel' }, head, h('p', { class: 'muted' }, t('Ceļu un augstuma grafiku aprēķina, kad maršrutā ir vismaz divi punkti.', 'The path and elevation chart appear once the route has two points.')));
-        const path = pathOf(project, route.id), ok = fresh(engine, project, path), key = project.id + ' ' + route.id, m = v => Math.round(v).toLocaleString('lv-LV') + ' m';
+        const path = pathOf(project, route.id), ok = fresh(engine, project, path), key = keyOf(project, route), m = v => Math.round(v).toLocaleString('lv-LV') + ' m';
         const names = route.pointIds.map(id => project.points.find(p => p.id === id)?.name || ''), KIND = { walk: t('Kājām', 'On foot'), bike: t('Ar velosipēdu', 'By bicycle'), car: t('Ar auto', 'By car'), air: t('Taisnē', 'Straight') };
         const kind = chosen.get(key) || path?.kind || (routeMapPlan.timingOf(project, route.id).mode === 'car' ? 'car' : 'walk');
-        async function find(next) {
-            if (ctx.busy()) return;
-            const places = placesOf(engine, project, route.id);
-            ctx.setBusy(t('Meklē ceļu…', 'Finding the path…'));
-            let found, heights = null, high = '';
-            try {
-                found = await findPath(next, places);
-                ctx.setBusy(t('Nolasa augstumus…', 'Reading heights…'));
-                try { heights = await findHeights(found.line); } catch (e) { if (!WHY[e.code]) throw e; high = e.code; }
-            } catch (e) { if (!WHY[e.code]) { console.error(e); e.code = 'service'; } ctx.setBusy(''); say(WHY[e.code][english ? 1 : 0], true); return; }
-            ctx.setBusy('');
-            const now = ctx.project();
-            if (now.id !== project.id || !now.routes.some(r => r.id === route.id) || !same(places, placesOf(engine, now, route.id))) { say(t('Maršruts pa šo laiku mainījās. Aprēķini ceļu vēlreiz.', 'The route changed meanwhile. Find the path again.'), true); return; }
-            chosen.delete(key);
-            if (change(d => store(d, { routeId: route.id, kind: next, places, ...found, heights })) && high) say(t('Ceļš ir atrasts, bet augstumus nolasīt neizdevās. Grafikam mēģini vēlreiz.', 'The path was found, but the heights could not be read. Try again for the chart.'), true);
-        }
-        const busy = ctx.busy(), kinds = h('div', { class: 'seg path-kinds', role: 'group', 'aria-label': t('Pārvietošanās veids', 'Way of travel') }, KINDS.map(id => button(KIND[id], () => { chosen.set(key, id); ctx.redraw(); }, id === kind ? 'on' : '', { 'aria-pressed': String(id === kind), disabled: !!busy })));
-        const run = !readOnly && [kinds, h('div', { class: 'row map-gap' }, button(busy || (ok && kind === path.kind ? t('Aprēķināt vēlreiz', 'Find again') : t('Atrast ceļu', 'Find the path')), () => find(kind), ok && kind === path.kind ? 'sm path-run' : 'primary path-run', { disabled: !!busy }),
-                path && button(t('Noņemt ceļu', 'Remove the path'), () => { change(d => remove(d, route.id)); }, 'sm', { disabled: !!busy })),
-            h('p', { class: 'muted' }, t('Lai to atrastu, maršruta punktu vietas (bez nosaukumiem) nosūta kartes serveriem routing.openstreetmap.de un open-meteo.com.', 'To find it, the places of the route points (without names) are sent to the map services routing.openstreetmap.de and open-meteo.com.'))];
+        const busy = ctx.busy(), kinds = h('div', { class: 'seg path-kinds', role: 'group', 'aria-label': t('Pārvietošanās veids', 'Way of travel') }, KINDS.map(id => button(KIND[id], () => { if (!(ok && id === path.kind)) find(ctx, id); }, id === kind ? 'on' : '', { 'aria-pressed': String(id === kind), disabled: !!busy })));
+        const actions = !readOnly && h('div', { class: 'row map-gap' }, button(busy || (ok && kind === path.kind ? t('Aprēķināt vēlreiz', 'Find again') : t('Atrast ceļu', 'Find the path')), () => find(ctx, kind, true), ok && kind === path.kind ? 'sm path-run' : 'primary path-run', { disabled: !!busy }),
+            path && button(t('Noņemt ceļu', 'Remove the path'), () => { change(d => remove(d, route.id)); }, 'sm', { disabled: !!busy }));
+        const sends = !readOnly && h('p', { class: 'muted' }, t('Izvēloties veidu, maršruta punktu vietas (bez nosaukumiem) nosūta kartes serveriem routing.openstreetmap.de un open-meteo.com. Ja punktus pārvieto, ceļu atjauno pats.', 'When you choose the way of travel, the places of the route points (without names) are sent to the map services routing.openstreetmap.de and open-meteo.com. If you move the points, the path is updated by itself.'));
+        const lines = h('input', { type: 'checkbox', name: 'path-straight', checked: straight(), onchange: () => ctx.straight(lines.checked) });
         if (!path || !ok) return h('div', { class: 'path-panel' }, head, h('p', { class: path ? 'map-warn' : 'muted' }, path ? t('Maršruts ir mainīts, tāpēc iepriekšējais ceļš vairs neder. Aprēķini to vēlreiz.', 'The route has changed, so the earlier path no longer fits. Find it again.')
-            : t('Rīks atrod ceļu pa īstiem ceļiem un takām, pagriezienus un augstuma grafiku.', 'The tool finds the way along real roads and trails, the turns and an elevation chart.')), run);
-        const info = path.heights && climbs(path.heights), timing = routeMapPlan.timingOf(project, route.id), time = seconds(path, timing, info?.up), all = total(path), straight = placesOf(engine, project, route.id).reduce((sum, at, i, list) => sum + (i ? gap(list[i - 1], at) : 0), 0);
+            : t('Izvēlies, kā pārvietosies: kartē parādīsies ceļš pa ielām un takām, un šeit būs augstuma, stāvuma un posmu grafiki.', 'Choose how you will travel: the map shows the way along streets and trails, and the elevation, steepness and leg charts appear here.')), !readOnly && kinds, actions, sends);
+        const info = path.heights && climbs(path.heights), timing = routeMapPlan.timingOf(project, route.id), time = seconds(path, timing, info?.up), all = total(path), direct = placesOf(engine, project, route.id).reduce((sum, at, i, list) => sum + (i ? gap(list[i - 1], at) : 0), 0);
         const stat = (name, value) => h('div', {}, h('span', { class: 'muted' }, name), h('b', {}, value)), show = time.moving + time.climb;
         const share = l => time.own ? l[0] / (timing.speedKmh / 3.6) : l[1];
         // Kāpums katrā posmā no tā paša grafika.
         let from = 0;
         const rises = path.legs.map(l => { const a = from / (all || 1), b = (from += l[0]) / (all || 1); if (!info) return null; const cut = path.heights.slice(Math.round(a * (path.heights.length - 1)), Math.round(b * (path.heights.length - 1)) + 1); return cut.length ? climbs(cut) : { up: 0, down: 0 }; });
-        return h('div', { class: 'path-panel' }, head, run,
-            h('div', { class: 'path-stats' }, stat(KIND[path.kind], m(all)), stat(t('Laiks', 'Time'), routeMapPlan.duration(show))),
-            h('p', { class: 'muted' }, (path.kind !== 'air' ? t('Taisnē būtu ', 'Straight it would be ') + m(straight) + '. ' : '') + (time.own ? t('Laiks ir ar laika plāna ātrumu ', 'Time uses the time plan speed ') + String(timing.speedKmh).replace('.', english ? '.' : ',') + ' km/h' + (time.climb >= 60 ? t(' un ietver kāpumam ', ' and includes for the climb ') + routeMapPlan.duration(time.climb) : '') + '.' : t('Laiku aprēķināja ceļu serveris.', 'The time comes from the path service.'))
-                + (project.grid.simulation ? t(' Attālumi ir īstie, dabā, nevis simulētie.', ' Distances are real, on the ground, not simulated.') : '')),
-            info ? [chart({ h, t, english, path, names, spot: at => ctx.spot(at) }), h('p', { class: 'muted' }, t('Pārvelc pāri grafikam, lai redzētu to pašu vietu kartē.', 'Move over the chart to see the same place on the map.'))] : h('p', { class: 'map-warn' }, t('Augstuma datu nav. Aprēķini ceļu vēlreiz.', 'There are no height data. Find the path again.')),
+        const legSeconds = path.legs.map((l, i) => share(l) + (path.kind === 'walk' && rises[i] ? rises[i].up * 6 : 0));
+        const VIEWS = [info && ['height', t('Augstums', 'Elevation')], info && ['slope', t('Stāvums', 'Steepness')], ['legs', t('Posmi', 'Legs')]].filter(Boolean), view = VIEWS.some(([id]) => id === views.get(key)) ? views.get(key) : VIEWS[0][0];
+        const graph = () => view === 'legs' ? [legBars({ h, names, legs: path.legs, values: path.legs.map(l => l[0]), words: path.legs.map((l, i) => m(l[0]) + ' · ' + routeMapPlan.duration(legSeconds[i])) }),
             h('div', { class: 'plan-scroll' }, h('table', { class: 'plan-times path-legs' }, h('thead', {}, h('tr', {}, [t('Posms', 'Leg'), t('Garums', 'Length'), t('Laiks', 'Time'), info && '↑ m', info && '↓ m'].filter(Boolean).map(x => h('th', {}, x)))),
-                h('tbody', {}, path.legs.map((l, i) => h('tr', {}, h('th', { scope: 'row' }, names[i] + ' → ' + names[i + 1]), h('td', { class: 'mono' }, m(l[0])), h('td', { class: 'mono' }, routeMapPlan.duration(share(l) + (path.kind === 'walk' && rises[i] ? rises[i].up * 6 : 0))), info && h('td', { class: 'mono' }, String(rises[i].up)), info && h('td', { class: 'mono' }, String(rises[i].down))))))),
+                h('tbody', {}, path.legs.map((l, i) => h('tr', {}, h('th', { scope: 'row' }, names[i] + ' → ' + names[i + 1]), h('td', { class: 'mono' }, m(l[0])), h('td', { class: 'mono' }, routeMapPlan.duration(share(l) + (path.kind === 'walk' && rises[i] ? rises[i].up * 6 : 0))), info && h('td', { class: 'mono' }, String(rises[i].up)), info && h('td', { class: 'mono' }, String(rises[i].down)))))))]
+            : [chart({ h, t, english, path, names, view, spot: at => ctx.spot(at) }), h('p', { class: 'muted' }, t('Pārvelc pāri grafikam, lai redzētu to pašu vietu kartē.', 'Move over the chart to see the same place on the map.'))];
+        const charts = () => [!info && h('p', { class: 'map-warn' }, t('Augstuma datu nav: augstuma serveris neatbildēja. Vēlāk nospied «Aprēķināt vēlreiz».', 'There are no height data: the elevation service did not answer. Press “Find again” later.')),
+            h('div', { class: 'seg path-views', role: 'group', 'aria-label': t('Grafiks', 'Chart') }, VIEWS.map(([id, name]) => button(name, () => { views.set(key, id); ctx.redraw(); }, id === view ? 'on' : '', { 'aria-pressed': String(id === view) }))), ...graph()];
+        return h('div', { class: 'path-panel' }, head, !readOnly && kinds, busy && h('p', { class: 'muted', role: 'status' }, busy),
+            h('div', { class: 'path-stats' }, stat(KIND[path.kind], m(all)), stat(t('Laiks', 'Time'), routeMapPlan.duration(show))),
+            h('p', { class: 'muted' }, (path.kind !== 'air' ? t('Taisnē būtu ', 'Straight it would be ') + m(direct) + '. ' : '') + (time.own ? t('Laiks ir ar laika plāna ātrumu ', 'Time uses the time plan speed ') + String(timing.speedKmh).replace('.', english ? '.' : ',') + ' km/h' + (time.climb >= 60 ? t(' un ietver kāpumam ', ' and includes for the climb ') + routeMapPlan.duration(time.climb) : '') + '.' : t('Laiku aprēķināja ceļu serveris.', 'The time comes from the path service.'))
+                + (project.grid.simulation ? t(' Attālumi ir īstie, dabā, nevis simulētie.', ' Distances are real, on the ground, not simulated.') : '')),
+            path.kind !== 'air' && h('label', { class: 'look-check' }, lines, h('span', {}, t('Rādīt arī taisnes starp punktiem', 'Also show straight lines between points'))),
+            ...charts(),
             path.steps.length > 0 && h('details', { class: 'path-steps' }, h('summary', {}, t('Pagriezieni', 'Turns') + ' (' + path.steps.length + ')'), h('ol', {}, path.steps.map(x => h('li', {}, button([h('span', {}, stepText(x, names[x[0] + 1], english)), x[3] > 0 && h('span', { class: 'mono muted' }, m(x[3]))].filter(Boolean), () => ctx.spot(x[4], true), 'path-step', { title: t('Rādīt vietu kartē', 'Show the place on the map'), onpointerenter: e => { if (e.pointerType === 'mouse') ctx.spot(x[4]); } }))))),
+            actions,
             h('div', { class: 'row map-gap' }, button(t('Saglabāt ceļu GPX', 'Save the path as GPX'), () => { const link = h('a', { href: URL.createObjectURL(new Blob([toGpx(path, project.name + ' · ' + route.name)], { type: 'application/gpx+xml' })), download: ctx.fileName(project.name + ' ' + t('ceļš', 'path')) + '.gpx' }); link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 60000); say(t('Fails sagatavots.', 'The file is ready.')); }, 'sm')),
-            h('p', { class: 'muted path-source' }, (path.kind === 'air' ? '' : t('Ceļš: ', 'Path: ') + '© OpenStreetMap contributors, FOSSGIS. ') + (info ? t('Augstums: ', 'Elevation: ') + 'Open-Meteo, Copernicus DEM. ' : '') + t('Kartītes atbildes paliek taisnē starp punktiem. Pirms izejas ceļu pārbaudi dabā.', 'Card answers stay straight lines between points. Check the path on the ground before you go.')));
+            h('p', { class: 'muted path-source' }, (path.kind === 'air' ? '' : t('Ceļš: ', 'Path: ') + '© OpenStreetMap contributors, FOSSGIS. ') + (info ? t('Augstums: ', 'Elevation: ') + 'Open-Meteo, Copernicus DEM. ' : '') + t('Kartītes atbildes paliek taisnē starp punktiem. Pirms izejas ceļu pārbaudi dabā.', 'Card answers stay straight lines between points. Check the path on the ground before you go.')), sends);
     }
-    return { KINDS, valid, fresh, pathOf, placesOf, parseRoute, findPath, findHeights, climbs, seconds, lengths, along, store, remove, stepText, toGpx, total, panel };
+    return { KINDS, valid, fresh, pathOf, placesOf, parseRoute, findPath, findHeights, climbs, seconds, lengths, along, slopes, store, remove, stepText, toGpx, total, panel, follow, straight };
 })();
 if (typeof module !== 'undefined') module.exports = routeMapPath;

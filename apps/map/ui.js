@@ -350,7 +350,7 @@ const routeMapUI = (() => {
         const taskScales = () => project.grid.simulation ? [taskScale()] : [...new Set([...SCALES, taskScale(), ...project.printProfiles.map(x => x.extent.scale).filter(Boolean)])].sort((a, b) => a - b);
         const setTaskScale = n => keepView({ ...project.view, taskScale: n }, true);
         function editorView(tab) {
-            editor = routeMapEditor.open({ h, t, english: () => lang === 'en', button, field, edit, commit, undo, canUndo: () => history.length > 0, say, explain, engine, assets, relink, tab, routePanel, fileName, take: engine.takeFrom && takePoints, replaceMap: engine.replaceSource && replaceMap, project: () => project, route: currentRoute, readOnly: () => readOnly,
+            editor = routeMapEditor.open({ divider, h, t, english: () => lang === 'en', button, field, edit, commit, undo, canUndo: () => history.length > 0, say, explain, engine, assets, relink, tab, routePanel, fileName, take: engine.takeFrom && takePoints, replaceMap: engine.replaceSource && replaceMap, project: () => project, route: currentRoute, readOnly: () => readOnly,
                 // Skats nav satura izmaiņa: neveido redakciju un nerāda paziņojumu.
                 saveView: view => keepView({ ...view, ...(project.view?.taskScale && { taskScale: project.view.taskScale }), ...(project.view?.under && { under: project.view.under }) }),
                 saveUnder: under => keepView({ ...project.view, under }),
@@ -369,7 +369,7 @@ const routeMapUI = (() => {
             const issued = store.versions(project.id)[0], newer = issued && !model.sameMap(project, issued.snapshot) && h('p', { class: 'map-warn' },
                 t('Karte ir mainīta pēc ' + issued.number + '. versijas publicēšanas. Šeit drukā jaunāko, vēl nepublicēto karti. ', 'The map has changed since version ' + issued.number + ' was published. This prints the newest, unpublished map. '),
                 h('a', { href: versionLink(issued.id, 'participant') }, t('Drukāt izdoto versiju', 'Print the issued version')));
-            editor = routeMapPrint.open({ showPrinted, h, t, button, field, commit, ask, say, explain, engine, assets, fileName, newer, english: () => lang === 'en', project: () => project, readOnly: () => readOnly });
+            editor = routeMapPrint.open({ divider, showPrinted, h, t, button, field, commit, ask, say, explain, engine, assets, fileName, newer, english: () => lang === 'en', project: () => project, readOnly: () => readOnly });
             return [editor.node];
         }
 
@@ -389,7 +389,7 @@ const routeMapUI = (() => {
             project = { ...model.copy(snapshot), schema: 'map.project', v: version.v, id: version.projectId, status: 'active', revision: version.projectRevision, created: version.publishedAt, updated: version.publishedAt, copiedFrom: null };
             readOnly = true;
             if (printing) editor = printVersion(view);
-            else editor = routeMapEditor.open({ h, t, english: () => lang === 'en', button, field, edit, commit: () => false, undo: () => false, canUndo: () => false, say, explain, engine, assets, relink, tab: '', fixed: true, routePanel, fileName, project: () => project, route: currentRoute, readOnly: () => true, saveView() {} });
+            else editor = routeMapEditor.open({ divider, h, t, english: () => lang === 'en', button, field, edit, commit: () => false, undo: () => false, canUndo: () => false, say, explain, engine, assets, relink, tab: '', fixed: true, routePanel, fileName, project: () => project, route: currentRoute, readOnly: () => true, saveView() {} });
             const link = (label, to, on) => h('a', { href: versionLink(id, to), 'aria-current': on && 'page' }, label);
             return [h('div', { class: 'map-bar' }, allMaps(),
                 h('div', { class: 'map-title' }, h('b', { class: 'map-name' }, snapshot.name), h('span', { class: 'chip ok' }, version.number + '. ' + t('versija', 'version'))),
@@ -401,7 +401,35 @@ const routeMapUI = (() => {
             if (!project.printProfiles.some(p => p.audience === audience)) project.printProfiles.push(routeMapPrint.profile(project, audience, 'pp-print', audience === 'participant' ? t('Dalībnieka karte', 'Participant map') : t('Vadītāja karte', 'Instructor map')));
             project.printProfiles = project.printProfiles.filter(p => p.audience === audience);
             const change = work => { const draft = model.copy(project); work(draft); const next = { ...project, printProfiles: draft.printProfiles }; if (!attempt(() => model.validateProject(next))) return false; project = next; return true; };
-            return routeMapPrint.open({ h, t, button, field, commit: change, ask, say, explain, engine, assets, fileName, fixed: true, english: () => lang === 'en', project: () => project, readOnly: () => false });
+            return routeMapPrint.open({ divider, h, t, button, field, commit: change, ask, say, explain, engine, assets, fileName, fixed: true, english: () => lang === 'en', project: () => project, readOnly: () => false });
+        }
+        // Rokturis starp karti un paneli, tāds pats kā RouteWrite: datorā maina platumu, telefonā augstumu. Izvēle paliek šajā ierīcē.
+        const SPLIT = 'route-suite:v1:map-split', split = (() => { try { return JSON.parse(localStorage.getItem(SPLIT)) || {}; } catch { return {}; } })();
+        const paintSplit = () => { for (const [name, key] of [['--side', 'w'], ['--tall', 'h']]) if (split[key] > 0) document.documentElement.style.setProperty(name, split[key] + 'px'); else document.documentElement.style.removeProperty(name); };
+        paintSplit();
+        function divider(panel) {
+            const bar = h('div', { class: 'map-divider', role: 'separator', tabindex: 0, 'aria-label': t('Kartes un paneļa izmērs', 'Map and panel size'), title: t('Pavelc, lai mainītu kartes un paneļa izmēru; dubultklikšķis atjauno sākuma izmēru', 'Drag to change the size of the map and the panel; double-click restores the original size') });
+            const flat = () => getComputedStyle(bar).cursor === 'row-resize', side = () => (panel || bar.parentElement).getBoundingClientRect();
+            const tell = () => { const f = flat(), box = side(); bar.setAttribute('aria-orientation', f ? 'horizontal' : 'vertical'); bar.setAttribute('aria-valuemin', 0); bar.setAttribute('aria-valuemax', 100); bar.setAttribute('aria-valuenow', Math.round(f ? box.height / innerHeight * 100 : box.width / innerWidth * 100)); };
+            const save = () => { // glabā to, kas tiešām redzams: robežas nosaka lapas stils
+                const box = side();
+                if (flat()) { if (split.h) split.h = Math.round(box.height); } else if (split.w) split.w = Math.round(box.width);
+                paintSplit(); tell();
+                try { localStorage.setItem(SPLIT, JSON.stringify(split)); } catch { /* bez krātuves izvēle paliek līdz lapas aizvēršanai */ }
+            };
+            let start = null;
+            bar.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); const box = side(); start = { x: e.clientX, y: e.clientY, w: box.width, h: box.height }; bar.setPointerCapture(e.pointerId); bar.classList.add('is-dragged'); });
+            bar.addEventListener('pointermove', e => { if (!start) return; if (flat()) split.h = Math.max(1, start.h + start.y - e.clientY); else split.w = Math.max(1, start.w + start.x - e.clientX); paintSplit(); });
+            bar.addEventListener('lostpointercapture', () => { if (!start) return; start = null; bar.classList.remove('is-dragged'); save(); });
+            bar.addEventListener('dblclick', () => { delete split[flat() ? 'h' : 'w']; save(); });
+            bar.addEventListener('focus', tell);
+            bar.addEventListener('keydown', e => {
+                const f = flat(), by = (f ? { ArrowUp: 24, ArrowDown: -24 } : { ArrowLeft: 24, ArrowRight: -24 })[e.key];
+                if (!by) return;
+                e.preventDefault(); e.stopPropagation();
+                const box = side(); split[f ? 'h' : 'w'] = Math.max(1, (f ? box.height : box.width) + by); paintSplit(); save();
+            });
+            return bar;
         }
         function routePicker() {
             const r = currentRoute();

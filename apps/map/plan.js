@@ -33,6 +33,22 @@ const routeMapPlan = (() => {
     }
     const arrival = (plan, i) => plan.start ? clock(new Date(plan.start.getTime() + plan.rows[i].arriveS * 1000), plan.start) : '+' + duration(plan.rows[i].arriveS);
 
+    // Ja maršrutam ir atrasts ceļš, attālumu un laiku rēķina pa to; pauzes un ātrums paliek no laika plāna.
+    function alongPath(plan, path) {
+        if (!path || path.legs.length !== plan.rows.length - 1) return plan;
+        let arriveS = 0;
+        const step = plan.timing.stepM, rows = plan.rows.map((r, i) => {
+            if (!i) return r;
+            const distance = path.legs[i - 1][0], moveS = distance / (plan.timing.speedKmh / 3.6), wait = r.arriveS - plan.rows[i - 1].arriveS - r.moveS;
+            arriveS += wait + moveS;
+            return { ...r, distance, moveS, arriveS, steps: distance / step };
+        });
+        const distance = path.legs.reduce((sum, l) => sum + l[0], 0), moveS = distance / (plan.timing.speedKmh / 3.6), totalS = plan.totalS - plan.moveS + moveS;
+        let deadline = plan.deadline;
+        if (deadline) { const leaveBy = new Date(deadline.at - Math.round(totalS) * 1000); leaveBy.setSeconds(0, 0); deadline = { ...deadline, spareS: (deadline.at - plan.start) / 1000 - totalS, leaveBy }; }
+        return { ...plan, rows, distance, moveS, totalS, steps: distance / step, deadline };
+    }
+
     // Laika tabula izklājlapai: semikols un komats, kā Latvijas Excel. Teksts, kas sākas kā formula, paliek teksts.
     function csv(project, route, plan, legs, english) {
         const cell = v => { const s = String(v ?? ''), safe = /^[=+\-@\t]/.test(s) ? "'" + s : s; return /[;"\n]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe; };
@@ -47,7 +63,7 @@ const routeMapPlan = (() => {
         const { h, t, button, field, engine, english, readOnly, change, say } = ctx, project = ctx.project(), route = ctx.route(), number = n => n.toLocaleString('lv-LV');
         const names = zoneNames(english), nameOf = id => project.points.find(p => p.id === id)?.name;
         let plan = null, problem = '';
-        if (route?.pointIds.length > 1) try { plan = engine.planRoute(project, route.id); } catch (e) { if (!e.code) throw e; problem = ctx.explain(e); }
+        if (route?.pointIds.length > 1) try { plan = alongPath(engine.planRoute(project, route.id), ctx.path); } catch (e) { if (!e.code) throw e; problem = ctx.explain(e); }
         const save = (text, extension, type) => {
             const link = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: ctx.fileName(project.name) + extension });
             link.click();
@@ -81,7 +97,7 @@ const routeMapPlan = (() => {
                 now.deadline && h('p', { class: late ? 'map-warn plan-late' : 'muted' }, !plan.deadline ? t('Lai pārbaudītu, vai finišā var būt laikā, ieraksti startu.', 'Enter the start to check whether the finish is in time.')
                     : late ? t('Finišā līdz ', 'The finish by ') + now.deadline + t(' nevar paspēt, trūkst ', ' is not possible, short by ') + duration(-plan.deadline.spareS) + t('. Vēlākais starts: ', '. Latest start: ') + clock(plan.deadline.leaveBy, plan.start) + '.'
                         : t('Finišā līdz ', 'The finish by ') + now.deadline + t(' var paspēt, rezerve ', ' is possible, spare time ') + duration(plan.deadline.spareS) + '.'),
-                h('p', { class: 'muted map-gap' }, (plan.pauseS ? t('Kopējā laikā ir pauzes: ', 'The total includes pauses: ') + duration(plan.pauseS) + '. ' : '') + t('Attālums ir taisnē starp punktiem, tāpēc pa ceļiem vai apvidū vajadzēs vairāk laika.', 'Distances are straight lines, so roads or terrain will take longer.')
+                h('p', { class: 'muted map-gap' }, (plan.pauseS ? t('Kopējā laikā ir pauzes: ', 'The total includes pauses: ') + duration(plan.pauseS) + '. ' : '') + (ctx.path ? t('Attālums ir pa atrasto ceļu.', 'Distances follow the found path.') : t('Attālums ir taisnē starp punktiem, tāpēc pa ceļiem vai apvidū vajadzēs vairāk laika.', 'Distances are straight lines, so roads or terrain will take longer.'))
                     + (project.grid.simulation ? t(' Laiku rēķina pēc īstā attāluma dabā, nevis simulētā.', ' Times use the real distance on the ground, not the simulated one.') : ''))];
         }
         function zones() {
@@ -106,6 +122,6 @@ const routeMapPlan = (() => {
         }
         return h('div', { class: 'plan-panel' }, h('h3', {}, t('Laika plāns', 'Time plan')), times(), h('h3', {}, t('Zonas', 'Zones')), zones(), h('h3', {}, t('Faili', 'Files')), files());
     }
-    return { timingOf, setTiming, addZone, removeZone, zoneNames, duration, csv, panel };
+    return { timingOf, setTiming, addZone, removeZone, zoneNames, duration, alongPath, csv, panel };
 })();
 if (typeof module !== 'undefined') module.exports = routeMapPlan;

@@ -93,7 +93,9 @@ module.exports = async ({ browser, site }) => {
             await tab('Maršruts');
             const panel = page.locator('.path-panel');
             assert.equal(asked.length, 0, 'bez pogas nekur neko nesūta');
-            await panel.getByRole('button', { name: 'Atrast ceļu', exact: true }).click();
+            const straights = { count: () => page.locator('.map-canvas path[stroke-dasharray]').evaluateAll(all => all.filter(x => x.getBBox().width > 1).length) };
+            assert.equal(await straights.count(), 1, 'bez ceļa redzamas taisnes');
+            await panel.getByRole('button', { name: 'Kājām', exact: true }).click(); // pietiek izvēlēties veidu
             await panel.locator('.path-chart').waitFor();
             assert.match(asked[0], /routed-foot\/route\/v1\/foot\/24\.\d+,56\.\d+;/);
             assert.ok(!/KP1|lapa/.test(asked.join()), 'nosaukumus nesūta');
@@ -109,6 +111,38 @@ module.exports = async ({ browser, site }) => {
             assert.match(await panel.locator('.path-tell').textContent(), /km · (5|6)\d m/);
             assert.equal(await page.locator('.vce-track-spot').count(), 1, 'grafika vieta ir kartē');
             await look('augstums');
+            // Taisnes ir paslēptas, un tās var ieslēgt.
+            assert.equal(await straights.count(), 0);
+            await panel.getByLabel('Rādīt arī taisnes starp punktiem').check(); assert.equal(await straights.count(), 1);
+            await panel.getByLabel('Rādīt arī taisnes starp punktiem').uncheck(); assert.equal(await straights.count(), 0);
+            // Pārējie grafiki; laika plāns rēķina pa ceļu, nevis taisnē.
+            await panel.getByRole('button', { name: 'Stāvums', exact: true }).click();
+            assert.match(await panel.locator('.path-foot').textContent(), /Stāvākais kāpums\d+ %.*Stāvāks par 10 %\d+ m/);
+            await look('stavums');
+            await panel.getByRole('button', { name: 'Posmi', exact: true }).click();
+            assert.equal(await panel.locator('.path-bars>div').count(), 3);
+            assert.match(await panel.locator('.path-legs').textContent(), /1200 m|1\s200 m/);
+            await look('posmi');
+            assert.match(await page.locator('.plan-times tfoot').textContent(), /3\s?300 m/);
+            await panel.getByRole('button', { name: 'Augstums', exact: true }).click();
+            // Tas pats veids atkal: serverim neprasa vēlreiz.
+            const first2 = asked.length;
+            await panel.getByRole('button', { name: 'Ar velosipēdu', exact: true }).click(); await panel.locator('.path-stats', { hasText: 'Ar velosipēdu' }).waitFor();
+            assert.match(asked[first2], /routed-bike/);
+            const second = asked.length;
+            await panel.getByRole('button', { name: 'Kājām', exact: true }).click(); await panel.locator('.path-stats', { hasText: 'Kājām' }).waitFor();
+            assert.equal(asked.length, second);
+            // Rokturis starp karti un paneli: ar peli, tastatūru, paliek pēc pārlādes, dubultklikšķis atjauno.
+            const grip = page.locator('.studio-panel .map-divider'), size = () => page.locator('.studio-panel').evaluate((e, f) => Math.round(f ? e.offsetHeight : e.offsetWidth), phone), was = await size(), g = await grip.boundingBox();
+            await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await page.mouse.down(); await page.mouse.move(g.x + g.width / 2 - (phone ? 0 : 120), g.y + g.height / 2 - (phone ? 90 : 0), { steps: 6 }); await page.mouse.up();
+            assert.ok(Math.abs(await size() - was - (phone ? 90 : 120)) <= 3, was + ' → ' + await size());
+            await look('rokturis');
+            await grip.focus(); await page.keyboard.press(phone ? 'ArrowDown' : 'ArrowRight');
+            const kept = await size(); assert.ok(Math.abs(kept - was - (phone ? 66 : 96)) <= 4);
+            await page.reload(); await image.waitFor(); if (phone && !await panel.isVisible()) await page.locator('.tool-panel').click();
+            await panel.waitFor(); assert.ok(Math.abs(await size() - kept) <= 2, 'izmērs paliek');
+            await grip.dblclick(); assert.ok(Math.abs(await size() - was) <= 2, 'dubultklikšķis atjauno');
+            await panel.locator('.path-chart').scrollIntoViewIfNeeded();
             // Grafiks ņem krāsu no kopējās tēmas, arī pielāgotas.
             const colour = () => page.evaluate(() => [getComputedStyle(document.querySelector('.path-chart .line')).stroke, getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()]);
             const plain = await colour(), style = await page.evaluate(() => themePref());
@@ -131,15 +165,18 @@ module.exports = async ({ browser, site }) => {
             await page.locator('.map-order li').nth(1).getByRole('button', { name: /vēlāk/ }).click();
             await panel.getByText('iepriekšējais ceļš vairs neder').waitFor();
             assert.equal(await line.count(), 0);
+            // Pēc brīža ceļu atjauno pats; «Atsaukt» to atkal nesāk.
+            await panel.locator('.path-chart').waitFor(); assert.ok(await line.count() > 0);
+            await page.getByRole('button', { name: 'Atsaukt', exact: true }).first().click();
+            await panel.getByText('iepriekšējais ceļš vairs neder').waitFor(); await page.waitForTimeout(1500);
+            assert.equal(await line.count(), 0, 'pēc «Atsaukt» rīks neiejaucas');
             // Serveris ceļu neatrod: skaidrs teksts, taisne strādā bez ceļu servera.
             answer = 'none';
             await panel.getByRole('button', { name: 'Ar auto', exact: true }).click();
-            await panel.getByRole('button', { name: 'Atrast ceļu', exact: true }).click();
             await page.getByText('Starp šiem punktiem ceļu neatradu').waitFor();
             assert.match(asked.at(-1), /routed-car\/route\/v1\/driving/);
             const before = asked.length;
             await panel.getByRole('button', { name: 'Taisnē', exact: true }).click();
-            await panel.getByRole('button', { name: 'Atrast ceļu', exact: true }).click();
             await panel.locator('.path-chart').waitFor();
             assert.equal(asked.length, before + 1, 'taisnei vajag tikai augstumu');
 
@@ -150,6 +187,12 @@ module.exports = async ({ browser, site }) => {
             const plan = change => page.evaluate(() => { const d = routeMapStore.create({ storage: localStorage }).get(location.hash.slice(1).split('/')[0]), p = d.printProfiles[0], r = mapEngine.planPrint(d, p.id, { tracks: [{ line: d.plan.paths[0].line, color: '#1565c0', widthMm: .9 }] }).plan; return { scale: r.scale, frame: r.frame, sim: r.simulation, track: r.items.filter(i => i.kind === 'track').length, page: p.page, grid: p.grid, extent: p.extent }; }, change);
             let now = await plan();
             assert.deepEqual([now.page.orientation, now.grid.color, now.track > 0], ['portrait', '#c00000', true]);
+            if (!phone) { // rokturis ir arī drukā, un lapa paliek blakus iestatījumiem
+                const side = page.locator('.map-print-side'), was = await side.boundingBox(), main = await page.locator('.map-print-main').boundingBox(), g = await page.locator('.map-print>.map-divider').boundingBox();
+                assert.ok(main.x + main.width <= was.x && Math.abs(main.y - was.y) < 40, 'lapa un iestatījumi blakus');
+                await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await page.mouse.down(); await page.mouse.move(g.x + g.width / 2 - 80, g.y + g.height / 2, { steps: 5 }); await page.mouse.up();
+                assert.ok(Math.abs((await side.boundingBox()).width - was.width - 80) <= 3);
+            }
             await look('druka-bultinas');
             if (phone) await page.locator('.map-nudge button').nth(1).click();
             else {

@@ -1,5 +1,17 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-27 · Maršruta grafiki, ceļš uzreiz un rokturis (5.19.490)
+
+Īpašnieka piezīmes par 5.19.489: nav redzami grafiki; mainot veidu, kartē paliek taisne; vajag RouteWrite rokturi; kas kontrolē sarkano raustīto līniju. Iemesls pirmajām divām: ceļš un grafiks parādījās tikai pēc atsevišķas pogas «Atrast ceļu» garā paneļa lejā.
+
+- **Ceļš uzreiz**: pietiek nospiest veidu. Pēc punktu vai secības maiņas ceļu atjauno pats, katrai secībai vienu reizi, tāpēc «Atsaukt» darbojas. Jau atrastu ceļu tajā pašā apmeklējumā no servera neprasa vēlreiz. Pirms veida izvēles nekas netiek nosūtīts.
+- **Grafiki** ir paneļa augšā, uzreiz zem maršruta izvēles: «Augstums», «Stāvums», «Posmi». Ja augstuma serveris neatbild, «Posmi» un laiki paliek.
+- **Sarkanā raustītā līnija** ir taisnes starp punktiem. Kad ceļš ir atrasts, tās ir paslēptas; ieslēdz ar «Rādīt arī taisnes starp punktiem». Drukā līnijas izvēlas kā līdz šim. Atrastais ceļš redzams visās Studio sadaļās.
+- **Laika plāns** ar atrastu ceļu rēķina pa ceļu, nevis taisnē (tabula, termiņš, izklājlapa). Kartītes atbildes paliek taisnē.
+- **Rokturis** starp karti un paneli Studio un drukas skatā, ar pulsāciju; telefonā tas ir guļus un maina paneļa augstumu. Izvēle paliek ierīcē, dubultklikšķis atjauno.
+- Atrasts testējot un izlabots pirms izvietošanas: rokturis drukas skatā izjauca lapas un iestatījumu novietojumu; telefonā paneļa galva bija par augstu.
+- Pārbaudīts ar īsto ceļu serveri: kājām, ar velosipēdu un ar auto dod dažādus ceļus. Nav pārbaudīts: augstuma un stāvuma grafiks ar īstiem datiem (serveris testa mašīnai atteica), īsts telefons, Firefox un Safari.
+
 ## 2026-12-27 · Labojumi pēc aprobācijas (5.19.489)
 
 Īpašnieka lēmums aprobācijā bija «Vispirms jāizlabo». Visas deviņas piezīmes izlabotas kopā; tabula: [STUDIO-STATUS.md](STUDIO-STATUS.md). Publiskā 5.18.0 nav mainīta.

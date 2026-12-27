@@ -4,14 +4,14 @@
 
 **Atjaunots:** 2026-12-27. **Stāvoklis:** īpašnieks aizpildīja aprobāciju (5.19.483) ar lēmumu «Vispirms jāizlabo»; visas piezīmes izlabotas, gaida atkārtotu pārbaudi. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
 
-**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.489**, dzinējs 0.28.0.
+**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.490**, dzinējs 0.28.0.
 
 ## Kur ir darbs
 
 | Repozitorijs | Zars | Kas tur ir |
 |---|---|---|
 | `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.28.0` |
-| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` paliek `d1198dd` | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.489 |
+| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` paliek `d1198dd` | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.490 |
 
 ## Īpašnieka uzdevums (2026-12-26)
 
@@ -42,6 +42,15 @@ Visas Studio pamatfunkcijas vienā ciklā, secīgi, tad **viena** kopīga prakti
 | Citas | Ceļvedis vienmēr Pārskatā un moduļos | lauks Pārskatā, poga «Ceļvedis» visos rīkos |
 
 Labošanas laikā prasīts papildus un izdarīts: grafiks kā V1 kopējās tēmas krāsās; kartes pogas, mēroga josla un paziņojumi tēmas krāsās; paziņojums neaizsedz kartes nosaukumu; drukas pogas grupās «Izdruka», «Kustināt», «Mērogs», «Pārvietot»; saraksts ar to, kā [citiem plānotājiem ir, bet Studio vēl nav](ROUTE-PLANNING-GAPS.md).
+
+Pēc 5.19.489 īpašnieks piezīmēja vēl četras lietas; izdarītas versijā 5.19.490:
+
+| Piezīme | Izdarīts |
+|---|---|
+| Maršrutā nav augstuma un citu grafiku | paneļa augšā «Augstums», «Stāvums», «Posmi» |
+| Mainot veidu, kartē tikai taisne | ceļš parādās uzreiz pēc veida izvēles un atjaunojas pēc punktu maiņas |
+| Rokturis starp karti un paneli kā RouteWrite | ir Studio un drukā, ar pulsāciju; telefonā maina augstumu |
+| Kas kontrolē sarkano raustīto līniju | ķeksītis «Rādīt arī taisnes starp punktiem»; ar atrastu ceļu tās ir paslēptas |
 
 Neaizpildīts vai izlaists: C8–C10, D1, D2, E1, F3–F6, G1–G5, H5, I1–I3, L1–L4, M2–M4 un viss ceļveža bloks N1–N15.
 

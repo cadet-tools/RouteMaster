@@ -66,7 +66,7 @@
 .map-page main:has(.map-print){max-width:1400px}
 /* Studija pārzīmējas savā vietā; pārlūka ritināšanas enkurs lapu tad pabīdītu. */
 .map-page main:has(.map-print){overflow-anchor:none}
-.map-print:has(.map-sheet){display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
+.map-print:has(.map-sheet){display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,var(--side,400px),calc(100vw - 420px));gap:16px;align-items:start}
 .map-sheet{overflow:auto}
 .map-stage{position:relative;margin-top:16px}
 .map-outside,.map-done{position:absolute;z-index:5;left:50%;translate:-50% 0;width:max-content;max-width:calc(100% - 20px);max-height:calc(100% - 20px);overflow:auto;padding:8px 10px 8px 14px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);box-shadow:0 6px 24px rgb(0 0 0/.25)}
@@ -220,7 +220,7 @@
 .seg{display:flex;border:1px solid var(--line-strong);border-radius:9px;overflow:hidden}
 .seg button{border:0;border-radius:0;min-height:40px;padding:6px 12px}
 .seg button.on{background:var(--accent-soft);color:var(--ink);box-shadow:inset 0 -3px var(--accent)}
-.studio-panel{width:340px;display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--surface)}
+.studio-panel{position:relative;z-index:2;width:clamp(260px,var(--side,340px),calc(100vw - 420px));display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--surface)}
 .studio-panel.shut{display:none}
 .studio-panel-head{display:flex;align-items:center;gap:8px;padding:8px 8px 4px 16px;flex:none}
 .studio-panel-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 20px}
@@ -286,7 +286,7 @@
     .map-stage>.map-sheet{position:absolute;inset:0;container-type:size;overflow:auto}
     .map-stage>.map-sheet>*{width:calc(min(100cqw,100cqh*var(--page-ratio,.7))*var(--page-near,1))!important;max-width:none;display:block;margin-inline:auto}
 }
-@media (max-width:1100px) and (min-width:901px){.map-print:has(.map-sheet){grid-template-columns:minmax(0,1fr) 340px}.studio-panel{width:300px}}
+@media (max-width:1100px) and (min-width:901px){.map-print:has(.map-sheet){grid-template-columns:minmax(0,1fr) clamp(300px,var(--side,340px),calc(100vw - 420px))}.studio-panel{width:clamp(260px,var(--side,300px),calc(100vw - 420px))}}
 /* Šaurs ekrāns: rīki apakšā zem īkšķa, panelis virs tiem kā lapa no apakšas. */
 @media (max-width:900px){
     .map-page:has(.studio,.map-print)>:is(.top,.map-preview-note){display:none}
@@ -343,7 +343,7 @@
     .studio-tool svg{width:17px;height:17px}
     .studio-rail .tool-panel{position:sticky;bottom:0;background:var(--surface)}
     .studio-rail .tool-panel.on{background:var(--accent-soft)}
-    .studio-panel{grid-row:auto;width:290px;max-height:none;border-top:0;border-left:1px solid var(--line);border-radius:0}
+    .studio-panel{grid-row:auto;width:clamp(220px,var(--side,290px),calc(100vw - 320px));height:auto;max-height:none;border-top:0;border-left:1px solid var(--line);border-radius:0}
     .studio-hint{bottom:58px}
     .studio-foot{min-height:30px}
 }
@@ -552,3 +552,36 @@
 @media (max-height:559px) and (min-width:560px){.map-bar.map-bar:has(~.map-print) .map-guide{display:none}.map-page main:has(.studio)>.map-status{top:66px}}
 /* Telefonā karšu saraksta pogas: galvenā pa visu platumu, abas pārējās zem tās. */
 @media (max-width:480px){.map-page main .map-head>:last-child{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.map-page main .map-head>:last-child>.primary{grid-column:1/-1;order:-1}}
+
+/* Rokturis starp karti un paneli: tāds pats kā RouteWrite (write-map/panel.css). Satveramā vieta ir platāka par zīmēto. */
+.map-divider{position:absolute;z-index:3;top:0;bottom:0;left:-15px;width:30px;display:grid;place-items:center;cursor:col-resize;touch-action:none;outline:0}
+.map-divider::before,.map-divider::after{content:'';grid-area:1/1;width:14px;height:68px;border-radius:14px}
+.map-divider::before{z-index:1;box-sizing:border-box;border:2px solid var(--surface);box-shadow:0 1px 6px rgb(0 0 0/.3);background:linear-gradient(var(--accent-ink),var(--accent-ink)) center/2px 24px no-repeat var(--accent)}
+.map-divider::after{background:var(--accent);opacity:0;animation:map-divider 3.2s ease-out infinite}
+.map-divider:is(:hover,:focus-visible,.is-dragged)::before{height:84px}
+.map-divider.is-dragged::after{animation:none}
+@keyframes map-divider{0%,30%{opacity:.4;transform:none}85%,100%{opacity:0;transform:scale(2.1,1.24)}}
+@media (any-pointer:coarse){.map-divider{left:-20px;width:40px}}
+.map-print>.map-divider{position:relative;left:auto;grid-area:1/2;justify-self:start;align-self:stretch;margin-left:-23px}
+@media (min-width:901px){.map-print>.map-print-main{grid-area:1/1}.map-print>.map-print-side{grid-area:1/2}}
+@media (max-width:900px),(max-height:559px){.map-print>.map-divider{display:none}}
+/* Telefonā panelis ir apakšā, tāpēc rokturis ir guļus. */
+@media (max-width:900px) and (min-height:560px),(max-width:559px){
+    .studio-panel>.map-divider{inset:-16px 0 auto;width:auto;height:32px;justify-self:center;margin-inline:auto;width:120px;cursor:row-resize}
+    .studio-panel>.map-divider::before,.studio-panel>.map-divider::after{width:68px;height:14px}
+    .studio-panel>.map-divider::before{background:linear-gradient(var(--accent-ink),var(--accent-ink)) center/24px 2px no-repeat var(--accent)}
+    .studio-panel>.map-divider:is(:hover,:focus-visible,.is-dragged)::before{width:84px;height:14px}
+    .studio-panel-head{padding-block:10px 2px}
+    :root[style*='--tall'] .studio-panel{height:clamp(140px,var(--tall),68dvh);max-height:none}
+}
+@media (prefers-reduced-motion:reduce){.map-divider::after{animation:none}}
+.seg.path-views{margin-top:14px}
+.path-views button{flex:1;min-width:0;padding-inline:4px;font-size:14px}
+.path-heights,.path-bars{max-width:620px}
+.path-chart .grid.zero{stroke:var(--muted);opacity:.9}
+.path-foot.three{grid-template-columns:repeat(3,1fr)}
+.path-bars{display:grid;gap:12px;margin:14px 0}
+.path-bars>div{display:grid;grid-template-columns:1fr auto;gap:5px 10px;font-size:14px}
+.path-bars>div>i{grid-column:1/-1;height:10px;border-radius:10px;background:var(--accent-soft);overflow:hidden}
+.path-bars i i{display:block;height:100%;border-radius:10px;background:var(--accent)}
+.path-panel>.look-check{font-size:14.5px}
