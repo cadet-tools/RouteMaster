@@ -1,5 +1,6 @@
 /* Ceļvedis: lapa, mazais logs un vadīšana pa pogām (guide.js). */
 form.rg-ask { display:block !important; }
+.rg-home.folded > form.rg-ask { display:none !important; }
 .rg-ask label { display:block; font-size:1.15rem; font-weight:700; margin-bottom:.5rem; }
 .rg-row { display:flex; gap:.6rem; align-items:stretch; width:100%; }
 .rg-row textarea { flex:1; width:auto; min-width:0; min-height:3.4rem; resize:vertical; margin:0; font-size:1rem; }

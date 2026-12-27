@@ -1,6 +1,6 @@
 # RouteMaster darbu žurnāls
 
-## 2026-12-27 · Labojumi pēc aprobācijas (5.19.488)
+## 2026-12-27 · Labojumi pēc aprobācijas (5.19.489)
 
 Īpašnieka lēmums aprobācijā bija «Vispirms jāizlabo». Visas deviņas piezīmes izlabotas kopā; tabula: [STUDIO-STATUS.md](STUDIO-STATUS.md). Publiskā 5.18.0 nav mainīta.
 
