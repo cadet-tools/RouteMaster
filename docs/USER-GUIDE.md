@@ -1,6 +1,6 @@
 # Lietotāja ceļvedis
 
-Stāvoklis 2026-12-26: **uzbūvēts zarā `claude/project-thread-ahz3y2`, nav izvietots.** Testa vidē to liek pēc 5.19.479 aprobācijas vai ar īpašnieka atļauju. Vecās instrukcijas šajā zarā ir izņemtas: ceļvedis ir vienīgā vadītāja pamācība.
+Stāvoklis 2026-12-27: **testa vidē no 5.19.483, gaida īpašnieka aprobāciju.** Publiskajā 5.18.0 vēl ir vecās instrukcijas. Testa versijā tās ir izņemtas: ceļvedis ir vienīgā vadītāja pamācība.
 
 Statusi ir skaidroti [plānā](ROUTE-ROADMAP.md). Šeit papildus: **Testa vidē** nozīmē, ka funkcija ir testa versijā un gaida īpašnieka aprobāciju, bet publiskajā 5.18.0 tās nav.
 
@@ -91,7 +91,7 @@ Mazākas idejas, kam vēl vajag lēmumu: ceļu maršrutēšana un augstuma profi
 
 | Darbs | Kad |
 |---|---|
-| Izvietošana testa vidē un īpašnieka aprobācija | Pēc 5.19.479 aprobācijas vai ar atļauju |
+| Īpašnieka aprobācija | Notiek ar 5.19.483 |
 | Paziņojums par jaunumiem pēc atjaunināšanas | Kad būs pirmā nākamā versija ar ceļvedi |
 | Izieto scenāriju sinhronizācija starp ierīcēm | Ja vajadzēs |
 | 22.–27. funkcija | Kopā ar moduli; modulis bez scenārija netiek pieņemts |

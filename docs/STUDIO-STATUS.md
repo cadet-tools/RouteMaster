@@ -2,16 +2,16 @@
 
 Šo lapu atjauno kopā ar katru saglabāto soli. Tā ir pietiekama, lai Codex vai cits AI turpinātu bez vecajām sarunām. Noteikumi: [AGENTS.md](../AGENTS.md).
 
-**Atjaunots:** 2026-12-26 21:00 (Rīga). **Stāvoklis:** kalibrēšana pārkārtota pēc īpašnieka aprobācijas piezīmēm; praktiskā aprobācija sākas no jauna. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
+**Atjaunots:** 2026-12-27. **Stāvoklis:** kalibrēšana pārkārtota pēc īpašnieka aprobācijas piezīmēm; praktiskā aprobācija sākas no jauna. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
 
-**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.479**, dzinējs 0.27.0.
+**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.483**, dzinējs 0.27.0.
 
 ## Kur ir darbs
 
 | Repozitorijs | Zars | Kas tur ir |
 |---|---|---|
 | `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.27.0` |
-| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` paliek `d1198dd` | Studio saskarne. Testa versija 5.19.479 (`6c13744`) |
+| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` paliek `d1198dd` | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.483 |
 
 ## Īpašnieka uzdevums (2026-12-26)
 
@@ -122,8 +122,8 @@ Nav pārņemts: V1 maršruts pa ceļiem (OSRM) un augstuma profils. Tiem vajag �
 ## Nākamais solis
 
 1. Testa versija: **izdarīts** 2026-12-26. Turpmākie labojumi: vispirms V2 zars `claude/project-thread-j83w82`, tad RouteMaster `claude/project-thread-yow1nj`. Katrs push šajos zaros izvieto testa vidi (dokumentācijai RouteMaster lieto `[skip ci]`), tāpēc labojumus krāj un izvieto kopā.
-2. **Tagad:** īpašnieka praktiskā aprobācija no jauna ar 5.19.479. Īpašniekam ir privāts aizpildāms dokuments «RouteMap Studio 5.19.479 aprobācija»: atšķirības no 5.18.0 un soļi A–M. Kamēr tas nav atgriezts, testa versiju nemaina; izņēmums ir kļūda, kas neļauj turpināt. Pēc tam piezīmes labo kopā. Īss saraksts ir zemāk.
-3. [Lietotāja ceļvedis](USER-GUIDE.md): uzbūvēts zarā `claude/project-thread-ahz3y2` ar visiem scenārijiem, lauku «Ko gribi izdarīt?» un vadīšanu pa pogām; vecās instrukcijas izņemtas. Aprobācijas laikā neizvieto.
+2. **Tagad:** īpašnieka praktiskā aprobācija ar 5.19.483 (RouteMap Studio tāds pats kā 5.19.479, klāt lietotāja ceļvedis). Īpašniekam ir privāts aizpildāms dokuments: atšķirības no 5.18.0, Studio soļi un ceļveža pārbaude. Kamēr tas nav atgriezts, testa versiju nemaina; izņēmums ir kļūda, kas neļauj turpināt. Pēc tam piezīmes labo kopā. Īss saraksts ir zemāk.
+3. [Lietotāja ceļvedis](USER-GUIDE.md): testa vidē no 5.19.483 (īpašnieka lēmums 2026-12-27) ar visiem scenārijiem, lauku «Ko gribi izdarīt?» un vadīšanu pa pogām; vecās instrukcijas izņemtas. Aprobē kopā ar Studio.
 4. Tikai ar īpašnieka atļauju: apvienošana ar `main` jeb publicēšana ([RELEASE.md](RELEASE.md)). Citus Route moduļus pirms tam nesāk.
 
 ## Kas jāpārbauda praktiski

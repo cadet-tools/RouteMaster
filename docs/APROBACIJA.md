@@ -17,7 +17,7 @@ Stāvoklis: V5.18.0, publicēts 2026-12-26. Novērojumu tabulas pa punktiem līd
 | 27C | Kopsavilkuma saņemšana RouteWrite | Kopumā sekmīga; maldinošais paziņojums «Neizdevās nosūtīt» izlabots V5.18.0 |
 | 28 | Google sinhronizācija starp datoru un telefonu | **13 no 13 sekmīgi**, jaunu defektu nav |
 
-**Notiek:** RouteMap Studio testa versijas 5.19.479 aprobācija, sākta no jauna 2026-12-26. Aizpildāmais dokuments ir pie īpašnieka; līdzšinējās piezīmes un stāvoklis: [STUDIO-STATUS.md](STUDIO-STATUS.md).
+**Notiek:** RouteMap Studio un [lietotāja ceļveža](USER-GUIDE.md) aprobācija ar testa versiju 5.19.483, no 2026-12-27. Aizpildāmais dokuments ir pie īpašnieka; līdzšinējās piezīmes un stāvoklis: [STUDIO-STATUS.md](STUDIO-STATUS.md).
 
 Aprobācija 28 praktiski apstiprināja divvirzienu sinhronizāciju vienā Google kontā: agrākās un jaunas aktivitātes, grupas abos virzienos, kartītes un to saturs, RouteMap karte ar versiju, datorā sākta nodarbība telefonā ar laiku un kartes veidu, darba saņemšana ar telefona kameru un pieejamība datorā, atkārtota koda atpazīšana («Jau saņemts»), rezultāta apstiprināšana, nodarbības beigšana un arhīvs. Sinhronizāciju nepārbūvē un šo aprobāciju neatkārto.
 

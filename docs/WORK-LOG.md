@@ -1,6 +1,10 @@
 # RouteMaster darbu žurnāls
 
-## 2026-12-26 · Lietotāja ceļvedis (zarā, nav izvietots)
+## 2026-12-27 · Lietotāja ceļvedis testa vidē (5.19.483)
+
+Īpašnieks atļāva ceļvedi izvietot pirms aprobācijas. RouteMap Studio kods ir tas pats, kas 5.19.479; aprobācijas dokuments papildināts ar ceļveža pārbaudi. Publiskā versija nav mainīta.
+
+## 2026-12-26 · Lietotāja ceļvedis (izstrāde)
 
 Īpašnieka uzdevums: viena jauna pamācība vecās vietā, pa blokiem un interaktīva, ar vadīšanu pa rīka pogām un lauku, kurā lietotājs apraksta, ko grib. Testa vide 5.19.479 un publiskā 5.18.0 nav mainīta.
 

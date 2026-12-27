@@ -84,7 +84,7 @@ Pārtrauktā līnija ir vienreizēja pirmkoda vai satura pārņemšana, nevis sa
 | RouteLab | Individuāli un piešķirti treniņi ar ģenerētiem uzdevumiem un skaidrojumiem | Plānots; ir zīme un vieta saskarnē | priekšlikums `apps/lab` |
 | RouteGo | Orientēšanās dabā: distance, KP, atzīmes, laiks, darbs bez tīkla | Plānots; ir zīme un vieta saskarnē | priekšlikums `apps/go` |
 | RouteAction | Uzdevums, jautājums, darbība vai stāsta solis pēc ierašanās vai cita notikuma | Plānots | priekšlikums `apps/action` |
-| Lietotāja ceļvedis | Viena pamācība visiem rīkiem: lauks «Ko gribi izdarīt?», scenāriji pa blokiem, vadīšana pa īstajām pogām, dokuments | Automātiski pārbaudīts zarā, nav izvietots ([USER-GUIDE.md](USER-GUIDE.md)) | `apps/guide` |
+| Lietotāja ceļvedis | Viena pamācība visiem rīkiem: lauks «Ko gribi izdarīt?», scenāriji pa blokiem, vadīšana pa īstajām pogām, dokuments | Testa vidē, gaida aprobāciju ([USER-GUIDE.md](USER-GUIDE.md)) | `apps/guide` |
 | Mācību bibliotēka | Viens tēmu, materiālu un ģeneratoru avots RouteDemo un RouteLab | Plānots; divas tēmas gatavas V2 | priekšlikums `apps/learning-content` |
 
 **Uzmanību:** esošā mape `apps/tools` ir RouteCards un RouteCheck integrācija, nevis RouteTools. To nepārdēvē.
@@ -140,7 +140,7 @@ Pēc 0. posma 2A un 2B var iet paralēli. Katru posmu slēdz ar vienu mērķētu
 
 ### 1C. Lietotāja ceļvedis
 
-Uzbūvēts zarā, vecās instrukcijas izņemtas. Testa vidē liek pēc 5.19.479 aprobācijas vai ar īpašnieka atļauju. Katrs nākamais modulis nāk kopā ar savu scenāriju ([USER-GUIDE.md](USER-GUIDE.md)).
+Testa vidē no 5.19.483, vecās instrukcijas izņemtas; aprobē kopā ar RouteMap Studio. Katrs nākamais modulis nāk kopā ar savu scenāriju ([USER-GUIDE.md](USER-GUIDE.md)).
 
 **Gatavs, kad** jauns lietotājs pēc ceļveža bez palīdzības izveido uzdevumu un saņem rezultātu, un katrai vadītāja lapai ir nodaļa.
 
@@ -176,7 +176,7 @@ Vēlāk, bez termiņa: apmācību programmas, organizācijas un licences ([PRODU
 
 **RouteMap Studio: savas kartes ģeogrāfiskā piesaiste ar precizitātes kontroli.** Pilns uzdevums ar datiem, soļiem un pieņemšanu: **[ROUTEMAP-CALIBRATION.md](ROUTEMAP-CALIBRATION.md)**. Izstrādāts 2026-12-26 kopā ar pārējām Studio pamatfunkcijām (imports, tikai mērogs, simulētais režģis, plānotājs, atkārtota izmantošana); gaida vienu kopīgu praktisko aprobāciju. Stāvoklis un nākamais solis: **[STUDIO-STATUS.md](STUDIO-STATUS.md)**.
 
-Testa zaros tas nonāca ar dzinēja PR 47 un RouteMaster PR 93; `main` nav mainīts. **Pašlaik** īpašnieks aprobē testa versiju 5.19.479.
+Testa zaros tas nonāca ar dzinēja PR 47 un RouteMaster PR 93; `main` nav mainīts. **Pašlaik** īpašnieks aprobē testa versiju 5.19.483.
 
 ## 7. Lēmumi, kas vēl jāpieņem īpašniekam
 
