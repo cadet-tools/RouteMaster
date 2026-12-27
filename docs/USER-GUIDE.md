@@ -20,7 +20,7 @@ Statusi ir skaidroti [plānā](ROUTE-ROADMAP.md). Šeit papildus: **Testa vidē*
 2. **Pārskatā vienmēr.** Lauks «Ko gribi izdarīt?» ir Pārskata augšā pastāvīgi. Pirmajā reizē tā vietā ir «Sāc ar ceļvedi» un viens ieraksts zvaniņā; pēc «Vēlāk» vai atvēršanas paliek lauks.
 3. **«Ko gribi izdarīt?»** Lietotājs apraksta saviem vārdiem, un rīks saliek ieteikto ceļu no viena vai vairākiem scenārijiem darba secībā. Pie katra raksta, kāpēc tas ieteikts. Ja vispirms vajag karti, kartīti vai saņemtu darbu un tā nav, to pieliek priekšā. Ja lūdz to, kā rīkā vēl nav (piemēram, distance ar GPS), to pasaka un piedāvā tuvāko, ko var izdarīt tagad. Ja nekas neder, to pasaka.
 4. **Bloki.** Sākums, Sagatavošana, Karte, Pārbaude pirms nodarbības, Nodarbība, Rezultāti, Ierīces un dati, Ja kaut kas nestrādā. Katram scenārijam ir rezultāts, soļi un piezīmes; izietais ir atzīmēts.
-5. **«Vadi mani».** Uz īstās lapas izceļ īsto pogu vai lauku, pasaka, ko darīt un ko tas dod. Pogu nospiež pats lietotājs, un ceļvedis pāriet tālāk arī uz citu rīku. Ceļvedis pats neko nenospiež un neaizpilda. Var iet atpakaļ, izlaist, aizvērt; soli, kas jau izdarīts, var pāriet.
+5. **«Vadi mani».** Uz īstās lapas izceļ īsto pogu vai lauku, pasaka, ko darīt un ko tas dod. Pogu nospiež pats lietotājs, un ceļvedis pāriet tālāk arī uz citu rīku. «Atpakaļ» ir katrā solī un katrā ceļveža lapā. Ceļvedis pats neko nenospiež un neaizpilda. Var iet atpakaļ, izlaist, aizvērt; soli, kas jau izdarīts, var pāriet.
 6. **Mazais logs** (poga «?») jebkurā rīkā: tas pats lauks un scenāriji šai lapai.
 7. **Dokuments.** «Atvērt kā dokumentu» → «Drukāt vai saglabāt PDF»: viss saturs ar versiju un datumu.
 

@@ -115,11 +115,12 @@ const routeGuide = (() => {
         (x.notes?.length ? `<ul class="rg-notes">${x.notes.map(n => `<li>${esc(t(n))}</li>`).join('')}</ul>` : '');
     function pageHtml(id) {
         const back = `<a class="button ghost" href="#guide">${tr('Viss ceļvedis', 'The whole guide')}</a>`, x = byId(id), done = state().done;
-        if (id === 'document') return `<div class="page-head"><h1>${tr('Route ceļvedis', 'Route guide')}</h1><p class="muted">${tr('Versija', 'Version')} ${esc(typeof ROUTE_FAMILY_VERSION === 'undefined' ? '' : ROUTE_FAMILY_VERSION)} · ${new Date().toLocaleDateString(en() ? 'en-GB' : 'lv-LV')}</p>
+        const prior = `<button type="button" class="rg-back rg-noprint" data-guide-back><span aria-hidden="true">←</span> ${tr('Atpakaļ', 'Back')}</button>`;
+        if (id === 'document') return prior + `<div class="page-head"><h1>${tr('Route ceļvedis', 'Route guide')}</h1><p class="muted">${tr('Versija', 'Version')} ${esc(typeof ROUTE_FAMILY_VERSION === 'undefined' ? '' : ROUTE_FAMILY_VERSION)} · ${new Date().toLocaleDateString(en() ? 'en-GB' : 'lv-LV')}</p>
             <div class="actions rg-noprint"><button type="button" class="primary" data-guide-print>${tr('Drukāt vai saglabāt PDF', 'Print or save as PDF')}</button>${back}</div></div>` +
             blocks.map(b => `<section class="card rg-doc"><h2>${esc(t(b.name))}</h2>${scenarios.filter(y => y.block === b.id).map(y => `<article><h3>${esc(t(y.title))}</h3>${body(y)}</article>`).join('')}</section>`).join('');
         if (x) { const first = byId(missing(x)), list = scenarios.filter(y => y.block === x.block && y !== x);
-            return `<div class="page-head"><h1>${esc(t(x.title))}</h1><div class="actions">${start(x, true)}${back}</div></div>` +
+            return prior + `<div class="page-head"><h1>${esc(t(x.title))}</h1><div class="actions">${start(x, true)}${back}</div></div>` +
                 (first ? `<div class="notice">${tr('Vispirms vajag', 'First you need')}: ${link(first)}. ${start(first)}</div>` : '') +
                 `<section class="card">${body(x)}</section>` + (list.length ? `<section class="card"><h2>${esc(t(blocks.find(b => b.id === x.block).name))}</h2><ul class="rg-more">${list.map(y => `<li>${link(y)}</li>`).join('')}</ul></section>` : ''); }
         const seen = scenarios.filter(y => done[y.id]).length;
@@ -213,6 +214,13 @@ const routeGuide = (() => {
         tick();
     }
     function next() { if (tour.i + 1 >= tour.q.length) return end(); tour.i++; tour.s = 0; save(); step(); const q = now().steps[0]; if (!at(q)) location.href = url(q, tour); tick(); }
+    // Atpakaļ: iepriekšējais solis, iepriekšējā scenārija pēdējais solis vai lapa, no kuras ceļvedis sākts.
+    function previous() {
+        if (tour.s) return go(tour.s - 1);
+        if (!tour.i) { const id = tour.q[0]; end(); location.href = root + '#guide/' + id; return; }
+        tour.i--; tour.s = now().steps.length - 1; save(); step();
+        const q = now().steps[tour.s]; if (!at(q)) location.href = url(q, tour); tick();
+    }
     // Pogu nospiež pats lietotājs. Ja viņš jau dara kādu no nākamajiem soļiem šajā lapā, ceļvedis tiek līdzi.
     function acted(event, kind) {
         const x = now(); if (!x || tour.s >= x.steps.length || !(event.target instanceof Element) || event.target.closest('.rg-tour, .rg-dialog')) return;
@@ -233,7 +241,7 @@ const routeGuide = (() => {
         const modal = [...document.querySelectorAll('dialog[open]')].filter(d => { try { return d.matches(':modal'); } catch { return true; } }).at(-1), home = modal || document.body;
         if (!view) { view = document.createElement('div'); view.className = 'rg-tour'; view.innerHTML = '<div class="rg-ring" hidden></div><section class="rg-card" role="region"></section>'; if (view.showPopover) view.popover = 'manual';
             view.addEventListener('click', e => { const b = e.target.closest('[data-rg]'); if (!b) return; e.stopPropagation();
-                ({ close: end, back: () => go(tour.s - 1), next: () => go(tour.s + 1), more: next, show: () => { show(); lay(); }, fold: () => { const small = view.querySelector('.rg-card').classList.toggle('small'); b.textContent = small ? '+' : '−'; lay(); }, open: () => { const q = now().steps[tour.s]; step(); const to = new URL(url(q, tour), location.href); if (to.href === location.href) location.reload(); else location.href = to.href; } })[b.dataset.rg]?.(); }); }
+                ({ close: end, back: previous, next: () => go(tour.s + 1), more: next, show: () => { show(); lay(); }, fold: () => { const small = view.querySelector('.rg-card').classList.toggle('small'); b.textContent = small ? '+' : '−'; lay(); }, open: () => { const q = now().steps[tour.s]; step(); const to = new URL(url(q, tour), location.href); if (to.href === location.href) location.reload(); else location.href = to.href; } })[b.dataset.rg]?.(); }); }
         if (view.parentElement !== home) { home.append(view); was = ''; }
         if (view.showPopover && !view.matches(':popover-open')) try { view.showPopover(); } catch { }
     }
@@ -277,7 +285,7 @@ const routeGuide = (() => {
             : mode === 'lost' ? q.lost ? esc(t(q.lost)) : q.done ? tr('Šeit šīs pogas nav: solis, visticamāk, jau ir izdarīts. Spied «Tālāk».', 'The button is not here: the step is probably done already. Press “Next”.') : tr('Šajā lapā to vēl neredzu. Pārbaudi iepriekšējo soli vai spied «Tālāk».', 'I cannot see it on this page yet. Check the previous step or press “Next”.')
             : mode === 'off' && !press ? tr('Šobrīd tas ir slēgts, piemēram, tāpēc, ka nodarbība jau ir sākta.', 'It is locked now, for example because the session has already started.') : mode === 'off' ? tr('Poga vēl nav aktīva: vispirms aizpildi, kas šajā lapā prasīts.', 'The button is not active yet: first fill in what the page asks.') : mode === 'ok' && press ? tr('Nospied izcelto pogu.', 'Press the highlighted button.') : '';
         box.innerHTML = head + `<p class="rg-do" role="status">${esc(t(q.do))}</p><p>${esc(t(q.why))}</p>${note ? `<p class="rg-note">${note}</p>` : ''}
-            <div class="rg-btns">${b('show', tr('Parādīt vietu', 'Show the place'), 'rg-show')}${tour.s ? b('back', tr('Atpakaļ', 'Back')) : ''}${mode === 'away' ? b('next', tr('Izlaist', 'Skip')) + b('open', tr('Atvērt lapu', 'Open the page'), 'primary') : (mode === 'ok' || mode === 'off') && press ? b('next', tr('Izlaist', 'Skip')) : b('next', tr('Tālāk', 'Next'), 'primary')}</div>`;
+            <div class="rg-btns">${b('show', tr('Parādīt vietu', 'Show the place'), 'rg-show')}${b('back', tr('Atpakaļ', 'Back'))}${mode === 'away' ? b('next', tr('Izlaist', 'Skip')) + b('open', tr('Atvērt lapu', 'Open the page'), 'primary') : (mode === 'ok' || mode === 'off') && press ? b('next', tr('Izlaist', 'Skip')) : b('next', tr('Tālāk', 'Next'), 'primary')}</div>`;
     }
     function lay() {
         if (!view) return;
@@ -301,12 +309,36 @@ const routeGuide = (() => {
     addEventListener('resize', () => tour && lay());
     function run() { if (!timer) { since = Date.now(); timer = setInterval(tick, 250); } }
 
+    // ---------- Atpakaļ uz iepriekšējo ceļveža vietu ----------
+    // Atceras lapas un to, cik tālu tās bija paritinātas, tikai šajā cilnē.
+    const TRAIL = 'route-suite:v1:guide-trail', family = () => typeof routeFamily === 'undefined' ? null : routeFamily;
+    const trail = list => { try { if (list) sessionStorage.setItem(TRAIL, JSON.stringify(list.slice(-30))); return list || JSON.parse(sessionStorage.getItem(TRAIL)) || []; } catch { return []; } };
+    document.addEventListener('click', e => {
+        const a = e.target.closest?.('a[href*="#guide"]'); if (!a || a.target) return;
+        const guide = app === 'm' && location.hash.startsWith('#guide');
+        if (!a.hash.startsWith('#guide/')) return trail([]);
+        // Ceļvedī ienāk no citas vietas: iepriekšējais ceļš vairs neder.
+        if (a.href !== location.href) trail([...(guide ? trail() : []), { url: location.href, y: family()?.scrollTop() || 0, asked }]);
+    }, true);
+    function backward() {
+        const list = trail(), last = list.pop() || { url: root + '#guide', y: 0 }; trail(list);
+        const to = new URL(last.url, location.href);
+        if (to.pathname !== location.pathname || to.search !== location.search) { location.href = to.href; return; }
+        if (last.asked) asked = last.asked;
+        addEventListener('hashchange', () => setTimeout(() => {
+            const area = document.querySelector('#rg-q'); if (area && last.asked) { area.value = last.asked; judge(area); }
+            family()?.scrollTo(0, last.y);
+        }), { once: true });
+        location.hash = to.hash || '#overview';
+    }
+
     // ---------- Pogas un pirmais paziņojums ----------
     document.addEventListener('click', e => {
-        const b = e.target.closest?.('[data-guide-start], [data-guide-example], [data-guide-print], [data-guide-jump], [data-guide-later], [data-guide-open]');
+        const b = e.target.closest?.('[data-guide-start], [data-guide-example], [data-guide-print], [data-guide-jump], [data-guide-later], [data-guide-open], [data-guide-back]');
         if (!b) return;
         if (b.dataset.guideStart) begin(b.dataset.guideStart);
         else if ('guideOpen' in b.dataset) open();
+        else if ('guideBack' in b.dataset) backward();
         else if ('guidePrint' in b.dataset) print();
         else if ('guideLater' in b.dataset) { greeted(); b.closest('.rg-hello')?.remove(); document.querySelector('.rg-home')?.removeAttribute('hidden'); }
         else if (b.dataset.guideJump) document.getElementById('rg-' + b.dataset.guideJump)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
