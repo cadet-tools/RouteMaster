@@ -45,6 +45,8 @@ module.exports = async ({ browser, site }) => {
             if (remote) await page.waitForFunction(() => !!routeInbox.current());
             await row.locator('[data-a=grpStart]').click();
             await page.waitForFunction(remote => !!publicTask && !!assignmentLink && (remote || !!publicTask.start), remote);
+            // The common start is written a moment before the link is packed again; the QR is shown only after that.
+            await page.waitForFunction(async () => assignmentLink === link('task', await packObj(publicTask)));
 
             // Everything that must stay the same however the session is opened.
             const state = () => page.evaluate(() => ({ active: workspace.activeId, publication: publicTask?.id, link: assignmentLink, limit: publicTask?.limit, start: publicTask?.start, remote: publicTask?.rm, access: publicTask?.am,

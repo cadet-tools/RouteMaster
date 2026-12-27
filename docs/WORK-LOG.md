@@ -4,6 +4,8 @@
 
 Īpašnieks atļāva ceļvedi izvietot pirms aprobācijas. RouteMap Studio kods ir tas pats, kas 5.19.479; aprobācijas dokuments papildināts ar ceļveža pārbaudi. Publiskā versija nav mainīta.
 
+Pirmajā reizē tiešsaistē krita `own-session`: tests paņēma saiti mirklī, kad kopīgais sākums jau bija ierakstīts, bet saite vēl nebija pārpakota. Rīks strādā pareizi. Ar apzināti palēninātu pakošanu vecais tests krīt, labotais iziet; visi seši varianti iziet ar jauno būvi. Atkārtotais darbs tajā pašā izvietotajā versijā: skat. [palaišanu](https://github.com/cadet-tools/RouteMaster/actions/runs/52076448553).
+
 ## 2026-12-26 · Lietotāja ceļvedis (izstrāde)
 
 Īpašnieka uzdevums: viena jauna pamācība vecās vietā, pa blokiem un interaktīva, ar vadīšanu pa rīka pogām un lauku, kurā lietotājs apraksta, ko grib. Testa vide 5.19.479 un publiskā 5.18.0 nav mainīta.
