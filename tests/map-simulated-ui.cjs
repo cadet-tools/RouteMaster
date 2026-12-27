@@ -120,7 +120,7 @@ const server = http.createServer((req, res) => {
             await page.evaluate(() => { window.stubPairs = [{ realScale: 5000, scale: 25000, stepM: 200 }, { realScale: 10000, scale: 25000, stepM: 400 }]; });
             await open('Režģis', 'Režģis');
             await box.check();
-            await pop.getByLabel('Mērogi').selectOption('1');
+            await pop.getByLabel('Īstais mērogs').selectOption('10000');
             assert.match(await mark.textContent(), /1 km kartē = 400 m dabā/);
             assert.deepEqual([(await grid()).stepM, (await grid()).simulation.realScale], [400, 10000]);
             await page.keyboard.press('Escape');

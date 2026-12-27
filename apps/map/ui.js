@@ -325,6 +325,8 @@ const routeMapUI = (() => {
         // Karte, maršruts un noformējums ir vienas atvērtas kartes darba režīmi; pārējie ir atsevišķas lapas.
         const STUDIO = ['', 'route', 'style'];
         const TABS = () => [['', t('Karte', 'Map')], ['route', t('Maršruts', 'Route')], ['style', t('Noformējums', 'Style')], ...(engine.planPrint ? [['print', t('Druka', 'Print')]] : []), ['versions', t('Versijas', 'Versions')], ['cards', t('Nodot RouteCards', 'Send to RouteCards')]];
+        // Telefonā galvene kartes skatā ir paslēpta, tāpēc ceļvedis ir arī kartes joslā.
+        const guide = () => typeof routeGuide !== 'undefined' && routeGuide && h('button', { type: 'button', class: 'iconbtn ghost map-guide', 'data-guide-open': '', 'aria-label': t('Ceļvedis', 'Guide'), title: t('Ceļvedis', 'Guide') }, '?');
         const allMaps = () => h('a', { href: '#', class: 'map-back' }, routeMapIcon('back'), t('Visas kartes', 'All maps'));
         // Telefonā lapas galvene kartes skatā ir paslēpta, tāpēc ceļš uz RouteMaster ir arī kartes joslā.
         const toMaster = () => home && h('a', { href: home, class: 'map-back map-home', 'aria-label': t('Atpakaļ uz RouteMaster', 'Back to RouteMaster') }, 'RouteMaster');
@@ -336,7 +338,7 @@ const routeMapUI = (() => {
             return [h('div', { class: 'map-bar' },
                 allMaps(),
                 h('div', { class: 'map-title' }, field(t('Kartes nosaukums', 'Map name'), edit({ type: 'text', maxlength: 120, named: 'map' }, p => p.name, (d, v) => { d.name = v; })), h('span', { class: 'muted', 'data-revision': true }, revisionText())),
-                toMaster(), title),
+                guide(), toMaster(), title),
                 readOnly && h('p', { class: 'map-warn' }, t('Karte ir arhīvā, un to nevar mainīt.', 'The map is archived and cannot be changed.')),
                 ...(views[tab] || (() => editorView(STUDIO.includes(tab) ? tab : '')))()
             ];
@@ -441,7 +443,7 @@ const routeMapUI = (() => {
             return [
                 routePicker(),
                 h('h3', {}, t('Punktu secība', 'Point order')), h('p', { class: 'muted' }, t('Posmi: ', 'Legs: ') + Math.max(0, r.pointIds.length - 1) + t('. Vienu punktu drīkst iekļaut vairākkārt.', '. A point may appear more than once.')),
-                h('ol', { class: 'map-order' }, r.pointIds.map((id, i) => h('li', { class: id === selected ? 'on' : '' }, button(h('b', {}, names[id]), () => select(id), 'map-order-name', { 'aria-pressed': String(id === selected) }), h('span', { class: 'spacer' }),
+                h('ol', { class: 'map-order' }, r.pointIds.map((id, i) => h('li', { class: id === selected ? 'on' : '', ...dragging(i, change) }, !readOnly && h('span', { class: 'map-grip', 'aria-hidden': 'true', title: t('Pavelc, lai mainītu secību', 'Drag to change the order') }, '⠿'), button(h('b', {}, names[id]), () => select(id), 'map-order-name', { 'aria-pressed': String(id === selected) }), h('span', { class: 'spacer' }),
                     button('↑', () => change(x => x.splice(i - 1, 2, x[i], x[i - 1])), 'iconbtn', { disabled: readOnly || i === 0, 'aria-label': names[id] + ': ' + t('agrāk', 'earlier') }),
                     button('↓', () => change(x => x.splice(i, 2, x[i + 1], x[i])), 'iconbtn', { disabled: readOnly || i === r.pointIds.length - 1, 'aria-label': names[id] + ': ' + t('vēlāk', 'later') }),
                     button('×', () => change(x => x.splice(i, 1)), 'iconbtn', { disabled: readOnly, 'aria-label': names[id] + ': ' + t('izņemt no maršruta', 'remove from route') })))),
@@ -449,6 +451,14 @@ const routeMapUI = (() => {
                 !readOnly && r.pointIds.length > 0 && h('div', { class: 'map-gap' }, button(t('Pārdēvēt punktus pēc secības', 'Rename points in order'), () => renamePoints(r), 'sm'))
             ];
         }
+        // Datorā punktu var pārvilkt; bultiņas paliek telefonam un tastatūrai.
+        let dragged = -1;
+        const dragging = (i, change) => readOnly ? {} : {
+            draggable: 'true', ondragstart: e => { dragged = i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); }, ondragend: () => { dragged = -1; },
+            ondragover: e => { if (dragged < 0) return; e.preventDefault(); e.currentTarget.classList.toggle('drop-after', i > dragged); e.currentTarget.classList.toggle('drop-before', i < dragged); },
+            ondragleave: e => e.currentTarget.classList.remove('drop-after', 'drop-before'),
+            ondrop: e => { e.preventDefault(); const from = dragged; dragged = -1; e.currentTarget.classList.remove('drop-after', 'drop-before'); if (from >= 0 && from !== i) change(x => x.splice(i, 0, ...x.splice(from, 1))); }
+        };
         function renamePoints(r) {
             const style = h('select', {}, [['numbers', t('Cipari: 1, 2, 3', 'Numbers: 1, 2, 3')], ['letters', t('Burti: A, B, C', 'Letters: A, B, C')]].map(([value, label]) => h('option', { value }, label))), prefix = h('input', { type: 'text', maxlength: 5, value: 'KP' });
             form({ title: t('Pārdēvēt punktus pēc secības', 'Rename points in order'), ok: t('Pārdēvēt', 'Rename'), content: [h('p', { class: 'muted' }, t('Starts kļūst par S, finišs par F. Punktus ārpus maršruta nosauc pēc tam. To var atsaukt.', 'The start becomes S and the finish F. Points outside the route are named afterwards. You can undo this.')), field(t('Kontrolpunkti', 'Controls'), style), field(t('Teksts pirms tā', 'Text before it'), prefix)], run: async () => {
@@ -586,7 +596,18 @@ const routeMapUI = (() => {
         addEventListener('hashchange', () => { const now = place(), kept = last.startsWith('#version/') && status.textContent; if (now !== last) { rules = routeId = null; history = []; last = now; } if (!kept) say(''); draw(); scrollTo(0, 0); });
         draw();
         if (openNew) newMap();
-        return { draw, setLanguage(value) { lang = value; say(''); draw(true); } };
+        // Tēmas poga galvenē, kā RouteMaster: gaišs vai tumšs izskats visiem Route rīkiem.
+        const themeButton = document.getElementById('theme');
+        function paintTheme() {
+            if (!themeButton) return;
+            const dark = document.documentElement.dataset.theme === 'dark', name = dark ? t('Ieslēgt gaišo izskatu', 'Turn on the light theme') : t('Ieslēgt tumšo izskatu', 'Turn on the dark theme');
+            themeButton.replaceChildren(routeMapIcon(dark ? 'sun' : 'moon'));
+            themeButton.setAttribute('aria-label', name); themeButton.title = name;
+        }
+        themeButton?.addEventListener('click', () => setStyle(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+        new MutationObserver(paintTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+        paintTheme();
+        return { draw, setLanguage(value) { lang = value; paintTheme(); say(''); draw(true); } };
     }
     return { start, h };
 })();

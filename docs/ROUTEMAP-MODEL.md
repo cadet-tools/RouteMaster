@@ -286,7 +286,14 @@ Shēma `v` 6 projektā un publicētajā versijā tieši tad, kad lauks ir. Dalī
 - Drukā zonas nosaka profila lauks `zones`; bez tā tās ir tikai vadītāja kartē.
 - `takePoints()` (`ui.js`) punktus, maršrutus un zonas ņem no GPX, V1 vai V2 faila vai citas saglabātas kartes. Tas maina tikai atvērto projektu, un to var atsaukt.
 
-**Savietojamība.** Publiskā 5.18.0 karti ar v4 līdz v6 rāda kā jaunāku un neatver. Karti ar pārbaudes punktiem tā atver, bet interaktīvu dalībnieka karti no tās neizveido, jo tur lieki kalibrēšanas lauki ir kļūda. Tas skar tikai kartes, kas ar Drive sinhronizāciju vai failu nonāk no jaunākas versijas vecākā.
+**Shēma `v` 7** ir projektā un publicētajā versijā tieši tad, kad ir kāds no diviem laukiem:
+
+- `look.gridColor`: režģa krāsa `#rrggbb`. Drukas lapa bez savas krāsas to lieto; lauku izņem ar «Parastā».
+- `plan.paths`: atrastais ceļš katram maršrutam: `routeId`, `kind` (`walk`, `bike`, `car`, `air`), `places` (punktu vietas, kurām ceļš rēķināts), `line`, `legs` (garums un laiks posmam), `steps` (pagriezieni) un `heights` (līdz 100 augstumiem vai `null`). Ja `places` vairs nesakrīt ar maršrutu, ceļu nerāda, bet lūdz aprēķināt vēlreiz.
+
+Dalībnieka kartē nav ne `plan.paths`, ne režģa krāsas.
+
+**Savietojamība.** Publiskā 5.18.0 karti ar v4 līdz v7 rāda kā jaunāku un neatver. Karti ar pārbaudes punktiem tā atver, bet interaktīvu dalībnieka karti no tās neizveido, jo tur lieki kalibrēšanas lauki ir kļūda. Tas skar tikai kartes, kas ar Drive sinhronizāciju vai failu nonāk no jaunākas versijas vecākā.
 
 ### Saites no citiem moduļiem
 

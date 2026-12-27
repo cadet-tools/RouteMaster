@@ -105,7 +105,7 @@ module.exports = async ({ browser, site }) => {
             assert.ok(paper.lines >= 6 && paper.out === 0, JSON.stringify(paper));
             await page.waitForTimeout(500);
             await look('druka');
-            // Savu karti lapā velk tāpat: lapa stāv, attēls iet līdzi. Simulētajam režģim mērogu nemaina, un to pasaka.
+            // Savu karti lapā velk tāpat: lapa stāv, attēls iet līdzi. Rullītis maina lapas mērogu arī simulētajam režģim, bet tikai šai izdrukai.
             if (!phone) {
                 const at = () => page.evaluate(() => ['svg', 'svg [data-print-map]'].map(q => { const r = document.querySelector('.map-sheet ' + q).getBoundingClientRect(); return [r.x, r.y, r.width]; }));
                 const [sheet, map] = await at(), x = sheet[0] + sheet[2] / 2, y = sheet[1] + 150;
@@ -116,9 +116,9 @@ module.exports = async ({ browser, site }) => {
                 assert.ok(Math.abs(went[0] - map[0] - 50) < 1 && Math.abs(went[1] - map[1] - 30) < 1 && went[2] === map[2], JSON.stringify([map, went]));
                 await look('druka-velk');
                 await page.mouse.up();
-                const { revision } = await project();
+                const { revision } = await project(), shown = () => page.locator('.map-scale-now').textContent(), before = await shown();
                 await page.mouse.wheel(0, -120);
-                await page.getByText('Ar simulēto režģi lapas mērogs ir tikai').waitFor();
+                await page.waitForFunction(x => document.querySelector('.map-scale-now').textContent !== x, before);
                 await page.waitForTimeout(450);
                 assert.equal((await project()).revision, revision);
                 assert.equal((await printed()).out, 0);

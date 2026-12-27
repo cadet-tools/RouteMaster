@@ -125,7 +125,7 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             await count(7);
 
             // Meklētājs: koordinātas nolasa uz vietas, adresi sūta tikai pēc «Meklēt», rezultātu var pārvērst punktā.
-            const field = page.getByRole('searchbox', { name: 'Meklēt vietu' }), find = async text => { await field.fill(text); await press('Meklēt'); };
+            const field = page.getByRole('searchbox', { name: 'Meklēt funkciju vai vietu' }), find = async text => { await field.fill(text); await press('Meklēt'); };
             const asked = () => page.evaluate(() => window.stubAsked || 0);
             await find('507000 313200');
             await page.getByRole('button', { name: 'Likt punktu šeit' }).waitFor();
@@ -230,7 +230,7 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             assert.equal(await page.evaluate(() => [...mapEngine.open][0].project().v), 1);
             const style = page.locator('.studio-panel'), looks = () => dots.evaluateAll(list => list.map(x => x.dataset.look));
             await style.getByText('Simbols', { exact: true }).click();
-            await style.getByRole('button', { name: '#0070c0' }).first().click();
+            await style.getByRole('button', { name: '#0070c0', exact: true }).first().click();
             await page.waitForFunction(() => [...document.querySelectorAll('.stub-point')].every(x => x.dataset.look.includes('#0070c0')));
             await dots.nth(1).click();
             assert.equal(await style.getByLabel('Ko noformēt').inputValue(), 'id:pt-1');

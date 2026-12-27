@@ -44,7 +44,7 @@
    "name": "jaunāka shēma",
    "base": "project.json",
    "set": {
-    "v": 7
+    "v": 8
    },
    "expect": "newer"
   },

@@ -2,16 +2,16 @@
 
 Šo lapu atjauno kopā ar katru saglabāto soli. Tā ir pietiekama, lai Codex vai cits AI turpinātu bez vecajām sarunām. Noteikumi: [AGENTS.md](../AGENTS.md).
 
-**Atjaunots:** 2026-12-27. **Stāvoklis:** kalibrēšana pārkārtota pēc īpašnieka aprobācijas piezīmēm; praktiskā aprobācija sākas no jauna. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
+**Atjaunots:** 2026-12-27. **Stāvoklis:** īpašnieks aizpildīja aprobāciju (5.19.483) ar lēmumu «Vispirms jāizlabo»; visas piezīmes izlabotas, gaida atkārtotu pārbaudi. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
 
-**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.483**, dzinējs 0.27.0.
+**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.485**, dzinējs 0.28.0.
 
 ## Kur ir darbs
 
 | Repozitorijs | Zars | Kas tur ir |
 |---|---|---|
-| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.27.0` |
-| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` paliek `d1198dd` | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.483 |
+| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.28.0` |
+| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` paliek `d1198dd` | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.485 |
 
 ## Īpašnieka uzdevums (2026-12-26)
 
@@ -26,6 +26,24 @@ Visas Studio pamatfunkcijas vienā ciklā, secīgi, tad **viena** kopīga prakti
 | 5 | Kontrolpunktu, karšu un maršrutu atkārtota izmantošana | gatavs, pārbaudīts automātiski |
 | 6 | Druka, RouteCards un RouteWrite saglabāti | gatavs, pārbaudīts automātiski ar jauno dzinēju |
 | 7 | Dzinēja saskarnes un to apraksts RouteTools, RouteDemo, RouteGo, RouteLab | gatavs: `engine/README.md`, sadaļa «Kas kuram modulim vajadzīgs» |
+
+## Īpašnieka aprobācija 2026-12-27 (5.19.483): «Vispirms jāizlabo»
+
+| Punkts | Piezīme | Izdarīts |
+|---|---|---|
+| A3 | Studio galvenē nav tēmas pogas | saules un mēness poga; telefonā arī kartes meklētājā |
+| E4 | Simulācijas zīme aizsedz koordinātu skaitļus | zīme ir savā joslā, karte sākas aiz tās |
+| E4 | Režģa apgriešanu grūti atrast | kartes meklētājs atrod arī funkcijas |
+| E4, F1 | Vajag visus mērogus, ne tikai 1:5 000 | «Īstais mērogs» un «Uzdevumā kā»; drukā jebkurš lapas mērogs |
+| E5 | Kartē nevar mainīt režģa krāsu | «Noformējums» → «Režģa krāsa», arī drukai |
+| H1 | Maršrutam maz iespēju, ņemt no V1 un uzlabot | ceļš pa ceļiem un takām, pagriezieni, augstuma grafiks, laiks ar kāpumu, GPX, secība velkot |
+| H4, J1 | Karte drukā uzreiz jācentrē; šaura karte guļus lapā | karte lapas vidū; lapas virziens pēc kartes formas |
+| H4 | Animētas bultiņas, kas pazūd pēc pakustināšanas | izdarīts |
+| Citas | Ceļvedis vienmēr Pārskatā un moduļos | lauks Pārskatā, poga «Ceļvedis» visos rīkos |
+
+Labošanas laikā prasīts papildus un izdarīts: grafiks kā V1 kopējās tēmas krāsās; kartes pogas, mēroga josla un paziņojumi tēmas krāsās; paziņojums neaizsedz kartes nosaukumu; drukas pogas grupās «Izdruka», «Kustināt», «Mērogs», «Pārvietot»; saraksts ar to, kā [citiem plānotājiem ir, bet Studio vēl nav](ROUTE-PLANNING-GAPS.md).
+
+Neaizpildīts vai izlaists: C8–C10, D1, D2, E1, F3–F6, G1–G5, H5, I1–I3, L1–L4, M2–M4 un viss ceļveža bloks N1–N15.
 
 ## Īpašnieka piezīmes aprobācijā (2026-12-26)
 
@@ -55,6 +73,7 @@ Visas Studio pamatfunkcijas vienā ciklā, secīgi, tad **viena** kopīga prakti
 
 ## Kas izdarīts dzinējā
 
+- 0.28.0: shēma v7 (`look.gridColor`, `plan.paths`); visi simulētā režģa mērogu pāri (`simulations()`); simulētā lapa jebkurā mērogā; ceļa slānis ekrānā un drukā; simulācijas zīme savā joslā; savas kartes vidus drukā; `placeToLatLng`.
 - 0.27.0: `renderPreview(…, { moving: true })` vilkšanai un tālummaiņai lapā; `viewAt` – redaktora skats drukas lapas vietai un mērogam.
 - 0.26.0: režģa laukums (`gridFrame`, `setGridArea`); kalibrēšana no 4 punktiem pēc noklusējuma bez šķiebuma (`calibration.fit`).
 - 0.25.1: drukas teritorija bez punktiem ir savas kartes vidus vai pēdējais skats; bez maršruta – visi punkti.
@@ -93,7 +112,7 @@ Visas Studio pamatfunkcijas vienā ciklā, secīgi, tad **viena** kopīga prakti
 | V2 PR 43, PR 42 | Simulētais režģis ekrānā un drukā |
 | V2 `modules/plan`, V1 maršrutu faili | Laiku aprēķins, zonas, GPX un plāna failu lasīšana |
 
-Nav pārņemts: V1 maršruts pa ceļiem (OSRM) un augstuma profils. Tiem vajag ārējus serverus, kas saņemtu maršruta punktus; to izlemj īpašnieks (L12). V2 mapes un birkas plāniem nav pārņemtas, jo Studio karšu bibliotēkai to nav. V2 plāna faila eksporta nav, jo visu glabā `.routemap`.
+V1 ceļš un augstuma profils pārņemts 0.28.0 / `apps/map/path.js`; serveri ir `routing.openstreetmap.de` un `api.open-meteo.com`. V2 mapes un birkas plāniem nav pārņemtas, jo Studio karšu bibliotēkai to nav. V2 plāna faila eksporta nav, jo visu glabā `.routemap`.
 
 ## Pārbaudes
 
@@ -111,12 +130,13 @@ Nav pārņemts: V1 maršruts pa ceļiem (OSRM) un augstuma profils. Tiem vajag �
 - Sarkanais kursors (dzinējs 0.23.1): `matcher` 14 no 14; `tests/map-cursor.cjs` pārbauda visu kartes laukumu Studio, abos kalibrēšanas veidos, pārklājumā (`map-calibrate`) un RouteWrite (`write-map-panel`).
 - Printera testa lapas (dzinējs 0.23.0): dzinējs 129 no 129 vienības un 78 no 78 `engine.browser`; jauns `map-printer-test` (dators un telefons, īsts PDF), `routemap-ui`, `routemap-print-ui`, `routemap-print-simulated`, `routemap-store`, `map-same-version`, `map-plan`, `map-integration`. PDF izmērīts 600 punktos collā: H, V, K40 un K20 sakrīt ar īpašnieka lapu līdz 0,05 mm. **Uz papīra nav pārbaudīts.**
 - Otrā izvietošana ([51992098588](https://github.com/cadet-tools/RouteMaster/actions/runs/51992098588)): sekmīga, 5.19.471 (`fa13a96`), dzinējs 0.22.0; visi 9 darbi izgāja. Jaunā kalibrēšanas izvēle pārbaudīta tikai lokāli ar to pašu kodu.
+- Pēc aprobācijas labojumiem (dzinējs 0.28.0): dzinējs 144 no 144 vienības testiem un 100 pārlūka testi (`matcher` 11. tests vienlaicīgā palaišanā reizēm krīt, atsevišķi 14 no 14). Jauns `tests/map-path.cjs` (dators un telefons, imitēti serveri; vajag īsto dzinēju, tāpēc CI ar aizstājēju to nelaiž). `map-mgrs` un `map-to-grade` arī iziet tikai ar īsto dzinēju. Pārējais: skat. [darbu žurnālu](WORK-LOG.md).
 - Nav pārbaudīts: Firefox un WebKit, īsts telefons, īsti skenējumi, PDF ar paroli, īsti karšu serveri, papīrs.
 
 ## Zināmās problēmas
 
 - `write-map-panel`, palaists vienlaikus ar citiem pārlūka testiem, reizēm nepaspēj; viens pats iziet.
-- Dzinējs 0.27.0 un `engine.lock.json` sakrīt; būvei ROUTE_MAP_ENGINE_UNPINNED vairs nevajag.
+- Dzinējs 0.28.0 un `engine.lock.json` sakrīt; būvei ROUTE_MAP_ENGINE_UNPINNED vairs nevajag.
 - Karti no adreses var ielādēt tikai tad, ja vietne to atļauj (CORS); citādi Studio lūdz failu lejupielādēt. Starpniekserveri neliek.
 
 ## Nākamais solis

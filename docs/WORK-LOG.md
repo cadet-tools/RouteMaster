@@ -1,5 +1,20 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-27 · Labojumi pēc aprobācijas (5.19.485)
+
+Īpašnieka lēmums aprobācijā bija «Vispirms jāizlabo». Visas deviņas piezīmes izlabotas kopā; tabula: [STUDIO-STATUS.md](STUDIO-STATUS.md). Publiskā 5.18.0 nav mainīta.
+
+- **Ceļš un augstums** (`apps/map/path.js`): kājām, ar velosipēdu, ar auto vai taisnē; pagriezieni, laiks ar kāpumu, GPX. Punktu vietas bez nosaukumiem nosūta tikai pēc pogas. Kartītes atbildes paliek taisnē.
+- **Grafiks** gludā līnijā ar kursoru un kopsavilkumu; krāsas tikai no kopējās tēmas mainīgajiem, arī pielāgotai tēmai.
+- **Izskats**: Leaflet pogas un mēroga josla tēmas krāsās, paziņojums vairs neaizsedz kartes nosaukumu, drukas pogas četrās grupās, karšu saraksta pogas telefonā.
+- **Atrasts testējot un izlabots**: telefonā režģa logs un apakšējais panelis bija atvērti reizē; kartes josla telefonā lūza divās rindās; neietilpstošai lapai piedāvāja neparastus mērogus.
+- **Ceļvedis**: divi jauni scenāriji (ceļš un augstums, režģa krāsa), pastāvīgs lauks Pārskatā.
+- **Salīdzinājums** ar citiem maršrutu plānotājiem: [ROUTE-PLANNING-GAPS.md](ROUTE-PLANNING-GAPS.md). Tikai saraksts, nekas no tā nav sākts.
+- Četri testi pārrakstīti uz jauno uzvedību (mērogu izvēle simulētajam režģim, shēma v7, meklētāja nosaukums), jo vecā bija tieši tas, ko īpašnieks lūdza mainīt.
+- Pārbaudes: visi repozitorija testi palaisti. Pilnajā komplektā kritušie izlaboti un atkārtoti izgāja (`routemap-ui`, `routemap-print-ui`, `map-nav`, `map-under`, `map-grid-area`, `map-print-hand`). `map-mgrs` un `map-to-grade` iziet ar īsto dzinēju, ar aizstājēju ne. `remote-submit` atsevišķi iziet, bet `module-flow` un `card-columns-remote` iekšienē šajā vidē krīt uz pilnekrāna loga izmēra maiņas; `module-flow` pārējie posmi iziet. `branding`, `audit-workflow` un `notification-export` lokāli nav palaisti. Pārbaudot ceļveža pogu 320 px platumā, RouteCards un RouteCheck galvene izgāja par malu; izlabots.
+- Ārpus RouteMap mainīts tikai ceļvedis: poga galvenē RouteMaster, RouteCards un RouteCheck, lauks Pārskatā. RouteWrite kartē ir jaunais dzinējs: simulācijas zīme savā joslā.
+- Nav pārbaudīts: īstie ceļu un augstuma serveri (vide tos bloķē), īsts telefons, Firefox un Safari, papīrs.
+
 ## 2026-12-27 · Lietotāja ceļvedis testa vidē (5.19.483)
 
 Īpašnieks atļāva ceļvedi izvietot pirms aprobācijas. RouteMap Studio kods ir tas pats, kas 5.19.479; aprobācijas dokuments papildināts ar ceļveža pārbaudi. Publiskā versija nav mainīta.

@@ -8,7 +8,7 @@ const routeMapModel = (handoff => {
         fields: Object.freeze({ from: 'grade', to: 'grade', angle: 'grade', distance: 'grade', legend: 'given', notes: 'off', mark: 'off' })
     });
     const { MapError, fail, need, copy, isObject, isId, text, count, within, time, sha, shape, list, parse, checkSimulation, MAX_LEGS, MAX_JSON, DIGITS } = handoff.kit;
-    const VERSION = 6, MAX_POINTS = 500, GRIDS = ['none', 'lks92', 'mgrs'];
+    const VERSION = 7, MAX_POINTS = 500, GRIDS = ['none', 'lks92', 'mgrs'];
 
     function checkSource(source) {
         need(isObject(source) && ['online', 'image', 'pdf'].includes(source.kind), 'source.kind');
@@ -41,7 +41,8 @@ const routeMapModel = (handoff => {
         for (const key of ['sizeMm', 'lineMm']) need(style[key] === null || within(style[key], ...LOOK[key]), at + '.' + key);
     }
     function checkLook(look, points) {
-        shape(look, ['base', 'points', 'symbols', ...('scaleWithMap' in look ? ['scaleWithMap'] : [])], 'look');
+        shape(look, ['base', 'points', 'symbols', ...['scaleWithMap', 'gridColor'].filter(key => key in look)], 'look');
+        need(!('gridColor' in look) || hex(look.gridColor), 'look.gridColor'); // v7: režģa krāsa kartē
         need(!('scaleWithMap' in look) || look.scaleWithMap === true, 'look.scaleWithMap');
         if (look.base !== null) checkStyle(look.base, 'look.base');
         need(isObject(look.points), 'look.points');
@@ -68,11 +69,32 @@ const routeMapModel = (handoff => {
     // Laika plāns un zonas `plan` (v6) ir vadītāja darba dati; dalībnieka kartē tie nenonāk. Robežas ir tās pašas, kas dzinējā.
     const PLAN = Object.freeze({
         modes: ['walk', 'hike', 'orienteering', 'game', 'instructor', 'car', 'custom'], types: ['restricted', 'risk', 'task'],
-        speedKmh: [0.1, 300], pauseMin: [0, 1440], stepM: [0.2, 2], zones: 200, corners: 500, zoneName: 80
+        speedKmh: [0.1, 300], pauseMin: [0, 1440], stepM: [0.2, 2], zones: 200, corners: 500, zoneName: 80,
+        kinds: ['air', 'walk', 'bike', 'car'], line: 2000, steps: 600, heights: 200
     });
     const TIMING = Object.freeze({ mode: 'walk', speedKmh: 4, pauseMin: 0, stepM: 0.75, start: '', deadline: '' });
+    // Ceļš, pa kuru iet maršruts (v7): `places` ir punktu vietas, kurām tas aprēķināts, `legs` – metri un sekundes, `steps` – pagriezieni.
+    const spot = v => Array.isArray(v) && v.length === 2 && within(v[0], -90, 90) && within(v[1], -180, 180), length = v => within(v, 0, 1e8);
+    function checkPaths(paths, routes, raw) {
+        need(!raw && Array.isArray(paths) && paths.length >= 1 && paths.length <= 50, 'plan.paths');
+        const seen = new Set();
+        paths.forEach((x, i) => {
+            const at = 'plan.paths[' + i + ']';
+            shape(x, ['routeId', 'kind', 'places', 'line', 'legs', 'steps', 'heights'], at);
+            need(routes.some(r => r.id === x.routeId) && !seen.has(x.routeId), at + '.routeId');
+            seen.add(x.routeId);
+            need(PLAN.kinds.includes(x.kind), at + '.kind');
+            need(Array.isArray(x.places) && x.places.length >= 2 && x.places.length <= 61 && x.places.every(spot), at + '.places');
+            need(Array.isArray(x.line) && x.line.length >= 2 && x.line.length <= PLAN.line && x.line.every(spot), at + '.line');
+            need(Array.isArray(x.legs) && x.legs.length === x.places.length - 1 && x.legs.every(l => Array.isArray(l) && l.length === 2 && length(l[0]) && (l[1] === null || length(l[1]))), at + '.legs');
+            need(Array.isArray(x.steps) && x.steps.length <= PLAN.steps && x.steps.every(s => Array.isArray(s) && s.length === 5 && Number.isInteger(s[0]) && within(s[0], 0, x.legs.length - 1)
+                && /^[a-z-]{1,40}$/.test(s[1]) && text(s[2], 80) && length(s[3]) && spot(s[4])), at + '.steps');
+            need(x.heights === null || Array.isArray(x.heights) && x.heights.length >= 2 && x.heights.length <= PLAN.heights && x.heights.every(v => within(v, -10000, 10000)), at + '.heights');
+        });
+    }
     function checkPlan({ plan, routes, source }, raw) {
-        shape(plan, ['timings', 'zones'], 'plan');
+        shape(plan, ['timings', 'zones', ...('paths' in plan ? ['paths'] : [])], 'plan');
+        if ('paths' in plan) checkPaths(plan.paths, routes, raw);
         need(Array.isArray(plan.timings) && plan.timings.length <= 50, 'plan.timings');
         const seen = new Set();
         plan.timings.forEach((x, i) => {
@@ -152,8 +174,9 @@ const routeMapModel = (handoff => {
     const CONTENT = ['name', 'source', 'grid', 'layers', 'points', 'groups', 'routes', 'participantView', 'printProfiles'];
     const contentKeys = p => [...CONTENT, ...['look', 'plan'].filter(key => key in p)];
     // No v4 noformējums drīkst būt vai nebūt; v2 un v3 to nozīmē. v6 nozīmē plānu un pieļauj arī simulāciju un karti tikai ar mērogu.
-    const versionOf = p => p.plan ? 6 : p.source.georef === 'scaled' ? 5 : p.grid.simulation ? 4 : p.look?.scaleWithMap ? 3 : 'look' in p ? 2 : 1;
+    const versionOf = p => p.look?.gridColor || p.plan?.paths ? 7 : p.plan ? 6 : p.source.georef === 'scaled' ? 5 : p.grid.simulation ? 4 : p.look?.scaleWithMap ? 3 : 'look' in p ? 2 : 1;
     const lookIn = (v, p) => v > 3 ? 'look' in p : v > 1;
+    const planIn = (v, p) => v > 6 ? 'plan' in p : v === 6;
     function header(value, schema) {
         need(isObject(value) && value.schema === schema, 'schema');
         need(count(value.v), 'v');
@@ -161,7 +184,7 @@ const routeMapModel = (handoff => {
     }
     function validateProject(p) {
         header(p, 'map.project');
-        shape(p, ['schema', 'v', 'id', 'status', 'revision', 'created', 'updated', 'copiedFrom', 'view', ...CONTENT, ...(lookIn(p.v, p) ? ['look'] : []), ...(p.v === 6 ? ['plan'] : [])], 'project');
+        shape(p, ['schema', 'v', 'id', 'status', 'revision', 'created', 'updated', 'copiedFrom', 'view', ...CONTENT, ...(lookIn(p.v, p) ? ['look'] : []), ...(planIn(p.v, p) ? ['plan'] : [])], 'project');
         need(isId(p.id), 'id');
         need(['active', 'archived'].includes(p.status), 'status');
         need(count(p.revision), 'revision');
@@ -181,7 +204,7 @@ const routeMapModel = (handoff => {
         need(time(p.publishedAt), 'publishedAt');
         need(p.engine === null || text(p.engine, 60), 'engine');
         need(isObject(p.snapshot), 'snapshot');
-        shape(p.snapshot, [...CONTENT, ...(lookIn(p.v, p.snapshot) ? ['look'] : []), ...(p.v === 6 ? ['plan'] : [])], 'snapshot');
+        shape(p.snapshot, [...CONTENT, ...(lookIn(p.v, p.snapshot) ? ['look'] : []), ...(planIn(p.v, p.snapshot) ? ['plan'] : [])], 'snapshot');
         checkContent(p.snapshot);
         need(p.v === versionOf(p.snapshot), 'v');
         need(p.participantSha256 === null || sha(p.participantSha256), 'participantSha256');
@@ -199,9 +222,11 @@ const routeMapModel = (handoff => {
     function tidy(p) {
         if (p.look && p.look.base && STYLE.every(key => p.look.base[key] === null)) p.look.base = null;
         for (const [id, style] of Object.entries(p.look?.points || {})) if (STYLE.every(key => style[key] === null) || !p.points.some(x => x.id === id)) delete p.look.points[id];
-        if (p.look && !p.look.base && !Object.keys(p.look.points).length && !p.look.symbols.length && !p.look.scaleWithMap) delete p.look;
+        if (p.look && !p.look.base && !Object.keys(p.look.points).length && !p.look.symbols.length && !p.look.scaleWithMap && !p.look.gridColor) delete p.look;
         if (p.plan) p.plan.timings = p.plan.timings.filter(x => p.routes.some(r => r.id === x.routeId));
-        if (p.plan && !p.plan.timings.length && !p.plan.zones.length) delete p.plan;
+        if (p.plan?.paths) p.plan.paths = p.plan.paths.filter(x => placed(p.source) && p.routes.some(r => r.id === x.routeId));
+        if (p.plan?.paths && !p.plan.paths.length) delete p.plan.paths;
+        if (p.plan && !p.plan.timings.length && !p.plan.zones.length && !p.plan.paths) delete p.plan;
         p.v = versionOf(p);
         return p;
     }

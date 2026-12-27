@@ -1,6 +1,6 @@
 # Lietotāja ceļvedis
 
-Stāvoklis 2026-12-27: **testa vidē no 5.19.483, gaida īpašnieka aprobāciju.** Publiskajā 5.18.0 vēl ir vecās instrukcijas. Testa versijā tās ir izņemtas: ceļvedis ir vienīgā vadītāja pamācība.
+Stāvoklis 2026-12-27: **testa vidē no 5.19.483, pēc aprobācijas papildināts, gaida atkārtotu pārbaudi.** Publiskajā 5.18.0 vēl ir vecās instrukcijas. Testa versijā tās ir izņemtas: ceļvedis ir vienīgā vadītāja pamācība.
 
 Statusi ir skaidroti [plānā](ROUTE-ROADMAP.md). Šeit papildus: **Testa vidē** nozīmē, ka funkcija ir testa versijā un gaida īpašnieka aprobāciju, bet publiskajā 5.18.0 tās nav.
 
@@ -16,8 +16,8 @@ Statusi ir skaidroti [plānā](ROUTE-ROADMAP.md). Šeit papildus: **Testa vidē*
 
 ## 2. Kā tas strādā lietotājam
 
-1. **Kur atver.** Izvēlnē «Vispārīgi» → «Ceļvedis» (telefonā zem «Vairāk»), poga «?» galvenē datorā un vienmēr RouteMap Studio, globālais meklētājs, «Par rīku».
-2. **Pirmā reize.** Darba vidē pārskata augšā ir «Sāc ar ceļvedi» un viens ieraksts zvaniņā. Tas pazūd, kad ceļvedi atver vai izvēlas «Vēlāk».
+1. **Kur atver.** Izvēlnē «Vispārīgi» → «Ceļvedis» (telefonā zem «Vairāk»), poga «Ceļvedis» galvenē visos rīkos (telefonā «?», RouteMap Studio kartes skatā «?» kartes joslā), globālais meklētājs, «Par rīku».
+2. **Pārskatā vienmēr.** Lauks «Ko gribi izdarīt?» ir Pārskata augšā pastāvīgi. Pirmajā reizē tā vietā ir «Sāc ar ceļvedi» un viens ieraksts zvaniņā; pēc «Vēlāk» vai atvēršanas paliek lauks.
 3. **«Ko gribi izdarīt?»** Lietotājs apraksta saviem vārdiem, un rīks saliek ieteikto ceļu no viena vai vairākiem scenārijiem darba secībā. Pie katra raksta, kāpēc tas ieteikts. Ja vispirms vajag karti, kartīti vai saņemtu darbu un tā nav, to pieliek priekšā. Ja lūdz to, kā rīkā vēl nav (piemēram, distance ar GPS), to pasaka un piedāvā tuvāko, ko var izdarīt tagad. Ja nekas neder, to pasaka.
 4. **Bloki.** Sākums, Sagatavošana, Karte, Pārbaude pirms nodarbības, Nodarbība, Rezultāti, Ierīces un dati, Ja kaut kas nestrādā. Katram scenārijam ir rezultāts, soļi un piezīmes; izietais ir atzīmēts.
 5. **«Vadi mani».** Uz īstās lapas izceļ īsto pogu vai lauku, pasaka, ko darīt un ko tas dod. Pogu nospiež pats lietotājs, un ceļvedis pāriet tālāk arī uz citu rīku. Ceļvedis pats neko nenospiež un neaizpilda. Var iet atpakaļ, izlaist, aizvērt; soli, kas jau izdarīts, var pāriet.

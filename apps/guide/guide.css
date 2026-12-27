@@ -29,7 +29,10 @@
 .rg-hello h2, .rg-hello p { margin:0; }
 .rg-block, .rg-top, .rg-doc { min-width:0; }
 .rg-btn svg { width:22px; height:22px; }
-@media (max-width:1180px) { .rg-btn:not(.rg-always) { display:none; } }
+header .rg-btn { display:inline-flex; align-items:center; gap:.4rem; width:auto; padding-inline:.65rem; border:1px solid var(--line-strong); font-weight:650; }
+@media (max-width:1180px) { header .rg-btn { width:44px; padding:0; justify-content:center; border-color:transparent; } header .rg-btn span { display:none; } }
+.rg-home-head { display:flex; align-items:center; justify-content:space-between; gap:.75rem; margin-bottom:.6rem; }
+.rg-home-head h2 { margin:0; }
 .rg-dialog { width:min(620px, calc(100vw - 24px)); max-height:min(86vh, 780px); margin:auto; padding:0; border:1px solid var(--line-strong); border-radius:14px; background:var(--surface); color:var(--ink); box-shadow:0 20px 60px rgba(0,0,0,.35); overflow:auto; }
 .rg-dialog::backdrop { background:rgba(0,0,0,.45); }
 .rg-box { padding:1.1rem; }
@@ -65,3 +68,11 @@
 .rg-show[hidden] { display:none; }
 /* Kalibrēšanas logam ir savs izskats, tāpēc kartītes pogas neatkarīgas no tā. */
 .rg-card .rg-btns .primary { background:var(--accent, #21408E); border-color:var(--accent, #21408E); color:var(--accent-ink, #fff); }
+/* Pārskatā ceļvedis ir vienmēr, bet aizņem maz vietas. */
+.rg-home[hidden] { display:none; }
+.rg-home { padding-block:1rem; }
+.rg-home textarea { height:48px; min-height:48px; }
+.rg-home .rg-examples { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-bottom:0; }
+.rg-home .rg-examples > * { flex:none; }
+/* Ļoti šaurs telefons: galvenes pogas saspiež, lai ceļvedis ietilpst. */
+@media (max-width:350px) { header.top:has(.rg-btn):not(:has(#master-brand)) { gap:0 !important; padding-inline:4px !important; } header.top:has(.rg-btn):not(:has(#master-brand)) :is(.iconbtn,.rg-btn,.brand,.profbtn) { width:28px !important; min-width:28px !important; padding-inline:0 !important; } }

@@ -40,10 +40,9 @@ const DEVICES = { dators: { viewport: { width: 1280, height: 860 } }, telefons: 
                 store.save(project);
                 const plan = mapEngine.planPrint;
                 if (!layer) mapEngine.planPrint = (given, profileId, ...rest) => {
-                    const { simulation } = given.grid, { extent } = given.printProfiles.find(x => x.id === profileId);
+                    const { extent } = given.printProfiles.find(x => x.id === profileId);
                     let out;
-                    if (simulation && extent.scale !== simulation.realScale) out = { ok: false, reason: 'simulation-scale', message: '', needed: { scale: simulation.realScale } };
-                    else if (extent.area === 'center') { // imitācija teritoriju vienmēr mēra pēc punktiem, īstais dzinējs ne
+                    if (extent.area === 'center') { // imitācija teritoriju vienmēr mēra pēc punktiem, īstais dzinējs ne
                         const wide = JSON.parse(JSON.stringify(given));
                         wide.printProfiles.find(x => x.id === profileId).extent.scale = 50000;
                         out = plan(wide, profileId, ...rest);
@@ -58,24 +57,23 @@ const DEVICES = { dators: { viewport: { width: 1280, height: 860 } }, telefons: 
             const press = name => page.getByRole('button', { name, exact: true }).click();
             const choice = name => page.locator('.map-print-side .map-field').filter({ has: page.getByText(name, { exact: true }) }).locator('select');
 
-            // Vecā lapa ar 1:25 000 netiek nodrukāta maldinoši; ar vienu pogu to sakārto.
-            await page.getByText('Simulētajam režģim vajag citus iestatījumus').waitFor();
-            assert.equal(await page.getByRole('button', { name: 'Izveidot PDF' }).isVisible(), false);
-            await press('Sakārtot lapu');
+            // Vecā lapa ar 1:25 000 rāda, ka kartītes mērīšanai tā neder; ar vienu pogu to sakārto.
+            await page.getByText('mērīšanai kartīti dod kopā ar lapu').first().waitFor();
+            await page.getByRole('button', { name: /^Iestatīt mērogu 1:5\s?000$/ }).first().click();
             let sheet = (await stored()).printProfiles[0];
             assert.deepEqual([sheet.extent.scale, sheet.grid.stepM, sheet.grid.type], [5000, 200, 'lks92']);
 
-            // Maršruts A4 lapā 1:5 000 neietilpst: sīkāku mērogu nepiedāvā, bet lapu var novietot ar roku.
+            // Maršruts A4 lapā 1:5 000 neietilpst: piedāvā citu mērogu vai novietot lapu ar roku.
             await page.getByText('Karte neietilpst lapā').waitFor();
-            assert.equal(await page.getByRole('button', { name: /^1:/ }).count(), 0);
+            assert.ok(await page.getByRole('button', { name: '1:25 000', exact: true }).count());
             await press('Novietot ar roku');
             sheet = (await stored()).printProfiles[0];
             assert.deepEqual([sheet.extent.area, sheet.extent.scale], ['center', 5000]);
             await page.getByRole('button', { name: 'Izveidot PDF' }).waitFor();
 
-            // Mērogu un soli mainīt nevar; režģa izvēlē nav MGRS, un abi mērogi ir uzrakstīti.
+            // Lapas mērogu var izvēlēties, soli nosaka simulācija; režģa izvēlē nav MGRS, un abi mērogi ir uzrakstīti.
             await page.evaluate(() => { for (const d of document.querySelectorAll('.map-section')) d.open = true; });
-            assert.deepEqual(await choice('Mērogs').locator('option').evaluateAll(all => all.map(o => o.value)), ['5000']);
+            assert.deepEqual(await choice('Mērogs').locator('option').evaluateAll(all => ['1000', '5000', '10000', '25000', '100000'].every(v => all.some(o => o.value === v))), true);
             assert.deepEqual(await choice('Režģis').locator('option').evaluateAll(all => all.map(o => o.textContent.replace(/\s/g, ' '))), ['Bez režģa', 'Simulēts 1:25 000']);
             assert.equal(await choice('Režģa solis').count(), 0);
             const note = (await page.locator('.map-print-side').innerText()).replace(/\s+/g, ' ');

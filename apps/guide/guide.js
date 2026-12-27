@@ -136,6 +136,9 @@ const routeGuide = (() => {
     let box;
     const here = () => { const at = app + ':' + place(), list = test => scenarios.filter(x => x.steps?.some(test)).slice(0, 6), exact = list(q => q.at === at); return exact.length ? exact : list(q => q.at.startsWith(app + ':')); };
     function open() {
+        // Lapā lauks jau ir: to parāda, nevis atver otru tādu pašu.
+        const field = [...document.querySelectorAll('#rg-q')].find(x => !box?.contains(x));
+        if (field) { field.closest('section').scrollIntoView({ block: 'center' }); field.focus({ preventScroll: true }); return; }
         if (!box) {
             box = document.createElement('dialog'); box.className = 'rg-dialog'; document.body.append(box);
             box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-guide-close], a')) box.close(); });
@@ -305,7 +308,7 @@ const routeGuide = (() => {
         if (b.dataset.guideStart) begin(b.dataset.guideStart);
         else if ('guideOpen' in b.dataset) open();
         else if ('guidePrint' in b.dataset) print();
-        else if ('guideLater' in b.dataset) { greeted(); b.closest('.rg-hello')?.remove(); }
+        else if ('guideLater' in b.dataset) { greeted(); b.closest('.rg-hello')?.remove(); document.querySelector('.rg-home')?.removeAttribute('hidden'); }
         else if (b.dataset.guideJump) document.getElementById('rg-' + b.dataset.guideJump)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
         else if ('guideExample' in b.dataset) { const area = b.closest('form').querySelector('textarea'); area.value = b.textContent; judge(area); }
     });
@@ -316,6 +319,8 @@ const routeGuide = (() => {
     document.addEventListener('keydown', e => { if (e.target.id === 'rg-q' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); clearTimeout(wait); judge(e.target); } });
 
     const greeted = () => { keep(v => { v.greeted = true; }); };
+    // Pārskatā ceļvedis ir vienmēr: tas pats lauks, kas ceļveža lapā.
+    const homeCard = () => { const seenList = scenarios.filter(x => x.steps?.length), n = seenList.filter(x => state().done[x.id]).length; return `<section class="card rg-home"${state().greeted ? '' : ' hidden'}><div class="rg-home-head"><h2>${tr('Ceļvedis', 'Guide')}</h2><a class="button sm" href="#guide">${tr('Visi scenāriji', 'All scenarios')}${n ? ` · ${n}/${seenList.length}` : ''}</a></div>${ask()}</section>`; };
     // Pirmajā reizē darba vidē: zvaniņā un pārskata augšā, līdz atver ceļvedi vai izvēlas «Vēlāk».
     const hello = () => state().greeted ? '' : `<section class="card rg-hello"><div><h2>${tr('Sāc ar ceļvedi', 'Start with the guide')}</h2><p>${tr('Uzraksti, ko gribi izdarīt, un tas parādīs īstās pogas pa soļiem.', 'Write what you want to do and it shows the real buttons step by step.')}</p></div>
         <div class="row"><a class="button primary" href="#guide">${tr('Atvērt ceļvedi', 'Open the guide')}</a><button type="button" data-guide-later>${tr('Vēlāk', 'Later')}</button></div></section>`;
@@ -326,14 +331,14 @@ const routeGuide = (() => {
         keep(v => { v.noticed = true; });
         routeNotices.add({ kind: 'info', id: 'guide-hello', title: tr('Sāc ar ceļvedi', 'Start with the guide'), detail: tr('Uzraksti, ko gribi izdarīt, un tas parādīs īstās pogas.', 'Write what you want to do and it shows the real buttons.'), href: '#guide', quiet: true });
     }
-    // Poga galvenē. Telefonā vietas nav, tur ceļvedis ir izvēlnē «Vairāk»; RouteMap Studio izvēlnes nav, tāpēc poga ir vienmēr.
+    // Poga galvenē visos rīkos, datorā ar nosaukumu, telefonā tikai zīme.
     function button() {
-        const before = document.querySelector('.route-find-btn') || (app === 'r' && document.querySelector('#language'));
+        const before = document.querySelector('.route-find-btn') || (app === 'r' && document.querySelector('#theme, #language'));
         if (!before || document.querySelector('.rg-btn') || document.body.classList.contains('choosing-workspace')) return;
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'iconbtn ghost rg-btn' + (app === 'r' ? ' rg-always' : ''); b.dataset.guideOpen = '';
+        b.type = 'button'; b.className = 'iconbtn ghost rg-btn'; b.dataset.guideOpen = '';
         b.setAttribute('aria-label', tr('Ceļvedis', 'Guide')); b.title = tr('Ceļvedis: ko gribi izdarīt?', 'Guide: what do you want to do?');
-        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1.1.9-1.1 1.8"/><path d="M12 16.8v.1"/></svg>';
+        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1.1.9-1.1 1.8"/><path d="M12 16.8v.1"/></svg><span>' + tr('Ceļvedis', 'Guide') + '</span>';
         before.before(b);
     }
     addEventListener('DOMContentLoaded', () => {
@@ -342,5 +347,5 @@ const routeGuide = (() => {
         if (tour && !byId(tour.q?.[tour.i])) tour = null;
         if (tour) run();
     });
-    return { page: pageHtml, hello, greet, open, begin, evaluate, greeted, scenarios, at: () => tour && { ...tour } };
+    return { page: pageHtml, card: homeCard, hello, greet, open, begin, evaluate, greeted, scenarios, at: () => tour && { ...tour } };
 })();

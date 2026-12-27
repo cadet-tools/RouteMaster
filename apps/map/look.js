@@ -20,6 +20,19 @@ const routeMapLook = (() => {
         else { look.base = null; look.points = {}; }
     }
     function setScaling(d, on) { if (on) at(d).scaleWithMap = true; else if (d.look) delete d.look.scaleWithMap; }
+    // Režģa krāsa kartē. Drukas lapas, kurām nav savas krāsas, mainās līdzi; null atjauno parasto.
+    const GRID_COLOR = '#1E5F96'; // tā pati, ko drukā lieto pēc noklusējuma (print.js)
+    function setGridColor(d, value) {
+        const old = (d.look?.gridColor || GRID_COLOR).toLowerCase();
+        for (const x of d.printProfiles) if (x.grid.type !== 'none' && x.grid.color?.toLowerCase() === old) x.grid.color = value || GRID_COLOR;
+        if (value) at(d).gridColor = value; else if (d.look) delete d.look.gridColor;
+    }
+    function gridPanel({ h, t, button, project, readOnly, change }) {
+        const now = project().look?.gridColor || null, shown = now || GRID_COLOR, set = v => change(d => setGridColor(d, v));
+        const own = h('input', { type: 'color', name: 'grid-color', value: shown, disabled: readOnly, 'aria-label': t('Režģa krāsa', 'Grid colour'), onchange: () => set(own.value) });
+        return h('div', { class: 'grid-color' }, h('div', { class: 'row' }, h('span', { class: 'look-dot', style: 'background:' + shown }), h('b', {}, t('Režģa krāsa', 'Grid colour')), h('span', { class: 'spacer' }), !readOnly && now && button(t('Parastā', 'Default'), () => set(null), 'sm')),
+            h('div', { class: 'look-palette' }, PALETTE.filter(c => c !== '#ffffff').map(c => button('', () => set(c), 'look-swatch' + (c === now ? ' on' : ''), { style: 'background:' + c, 'aria-label': t('Režģa krāsa ', 'Grid colour ') + c, title: c, disabled: readOnly })), h('label', { class: 'look-custom' }, own, t('Cita', 'Other'))));
+    }
     const styleOf = (p, id) => Object.fromEntries(Object.keys(NONE).map(key => [key, (id && p.look?.points[id]?.[key]) ?? p.look?.base?.[key] ?? null]));
     function saveSymbol(d, { id = null, name, strokes }) {
         const list = at(d).symbols, own = list.find(s => s.id === id);
@@ -143,6 +156,6 @@ const routeMapLook = (() => {
         paint();
         box.showModal();
     }
-    return { NONE, setStyle, setSymbol, setScaling, clear, styleOf, saveSymbol, removeSymbol, tidyStrokes, strokesOf, panel };
+    return { setGridColor, gridPanel, NONE, setStyle, setSymbol, setScaling, clear, styleOf, saveSymbol, removeSymbol, tidyStrokes, strokesOf, panel };
 })();
 if (typeof module !== 'undefined') module.exports = routeMapLook;

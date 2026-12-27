@@ -141,11 +141,11 @@ module.exports = async ({ browser, site }) => {
 
             // Another crossing reads as on the map, and nothing real is shown for the point.
             await press('Sākt likt punktus');
-            await tap(700, 300);
+            await tap(500, 700); // vieta zem pogu joslas; atvērtais režģa logs, sākot likt punktus, aizveras
             await hint.getByRole('button', { name: 'Pabeigt' }).click();
             await page.locator('.vce-point-icon').click();
             const read = await page.locator('.map-readout').innerText(), [x, y] = read.match(/X ([\d\s]+) Y ([\d\s]+)/).slice(1).map(v => +v.replace(/\s/g, ''));
-            assert.ok(Math.abs(x - 27000) <= 6 * miss && Math.abs(y - 43000) <= 6 * miss, read);
+            assert.ok(Math.abs(x - 26000) <= 6 * miss && Math.abs(y - 41000) <= 6 * miss, read);
             const places = await page.locator('.studio-places').innerText();
             assert.match(places, /Kartes režģis/);
             assert.doesNotMatch(places, /LKS|MGRS|WGS/);

@@ -27,9 +27,9 @@ V1 pirmkods ir V2 repozitorijā (`src/app/`). Publiskajā `virtual-compass` ir t
 | GPX 1.1, V2 punkti, `mp4pro@1` lasīšana | V2 `v2/js/modules/map/points-format.js` | Testa vidē (5.19), automātiski pārbaudīts (`engine/plan/points-format.js`) | – |
 | Temps, pauzes, soļi, ierašanās laiki, termiņš | V1 `src/app/08-mp4-pro-pack.js`; labotā versija V2 `v2/js/modules/plan/plan-math.js` | Testa vidē (5.19), automātiski pārbaudīts (`engine/plan/schedule.js`) | – |
 | Maršruta varianti A/B/C, mapes, birkas, zonas | V2 `v2/js/modules/plan/` | Testa vidē (5.19), automātiski pārbaudīts; varianti ir atsevišķi maršruti, zonas shēmā v6 | Mapes un birkas nav pārņemtas: Studio karšu bibliotēkai to nav |
-| Punktu secības maiņa velkot | V1 `src/app/07-mission-planner-v43.js` | Darbojas V1 | Salīdzināt ar esošo Studio secības rediģēšanu |
-| Ceļu maršrutēšana, braukšanas norādes | V1 `07-mission-planner-v43.js` (ārējs OSRM serveris) | Darbojas V1 | Lēmums [L12](ROUTE-ROADMAP.md#7-lēmumi-kas-vēl-jāpieņem-īpašniekam) |
-| Augstuma profils | V1 `08-mp4-pro-pack.js` (ārējs Open-Meteo) | Darbojas V1 | Tas pats |
+| Punktu secības maiņa velkot | V1 `src/app/07-mission-planner-v43.js` | Pārņemts Studio (`apps/map/ui.js`), automātiski pārbaudīts | Praktiskā aprobācija |
+| Ceļu maršrutēšana, pagriezieni | V1 `07-mission-planner-v43.js` (OSRM) | Pārņemts un paplašināts Studio (`apps/map/path.js`): kājām, velosipēds, auto, taisne | Praktiskā aprobācija ar īstu serveri |
+| Augstuma profils | V1 `08-mp4-pro-pack.js` (Open-Meteo) | Pārņemts Studio, kopējās tēmas krāsās, ar kursoru kartē un kāpumu laikā | Praktiskā aprobācija ar īstu serveri |
 | KP leģenda un izvietošanas lapa | VK2 kartes fragments un KP apraksts | Darbojas avotā | Drukas profils Studio; statusu reģistrē RouteGo |
 
 V1 leņķis ir īstais azimuts, Studio leņķis ir režģa direkcijas leņķis. Pārnesot skaitļus nesajaukt.

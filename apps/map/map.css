@@ -112,7 +112,7 @@
 /* Dzinējs to pašu zīmi rāda uz kartes; Studio tā pietiek zem kartes, kur neaizsedz punktus. */
 .studio-stage .vce-simulated{display:none}
 .sim-switch{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
-.sim-start{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sim-start{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .sim-box p{margin:6px 0}
 .map-print .map-warn{margin:12px 0}
 @media (max-width:900px){
@@ -435,3 +435,120 @@
 .map-mine{overflow-wrap:anywhere;margin:0}
 /* Telefonā poga ir logā «Slāņi»: rīkjoslā tai vietas nav */
 @media (max-width:900px){.studio-tool.tool-replace{display:none}}
+
+/* Bultiņas uz drukas kartes: rāda, ka karti var pavilkt; pazūd pēc pirmās kustības. */
+.map-pull{position:absolute;z-index:4;pointer-events:none;overflow:hidden}
+.map-pull[hidden]{display:none}
+.map-pull i{position:absolute;width:30px;height:30px;border:solid var(--accent);border-width:6px 6px 0 0;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff);animation:map-pull 1.3s ease-in-out infinite alternate}
+.map-pull .up{top:20px;left:calc(50% - 15px);rotate:-45deg}
+.map-pull .right{right:20px;top:calc(50% - 15px);rotate:45deg}
+.map-pull .down{bottom:20px;left:calc(50% - 15px);rotate:135deg}
+.map-pull .left{left:20px;top:calc(50% - 15px);rotate:225deg}
+.map-pull span{position:absolute;left:50%;bottom:62px;translate:-50% 0;width:max-content;max-width:70%;padding:8px 14px;border-radius:12px;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);box-shadow:var(--shadow);text-align:center;font-size:14px;font-weight:650}
+@keyframes map-pull{from{translate:0 0;opacity:.55}to{opacity:1;transform:translate(7px,-7px)}}
+@media (prefers-reduced-motion:reduce){.map-pull i{animation:none}}
+@media (max-width:900px){.map-pull i{width:18px;height:18px;border-width:4px 4px 0 0}.map-pull span{bottom:46px;font-size:13px;padding:5px 10px}}
+.grid-color{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.grid-color>.row{align-items:center;gap:8px;margin-bottom:8px}
+.studio-function{font-weight:650}
+.studio-function .icon,.studio-hit .icon{flex:none;color:var(--accent)}
+.map-grip{cursor:grab;color:var(--muted);user-select:none}
+.map-order li.drop-before{box-shadow:inset 0 3px var(--accent)}
+.map-order li.drop-after{box-shadow:inset 0 -3px var(--accent)}
+@media (pointer:coarse){.map-grip{display:none}}
+.map-guide{display:none;font-weight:800;font-size:18px}
+@media (max-width:900px){.map-bar:has(~:is(.studio,.map-print)) .map-guide{display:inline-flex;width:36px;min-width:36px;padding:0;justify-content:center}.map-bar:has(~:is(.studio,.map-print)) .map-home{padding:0 2px}}
+@media (max-height:559px) and (min-width:560px){.map-bar:has(~.studio) .map-guide{display:inline-flex}}
+/* Ceļš, pagriezieni un augstuma grafiks. */
+.path-panel{margin-top:18px;padding-top:4px;border-top:1px solid var(--line);scroll-margin-top:8px}
+.seg.path-kinds{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:10px;background:var(--line-strong)}
+.path-kinds button{min-height:44px;background:var(--surface);font-size:14.5px}
+.path-kinds button.on{background:var(--accent-soft)}
+.path-panel>.row{gap:8px;margin-block:12px}
+.path-panel>.row>button{flex:1 1 auto;min-height:44px}
+.path-panel>p.muted{margin:8px 0;font-size:13.5px;line-height:1.5}
+.path-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:14px 0 6px}
+.path-stats>div{display:grid}
+.path-stats b{font-size:20px;font-variant-numeric:tabular-nums}
+.path-heights{margin-top:12px;overflow:hidden;border:1px solid var(--line-strong);border-radius:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 7%,var(--surface)),var(--surface) 70%)}
+.path-chart{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair}
+.path-chart:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-radius:14px}
+.path-chart text{fill:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.path-chart .name{fill:var(--ink);font-size:12px;font-weight:700}
+.path-chart .names{transition:opacity .15s}
+.path-chart .names.dim{opacity:0}
+.path-chart .grid{stroke:var(--line);stroke-width:1;opacity:.75}
+.path-chart .stem{stroke:var(--accent);stroke-width:1;opacity:.35}
+.path-chart .fill-top{stop-color:var(--accent);stop-opacity:.42}
+.path-chart .fill-end{stop-color:var(--accent);stop-opacity:.02}
+.path-chart .line{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.path-chart .glow{fill:none;stroke:var(--accent);stroke-width:8;stroke-linejoin:round;opacity:.16}
+.path-chart .stop{fill:var(--surface);stroke:var(--accent);stroke-width:2.4}
+.path-chart .cross{stroke:var(--accent);stroke-width:1.4}
+.path-chart .halo{fill:var(--accent);opacity:.25}
+.path-chart .dot{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+.path-chart .tag rect{fill:var(--accent)}
+.path-chart .tag text{fill:var(--accent-ink);font-size:12px;font-weight:700}
+.path-foot{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
+.path-foot>div{display:grid;gap:1px;padding:9px 4px;text-align:center}
+.path-foot>div+div{border-left:1px solid var(--line)}
+.path-foot span{font-size:12px;color:var(--muted)}
+.path-foot b{font-size:15px;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.path-chart .names{transition:none}}
+.path-steps{margin-top:12px}
+.path-steps summary{cursor:pointer;padding:8px 0;font-weight:650}
+.path-steps ol{list-style:none;margin:0;padding:0}
+.path-step{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:44px;text-align:left;white-space:normal;border-color:transparent;background:transparent;font-weight:500}
+.path-step .mono{white-space:nowrap}
+
+/* Kartes pogas, mēroga josla un paziņojums ir kopējās tēmas krāsās. */
+.map-canvas .leaflet-bar.leaflet-bar{border:1px solid var(--line-strong);border-radius:10px;overflow:hidden;box-shadow:var(--shadow);background:var(--surface)}
+.map-canvas .leaflet-bar.leaflet-bar a{width:44px;height:44px;line-height:44px;font-size:20px;font-weight:600;background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line)}
+.map-canvas .leaflet-bar.leaflet-bar a:last-child{border-bottom:0}
+.map-canvas .leaflet-bar.leaflet-bar a:is(:hover,:focus-visible){background:var(--accent-soft)}
+.map-canvas .leaflet-bar.leaflet-bar a.leaflet-disabled{color:var(--muted);background:var(--surface);opacity:.6}
+.map-canvas .leaflet-control-scale.leaflet-control-scale .leaflet-control-scale-line{background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--ink);border-color:var(--muted);text-shadow:none;font-size:12px;font-weight:600;padding:1px 6px 2px}
+.map-canvas .leaflet-control-attribution.leaflet-control-attribution{background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--muted)}
+.map-canvas .leaflet-control-attribution.leaflet-control-attribution a{color:var(--accent)}
+.map-page .map-status:not(.bad):not(:empty){background:var(--surface);color:var(--ink);border:1px solid var(--accent);box-shadow:var(--shadow)}
+.map-page main:has(.studio,.map-print)>.map-status{top:8px;bottom:auto;padding:8px 14px;border-radius:999px;font-size:14px;max-width:min(560px,calc(100vw - 24px))}
+@media (max-width:900px){.map-page main:has(.studio)>.map-status{top:166px;border-radius:14px}.map-page main:has(.map-print)>.map-status{top:auto;bottom:12px}}
+
+/* Drukas pogas pa grupām: izdruka, ko kustina, mērogs, vieta. */
+.map-print-do{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.tool-set{display:grid;gap:5px;min-width:0}
+.tool-set[hidden]{display:none}
+.tool-set>.muted{font-size:12.5px;font-weight:600;letter-spacing:.01em}
+.tool-line{display:flex;gap:8px;min-width:0}
+.tool-line button,.map-print-do .map-reset{min-height:44px;font-size:14.5px;padding-inline:13px;white-space:nowrap}
+.map-print-do .seg{width:fit-content;align-items:stretch;background:var(--surface)}
+.map-print-do .seg>*{min-width:42px;min-height:42px}
+.map-print-do .seg>*+*{border-left:1px solid var(--line-strong)}
+.map-print-do .seg .iconbtn{width:42px;padding:0;font-size:18px}
+.map-print-do .seg .map-scale-now{display:grid;place-items:center;min-width:88px;padding:0 6px;font-variant-numeric:tabular-nums}
+.map-print-do button:disabled{opacity:.55}
+.map-print-main>.map-keep{min-height:56px;padding:8px 13px;border:1px solid transparent;border-radius:12px}
+.map-print-main>.map-keep:has(button){border-color:var(--accent);background:var(--accent-soft)}
+@media (max-width:900px){.map-print-main>.map-keep{min-height:104px}}
+@media (max-width:900px){
+    .map-print-do{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 12px;padding:14px}
+    .map-files,.map-nudge,.map-reset{grid-column:1/-1}
+    .map-files button{flex:1 1 0;padding-inline:8px}
+    .map-modes button{padding-inline:12px}
+    .map-scaler .seg{width:100%}
+    .map-print-do .seg .map-scale-now{flex:1;min-width:0;padding:0 4px}
+    .map-nudge .seg{flex:1 1 auto}
+    .map-nudge .seg>*{flex:1}
+    .map-nudge .map-finger{flex:0 1 auto;padding-inline:12px}
+    .map-reset{width:100%}
+}
+
+/* Drukas iestatījuma pogas divās vienādās kolonnās. */
+.map-print-side>.card>.map-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.map-print-side>.card>.map-actions>.row{display:contents}
+.map-print-side>.card>.map-actions button{min-height:42px;padding-inline:6px;font-size:14px;line-height:1.2}
+/* Kustinot lapu, kartes vietas atiestatīšanas vietā ir «Ietilpināt»; rinda nepārlūst. */
+.map-print-do:has(.map-fit:not([hidden])) .map-reset:not(.map-fit){display:none}
+@media (max-height:559px) and (min-width:560px){.map-bar.map-bar:has(~.map-print) .map-guide{display:none}.map-page main:has(.studio)>.map-status{top:66px}}
+/* Telefonā karšu saraksta pogas: galvenā pa visu platumu, abas pārējās zem tās. */
+@media (max-width:480px){.map-page main .map-head>:last-child{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.map-page main .map-head>:last-child>.primary{grid-column:1/-1;order:-1}}
