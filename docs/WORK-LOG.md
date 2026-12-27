@@ -1,6 +1,6 @@
 # RouteMaster darbu žurnāls
 
-## 2026-12-27 · Labojumi pēc aprobācijas (5.19.487)
+## 2026-12-27 · Labojumi pēc aprobācijas (5.19.488)
 
 Īpašnieka lēmums aprobācijā bija «Vispirms jāizlabo». Visas deviņas piezīmes izlabotas kopā; tabula: [STUDIO-STATUS.md](STUDIO-STATUS.md). Publiskā 5.18.0 nav mainīta.
 
@@ -11,6 +11,7 @@
 - **Ceļvedis**: divi jauni scenāriji (ceļš un augstums, režģa krāsa), pastāvīgs lauks Pārskatā.
 - **Ceļvedī var paiet atpakaļ** (īpašnieka lūgums): poga «Atpakaļ» katrā ceļveža lapā ved uz iepriekšējo vietu ar to pašu ritinājumu un ierakstīto tekstu; soļu kartītē tā ir arī pirmajā solī un ved uz scenārija lapu, bet pēc «Tālāk» uz citu scenāriju — uz iepriekšējā pēdējo soli. Tests `guide-back` (dators latviski, telefons angliski).
 - **Ceļvedi var paslēpt un atvērt** (īpašnieka lūgums): soļu kartītē «Paslēpt» to pārvērš mazā pogā «Ceļvedis 2/6 Atvērt», kas paliek visās lapās un rīkos; atver arī galvenes poga. Pārskata lauku un ceļveža lapas sadaļas paslēpj atsevišķi vai visas reizē, izvēle paliek pēc pārlādes.
+- Ceļveža lauka paskaidrojums un piemēri ir katrs savā rindā, pogas un teksts vienā līnijā (īpašnieka piezīme).
 - **Salīdzinājums** ar citiem maršrutu plānotājiem: [ROUTE-PLANNING-GAPS.md](ROUTE-PLANNING-GAPS.md). Tikai saraksts, nekas no tā nav sākts.
 - Četri testi pārrakstīti uz jauno uzvedību (mērogu izvēle simulētajam režģim, shēma v7, meklētāja nosaukums), jo vecā bija tieši tas, ko īpašnieks lūdza mainīt.
 - Pārbaudes: palaisti visi repozitorija testi, izņemot beigās nosauktos. Pilnajā komplektā kritušie izlaboti un atkārtoti izgāja (`routemap-ui`, `routemap-print-ui`, `map-nav`, `map-under`, `map-grid-area`, `map-print-hand`). `map-mgrs` un `map-to-grade` iziet ar īsto dzinēju, ar aizstājēju ne. `remote-submit` atsevišķi iziet, bet `module-flow` un `card-columns-remote` iekšienē šajā vidē krīt uz pilnekrāna loga izmēra maiņas; `module-flow` pārējie posmi iziet. `branding`, `audit-workflow` un `notification-export` lokāli nav palaisti. Pārbaudot ceļveža pogu 320 px platumā, RouteCards un RouteCheck galvene izgāja par malu; izlabots.
