@@ -28,6 +28,7 @@ Praktiski apstiprināta arī druka mērogā 1:25 000: 1 km ir 4 cm, koordinātas
 | Tēma | Lēmums |
 |---|---|
 | Route koncepts (2026-12-26) | Route ir neatkarīga platforma. V2 vairs nav plānots kā atsevišķs produkts: tāfele pāriet uz RouteDemo, instrumenti uz RouteTools, materiāli uz kopīgu bibliotēku. Aizstāj 22.12.2026. lēmumu par patstāvīgu V2. V1 nemaina |
+| RouteTools un RouteDemo ikonas (2026-12-28) | A variants abiem: kompass uz lineāla (#FFD84D) un tāfele ar maršrutu (#8FA8FF) |
 | Misija un VK2 | Neatkarīgi projekti; funkcijas pārņem vienā virzienā, pašus nemaina |
 | Savas kartes piesaiste (2026-12-26) | Pirms simulētā režģa. Mērķis līdz 10 m katrā neatkarīgajā pārbaudes punktā; papildus rāda kopējo RMSE un lielāko kļūdu. Robeža ir konfigurējama, pārsniegšana brīdina, bet saglabāt ļauj. Tikai mēroga kalibrēšana ir atsevišķa funkcija. Viss kopīgajā dzinējā |
 | Mācību materiāli (2026-12-26) | Pārņem tikai V1 un V2 repozitorijā esošos. Vecās Mozello lapas ir nelietojami prototipi: nepārņem, neatjauno, nemeklē. Trūkstošo izstrādā RouteDemo un RouteLab posmā |

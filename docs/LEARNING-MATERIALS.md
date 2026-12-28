@@ -6,14 +6,18 @@ Galamērķis ir viena Route mācību bibliotēka: RouteDemo no tās rāda teorij
 
 ## 1. Tēmas
 
-| Tēma | Ieteiktais ID | Saturs Git | Avots | Statuss |
+Bibliotēka ir `apps/learning-content` (2026-12-28). Katrai tēmai ir teorija, interaktīva demonstrācija, piemēri ar atklājamu risinājumu, treniņš un 10 jautājumu pašpārbaude, latviski un angliski.
+
+| Tēma | ID | Demonstrācija | Avots | Statuss |
 |---|---|---|---|---|
-| Mērogs un attālumi | `scale` | Ir, pilns | `v2/materials/merogs-un-attalumi.html` | Automātiski pārbaudīts V2 |
-| Azimuts un direkcijas leņķis | `azimuth` | Ir azimuts; direkcijas leņķim atsevišķa satura nav | `v2/materials/azimuts.html` | Automātiski pārbaudīts V2 |
-| Direkcijas leņķis | `grid-bearing` | Nav; jāizstrādā | – | Izstrādāt RouteDemo un RouteLab posmā |
-| Koordinātes | `coordinates` | Nav; jāizstrādā | Koordinātu noteicēja skaidrojumi (zem tabulas) | Izstrādāt RouteDemo un RouteLab posmā |
-| Topogrāfiskās kartes | `topo-maps` | Nav; jāizstrādā | – | Izstrādāt RouteDemo un RouteLab posmā |
-| Topogrāfiskie apzīmējumi | `topo-symbols` | Nav; jāizstrādā; ir tikai trīs apzīmējumu attēli | `img/topo103…`, `topo502…`, `topo503…` | Izstrādāt RouteDemo un RouteLab posmā; attēliem vispirms [tiesības](#5-attēlu-un-karšu-tiesības) |
+| Mērogs un attālumi | `scale` | Lineāls uz kartes, kalkulators | V2 `v2/materials/merogs-un-attalumi.html`, saturs pārrakstīts | Automātiski pārbaudīts |
+| Azimuts | `azimuth` | 360° ainava, kompass, abi varianti pa 5 soļiem, kameras fons | V2 `v2/materials/azimuts.html`, saturs pārrakstīts, ainava zīmēta no jauna | Automātiski pārbaudīts; kamera vēl nav pārbaudīta |
+| Direkcijas leņķis | `grid-bearing` | Transportieris uz režģa, trīs ziemeļi, pārrēķins | Jauns | Automātiski pārbaudīts, **metodika jāapstiprina** |
+| Koordinātas | `coordinates` | Kvadrāts un noteicējs; abu metožu dzinēja skaidrojumi | Jauns; dzinējs `method-slides.js` | Automātiski pārbaudīts, **metodika jāapstiprina** |
+| Topogrāfiskās kartes | `topo-maps` | Augstumlīknes un profils | Jauns | Automātiski pārbaudīts, **metodika jāapstiprina** |
+| Topogrāfiskie apzīmējumi | `topo-symbols` | Apzīmējumi pašu zīmētā kartē | Jauns | Automātiski pārbaudīts, **metodika jāapstiprina** |
+
+Tēmu saturu pirms publicēšanas pārskata īpašnieks. Apzīmējumi ir vienkāršotas mācību zīmes, nevis konkrēta izdevēja legendas kopija.
 
 Papildu mācību saturs, kas jau ir Route pusē: koordinātu noteicēja divu metožu attēli un soļi dzinējā (`engine/instruments/methods.js`, `method-slides.js`) un RouteWrite metodiskie skaidrojumi pēc vērtējuma. Tie pieder tēmai `coordinates`.
 
@@ -70,6 +74,8 @@ Pārņem tikai materiālus, kas faktiski ir repozitorijā (2. sadaļa). Trūksto
 6. Vecās lapas V1 un V2 paliek savā vietā.
 
 ## 5. Attēlu un karšu tiesības
+
+**Neviens no šiem attēliem jaunajā bibliotēkā nav lietots** (izņemot dzinēja instrumentus): karte, ainava, apzīmējumi un shēmas ir zīmētas ar kodu (`terrain.js`, `pictures.js`), un `pannellum` vairs nav vajadzīgs. Tabula paliek vecajām V1 un V2 lapām.
 
 Izcelsme nav dokumentēta nevienam no šiem attēliem. Pirms publicēšanas RouteDemo tā jānoskaidro (`L10`) vai attēls jāaizstāj.
 

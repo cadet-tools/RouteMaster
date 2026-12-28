@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="RouteTools">
+  <rect width="64" height="64" fill="#14222B"/>
+  <g fill="none" stroke="#F4F7F9" stroke-linecap="round" stroke-linejoin="round" transform="translate(32 32) scale(.88) translate(-32 -32)">
+    <circle cx="32" cy="26.5" r="14.5" stroke-width="3.5"/>
+    <path d="M32 16L36.25 26.5 32 37 27.75 26.5Z" fill="#FFD84D" stroke="none"/>
+    <path d="M13 48H51M18 48V43.5M25 48V45M32 48V45M39 48V45M46 48V43.5" stroke-width="3.5"/>
+  </g>
+</svg>
