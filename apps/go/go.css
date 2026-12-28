@@ -98,3 +98,13 @@
  .go-signs.per-4 canvas{width:66mm}
  .go-signs.per-8 .go-sign{height:64mm;padding:2mm}.go-signs.per-8 canvas{width:32mm}.go-signs.per-8 strong{font-size:22px}.go-signs.per-8 .go-code{font-size:17px;margin:0}.go-signs.per-8 footer{font-size:10px}
 }
+/* Iestatījumu grupas un vienas pieturas iestatījumi */
+.go-group{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.go-group h3{margin:0}
+.go-group>.go-checks,.go-group>.muted{margin-top:10px}
+.go-own{grid-column:1/-1}
+.go-own summary{cursor:pointer;color:var(--muted);font-size:14px;min-height:32px;align-content:center}
+.go-actions select{flex:1 1 220px;width:auto;min-width:0}
+/* Paziņojums neaizsedz joslu «Saglabāt». */
+.go-page:has(.go-save:not([hidden])) .go-status{bottom:92px}
+@media(max-width:640px){.go-page:has(.go-save:not([hidden])) .go-status{bottom:144px}}

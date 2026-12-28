@@ -1,6 +1,7 @@
 // Ielādē pēc model.js. RouteGo vadītāja dati: distances, izdotās versijas un saņemtie rezultāti. Glabātuvi iedod no ārpuses.
 //   route-suite:v1:go-course:<id>    maināma distance ar KP kodiem
 //   route-suite:v1:go-issue:<id>     izdota, nemainīga versija ar atslēgu un dalībnieka uzdevumu; maina tikai `closed`
+//   route-suite:v1:go-preset:<id>    nosaukta noteikumu sagatave citām distancēm
 //   route-suite:v1:go-results:<id>   šīs versijas rezultāti un izvietošanas stāvoklis
 const routeGoStore = (model => {
     const PREFIX = 'route-suite:v1:', { fail, need, isId, copy } = model;
@@ -33,10 +34,10 @@ const routeGoStore = (model => {
         for (const [id, p] of Object.entries(x.placed)) need(isId(id) && model.whole(p?.at, 1, 1e14) && typeof p.checked === 'boolean', 'results.placed');
         return x;
     }
-    const RULES = { 'go-course': model.validateCourse, 'go-issue': validateIssue, 'go-results': validateResults };
+    const RULES = { 'go-course': model.validateCourse, 'go-issue': validateIssue, 'go-results': validateResults, 'go-preset': model.validatePreset };
     // Rezerves kopijai un Drive. Jaunākas programmas ierakstu pielaiž, lai viens ieraksts neapturētu visu kopiju.
     function validate(key, raw) {
-        const [, kind, id] = /^route-suite:v1:(go-course|go-issue|go-results):([\w-]{1,100})$/.exec(key) || fail('invalid', 'key');
+        const [, kind, id] = /^route-suite:v1:(go-course|go-issue|go-results|go-preset):([\w-]{1,100})$/.exec(key) || fail('invalid', 'key');
         const value = parse(raw);
         need(value?.id === id, 'id');
         try { RULES[kind](value); } catch (e) { if (e.code !== 'newer') throw e; }
@@ -70,6 +71,10 @@ const routeGoStore = (model => {
             const from = course(id), at = now();
             return add(model.withSecrets({ ...copy(from), id: model.newId('go'), name: name.trim().slice(0, 120), status: 'active', revision: 1, created: at, updated: at, copiedFrom: id, secrets: {} }));
         }
+        const presets = () => all('go-preset').filter(e => e.value).map(e => e.value).sort((a, b) => a.name.localeCompare(b.name, 'lv'));
+        // Tas pats nosaukums aizstāj iepriekšējo sagatavi.
+        const savePreset = (name, rules) => write('go-preset', { schema: 'go.preset', v: model.VERSION, id: presets().find(p => p.name === name.trim())?.id || model.newId('gs'), name: name.trim().slice(0, 120), updated: now(), rules: model.reusable(rules) });
+        const removePreset = id => storage.removeItem(PREFIX + 'go-preset:' + id);
         async function newIssue(id, { snapshot, context = null, inbox = null, places = null, map = null }) {
             const from = course(id), stops = model.problems(from, snapshot);
             if (stops.length) fail(stops[0]);
@@ -112,7 +117,7 @@ const routeGoStore = (model => {
         // Aktivitātes dzēšana RouteMaster: pazūd tās grupu izdotās versijas un rezultāti, distance paliek bibliotēkā.
         const forActivity = activity => issues().filter(x => x.context?.activity === activity);
         const removeActivity = activity => { for (const x of forActivity(activity)) for (const kind of ['go-issue', 'go-results']) storage.removeItem(PREFIX + kind + ':' + x.id); };
-        return { course, courses, issue, issues, results, save, add, duplicate, newIssue, close, accept, place, setStatus, remove, forActivity, removeActivity };
+        return { presets, savePreset, removePreset, course, courses, issue, issues, results, save, add, duplicate, newIssue, close, accept, place, setStatus, remove, forActivity, removeActivity };
     }
     return { PREFIX, create, validate };
 })(typeof routeGoModel !== 'undefined' ? routeGoModel : require('./model.js'));

@@ -8,7 +8,7 @@ const instructorBackup = (() => {
     // RouteMap projects and published map versions (docs/MAP-INTEGRATION.md). Map images are not here: they are too large.
     const maps = /^(map|map-pub):[\w-]{1,100}$/;
     // RouteGo courses with the codes of the controls, issued versions and results (docs/ROUTE-DATA-CONTRACTS.md).
-    const courses = /^go-(course|issue|results):[\w-]{1,100}$/;
+    const courses = /^go-(course|issue|results|preset):[\w-]{1,100}$/;
     const encoder = new TextEncoder();
     const marker = encoder.encode('RouteMaster-instructors-v1\n');
     const permitted = key => {

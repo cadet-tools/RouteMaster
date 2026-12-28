@@ -106,6 +106,40 @@ const course = (routeId, rules) => m.newCourse({ name: 'Tests', published, route
     assert.equal(m.score(issue.course, m.validateResult(answered)).total, m.score(issue.course, result).total);
     assert.throws(() => m.validateResult({ ...answered, actions: [{ ...answered.actions[0], correct: true }] }));
 
+    // Iestatījumi. Agrāka ieraksta trūkstošie lauki nozīmē to pašu, ko toreiz; jaunai distancei ir īpašnieka sākuma vērtības.
+    assert.deepEqual([m.DEFAULTS.radiusM, m.DEFAULTS.accuracyM, m.DEFAULTS.penalty, m.DEFAULTS.penaltyEach], [30, 15, 1, 1]);
+    const older = m.copy(base); delete older.rules.codeOk; delete older.rules.graceMin; delete older.stops[1].check;
+    m.validateCourse(older); assert.deepEqual([older.rules.codeOk, older.rules.graceMin, older.stops[1].check], [true, 0, '']);
+    for (const [key, bad] of [['radiusM', 4], ['accuracyM', 501], ['penalty', -1], ['penaltyEach', 0], ['graceMin', 1.5], ['attempts', 21], ['rank', 'x'], ['showResult', ''], ['openTo', NaN]]) assert.throws(() => course('r', { [key]: bad }), key);
+    // Uzdevuma saitē ir tikai atšķirības, un no tās atjaunojas tas pats.
+    const wire = m.compactTask(task); assert.deepEqual(wire.r, { accuracyM: 15 }); assert.equal(wire.s[1].length, 4); assert.deepEqual(m.checkTask(m.copy(wire)), task);
+    const later = Date.now() + 864e5, codes = [];
+    assert.ok(m.problems(course('r', { openTo: 1 }), published.snapshot).includes('window') && m.problems(course('r', { dqMissing: 3 }), published.snapshot).includes('dq-missing'));
+    // Viens KP ar GPS pārējā QR distancē: koordinātas ir tikai tam.
+    const mixed = course('r', { wrongOrder: 'penalty', orderPenalty: 2, missPenalty: 3, graceMin: 5, penaltyEach: 10, penalty: 4, codeOk: false, earlyFinish: false, openTo: later });
+    mixed.stops[1].check = 'gps'; mixed.stops[1].radiusM = 50; mixed.stops[1].points = 10; mixed.stops[2].points = 20; store.add(mixed);
+    const mi = await store.newIssue(mixed.id, { snapshot: published.snapshot, places }), mt = mi.task, mr = m.newRun(mt, { name: 'M' }, T);
+    assert.deepEqual(mt.p.map(p => 'g' in p), [false, true, false, false]);
+    assert.equal(m.mark(m.checkTask({ ...m.copy(mt), r: { ...mt.r, openFrom: T + 1 } }), m.newRun(mt, { name: 'M' }, T), 0, { method: 'button', now: T }).code, 'not-open');
+    assert.equal(m.mark(m.checkTask({ ...m.copy(mt), r: { ...mt.r, openTo: T - 1 } }), m.newRun(mt, { name: 'M' }, T), 0, { method: 'button', now: T }).code, 'closed');
+    m.mark(mt, mr, 0, { method: 'button', now: T });
+    const qr = id => ({ method: 'qr', proof: mixed.secrets[id].token });
+    assert.equal(m.mark(mt, mr, 2, { method: 'code', proof: mixed.secrets.c.code, now: T + 1e3 }).code, 'no-code');
+    assert.equal(m.mark(mt, mr, 2, { ...qr('c'), now: T + 60e3 }).code, 'visit', 'nepareizu secību ieskaita ar sodu');
+    assert.equal(m.mark(mt, mr, 3, { ...qr('d'), now: T + 61e3 }).code, 'required');
+    const spot = m.near(mt, mr, { lat: 56.95135, lng: 24.101, accuracy: 5 }); assert.deepEqual([spot.code, spot.index], ['ok', 1], 'savs rādiuss 50 m');
+    assert.equal(m.mark(mt, mr, 1, { method: 'gps', distance: spot.distance, accuracy: 5, now: T + 120e3 }).code, 'visit');
+    assert.equal(m.mark(mt, mr, 3, { ...qr('d'), now: T + 76 * 60e3 }).code, 'finish');
+    const ms = m.score(mi.course, m.resultOf(mt, mr, T + 76 * 60e3)); // 16 min kavējums, 5 brīvas, 11 → divas daļas × 4; viena secības kļūda × 2
+    assert.deepEqual([ms.raw, ms.late, ms.swaps, ms.penalty, ms.total, ms.visited, ms.suspicious, ms.status], [30, 8, 1, 10, 20, 2, 0, 'late']);
+    const gap = m.resultOf(mt, mr, T + 1); gap.visits = gap.visits.filter(v => v.stopId !== 's2'); gap.finishSec = 60;
+    assert.deepEqual((x => [x.missed, x.penalty, x.status])(m.score(mi.course, gap)), [1, 3, 'incomplete']);
+    assert.equal(m.score({ ...mi.course, rules: { ...mi.course.rules, dqMissing: 1 } }, gap).status, 'dq');
+    const rogain = m.copy(mi.course); rogain.rules.mode = 'score'; assert.notEqual(m.score(rogain, gap).status, 'incomplete'); rogain.stops[1].must = true; assert.equal(m.score(rogain, gap).status, 'incomplete');
+    // Sagatave neskar distanci un neņem līdzi starta laiku.
+    const preset = store.savePreset('Mežs', mixed.rules); assert.equal(preset.rules.openTo, 0); assert.equal(preset.rules.orderPenalty, 2);
+    assert.equal(store.savePreset('Mežs', m.DEFAULTS).id, preset.id); assert.equal(store.presets().length, 1); assert.equal(store.course(mixed.id).rules.orderPenalty, 2);
+
     // Rezerves kopija un divu ierīču apvienošana.
     for (const [key, raw] of storage.d) stores.validate(key, raw);
     assert.throws(() => stores.validate('route-suite:v1:go-course:cits', storage.getItem('route-suite:v1:go-course:' + base.id)));

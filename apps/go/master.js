@@ -10,10 +10,10 @@ const routeGoMaster = (() => {
     const issuesOf = (activity, group) => store.issues().filter(x => x.context?.activity === activity && x.context.group === group);
 
     function table(issue, { t, escape, final }) {
-        const points = issue.course.rules.mode === 'score', list = rows(issue), activity = !!issue.context;
-        return `<div class="res-table-wrap"><table class="results"><thead><tr><th>${t('Dalībnieks', 'Participant')}</th><th>KP</th>${points ? `<th>${t('Punkti', 'Points')}</th>` : ''}<th>${t('Laiks', 'Time')}</th><th>${t('Iznākums', 'Outcome')}</th><th>${t('Statuss', 'Status')}</th><th></th></tr></thead><tbody>${list.map(({ r, s }) => {
+        const list = rows(issue), activity = !!issue.context;
+        return `<div class="res-table-wrap"><table class="results"><thead><tr><th>${t('Dalībnieks', 'Participant')}</th><th>KP</th><th>${t('Punkti', 'Points')}</th><th>${t('Laiks', 'Time')}</th><th>${t('Iznākums', 'Outcome')}</th><th>${t('Statuss', 'Status')}</th><th></th></tr></thead><tbody>${list.map(({ r, s }) => {
             const doubt = s.suspicious > 0 || r.other.length > 0, done = activity && final?.[key(issue, r)];
-            return `<tr data-go-result="${escape(r.id)}"><td data-label="${t('Dalībnieks', 'Participant')}"><a class="row-link" href="${escape(href(issue, r.id))}">${escape(r.result.name || r.result.pid)}</a> <span class="muted small">${escape(r.result.pid)}</span></td><td data-label="KP">${s.visited} / ${s.controls}</td>${points ? `<td data-label="${t('Punkti', 'Points')}">${s.total} / ${s.max}</td>` : ''}
+            return `<tr data-go-result="${escape(r.id)}"><td data-label="${t('Dalībnieks', 'Participant')}"><a class="row-link" href="${escape(href(issue, r.id))}">${escape(r.result.name || r.result.pid)}</a> <span class="muted small">${escape(r.result.pid)}</span></td><td data-label="KP">${s.visited} / ${s.controls}</td><td data-label="${t('Punkti', 'Points')}">${s.total} / ${s.max}</td>
                 <td data-label="${t('Laiks', 'Time')}">${model.time(s.elapsedSec)}</td><td data-label="${t('Iznākums', 'Outcome')}"><span class="chip ${s.status === 'ok' ? 'ok' : 'warn'}">${t(...model.STATUS[s.status])}</span></td>
                 <td data-label="${t('Statuss', 'Status')}">${doubt ? `<span class="chip bad">${t('Jāpārbauda', 'Check')}</span> ` : ''}${!activity ? `<span class="chip">${t('Saņemts', 'Received')}</span>` : done ? `<span class="chip ok">${t('Apstiprināts', 'Approved')}</span>` : `<button type="button" class="sm" data-go-approve="${escape(r.id)}" data-issue="${escape(issue.id)}">${t('Apstiprināt', 'Approve')}</button>`}</td>
                 <td><a class="button sm" href="${escape(href(issue, r.id))}">${t('Atvērt', 'Open')}</a></td></tr>`;

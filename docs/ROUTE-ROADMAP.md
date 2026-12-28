@@ -184,7 +184,7 @@ Testa zaros tas nonāca ar dzinēja PR 47 un RouteMaster PR 93; `main` nav main�
 
 Līdz lēmumam darbs balstās uz ieteikumu, un to viegli mainīt.
 
-Pieņemts 2026-12-28: **L21** RouteGo ir atsevišķa testa adrese `routego-tests` ([TEST-ENV.md](TEST-ENV.md#routego-adrese)).
+Pieņemts 2026-12-28: **L5, L20** sākuma vērtības ir rādiuss 30 m, precizitāte 15 m, sods 1 punkts minūtē; tie nav ierobežojumi, vadītājs maina visus distances iestatījumus; dalībnieka ceļu neglabā. **L21** RouteGo ir atsevišķa testa adrese `routego-tests` ([TEST-ENV.md](TEST-ENV.md#routego-adrese)).
 
 Pieņemts 2026-12-27: **L12** ceļš pa ceļiem un takām un augstuma grafiks ir jāpārņem no V1 un jāuzlabo (aprobācijas piezīme H1); ārējiem serveriem nosūta tikai punktu vietas un tikai pēc pogas nospiešanas.
 
@@ -194,14 +194,12 @@ Pieņemti 2026-12-26: **L1** kalibrēšana iet pirms simulētā režģa; **L2** 
 |---|---|---|---|
 | L3 | Pirmās distances veids un vērtējums | 2A | Pavēles distance ar QR |
 | L4 | Kas notiek, ja QR pie KP nav nolasāms | 2A | Rakstīts rezerves kods, rezultātā redzams kā cita metode |
-| L5 | GPS rādiuss un precizitātes slieksnis; vai glabā dalībnieka ceļu | 4 | Slieksni nosaka katrai distancei; ceļu neglabā |
 | L6 | Pirmā kopīgā RouteDemo un RouteLab tēma | 2B | Mērogs un attālumi |
 | L7 | Vai brīvā treniņa rezultāts paliek tikai ierīcē | 2B | Jā; RouteMaster saņem tikai piešķirtu darbu |
 | L8 | Jauno formātu nosaukumi un lauki | 2A, 2B, 3 | [Priekšlikumi](ROUTE-DATA-CONTRACTS.md) |
 | L9 | RouteTools, RouteDemo un RouteAction ikona un krāsa | Moduļa parādīšanas saskarnē | Vajag īpašnieka paraugu ([BRANDING.md](BRANDING.md)) |
 | L10 | Attēlu un karšu izmantošanas tiesības materiālos | RouteDemo publicēšanas | [Saraksts](LEARNING-MATERIALS.md#5-attēlu-un-karšu-tiesības) |
 | L19 | Kuras funkcijas no [plānotāju salīdzinājuma](ROUTE-PLANNING-GAPS.md) ieviest nākamās | Maršrutu plānotāja otrās kārtas | Ceļa pievilkšana, ar roku zīmēts ceļš, mērīšana, apgriešana, saules laiki |
-| L20 | RouteGo sods par kavējumu | 2A aprobācijas | 1 punkts minūtē, bez diskvalifikācijas; vadītājs maina katrai distancei |
 | L13 | V2 testa adrese, kad RouteDemo būs gatavs | 2B noslēguma | Atstāt līdz RouteDemo pieņemšanai |
 | L14 | Dzinēja pārcelšana uz Route repozitoriju | Nav steidzams | Pēc 1. posma, ja tas traucē |
 | L15, L16, L18 | Ceļvedis: vai rādīt plānoto, dokumenta veids, dalībnieka ceļvedis | 1C | [Īstenoti ieteikumi, gaida apstiprinājumu](USER-GUIDE.md#7-lēmumi-īpašniekam) |

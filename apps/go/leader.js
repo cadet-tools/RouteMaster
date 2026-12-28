@@ -85,6 +85,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function edit(c) {
         if (draft?.id !== c.id || draft.revision !== c.revision) draft = model.copy(c);
         const map = published(c.map.publishedMapId), d = draft, r = d.rules, points = map?.snapshot.points || [], nameOf = id => points.find(p => p.id === id)?.name || '?';
+        const gps = model.usesGps(d), CHECK = [['qr', t('QR kods pie KP', 'QR code at the control')], ['gps', t('GPS vieta', 'GPS position')], ['any', t('QR kods vai GPS', 'QR code or GPS')]];
+        const group = (title, fields, ticks = [], hint = '') => h('div', { class: 'go-group' }, h('h3', {}, title), h('div', { class: 'go-form two' }, fields), ticks.length > 0 && h('div', { class: 'go-checks' }, ticks), hint && h('p', { class: 'muted' }, hint));
         const dirty = () => JSON.stringify(d) !== JSON.stringify(c), bar = h('div', { class: 'go-save', hidden: true });
         const changed = (redraw = false) => { if (redraw) { const y = scrollY; draw(); scrollTo(0, y); } else paintBar(); };
         const paintBar = () => {
@@ -94,18 +96,28 @@ document.addEventListener('DOMContentLoaded', () => {
             list.replaceChildren(...wrong.map(code => h('p', { class: 'notice bad' }, model.explain({ code }, en()))));
         };
         const list = h('div', {}), input = (value, set, extra = {}) => h('input', { type: 'text', value, oninput: e => { set(e.target.value); changed(); }, ...extra });
-        const number = (key, min, max) => h('input', { type: 'number', inputmode: 'numeric', min, max, value: r[key], onchange: e => { const v = Math.round(+e.target.value); if (Number.isFinite(v)) r[key] = Math.min(max, Math.max(min, v)); e.target.value = r[key]; changed(); }, 'data-rule': key });
-        const pick = (key, options, redraw = true) => select(r[key], options, v => { r[key] = v; if (key === 'check' && v === 'qr') r.showPosition = false; changed(redraw); }, { 'data-rule': key });
+        // Nederīgu skaitli nepieņem klusi: ieliek tuvāko derīgo un pasaka robežas.
+        const whole = (from, min, max, set, extra) => h('input', { type: 'number', inputmode: 'numeric', min, max, value: from, onchange: e => {
+            const v = e.target.value.trim() === '' ? NaN : Math.round(+e.target.value), good = Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : from;
+            if (good !== v) say(t('Derīgs ir vesels skaitlis no ', 'Enter a whole number from ') + min + t(' līdz ', ' to ') + max + t('. Iestatīts ', '. Set to ') + good + '.', true);
+            from = good; e.target.value = good; set(good); changed(); }, ...extra });
+        const number = (key, min, max) => whole(r[key], min, max, v => { r[key] = v; }, { 'data-rule': key });
+        const moment = key => h('input', { type: 'datetime-local', value: r[key] ? new Date(r[key] - new Date(r[key]).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '', onchange: e => { r[key] = new Date(e.target.value).getTime() || 0; changed(); }, 'data-rule': key });
+        const pick = (key, options, redraw = true) => select(r[key], options, v => { r[key] = v; changed(redraw); }, { 'data-rule': key });
         const tick = (key, label) => h('label', { class: 'go-check' }, h('input', { type: 'checkbox', checked: r[key], onchange: e => { r[key] = e.target.checked; changed(); }, 'data-rule': key }), label);
         const setStops = next => { d.stops = model.setRoles(next); model.withSecrets(d); changed(true); };
         const move = (i, by) => { const next = [...d.stops]; next.splice(i + by, 0, next.splice(i, 1)[0]); setStops(next); };
         const add = h('select', { 'aria-label': t('Pievienot punktu', 'Add a point') }, points.map(p => h('option', { value: p.id }, p.name + (p.legend ? ' · ' + p.legend : ''))));
         const stops = d.stops.map((s, i) => h('li', { class: 'go-stop', 'data-stop': s.stopId },
             h('b', { class: 'go-no' }, s.role === 'start' ? t('Starts', 'Start') : s.role === 'finish' ? t('Finišs', 'Finish') : i), h('div', { class: 'go-stop-main' }, h('b', {}, nameOf(s.pointId)), h('span', { class: 'muted' }, points.find(p => p.id === s.pointId)?.legend || '')),
-            r.mode === 'score' && s.role === 'control' && h('input', { type: 'number', inputmode: 'numeric', min: 0, max: 1000, value: s.points, 'aria-label': t('Punkti par ', 'Points for ') + nameOf(s.pointId), onchange: e => { s.points = Math.min(1000, Math.max(0, Math.round(+e.target.value) || 0)); e.target.value = s.points; changed(); } }),
+            s.role === 'control' && whole(s.points, 0, 1000, v => { s.points = v; }, { 'aria-label': t('Punkti par ', 'Points for ') + nameOf(s.pointId), title: t('Punkti', 'Points') }),
             input(s.note, v => { s.note = v; }, { maxlength: 200, placeholder: t('Piezīme izvietotājam', 'Note for the placer'), 'aria-label': t('Piezīme izvietotājam: ', 'Note for the placer: ') + nameOf(s.pointId) }),
             h('div', { class: 'go-stop-tools' }, button('↑', () => move(i, -1), 'iconbtn', { disabled: !i, 'aria-label': t('Pārvietot augstāk: ', 'Move up: ') + nameOf(s.pointId) }), button('↓', () => move(i, 1), 'iconbtn', { disabled: i === d.stops.length - 1, 'aria-label': t('Pārvietot zemāk: ', 'Move down: ') + nameOf(s.pointId) }),
-                button('×', () => setStops(d.stops.filter(x => x !== s)), 'iconbtn', { disabled: d.stops.length <= 3, 'aria-label': t('Izņemt no distances: ', 'Remove from the course: ') + nameOf(s.pointId) }))));
+                button('×', () => setStops(d.stops.filter(x => x !== s)), 'iconbtn', { disabled: d.stops.length <= 3, 'aria-label': t('Izņemt no distances: ', 'Remove from the course: ') + nameOf(s.pointId) })),
+            h('details', { class: 'go-own', open: !!(s.check || s.radiusM || s.must) }, h('summary', {}, t('Šīs pieturas iestatījumi', 'Settings of this stop')), h('div', { class: 'go-form two' },
+                field(t('Atzīmēšanās', 'Marking'), select(s.check, [['', t('Kā distancei', 'Same as the course')], ...CHECK], v => { s.check = v; changed(true); }, { 'data-stop-check': s.pointId })),
+                model.checkOf(r, s) !== 'qr' && field(t('GPS attālums, m', 'GPS distance, m'), whole(s.radiusM || r.radiusM, 5, 500, v => { s.radiusM = v === r.radiusM ? 0 : v; }, { 'data-stop-radius': s.pointId })),
+                r.mode === 'score' && s.role === 'control' && h('label', { class: 'go-check' }, h('input', { type: 'checkbox', checked: s.must, onchange: e => { s.must = e.target.checked; changed(); }, 'data-stop-must': s.pointId }), t('Obligāts KP', 'Mandatory control'))))));
         const project = (() => { try { return maps.get(c.map.projectId); } catch { return null; } })(), newer = project && map && project.revision !== map.projectRevision;
         const canvas = h('div', { class: 'go-map' });
         const update = resync => attempt(() => { const next = publishedNow(maps.get(c.map.projectId)); if (!next.snapshot.routes.some(x => x.id === c.map.routeId) && resync) model.fail('no-route'); draft = model.useMap(d, next, c.map.routeId, resync); }).then(ok => { if (ok) { draw(); say(t('Karte atjaunota. Pārskati pieturas un saglabā.', 'The map is updated. Check the stops and save.')); } });
@@ -115,29 +127,65 @@ document.addEventListener('DOMContentLoaded', () => {
             h('section', { class: 'card' }, h('h2', {}, t('Pamatdati', 'Basics')), h('div', { class: 'go-form' },
                 field(t('Nosaukums', 'Name'), input(d.name, v => { if (v.trim()) d.name = v; }, { maxlength: 120, 'data-course-name': true })),
                 field(t('Apraksts dalībniekam', 'Description for the participant'), h('textarea', { rows: 3, maxlength: 1000, value: d.note, oninput: e => { d.note = e.target.value; changed(); } }), t('Drošības norādes, sākuma vieta, ko ņemt līdzi.', 'Safety notes, where to start, what to bring.')))),
-            h('section', { class: 'card' }, h('h2', {}, t('Izpildes noteikumi', 'Rules')), h('div', { class: 'go-form two' },
-                field(t('Distances veids', 'Course type'), pick('mode', model.MODES.map(m => [m, words(model.MODE[m])])), r.mode === 'order' ? t('Kontrolpunkti jāapmeklē norādītajā secībā.', 'Controls are visited in the given order.') : r.mode === 'free' ? t('Jāapmeklē visi, secību izvēlas dalībnieks.', 'All must be visited, in any order.') : t('Katram punktam sava vērtība, jāsavāc pēc iespējas vairāk.', 'Each control has a value; collect as many as you can.')),
-                field(t('Kas izpilda', 'Who does it'), pick('who', [['person', t('Katrs pats', 'Individually')], ['team', t('Komanda ar vienu telefonu', 'A team with one phone')]], false)),
-                field(t('Atzīmēšanās', 'Marking'), pick('check', [['qr', t('QR kods pie KP', 'QR code at the control')], ['gps', t('GPS vieta', 'GPS position')], ['any', t('QR kods vai GPS', 'QR code or GPS')]]), r.check === 'gps' ? t('Rakstīto kodu var lietot, ja GPS nav uztverams.', 'The typed code can be used if GPS does not work.') : ''),
-                field(t('Paredzētais laiks, min', 'Planned time, min'), number('durationMin', 1, 2880)),
-                field(t('Atļautais laiks, min', 'Allowed time, min'), number('limitMin', 0, 2880), t('0: tāds pats kā paredzētais.', '0: same as planned.')),
-                field(t('Sods par katru kavējuma minūti, punkti', 'Penalty per late minute, points'), number('penalty', 0, 1000)),
-                field(t('Diskvalificēt pēc kavējuma, min', 'Disqualify when late by, min'), number('dqMin', 0, 2880), t('0: nediskvalificē.', '0: never.')),
-                field(t('Starts', 'Start'), pick('startBy', [['button', t('Ar pogu telefonā', 'Button on the phone')], ['code', t('Ar starta zīmes kodu', 'Code on the start sign')]], false)),
-                field(t('Finišs', 'Finish'), pick('finishBy', [['code', t('Ar finiša zīmes kodu', 'Code on the finish sign')], ['button', t('Ar pogu telefonā', 'Button on the phone')]], false)),
-                r.check !== 'qr' && [field(t('GPS attālums līdz KP, m', 'GPS distance to the control, m'), number('radiusM', 5, 500), t('Cik tuvu jābūt, lai varētu atzīmēties.', 'How close you must be to mark.')),
-                    field(t('Mazākā GPS precizitāte, m', 'Worst accepted GPS accuracy, m'), number('accuracyM', 5, 500), t('Sliktāku mērījumu neņem vērā.', 'A worse reading is ignored.'))])),
-            h('section', { class: 'card' }, h('h2', {}, t('Ko redz dalībnieks', 'What the participant sees')), h('div', { class: 'go-form two' },
-                field(t('Karte', 'Map'), pick('map', [['paper', t('Izdrukāta karte', 'Printed map')], ['digital', t('Karte telefonā', 'Map on the phone')]])),
+            presetBox(d, () => changed(true)),
+            h('section', { class: 'card' }, h('h2', {}, t('Izpildes noteikumi', 'Rules')),
+                group(t('Izpilde', 'Course'), [
+                    field(t('Distances veids', 'Course type'), pick('mode', model.MODES.map(m => [m, words(model.MODE[m])])), r.mode === 'order' ? t('Kontrolpunkti jāapmeklē norādītajā secībā.', 'Controls are visited in the given order.') : r.mode === 'free' ? t('Jāapmeklē visi, secību izvēlas dalībnieks.', 'All must be visited, in any order.') : t('Katram punktam sava vērtība, jāsavāc pēc iespējas vairāk.', 'Each control has a value; collect as many as you can.')),
+                    field(t('Kas izpilda', 'Who does it'), pick('who', [['person', t('Katrs pats', 'Individually')], ['team', t('Komanda ar vienu telefonu', 'A team with one phone')]], false)),
+                    r.mode === 'order' && field(t('Nepareiza secība', 'Wrong order'), pick('wrongOrder', [['block', t('Neļaut atzīmēt', 'Do not allow the mark')], ['penalty', t('Ieskaitīt ar sodu', 'Count with a penalty')]])),
+                    field(t('Starts', 'Start'), pick('startBy', [['button', t('Ar pogu telefonā', 'Button on the phone')], ['code', t('Ar starta zīmes kodu', 'Code on the start sign')]], false)),
+                    field(t('Finišs', 'Finish'), pick('finishBy', [['code', t('Ar finiša zīmes kodu', 'Code on the finish sign')], ['button', t('Ar pogu telefonā', 'Button on the phone')]], false)),
+                    field(t('Mēģinājumi vienā telefonā', 'Attempts on one phone'), number('attempts', 0, 20), t('0: cik grib.', '0: no limit.'))],
+                    [tick('earlyFinish', r.mode === 'score' ? t('Atļaut finišēt bez obligātajiem KP', 'Allow finishing without the mandatory controls') : t('Atļaut finišēt, ja trūkst KP', 'Allow finishing with controls missing'))]),
+                group(t('Kontrolpunkti un GPS', 'Controls and GPS'), [
+                    field(t('Atzīmēšanās', 'Marking'), pick('check', CHECK), t('Atsevišķam KP to var mainīt pie pieturas.', 'A single control can differ; set it at the stop.')),
+                    gps && field(t('GPS attālums līdz KP, m', 'GPS distance to the control, m'), number('radiusM', 5, 500), t('Cik tuvu jābūt, lai varētu atzīmēties.', 'How close you must be to mark.')),
+                    gps && field(t('Mazākā GPS precizitāte, m', 'Worst accepted GPS accuracy, m'), number('accuracyM', 5, 500), t('Sliktāku mērījumu neņem vērā. Mežā telefons bieži rāda 10 līdz 30 m.', 'A worse reading is ignored. In a forest phones often show 10 to 30 m.'))],
+                    [tick('codeOk', t('Atļaut rakstīto kodu, ja QR vai GPS nestrādā', 'Allow the typed code when QR or GPS does not work'))]),
+                group(t('Laiks', 'Time'), [
+                    field(t('Paredzētais laiks, min', 'Planned time, min'), number('durationMin', 1, 2880)),
+                    field(t('Atļautais laiks, min', 'Allowed time, min'), number('limitMin', 0, 2880), t('0: tāds pats kā paredzētais.', '0: same as planned.')),
+                    field(t('Startēt var no', 'Start allowed from'), moment('openFrom'), t('Tukšs: jebkurā laikā.', 'Empty: any time.')),
+                    field(t('Startēt var līdz', 'Start allowed until'), moment('openTo'))],
+                    [tick('showClock', t('Dalībnieks redz laiku distances gaitā', 'The participant sees the time during the course'))]),
+                group(t('Punkti un sodi', 'Points and penalties'), [
+                    field(t('Sods par kavējumu, punkti', 'Penalty for being late, points'), number('penalty', 0, 1000)),
+                    field(t('Par katrām kavējuma minūtēm', 'For every late minutes'), number('penaltyEach', 1, 1440), t('1: par katru iesāktu minūti.', '1: for every started minute.')),
+                    field(t('Kavējums bez soda, min', 'Late minutes without a penalty'), number('graceMin', 0, 2880)),
+                    field(t('Sods par katru neapmeklētu KP', 'Penalty per missed control'), number('missPenalty', 0, 1000)),
+                    r.mode === 'order' && r.wrongOrder === 'penalty' && field(t('Sods par KP nepareizā secībā', 'Penalty per control in wrong order'), number('orderPenalty', 0, 1000))], [],
+                    t('Punktus par katru KP iestata pie pieturām. Sods punktus nesamazina zem 0.', 'Points of each control are set at the stops. Penalties never go below 0.')),
+                group(t('Diskvalifikācija', 'Disqualification'), [
+                    field(t('Ja kavējums lielāks par, min', 'When late by more than, min'), number('dqMin', 0, 2880), t('0: nediskvalificē.', '0: never.')),
+                    field(t('Ja neapmeklēto KP ir vismaz', 'When missed controls are at least'), number('dqMissing', 0, model.MAX_STOPS), t('0: nediskvalificē.', '0: never.'))])),
+            h('section', { class: 'card' }, h('h2', {}, t('Karte, instrumenti un rezultāts', 'Map, instruments and result')), h('div', { class: 'go-form two' },
+                field(t('Karte', 'Map'), pick('map', [['paper', t('Izdrukāta karte', 'Printed map')], ['digital', t('Karte telefonā', 'Map on the phone')], ['none', t('Bez kartes, tikai apraksti', 'No map, descriptions only')]])),
+                field(t('Ko dalībnieks redz pēc finiša', 'What the participant sees after the finish'), pick('showResult', [['full', t('Laiku un visas atzīmes', 'Time and all marks')], ['time', t('Tikai laiku un KP skaitu', 'Only time and number of controls')], ['none', t('Tikai to, ka darbs nodots', 'Only that the work is handed over')]], false)),
+                field(t('Vietas nosaka pēc', 'Ranking by'), pick('rank', [['points', t('Punktiem, tad laika', 'Points, then time')], ['controls', t('KP skaita, tad laika', 'Number of controls, then time')]], false)),
                 r.map === 'digital' && field(t('Instrumenti telefonā', 'Instruments on the phone'), h('div', { class: 'go-checks' }, [['compass', t('Kompass', 'Compass')], ['coordinateScale', t('Koordinātu noteicējs', 'Coordinate reader')], ['ruler', t('Lineāls', 'Ruler')], ['protractor', t('Transportieris', 'Protractor')]].map(([id, label]) =>
                     h('label', { class: 'go-check' }, h('input', { type: 'checkbox', checked: r.tools.includes(id), onchange: e => { r.tools = model.TOOLS.filter(x => x === id ? e.target.checked : r.tools.includes(x)); changed(); } }), label))))),
-                h('div', { class: 'go-checks' }, tick('showNames', t('KP nosaukumi', 'Control names')), tick('showLegend', t('KP apraksti', 'Control descriptions')), r.map === 'digital' && r.mode === 'order' && tick('showRoute', t('Maršruta līnija kartē', 'Route line on the map')), r.map === 'digital' && r.check !== 'qr' && tick('showPosition', t('Dalībnieka vieta kartē', 'Own position on the map'))),
+                h('div', { class: 'go-checks' }, tick('showNames', t('KP nosaukumi', 'Control names')), tick('showLegend', t('KP apraksti', 'Control descriptions')), r.map === 'digital' && tick('showPoints', t('KP kartē', 'Controls on the map')), r.map === 'digital' && r.mode === 'order' && tick('showRoute', t('Maršruta līnija kartē', 'Route line on the map')), r.map === 'digital' && tick('showPosition', t('Dalībnieka vieta kartē', 'Own position on the map'))),
                 r.map === 'digital' && map?.snapshot.source.kind === 'online' && h('p', { class: 'muted' }, t('Interneta karte bez savienojuma nerādās. Ja trasē nav drošu sakaru, izsniedz arī izdrukātu karti vai lieto kartes attēlu.', 'An online map does not show without a connection. If coverage is uncertain, also hand out a printed map or use a map image.'))),
             h('section', { class: 'card' }, h('div', { class: 'row' }, h('h2', {}, t('Pieturas', 'Stops') + ' (' + d.stops.length + ')'), h('div', { class: 'spacer' }), link(t('Rediģēt karti RouteMap Studio', 'Edit the map in RouteMap Studio'), studio(c), 'btn sm', { 'data-go': 'studio' })),
                 newer && h('div', { class: 'notice warn' }, h('p', {}, t('Karte Studio ir mainīta pēc šīs versijas.', 'The map was changed in Studio after this version.')), h('div', { class: 'row' }, button(t('Paņemt karti, paturēt pieturas', 'Take the map, keep the stops'), () => update(false)), button(t('Paņemt karti un maršruta secību', 'Take the map and the route order'), () => update(true)))),
                 map ? canvas : null, h('ol', { class: 'go-stops' }, stops),
-                points.length > 0 && d.stops.length < model.MAX_STOPS && h('div', { class: 'row' }, add, button(t('Pievienot pirms finiša', 'Add before the finish'), () => setStops([...d.stops.slice(0, -1), { stopId: model.nextStopId([...c.stops, ...d.stops]), pointId: add.value, role: 'control', points: 1, note: '', action: null }, d.stops.at(-1)]))),
-                h('p', { class: 'muted' }, t('To pašu punktu drīkst apmeklēt vairākas reizes. Jaunus punktus pievieno Studio.', 'The same point can be visited several times. New points are added in Studio.'))), bar];
+                points.length > 0 && d.stops.length < model.MAX_STOPS && h('div', { class: 'row' }, add, button(t('Pievienot pirms finiša', 'Add before the finish'), () => setStops([...d.stops.slice(0, -1), { stopId: model.nextStopId([...c.stops, ...d.stops]), pointId: add.value, role: 'control', points: 1, note: '', action: null, ...model.STOP }, d.stops.at(-1)]))),
+                h('p', { class: 'muted' }, t('Skaitlis pie KP ir tā punkti. To pašu punktu drīkst apmeklēt vairākas reizes. Jaunus punktus pievieno Studio.', 'The number at a control is its points. The same point can be visited several times. New points are added in Studio.'))), bar];
+    }
+
+    // Noteikumu sagataves un citu distanču noteikumi. Paņemtais nonāk melnrakstā, un to vēl jāsaglabā; starta laiku nepārņem.
+    function presetBox(d, done) {
+        const mine = store.presets(), others = store.courses().filter(e => e.value && e.value.id !== d.id).map(e => e.value), all = [['', t('Sākuma vērtības', 'Default values')], ...mine.map(p => ['p:' + p.id, t('Sagatave: ', 'Preset: ') + p.name]), ...others.map(c => ['c:' + c.id, t('Distance: ', 'Course: ') + c.name])];
+        let chosen = '';
+        const remove = button(t('Dzēst sagatavi', 'Delete the preset'), () => ask({ title: t('Dzēst sagatavi?', 'Delete the preset?'), text: t('Distances, kurās tā izmantota, nemainās.', 'Courses that used it do not change.'), ok: t('Dzēst', 'Delete'), run: () => { store.removePreset(chosen.slice(2)); done(); } }), 'ghost', { hidden: true, 'data-go': 'preset-delete' });
+        const take = () => {
+            const id = chosen.slice(2), from = !chosen ? model.DEFAULTS : chosen[0] === 'p' ? mine.find(x => x.id === id).rules : others.find(x => x.id === id).rules;
+            Object.assign(d.rules, model.reusable(from), { openFrom: d.rules.openFrom, openTo: d.rules.openTo });
+            done(); say(t('Iestatījumi paņemti. Pārskati un saglabā.', 'Settings taken. Check and save.'));
+        };
+        return h('section', { class: 'card' }, h('h2', {}, t('Iestatījumu sagataves', 'Settings presets')), h('p', { class: 'muted' }, t('Paņem visus noteikumus no sagataves vai citas distances. Pieturas, punkti un starta laiks nemainās.', 'Take all rules from a preset or another course. Stops, points and the start time do not change.')),
+            h('div', { class: 'row go-actions' }, select(chosen, all, v => { chosen = v; remove.hidden = v[0] !== 'p'; }, { 'data-go': 'preset', 'aria-label': t('No kurienes paņemt iestatījumus', 'Where to take the settings from') }), button(t('Paņemt', 'Take'), take, '', { 'data-go': 'preset-take' }),
+                button(t('Saglabāt kā sagatavi', 'Save as a preset'), () => ask({ title: t('Jauna sagatave', 'New preset'), text: t('Sagatave ar tādu pašu nosaukumu tiks aizstāta.', 'A preset with the same name will be replaced.'), value: d.name, ok: t('Saglabāt', 'Save'), run: name => { store.savePreset(name, d.rules); done(); say(t('Sagatave saglabāta.', 'Preset saved.')); } }), '', { 'data-go': 'preset-save' }), remove));
     }
 
     // ---- KP zīmes
@@ -164,7 +212,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const make = button(t('Izdot jaunu versiju', 'Issue a new version'), async () => {
             make.disabled = true;
             const done = await attempt(async () => {
-                const [activity, group] = chosen.split('/'), places = c.rules.check === 'qr' ? null : Object.fromEntries(map.snapshot.points.filter(p => c.stops.some(s => s.pointId === p.id)).map(p => [p.id, mapEngine.placeToLatLng(map.snapshot, p.pos)]));
+                const [activity, group] = chosen.split('/'), places = !model.usesGps(c) ? null : Object.fromEntries(map.snapshot.points.filter(p => c.stops.some(s => s.pointId === p.id)).map(p => [p.id, mapEngine.placeToLatLng(map.snapshot, p.pos)]));
                 const box = remote ? await routeInbox.ensure().catch(() => null) : null;
                 return store.newIssue(c.id, { snapshot: map.snapshot, context: chosen ? { activity, group } : null, inbox: box?.id || null, places, map: c.rules.map === 'digital' ? await taskMap(map, c) : null });
             });
@@ -180,13 +228,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 x.closed && chip(t('Slēgta', 'Closed'), 'warn'), chip(t('Rezultāti: ', 'Results: ') + store.results(x.id).results.length), link(t('Atvērt', 'Open'), '#issue/' + x.id, 'btn sm')))))];
     }
     async function taskMap(map, course) {
-        const { data, text } = participantOf(map, course, { names: course.rules.showNames, route: course.rules.showRoute && course.rules.mode === 'order', grid: map.snapshot.participantView.grid });
+        const { data, text } = participantOf(map, course, { points: course.rules.showPoints, names: course.rules.showNames, route: course.rules.showRoute && course.rules.mode === 'order', grid: map.snapshot.participantView.grid });
         return { id: data.id, h: await model.digest(text), c: ['zoom', 'pan'], s: 25000, ...(data.online && { m: data }) };
     }
 
     // ---- Viena izdotā versija: starta kods, izvietotājs, rezultāti
     async function startBox(issue) {
-        const token = await routeGoKit.packObj(issue.task), url = runUrl + '#go=1&task=' + token, box = h('section', { class: 'card' }, h('h2', {}, t('Starta kods dalībniekiem', 'Start code for participants')));
+        const token = await routeGoKit.packObj(model.compactTask(issue.task)), url = runUrl + '#go=1&task=' + token, box = h('section', { class: 'card' }, h('h2', {}, t('Starta kods dalībniekiem', 'Start code for participants')));
         // Garāku saiti telefona kamera no ekrāna vairs droši nenolasa.
         const short = h('div', {}), fits = url.length <= 1800;
         if (fits) box.append(routeGoUI.qr(url, t('Starta QR kods', 'Start QR code')));
@@ -199,7 +247,7 @@ document.addEventListener('DOMContentLoaded', () => {
         box.append(h('div', { class: 'row go-actions' }, button(t('Kopēt saiti', 'Copy link'), async () => say(await routeGoUI.copyText(url) ? t('Saite nokopēta.', 'Link copied.') : t('Neizdevās nokopēt.', 'Could not copy.')), fits ? 'primary' : '', { 'data-go': 'copy', 'data-link': url }), code, link(t('Izmēģināt šajā ierīcē', 'Try on this device'), url, 'btn', { target: '_blank', rel: 'noopener' })), short);
         const { mp } = issue.task;
         if (mp && !mp.m) box.append(h('p', { class: 'notice warn' }, t('Šai distancei karte ir atsevišķs fails. Nosūti to dalībniekiem kopā ar saiti.', 'The map of this course is a separate file. Send it to the participants together with the link.')), button(t('Lejupielādēt kartes failu', 'Download the map file'), () => attempt(async () => {
-            const map = maps.version(issue.course.map.publishedMapId), { data } = participantOf(map, issue.course, { names: issue.course.rules.showNames, route: issue.course.rules.showRoute && issue.course.rules.mode === 'order', grid: map.snapshot.participantView.grid });
+            const map = maps.version(issue.course.map.publishedMapId), { data } = participantOf(map, issue.course, { points: issue.course.rules.showPoints, names: issue.course.rules.showNames, route: issue.course.rules.showRoute && issue.course.rules.mode === 'order', grid: map.snapshot.participantView.grid });
             const image = await mapImage(map); if (!image || await model.digest(JSON.stringify(data)) !== mp.h) model.fail('no-map');
             routeGoUI.download(await routeMapParticipant.packFile(data, image), t('karte', 'map') + '-' + issue.number + '.routemap.json');
         }), '', { 'data-go': 'mapfile' }));
@@ -218,14 +266,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const statusChip = s => chip(words(model.STATUS[s.status]), s.status === 'ok' ? 'ok' : 'warn');
     function resultsBox(issue, open) {
-        const { results } = store.results(issue.id), rows = results.map(r => ({ r, s: model.score(issue.course, r.result) })), points = issue.course.rules.mode === 'score';
+        const { results } = store.results(issue.id), rows = results.map(r => ({ r, s: model.score(issue.course, r.result) }));
         const rank = x => ['dq', 'retired', 'unfinished'].includes(x.s.status) ? 1 : 0;
-        rows.sort((a, b) => rank(a) - rank(b) || (points ? b.s.total - a.s.total : b.s.visited - a.s.visited) || a.s.elapsedSec - b.s.elapsedSec);
+        rows.sort((a, b) => rank(a) - rank(b) || (issue.course.rules.rank === 'points' ? b.s.total - a.s.total : b.s.visited - a.s.visited) || a.s.elapsedSec - b.s.elapsedSec);
         const picked = rows.find(x => x.r.id === open);
         return h('section', { class: 'card', id: 'results' }, h('h2', {}, t('Rezultāti', 'Results') + ' (' + rows.length + ')'),
             !rows.length && h('p', { class: 'muted' }, t('Vēl nav neviena rezultāta. Dalībnieka kodu skenē RouteMaster lapā «Iesniegumi».', 'No results yet. Scan the participant’s code in RouteMaster under “Submissions”.')), !rows.length && link(t('Saņemt rezultātu', 'Receive a result'), '../#intake', 'btn'),
-            rows.length > 0 && h('div', { class: 'go-scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['#', t('Dalībnieks', 'Participant'), 'KP', points && t('Punkti', 'Points'), t('Laiks', 'Time'), t('Statuss', 'Status'), ''].filter(x => x !== false).map(x => h('th', {}, x)))),
-                h('tbody', {}, rows.map(({ r, s }, i) => h('tr', { 'data-result': r.id }, h('td', {}, rank({ s }) ? '–' : String(i + 1)), h('td', {}, h('b', {}, r.result.name || r.result.pid), h('small', { class: 'muted' }, ' ' + r.result.pid)), h('td', {}, s.visited + '/' + s.controls), points && h('td', {}, String(s.total)), h('td', {}, model.time(s.elapsedSec)),
+            rows.length > 0 && h('div', { class: 'go-scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['#', t('Dalībnieks', 'Participant'), 'KP', t('Punkti', 'Points'), t('Laiks', 'Time'), t('Statuss', 'Status'), ''].filter(x => x !== false).map(x => h('th', {}, x)))),
+                h('tbody', {}, rows.map(({ r, s }, i) => h('tr', { 'data-result': r.id }, h('td', {}, rank({ s }) ? '–' : String(i + 1)), h('td', {}, h('b', {}, r.result.name || r.result.pid), h('small', { class: 'muted' }, ' ' + r.result.pid)), h('td', {}, s.visited + '/' + s.controls), h('td', {}, s.total + '/' + s.max), h('td', {}, model.time(s.elapsedSec)),
                     h('td', {}, statusChip(s), (s.suspicious > 0 || r.other.length > 0) && chip(t('Pārbaudi', 'Check'), 'bad')), h('td', {}, link(t('Skatīt', 'View'), '#issue/' + issue.id + '/' + r.id, 'btn sm'))))))),
             picked && detail(issue, picked));
     }
@@ -234,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const EVENT = { order: t('nepareiza secība', 'wrong order'), duplicate: t('atkārtota atzīme', 'repeated mark'), retired: t('beidza agrāk', 'stopped early'), unknown: t('svešs kods', 'unknown code') }, points = [...new Set(issue.course.stops.map(x => x.pointId))];
         return h('div', { class: 'go-detail', id: 'detail' }, h('h3', {}, r.result.name || r.result.pid), r.result.members.length > 0 && h('p', {}, t('Komanda: ', 'Team: ') + r.result.members.join(', ')),
             r.other.length > 0 && h('p', { class: 'notice bad' }, t('Par šo mēģinājumu saņemts arī cits rezultāts ar atšķirīgu saturu. Vērtē pirmo; pārrunā to ar dalībnieku.', 'Another result with different content was received for this attempt. The first one is scored; discuss it with the participant.')),
-            s.penalty > 0 && h('p', {}, t('Kavējums: ', 'Late by: ') + s.overMin + ' min, ' + t('sods ', 'penalty ') + s.penalty),
+            h('p', {}, t('Punkti: ', 'Points: ') + [s.raw, s.late > 0 && '− ' + s.late + t(' par kavējumu ', ' for being late ') + '(' + s.overMin + ' min)', s.missed * issue.course.rules.missPenalty > 0 && '− ' + s.missed * issue.course.rules.missPenalty + t(' par neapmeklētiem KP', ' for missed controls'), s.swaps * issue.course.rules.orderPenalty > 0 && '− ' + s.swaps * issue.course.rules.orderPenalty + t(' par secību', ' for the order')].filter(x => x !== false).join(' ') + ' = ' + s.total + ' / ' + s.max),
             h('div', { class: 'go-scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['KP', t('Laiks', 'Time'), t('Kā atzīmēts', 'Marked by'), t('Vērtējums', 'Check')].map(x => h('th', {}, x)))), h('tbody', {}, s.rows.map(({ stop, visit, state }) => h('tr', {}, h('td', {}, issue.points[stop.pointId].name), h('td', {}, visit ? model.time(visit.elapsedSec) : '–'),
                 h('td', {}, visit ? words(model.METHOD[visit.method]) + (visit.method === 'gps' ? ' · ' + visit.distanceM + ' m (±' + visit.accuracyM + ' m)' : '') : '–'), h('td', {}, chip(...STATE[state]))))))),
             r.result.events.length > 0 && h('details', {}, h('summary', {}, t('Notikumi', 'Events') + ' (' + r.result.events.length + ')'), h('ul', {}, r.result.events.map(e => h('li', {}, model.time(e.t) + ' · ' + (EVENT[e.k] || e.k) + (e.p >= 0 && points[e.p] ? ' · ' + issue.points[points[e.p]].name : ''))))),

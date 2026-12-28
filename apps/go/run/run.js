@@ -110,6 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
         await register({ token }, 'qr', token);
         goTo('run/' + current.task.id);
     }
+    const dateTime = at => new Intl.DateTimeFormat(en() ? 'en-GB' : 'lv-LV', { dateStyle: 'medium', timeStyle: 'short' }).format(at);
     const NAME = i => i < 0 ? '' : model.stopName(current.task, i);
     async function register(key, method, proof, extra = {}) {
         const { task, run } = current, point = key.point ?? await model.pointOf(task, key);
@@ -118,7 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (run.status === 'running' && run.events.length < 200) { run.events.push({ t: Math.round((Date.now() - run.started) / 1000), k: 'unknown' }); keep(); }
             message = ['bad', t('Šis kods nav no Jūsu distances. Atzīme nav pievienota.', 'This code is not from your course. No mark was added.')]; return false;
         }
-        const out = model.mark(task, run, point, { method, proof, now: Date.now(), ...extra });
+        const due = model.nextIndex(task, run), out = model.mark(task, run, point, { method, proof, now: Date.now(), ...extra });
         if (out.code === 'early') {
             const left = model.missing(task, run).length;
             ask({ title: t('Beigt distanci?', 'Finish the course?'), text: t('Vēl nav apmeklēti kontrolpunkti: ', 'Controls not visited yet: ') + left + '. ' + t('Pēc finiša tos vairs nevar pievienot.', 'They cannot be added after the finish.'), ok: t('Beigt', 'Finish'), cancel: t('Turpināt distanci', 'Continue the course'), run: async () => { await register(key, method, proof, { ...extra, confirmed: true }); await draw(); } });
@@ -126,8 +127,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (run.status === 'done') run.closed = Date.now();
         const saved = keep();
-        message = { start: ['ok', t('Starts atzīmēts. Laiks iet.', 'Start marked. The clock is running.')], visit: ['ok', NAME(out.index) + ' ' + t('ir atzīmēts.', 'is marked.')], finish: ['ok', t('Finišs atzīmēts.', 'Finish marked.')],
+        message = { start: ['ok', t('Starts atzīmēts. Laiks iet.', 'Start marked. The clock is running.')], visit: ['ok', NAME(out.index) + ' ' + t('ir atzīmēts.', 'is marked.') + (due >= 0 && out.index !== due ? ' ' + t('Secība nav pareiza, tāpēc būs sods. Neapmeklēts palika ', 'The order is wrong, so there will be a penalty. Still to visit: ') + NAME(due) + '.' : '')], finish: ['ok', t('Finišs atzīmēts.', 'Finish marked.')],
             'not-started': ['warn', t('Distance vēl nav sākta. Vispirms atzīmējiet startu.', 'The course has not started yet. Mark the start first.')], over: ['warn', t('Distance jau ir pabeigta.', 'The course is already finished.')],
+            'not-open': ['warn', t('Startēt varēs no ', 'You can start from ') + dateTime(task.r.openFrom) + '.'], closed: ['bad', t('Starta laiks beidzās ', 'The start time ended at ') + dateTime(task.r.openTo) + t('. Sazinieties ar vadītāju.', '. Contact your instructor.')],
+            'no-code': ['warn', t('Šajā distancē rakstīto kodu nevar lietot.', 'Typed codes cannot be used on this course.')], required: ['warn', t('Finišēt varēs, kad būs apmeklēti visi vajadzīgie punkti. Trūkst ', 'You can finish when all required controls are visited. Missing: ') + NAME(out.index) + '.'],
             duplicate: ['warn', t('Šis punkts jau ir atzīmēts. Otrreiz to nepieskaita.', 'This control is already marked. It is not counted twice.')],
             order: ['warn', t('Šis nav nākamais punkts. Tagad jāatrod ', 'This is not the next control. Now find ') + NAME(out.index) + '.'] }[out.code];
         if (!saved) message = ['bad', status.textContent];
@@ -175,12 +178,12 @@ document.addEventListener('DOMContentLoaded', () => {
     function paintGps() {
         const box = document.getElementById('gps'); if (!box || !current?.run) return;
         const { task, run } = current, now = fresh(), near = now && model.near(task, run, now), next = run.status === 'running' ? model.nextIndex(task, run) : 0;
-        const away = now && next >= 0 ? Math.round(model.distance([now.lat, now.lng], task.p[task.s[next][1]].g)) : null;
+        const away = now && next >= 0 && task.p[task.s[next][1]].g ? Math.round(model.distance([now.lat, now.lng], task.p[task.s[next][1]].g)) : null;
         const state = JSON.stringify([gpsError, near?.code, near?.index, away, now && Math.round(now.accuracy)]);
         if (box.dataset.state === state) return;
         if (near?.code === 'ok' && box.dataset.near !== String(near.index)) { box.dataset.near = near.index; try { navigator.vibrate?.(200); } catch { } } else if (near?.code !== 'ok') delete box.dataset.near;
         box.dataset.state = state;
-        const other = t('Lietojiet rakstīto kodu uz zīmes.', 'Use the written code on the sign.');
+        const other = task.r.codeOk ? t('Lietojiet rakstīto kodu uz zīmes.', 'Use the written code on the sign.') : t('Ja tas nepāriet, sazinieties ar vadītāju.', 'If this continues, contact your instructor.');
         const text = gpsError === 'denied' ? t('Telefons nedod piekļuvi vietai. Atļaujiet to pārlūka iestatījumos. ', 'The phone does not allow access to the location. Allow it in the browser settings. ') + other
             : gpsError === 'none' ? t('Šim pārlūkam GPS nav pieejams. ', 'GPS is not available in this browser. ') + other
             : !now ? t('Meklē GPS signālu. Izejiet atklātā vietā. ', 'Looking for GPS. Move to an open place. ') + (gpsError ? other : '')
@@ -239,15 +242,20 @@ document.addEventListener('DOMContentLoaded', () => {
             placing.length > 0 && h('section', { class: 'card' }, h('h2', {}, t('Izvietošana', 'Placing')), h('ul', { class: 'go-rows' }, placing.map(x => h('li', {}, h('b', {}, x.place.n), link(t('Atvērt', 'Open'), '#place/' + x.place.id)))))];
     }
     const note = () => message && h('div', { class: 'notice go-message ' + message[0], role: 'alert' }, h('p', {}, message[1]));
-    const minutes = n => n + ' min';
+    const minutes = n => n + ' min', valued = task => task.r.mode === 'score' || task.s.some(s => s[2] === 1 && s[3] !== 1);
     function facts(task) {
         const { r } = task, points = task.s.reduce((n, s) => n + s[3], 0), limit = r.limitMin || r.durationMin;
         return h('ul', { class: 'go-facts' }, [
             r.mode === 'order' ? t('Kontrolpunkti jāapmeklē norādītajā secībā.', 'Visit the controls in the given order.') : r.mode === 'free' ? t('Jāapmeklē visi kontrolpunkti, secību izvēlaties Jūs.', 'Visit all controls in any order you choose.') : t('Savāciet pēc iespējas vairāk punktu, secību izvēlaties Jūs. Kopā iespējami ', 'Collect as many points as you can, in any order. The maximum is ') + points + '.',
             t('Kontrolpunkti: ', 'Controls: ') + task.s.filter(s => s[2] === 1).length + '. ' + t('Paredzētais laiks: ', 'Planned time: ') + minutes(r.durationMin) + (limit !== r.durationMin ? t(', atļautais: ', ', allowed: ') + minutes(limit) : '') + '.',
-            r.penalty > 0 && r.mode === 'score' && t('Par katru kavējuma minūti noņem punktus: ', 'Points lost per late minute: ') + r.penalty + '.', r.dqMin > 0 && t('Rezultātu neieskaita, ja kavējums pārsniedz ', 'The result does not count when late by more than ') + minutes(r.dqMin) + '.',
-            r.check === 'qr' ? t('Pie katra punkta noskenējiet QR kodu vai ierakstiet kodu, kas ir zem tā.', 'At each control scan the QR code or type the code under it.') : r.check === 'gps' ? t('Atzīmējieties ar GPS: tuvumā parādīsies poga, ko nospiežat Jūs. Punktu ieskaita ', 'Mark with GPS: a button appears nearby and you press it. A control can be marked within ') + r.radiusM + ' m. ' + t('Ja GPS nedarbojas, lietojiet rakstīto kodu.', 'If GPS does not work, use the typed code.') : t('Atzīmējieties ar QR kodu vai GPS, kas ērtāk. GPS attālums: ', 'Mark with the QR code or GPS, whichever is easier. GPS distance: ') + r.radiusM + ' m.',
-            r.map === 'paper' ? t('Karti saņemat izdrukātu.', 'You get a printed map.') : t('Karte ir šajā telefonā.', 'The map is on this phone.')].filter(Boolean).map(x => h('li', {}, x)));
+            r.mode !== 'score' && valued(task) && t('Kopā iespējami punkti: ', 'Maximum points: ') + points + '.',
+            r.penalty > 0 && t('Kavējuma sods punktos: ', 'Points lost for being late: ') + r.penalty + (r.penaltyEach === 1 ? t(' par katru minūti', ' per minute') : t(' par katrām ', ' per ') + minutes(r.penaltyEach)) + (r.graceMin ? t(', pirmās ', ', the first ') + minutes(r.graceMin) + t(' bez soda', ' are free') : '') + '.',
+            r.missPenalty > 0 && t('Par katru neapmeklētu punktu noņem: ', 'Points lost per missed control: ') + r.missPenalty + '.', r.mode === 'order' && r.wrongOrder === 'penalty' && t('Punktu nepareizā secībā ieskaita ar sodu: ', 'A control in the wrong order counts with a penalty of ') + r.orderPenalty + '.',
+            r.mode === 'score' && task.s.some(s => s[6]) && t('Obligātie punkti: ', 'Mandatory controls: ') + task.s.map((s, i) => s[6] ? model.stopName(task, i) : '').filter(Boolean).join(', ') + '.', !r.earlyFinish && t('Finišēt var tikai tad, kad apmeklēti visi vajadzīgie punkti.', 'You can finish only when all required controls are visited.'),
+            r.dqMissing > 0 && t('Rezultātu neieskaita, ja neapmeklēto punktu ir vismaz ', 'The result does not count when missed controls are at least ') + r.dqMissing + '.', r.openFrom > 0 && t('Startēt var no ', 'You can start from ') + dateTime(r.openFrom) + '.', r.openTo > 0 && t('Startēt var līdz ', 'You can start until ') + dateTime(r.openTo) + '.', r.attempts > 0 && t('Mēģinājumi: ', 'Attempts: ') + r.attempts + '.', r.dqMin > 0 && t('Rezultātu neieskaita, ja kavējums pārsniedz ', 'The result does not count when late by more than ') + minutes(r.dqMin) + '.',
+            r.check === 'qr' ? r.codeOk ? t('Pie katra punkta noskenējiet QR kodu vai ierakstiet kodu, kas ir zem tā.', 'At each control scan the QR code or type the code under it.') : t('Pie katra punkta noskenējiet QR kodu.', 'At each control scan the QR code.') : r.check === 'gps' ? t('Atzīmējieties ar GPS: tuvumā parādīsies poga, ko nospiežat Jūs. Punktu ieskaita ', 'Mark with GPS: a button appears nearby and you press it. A control can be marked within ') + r.radiusM + ' m.' + (r.codeOk ? ' ' + t('Ja GPS nedarbojas, lietojiet rakstīto kodu.', 'If GPS does not work, use the typed code.') : '') : t('Atzīmējieties ar QR kodu vai GPS, kas ērtāk. GPS attālums: ', 'Mark with the QR code or GPS, whichever is easier. GPS distance: ') + r.radiusM + ' m.',
+            task.s.some(s => s[4] && s[4] !== r.check) && t('Atsevišķos punktos atzīmējas citādi: ', 'Some controls are marked differently: ') + task.s.map((s, i) => s[4] && s[4] !== r.check ? model.stopName(task, i) + ' (' + { qr: 'QR', gps: 'GPS', any: t('QR vai GPS', 'QR or GPS') }[s[4]] + ')' : '').filter(Boolean).join(', ') + '.',
+            r.map === 'none' ? t('Kartes nav. Vadieties pēc aprakstiem.', 'There is no map. Use the descriptions.') : r.map === 'paper' ? t('Karti saņemat izdrukātu.', 'You get a printed map.') : t('Karte ir šajā telefonā.', 'The map is on this phone.')].filter(Boolean).map(x => h('li', {}, x)));
     }
     function joinView() {
         const { task } = current, team = task.r.who === 'team', name = h('input', { type: 'text', maxlength: 60, autocomplete: 'off', value: current.name || '', required: true, 'data-run': 'name' }), members = team && h('textarea', { rows: 3, maxlength: 1200, 'data-run': 'members' });
@@ -273,30 +281,30 @@ document.addEventListener('DOMContentLoaded', () => {
         const begin = button(byCode ? t('Skenēt starta zīmi', 'Scan the start sign') : t('Sākt distanci', 'Start the course'), () => byCode ? scan(async v => { await take(v); draw(); }) : register({ point: task.s[0][1] }, 'button', '').then(draw), 'primary lg', { disabled: true, 'data-run': 'start' });
         paint();
         if (!offline) check(task).then(x => { if (current?.task.id === task.id) { offline = x; if (list.isConnected) draw(); } });
-        if (task.r.check !== 'qr') startGps();
+        if (model.taskGps(task) || task.r.showPosition) startGps();
         return [h('h1', {}, task.n), h('p', { class: 'muted' }, run.name + ' · ' + run.pid), note(), h('section', { class: 'card' }, h('h2', {}, t('Gatavība', 'Readiness')), list, file, offline?.map === 'missing' && button(t('Izvēlēties kartes failu', 'Choose the map file'), () => file.click(), 'primary'),
-            task.r.check !== 'qr' && h('div', { id: 'gps', class: 'notice' })), h('section', { class: 'card' }, h('h2', {}, t('Noteikumi', 'Rules')), facts(task), h('p', { class: 'muted' }, t('Laiks sākas tikai tad, kad atzīmējat startu.', 'The clock starts only when you mark the start.')), begin,
-                byCode && button(t('Ierakstīt starta kodu', 'Type the start code'), () => typeCode(async code => { await register({ code }, 'code', code); draw(); })), button(t('Mainīt vārdu', 'Change the name'), () => { current.name = run.name; current.run = null; draw(); }, 'ghost'))];
+            model.taskGps(task) && h('div', { id: 'gps', class: 'notice' })), h('section', { class: 'card' }, h('h2', {}, t('Noteikumi', 'Rules')), facts(task), h('p', { class: 'muted' }, t('Laiks sākas tikai tad, kad atzīmējat startu.', 'The clock starts only when you mark the start.')), begin,
+                byCode && task.r.codeOk && button(t('Ierakstīt starta kodu', 'Type the start code'), () => typeCode(async code => { await register({ code }, 'code', code); draw(); })), button(t('Mainīt vārdu', 'Change the name'), () => { current.name = run.name; current.run = null; draw(); }, 'ghost'))];
     }
     function stopRows() {
         const { task, run } = current, seen = new Map(run.visits.map(v => [v.stopId, v]));
-        return h('ol', { class: 'go-progress' }, task.s.map(([id, point, role, points], i) => { const v = seen.get(id); return h('li', { class: v ? 'done' : '' }, h('b', {}, model.stopName(task, i)), h('span', {}, role === 2 && task.s[0][1] === point ? t('Finišs', 'Finish') : task.p[point].l), task.r.mode === 'score' && role === 1 && h('span', { class: 'muted' }, points + ' p.'), h('span', { class: 'go-when' }, v ? model.time(v.elapsedSec) + ' · ' + words(model.METHOD[v.method]) : '')); }));
+        return h('ol', { class: 'go-progress' }, task.s.map(([id, point, role, points], i) => { const v = seen.get(id); return h('li', { class: v ? 'done' : '' }, h('b', {}, model.stopName(task, i)), h('span', {}, role === 2 && task.s[0][1] === point ? t('Finišs', 'Finish') : task.p[point].l), valued(task) && role === 1 && h('span', { class: 'muted' }, points + ' p.'), h('span', { class: 'go-when' }, v ? model.time(v.elapsedSec) + ' · ' + words(model.METHOD[v.method]) : '')); }));
     }
     function runView() {
         const { task, run } = current, next = model.nextIndex(task, run), left = model.missing(task, run).length, total = task.s.filter(s => s[2] === 1).length, points = task.s.filter(s => s[2] === 1 && run.visits.some(v => v.stopId === s[0])).reduce((n, s) => n + s[3], 0);
-        const limit = (task.r.limitMin || task.r.durationMin) * 60, clock = h('strong', { class: 'go-clock', role: 'timer' }), rest = h('span', { class: 'muted' });
+        const limit = (task.r.limitMin || task.r.durationMin) * 60, clock = h('strong', { class: 'go-clock', role: 'timer', hidden: !task.r.showClock }), rest = h('span', { class: 'muted', hidden: !task.r.showClock });
         const paint = () => { const s = Math.max(0, Math.floor((Date.now() - run.started) / 1000)), late = s > limit; clock.textContent = model.time(s); rest.textContent = late ? t('Atļautais laiks pārsniegts par ', 'Over the allowed time by ') + model.time(s - limit) : t('Atlicis ', 'Left ') + model.time(limit - s); clock.classList.toggle('late', late); };
-        paint(); tick = setInterval(() => { paint(); if (task.r.check !== 'qr') paintGps(); }, 1000);
-        if (task.r.check !== 'qr') startGps();
+        paint(); tick = setInterval(() => { paint(); if (model.taskGps(task)) paintGps(); }, 1000);
+        if (model.taskGps(task) || task.r.showPosition) startGps();
         lockScreen();
         const canvas = h('div', { class: 'go-map' });
         if (task.mp && mapOpen) requestAnimationFrame(() => showMap(canvas, task, { tools: task.mp.t }));
-        const finishByButton = task.r.finishBy === 'button' && (next < 0 || next === task.s.length - 1);
+        const finishByButton = task.r.finishBy === 'button' && (next < 0 || next === task.s.length - 1) && (task.r.earlyFinish || !model.required(task, run).length);
         const finish = () => ask({ title: t('Beigt distanci?', 'Finish the course?'), text: left ? t('Vēl nav apmeklēti kontrolpunkti: ', 'Controls not visited yet: ') + left + '.' : '', ok: t('Beigt', 'Finish'), cancel: t('Turpināt distanci', 'Continue the course'), run: () => end(false) });
-        return [h('section', { class: 'card go-now' }, h('div', { class: 'row' }, clock, h('div', { class: 'spacer' }), h('span', { class: 'go-count' }, (total - left) + ' / ' + total + ' KP' + (task.r.mode === 'score' ? ' · ' + points + ' p.' : ''))), rest,
+        return [h('section', { class: 'card go-now' }, h('div', { class: 'row' }, clock, h('div', { class: 'spacer' }), h('span', { class: 'go-count' }, (total - left) + ' / ' + total + ' KP' + (valued(task) ? ' · ' + points + ' p.' : ''))), rest,
                 next >= 0 ? h('div', { class: 'go-next' }, h('small', {}, t('Nākamais', 'Next')), h('b', {}, model.stopName(task, next)), h('span', {}, task.p[task.s[next][1]].l)) : h('p', { class: 'go-next' }, left ? t('Izvēlieties nākamo punktu paši.', 'Choose the next control yourself.') : t('Visi punkti apmeklēti. Dodieties uz finišu.', 'All controls visited. Go to the finish.'))), note(),
-            task.r.check !== 'qr' && h('div', { id: 'gps', class: 'notice' }),
-            h('div', { class: 'go-do' }, task.r.check !== 'gps' && button(t('Skenēt punkta kodu', 'Scan the control code'), () => scan(async v => { await take(v); draw(); }), 'primary lg', { 'data-run': 'scan' }), button(t('Ierakstīt kodu', 'Type the code'), () => typeCode(async code => { await register({ code }, 'code', code); draw(); }), task.r.check === 'gps' ? '' : 'lg', { 'data-run': 'code' }),
+            model.taskGps(task) && h('div', { id: 'gps', class: 'notice' }),
+            h('div', { class: 'go-do' }, task.s.some(s => model.taskCheck(task, s) !== 'gps') && button(t('Skenēt punkta kodu', 'Scan the control code'), () => scan(async v => { await take(v); draw(); }), 'primary lg', { 'data-run': 'scan' }), task.r.codeOk && button(t('Ierakstīt kodu', 'Type the code'), () => typeCode(async code => { await register({ code }, 'code', code); draw(); }), task.r.check === 'gps' ? '' : 'lg', { 'data-run': 'code' }),
                 finishByButton && button(t('Finišēt', 'Finish'), finish, 'primary lg', { 'data-run': 'finish' }), task.mp && button(mapOpen ? t('Aizvērt karti', 'Close the map') : t('Atvērt karti', 'Open the map'), () => { mapOpen = !mapOpen; draw(); }, 'lg')),
             task.mp && mapOpen && canvas, h('section', { class: 'card' }, h('h2', {}, t('Punkti', 'Controls')), stopRows()),
             h('p', { class: 'go-center' }, button(t('Beigt agrāk', 'Stop early'), () => ask({ title: t('Beigt distanci agrāk?', 'Stop the course early?'), text: t('Rezultātā būs redzams, ka distance nav pabeigta. Turpināt vairs nevarēs.', 'The result will show that the course was not finished. You cannot continue afterwards.'), ok: t('Beigt agrāk', 'Stop early'), cancel: t('Turpināt distanci', 'Continue the course'), run: () => end(true) }), 'ghost', { 'data-run': 'retire' }))];
@@ -307,12 +315,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const again = () => ask({ title: t('Sākt jaunu mēģinājumu?', 'Start a new attempt?'), text: (sent ? '' : t('Pārliecinieties, ka vadītājs rezultātu ir saņēmis. ', 'Make sure the instructor has received the result. ')) + t('Iepriekšējais mēģinājums paliek šajā telefonā.', 'The previous attempt stays on this phone.'), ok: t('Jauns mēģinājums', 'New attempt'), run: () => { current.done = [...current.done, run].slice(-20); current.run = null; message = null; offline = null; keep(); draw(); } });
         const short = button(t('Rādīt īso kodu', 'Show a short code'), async () => { short.disabled = true; try { shortBox.replaceChildren(h('p', { class: 'go-code' }, await routeShortcode.provider.put(text, { kind: 'submission' })), h('p', { class: 'muted' }, t('Nosauciet kodu vadītājam. Derīgs 30 minūtes, vienu reizi.', 'Tell the code to your instructor. Valid for 30 minutes, once.'))); } catch (e) { say(e.message, true); } short.disabled = false; });
         return [h('h1', {}, run.events.some(e => e.k === 'retired') ? t('Distance beigta agrāk', 'Course stopped early') : t('Distance pabeigta', 'Course finished')), h('p', { class: 'muted' }, task.n + ' · ' + run.name + ' · ' + run.pid), note(),
-            h('section', { class: 'card go-now' }, h('strong', { class: 'go-clock' }, model.time(run.finishSec)), h('p', {}, t('Apmeklēti kontrolpunkti: ', 'Controls visited: ') + (total - left) + ' / ' + total), h('p', { class: 'muted' }, t('Galīgo rezultātu apstiprina vadītājs.', 'The instructor confirms the final result.'))),
+            h('section', { class: 'card go-now' }, task.r.showResult !== 'none' && h('strong', { class: 'go-clock' }, model.time(run.finishSec)), task.r.showResult !== 'none' && h('p', {}, t('Apmeklēti kontrolpunkti: ', 'Controls visited: ') + (total - left) + ' / ' + total), h('p', { class: 'muted' }, t('Galīgo rezultātu apstiprina vadītājs.', 'The instructor confirms the final result.'))),
             h('section', { class: 'card' }, h('h2', {}, t('Nododiet rezultātu', 'Hand over the result')), task.ib && h('div', { class: 'notice ' + (sent ? 'ok' : 'warn'), 'data-run': 'sent' }, h('p', {}, sent?.done ? t('Vadītājs rezultātu ir saņēmis.', 'The instructor has received the result.') : sent ? t('Rezultāts nosūtīts. Gaida, kad vadītājs to saņems.', 'The result is sent. Waiting for the instructor to receive it.') : run.sendError === 'closed' ? t('Internetā šo rezultātu vairs nepieņem. Parādiet QR kodu vadītājam.', 'This result is no longer accepted online. Show the QR code to your instructor.') : t('Rezultāts vēl nav nosūtīts. Tas tiks nosūtīts, tiklīdz būs internets, vai parādiet QR kodu.', 'The result is not sent yet. It will be sent when there is internet, or show the QR code.')),
                     !sent?.done && button(sent ? t('Pārbaudīt', 'Check') : t('Nosūtīt', 'Send'), () => { if (navigator.onLine === false) say(t('Nav interneta. Parādiet QR kodu.', 'No internet. Show the QR code.'), true); else send(); })),
                 h('p', {}, t('Parādiet šo kodu vadītājam. Tas darbojas arī bez interneta.', 'Show this code to your instructor. It works without internet.')), routeGoUI.movingQr(text, t('Rezultāta QR kods', 'Result QR code')),
                 h('div', { class: 'row go-actions' }, button(t('Kopēt rezultāta kodu', 'Copy the result code'), async () => say(await routeGoUI.copyText(text) ? t('Nokopēts. Nosūtiet to vadītājam ziņā.', 'Copied. Send it to your instructor in a message.') : t('Neizdevās nokopēt.', 'Could not copy.')), '', { 'data-run': 'copy', 'data-link': text }), routeShortcode.url && short), shortBox),
-            h('section', { class: 'card' }, h('h2', {}, t('Punkti', 'Controls')), stopRows()), h('p', { class: 'go-center' }, button(t('Jauns mēģinājums', 'New attempt'), again, 'ghost', { 'data-run': 'again' }))];
+            task.r.showResult === 'full' && h('section', { class: 'card' }, h('h2', {}, t('Punkti', 'Controls')), stopRows()), (!task.r.attempts || current.done.length + 1 < task.r.attempts) && h('p', { class: 'go-center' }, button(t('Jauns mēģinājums', 'New attempt'), again, 'ghost', { 'data-run': 'again' }))];
     }
 
     // ---- Izvietotājs

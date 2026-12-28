@@ -35,7 +35,26 @@ RouteGo ir tikai būvē ar karti (`ROUTE_MAP=1` un `ROUTE_MAP_ENGINE`). Būvē b
 | GPS atzīme ar rādiusu un precizitātes slieksni, apzināts apstiprinājums, vieta kartē, jauktais režīms | G2 | Pārbaudīts ar simulētu GPS |
 | Digitāla karte: tiešsaistes vai vadītāja kartes fails, kas paliek telefonā | G2 | Pārbaudīts pārlūkā |
 | Brīva secība, rogainings, KP vērtības, kavējuma sods, diskvalifikācija, komanda ar dalībnieku sarakstu | G3 | Pārbaudīts pārlūkā un modelī |
+| Visi distances iestatījumi maināmi, sk. [2.1.](#21-iestatījumi); nederīgu skaitli izlabo ar paziņojumu | G1–G3 | Pārbaudīts pārlūkā un modelī |
+| Iestatījumu sagataves; visu noteikumu paņemšana no citas distances vai sākuma vērtībām | G3 | Pārbaudīts pārlūkā |
 | Ceļvedis: scenārijs «Distance dabā» ar vadīšanu pa pogām, LV un EN | G1 | Pārbaudīts pārlūkā |
+
+### 2.1. Iestatījumi
+
+Vadītājs maina katrai distancei; dalībnieks noteikumus redz pirms starta. Izdotā versija patur savus. Sākuma vērtības: `DEFAULTS` failā `apps/go/model.js`.
+
+| Grupa | Ko var iestatīt (sākuma vērtība) |
+|---|---|
+| Izpilde | Veids: noteikta secība, brīva, rogainings; viens vai komanda; nepareiza secība: neļaut vai ieskaitīt ar sodu (neļaut); starts un finišs ar pogu vai zīmi; mēģinājumu skaits (bez ierobežojuma); vai drīkst finišēt, ja trūkst KP (drīkst) |
+| KP un GPS | QR, GPS vai abi; rādiuss (**30 m**); sliktākā precizitāte (**15 m**); vai der rakstītais kods (der) |
+| Katra pietura | Punkti, piezīme, savs atzīmēšanās veids un rādiuss, obligāts KP rogainingā |
+| Laiks | Paredzētais (60 min) un atļautais laiks; starta sākums un beigas; vai dalībnieks redz laiku |
+| Punkti un sodi | Kavējuma sods (**1 punkts minūtē**), par cik minūtēm, minūtes bez soda, sods par neapmeklētu KP un par nepareizu secību |
+| Diskvalifikācija | Pēc kavējuma; pēc neapmeklēto KP skaita (izslēgta) |
+| Karte un instrumenti | Izdrukāta, telefonā vai bez kartes; kompass, koordinātu noteicējs, lineāls, transportieris; ko rāda: nosaukumus, aprakstus, KP kartē, maršruta līniju, paša vietu |
+| Rezultāts | Ko dalībnieks redz pēc finiša: visu, tikai laiku un KP skaitu, neko; vietas pēc punktiem vai KP skaita |
+
+Nemaināmi ar nolūku: GPS atzīmi vienmēr apstiprina dalībnieks; ceļu neglabā; pamešanu («Beigt agrāk») neliedz; gala vērtējumu apstiprina vadītājs.
 
 ## 3. Kas nav pabeigts
 
@@ -60,12 +79,12 @@ Tabula ar avotiem ir [ROUTE-TAKEOVER.md](ROUTE-TAKEOVER.md#5-routego). MISIJA (`
 | `apps/go/run/` | Dalībnieka un izvietotāja lapa `/routego/run/`, darbs bez interneta (`sw.js`) |
 | `apps/go/master.js` | Rezultāti un grupas bloks RouteMaster |
 | `apps/go/ui.js`, `go.css` | Kopīgie elementi |
-| `tests/go-model.cjs`, `go-flow.cjs`, `go-modes.cjs` | Testi |
+| `tests/go-model.cjs`, `go-flow.cjs`, `go-modes.cjs`, `go-settings.cjs` | Testi |
 
 | Mainīti kopīgie | Kas |
 |---|---|
 | `scripts/build-test-site.mjs` | RouteGo lapu būve |
-| `apps/master/backup.js`, `merge.js`, `sync.js` | Trīs jauni ieraksti kopijā un Drive |
+| `apps/master/backup.js`, `merge.js`, `sync.js` | Četri jauni ieraksti kopijā un Drive |
 | `apps/master/intake.js`, `entry.js` | RouteGo rezultāta saņemšana, rezultātu un grupas bloks |
 | `apps/map/main.js`, `ui.js` | **Studio**: poga «Izmantot RouteGo» un atgriešanās uz distanci, ap 15 rindām |
 | `apps/guide/*`, `tests/guide.cjs` | Scenārijs |
@@ -78,6 +97,7 @@ Visi ar īsto dzinēju 0.32.0, izdomātiem datiem un servera kopiju atmiņā.
 |---|---|
 | `go-model`, `sync-merge` (bez pārlūka) | sekmīgi |
 | `go-flow`: Studio → distance → zīmes → izvietotājs → dalībnieks bez interneta → rezultāts → apstiprinājums; GPS | sekmīgi |
+| `go-settings`: visi iestatījumi, robežas, sagataves, izdotās versijas nemainība, dalībnieka telefons pēc šiem noteikumiem | sekmīgi |
 | `go-modes`: rogainings komandai ar kartes failu un simulētu režģi, brīva secība otrai grupai, kartes maiņa | sekmīgi |
 | `guide` daļas `map-online`, `go-course` | sekmīgi |
 | Studio: `routemap-ui`, `map-context`, `map-group`, `map-nav`, `map-remote` | sekmīgi |
@@ -90,7 +110,7 @@ Visi ar īsto dzinēju 0.32.0, izdomātiem datiem un servera kopiju atmiņā.
 
 - **Uzticamība.** Dalībnieka telefonā esošos datus prasmīgs lietotājs var mainīt. QR un rakstīts kods pierāda, ka dalībnieks zina zīmes kodu; vadītāja ierīce to pārbauda pret īsto kodu. GPS atzīme un laiks ir paša telefona apgalvojums. Uzdevumā ir tikai kodu nospiedumi; īsā koda nospiedumu ar lielu skaitļošanu var uzminēt, tāpēc svarīgām sacensībām derīga ir QR metode un redzams metodes veids.
 - **Ko redz dalībnieks.** GPS distances uzdevumā jābūt KP koordinātām, citādi telefons nevar pārbaudīt attālumu. Ja KP vietas jāslēpj, izvēlas QR.
-- **GPS precizitāte un kartes precizitāte ir divas dažādas kļūdas.** Telefona kļūda (`accuracy`) atklātā vietā parasti ir daži metri, mežā un pie ēkām lielāka; tā ir pie katras atzīmes. Kalibrētas kartes kļūda ir Studio aprēķinātais pārbaudes punktu novirzes lielums, un tā pārbīda KP vietu visiem dalībniekiem vienādi. Rādiusam jābūt lielākam par abu summu. Karti bez ģeogrāfiskas piesaistes (tikai mērogs) GPS neļauj izvēlēties. Mācību režģa skaitļus GPS nelieto: attālumu rēķina no īstās vietas.
+- **GPS precizitāte un kartes precizitāte ir divas dažādas kļūdas.** Telefona kļūda (`accuracy`) atklātā vietā parasti ir daži metri, mežā un pie ēkām lielāka; tā ir pie katras atzīmes. Kalibrētas kartes kļūda ir Studio aprēķinātais pārbaudes punktu novirzes lielums, un tā pārbīda KP vietu visiem dalībniekiem vienādi. Rādiusam jābūt lielākam par abu summu. Ar 15 m slieksni telefons mežā var ilgi nedot atzīmi; tad der rakstītais kods vai lielāks skaitlis. Karti bez ģeogrāfiskas piesaistes (tikai mērogs) GPS neļauj izvēlēties. Mācību režģa skaitļus GPS nelieto: attālumu rēķina no īstās vietas.
 - **Tiešsaistes karte bez interneta.** Kartes flīzes telefonā nesaglabā, jo to neļauj karšu serveru noteikumi. Dalībnieks to redz pirms starta. Bez interneta strādā papīra karte vai vadītāja kartes fails.
 - iPhone var izdzēst vietnes datus, ja to ilgi neatver. Rezultātu jānodod tajā pašā dienā.
 
@@ -102,9 +122,9 @@ Līdz atbildei strādā ieteikums; katru var nomainīt vienā vietā (`DEFAULTS`
 |---|---|---|
 | L3 | Pirmās distances veids | Noteikta secība ar QR |
 | L4 | Ja QR nav nolasāms | 6 zīmju kods zem QR; rezultātā redzams «Rakstīts kods» |
-| L5 | GPS rādiuss un sliktākā pieļaujamā precizitāte | 30 m un 35 m; dalībnieka ceļu neglabā |
+| L5 | GPS rādiuss un sliktākā pieļaujamā precizitāte | **Pieņemts 2026-12-28:** 30 m un 15 m kā sākuma vērtības, vadītājs maina; ceļu neglabā |
 | L8 | Formātu nosaukumi | `go.course`, `go.issue`, `go.task`, `go.result` ar `schema` un `v` |
-| L20 | Sods par kavējumu, ja norādīts laiks | 1 punkts minūtē, bez diskvalifikācijas |
+| L20 | Sods par kavējumu, ja norādīts laiks | **Pieņemts 2026-12-28:** 1 punkts minūtē kā sākuma vērtība, vadītājs maina |
 | L21 | **Atsevišķa testa adrese** | **Pieņemts 2026-12-28:** izveidota `routego-tests` |
 
 Dienas limits (100 000 pieprasījumu) ir kopīgs ar Studio testa vidi.
@@ -161,6 +181,7 @@ Viena kopīga pārbaude, ap 60 minūtēm. Vajag datoru, divus telefonus (vēlams
 | 9 | Pārskati un apstiprini rezultātu | Redzams laiks, KP un kā katrs atzīmēts |
 | 10 | Izveido otru distanci ar GPS, izej ar abiem telefoniem | Piedāvā atzīmi tikai pie KP; pats neatzīmē. Pieraksti attālumu un precizitāti katrā KP |
 | 11 | Izveido rogainingu komandai ar īsu laiku un nokavē | Punkti saskaitīti, sods atņemts |
-| 12 | Paskaties dalībnieka lapu saulē, tumšajā režīmā un angliski | Viss salasāms |
+| 12 | Distancē maini iestatījumus pēc savām vajadzībām, saglabā tos kā sagatavi, izveido citu distanci un paņem sagatavi | Visi noteikumi ir tādi paši; jau izdotā versija nav mainījusies |
+| 13 | Paskaties dalībnieka lapu saulē, tumšajā režīmā un angliski | Viss salasāms |
 
 Vissvarīgākais ir 6., 7. un 10. solis: tos dators pārbaudīt nevar.

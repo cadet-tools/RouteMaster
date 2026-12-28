@@ -77,6 +77,7 @@ Kods un pārbaude: `apps/go/model.js`, `apps/go/store.js`; paraugi ar pārbaudi:
 |---|---|---|---|
 | `go.course` | `route-suite:v1:go-course:<id>` | Maināma distance: karte, noteikumi, pieturas, KP kodi | Vadītājs |
 | `go.issue` | `route-suite:v1:go-issue:<id>` | Izdota versija: distances kopija, aktivitāte un grupa, atslēga, dalībnieka uzdevums. Mainās tikai `closed` | Vadītājs |
+| `go.preset` | `route-suite:v1:go-preset:<id>` | Nosaukta noteikumu sagatave bez starta laika | Vadītājs |
 | `go.results` | `route-suite:v1:go-results:<id>` | Šīs versijas rezultāti un izvietošanas stāvoklis | Vadītājs |
 | `go.task` | saite `#go=1&task=` vai īsais kods | Tikai nosaukti lauki, sk. zemāk | Dalībnieks |
 | `go.place` | saite `#go=1&place=` | KP apraksti, marķējums dabā, vadītāja piezīmes, kodu nospiedumi | Izvietotājs |
@@ -89,12 +90,14 @@ Kods un pārbaude: `apps/go/model.js`, `apps/go/store.js`; paraugi ar pārbaudi:
   "schema": "go.course", "v": 1, "id": "go-1a2b", "name": "Meža aplis", "note": "", "status": "active", "revision": 3,
   "created": "2026-12-28T08:00:00.000Z", "updated": "2026-12-28T09:00:00.000Z", "copiedFrom": null,
   "map": {"projectId": "map-1", "publishedMapId": "pub-3", "routeId": "rt-1"},
-  "rules": {"mode": "order", "check": "qr", "radiusM": 30, "accuracyM": 35, "durationMin": 60, "limitMin": 0, "penalty": 1, "dqMin": 0,
+  "rules": {"mode": "order", "check": "qr", "radiusM": 30, "accuracyM": 15, "durationMin": 60, "limitMin": 0, "penalty": 1, "dqMin": 0,
     "who": "person", "startBy": "button", "finishBy": "code", "map": "paper", "tools": [],
-    "showNames": true, "showLegend": true, "showRoute": true, "showPosition": false},
+    "showNames": true, "showLegend": true, "showRoute": true, "showPosition": false, "showPoints": true, "showClock": true, "showResult": "full", "rank": "points",
+    "codeOk": true, "wrongOrder": "block", "orderPenalty": 0, "earlyFinish": true, "attempts": 0, "openFrom": 0, "openTo": 0,
+    "graceMin": 0, "penaltyEach": 1, "missPenalty": 0, "dqMissing": 0},
   "stops": [
     {"stopId": "s1", "pointId": "p-start", "role": "start", "points": 0, "note": "", "action": null},
-    {"stopId": "s2", "pointId": "p-1", "role": "control", "points": 1, "note": "Aiz akmens", "action": null},
+    {"stopId": "s2", "pointId": "p-1", "role": "control", "points": 1, "note": "Aiz akmens", "action": null, "check": "", "radiusM": 0, "must": false},
     {"stopId": "s3", "pointId": "p-fin", "role": "finish", "points": 0, "note": "", "action": null}
   ],
   "secrets": {"p-1": {"token": "14 zīmes QR kodam", "code": "6 zīmes"}}
@@ -114,6 +117,7 @@ Kods un pārbaude: `apps/go/model.js`, `apps/go/store.js`; paraugi ar pārbaudi:
 ```
 
 - `mode`: `order`, `free`, `score`. `check`: `qr`, `gps`, `any`. `method`: `qr`, `code`, `gps`, `button`. QR un koda atzīmei ir `proof`, ko pārbauda vadītāja ierīce.
+- Ja noteikuma vai pieturas lauka nav, tas nozīmē `BASE` vērtību failā `apps/go/model.js`; tās nedrīkst mainīt. Uzdevuma saitē ir tikai lauki, kas no tām atšķiras. Pieturas `check` `""` un `radiusM` 0 nozīmē distances kopējo.
 - `limitMin` 0 nozīmē to pašu, kas `durationMin`; `dqMin` 0 nozīmē bez diskvalifikācijas.
 - `actions` ieraksts: `{stopId, id, revision, try, elapsedSec, status: "open" | "answered" | "skipped", answer}`. Pašlaik tukšs.
 - Rezultātu atpazīst pēc `attempt`. Tas pats saturs vēlreiz neko nemaina; cits saturs ar to pašu `attempt` paliek `other`, un to izskata vadītājs.
@@ -121,7 +125,7 @@ Kods un pārbaude: `apps/go/model.js`, `apps/go/store.js`; paraugi ar pārbaudi:
 
 **Dalībnieka uzdevumā (`go.task`) ir:** distances nosaukums un apraksts, noteikumi, pieturu secība un vērtības, publiskā atslēga, kodu nospiedumi, kartes atsauce; nosaukumi un apraksti tikai tad, ja vadītājs tos atļauj; koordinātas tikai GPS distancei. **Nav:** kodu, marķējuma dabā, piezīmju, privātās atslēgas, aktivitātes, grupas vai citu dalībnieku datu.
 
-**Drive un kopija:** trīs `route-suite:v1:go-*` atslēgas. `go-issue` ir nemainīga; `go-results` apvieno pa rezultātiem un KP; ja vienu distanci mainīja abās ierīcēs, jautā vadītājam.
+**Drive un kopija:** četras `route-suite:v1:go-*` atslēgas. `go-issue` ir nemainīga; `go-results` apvieno pa rezultātiem un KP; ja vienu distanci mainīja abās ierīcēs, jautā vadītājam.
 
 ### Darbība
 

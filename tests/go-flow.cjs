@@ -127,7 +127,7 @@ async function flow({ browser, site }, pages) {
     assert.match(await leader.locator('#main').innerText(), /Izvietots: 2 \/ 4/);
 
     // GPS: tuvums tikai piedāvā; vājš signāls un liegta piekļuve nebloķē rakstīto kodu.
-    await leader.goto(site + 'routego/?' + from + '#' + courseId); await leader.getByLabel('Atzīmēšanās').selectOption('gps'); await leader.locator('[data-rule=map]').selectOption('digital');
+    await leader.goto(site + 'routego/?' + from + '#' + courseId); await leader.locator('[data-rule=check]').selectOption('gps'); await leader.locator('[data-rule=map]').selectOption('digital');
     await look(leader, 'vaditajs-gps'); await leader.locator('[data-go=save]').click(); await leader.locator('.go-save').waitFor({ state: 'hidden' });
     await leader.locator('.go-tabs').getByRole('link', { name: 'Izdošana' }).click(); await leader.locator('[data-go=issue]').click(); await leader.waitForURL(url => /#issue\//.test(url.hash) && !url.hash.includes(issueId)); await leader.locator('[data-go=copy]').waitFor();
     const second = await leader.locator('[data-go=copy]').getAttribute('data-link');
