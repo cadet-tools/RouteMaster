@@ -32,7 +32,10 @@ const files = (await readdir(folder, { recursive: true, withFileTypes: true })).
     .map(f => '/' + (f.parentPath + '/' + f.name).split('/dist-test/site/')[1].replace(/^\/+/, ''));
 assert.ok(files.length > 300, 'the build is complete');
 for (let i = 0; i < files.length; i += 25) await Promise.all(files.slice(i, i + 25).map(async path => {
-    const { status } = await ask(path.split('/').map(encodeURIComponent).join('/'));
+    const read = async () => (await ask(path.split('/').map(encodeURIComponent).join('/'))).status;
+    let status = await read();
+    // An icon that is new in this version is missing (404) until the version reaches every server. A closed file is never asked twice.
+    for (let tries = 0; !local && open.test(path) && status === 404 && tries < 45; tries++) { await new Promise(done => setTimeout(done, 2000)); status = await read(); }
     assert.equal(status, open.test(path) ? 200 : 401, path);
 }));
 // Addresses made to look like an open file do not open a closed one.
