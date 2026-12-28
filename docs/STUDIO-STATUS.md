@@ -74,6 +74,15 @@ Piezīmes par 5.19.492, izlabots versijā 5.19.496:
 | Vai koordinātas var atbilst dabai | variants «Visa karte, īstās koordinātas», līnijas ar 3 cipariem |
 | Kartei ir bezjēdzīgas tukšas malas | «Apgriezt karti» kreisajā joslā, «Noformējumā», «Slāņos» un drukā; atsevišķi no režģa laukuma |
 
+Aprobācijā par 5.19.496 konstatēts, **vēl nav labots** (labo pēc aprobācijas):
+
+| Kas notiek | Kas jāizdara |
+|---|---|
+| Jauna izdruka nelielai savai kartei sākas 1:25 000, karte lapā ir ap 5,6 × 3,2 cm, un paziņojuma nav | sākt ar mērogu, kurā karte aizpilda lapu un kvadrāts ir 4 cm; paziņojumu rādīt arī tad, ja karte aizņem mazu daļu lapas |
+| «Visa karte lapā» izvēlas 1:6900, kvadrāts ir 29 mm; blakus poga «Iestatīt mērogu 1:25 000» atgriež mazo karti | «Visa karte lapā» uzreiz piedāvā variantus, kuros noteicējs der; pogu 1:25 000 nerādīt, ja karte tad kļūst sīka |
+| «Visa karte lapā» ietilpina arī faila baltās malas | pirms tam piedāvāt apgriezt atrastās tukšās malas |
+| Līniju numuri jaukti: 10, 102, 104, 11 | vienā izdrukā visiem numuriem vienāds ciparu skaits: 100, 102, 104, 110 |
+
 Neaizpildīts vai izlaists: C8–C10, D1, D2, E1, F3–F6, G1–G5, H5, I1–I3, L1–L4, M2–M4 un viss ceļveža bloks N1–N15.
 
 ## Īpašnieka piezīmes aprobācijā (2026-12-26)
