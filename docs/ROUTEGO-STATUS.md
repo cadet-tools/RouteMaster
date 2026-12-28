@@ -130,13 +130,13 @@ Līdz atbildei strādā ieteikums; katru var nomainīt vienā vietā (`DEFAULTS`
 | L20 | Sods par kavējumu, ja norādīts laiks | **Pieņemts 2026-12-28:** 1 punkts minūtē kā sākuma vērtība, vadītājs maina |
 | L21 | **Atsevišķa testa adrese** | **Pieņemts 2026-12-28:** izveidota `routego-tests` |
 
-Dienas limits (100 000 pieprasījumu) ir kopīgs ar Studio testa vidi.
+Cloudflare kontam pēc īpašnieka informācijas ir Workers Paid, tāpēc agrākais 100 000 pieprasījumu dienas ierobežojums vairs neattiecas. Mēneša kvota ir kopīga ar Studio testa vidi (`docs/TEST-ENV.md` zarā `main`, PR 95).
 
 ## 9. Nākamais solis
 
 1. Īpašnieks iziet 11. sadaļu testa adresē.
 2. Salabot aprobācijas piezīmes.
-3. Ja Studio zars pa to laiku mainījies: `git fetch origin claude/project-thread-yow1nj && git merge FETCH_HEAD`, pārbūvēt ar jauno `engine.lock.json` versiju, palaist `go-flow`, `go-modes`, `routemap-ui`.
+3. Pirms integrācijas ar Studio izstrādātāju saskaņo datu līgumu, `engine.lock.json` un kopīgo saskarņu izmaiņas; `main` dokumentos (PR 95) ir jaunākā infrastruktūras kārtība. Ja Studio zars pa to laiku mainījies: `git fetch origin claude/project-thread-yow1nj && git merge FETCH_HEAD`, pārbūvēt ar jauno `engine.lock.json` versiju, palaist `go-flow`, `go-modes`, `routemap-ui`.
 
 
 

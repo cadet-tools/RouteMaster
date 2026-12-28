@@ -25,13 +25,13 @@ flowchart LR
 
 ## RouteGo adrese
 
-<https://routego-tests.cadet-latvia.workers.dev>, īpašnieka atļauja 2026-12-28. Atsevišķs Worker `routego-tests` tajā pašā bezmaksas kontā.
+<https://routego-tests.cadet-latvia.workers.dev>, īpašnieka atļauja 2026-12-28. Atsevišķs Worker `routego-tests` tajā pašā Cloudflare kontā.
 
 - To izvieto tikai `.github/workflows/routego-env.yml` no zara `claude/project-thread-ul0i95`. `routemaster-tests` un publisko vidi tas neaiztiek.
 - Lieto to pašu `test-env/` kodu ar `TEST_ENV=routego`: savs `test-env/routego/wrangler.json` un sākumlapa, sava datu glabātuve, vienmēr iebūvētais serveris (īsto testa Apps Script nelieto), bez V2.
 - Piekļuves frāze ir tā pati, bet jāievada atsevišķi. Dalībnieki un izvietotāji to ievada vienreiz, **pirms** iet ārā: bez interneta ieejas lapa nestrādā.
 - Google sinhronizācija tur nestrādā, jo adrese nav Google klientā.
-- Dienas limits ir kopīgs visam kontam. Izmaiņas tikai dokumentos neko neizvieto.
+- Pieprasījumu kvota ir kopīga visam kontam. Izmaiņas tikai dokumentos neko neizvieto.
 - Atslēgšana: izdzēst darbplūsmu un Cloudflare panelī Worker `routego-tests`.
 
 ## Cloudflare dienas limits
