@@ -26,6 +26,8 @@ const mapEngineCode = routeMap ? await readMapEngine({ file: process.env.ROUTE_M
 // RouteTools and RouteDemo (docs/ROUTETOOLS-ROUTEDEMO-STATUS.md): off unless ROUTE_TOOLS_DEMO=1, because the owner has not approved them yet.
 const toolsDemo = process.env.ROUTE_TOOLS_DEMO === '1';
 const demoPack = toolsDemo ? await readDemoPack({ dir: process.env.ROUTE_DEMO_PACK, lock: new URL('demo.lock.json', root), engine: new URL('engine.lock.json', root), unpinned: process.env.ROUTE_DEMO_PACK_UNPINNED === '1' }) : null;
+// The guide shows the scenarios of these modules only when they are in the build.
+const guideModules = toolsDemo ? ['RouteTools', ...(demoPack ? ['RouteDemo'] : [])] : [];
 if (toolsDemo && !demoPack) console.warn('No ROUTE_DEMO_PACK: RouteDemo is not in this build.');
 if (toolsDemo && !mapEngineCode) throw Error('ROUTE_TOOLS_DEMO needs ROUTE_MAP=1 and the map engine');
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
@@ -302,6 +304,7 @@ async function addFamily(dir, brand, tool) {
 // The guide (docs/USER-GUIDE.md) for the instructor tools, never for RouteWrite. It needs family.js, so it comes right after it.
 async function addGuide(dir, before) {
     for (const name of ['content.js', 'guide.js', 'guide.css']) await cp(new URL('apps/guide/' + name, root), join(dir, name.replace('content', 'guide-content')));
+    if (guideModules.length) await edit(dir, 'guide-content.js', code => replace(code, 'const built = [];', 'const built = ' + JSON.stringify(guideModules) + ';'));
     await edit(dir, 'index.html', html => replace(replace(html, '</head>', '<link rel="stylesheet" href="guide.css?v=' + version + '"></head>'), before,
         '<script src="guide-content.js?v=' + version + '"></script>\n<script src="guide.js?v=' + version + '"></script>\n' + before));
 }

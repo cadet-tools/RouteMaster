@@ -1,13 +1,13 @@
 // Ceļvedis (docs/USER-GUIDE.md): izvēlies vai apraksti, ko gribi izdarīt, un rīks ved pa īstajām pogām.
-// Darbojas RouteMaster, RouteCards, RouteCheck un RouteMap Studio; RouteWrite to neielādē. Saturs ir content.js.
+// Darbojas RouteMaster, RouteCards, RouteCheck, RouteMap Studio, RouteTools un RouteDemo; RouteWrite to neielādē. Saturs ir content.js.
 // Aktīvais ceļš ir šīs cilnes sessionStorage (iet līdzi no lapas uz lapu), izietie scenāriji ir localStorage šajā ierīcē.
 const routeGuide = (() => {
     if (window.top !== window) return null;
-    const { scenarios: every, planned, needs } = routeGuideContent;
-    const root = document.documentElement.dataset.familyRoot || (/\/(routemap|routecards|routecheck)\//.test(location.pathname) ? '../' : './');
-    const app = /\/routemap\//.test(location.pathname) ? 'r' : /\/routecards\//.test(location.pathname) ? 'c' : /\/routecheck\//.test(location.pathname) ? 'k' : 'm';
+    const { scenarios: every, planned, needs, built } = routeGuideContent;
+    const root = document.documentElement.dataset.familyRoot || (/\/(routemap|routecards|routecheck|routetools|routedemo|learning)\//.test(location.pathname) ? '../' : './');
+    const app = /\/routemap\//.test(location.pathname) ? 'r' : /\/routecards\//.test(location.pathname) ? 'c' : /\/routecheck\//.test(location.pathname) ? 'k' : { routetools: 't', routedemo: 'd', learning: 'l' }[location.pathname.match(/\/(routetools|routedemo|learning)\//)?.[1]] || 'm';
     const hasMap = app === 'r' || (typeof routeFamily !== 'undefined' && !!routeFamily.tools?.find(([name]) => name === 'RouteMap')?.[1]);
-    const scenarios = every.filter(x => hasMap || x.tool !== 'map'), byId = id => scenarios.find(x => x.id === id), blocks = routeGuideContent.blocks.filter(b => scenarios.some(x => x.block === b.id));
+    const scenarios = every.filter(x => !x.tool || (x.tool === 'map' ? hasMap : built.includes(x.tool))), byId = id => scenarios.find(x => x.id === id), blocks = routeGuideContent.blocks.filter(b => scenarios.some(x => x.block === b.id));
     const en = () => document.documentElement.lang === 'en', t = pair => pair[en() ? 1 : 0], tr = (lv, english) => en() ? english : lv;
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const read = (store, key) => { try { return JSON.parse(store.getItem(key) || 'null'); } catch { return null; } };
@@ -161,6 +161,8 @@ const routeGuide = (() => {
     const mapTab = () => { const [id, tab] = location.hash.slice(1).split('/'); return /^map-/.test(id) ? tab || 'points' : ''; };
     function place() {
         if (app === 'r') return mapTab();
+        if (app === 'l') { const q = new URLSearchParams(location.search); return (q.get('topic') || 'topo-maps') + '/' + (q.get('part') || 'theory'); }
+        if (app === 't' || app === 'd') return '';
         if (app !== 'm') return typeof page === 'string' ? page : '';
         const [view, id] = location.hash.slice(1).split('/');
         return view === 'activities' && id ? 'activity' : view || 'overview';
@@ -175,20 +177,31 @@ const routeGuide = (() => {
             const x = byId(tour.q[tour.i]), routed = v => x?.route && v.points?.length > 1 || x?.tied && (v.source?.kind === 'online' || v.source?.calibration && v.source.georef !== 'scaled') || x?.own && v.source?.kind !== 'online' && v.source?.calibration ? 1 : 0;
             const last = tour.map || items(suite + 'map:').filter(([, v]) => v).sort((x, y) => routed(y[1]) - routed(x[1]) || String(y[1].updatedAt || '').localeCompare(String(x[1].updatedAt || '')))[0]?.[0];
             return root + 'routemap/' + (p && last ? '#' + last + (p === 'points' ? '' : '/' + p) : ''); }
+        if (a === 't' || a === 'd') return root + (a === 't' ? 'routetools/' : 'routedemo/');
+        if (a === 'l') { const [topic, part] = p.split('/'); return root + 'learning/?topic=' + topic + '&part=' + part; }
         if (p === 'activity') { const id = tour.activity || read(localStorage, suite + 'master')?.activities?.filter(x => !x.archived).at(-1)?.id; return root + '#activities' + (id ? '/' + id : ''); }
         return root + '#' + p;
     }
     const PLACES = { 'm:overview': ['Pārskats', 'Overview'], 'm:activities': ['Aktivitātes', 'Activities'], 'm:activity': ['Aktivitāte', 'Activity'], 'm:inbox': ['Iesniegumi', 'Submissions'], 'm:results': ['Rezultāti', 'Results'], 'm:settings': ['Iestatījumi', 'Settings'], 'm:data': ['Dati un kopija', 'Data and backup'],
         'c:editor': ['Maršruta kartīte', 'Route card'], 'c:settings': ['Vērtēšana un laiks', 'Grading and time'], 'c:qr': ['Uzdevumu sākšana', 'Starting assignments'], 'c:student': ['Izglītojamā skats', 'Participant view'], 'c:transfer': ['Skenēt pieprasījumus', 'Scan requests'], 'c:incidents': ['Pārkāpumi', 'Incidents'], 'c:permissions': ['Atļaujas', 'Permissions'], 'c:move': ['Pārsūtīšana', 'Transfer'], 'c:retake': ['Pārkārtot darbu', 'Retake'],
-        'k:transfer': ['Saņemt darbus', 'Receive works'], 'k:review': ['Rezultātu pārskats', 'Results review'], 'r:': ['Kartes', 'Maps'], 'r:points': ['Karte', 'Map'], 'r:route': ['Maršruts', 'Route'], 'r:style': ['Noformējums', 'Style'], 'r:print': ['Druka', 'Print'], 'r:versions': ['Versijas', 'Versions'], 'r:cards': ['Nodot RouteCards', 'Send to RouteCards'] };
+        'k:transfer': ['Saņemt darbus', 'Receive works'], 'k:review': ['Rezultātu pārskats', 'Results review'], 't:': ['RouteTools', 'RouteTools'], 'd:': ['RouteDemo', 'RouteDemo'], 'l:scale/examples': ['Mērogs un attālumi: piemēri', 'Scale and distance: examples'], 'r:': ['Kartes', 'Maps'], 'r:points': ['Karte', 'Map'], 'r:route': ['Maršruts', 'Route'], 'r:style': ['Noformējums', 'Style'], 'r:print': ['Druka', 'Print'], 'r:versions': ['Versijas', 'Versions'], 'r:cards': ['Nodot RouteCards', 'Send to RouteCards'] };
 
     // ---------- Vadīšana pa īstajām pogām ----------
+    // RouteDemo tāfele ir šīs pašas vietnes rāmī: tur meklē tāpat, tikai vietu pārrēķina uz ārējo lapu.
+    const board = () => { try { return document.getElementById('rdemo-board')?.contentDocument || null; } catch { return null; } };
+    const inner = e => e.ownerDocument !== document;
+    function rect(e) {
+        const r = e.getBoundingClientRect(); if (!inner(e)) return r;
+        const f = document.getElementById('rdemo-board').getBoundingClientRect();
+        return { left: r.left + f.left, right: r.right + f.left, top: r.top + f.top, bottom: r.bottom + f.top, width: r.width, height: r.height };
+    }
     const seen = e => e.checkVisibility ? e.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }) : !!e.getClientRects().length;
     function find(q) {
         const area = document.querySelector('dialog[open]:not(.rg-dialog)') || document;
         for (const part of q.target.split(' || ')) {
-            const [css, text] = part.split('~'), names = text?.split('|');
-            const list = [...document.querySelectorAll(css)].filter(e => !e.closest('.rg-tour') && (!names || names.some(n => (e.textContent.trim().startsWith(n) || e.getAttribute('aria-label') === n))));
+            const [path, text] = part.split('~'), names = text?.split('|'), onBoard = path.startsWith('board>'), css = onBoard ? path.slice(6) : path;
+            if (onBoard && area !== document) continue;
+            const list = [...((onBoard ? board() : document)?.querySelectorAll(css) || [])].filter(e => !e.closest('.rg-tour') && (!names || names.some(n => (e.textContent.trim().startsWith(n) || e.getAttribute('aria-label') === n))));
             // Mērķis aizvērtā sadaļā: sadaļu atver, lai pogu varētu redzēt.
             const shut = list.length && !list.some(seen) && list[0].closest('details:not([open])');
             if (shut && list[0].tagName !== 'SUMMARY') shut.open = true;
@@ -228,7 +241,7 @@ const routeGuide = (() => {
     }
     // Pogu nospiež pats lietotājs. Ja viņš jau dara kādu no nākamajiem soļiem šajā lapā, ceļvedis tiek līdzi.
     function acted(event, kind) {
-        const x = now(); if (!x || tour.s >= x.steps.length || !(event.target instanceof Element) || event.target.closest('.rg-tour, .rg-dialog')) return;
+        const x = now(); if (!x || tour.s >= x.steps.length || !event.target?.closest || event.target.closest('.rg-tour, .rg-dialog')) return;
         for (let i = tour.s; i < Math.min(x.steps.length, tour.s + 5); i++) {
             const q = x.steps[i];
             if (q.at !== x.steps[tour.s].at || !at(q)) break;
@@ -240,6 +253,8 @@ const routeGuide = (() => {
     }
     addEventListener('click', e => acted(e, 'click'), true);
     addEventListener('submit', e => acted(e, 'form'), true);
+    const watched = new WeakSet();
+    function watchBoard() { const page = app === 'd' && board(); if (page && !watched.has(page)) { watched.add(page); page.addEventListener('click', e => acted(e, 'click'), true); } }
 
     function mount() {
         // Atvērts logs pārējo lapu bloķē, tāpēc ceļvedis pārceļas tajā.
@@ -263,7 +278,7 @@ const routeGuide = (() => {
         if (app === 'm' && id[0] === 'activities' && id[1] && tour.activity !== id[1]) { tour.activity = id[1]; delete tour.card; save(); }
         const here = new URLSearchParams(location.search);
         if (app === 'c' && here.get('activity') && here.get('task') && here.get('task') !== new URLSearchParams(tour.card).get('task')) { tour.card = String(new URLSearchParams(['activity', 'group', 'task', 'return'].filter(k => here.get(k)).map(k => [k, here.get(k)]))); save(); }
-        mount();
+        mount(); watchBoard();
         const q = x.steps[tour.s], right = q && at(q), target = right ? find(q) : null, late = Date.now() - since > 1400;
         const mode = !q ? 'end' : target ? (target.disabled ? 'off' : 'ok') : !late ? 'wait' : right ? 'lost' : 'away';
         const key = [x.id, tour.s, mode, en(), !!tour.hide].join();
@@ -272,14 +287,14 @@ const routeGuide = (() => {
         // Pēc atvēršanas lapa vēl var pati pārvietoties (piemēram, uz QR), tāpēc pirmās sekundes mērķi tur redzamu, ja vien lietotājs neritina pats.
         if (target && !tour.hide) {
             if (shown !== target) { shown = target; first = Date.now(); }
-            const r = target.getBoundingClientRect();
+            const r = rect(target);
             if (Date.now() - first < 2600 && first > moved && (r.top < 70 || Math.min(r.bottom, r.top + 200) > innerHeight - 70 || hidden(target))) show();
         }
         lay();
     }
     // Poga var būt arī aiz ritināmas tabulas malas: vai tās vidū tiešām ir tā pati poga.
-    const hidden = e => { const r = e.getBoundingClientRect(); return r.height < innerHeight - 200 && !document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).some(x => e.contains(x) || x.contains(e) && x.closest('label') === x); };
-    const show = () => { const r = mark?.getBoundingClientRect(); if (r) mark.scrollIntoView({ block: r.height > innerHeight - 200 ? 'start' : 'center', inline: hidden(mark) ? 'center' : 'nearest', behavior: 'instant' }); };
+    const hidden = e => { const r = e.getBoundingClientRect(); return r.height < innerHeight - 200 && !e.ownerDocument.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).some(x => e.contains(x) || x.contains(e) && x.closest('label') === x); };
+    const show = () => { const r = mark && rect(mark); if (r) mark.scrollIntoView({ block: r.height > innerHeight - 200 ? 'start' : 'center', inline: hidden(mark) ? 'center' : 'nearest', behavior: 'instant' }); };
     for (const name of ['wheel', 'touchmove']) addEventListener(name, () => { moved = Date.now(); }, { capture: true, passive: true });
     function card(x, q, mode) {
         const n = x.steps.length, b = (id, label, cls = '') => `<button type="button" class="${cls}" data-rg="${id}">${label}</button>`;
@@ -297,7 +312,7 @@ const routeGuide = (() => {
     }
     function lay() {
         if (!view) return;
-        const ring = view.querySelector('.rg-ring'), box = view.querySelector('.rg-card'), r = mark?.isConnected ? mark.getBoundingClientRect() : null, W = innerWidth, H = innerHeight;
+        const ring = view.querySelector('.rg-ring'), box = view.querySelector('.rg-card'), r = mark?.isConnected ? rect(mark) : null, W = innerWidth, H = innerHeight;
         ring.hidden = tour?.hide || !r || r.bottom < 0 || r.top > H;
         const far = box.querySelector('.rg-show'); if (far) far.hidden = !r || (r.bottom > 40 && r.top < H - 40);
         if (r) { const x = Math.max(2, r.left - 6), y = Math.max(2, r.top - 6); Object.assign(ring.style, { left: x + 'px', top: y + 'px', width: Math.min(W - 2, r.right + 6) - x + 'px', height: Math.min(H - 2, r.bottom + 6) - y + 'px' }); }
@@ -381,7 +396,7 @@ const routeGuide = (() => {
     }
     // Poga galvenē visos rīkos, datorā ar nosaukumu, telefonā tikai zīme.
     function button() {
-        const before = document.querySelector('.route-find-btn') || (app === 'r' && document.querySelector('#theme, #language'));
+        const before = document.querySelector('.route-find-btn') || ('rtdl'.includes(app) && document.querySelector('#theme, #language'));
         if (!before || document.querySelector('.rg-btn') || document.body.classList.contains('choosing-workspace')) return;
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'iconbtn ghost rg-btn'; b.dataset.guideOpen = '';
