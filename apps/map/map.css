@@ -694,3 +694,6 @@
 .map-tips.is-list ol{grid-template-columns:1fr}
 .map-tips-look button{min-height:36px;padding:4px 12px;font-size:14px}
 @media (max-width:720px){.map-tips-look{display:none}}
+/* Tieva līnija caur roktura vidu atdala lapu no iestatījumiem */
+.map-print>.map-divider{background:linear-gradient(var(--line-strong),var(--line-strong)) center/1px 100% no-repeat}
+.map-print>.map-divider:is(:hover,:focus-visible,.is-dragged){background-image:linear-gradient(var(--accent),var(--accent))}
