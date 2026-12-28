@@ -40,11 +40,10 @@ module.exports = async ({ browser, site }) => {
         assert.match(await option('fitted').innerText(), /Lapā ir visa karte/); assert.match(await option('real').innerText(), /gandrīz visa karte: gar malām nogriežas līdz \d mm/);
         if (!phone) for (const height of [900, 720]) { await page.setViewportSize({ width: 1366, height }); await page.waitForTimeout(150); assert.ok(await choice.evaluate(x => [...x.querySelectorAll('.fit-card>button')].every(b => b.getBoundingClientRect().bottom <= x.getBoundingClientRect().bottom) && x.getBoundingClientRect().width < 900), 'all choices are visible without scrolling'); }
         assert.equal((await saved()).source.calibration.mapCrop, undefined, 'nothing is cropped before the choice');
-        // Without the crop the whole map with real coordinates leaves the page half empty: it says so and is never the recommended one.
+        // Without the crop the whole map with real coordinates would leave the page half empty, so it is not offered at all.
         await page.evaluate(() => { const real = routeMapCrop.find; routeMapCrop.find = async () => null; window.findAgain = () => { routeMapCrop.find = real; }; });
         await choice.getByRole('button', { name: 'Aizvērt' }).click(); await choice.waitFor({ state: 'detached' }); await page.getByRole('button', { name: 'Pielāgot karti lapai' }).first().click(); await choice.waitFor();
-        for (const card of await choice.locator('.fit-card').all()) if (/sīka, lapa paliek pustukša/.test(await card.innerText())) { assert.equal(await card.evaluate(x => x.classList.contains('is-best')), false); assert.equal(await card.getAttribute('data-variant'), 'real'); }
-        assert.match(await choice.innerText(), /sīka, lapa paliek pustukša/); assert.equal(await choice.locator('.is-best').getAttribute('data-variant'), 'fitted'); await page.evaluate(() => findAgain());
+        assert.deepEqual(await choice.locator('[data-variant]').evaluateAll(all => all.map(x => x.dataset.variant)), ['fitted', 'part']); assert.equal(await choice.getByText('pustukša').count(), 0); assert.equal(await choice.locator('.is-best').getAttribute('data-variant'), 'fitted'); await page.evaluate(() => findAgain());
         // Every visit to the print page asks again while the map does not fit; within a visit a closed window stays closed.
         for (const back of [() => page.reload(), async () => { await page.locator('.map-tabs a', { hasText: 'Karte' }).click(); await page.waitForTimeout(400); await page.locator('.map-tabs a', { hasText: 'Druka' }).click(); }]) {
             await choice.getByRole('button', { name: 'Aizvērt' }).click(); await choice.waitFor({ state: 'detached' });

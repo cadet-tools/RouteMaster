@@ -733,8 +733,9 @@ const routeMapPrint = (() => {
                     s ? [false, t('Koordinātas ir izdomātas, 1 km uzdevumā ir ', 'Coordinates are made up, 1 km in the task is ') + metres(1000 / s.factor) + t(' dabā', ' on the ground')] : [true, t('Koordinātas un attālumi atbilst dabai un GPS', 'Coordinates and distances match the ground and a GPS') + (page.stepM % 1000 ? t('. Līniju numuriem ir 3 cipari: 065 ir 6,5 km', '. Line numbers have 3 digits: 065 is 6.5 km') : '')]
                 ].filter(Boolean), run: () => { trials.delete(trialKey()); change(v.work); say(v.id === 'fitted' ? t('Režģis ir pielāgots lapai, kartītes atbildes pārrēķinātas.', 'The grid now fits the page and the card answers are recalculated.') : t('Saglabāts.', 'Saved.')); } });
             }
+            // Pustukšu lapu ar sīku karti nerāda, ja ir kaut viens variants, kas lapu aizpilda.
             // Divas vienādas lapas nerāda: «Tuvāk» ir lieka, ja tajā pašā mērogā redzama visa karte, un «kā tagad», ja tas pats ir pielāgotais režģis.
-            const drawn = made.filter(v => v.plan), of = x => drawn.find(v => v.id === x), ready = drawn.filter(v => !(v.id === 'part' && of('real')?.whole && of('real').scale <= v.scale) && !(v.id === 'whole' && !Number.isInteger(sim.factor)) && !(sim && v.id === 'fitted' && of('part')?.whole && of('part').fits));
+            const possible = made.filter(v => v.plan), large = possible.filter(v => v.share >= SMALL), drawn = large.length ? large : possible, of = x => drawn.find(v => v.id === x), ready = drawn.filter(v => !(v.id === 'part' && of('real')?.whole && of('real').scale <= v.scale) && !(v.id === 'whole' && !Number.isInteger(sim.factor)) && !(sim && v.id === 'fitted' && of('part')?.whole && of('part').fits));
             const best = (sim ? ['part', 'fitted', 'real'] : ['part', 'real', 'fitted']).map(x => ready.find(v => v.id === x)).find(v => v?.whole && v.fits && v.share >= SMALL); // pustukšu lapu neiesaka
             if (best) best.best = true;
             return ready;
@@ -750,8 +751,8 @@ const routeMapPrint = (() => {
             comparing = false;
             if (closed || document.querySelector('dialog[open]')) return;
             const list = variants(edges), p = current(), seen = seenMap(project().source), size = small(p) ? filled(project(), p.extent.scale) : 0;
-            if (!list.length) { say(t('Šai kartei šobrīd nav cita varianta. Pārbaudi mērogu un lapas izmēru sadaļā «Lapa un mērogs».', 'There is no other option for this map right now. Check the scale and the paper size under “Page and scale”.')); return; }
-            if (list.length < 2 && !byHand) return;
+            if (!list.length) { if (byHand) say(t('Šai kartei šobrīd nav cita varianta. Pārbaudi mērogu un lapas izmēru sadaļā «Lapa un mērogs».', 'There is no other option for this map right now. Check the scale and the paper size under “Page and scale”.')); return; }
+            if (list.length < 2 && !byHand && !size) return;
             asked.add(id);
             routeMapFit.open({ h, t, button, engine, files, variants: list, crop: cropMap, edges: !!edges, square: size ? t('Šajā mērogā karte aizņem tikai mazu daļu lapas, tāpēc uz papīra tā būtu sīka. Izvēlies, kā to palielināt.', 'At this scale the map takes only a small part of the page, so it would be tiny on paper. Choose how to make it larger.') : t('Šajā mērogā vai nu lapā nav visa maršruta, vai režģa kvadrāts neatbilst koordinātu noteicējam. Izvēlies, kas tev ir svarīgāk.', 'At this scale either the page does not hold the whole route or the grid square does not match the coordinate reader. Choose what matters more to you.') });
             document.querySelector('.fit-dialog')?.addEventListener('close', () => { fitOpen.classList.add('is-here'); setTimeout(() => fitOpen.classList.remove('is-here'), 6000); });

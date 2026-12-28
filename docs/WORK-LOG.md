@@ -1,9 +1,9 @@
 # RouteMaster darbu žurnāls
 
-## 2026-12-28 · Variantu logā trūka kartes (5.19.499, 5.19.500)
+## 2026-12-28 · Variantu logā trūka kartes (5.19.499–5.19.501)
 
 - **Kļūda**: «Tava karte» rādīja tikai režģi. Logs atvērās, pirms kartes fails bija nolasīts no ierīces; tāpēc neatrada arī tukšās malas, un pēc aizvēršanas poga rādīja citus variantus. Tagad logs failu sagaida, atverot lielu karti redzams «Ielādē tavu karti…», un, ja kartes nav, to pasaka.
-- **Ieteikums**: variantu, kurā karte ir sīka un lapa pustukša, vairs neiesaka, un tas ir uzrakstīts.
+- **Pustukša lapa** (5.19.501): variantu, kurā karte ir sīka, vairs nerāda; ja citu nav, pie tā ir brīdinājums un to neiesaka.
 - **Logs ir mazāks** (5.19.500): datorā varianti ar visām pogām ietilpst ekrānā bez ritināšanas; platums atbilst variantu skaitam.
 - **Pārbaudīts**: `map-small` ar lēnu faila nolasīšanu; ar iepriekšējo kodu tests kļūdu parāda.
 
