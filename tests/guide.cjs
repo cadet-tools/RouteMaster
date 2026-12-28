@@ -153,6 +153,12 @@ module.exports = async ({ browser, site }) => {
             1: async p => { const d = p.locator('dialog[open]'), png = await p.screenshot(); await d.locator('select').first().selectOption('file'); await d.locator('input[type=file]').setInputFiles({ name: 'skola.png', mimeType: 'image/png', buffer: png }); await d.getByLabel('Nosaukums').fill('Skolas karte'); },
             4: async p => { await shot(p, 'match'); await p.getByRole('button', { name: 'Atcelt', exact: true }).last().click(); await p.getByRole('button', { name: 'Noteikt tikai mērogu', exact: true }).waitFor(); await p.locator('.rg-card [data-rg=next]').click(); }
         } });
+        if (!only || only.includes('map-crop')) { // the own map gets a scale first; an online map cannot be cropped
+            await page.getByRole('button', { name: 'Noteikt tikai mērogu', exact: true }).click(); const b = await page.locator('.vcm-picture img.leaflet-image-layer').first().boundingBox();
+            for (const [x, y] of [[.2, .3], [.7, .3], [.2, .4], [.2, .8]]) { await page.mouse.click(b.x + b.width * x, b.y + b.height * y); await page.waitForTimeout(400); }
+            await page.locator('[data-part=done]').click(); await page.getByText('Kartes mērogs ir noteikts').first().waitFor();
+            await run('map-crop');
+        }
         await run('map-plan'); await run('map-path'); await run('map-look'); await run('map-lines'); await run('map-print'); await run('printer'); await run('map-card'); await run('map-simgrid');
     }
     await ctx.close();

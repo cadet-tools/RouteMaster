@@ -172,7 +172,7 @@ const routeGuide = (() => {
         if (a === 'c' && tour.card) { const to = new URLSearchParams(tour.card); to.set('view', p); return root + 'routecards/?' + to; }
         if (a === 'c' || a === 'k') return root + (a === 'c' ? 'routecards/' : 'routecheck/') + '?view=' + p + '&return=overview';
         if (a === 'r') { // Laika plānam un kartītei vajag karti ar maršrutu, režģim karti ar koordinātām.
-            const x = byId(tour.q[tour.i]), routed = v => x?.route && v.points?.length > 1 || x?.tied && (v.source?.kind === 'online' || v.source?.calibration && v.source.georef !== 'scaled') ? 1 : 0;
+            const x = byId(tour.q[tour.i]), routed = v => x?.route && v.points?.length > 1 || x?.tied && (v.source?.kind === 'online' || v.source?.calibration && v.source.georef !== 'scaled') || x?.own && v.source?.kind !== 'online' && v.source?.calibration ? 1 : 0;
             const last = tour.map || items(suite + 'map:').filter(([, v]) => v).sort((x, y) => routed(y[1]) - routed(x[1]) || String(y[1].updatedAt || '').localeCompare(String(x[1].updatedAt || '')))[0]?.[0];
             return root + 'routemap/' + (p && last ? '#' + last + (p === 'points' ? '' : '/' + p) : ''); }
         if (p === 'activity') { const id = tour.activity || read(localStorage, suite + 'master')?.activities?.filter(x => !x.archived).at(-1)?.id; return root + '#activities' + (id ? '/' + id : ''); }

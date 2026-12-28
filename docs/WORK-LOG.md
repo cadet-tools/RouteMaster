@@ -1,6 +1,6 @@
 # RouteMaster darbu žurnāls
 
-## 2026-12-28 · Sava karte uz papīra: izvēle ar attēliem un kartes apgriešana (5.19.495)
+## 2026-12-28 · Sava karte uz papīra: izvēle ar attēliem un kartes apgriešana (5.19.496)
 
 Īpašnieka piezīme par 5.19.492: «Visa karte lapā» samazina arī režģi, un koordinātu noteicējs vairs neder; rīkam tas jāatrisina un jāpaskaidro lietotājam, nevis tikai jāuzraksta. Dzinējs 0.30.0. Publiskā 5.18.0 nav mainīta.
 
