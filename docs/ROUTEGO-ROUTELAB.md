@@ -1,6 +1,6 @@
 # RouteGo, RouteLab un RouteAction
 
-Stāvoklis 2026-12-26: **plānoti moduļi, koda nav.** Šis dokuments apraksta katru moduli un to, uz kā to būvēt. Secība un gatavības kritēriji ir [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md), pārņemamais kods [ROUTE-TAKEOVER.md](ROUTE-TAKEOVER.md), formāti [ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md). RouteDemo un RouteTools: [ROUTEDEMO-ROUTETOOLS.md](ROUTEDEMO-ROUTETOOLS.md).
+Stāvoklis: apraksts sākotnēji sagatavots 2026-12-26; RouteGo G1–G3 tagad ir atsevišķā izstrādes zarā (PR 94), nevis publicētajā laidienā. RoutePlay ir plānots vēlāks modulis. Šis dokuments apraksta katru moduli un to, uz kā to būvēt. Secība un gatavības kritēriji ir [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md), pārņemamais kods [ROUTE-TAKEOVER.md](ROUTE-TAKEOVER.md), formāti [ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md). RouteDemo un RouteTools: [ROUTEDEMO-ROUTETOOLS.md](ROUTEDEMO-ROUTETOOLS.md).
 
 Līdz 2026-12-26 šis bija nākamā posma sagatave ar atvērtiem jautājumiem. Tos tagad risina plāna 7. sadaļa.
 
@@ -17,6 +17,8 @@ Vietas saskarnē: `routeFamily.tools` (`apps/family/family.js`); moduļu pārska
 Saknes `app.js` un `style.css` ir agrākais prototips; no tiem neko nepārņem.
 
 ## 2. RouteGo
+
+Pašreizējo Go dalībnieka skatu izstrādā un aprobē bez izmaiņām. Vēlāk praktisko izpildes skatu paredzēts pārņemt [RoutePlay](ROUTEPLAY.md), kur Go paliek distances un noteikumu avots; izvietotājs paliek Go.
 
 **Uzdevums:** praktiska orientēšanās. Studio dod karti, KP un maršrutu; RouteGo tos pārvērš distancē, pavada dalībnieku un atdod rezultātu.
 
@@ -44,7 +46,7 @@ Saknes `app.js` un `style.css` ir agrākais prototips; no tiem neko nepārņem.
 - Tēmas, materiālu ID un ģeneratori ir tie paši, ko rāda RouteDemo ([inventārs](LEARNING-MATERIALS.md)).
 - Pirmais treniņš (priekšlikums): 1:25 000 un 36 mm → 900 m. Atbilde 850 m saņem skaidrojumu un kļūdu 50 m, pēc tam cits piemērs.
 - Saglabā konkrēto ģenerēto piemēru, visus mēģinājumus un ģeneratora versiju.
-- Brīvs treniņš paliek ierīcē; piešķirtu darbu saņem RouteMaster.
+- Brīvs treniņš, ja tāds atļauts, paliek ierīcē; piešķirtu darbu saņem RouteMaster. Īpašnieka 2026-12-28 virziens: dalībniekam izsniedz RouteLab piekļuves kodu uz noteiktu laiku (piemēram, 5 dienas), kura laikā trenējas. Bezmaksas brīvā režīma apjoms un precīzā termiņa politika vēl jāapstiprina.
 - RouteWrite pārbaudes darbā mācību norādes un paraugatbildes nerāda.
 
 ## 4. RouteAction
@@ -64,6 +66,8 @@ flowchart LR
 - Ja vērtē vadītājs, pareizā atbilde ierīcē nav.
 - Atsevišķas iesniegšanas nav: atbilde ietilpst RouteGo vai RouteLab rezultātā.
 - Sāk ar vienu skaitlisku jautājumu; redaktors, izvēles tests un stāsta zari ir vēlāk.
+
+RoutePlay posmā fizisko Action uzdevumu dalībnieka saskarni pārņem RoutePlay, bet Go/Action loģika un rezultātu līgums saglabājas. Go un Lab esošie izsaukumi nav jāpārbūvē tagad.
 
 ## 5. Ko lietot uzreiz
 
