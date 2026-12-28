@@ -1,5 +1,16 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-28 · RouteTools un RouteDemo: aprobācijai gatava izstrāde (zars `claude/project-thread-8yfqub`)
+
+Jauni moduļi, publiskajā būvē nav; ieslēdz tikai `ROUTE_TOOLS_DEMO=1`. Pilns stāvoklis, testi, riski un aprobācijas instrukcija: [ROUTETOOLS-ROUTEDEMO-STATUS.md](ROUTETOOLS-ROUTEDEMO-STATUS.md).
+
+- **RouteTools** (`apps/route-tools`): kompass, koordinātu noteicējs, lineāls un transportieris no dzinēja, bloķēšana, mērīšana, desmit kalkulatori. Viena saskarne `routeTools.mount` arī citiem moduļiem.
+- **RouteDemo** (`apps/demo`): V2 tāfele kā privāta fiksēta būve (`demo.lock.json`), Studio kartes un versijas, savs attēls vai PDF, simulētais režģis, atjaunošana pēc pārlādes, darbs bez interneta.
+- **Mācību bibliotēka** (`apps/learning-content`): sešas tēmas, astoņi ģeneratori, demonstrācija, treniņš un pašpārbaude; visi attēli zīmēti ar kodu.
+- **Ceļvedis**: nodaļa «Teorija un tāfele», deviņi scenāriji; izcelšana strādā arī tāfeles rāmī.
+- **Testa vide** `routedemo-tests` ar īpašnieka atļauju; citas vides nav mainītas.
+- **Pārbaudīts** automātiski: `route-tools`, `route-demo`, `guide`. **Nav pārbaudīts praktiski**: tāfele, projektors, kamera, papīrs.
+
 ## 2026-12-28 · Režģis pie lapas rāmja, visi varianti, spiežami padomi (5.19.502)
 
 Īpašnieka piezīmes par 5.19.501. Dzinējs 0.32.0.

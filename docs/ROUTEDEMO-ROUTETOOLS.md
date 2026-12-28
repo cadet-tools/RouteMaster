@@ -1,6 +1,6 @@
 # RouteDemo un RouteTools
 
-Stāvoklis 2026-12-26: **plānoti moduļi**. Instrumenti jau darbojas RouteWrite kartē, tāfele darbojas Virtual Compass V2; Route saimē atsevišķu lapu vēl nav. Secība: [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md), 2B posms.
+Stāvoklis 2026-12-28: abi moduļi un mācību bibliotēka ir **izstrādāti un automātiski pārbaudīti**, gaida vienu kopīgu praktisko aprobāciju; nav publicēti. Kur apstājāmies, kā būvēt un aprobācijas instrukcija: [ROUTETOOLS-ROUTEDEMO-STATUS.md](ROUTETOOLS-ROUTEDEMO-STATUS.md). Secība: [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md), 2B posms.
 
 | Modulis | Kam | Ko dod |
 |---|---|---|
@@ -21,43 +21,60 @@ Abiem nav vajadzīgs konts, aktivitāte vai grupa.
 
 RouteDemo parādīts atrisinājums nekad nav dalībnieka iesniegums.
 
-## 2. V2 tāfeles funkcijas, kas jāsaglabā
+## 2. V2 tāfeles funkcijas: pilnais pārbaudes saraksts
 
-Īpašnieka prasība: pārņemt **pilnu** V2 tāfeles pieredzi. Šis ir pārbaudes saraksts; RouteDemo nav gatavs, kamēr kāda rinda trūkst. Avots ir privātais [virtual-compass-v2 `8762121`](https://github.com/cadet-tools/virtual-compass-v2/tree/8762121e11e7baca5d1154a1f688bebd6bbad29b/v2). V2 ir automātiski testi, taču ne katrai rindai atsevišķi, un praktiskas tāfeles aprobācijas ieraksta nav.
+Īpašnieka prasība: pārņemt **pilnu** V2 tāfeles pieredzi. RouteDemo tāfele ir pati V2 programma no privātā repozitorija, uzbūvēta ar Route krāsām, valodām un datu vārdtelpu, tāpēc funkcijas nav rakstītas no jauna.
 
-| Joma | Funkcijas | Kods V2 |
-|---|---|---|
-| Tāfeles režīms | Palielinātas pogas un nosaukumi; pilnekrāns; saskarnes mērogs, ko ņem vērā visi izvietojuma aprēķini | `boardToggle` un `getUiScale` failā `js/demo-board-ui.js`, `css/demo-board.css`, `modules/ui/fullscreen.js` |
-| Rīkjosla (doks) | Pārvelkama; vietas izvēle ar bultiņām abās malās un priekšskatījumu; rindā, kolonnā vai laukumā; pati paslēpjas un atgriežas ar rokturi | `initDemoDockHandlers`, `modules/dock/` |
-| Instrumentu izvēle | Kompass, koordinātu noteicējs (kodā `protractor`), lineāls, transportieris; ātra pārslēgšana dokā | `modules/instruments/board-instruments.js` |
-| Kompass | Pamatne, skala, adata; griešana ar peli, Shift + ritenīti, Ctrl + ritenīti, diviem pirkstiem; bultas pa 5°, ar Shift pa 0,5°; azimuta nolasījums | dzinējs `instruments/control.js`, `modules/compass/`, `azimuth-readout.js` |
-| Bloķēšana | Viss, izmērs, pamatne vai skala; marķieri; dubultklikšķis bloķē visu | `initDemoCompassHandlers` |
-| Mērogs | «Pēc kartes»; sekošana tālummaiņai; nekalibrētā kartē vispirms atzīmē 1 km | `map-fit.js`, `local-km.js`, `map-km.js` |
-| Koordinātu noteikšana | Divas precīzas metodes ar attēliem un soļiem | `coordinate-method.js`, dzinējs `methods.js` |
-| Mērīšana | Attālums un direkcijas leņķis starp punktiem; grādi vai mil 6400 | `ruler.js`, `angle-unit.js` |
-| Tiešsaistes karte | Slāņi, pārklājumi; meklēšana pēc adreses, LKS-92, MGRS, WGS-84; mēroga izvēle un josla; paziņojums par ielādi | `modules/map/online-map.js`, `map-tools.js` |
-| Režģis | LKS-92 vai MGRS, skaitļi kartes malās | `map-grid.js`, `grid-store.js` |
-| Vietējā karte | Attēls vai PDF, lapas izvēle, pagriešana, kalibrēšana, asa liela lapa | `local-map*.js` |
-| Kontrolpunkti | Simboli, krāsas, savs zīmējums, posmu tabula, JSON un GPX | `map-points.js`, `points-*.js` |
-| Plāns un zonas | Tempi, pauzes, ierašanās, zonas, varianti A/B/C, saglabātie plāni | `modules/plan/` |
-| Tumšums | Karti aptumšo, lai instrumenti ir redzamāki; drukā neietekmē | `initDemoDimmerHandlers`, `map-dimmer.js` |
-| Druka | PDF precīzā mērogā ar režģi, punktiem un, ja vajag, kompasu | `modules/print/`, dzinējs `print/` |
-| Mācību vide | Tēmu izvēlne; materiāls atveras tāfelē un aizverot apstājas | `modules/ui/materials.js` |
-| Palīdzība | Ceļvedis pa soļiem (I), palīdzība (H), Esc | `tour.js`, `help-keys.js` |
-| Koplietošana | Saite un QR uz to pašu kartes skatu; atsauksme | `share.js` |
-| Atcerēšanās | Kartes vieta, slānis, tumšums, doka un instrumentu vieta pēc pārlādes | `session.js`, `saved-places.js` |
-| Ierīces | Tāfele, dators, planšete, telefons stāvus un guļus | `phone-layout.js`, `css/touch.css` |
-| Bez interneta | Instalējama lietotne; strādā vietējā karte, instrumenti, materiāli, druka | `scripts/build-web.mjs`; nav publicēts |
+«RouteDemo tests» ir `tests/route-demo.cjs` ar gatavo lapu; vārds šūnā nosauc, kura daļa pārbaudīta. «V2 komplekts» ir tā paša pirmkoda testi privātajā repozitorijā; tie neaptver katru funkciju atsevišķi. **Praktiski uz īstas tāfeles nav pārbaudīta neviena rinda.**
 
-Kas V2 trūkst pret V1: ceļu maršrutēšana un augstuma profils. Četru tēmu satura nav arī V1; to izstrādā no jauna šajā posmā. Sīkāk: `v2/docs/V2-GAPS.md` un [inventārs](LEARNING-MATERIALS.md).
+| Joma | Funkcijas | Pārņemts | RouteDemo tests | Cits tests |
+|---|---|---|---|---|
+| Tāfeles režīms | Palielinātas pogas un nosaukumi, pilnekrāns, pogu izmērs 80–250 % (poga galvenē) | jā | jā | V2 |
+| Rīkjosla (doks) | Pārvelkama, vietas izvēle ar bultiņām un priekšskatījumu, rindā, kolonnā vai laukumā, pati paslēpjas; vieta paliek pēc pārlādes | jā | vieta | V2 |
+| Instrumentu izvēle | Kompass, koordinātu noteicējs, lineāls, transportieris; ātra pārslēgšana | jā | jā | V2 |
+| Kompass | Pele, Shift un Ctrl + ritenītis, divi pirksti, bultas pa 5°, ar Shift 0,5°; azimuta nolasījums | jā | bultas, nolasījums | skāriens |
+| Bloķēšana | Viss, izmērs, pamatne vai skala; dubultklikšķis; paliek pēc pārlādes | jā | jā | – |
+| Mērogs | «Pēc kartes», sekošana tālummaiņai; nekalibrētā kartē vispirms 1 km | jā | atpazīšana | V2 |
+| Koordinātu noteikšana | Divas precīzas metodes ar attēliem un soļiem | jā | jā | – |
+| Mērīšana | Posma leņķis un attālums; grādi vai mil 6400; lineāls | jā | posms | V2 |
+| Tiešsaistes karte | Slāņi, pārklājumi, meklēšana (adrese, LKS-92, MGRS, WGS-84), mēroga izvēle un josla | jā | atvēršana | V2 |
+| Režģis | LKS-92, MGRS; **jauns:** simulētais režģis ar pastāvīgu zīmi | jā | jā | V2 |
+| Vietējā karte | Attēls vai PDF, lapas izvēle, pagriešana, kalibrēšana, asa liela lapa; **jauns:** fails un lapa atjaunojas pēc pārlādes | jā | fails, lapa | V2 |
+| Kontrolpunkti | Simboli, krāsas, savs zīmējums, posmu tabula, JSON un GPX | jā | likšana, posmi | V2 |
+| Plāns un zonas | Tempi, pauzes, ierašanās, zonas, varianti A/B/C, saglabātie plāni | jā | – | V2 |
+| Tumšums | Karti aptumšo; dubultklikšķis atceļ; drukā neietekmē | jā | jā | V2 |
+| Druka | PDF precīzā mērogā ar režģi, punktiem un kompasu | jā | PDF | V2 |
+| Mācību vide | Tēmu izvēlne; materiāls atveras tāfelē un aizverot apstājas; **tagad ir visas sešas tēmas** | jā | jā | V2 |
+| Palīdzība | V2 ceļveža saturs pārnests kopīgajā ceļvedī (9 scenāriji); taustiņš H atver to | jā | jā | – |
+| Koplietošana | Saite un QR uz to pašu skatu; ved uz RouteDemo | jā | jā | V2 |
+| Atcerēšanās | Karte, vieta, slānis, tumšums, doks, instrumentu vieta, pagrieziens un bloķējumi, pogu izmērs | jā | jā | V2 |
+| Ierīces | Tāfele, dators, planšete, telefons | jā | dators, 360 px | V2 |
+| Bez interneta | Tāfele, demonstrācijas lapa, savi faili, instrumenti, tēmas, druka pēc pirmās atvēršanas | jā | jā | V2 |
+| Instalēšana kā lietotnei | V2 bija sagatavota, bet nav publicēta | **atlikts** | – | – |
 
-Projektora prasību izcelsme (klases tāfele pret individuālu darbu, ap 150 % saskarnes izmērs) ir V2 zarā `wip/local-uncommitted-2026-12-22`, `design-prototypes/product-system/DEMO-BOARD.md`.
+Instalēšana atlikta, jo moduļiem vēl nav apstiprinātas ikonas ([L9](ROUTE-ROADMAP.md#7-lēmumi-kas-vēl-jāpieņem-īpašniekam)); darbu bez interneta tas neietekmē. Neviena cita būtiska V2 tāfeles funkcija nav izlaista.
+
+Ceļu maršrutēšana un augstuma profils, kā V2 nebija, ir RouteMap Studio; RouteDemo atver gatavu Studio karti. Atšķirības no V2: simulētais režģis tāfelē rāda izdomātās koordinātas un attālumus; drukātās lapas uzraksti ir latviski arī angļu saskarnē, jo tos drukā dzinējs.
 
 ## 3. RouteTools
 
 - Viena realizācija: dzinēja `createInstruments`. RouteTools izvēlas instrumentu komplektu un pieslēdz dzinēju; ģeometriju nepārraksta.
 - Jau apstiprināts un nemainās: divas koordinātu metodes, kompasa izskats, vadība ar tastatūru un ritenīti, bloķēšana, 7 sekunžu paziņojums par malas mērogu. Kompasa malas centimetri atbilst tikai 1:25 000.
-- Kalkulatori: mērogs un attālums (no materiāla), pārsoļi (no plāna aprēķina), leņķa vienības. Funkcija ir viena, saskarnes var būt vairākas.
+- Desmit kalkulatori (`calculators.js`): attālums dabā un kartē, mērogs, pārsoļa garums, pārsoļi, noietais attālums, laiks, leņķa vienības, pretējais virziens, direkcijas leņķis un azimuti, koordinātas. Aprēķini ir `calc.js`, bez saskarnes un pārbaudāmi Node; tos lieto arī RouteDemo un mācību uzdevumi.
+
+### Saskarne citiem moduļiem
+
+```js
+const kit = routeTools.mount({
+  rail, options, canvas, map, engine: mapEngine, // elementi un dzinēja karte
+  scale: 25000, demo: false, allowed: ['compass', 'ruler'], // demo: false slēpj nolasījumu un mērīšanu
+  saved, changed: () => save(kit.state()),
+  project, refresh // kartes projekts un pārzīmēšana
+});
+kit.show('compass'); kit.setScale(50000); kit.decorate(project); kit.notice('…'); kit.destroy();
+```
+
+`demo` pēc noklusējuma ir izslēgts, tāpēc uzdevumā nolasījumi un mērījumi neparādās, ja modulis tos apzināti neieslēdz. RouteWrite savu instrumentu paneli patur (`apps/write-map`); tas nav mainīts. RouteGo un RouteLab šo saskarni pieslēdz savā zarā.
 
 | Kur iegults | Kas pieejams | Kur paliek rezultāts |
 |---|---|---|
@@ -66,16 +83,31 @@ Projektora prasību izcelsme (klases tāfele pret individuālu darbu, ap 150 % s
 | RouteWrite | Tikai vadītāja atļautie, bez norādēm | Esošais iesniegums |
 | RouteGo | Pēc distances iestatījuma | Distances rezultāts |
 
-## 4. Pārnešanas kārtība
+## 4. Kā salikts
 
-1. RouteDemo kā Route būves lapa ar V2 kodu un to pašu dzinēju. Darbība nemainās; pievieno Route galveni, valodu un izskatu ([STANDARDS.md](STANDARDS.md)).
-2. Atvērt Studio publicētu karti.
-3. Materiālus pievienot no kopīgās bibliotēkas.
-4. Atsevišķā RouteTools lapa.
-5. Pārbaude ar īstu tāfeli vai projektoru pēc 2. sadaļas saraksta.
+| Daļa | Kur | Publisks |
+|---|---|---|
+| Lapa ap tāfeli: kartes, savi faili, kalkulatori, pogu izmērs, valoda, ceļvedis | `apps/demo` | jā |
+| Tāfele: V2 kods ar tiltu `window.routeBoard` | privātais `v2/route/`, būve `v2/scripts/build-route-demo.mjs` | nē, tikai fiksēta būve pēc `demo.lock.json` |
+| Mācību tēmas un ģeneratori | `apps/learning-content` | jā |
+| Instrumenti un kalkulatori | `apps/route-tools` | jā |
 
-Jāizlemj pirms koda: V2 kods ir privāts, RouteMaster repozitorijs publisks. Līdz lēmumam par pārcelšanu ([L14](ROUTE-ROADMAP.md#7-lēmumi-kas-vēl-jāpieņem-īpašniekam)) RouteDemo daļu var piegādāt tāpat kā dzinēju: kā fiksētu būvi ar kontrolsummu. V2 lietotāja dati pārlūkā pieder V2 adresei; uz RouteDemo tos pārnes ar failu.
+RouteMap Studio karti RouteDemo tikai nolasa un tāfelē atver kopiju; atpakaļ neraksta neko. Savs fails ir IndexedDB krātuvē `route-demo-files`, iestatījumi `route-suite:v1:demo:` vārdtelpā; ar Drive tos nesinhronizē. V2 lietotāja dati pārlūkā pieder V2 adresei; punktus pārnes ar JSON vai GPX failu.
 
 ## 5. Kad gatavs
 
 Instruktors atver RouteDemo uz tāfeles bez konta, izvēlas V1 tēmu par azimutu, ieslēdz kompasu uz Studio kartes un parāda aprēķinu. Dalībnieks pēc tam to pašu tēmu trenē RouteLab. Visas 2. sadaļas rindas ir pārbaudītas.
+
+## 6. Kā RouteDemo un RouteTools aizstāj V2
+
+| V2 daļa | Kur paliek | Kāpēc |
+|---|---|---|
+| Tāfeles saskarne, doks, demonstrēšana | RouteDemo | Tas ir modulis tāfelei |
+| Instrumenti un kalkulatori atsevišķi | RouteTools | Vajag arī bez tāfeles un citos moduļos |
+| Kalibrēšana, maršruta plānošana, ceļi, augstums, precīzā druka dalībniekiem | RouteMap Studio | Karti sagatavo vienreiz un lieto visur; tāfelē ātrā kalibrēšana un druka paliek |
+| Mēroga un azimuta materiāli, treniņi | Mācību bibliotēka; individuāls treniņš RouteLab | Viens avots abiem |
+| Kartes, režģi, instrumentu matemātika, PDF | Dzinējs | Viena realizācija; pārcelšana ir atsevišķs posms |
+
+Apzināti nepārņem: V1 un V2 zīmolu tāfeles fonā, vecās «drīzumā» un pārbaudes lapas, V2 atsevišķo ceļvedi (tā vietā kopīgais), V2 materiālu lapu dizainu un attēlus ar nenoskaidrotām tiesībām (tā vietā pašu zīmētas shēmas), kā arī vecās Mozello lapas (īpašnieka lēmums).
+
+**V2 vidi drīkst slēgt tikai tad, kad:** (1) praktiskā aprobācija uz tāfeles ir pabeigta un būtiskās piezīmes izlabotas; (2) RouteDemo un RouteTools ir publicēti; (3) tāfeles pirmkodam ir pastāvīga vieta (tagad tas dzīvo V2 repozitorijā); (4) lietotāji ir brīdināti un zina, kā pārnest punktus ar failu; (5) V2 un dzinēja testa vide vairs nav vajadzīga dzinēja būvei; (6) īpašnieks to nolemj ([L13](ROUTE-ROADMAP.md#7-lēmumi-kas-vēl-jāpieņem-īpašniekam)). Līdz tam V2 strādā kā līdz šim.

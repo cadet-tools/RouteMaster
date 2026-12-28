@@ -124,6 +124,21 @@ Piemēri nāk no īpašnieka attīstības plāna. Tie nav importa faili.
 }
 ```
 
+Īstenots `apps/learning-content/exercises.js` (`routeExercises`, bez saskarnes, strādā arī Node). Papildu lauki, kas esošos nemaina: `generator` (kurš no tēmas ģeneratoriem) un `seed` (ar to pašu ģeneratoru, versiju un sēklu sanāk tas pats uzdevums). `create(id, seed, { mode })` izveido ierakstu, `answer`, `check`, `prompt`, `hint`, `explain` un `options` strādā ar saglabātu ierakstu. Mainot ģeneratoru, palielina `generatorVersion`; nepazīstamu versiju atsakās rēķināt ar kļūdu `version`.
+
+| Ģenerators | Tēma | `given` | Atbilde un pielaide |
+|---|---|---|---|
+| `scale-length` | `scale` | `scaleDenominator`, `lengthMm` | metri, 0,1 m |
+| `azimuth-object` | `azimuth` | `azimuth`, `object` | grādi, 3° |
+| `azimuth-find` | `azimuth` | `azimuth`, mērķi | mērķa numurs |
+| `grid-bearing-measure` | `grid-bearing` | `from`, `to` | grādi, 2° |
+| `north-convert` | `grid-bearing` | `value`, `from`, `to`, `convergence`, `declination` | grādi, 0,05° |
+| `coordinates-read` | `coordinates` | `point` | `{ e, n }`, 25 m |
+| `symbol-name` | `topo-symbols` | apzīmējums, varianti | varianta numurs |
+| `contour-height` | `topo-maps` | `label`, `step`, `lines`, `kind` | metri, precīzi |
+
+**Drošība:** no `given` atbildi var izrēķināt. Brīvam treniņam un demonstrācijai tas der, bet piešķirtam un vērtētam darbam `given` dalībniekam nesūta: RouteLab tādam uzdevumam vajag attēlu vai kartes versiju bez atbildes, un vērtē vadītājs vai serveris. RouteDemo piemēri nekad netiek saglabāti kā `lab.result`.
+
 ```json
 {
   "kind": "lab.result", "version": 1,
@@ -158,3 +173,17 @@ Papildus ieteikts lauks par izcelsmi un tiesībām (avota fails, commit, attēlu
 - `ack` serverim sūta tikai pēc saglabāšanas.
 - Serveris V12 vērtē tikai kartītes laukus. Jaunam veidam sākumā vērtē vadītāja ierīcē; servera vērtēšanai vajag jaunu `Code.gs` versiju.
 - Rezultātu lapā katram veidam ir savs bloks; esošās kartītes nemainās.
+
+## 4. RouteTools, RouteDemo un mācību bibliotēkas ieraksti ierīcē
+
+Visi ir ar `v: 1`, tikai šajā ierīcē, bez dalībnieku datiem un bez Drive sinhronizācijas.
+
+| Ieraksts | Kas tajā ir |
+|---|---|
+| `route-suite:v1:tools:ui` | Virsma, režģis, mērogs, instrumentu stāvoklis un skats katrai virsmai |
+| `route-suite:v1:demo:ui` | Kura karte atvērta (`sheet`, `studio` ar id un versiju, `file` ar lapu), kalkulators |
+| `route-suite:v1:demo:*` | Tāfeles stāvoklis: rīks, bloķējumi, doks, pogu izmērs, skats, punkti, plāns |
+| IndexedDB `route-demo-files` | Viens pēdējais atvērtais attēls vai PDF |
+| `route-suite:v1:learning:progress` | Labākais pašpārbaudes rezultāts katrai tēmai |
+
+RouteDemo saites: `routedemo/#topic=<topicId>` atver tēmu, `routedemo/#karte=…` tiešsaistes kartes vietu; `learning/?topic=<id>&part=theory|demo|examples|practice|test&embed=1` rāda tēmu bez galvenes (tā to iegulda RouteDemo un var iegult RouteLab); `routetools/#tool=<id>` un `#calc=<id>` atver instrumentu vai kalkulatoru.

@@ -14,6 +14,8 @@
 
 RouteTools, RouteDemo un RouteAction apstiprinātas ikonas un krāsas **vēl nav**. Līdz īpašnieka lēmumam tos saskarnē nerāda un cita rīka zīmi neaizņemas.
 
+Priekšlikumi, **nav apstiprināti** (2026-12-28): `apps/family/design-archive/routetools/` un `routedemo/`, katram A, B un C. RouteTools akcents #FFD84D (A kompass uz lineāla, B transportieris, C stūrenis un aplis), RouteDemo akcents #8FA8FF (A tāfele ar maršrutu, B ekrāns ar kompasa adatu, C atskaņošana). Ieteikums ir A abiem: tos atšķir arī 16 px izmērā. Līdz lēmumam lapās ir tikai nosaukums.
+
 ## Pirmkods un būve
 - `apps/family/brand-assets/<rīks>/` (mazie burti) ir vienīgais aktīvo zīmju avots. Zīmei ir SVG, vienkrāsas glyph, maskable SVG, ICO un PNG 16/32/48/180/192/512, maskable 512.
 - `scripts/build-test-site.mjs` ģenerē `ROUTE_BRAND_ICONS` no septiņiem SVG un kopē katram izplatītajam rīkam pareizos aktīvus; `test-instructor` ir Master zīme. `routeFamily.brandIcon(name)` atlasa pēc pilna nosaukuma, `routeFamily.brand()` veido galveni ar vārdu. Darbību ikonas `routeFamily.icon()` ir atsevišķas. Dev panelī Master logo.

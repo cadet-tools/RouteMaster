@@ -38,29 +38,29 @@ V1 leņķis ir īstais azimuts, Studio leņķis ir režģa direkcijas leņķis. 
 
 | Funkcija | Avots | Statuss | Atlikušais darbs |
 |---|---|---|---|
-| Kompass, koordinātu noteicējs ar divām metodēm, lineāls, transportieris | dzinējs `engine/instruments/`, `createInstruments` | Publicēts (RouteWrite karte), aprobēts | Atsevišķa RouteTools lapa un iegulšana citur |
+| Kompass, koordinātu noteicējs ar divām metodēm, lineāls, transportieris | dzinējs `engine/instruments/`, `createInstruments` | Publicēts (RouteWrite karte), aprobēts; atsevišķa lapa `apps/route-tools` izstrādāta | Praktiskā aprobācija; iegulšana RouteLab un RouteGo |
 | Vadība ar peli, ritenīti, tastatūru, pirkstiem; bloķēšana; 7 s paziņojums | `engine/instruments/control.js`, `apps/write-map/panel.js` | Publicēts, aprobēts | Saglabāt bez izmaiņām |
 | Pielāgošana mērogam un režģim | dzinējs `checkInstruments` | Publicēts | – |
-| Azimuta nolasījums, mērīšana ar lineālu, mil vienība | V2 `azimuth-readout.js`, `ruler.js`, `angle-unit.js` | Automātiski pārbaudīts | Kopā ar RouteDemo |
-| Mēroga kalkulators | V2 `v2/materials/merogs-un-attalumi.html` | Automātiski pārbaudīts | Izņemt aprēķinu kopīgā funkcijā |
-| Pārsoļu kalkulators | soļu aprēķins V2 `plan-math.js` | Plānots kā rīks | Sava maza saskarne |
+| Azimuta nolasījums, mērīšana ar lineālu, mil vienība | V2 `azimuth-readout.js`, `ruler.js`, `angle-unit.js` | Izstrādāts `apps/route-tools`, automātiski pārbaudīts | Praktiskā aprobācija |
+| Mēroga kalkulators | V2 `v2/materials/merogs-un-attalumi.html` | Izstrādāts `apps/route-tools/calc.js`, automātiski pārbaudīts | Praktiskā aprobācija |
+| Pārsoļu kalkulators | soļu aprēķins V2 `plan-math.js` | Izstrādāts `apps/route-tools`, automātiski pārbaudīts | Praktiskā aprobācija |
 
 ## 3. RouteDemo un mācību bibliotēka
 
 | Funkcija | Avots | Statuss | Atlikušais darbs |
 |---|---|---|---|
-| Pilnā tāfele: doks, instrumenti, karte, druka, plāns, ceļvedis | V2 `v2/` | Automātiski pārbaudīts, ir V2 testa vidē; tāfeles aprobācijas ieraksta nav | [ROUTEDEMO-ROUTETOOLS.md](ROUTEDEMO-ROUTETOOLS.md) |
-| Ceļvedis, kas izceļ pogu | V2 `v2/js/modules/ui/tour.js` | Automātiski pārbaudīts V2 | Darbību lietot visu rīku [ceļvedī](USER-GUIDE.md), pogai «Parādi man» |
-| Darbs bez interneta un instalēšana | V2 `v2/scripts/build-web.mjs` | Sagatavots, nav publicēts | Pielāgot Route būvei |
+| Pilnā tāfele: doks, instrumenti, karte, druka, plāns, ceļvedis | V2 `v2/` | Izstrādāts `apps/demo`, automātiski pārbaudīts | Praktiskā aprobācija uz tāfeles; [saraksts](ROUTEDEMO-ROUTETOOLS.md) |
+| Ceļvedis, kas izceļ pogu | V2 `v2/js/modules/ui/tour.js` | Pārņemts kopīgajā [ceļvedī](USER-GUIDE.md), automātiski pārbaudīts | – |
+| Darbs bez interneta un instalēšana | V2 `v2/scripts/build-web.mjs` | Darbs bez interneta izstrādāts un automātiski pārbaudīts | Instalēšana pēc ikonu apstiprināšanas |
 | Tāfeles lietošanas koncepts un prototipi | V2 zars `wip/local-uncommitted-2026-12-22`, `design-prototypes/product-system/` | Dizaina materiāls | Lasīt pirms RouteDemo izkārtojuma |
-| Tēmas, demonstrācijas, ģeneratori | V1 un V2 materiāli | [Inventārs](LEARNING-MATERIALS.md) | Turpat |
+| Tēmas, demonstrācijas, ģeneratori | V1 un V2 materiāli | Izstrādāts `apps/learning-content`, automātiski pārbaudīts | Metodikas apstiprinājums; [inventārs](LEARNING-MATERIALS.md) |
 
 ## 4. RouteLab
 
 | Funkcija | Avots | Statuss | Atlikušais darbs |
 |---|---|---|---|
-| Mēroga uzdevumu ģenerators ar skaidrojumu, 10 jautājumi | V2 `merogs-un-attalumi.html` | Automātiski pārbaudīts | Ģenerators kopīgajā bibliotēkā; saglabāt konkrēto piemēru |
-| Azimuta apmācība (5 soļi) un paštests, divi varianti | V2 `azimuts.html` | Automātiski pārbaudīts | Tas pats; pielaide ±3° tagad ir ierakstīta kodā |
+| Mēroga uzdevumu ģenerators ar skaidrojumu, 10 jautājumi | V2 `merogs-un-attalumi.html` | Ģenerators ir kopīgajā bibliotēkā (`exercises.js`) | RouteLab lapa un rezultāts |
+| Azimuta apmācība (5 soļi) un paštests, divi varianti | V2 `azimuts.html` | Ģeneratori ir kopīgajā bibliotēkā, pielaide ±3° | RouteLab lapa un rezultāts |
 | Individuāla uzdevuma skats | prototips `student-learn-detailed.html` (tas pats `wip` zars) | Dizaina materiāls | Izmantot kā ideju |
 | Piešķirta darba saņemšana un vērtējums | `apps/master/intake.js`, rezultātu lapa | Publicēts kartītēm | Jauns datu veids |
 
