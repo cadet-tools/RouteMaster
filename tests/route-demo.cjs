@@ -2,6 +2,7 @@
 // RouteDemo un mācību bibliotēka. Ģeneratori ir bez pārlūka; mācību lapai vajag ROUTE_MAP_ENGINE=<engine.js>, tāfelei arī ROUTE_DEMO_PACK=<mape>.
 const assert = require('node:assert/strict');
 const { existsSync } = require('node:fs');
+const { readFile } = require('node:fs/promises');
 const X = require('../apps/learning-content/exercises.js');
 const { withSite } = require('./route-tools.cjs');
 
@@ -71,6 +72,13 @@ async function learning({ open }) {
     await phone.context.close();
 }
 
+// Mazākais PDF ar divām tukšām lapām.
+function twoPages() {
+    const objects = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R 4 0 R]/Count 2>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 300]>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 400]>>'];
+    let text = '%PDF-1.4\n'; const at = objects.map((body, i) => { const from = text.length; text += `${i + 1} 0 obj${body}endobj\n`; return from; }), start = text.length;
+    return Buffer.from(text + `xref\n0 5\n0000000000 65535 f \n${at.map(from => String(from).padStart(10, '0') + ' 00000 n \n').join('')}trailer<</Size 5/Root 1 0 R>>\nstartxref\n${start}\n%%EOF`);
+}
+
 async function demo({ open, outside }) {
     const board = page => page.evaluate(() => document.getElementById('rdemo-board').contentWindow.routeBoard.state()), ready = page => page.waitForSelector('main[data-ready]');
     const { page, context } = await open('routedemo/'); await ready(page);
@@ -101,6 +109,31 @@ async function demo({ open, outside }) {
     // Izdzēsti iestatījumi: aiziet arī fails.
     await page.evaluate(() => localStorage.clear()); await page.reload(); await ready(page); assert.equal(await page.evaluate(() => routeDemoFile.get()), undefined);
 
+    // Kompass: bultas griež pamatni un skalu, divi klikšķi uz «Bloķēt» nofiksē visu, metodēm ir abi skaidrojumi.
+    await page.locator('#rdemo-maps').click(); await page.locator('.rdemo-quick button').first().click(); await page.waitForFunction(() => document.getElementById('rdemo-board').contentWindow.routeBoard.state().grid === 'lks');
+    await page.evaluate(() => document.getElementById('rdemo-board').contentWindow.selectDockTool('compass')); await inside.locator('#lockRotationMode').waitFor();
+    const azimuth = async () => +(await inside.locator('#stat-azim').innerText()).replace(',', '.').replace('°', ''), turned = (a, b) => ((b - a) % 360 + 360) % 360;
+    await inside.locator('#stat-azim').click(); const from = await azimuth(); await page.keyboard.press('ArrowUp'); await page.waitForTimeout(150); const five = turned(from, await azimuth()); assert.ok([5, 355].includes(five), 'bulta: ' + five);
+    const before = await azimuth(); await page.keyboard.press('Shift+ArrowUp'); await page.waitForTimeout(150); assert.ok([.5, 359.5].includes(+turned(before, await azimuth()).toFixed(1)), 'Shift + bulta');
+    await inside.locator('#lockRotationMode').dblclick(); await page.waitForTimeout(500); const fixed = await azimuth(); await inside.locator('#stat-azim').click(); await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(150); assert.equal(await azimuth(), fixed, 'nofiksēts');
+    assert.doesNotMatch(await inside.locator('#stat-compass-lock').innerText(), /Nav/); await inside.locator('#lockRotationMode').dblclick();
+    await inside.locator('#method-compass').click(); assert.ok(await inside.locator('#coordinate-method-menu .method-choice img').count() >= 2, 'metodes attēli'); await page.keyboard.press('Escape');
+    // Tumšums, doka vieta un pilnekrāns.
+    await inside.locator('#btn-dim-toggle').click(); await inside.locator('#mapDimmerRange').waitFor(); await inside.locator('#btn-dim-toggle').dblclick(); await inside.locator('#mapDimmerRange').waitFor({ state: 'hidden' });
+    await inside.locator('#toggleFullscreen').click(); await page.waitForFunction(() => document.fullscreenElement || document.getElementById('rdemo-board').contentDocument.fullscreenElement); await page.evaluate(() => (document.fullscreenElement ? document : document.getElementById('rdemo-board').contentDocument).exitFullscreen());
+
+    // PDF ar divām lapām: kontrolpunkti ar posmu, izdruka un lapas maiņa pēc pārlādes.
+    await page.locator('#rdemo-maps').click(); await page.locator('.rdemo-quick button').first().click(); await page.waitForFunction(() => document.getElementById('rdemo-board').contentWindow.routeBoard.state().grid === 'lks');
+    await inside.locator('#btn-points-toggle').click(); await inside.locator('#pts-place-toggle').click();
+    const area = await page.locator('#rdemo-board').boundingBox(); for (const [x, y] of [[330, 200], [430, 260]]) { await page.mouse.click(area.x + x, area.y + y); await page.waitForTimeout(400); }
+    await page.waitForFunction(() => document.getElementById('rdemo-board').contentWindow.routeBoard.state().points === 2); assert.match(await inside.locator('#points-panel').innerText(), /A → B\s+12\d,\d°\s+6\d\d m/, 'posma leņķis un attālums');
+    await inside.locator('#btn-print').click(); const [pdf] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), inside.getByRole('button', { name: 'Lejupielādēt PDF' }).click()]);
+    const bytes = await readFile(await pdf.path()); assert.equal(bytes.subarray(0, 5).toString(), '%PDF-'); assert.ok(bytes.length > 20000); await page.keyboard.press('Escape');
+    await page.setInputFiles('#rdemo-file', { name: 'divas.pdf', mimeType: 'application/pdf', buffer: twoPages() }); await page.waitForFunction(() => document.getElementById('rdemo-board').contentWindow.routeBoard.state().file?.name === 'divas.pdf');
+    if (!await inside.locator('#lfp-page-next').isVisible()) await inside.locator('#lfp-collapse').click();
+    await inside.locator('#lfp-page-next').click(); await page.waitForFunction(() => JSON.parse(localStorage.getItem('route-suite:v1:demo:ui')).map?.page === 2);
+    await page.reload(); await ready(page); now = await board(page); assert.deepEqual([now.file.name, now.file.page], ['divas.pdf', 2]);
+
     // Mācību tēma tāfelē bez savas galvenes un atpakaļ pie kartes.
     await page.evaluate(() => document.getElementById('rdemo-board').contentWindow.routeBoard.openTopic('grid-bearing'));
     await page.waitForFunction(() => { const top = document.getElementById('rdemo-board').contentDocument; return [...top.querySelectorAll('iframe')].some(f => f.contentDocument?.querySelector('.learn-embed .learn-body>div')); });
@@ -117,6 +150,9 @@ async function demo({ open, outside }) {
     // Bez interneta: tāfele, karte un pakas faili nāk no krātuves.
     const away = await open('routedemo/'); await ready(away.page); await away.page.evaluate(() => navigator.serviceWorker.ready); await away.page.waitForFunction(() => navigator.serviceWorker.controller); await away.context.setOffline(true); await away.page.reload(); await ready(away.page); assert.equal((await board(away.page)).mode, 'local'); await away.context.close();
 }
+
+// test-env/run-test.cjs: tās pašas pārbaudes izvietotai lapai.
+module.exports = async remote => { await withSite(learning, {}, remote); await withSite(demo, {}, remote); };
 
 if (require.main === module) (async () => {
     generators();

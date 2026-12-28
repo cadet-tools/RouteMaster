@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 
-const site = process.argv[2].replace(/\/$/, ''), phrase = process.env.TEST_PHRASE;
+const site = process.argv[2].replace(/\/$/, ''), phrase = process.env.TEST_PHRASE, demo = process.env.TEST_ENV === 'demo';
 // 429 comes from Cloudflare, not from worker.mjs (which gives it only for /ieeja): waiting or repeating does not help.
 const ask = async (path, options) => {
     const answer = await fetch(site + path, { redirect: 'manual', ...options });
@@ -22,7 +22,7 @@ for (let good = 0, tries = 0; good < 10 && tries < 90; tries++) {
     await new Promise(done => setTimeout(done, status === 401 ? 200 : 2000));
 }
 
-for (const path of ['/', '/versija.json', '/RouteMaster/', '/RouteMaster/routemap/engine.js', '/RouteMaster/routecards/', '/v2/', '/v2/versija.json', '/server/exec', '/pasts', '/pasts.json'])
+for (const path of ['/', '/versija.json', '/RouteMaster/', '/RouteMaster/routemap/engine.js', '/RouteMaster/routecards/', '/v2/', '/v2/versija.json', '/RouteMaster/routedemo/board/pack.json', '/RouteMaster/routedemo/board/index.html', '/server/exec', '/pasts', '/pasts.json'])
     assert.equal((await ask(path)).status, 401, path + ' must be closed');
 assert.equal((await ask('/server/exec', { method: 'POST', body: '{"action":"inbox.create"}' })).status, 401);
 assert.equal((await ask('/', { headers: { cookie: 'route_test=9999999999999.' + '0'.repeat(64) } })).status, 401, 'a made-up ticket');
@@ -41,7 +41,7 @@ for (const path of ['/RouteMaster/family.js/manifest.webmanifest', '/RouteMaster
 if (!local) {
     const plain = await fetch(site.replace('https:', 'http:') + '/', { redirect: 'manual' });
     assert.ok([301, 308].includes(plain.status) && plain.headers.get('location').startsWith(site), 'only https');
-    const direct = await fetch(site.replace('routemaster-tests', 'virtual-compass-v2-tests') + '/', { redirect: 'manual' }).catch(() => ({ status: 0 }));
+    const direct = demo ? { status: 0 } : await fetch(site.replace('routemaster-tests', 'virtual-compass-v2-tests') + '/', { redirect: 'manual' }).catch(() => ({ status: 0 }));
     assert.ok(direct.status === 404 || direct.status === 0, 'V2 has no address of its own: ' + direct.status);
 }
 // Tickets from before the change of TICKETS (worker.mjs) are refused.
@@ -65,13 +65,13 @@ if (process.env.EXPECT_COMMIT) for (let good = 0, tries = 0; good < 5 && tries <
 const version = await readVersion();
 assert.ok(version.version.startsWith(release + '.') && version.engine === lock.version, JSON.stringify(version));
 if (process.env.EXPECT_COMMIT) assert.ok(process.env.EXPECT_COMMIT.startsWith(version.commit), 'the newest commit is online');
-for (const path of ['/', '/RouteMaster/', '/RouteMaster/routemap/', '/RouteMaster/routecards/', '/RouteMaster/routecheck/', '/RouteMaster/routewrite/', '/v2/']) {
+for (const path of ['/', '/RouteMaster/', '/RouteMaster/routemap/', '/RouteMaster/routecards/', '/RouteMaster/routecheck/', '/RouteMaster/routewrite/', ...(demo ? ['/RouteMaster/routetools/', '/RouteMaster/routedemo/', '/RouteMaster/routedemo/board/', '/RouteMaster/learning/'] : ['/v2/'])]) {
     const page = await ask(path, { headers });
     assert.equal(page.status, 200, path); assert.match(await page.text(), /<html/, path);
 }
 assert.equal((await (await ask('/server/exec', { headers })).json()).service, 'route-shortcode');
 const family = await (await ask('/RouteMaster/family.js', { headers })).text();
-const { url } = JSON.parse(await readFile(new URL('server.json', import.meta.url), 'utf8')), used = family.match(/const ROUTE_SHORTCODE_URL = "([^"]*)"/)[1];
+const url = demo ? '' : JSON.parse(await readFile(new URL('server.json', import.meta.url), 'utf8')).url, used = family.match(/const ROUTE_SHORTCODE_URL = "([^"]*)"/)[1];
 assert.equal(used, url || '/server/exec', 'only the test server');
 if (url && !local) {
     const info = await (await fetch(url)).json(), wanted = Number((await readFile(new URL('../server/apps-script/Code.gs', import.meta.url), 'utf8')).match(/var VERSION = (\d+)/)[1]);

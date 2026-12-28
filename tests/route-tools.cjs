@@ -27,7 +27,8 @@ function calculations() {
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 // Būvē lapu ar abiem moduļiem un palaiž pārbaudi; lieto arī route-demo.cjs.
-async function withSite(work, env = {}) {
+async function withSite(work, env = {}, remote = null) {
+    if (remote) return visit(work, remote.site, remote.browser);
     const engine = process.env.ROUTE_MAP_ENGINE;
     if (!engine || !existsSync(engine)) { console.log('Lapa nav pārbaudīta: vajag ROUTE_MAP_ENGINE=<engine.js>.'); return false; }
     const { chromium } = require('playwright'), root = mkdtempSync(path.join(os.tmpdir(), 'route-tools-'));
@@ -39,6 +40,10 @@ async function withSite(work, env = {}) {
     });
     await new Promise(done => server.listen(0, '127.0.0.1', done));
     const site = `http://127.0.0.1:${server.address().port}/RouteMaster/`, browser = await chromium.launch({ args: require('./browser-args.cjs'), executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined });
+    try { return await visit(work, site, browser); }
+    finally { await browser.close(); server.close(); rmSync(root, { recursive: true, force: true }); }
+}
+async function visit(work, site, browser) {
     const errors = [], outside = [];
     async function open(address, options = {}) {
         const context = await browser.newContext({ viewport: { width: 1366, height: 820 }, ...options }), page = await context.newPage();
@@ -48,12 +53,12 @@ async function withSite(work, env = {}) {
         await page.goto(site + address);
         return { page, context };
     }
-    try { await work({ site, open, errors, outside }); }
-    finally { await browser.close(); server.close(); rmSync(root, { recursive: true, force: true }); }
+    await work({ site, open, errors, outside });
     assert.deepEqual(errors, []);
     return true;
 }
-module.exports = { withSite };
+// test-env/run-test.cjs lieto šo pašu pārbaudi izvietotai lapai.
+module.exports = Object.assign(remote => withSite(pageChecks, {}, remote), { withSite });
 
 const state = page => page.evaluate(() => { const ui = JSON.parse(localStorage.getItem('route-suite:v1:tools:ui')); return ui.kits[ui.surface]; });
 const same = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a} ≠ ${b}`);
@@ -106,6 +111,8 @@ async function pageChecks({ open, outside }) {
     await page.selectOption('#rtool-grid', 'mgrs'); await page.selectOption('#rtool-grid', 'lks92'); await page.click('[data-tool=coordinateScale]');
     // Mērījums: zināmā vieta lapā. Lapa ir 5 km plata.
     await page.click('#rtool-whole'); await page.click('[data-tool=measure]');
+    // Rīka josla kartei atņem vietu; mēra, kad karte ir nostājusies.
+    await page.evaluate(async () => { const where = () => JSON.stringify(document.querySelector('.leaflet-vcePicture-pane').firstElementChild.getBoundingClientRect()); for (let last = '', still = 0; still < 6;) { const now = where(); still = now === last ? still + 1 : 0; last = now; await new Promise(done => setTimeout(done, 50)); } });
     const at = await page.evaluate(() => { const r = document.querySelector('.leaflet-vcePicture-pane').firstElementChild.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });
     await page.mouse.click(at[0] + at[2] * .3, at[1] + at[3] * .5); await page.mouse.click(at[0] + at[2] * .5, at[1] + at[3] * .5);
     const read = await page.locator('.rtool-reading').innerText(), metres = +read.match(/: ([\d\s]+) m/)[1].replace(/\s/g, '');
