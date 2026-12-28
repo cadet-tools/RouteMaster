@@ -592,3 +592,47 @@
 /* Kartes darbvietā divi pirksti maina karti, nevis visu lapu: palielināta lapa aizbīdīja pogas aiz ekrāna malas. */
 .map-page:has(.studio),body:has(.vcm-online){touch-action:pan-x pan-y;overscroll-behavior:none}
 .map-lines{display:grid;margin-top:8px}
+
+/* Druka: izvēle starp lapām, ja karte neietilpst vai režģis neder noteicējam */
+.fit-dialog{width:min(1360px,100vw - 24px);max-width:none;max-height:calc(100dvh - 24px);overflow:auto}
+.fit-dialog>p{margin:8px 0 0}
+.fit-head{flex-wrap:nowrap}
+.fit-key{display:flex;gap:8px;align-items:center}
+.fit-key i{flex:none;width:18px;height:18px;border:3px solid #15803d;background:#15803d33}
+.fit-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:14px;margin:22px 0 16px}
+.fit-card{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line-strong);border-radius:12px}
+.fit-card.is-best{border:2px solid var(--accent)}
+.fit-card h3{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0}
+.fit-card ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.fit-card li{display:flex;gap:8px}
+.fit-card li>span:first-child{font-weight:800}
+.fit-card .is-good>span:first-child{color:var(--ok,#1d6b3a)}
+.fit-card .is-bad>span:first-child{color:var(--near)}
+.fit-card p{margin:0;flex:1}
+.fit-sheet{position:relative;background:#fff;border:1px solid var(--line-strong);overflow:hidden}
+.fit-page,.fit-page svg,.fit-reader{position:absolute;inset:0;width:100%;height:100%}
+.fit-reader rect{fill:#15803d33;stroke:#15803d;stroke-width:1.6}
+.fit-reader path{stroke:#15803d;stroke-width:.7}
+.fit-reader.is-off rect{fill:#c2261c33;stroke:#c2261c}
+.fit-reader.is-off path{stroke:#c2261c}
+.fit-dialog details p{margin:8px 0 0}
+.fit-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.fit-card{position:relative}
+.fit-card h3 .chip{position:absolute;top:0;right:14px;translate:0 -50%;white-space:nowrap;background:var(--accent);color:var(--accent-ink,#fff)}
+.fit-open{width:100%;margin:0 0 12px}
+.fit-sheet{touch-action:pan-y}
+.fit-page[hidden]{display:none}
+.fit-arrow{width:40px;min-height:40px;padding:0;border-radius:50%;font-size:24px;line-height:1;background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent)}
+.fit-arrow:is(:hover,:focus,:active){background:var(--accent);color:var(--accent-ink,#fff);filter:brightness(1.1)}
+.fit-names{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px}
+.fit-name{min-height:36px;padding:4px 12px;font-size:14px}
+.fit-name.on{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent)}
+.fit-land{fill:#e8f0de;stroke:#64748b;stroke-width:.5}
+.fit-hill{fill:none;stroke:#b9925e;stroke-width:.6}
+.fit-grid{stroke:#1e5f96;stroke-width:.8}
+.fit-route{fill:none;stroke:#b0006e;stroke-width:.7;stroke-dasharray:2.5 2}
+.fit-point{fill:none;stroke:#b0006e;stroke-width:1.2}
+.fit-frame{fill:none;stroke:#111;stroke-width:.6}
+.fit-crop{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:10px}
+.fit-crop>span{flex:1 1 260px}
+.fit-crop.is-found{border-color:#c05a00;border-width:2px}

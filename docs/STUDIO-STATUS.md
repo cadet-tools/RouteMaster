@@ -4,14 +4,14 @@
 
 **Atjaunots:** 2026-12-28. **Stāvoklis:** īpašnieks aizpildīja īso aprobāciju (5.19.490) ar lēmumu «Vispirms jāizlabo»; visas piezīmes izlabotas, gaida atkārtotu pārbaudi. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
 
-**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.492**, dzinējs 0.29.0.
+**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.494**, dzinējs 0.30.0.
 
 ## Kur ir darbs
 
 | Repozitorijs | Zars | Kas tur ir |
 |---|---|---|
-| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.29.0` |
-| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` paliek `d1198dd` | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.492 |
+| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.30.0` |
+| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` paliek `d1198dd` | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.494 |
 
 ## Īpašnieka uzdevums (2026-12-26)
 
@@ -64,6 +64,15 @@ Pēc 5.19.489 īpašnieks piezīmēja vēl četras lietas; izdarītas versijā 5
 | 6 | Vai atbildes ir pareizas | sakrīt ar publisko versiju |
 | 7 | Telefonā gluko tālummaiņa | divi pirksti vairs nepalielina visu lapu |
 | 8 | Ceļvedis nepiedāvā kartīti no kartes un maršruta noņemšanu | abi ir |
+
+Piezīmes par 5.19.492, izlabots versijā 5.19.494:
+
+| Piezīme | Izdarīts |
+|---|---|
+| «Visa karte lapā» samazina režģi, noteicējs neder | paziņojums ar variantiem; režģi pielāgo lapai, kvadrāts 4 cm |
+| Rīkam situācija jāparāda un jāpaskaidro | katram variantam shēma un paša karte, ko pārslēdz ar bultām |
+| Vai koordinātas var atbilst dabai | variants «Visa karte, īstās koordinātas», līnijas ar 3 cipariem |
+| Kartei ir bezjēdzīgas tukšas malas | «Apgriezt karti» kreisajā joslā, «Noformējumā», «Slāņos» un drukā; atsevišķi no režģa laukuma |
 
 Neaizpildīts vai izlaists: C8–C10, D1, D2, E1, F3–F6, G1–G5, H5, I1–I3, L1–L4, M2–M4 un viss ceļveža bloks N1–N15.
 

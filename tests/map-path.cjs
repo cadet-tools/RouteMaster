@@ -65,12 +65,12 @@ module.exports = async ({ browser, site }) => {
             await page.reload(); await image.waitFor();
 
             // Meklētājs: griešana, krāsa, augstums; saprot arī citas galotnes un vairākus vārdus.
-            for (const [text, wanted] of [['apgriezt režģi', 'Nogriezt lieko režģi'], ['kā nogriezt režģi', 'Nogriezt lieko režģi'], ['režģa krāsu', 'Režģa krāsa'], ['augstumlīkne', 'Ceļš un augstuma grafiks'], ['drukāt', 'Drukāt karti'], ['tumšs', 'Tumšs vai gaišs izskats'], ['simulēts mērogs', 'Simulēts mācību režģis un mērogi']]) {
+            for (const [text, wanted] of [['apgriezt režģi', 'Nogriezt lieko režģi'], ['apgriezt karti', 'Apgriezt karti'], ['kā nogriezt režģi', 'Nogriezt lieko režģi'], ['režģa krāsu', 'Režģa krāsa'], ['augstumlīkne', 'Ceļš un augstuma grafiks'], ['drukāt', 'Drukāt karti'], ['tumšs', 'Tumšs vai gaišs izskats'], ['simulēts mērogs', 'Simulēts mācību režģis un mērogi']]) {
                 await query.fill(text); assert.equal((await hits())[0], wanted, text);
             }
             await query.fill('Meža iela 5'); assert.deepEqual(await hits(), []);
             await query.fill('509900 312500'); assert.deepEqual(await hits(), []);
-            await query.fill('apgriezt'); await look('mekletajs');
+            await query.fill('apgriezt režģi'); await look('mekletajs');
             await page.locator('.studio-function').first().click();
             await page.getByText('Pavelc sarkanās kastes malas').waitFor();
             await press('Atcelt');

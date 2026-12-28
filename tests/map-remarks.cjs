@@ -75,14 +75,35 @@ module.exports = async ({ browser, site }) => {
         // Print: there is always a page. The scale stays until the leader chooses; one press shows the whole map.
         await tab('Druka');
         await page.getByRole('button', { name: 'Jauna dalībnieka karte' }).click();
-        await page.locator('.map-tight').waitFor(); await page.locator('.map-sheet svg, .map-sheet canvas').first().waitFor();
-        assert.equal((await saved()).printProfiles[0].extent.scale, 5000);
+        // The studio explains the problem by itself, with the leader's own map in every option. Nothing changes start a choice.
+        const choice = page.locator('.fit-dialog'), option = id => choice.locator(`[data-variant=${id}]`), millimetres = () => page.evaluate(() => { const p = routeMapStore.create({ storage: localStorage }).get(location.hash.slice(1).split('/')[0]).printProfiles[0]; return p.grid.stepM * 1000 / p.extent.scale; });
+        const start = await saved();
+        await choice.waitFor(); await option('fitted').locator('.fit-page svg image').waitFor({ state: 'attached' });
+        assert.equal(start.printProfiles[0].extent.scale, 5000);
+        assert.deepEqual(await choice.locator('[data-variant]').evaluateAll(all => all.map(x => [x.dataset.variant, !!x.querySelector('.fit-reader.is-off')])), [['fitted', false], ['real', false], ['part', false], ['whole', true]]);
+        assert.match(await option('part').innerText(), /daļa kartes/); assert.match(await option('fitted').innerText(), /izdomātas/); assert.match(await option('real').innerText(), /atbilst dabai un GPS/);
+        assert.ok(await choice.evaluate(x => x.scrollWidth <= x.clientWidth + 1), 'no sideways scrolling');
+        await choice.getByRole('button', { name: 'Aizvērt' }).click(); await choice.waitFor({ state: 'detached' });
+        assert.deepEqual((await saved()).grid, start.grid);
+        await page.locator('.map-tight').waitFor();
         assert.ok(await page.getByRole('button', { name: 'Izveidot PDF' }).isVisible());
-        await page.locator('.map-tight').getByRole('button', { name: 'Visa karte lapā' }).click();
-        await page.locator('.map-tight').waitFor({ state: 'detached' });
-        const { extent, page: paper } = (await saved()).printProfiles[0];
+        // Real coordinates: the real grid returns, squares are 4 cm and the points stay where they were.
+        const pick = async id => { await page.locator('[name=compare-fit-side]').click(); await option(id).getByRole('button', { name: 'Izvēlēties šo' }).click(); await choice.waitFor({ state: 'detached' }); await page.waitForTimeout(400); return saved(); };
+        const real = await pick('real');
+        assert.deepEqual([real.grid, real.printProfiles[0].extent.scale, await millimetres()], [{ type: 'lks92', stepM: 500 }, 12500, 40]);
+        assert.deepEqual(real.points, start.points);
+        assert.ok((await page.locator('.map-sheet svg text').allTextContents()).includes('065'), 'three digits on a real line between kilometres');
+        // From the real grid: closer keeps the real grid, fitted turns the training grid on for this page.
+        await page.locator('[name=compare-fit-side]').click(); assert.deepEqual(await choice.locator('[data-variant]').evaluateAll(all => all.map(x => x.dataset.variant)), ['fitted', 'real', 'part']); await choice.getByRole('button', { name: 'Aizvērt' }).click();
+        const closer = await pick('part'); assert.deepEqual([closer.grid.simulation, closer.printProfiles[0].extent.scale, await millimetres()], [undefined, 5000, 40]);
+        const fitted = await pick('fitted'), { extent, page: paper } = fitted.printProfiles[0], g = fitted.grid;
         assert.ok(paper.orientation === 'landscape' && extent.scale > 7500 && extent.scale < 12000, JSON.stringify(extent));
+        assert.deepEqual([g.simulation.realScale, g.simulation.scale, g.stepM, await millimetres()], [extent.scale, 25000, extent.scale / 25, 40]);
+        assert.deepEqual(fitted.points, start.points);
+        await page.locator('.map-tight').waitFor({ state: 'detached' });
         assert.equal(await page.getByText('Ārpus lapas').isVisible().catch(() => false), false);
+        // It asks by itself only once for a print setup.
+        await page.reload(); await page.locator('.map-sheet svg').waitFor(); await page.waitForTimeout(500); assert.equal(await choice.count(), 0);
         if (!phone) { const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Izveidot PDF' }).click()]); assert.match(pdf.suggestedFilename(), /\.pdf$/); }
         assert.deepEqual(errors, []);
         await ctx.close();

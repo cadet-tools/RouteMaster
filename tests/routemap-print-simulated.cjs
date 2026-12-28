@@ -58,7 +58,7 @@ const DEVICES = { dators: { viewport: { width: 1280, height: 860 } }, telefons: 
             const choice = name => page.locator('.map-print-side .map-field').filter({ has: page.getByText(name, { exact: true }) }).locator('select');
 
             // Vecā lapa ar 1:25 000 rāda, ka kartītes mērīšanai tā neder; ar vienu pogu to sakārto.
-            await page.getByText('mērīšanai kartīti dod kopā ar lapu').first().waitFor();
+            await page.getByText(/Karti var lietot, bet koordinātu noteicējs tai vēl neder|Kartītē būs rakstīts/).first().waitFor();
             await page.getByRole('button', { name: /^Iestatīt mērogu 1:5\s?000$/ }).first().click();
             let sheet = (await stored()).printProfiles[0];
             assert.deepEqual([sheet.extent.scale, sheet.grid.stepM, sheet.grid.type], [5000, 200, 'lks92']);
@@ -77,7 +77,7 @@ const DEVICES = { dators: { viewport: { width: 1280, height: 860 } }, telefons: 
             assert.deepEqual(await choice('Režģis').locator('option').evaluateAll(all => all.map(o => o.textContent.replace(/\s/g, ' '))), ['Bez režģa', 'Simulēts 1:25 000']);
             assert.equal(await choice('Režģa solis').count(), 0);
             const note = (await page.locator('.map-print-side').innerText()).replace(/\s+/g, ' ');
-            assert.match(note, /Simulēts mācību režģis 1:25 000\. Lapa ir īstajā mērogā 1:5 ?000, un 1 km kartē ir 200 m dabā\./);
+            assert.match(note, /Gatavs mērīšanai: mēri ar koordinātu noteicēja skalu 1:25 000\. 1 km kartē uz papīra ir 4 cm un 200 m dabā\./);
             await choice('Režģis').selectOption('none');
             await choice('Režģis').selectOption('lks92');
             assert.equal((await stored()).printProfiles[0].grid.stepM, 200);

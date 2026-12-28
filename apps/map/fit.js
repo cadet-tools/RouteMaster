@@ -1,0 +1,72 @@
+// Izvēle drukai, ja sava karte lapā neietilpst vai režģis neder koordinātu noteicējam: katrs variants ir īsta lapa ar lietotāja karti,
+// un uz tās noliktais 4 × 4 cm kvadrāts rāda, vai režģis sakrīt ar noteicēju. Variantus sagatavo print.js, šeit tikai rāda.
+const routeMapFit = (() => {
+    const NS = 'http://www.w3.org/2000/svg', READER = 40; // noteicēja kvadrāts, mm
+    // No plaknes metriem uz vietu lapā: apgriež to, ko dod dzinēja `pagePlace`.
+    function toPage(engine, plan) {
+        const place = engine.pagePlace(plan), o = place({ x: 0, y: 0 }), i = place({ x: 1, y: 0 }), j = place({ x: 0, y: 1 }), [a, c, b, d] = [i.e - o.e, i.n - o.n, j.e - o.e, j.n - o.n], det = a * d - b * c;
+        return ({ e, n }) => ({ x: (d * (e - o.e) - b * (n - o.n)) / det, y: (a * (n - o.n) - c * (e - o.e)) / det });
+    }
+    // Shēma: tā pati lapa bez sīkumiem. Karte, režģis un punkti ir īstajās vietās un izmēros, tikai kartes saturs ir nosacīts.
+    function diagram(engine, { plan, project }) {
+        const make = (tag, attributes, ...inside) => { const node = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, v); node.append(...inside); return node; };
+        const { page, frame } = plan, put = toPage(engine, plan), seen = engine.visibleMapOf(project.source), at = (x, y) => put(engine.placeToGrid(project, { space: 'image', x: seen.x + x * seen.w, y: seen.y + y * seen.h }, 'lks92')), id = 'fit-' + Math.random().toString(36).slice(2);
+        const line = points => points.map(q => q.x.toFixed(2) + ',' + q.y.toFixed(2)).join(' '), round = r => Array.from({ length: 28 }, (_, i) => [Math.cos(i / 14 * Math.PI) * r, Math.sin(i / 14 * Math.PI) * r]);
+        const hills = [[.25, .36], [.72, .7], [.8, .24]].flatMap(([x, y]) => [.15, .1, .05].map(r => make('polygon', { class: 'fit-hill', points: line(round(r).map(([dx, dy]) => at(x + dx, y + dy))) })));
+        const place = pos => put(engine.placeToGrid(project, pos, 'lks92')), route = project.routes[0]?.pointIds.map(x => project.points.find(q => q.id === x)).filter(Boolean) || [];
+        return make('svg', { viewBox: `0 0 ${page.widthMm} ${page.heightMm}`, 'aria-hidden': 'true' }, make('clipPath', { id }, make('rect', { x: frame.x, y: frame.y, width: frame.w, height: frame.h })),
+            make('g', { 'clip-path': `url(#${id})` }, make('polygon', { class: 'fit-land', points: line([at(0, 0), at(1, 0), at(1, 1), at(0, 1)]) }), ...hills,
+                ...plan.items.filter(x => x.kind === 'grid-line').map(x => make('path', { class: 'fit-grid', d: `M${x.x1} ${x.y1}L${x.x2} ${x.y2}` })),
+                route.length > 1 ? make('polyline', { class: 'fit-route', points: line(route.map(q => place(q.pos))) }) : '', ...project.points.map(q => { const { x, y } = place(q.pos); return make('circle', { class: 'fit-point', cx: x, cy: y, r: 3.6 }); })),
+            make('rect', { class: 'fit-frame', x: frame.x, y: frame.y, width: frame.w, height: frame.h }));
+    }
+    // Tuvākais režģa krustpunkts lapas vidum: no tā kvadrāts iet pa režģa līnijām pa labi un uz augšu.
+    function corner(engine, plan, base) {
+        const { frame, stepM } = plan, mid = { x: frame.x + frame.w / 2 - READER / 2, y: frame.y + frame.h / 2 + READER / 2 }, place = engine.pagePlace(plan), at = place(mid), right = place({ x: mid.x + 1, y: mid.y }), down = place({ x: mid.x, y: mid.y + 1 });
+        const [a, c, b, d] = [right.e - at.e, right.n - at.n, down.e - at.e, down.n - at.n], det = a * d - b * c;
+        const near = (v, from) => from + Math.round((v - from) / stepM) * stepM, e = near(at.e, base.e) - at.e, n = near(at.n, base.n) - at.n;
+        return { x: mid.x + (d * e - b * n) / det, y: mid.y + (a * n - c * e) / det, deg: Math.atan2(-c, a) * -180 / Math.PI };
+    }
+    function reader(engine, plan, base, fits) {
+        const make = (tag, attributes, ...inside) => { const node = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, v); node.append(...inside); return node; };
+        const { x, y, deg } = corner(engine, plan, base), ticks = [];
+        for (let i = 1; i < 10; i++) { const long = i === 5 ? 5 : 3, k = i * READER / 10; ticks.push(make('path', { d: `M${k} 0v${-long}M0 ${-k}h${long}` })); }
+        return make('svg', { class: 'fit-reader' + (fits ? '' : ' is-off'), viewBox: `0 0 ${plan.page.widthMm} ${plan.page.heightMm}`, 'aria-hidden': 'true' },
+            make('g', { transform: `translate(${x} ${y}) rotate(${deg})` }, make('rect', { x: 0, y: -READER, width: READER, height: READER }), ...ticks));
+    }
+    // `variants`: { title, plan, base, fits, best, facts: [[labi, teksts]], note, run }
+    function open({ h, t, button, engine, files, variants, square, crop, find }) {
+        const cards = variants.map(v => {
+            const page = h('div', { class: 'fit-page fit-real' }), size = v.plan.page.widthMm + ' / ' + v.plan.page.heightMm;
+            // Slaidrāde: tā pati lapa kā shēma un ar īsto karti. Bultas, pogas ar nosaukumiem vai pavilkt ar pirkstu.
+            const slides = [[t('Shēma', 'Diagram'), h('div', { class: 'fit-page fit-diagram' }, diagram(engine, v))], [t('Tava karte', 'Your map'), page]], sheet = h('div', { class: 'fit-sheet' }, slides.map(x => x[1]), reader(engine, v.plan, v.base, v.fits));
+            sheet.style.aspectRatio = size;
+            let at = 0, from = null;
+            const names = slides.map(([name], i) => button(name, () => go(i), 'fit-name')), go = i => { at = (i + slides.length) % slides.length; slides.forEach(([, x], n) => { x.hidden = n !== at; }); names.forEach((x, n) => { x.classList.toggle('on', n === at); x.setAttribute('aria-pressed', String(n === at)); }); };
+            const views = h('div', { class: 'fit-views' }, sheet, h('div', { class: 'fit-names', role: 'group', 'aria-label': t('Ko rādīt', 'What to show') }, button('‹', () => go(at - 1), 'fit-arrow', { 'aria-label': t('Iepriekšējais attēls', 'Previous picture') }), names, button('›', () => go(at + 1), 'fit-arrow', { 'aria-label': t('Nākamais attēls', 'Next picture') })));
+            sheet.addEventListener('pointerdown', e => { from = e.clientX; });
+            sheet.addEventListener('pointerup', e => { if (from !== null && Math.abs(e.clientX - from) > 40) go(at + (e.clientX < from ? 1 : -1)); from = null; });
+            go(0);
+            Promise.resolve(engine.renderPreview(v.plan, page, files)).catch(console.error);
+            return h('section', { class: 'fit-card' + (v.best ? ' is-best' : ''), 'data-variant': v.id }, h('h3', {}, v.title, v.best && h('span', { class: 'chip' }, t('Iesakām', 'Recommended'))), views,
+                h('ul', {}, v.facts.map(([good, text]) => h('li', { class: good ? 'is-good' : 'is-bad' }, h('span', { 'aria-hidden': 'true' }, good ? '✓' : '✗'), h('span', {}, h('span', { class: 'fit-hidden' }, good ? t('Der: ', 'Good: ') : t('Neder: ', 'Not good: ')), text)))),
+                h('p', { class: 'muted' }, v.note), button(t('Izvēlēties šo', 'Choose this'), () => { box.close(); v.run(); }, v.best ? 'primary' : ''));
+        });
+        // Tukšas malas ap karti: bez tām tā pati karte lapā ir lielāka, un dažreiz ietilpst viss.
+        const edges = h('div', { class: 'fit-crop' }, h('span', {}, t('Ja kartei apkārt ir tukšas malas, vispirms tās apgriez: karte lapā būs lielāka.', 'If the map has empty edges, crop them first: the map will be larger on the page.')), button(t('Apgriezt karti', 'Crop the map'), () => { box.close(); crop(); }, 'sm', { name: 'fit-crop' }));
+        Promise.resolve(find()).then(found => { if (found) { edges.classList.add('is-found'); edges.firstChild.replaceChildren(h('b', {}, t('Tavai kartei ir tukšas malas. ', 'Your map has empty edges. ')), t('Apgriez tās, un karte lapā būs lielāka. Punkti paliek savās vietās.', 'Crop them and the map will be larger on the page. The points stay in place.')); } }).catch(console.error);
+        const title = t('Kā izdrukāt tavu karti?', 'How should your map be printed?');
+        const box = h('dialog', { class: 'map-dialog fit-dialog', 'aria-label': title, onclose: () => box.remove() }, h('div', { class: 'row fit-head' }, h('h2', {}, title), h('span', { class: 'spacer' }), button('×', () => box.close(), 'iconbtn', { 'aria-label': t('Aizvērt', 'Close') })),
+            h('p', {}, h('b', {}, t('Karte ir laba, un to var lietot. ', 'The map is fine and can be used. ')), square),
+            h('p', { class: 'fit-key' }, h('i', { 'aria-hidden': 'true' }), t('Krāsainais kvadrāts ir koordinātu noteicējs: uz papīra tas vienmēr ir 4 × 4 cm. Zaļš sakrīt ar režģi, sarkans nesakrīt.', 'The coloured square is the coordinate reader: on paper it is always 4 × 4 cm. Green matches the grid, red does not.')),
+            edges, h('div', { class: 'fit-cards' }, cards),
+            h('details', {}, h('summary', {}, t('Kāpēc tā ir un ko nozīmē koordinātas?', 'Why is that, and what do the coordinates mean?')),
+                h('p', {}, t('Koordinātu noteicēja iedaļas ir veidotas režģa kvadrātam, kas uz papīra ir 4 cm. Ja karti samazina, lai tā ietilptu lapā, kopā ar to sarūk arī kvadrāts, un iedaļas vairs nesakrīt.', 'The coordinate reader is made for a grid square that is 4 cm on paper. When the map is made smaller to fit the page, the square shrinks with it and the reader no longer matches.')),
+                h('p', {}, t('Mācību režģa numuri ir izdomāti: GPS tos nerādīs, un attālums uzdevumā nav attālums dabā. Leņķi atbilst dabai. Mērīšanas mācībām tas der. Iešanai ar GPS izvēlies variantu ar īstajām koordinātām.', 'Training grid numbers are made up: a GPS will not show them, and a distance in the task is not the distance on the ground. Bearings match the ground. This is fine for learning to measure. For walking with a GPS choose an option with real coordinates.')),
+                h('p', {}, t('Karti un punktus neviens variants nepārvieto. Izvēli vari mainīt jebkurā brīdī: drukas iestatījumos ir poga «Salīdzināt variantus».', 'No choice moves the map or the points. You can change your choice at any time with “Compare options” in the print settings.'))));
+        document.body.append(box);
+        box.showModal();
+        return box;
+    }
+    return { open, corner };
+})();

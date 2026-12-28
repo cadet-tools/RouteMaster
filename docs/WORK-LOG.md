@@ -1,5 +1,15 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-28 · Sava karte uz papīra: izvēle ar attēliem un kartes apgriešana
+
+Īpašnieka piezīme par 5.19.492: «Visa karte lapā» samazina arī režģi, un koordinātu noteicējs vairs neder; rīkam tas jāatrisina un jāpaskaidro lietotājam, nevis tikai jāuzraksta. Dzinējs 0.30.0. Publiskā 5.18.0 nav mainīta.
+
+- **«Kā izdrukāt tavu karti?»** (`apps/map/fit.js`): paziņojums atveras pats vienu reizi katram drukas iestatījumam, ja sava karte neietilpst vai režģis neder noteicējam; vēlāk ar «Salīdzināt variantus». Katram variantam ir slaidrāde: shēma un lietotāja paša karte īstajā lapā, ar 4 × 4 cm noteicēju virsū (zaļš sakrīt, sarkans ne), un teksts, kas der un kas mainīsies.
+- **Varianti**: režģis pielāgots lapai (mācību režģis, īstais solis = mērogs / 25); īstās koordinātas mērogā, kurā LKS-92 kvadrāts ir 4 cm (1:5000, 1:12 500, 1:25 000 …, līniju numuri ar 3 cipariem); tuvāk; visa karte ar režģi kā tagad. Bez izvēles nekas nemainās, punkti nepārvietojas.
+- **Kartes apgriešana** (`apps/map/crop.js`, dzinējā `setMapCrop`): kreisajā rīku joslā, «Noformējumā», «Slāņos», drukā un paziņojumā. Tukšās malas atrod pats, oranžo kasti var pavilkt. Fails paliek vesels. Neatkarīga no režģa laukuma (sarkanā kaste). Der kartei ar kalibrāciju vai mērogu. Punktu ārpus kastes atstāt neļauj.
+- **Paskaidrojums drukā** pārrakstīts vienkāršāk; ceļvedī jauns scenārijs «Apgriez savas kartes tukšās malas».
+- **Pārbaudīts**: PDF failā kvadrāts ir 40,0 mm abos pielāgotajos variantos; apgrieztā paraugkarte lapā ir 1:9600, iepriekš 1:10 500. Testi: jauns `map-crop`, papildināts `map-remarks`; dzinējā 146 + 82 + 14. Nav pārbaudīts: īsts papīrs, īsts telefons, Firefox un Safari.
+
 ## 2026-12-28 · Labojumi pēc īsās aprobācijas (5.19.492)
 
 Īpašnieks aizpildīja īso aprobāciju (5.19.490): «Vispirms jāizlabo», astoņi soļi ar septiņām piezīmēm. Publiskā 5.18.0 nav mainīta. Dzinējs 0.29.0.
