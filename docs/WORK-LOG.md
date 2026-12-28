@@ -1,5 +1,12 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-28 · Infrastruktūra un paralēlā izstrāde (tikai dokumentācija)
+
+- Fiksēta īpašnieka sniegtā informācija par Cloudflare Workers Paid; aizstāts novecojušais Free plāna dienas ierobežojums, nodalītas Cloudflare un GitHub Actions kvotas ([TEST-ENV.md](TEST-ENV.md)).
+- RouteMaster pagaidām ir publisks; dzinēja pirmkods paliek privāts līdz koordinētai migrācijai. Pirms privatizācijas jāizvērtē CI patēriņš un veco saišu/Pages saglabāšana ([RELEASE.md](RELEASE.md)).
+- Fiksēta moduļu savietojamības un aģentu darba nodalīšanas kārtība ([ROUTE-ROADMAP.md](ROUTE-ROADMAP.md), [AGENTS.md](../AGENTS.md)). Moduļu statusa failus atjauno to aģenti savos zaros; vecais 100 000 dienas ierobežojums tajos nav aktuāls Paid plānam.
+- Būve un praktiskie testi nav palaisti, jo koda izmaiņu nav; versija, dzinēja lock, darbplūsmas, testa un publiskās vides konfigurācija nav mainīta.
+
 ## 2026-12-26 · Route saimes attīstības plāns (tikai dokumentācija)
 
 - Īpašnieka jaunais koncepts: Route ir neatkarīga platforma; Virtual Compass V2 vairs nav atsevišķs nākotnes produkts, tā tāfele pāriet uz RouteDemo, instrumenti uz RouteTools; jauns modulis ir arī RouteAction. Misija un VK2 paliek neatkarīgi avoti.

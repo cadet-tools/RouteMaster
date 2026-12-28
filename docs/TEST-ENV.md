@@ -23,9 +23,13 @@ flowchart LR
 - **Zars:** pašlaik `claude/project-thread-yow1nj`. Ja integrācijas zars mainās, nomaini `branches` darbplūsmā.
 - **Versija:** `5.14.0` vietā ir `5.14.0NNNNN`, kur pēdējie cipari ir izmaiņu skaits. Bez tā atvērtās lapas nepiedāvātu jauno versiju.
 
-## Cloudflare dienas limits
+## Cloudflare un GitHub kvotas
 
-Bezmaksas plānā ir 100 000 pieprasījumu dienā, un to skaita arī par katru lapas failu, jo viss iet caur piekļuves pārbaudi. Kad limits iztērēts, visa vide līdz 00:00 UTC atbild 429, arī īpašniekam. Tāpēc:
+**Spēkā no 2026-12-28:** pēc īpašnieka informācijas Cloudflare kontam ir Workers Paid (5 USD mēnesī). Workers Standard plānā iekļauti 10 miljoni pieprasījumu un 30 miljoni CPU milisekunžu mēnesī; pārsniegums ir maksas (attiecīgi 0,30 USD un 0,02 USD par katru papildu miljonu). 100 000 pieprasījumu dienā ir agrākā Free plāna robeža, nevis pašreizējā Paid plāna dienas limits. Kvotas ir kopīgas attiecīgajam kontam; atsevišķs Worker nenozīmē atsevišķu iekļauto kvotu. R2, KV un citu pakalpojumu patēriņam ir savi tarifi un robežas. Konta faktisko patēriņu un izmaksu ierobežojumus pārbauda Cloudflare panelī; tie šajā dokumentācijas posmā nav pārbaudīti. 429 joprojām iespējams citu ierobežojumu dēļ. [Cloudflare tarifi](https://developers.cloudflare.com/workers/platform/pricing/).
+
+GitHub Actions ir atsevišķs pakalpojums: Cloudflare abonements nepalielina Actions kvotu. Publiskā RouteMaster repozitorija standarta GitHub-hosted runner izpilde ir bezmaksas; privātajiem repozitorijiem GitHub Free ietver mēneša skaitļošanas kvotu (pašreiz publicēti 12 USD, kas standarta Linux runner atbilst aptuveni 2000 minūtēm). Tā nav neierobežota un ir kopīga attiecīgajam GitHub kontam. Virs kvotas iespējamas izmaksas vai izpildes apstāšanās atkarībā no norēķinu iestatījumiem. [GitHub Actions tarifi](https://docs.github.com/en/billing/concepts/product-billing/github-actions). Repozitorija pieejamības lēmums: [RELEASE.md](RELEASE.md).
+
+Līdzšinējās optimizācijas saglabā (tās samazina patēriņu arī maksas plānā):
 
 - `run-test.cjs` katru failu no vides paņem vienu reizi testa darbā un pēc tam atbild no atmiņas; ieeja arī ir viena. Tiešsaistē vienmēr iet serveris, `/versija.json` un `/pasts`. Šādi testi nepārbauda pārlūka kešošanu un service worker tiešsaistē.
 - `smoke.mjs` joprojām pārbauda katru failu (ap 470 pieprasījumu) un pie 429 uzreiz pasaka iemeslu.
@@ -45,7 +49,7 @@ Pārlūkam piegādātu kodu nevar noslēpt: kas var atvērt lapu, var to izlasī
 
 ## Pieslēgšana (jau izdarīta)
 
-1. Cloudflare bezmaksas konts; panelī atver «Workers & Pages», lai kontam rodas `workers.dev` adrese.
+1. Cloudflare konts (sākotnēji Free, tagad pēc īpašnieka informācijas Workers Paid); panelī atver «Workers & Pages», lai kontam rodas `workers.dev` adrese.
 2. API atslēga no veidnes «Edit Cloudflare Workers».
 3. GitHub noslēpumi (Settings → Secrets and variables → Actions):
 
@@ -78,4 +82,4 @@ TEST_PHRASE=… node test-env/run-test.cjs http://localhost:8787 tests/activity-
 - Vispirms izvieto lapu, tad īpašnieks izvieto serveri. Tāpēc pārbaude pieņem arī vienu versiju vecāku Apps Script un par to brīdina.
 - Divu ierīču sinhronizāciju `notices-devices` un `sync-devices` pārbauda ar vides īsto serveri, bet imitētu Google. Īsta Google pieteikšanās jāizmēģina ar roku.
 - E-pastā pārbauda saturu, skaitu un adresātu, nevis piegādi īstā pastkastē: to dara Google Apps Script.
-- Bezmaksas plānā ir 100 000 pieprasījumu dienā; katrs lapas fails ir viens pieprasījums.
+- Piekļuves pārbaudes dēļ failu pieprasījumi, kas sasniedz Worker, var patērēt maksas plāna kvotu. Sekot faktiskajam patēriņam; 100 000 dienas robeža šeit vairs nav Paid plāna nosacījums.

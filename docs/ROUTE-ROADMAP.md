@@ -104,12 +104,19 @@ Moduļi sazinās ar versētām datu paketēm ([ROUTE-DATA-CONTRACTS.md](ROUTE-DA
 - RouteMaster lieto fiksētu būvi: [engine.lock.json](../engine.lock.json) glabā versiju un SHA-256. API apraksts: `engine/README.md` tajā repozitorijā.
 - Dzinējs par moduļiem neko nezina. Tas atvieglo gan RouteTools, gan vēlāku pārcelšanu.
 
-**Pārcelšana uz Route repozitoriju vai pakotni ir atsevišķs nākotnes solis**, ko sāk tikai ar īpašnieka lēmumu. Minimums:
+**Pārcelšana uz RouteMaster ir paredzētais nākotnes virziens** (īpašnieka precizējums 2026-12-28); īstenošana atlikta līdz atsevišķam migrācijas lēmumam un koordinētai integrācijai. Kamēr RouteMaster ir publisks, tur neievieto privāto dzinēja pirmkodu vai būvi. Skat. [RELEASE.md](RELEASE.md). Minimums:
 
 1. Pārcelt ar pilnu Git vēsturi; veco repozitoriju atstāt kā arhīvu ar norādi.
 2. Pierādīt, ka būve no jaunās vietas ir baits baitā tāda pati (tas pats SHA-256) vai ka atšķirības ir izskaidrotas.
 3. Vienu laidienu uzturēt abas vietas; atgriešanās ir iepriekšējā `engine.lock.json` vērtība.
-4. Atsevišķi izlemt, vai privātais kods paliek privāts.
+4. Pirms pārcelšanas apstiprināt privātuma, GitHub Actions kvotas un veco saišu saglabāšanas risinājumu; nepārtraukt esošo piegādes ceļu.
+
+### Paralēlo moduļu savietojamība
+
+- RouteMap Studio ir karšu un maršrutu sagatavošanas vide; RouteGo patērē tās versētos karšu, maršrutu un kontrolpunktu datus. RouteTools un RouteDemo izmanto kopīgo dzinēju un tā publisko API, nevis Studio iekšējo saskarni.
+- Kamēr moduļus izstrādā paralēli, katrs zars balstās uz fiksētu bāzi un `engine.lock.json`. Jauna Studio funkcija pati par sevi neprasa mainīt pārējos moduļus. Kopīgo līgumu izmaiņas dokumentē [ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md), pēc iespējas pievienojot laukus savietojami un saglabājot vecos lasīšanas ceļus; nesavietojamai izmaiņai vajag versētu migrāciju un saskaņošanu ar pārējiem aģentiem. Neveido otru dzinēju.
+- Neveic piespiedu rebase/merge, nepārraksta cita aģenta zaru, kopīgo lock failu vai izvietošanas vidi viņa darba laikā. Aģents saglabā savu statusa dokumentu, commit un norāda pārņemtās bāzes/dzinēja versiju, līgumu izmaiņas un turpmākos soļus.
+- Pēc atsevišķās aprobācijas integrators salīdzina PR, saskaņo kopīgās izmaiņas, integrācijas zarā pārbauda Studio → RouteGo (karte, maršruts, KP, rezultāti), Studio un kopīgo instrumentu izmantošanu RouteTools/RouteDemo, kā arī esošos RouteWrite un RouteMaster ceļus un vecos saglabātos datus. Pārbauda arī pilno kombinēto būvi; produkcija tikai pēc īpašnieka apstiprinājuma.
 
 ## 5. Izstrādes secība
 
@@ -184,7 +191,7 @@ Pieņemti 2026-12-26: **L1** kalibrēšana iet pirms simulētā režģa; **L2** 
 | L10 | Attēlu un karšu izmantošanas tiesības materiālos | RouteDemo publicēšanas | [Saraksts](LEARNING-MATERIALS.md#5-attēlu-un-karšu-tiesības) |
 | L12 | Ceļu maršrutēšana un augstuma profils (vajag ārējus serverus) | Maršrutu plānotāja otrās kārtas | Vispirms ar roku iezīmēts ceļš |
 | L13 | V2 testa adrese, kad RouteDemo būs gatavs | 2B noslēguma | Atstāt līdz RouteDemo pieņemšanai |
-| L14 | Dzinēja pārcelšana uz Route repozitoriju | Nav steidzams | Pēc 1. posma, ja tas traucē |
+| L14 | Dzinēja pārcelšanas tehniskais plāns uz RouteMaster (virziens pieņemts) | Pēc paralēlo moduļu integrācijas | Saskaņot privātumu, Actions izmaksas un migrāciju; līdz tam esošais piegādes ceļš |
 
 ## 8. Ko šis plāns neatļauj
 

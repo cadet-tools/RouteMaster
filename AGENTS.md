@@ -49,8 +49,9 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 - Ikdienas tehniskos lēmumus pieņem pats. Īpašniekam jautā par koncepciju, maksas pakalpojumiem, publisko serveri un neatgriezeniskiem soļiem.
 - Skaidri nošķir: izstrādāts, pārbaudīts ar imitāciju, pārbaudīts praktiski, publicēts. Neizpildītu testu nesauc par sekmīgu.
 - Katrā posmā tajā pašā zarā papildini [WORK-LOG.md](docs/WORK-LOG.md): datums, versija, paveiktais, testi, atvērtais. Ja mainās datu līgums vai standarts, izlabo arī tēmas dokumentu. Novecojušu dokumentu pārceļ uz `docs/archive/`.
-- Repozitorijs ir publisks. Tajā neliek paroles, atslēgas, piekļuves frāzi, īstus darbus, vārdus, rezerves kopijas un karšu dzinēja būvi (`engine.js`). Testos ir tikai izdomāti dati.
+- Repozitorijs pagaidām paliek publisks GitHub Actions kvotas un vecās Pages adreses dēļ. Redzamību un dzinēja atrašanās vietu nemaina bez īpašnieka atsevišķa lēmuma ([RELEASE.md](docs/RELEASE.md), [TEST-ENV.md](docs/TEST-ENV.md)). Tajā neliek paroles, atslēgas, piekļuves frāzi, īstus darbus, vārdus, rezerves kopijas un karšu dzinēja būvi (`engine.js`). Testos ir tikai izdomāti dati.
 - Licenču vai maksas ierobežojumus neievieš bez īpašnieka lēmuma.
+- Paralēlā izstrādē neaizskar citu aģentu zarus, lock failu versijas vai testa vidi. Kopīgo datu līgumu un dzinēja API izmaiņas dokumentē un saskaņo pirms apvienošanas; skat. [attīstības plāna 4. sadaļu](docs/ROUTE-ROADMAP.md#4-kopīgais-dzinējs). Pirms darba pārņemšanas pārbaudi moduļa statusa lapu, commit, testus un bāzes versiju.
 
 ### Testu apjoms (īpašnieka lēmums)
 
