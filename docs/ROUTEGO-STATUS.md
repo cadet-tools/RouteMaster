@@ -10,7 +10,7 @@
 |---|---|
 | Izstrādes zars | RouteMaster `claude/project-thread-ul0i95` (tikai RouteGo; neviena darbplūsma to neizvieto) |
 | Bāze | Studio zars `claude/project-thread-yow1nj`, commit `a939561` (5.19.503) |
-| Pēdējais saglabātais | `git log -1 origin/claude/project-thread-ul0i95`; pēdējais koda commit ir 9. sadaļā |
+| Pēdējais saglabātais | koda commit `21eb867`; jaunākais: `git log -1 origin/claude/project-thread-ul0i95`. [PR 94](https://github.com/cadet-tools/RouteMaster/pull/94) (melnraksts, neapvienot Studio zarā: tas izvietotu RouteGo Studio testa vidē) |
 | Dzinējs | `virtual-compass-v2` `b1b03a6`, **0.32.0**; būve sakrīt ar `engine.lock.json`. RouteGo dzinēju nemaina |
 | Saderība | Kartes projekts `map.project` līdz v4, dalībnieka karte `map.participant`. Apps Script V12 bez izmaiņām |
 | `main` | `d1198dd`, 5.18.0; nav mainīts |
@@ -115,7 +115,7 @@ Līdz atbildei strādā ieteikums; katru var nomainīt vienā vietā (`DEFAULTS`
 2. Salabot aprobācijas piezīmes.
 3. Ja Studio zars pa to laiku mainījies: `git fetch origin claude/project-thread-yow1nj && git merge FETCH_HEAD`, pārbūvēt ar jauno `engine.lock.json` versiju, palaist `go-flow`, `go-modes`, `routemap-ui`.
 
-Pēdējais koda commit: skatīt `git log --oneline -- apps/go | head -1`.
+
 
 ### Palaišana lokāli
 
