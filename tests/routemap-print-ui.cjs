@@ -91,14 +91,14 @@ const DEVICES = { dators: { viewport: { width: 1280, height: 860 } }, telefons: 
             assert.deepEqual((await profile()).text.fields, [{ id: 'f1', kind: 'date', value: '2026-12-31', at: 'top-right', shown: true }, { id: 'f2', kind: 'text', value: 'Grupa A', at: 'top-left', shown: false }]);
 
             // 11.: teritorijai ir skaidrojums un savs maršruts; līniju redzamību tā nemaina, un mērogs paliek.
-            await page.getByText('Lapas vidū ir izvēlētā maršruta punkti.').waitFor();
+            await page.locator('[name=print-tips]').click(); await page.getByText('Lapas vidū ir izvēlētā maršruta punkti.').waitFor(); await page.locator('[name=print-tips]').click();
             await choice('Teritorijas maršruts').selectOption('rt-otrs');
             assert.deepEqual([(await profile()).extent.routeIds, (await profile()).routes.ids], [['rt-otrs'], []]);
             await page.getByLabel('Līnija: Otrs').check();
             await choice('Teritorija').selectOption('points');
-            await page.getByText('arī tie, kas nav maršrutā').waitFor();
+            await page.locator('[name=print-tips]').click(); await page.getByText('arī tie, kas nav maršrutā').waitFor(); await page.locator('[name=print-tips]').click();
             await choice('Teritorija').selectOption('view');
-            await page.getByText('pēdējā bija redzama kartes redaktora vidū').waitFor();
+            await page.locator('[name=print-tips]').click(); await page.getByText('pēdējā bija redzama kartes redaktora vidū').waitFor(); await page.locator('[name=print-tips]').click();
             assert.deepEqual([(await profile()).extent.viewCenter.lat, (await profile()).extent.scale, (await profile()).routes.ids], [56.97, 25000, ['rt-otrs']]);
 
             // 15. un 16.: viens paziņojums virs lapas, lapa nekust; atiestata tikai vietu.
@@ -107,7 +107,7 @@ const DEVICES = { dators: { viewport: { width: 1280, height: 860 } }, telefons: 
             for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Pārvietot laukumu pa labi' }).click();
             assert.equal(await page.getByText('Ārpus lapas ir 2 punkti', { exact: true }).count(), 1);
             assert.deepEqual(await sheetBox(), place, 'paziņojums nedrīkst nobīdīt lapu');
-            await page.getByText('Teritorija ir pārvietota ar roku.').waitFor();
+            await page.locator('[name=print-tips]').click(); await page.getByText('Teritorija ir pārvietota ar roku.').waitFor(); await page.locator('[name=print-tips]').click();
             await page.getByText('Rādīt punktus').click();
             assert.equal(await page.locator('.map-outside details button').count(), 2);
             assert.deepEqual(await profile(), before, 'līdz atbildei projekts nemainās');

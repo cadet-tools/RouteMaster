@@ -94,7 +94,7 @@ module.exports = async ({ browser, site }) => {
         assert.deepEqual(real.points, start.points);
         assert.ok((await page.locator('.map-sheet svg text').allTextContents()).includes('065'), 'three digits on a real line between kilometres');
         // From the real grid: closer keeps the real grid, fitted turns the training grid on for this page.
-        await page.locator('[name=compare-fit-side]').click(); assert.deepEqual(await choice.locator('[data-variant]').evaluateAll(all => all.map(x => x.dataset.variant)), ['fitted', 'real', 'part']); await choice.getByRole('button', { name: 'Aizvērt' }).click();
+        await page.locator('[name=compare-fit-side]').click(); await choice.waitFor(); assert.deepEqual(await choice.locator('[data-variant]').evaluateAll(all => all.map(x => x.dataset.variant)), ['fitted', 'real', 'part']); await choice.getByRole('button', { name: 'Aizvērt' }).click();
         const closer = await pick('part'); assert.deepEqual([closer.grid.simulation, closer.printProfiles[0].extent.scale, await millimetres()], [undefined, 5000, 40]);
         const fitted = await pick('fitted'), { extent, page: paper } = fitted.printProfiles[0], g = fitted.grid;
         assert.ok(paper.orientation === 'landscape' && extent.scale > 7500 && extent.scale < 12000, JSON.stringify(extent));
@@ -102,7 +102,7 @@ module.exports = async ({ browser, site }) => {
         assert.deepEqual(fitted.points, start.points);
         await page.locator('.map-tight').waitFor({ state: 'detached' });
         assert.equal(await page.getByText('Ārpus lapas').isVisible().catch(() => false), false);
-        // It asks by itself only once for a print setup.
+        // The page fits now, so nothing opens by itself.
         await page.reload(); await page.locator('.map-sheet svg').waitFor(); await page.waitForTimeout(500); assert.equal(await choice.count(), 0);
         if (!phone) { const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Izveidot PDF' }).click()]); assert.match(pdf.suggestedFilename(), /\.pdf$/); }
         assert.deepEqual(errors, []);

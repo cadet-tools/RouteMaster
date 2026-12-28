@@ -17,7 +17,7 @@ Stāvoklis: V5.18.0, publicēts 2026-12-26. Novērojumu tabulas pa punktiem līd
 | 27C | Kopsavilkuma saņemšana RouteWrite | Kopumā sekmīga; maldinošais paziņojums «Neizdevās nosūtīt» izlabots V5.18.0 |
 | 28 | Google sinhronizācija starp datoru un telefonu | **13 no 13 sekmīgi**, jaunu defektu nav |
 
-**Notiek:** RouteMap Studio un [lietotāja ceļveža](USER-GUIDE.md) aprobācija. Pirmā kārta ar 5.19.483 aizpildīta 2026-12-27, lēmums «Vispirms jāizlabo»; deviņas piezīmes izlabotas versijā 5.19.489, maršruta grafiki un rokturis 5.19.490, īsā aprobācija aizpildīta, lēmums «Vispirms jāizlabo»; izlabots 5.19.492 un 5.19.496 (sava karte uz papīra, kartes apgriešana), jāpārbauda atkārtoti. Ceļveža bloks vēl nav aizpildīts. Piezīmes un stāvoklis: [STUDIO-STATUS.md](STUDIO-STATUS.md).
+**Notiek:** RouteMap Studio un [lietotāja ceļveža](USER-GUIDE.md) aprobācija. Pirmā kārta ar 5.19.483 aizpildīta 2026-12-27, lēmums «Vispirms jāizlabo»; deviņas piezīmes izlabotas versijā 5.19.489, maršruta grafiki un rokturis 5.19.490, īsā aprobācija aizpildīta, lēmums «Vispirms jāizlabo»; izlabots 5.19.492 , 5.19.496 un 5.19.498 (sava karte uz papīra, kartes apgriešana), jāpārbauda atkārtoti. Ceļveža bloks vēl nav aizpildīts. Piezīmes un stāvoklis: [STUDIO-STATUS.md](STUDIO-STATUS.md).
 
 Aprobācija 28 praktiski apstiprināja divvirzienu sinhronizāciju vienā Google kontā: agrākās un jaunas aktivitātes, grupas abos virzienos, kartītes un to saturs, RouteMap karte ar versiju, datorā sākta nodarbība telefonā ar laiku un kartes veidu, darba saņemšana ar telefona kameru un pieejamība datorā, atkārtota koda atpazīšana («Jau saņemts»), rezultāta apstiprināšana, nodarbības beigšana un arhīvs. Sinhronizāciju nepārbūvē un šo aprobāciju neatkārto.
 

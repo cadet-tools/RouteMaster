@@ -124,7 +124,7 @@ module.exports = async ({ browser, site }) => {
             await page.goto(editor.replace(/(#[^/]*).*$/, '$1/print'));
             await press('Jauna dalībnieka karte');
             await page.locator('.map-sheet canvas, .map-sheet img, .map-sheet svg').first().waitFor();
-            await page.getByText('lapas vidū ir kartes vidus').waitFor({ state: 'attached' });
+            await page.locator('[name=print-tips]').click(); await page.getByText('lapas vidū ir kartes vidus').waitFor({ state: 'attached' }); await page.locator('[name=print-tips]').click();
             assert.equal(await page.getByText('Nav ko drukāt').count(), 0);
             const print = await page.evaluate(() => { const d = routeMapStore.create({ storage: localStorage }).get(location.hash.slice(1).split('/')[0]), r = mapEngine.planPrint(d, d.printProfiles[0].id, {}); return { scale: r.plan.scale, e: mapEngine.geo.toPlane(r.plan.center, 'lks92').e, kinds: [...new Set(r.plan.items.map(i => i.kind))] }; });
             assert.equal(print.scale, 5000);

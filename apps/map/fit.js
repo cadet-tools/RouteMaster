@@ -35,7 +35,7 @@ const routeMapFit = (() => {
             make('g', { transform: `translate(${x} ${y}) rotate(${deg})` }, make('rect', { x: 0, y: -READER, width: READER, height: READER }), ...ticks));
     }
     // `variants`: { title, plan, base, fits, best, facts: [[labi, teksts]], note, run }
-    function open({ h, t, button, engine, files, variants, square, crop, find }) {
+    function open({ h, t, button, engine, files, variants, square, crop, edges: found }) {
         const cards = variants.map(v => {
             const page = h('div', { class: 'fit-page fit-real' }), size = v.plan.page.widthMm + ' / ' + v.plan.page.heightMm;
             // Slaidrāde: tā pati lapa kā shēma un ar īsto karti. Bultas, pogas ar nosaukumiem vai pavilkt ar pirkstu.
@@ -53,8 +53,7 @@ const routeMapFit = (() => {
                 h('p', { class: 'muted' }, v.note), button(t('Izvēlēties šo', 'Choose this'), () => { box.close(); v.run(); }, v.best ? 'primary' : ''));
         });
         // Tukšas malas ap karti: bez tām tā pati karte lapā ir lielāka, un dažreiz ietilpst viss.
-        const edges = h('div', { class: 'fit-crop' }, h('span', {}, t('Ja kartei apkārt ir tukšas malas, vispirms tās apgriez: karte lapā būs lielāka.', 'If the map has empty edges, crop them first: the map will be larger on the page.')), button(t('Apgriezt karti', 'Crop the map'), () => { box.close(); crop(); }, 'sm', { name: 'fit-crop' }));
-        Promise.resolve(find()).then(found => { if (found) { edges.classList.add('is-found'); edges.firstChild.replaceChildren(h('b', {}, t('Tavai kartei ir tukšas malas. ', 'Your map has empty edges. ')), t('Apgriez tās, un karte lapā būs lielāka. Punkti paliek savās vietās.', 'Crop them and the map will be larger on the page. The points stay in place.')); } }).catch(console.error);
+        const edges = h('div', { class: 'fit-crop' + (found ? ' is-found' : '') }, h('span', {}, found ? [h('b', {}, t('Tavai kartei ir tukšas malas. ', 'Your map has empty edges. ')), t('Variantos ar visu karti tās jau ir paslēptas, lai karte būtu lielāka. Fails un punkti nemainās. Ja vajag citādi, pavelc malas pats.', 'In the whole-map options they are already hidden to make the map larger. The file and the points do not change. To set them yourself, drag the edges.')] : t('Ja kartei apkārt ir kaut kas lieks, vispirms to apgriez: karte lapā būs lielāka.', 'If there is anything extra around the map, crop it first: the map will be larger on the page.')), button(t('Apgriezt karti', 'Crop the map'), () => { box.close(); crop(); }, 'sm', { name: 'fit-crop' }));
         const title = t('Kā izdrukāt tavu karti?', 'How should your map be printed?');
         const box = h('dialog', { class: 'map-dialog fit-dialog', 'aria-label': title, onclose: () => box.remove() }, h('div', { class: 'row fit-head' }, h('h2', {}, title), h('span', { class: 'spacer' }), button('×', () => box.close(), 'iconbtn', { 'aria-label': t('Aizvērt', 'Close') })),
             h('p', {}, h('b', {}, t('Karte ir laba, un to var lietot. ', 'The map is fine and can be used. ')), square),
@@ -63,7 +62,7 @@ const routeMapFit = (() => {
             h('details', {}, h('summary', {}, t('Kāpēc tā ir un ko nozīmē koordinātas?', 'Why is that, and what do the coordinates mean?')),
                 h('p', {}, t('Koordinātu noteicēja iedaļas ir veidotas režģa kvadrātam, kas uz papīra ir 4 cm. Ja karti samazina, lai tā ietilptu lapā, kopā ar to sarūk arī kvadrāts, un iedaļas vairs nesakrīt.', 'The coordinate reader is made for a grid square that is 4 cm on paper. When the map is made smaller to fit the page, the square shrinks with it and the reader no longer matches.')),
                 h('p', {}, t('Mācību režģa numuri ir izdomāti: GPS tos nerādīs, un attālums uzdevumā nav attālums dabā. Leņķi atbilst dabai. Mērīšanas mācībām tas der. Iešanai ar GPS izvēlies variantu ar īstajām koordinātām.', 'Training grid numbers are made up: a GPS will not show them, and a distance in the task is not the distance on the ground. Bearings match the ground. This is fine for learning to measure. For walking with a GPS choose an option with real coordinates.')),
-                h('p', {}, t('Karti un punktus neviens variants nepārvieto. Izvēli vari mainīt jebkurā brīdī: drukas iestatījumos ir poga «Salīdzināt variantus».', 'No choice moves the map or the points. You can change your choice at any time with “Compare options” in the print settings.'))));
+                h('p', {}, t('Karti un punktus neviens variants nepārvieto. Izvēli vari mainīt jebkurā brīdī: virs lapas ir poga «Pielāgot karti lapai».', 'No choice moves the map or the points. You can change your choice at any time with “Fit the map to the page” above the page.'))));
         document.body.append(box);
         box.showModal();
         return box;

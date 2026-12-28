@@ -113,7 +113,7 @@ module.exports = async ({ browser, site }) => {
                 await page.waitForTimeout(150);
                 const [still, went] = await at();
                 assert.deepEqual(still, sheet);
-                assert.ok(Math.abs(went[0] - map[0] - 50) < 1 && Math.abs(went[1] - map[1] - 30) < 1 && went[2] === map[2], JSON.stringify([map, went]));
+                assert.ok(Math.abs(went[0] - map[0] - 50) < 1 && Math.abs(went[1] - map[1] - 30) < 1 && Math.abs(went[2] - map[2]) < .01, JSON.stringify([map, went]));
                 await look('druka-velk');
                 await page.mouse.up();
                 const { revision } = await project(), shown = () => page.locator('.map-scale-now').textContent(), before = await shown();

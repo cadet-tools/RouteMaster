@@ -21,6 +21,13 @@ const routeMapCrop = (() => {
         while (bottom > top && !row(bottom)) bottom--;
         while (left < right && !column(left)) left++;
         while (right > left && !column(right)) right--;
+        // Virsraksts, datums vai mēroga josla ap karti ir šaura strēmele aiz tukšas spraugas: arī tā kartei nav vajadzīga.
+        const trim = (from, to, busy) => {
+            const parts = []; for (let i = from; i <= to; i++) if (busy(i)) { if (parts.at(-1)?.[1] === i - 1) parts.at(-1)[1] = i; else parts.push([i, i]); }
+            const main = parts.reduce((a, b) => b[1] - b[0] > a[1] - a[0] ? b : a, [from, from]), before = main[0] - from, after = to - main[1], most = (to - from) * .15;
+            return main[1] - main[0] < (to - from) * .6 ? [from, to] : [before < most ? main[0] : from, after < most ? main[1] : to];
+        };
+        [top, bottom] = trim(top, bottom, row); [left, right] = trim(left, right, column);
         if (right - left < w * .1 || bottom - top < h * .1 || (left + w - 1 - right < w * .03 && top + h - 1 - bottom < h * .03)) return null;
         const kx = widthPx / w, ky = heightPx / h, x = Math.max(0, left - 1) * kx, y = Math.max(0, top - 1) * ky;
         return { x, y, w: Math.min(widthPx, (right + 2) * kx) - x, h: Math.min(heightPx, (bottom + 2) * ky) - y };

@@ -527,9 +527,6 @@
 .map-print-do .seg .iconbtn{width:42px;padding:0;font-size:18px}
 .map-print-do .seg .map-scale-now{display:grid;place-items:center;min-width:88px;padding:0 6px;font-variant-numeric:tabular-nums}
 .map-print-do button:disabled{opacity:.55}
-.map-print-main>.map-keep{min-height:56px;padding:8px 13px;border:1px solid transparent;border-radius:12px}
-.map-print-main>.map-keep:has(button){border-color:var(--accent);background:var(--accent-soft)}
-@media (max-width:900px){.map-print-main>.map-keep{min-height:104px}}
 @media (max-width:900px){
     .map-print-do{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 12px;padding:14px}
     .map-files,.map-nudge,.map-reset{grid-column:1/-1}
@@ -619,7 +616,6 @@
 .fit-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .fit-card{position:relative}
 .fit-card h3 .chip{position:absolute;top:0;right:14px;translate:0 -50%;white-space:nowrap;background:var(--accent);color:var(--accent-ink,#fff)}
-.fit-open{width:100%;margin:0 0 12px}
 .fit-sheet{touch-action:pan-y}
 .fit-page[hidden]{display:none}
 .fit-arrow{width:40px;min-height:40px;padding:0;border-radius:50%;font-size:24px;line-height:1;background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent)}
@@ -636,3 +632,31 @@
 .fit-crop{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:10px}
 .fit-crop>span{flex:1 1 260px}
 .fit-crop.is-found{border-color:#c05a00;border-width:2px}
+
+/* Druka: visi paskaidrojumi aiz vienas pogas; logs ir virs lapas un to nepabīda */
+.map-print-do{position:relative}
+.map-tips-open{display:inline-flex;align-items:center;gap:8px;position:relative}
+.map-tips-open i{display:inline-grid;place-items:center;width:20px;height:20px;border:2px solid currentColor;border-radius:50%;font:700 13px/1 Georgia,serif}
+.map-tips-open.has-note::after{content:"";position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:#c05a00;border:2px solid var(--surface)}
+.map-tips{position:absolute;z-index:30;top:calc(100% + 8px);right:0;width:min(520px,100%);max-height:min(70vh,640px);overflow:auto;padding:16px 18px;border:1px solid var(--line-strong);border-radius:14px;background:var(--surface);color:var(--ink);box-shadow:0 14px 40px rgba(0,0,0,.3)}
+.map-tips[hidden]{display:none}
+.map-tips h2{margin:0;font-size:1.1rem}
+.map-tips ol{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:12px}
+.map-tips li p{margin:3px 0 0}
+.map-print:has(.map-tips:not([hidden])) .map-divider>*:not(:first-child){visibility:hidden}
+.map-print-do:has(.map-tips:not([hidden])){z-index:30}
+/* Jautājums «Saglabāt?» peld pāri apakšai, tāpēc lapa no tā nepalecas */
+.map-print-main{position:relative}
+.map-keep:empty{display:none}
+.map-keep-dock{position:sticky;z-index:25;bottom:0;height:0}
+.map-keep-dock>.map-keep{position:absolute;bottom:10px;left:50%;translate:-50% 0;width:max-content;max-width:calc(100% - 20px);min-height:0;margin:0;padding:10px 14px;border:1px solid var(--accent);border-radius:12px;background:var(--surface);box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.map-help{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;align-self:flex-end}
+.map-help button{min-height:44px}
+.map-help .is-here{animation:map-here 1.1s ease-in-out 5}
+@keyframes map-here{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 5px var(--accent)}}
+@media (prefers-reduced-motion:reduce){.map-help .is-here{animation:none;box-shadow:0 0 0 4px var(--accent)}}
+@media (max-width:900px){
+    .map-keep-dock>.map-keep{position:fixed;left:10px;right:10px;translate:none;width:auto;max-width:none}
+    .map-help{grid-column:1/-1;margin:0}
+    .map-help button{flex:1 1 auto;justify-content:center}
+}

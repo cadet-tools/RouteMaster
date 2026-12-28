@@ -66,7 +66,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 | Sinhronizācija | `sync-merge.cjs` (bez pārlūka), `sync-devices.cjs`, `drive-sync.cjs`, `notices-devices.cjs` |
 | Rezultāti un kopsavilkums | `result-status.cjs`, `v51210-flow.cjs`, `v5116-flow.cjs`, `v5117-flow.cjs` |
 | Paziņojumi un iesniegumi | `v5127-notices.cjs`, `intake-recovery.cjs`, `v5129-flow.cjs` |
-| Kartes | `map-integration.cjs`, `map-flow.cjs`, `map-to-grade.cjs`, `map-remote.cjs`, `map-group.cjs`, `map-calibrate.cjs`, `map-plan.cjs`, `map-under.cjs`, `map-replace.cjs`, `map-grid-area.cjs`, `map-grid-truth.cjs`, `map-print-plain.cjs`, `map-remarks.cjs`, `map-crop.cjs`, `map-print-hand.cjs` un `map-printer-test.cjs` (tikai ar īsto dzinēju), `write-map-*.cjs`, `routemap-*.cjs` |
+| Kartes | `map-integration.cjs`, `map-flow.cjs`, `map-to-grade.cjs`, `map-remote.cjs`, `map-group.cjs`, `map-calibrate.cjs`, `map-plan.cjs`, `map-under.cjs`, `map-replace.cjs`, `map-grid-area.cjs`, `map-grid-truth.cjs`, `map-print-plain.cjs`, `map-remarks.cjs`, `map-crop.cjs`, `map-small.cjs`, `map-print-hand.cjs` un `map-printer-test.cjs` (tikai ar īsto dzinēju), `write-map-*.cjs`, `routemap-*.cjs` |
 | Kartītes | `card-columns*.cjs`, `card-prepare.cjs`, `own-session.cjs`, `activity-modes.cjs` |
 | Izskats | `layout-zoom.cjs`, `visual-quality.cjs`, `branding.cjs` |
 

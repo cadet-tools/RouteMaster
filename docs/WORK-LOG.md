@@ -1,5 +1,22 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-28 · Neliela sava karte uz papīra (5.19.498)
+
+Īpašnieka aprobācija par 5.19.496: karte 1,4 × 0,8 km mērogā 1:25 000 uz papīra bija 5,6 cm plata, «Visa karte lapā» deva 1:6900 bez derīga noteicēja, un poga «Iestatīt mērogu 1:25 000» veda atpakaļ. Lēmums: labot uzreiz. Dzinējs 0.31.0. Publiskā 5.18.0 nav mainīta.
+
+- **Sākums**: pirmā izdruka nelielai savai kartei sākas ar mērogu, kurā karte ir lielāka un noteicējs der; ja uzdevuma mērogs jau izvēlēts, to nemaina. Ja karte aizņem mazāk par 60 % lapas, variantu logs atveras pats.
+- **Varianti ar visu karti** uzreiz paslēpj atrastās tukšās malas (arī virsrakstu, datumu un mēroga joslu ap karti). Notiek tikai pēc izvēles; malas var pavilkt pats. Punktu aiz malas neatstāj.
+- **1:5000 arī tad, ja pietrūkst daži milimetri**: šaurāka augša un apakša, gar kartes malām nogriežas līdz 7 mm, un to uzraksta. Sānu malas paliek 10 mm, citādi printeris nogrieztu režģa numurus.
+- **«Visa karte lapā»** atver variantus. Poga 1:25 000 nav, ja karte tad kļūst sīka. Vienādus variantus nerāda.
+- **Labots**: «Visa karte, režģis pielāgots lapai» nogrieza apakšmalu (lapai ar mācību režģi rāmis ir zemāks); mērogs vairs nav, piemēram, 1:26 102,9.
+- **«Režģis ir»** drukā: visā lapā, tikai uz kartes vai sarkanās kastes laukumā.
+- **Līniju numuri** vienā lapā ir ar vienādu ciparu skaitu: 100, 102, 104, 110 (bija 10, 102, 104, 11).
+- **Variantu logu var atvērt vienmēr**: poga «Pielāgot karti lapai» virs lapas (bija labajā panelī ar nosaukumu «Salīdzināt variantus»). Pats tas atveras katru reizi, kad ieej drukā un karte lapai neder (bija tikai vienreiz). Aizverot logu ar krustiņu, poga izceļas; ja variantu nav, to pasaka.
+- **Poga «Padomi»** virs lapas: visi paskaidrojumi vienuviet, saprotami jaunam lietotājam. Ja ir piezīme par šo karti, pie pogas ir punkts. Svarīgie brīdinājumi (piemēram, noteicējs neder) paliek virs lapas.
+- **Jautājums «Saglabāt arī kartē?»** peld lapas apakšā; tukšās joslas virs lapas vairs nav.
+- **Noņemts** brīdinājums par neapstiprinātām drukas tiesībām (īpašnieka lēmums); avota norāde lapā paliek.
+- **Pārbaudīts**: jauns `map-small` ar tādu pašu karti, dators un telefons. Nav pārbaudīts: īsts papīrs.
+
 ## 2026-12-28 · Sava karte uz papīra: izvēle ar attēliem un kartes apgriešana (5.19.496)
 
 Īpašnieka piezīme par 5.19.492: «Visa karte lapā» samazina arī režģi, un koordinātu noteicējs vairs neder; rīkam tas jāatrisina un jāpaskaidro lietotājam, nevis tikai jāuzraksta. Dzinējs 0.30.0. Publiskā 5.18.0 nav mainīta.

@@ -83,7 +83,7 @@ module.exports = async ({ browser, site }) => {
                 await page.waitForTimeout(500);
                 await press('Saglabāt kartē');
                 assert.equal((await saved()).printProfiles[0].extent.area, 'center');
-                await page.getByText('Karti lapā var pavilkt un tuvināt').waitFor();
+                await page.locator('.map-keep:empty').waitFor({ state: 'attached' });
                 await page.waitForTimeout(500);
                 await look('atlaista');
 
