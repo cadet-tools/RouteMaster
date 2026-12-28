@@ -14,6 +14,15 @@
 - Karšu dzinēja būvi publicēšana paņem no privātas Cloudflare krātuves pēc `engine.lock.json`. Repozitorijā to neliek. Publiskā lapā dzinēja kods ir lasāms, tāpat kā pārējais lapas kods.
 - Produkcijai nav piekļuves frāzes. Noslēpumi ir tikai GitHub iestatījumos: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TEST_PHRASE` (testa videi).
 
+## Repozitorija pieejamība un paralēlā izstrāde (2026-12-28)
+
+- Īpašnieka pagaidu lēmums: RouteMaster paliek publisks aktīvās izstrādes un aprobāciju laikā, lai saglabātu standarta GitHub Actions bezmaksas izpildi. Privātus avotus, dzinēja pirmkodu, būvi, noslēpumus un reālus lietotāju datus publiskajā Git neliek. Dzinēja pirmkods pagaidām paliek privātajā repozitorijā; Cloudflare izvietošana ir neatkarīga no GitHub repozitorija redzamības.
+- Privatizācija nav atcelta, bet to neveic automātiski. Pirms tās izmēra faktisko Actions patēriņu, pārbauda plāna kvotu un izmaksas, visu aģentu piekļuvi privātajam repozitorijam, CI un Cloudflare piegādes ceļu. Vecā GitHub Pages adrese un agrāk izdotās saites/QR ir jāsaglabā vai jāpārceļ ar pārbaudītu pārejas plānu (tostarp lokālie dati un atgriešanās). GitHub Free privātā repozitorijā Pages nav pieejamas; skat. [GitHub redzamības sekas](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility).
+- Izskatīt CI optimizāciju un, ja nepieciešams, uzticamu pašmitinātu runner (bez standarta GitHub izpildes minūšu maksas, bet ar uzturēšanas/drošības prasībām); nekādu papildu maksas pakalpojumu vai runner ieviešanu bez īpašnieka lēmuma.
+- Aktīvas izstrādes laikā katram modulim savs zars, PR un izolēta testa vide; nekad neapvieno cita aģenta darbu vai nepārceļ viņa zaru bez koordinācijas. Testa izvietošanas un privātās krātuves ir nodalītas; produkcijas resursus un noslēpumus nepārraksta.
+- Kopīgo datu līgumu, dzinēja API, sinhronizācijas un maršrutēšanas izmaiņas koordinē pirms integrācijas (skat. [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md)). Moduļus vispirms pārbauda atsevišķi, pēc tam integrācijas zarā ar saskaņotām versijām; tikai īpašnieks lemj par publicēšanu.
+- Dokumentācijas labojumi ir atsevišķi no koda: nemaina release numuru, lock failu, darbplūsmas vai testa zaru. Pēc vajadzības lieto `[skip ci]` tikai dokumentācijas commit; izstrādes testus neizlaiž.
+
 ## Kas notiek ar esošajiem lietotājiem
 
 Pārlūka dati pieder adresei, tāpēc jaunā adrese vecās datus pati neredz. Nekas netiek dzēsts.
