@@ -15,6 +15,8 @@ module.exports = async ({ browser, site }) => {
     for (const phone of [false, true]) {
         const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: 'dark' } : { viewport: { width: 1366, height: 900 } });
         ctx.setDefaultTimeout(12000); await ctx.route(/^https:\/\//, route => route.abort());
+        // A big map takes a while to read from the device; the window must wait for it (5.19.498 showed the grid without the map).
+        await ctx.addInitScript(() => { const get = IDBObjectStore.prototype.get, on = Object.getOwnPropertyDescriptor(IDBRequest.prototype, 'onsuccess'); IDBObjectStore.prototype.get = function (...a) { const r = get.apply(this, a); Object.defineProperty(r, 'onsuccess', { configurable: true, get() { return on.get.call(this); }, set(f) { on.set.call(this, f && function (e) { setTimeout(() => f.call(r, e), 1500); }); } }); return r; }; });
         const page = await ctx.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
         const saved = () => page.evaluate(() => routeMapStore.create({ storage: localStorage }).get(location.hash.slice(1).split('/')[0]));
         await page.goto(site + 'routemap/');
@@ -30,6 +32,8 @@ module.exports = async ({ browser, site }) => {
         await page.reload(); await page.waitForTimeout(600);
         await page.locator('.map-tabs a', { hasText: 'Druka' }).click(); await page.getByRole('button', { name: 'Jauna dalībnieka karte' }).click();
         const choice = page.locator('.fit-dialog'), option = id => choice.locator(`[data-variant=${id}]`); await choice.waitFor();
+        const drawn = async () => { await page.waitForFunction(() => { const all = [...document.querySelectorAll('.fit-dialog .fit-real')]; return all.length && all.every(x => x.querySelector('image[href^="data:"]')); }); };
+        await drawn();
         const first = (await saved()).printProfiles[0]; assert.ok(first.extent.scale < 25000, 'the first page is already larger than 1:25 000');
         assert.match(await choice.innerText(), /karte aizņem tikai mazu daļu lapas/); assert.match(await choice.innerText(), /tukšas malas/);
         assert.deepEqual(await choice.locator('[data-variant]').evaluateAll(all => all.map(x => [x.dataset.variant, !!x.querySelector('.fit-reader.is-off'), x.classList.contains('is-best')])), [['fitted', false, false], ['real', false, true]]);
@@ -38,7 +42,7 @@ module.exports = async ({ browser, site }) => {
         // Every visit to the print page asks again while the map does not fit; within a visit a closed window stays closed.
         for (const back of [() => page.reload(), async () => { await page.locator('.map-tabs a', { hasText: 'Karte' }).click(); await page.waitForTimeout(400); await page.locator('.map-tabs a', { hasText: 'Druka' }).click(); }]) {
             await choice.getByRole('button', { name: 'Aizvērt' }).click(); await choice.waitFor({ state: 'detached' });
-            await page.getByLabel('Drukas iestatījums').selectOption({ index: 0 }); await page.waitForTimeout(700); assert.equal(await choice.count(), 0); await back(); await choice.waitFor();
+            await page.getByLabel('Drukas iestatījums').selectOption({ index: 0 }); await page.waitForTimeout(700); assert.equal(await choice.count(), 0); await back(); await choice.waitFor(); await drawn();
         }
         // Closed with the cross, it opens again from the button above the page, as often as needed.
         for (let i = 0; i < 2; i++) { await choice.getByRole('button', { name: 'Aizvērt' }).click(); await choice.waitFor({ state: 'detached' }); const again = page.getByRole('button', { name: 'Pielāgot karti lapai' }).first(); await page.waitForTimeout(300); assert.ok(await again.isVisible()); await again.click(); await choice.waitFor(); }

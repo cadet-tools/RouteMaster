@@ -161,7 +161,7 @@ const routeMapPrint = (() => {
     function open(ctx) {
         const { h, t, button, field, commit, ask, say, engine } = ctx, project = () => ctx.project(), readOnly = ctx.readOnly();
         const box = h('div', { class: 'map-print' }), sheet = h('div', { class: 'map-sheet' }), verdict = h('div', {}), out = h('div', { class: 'map-done' }), notice = h('div', { class: 'map-outside', role: 'status', hidden: true });
-        let files = { source: project().source, assets: {} };
+        let files = { source: project().source, assets: {} }, reading = !!project().source.assetId, fileRead = null;
         let own = null, id = project().printProfiles[0]?.id, closed = false, busy = false, turn = 0, movable = null, zoomable = null, grip = null, finger = false, plan = null, draft = null, timer = 0, saving = 0, outside = '', dismissed = '';
         // Lapa stāv uz vietas: velkot un tālummainot kustas tikai karte rāmī. Kamēr kustas, zīmē ātro priekšskatījumu (`hand`),
         // projektā ieraksta vienreiz, kad kustība beigusies. Lapas vidus vienmēr ir LKS-92 metros, arī pagrieztai vai MGRS lapai.
@@ -744,6 +744,7 @@ const routeMapPrint = (() => {
         async function compare(byHand = true) {
             if (comparing) return;
             comparing = true;
+            await fileRead; // bez faila logs rādītu tikai režģi
             const image = files.assets[project().source.assetId], edges = image && !engine.mapCropOf?.(project().source) ? await routeMapCrop.find(engine, image, project().source).catch(() => null) : null;
             comparing = false;
             if (closed || document.querySelector('dialog[open]')) return;
@@ -818,6 +819,7 @@ const routeMapPrint = (() => {
         // Logs atveras katru reizi, kad ieiet drukā un karte lapai neder; tajā pašā apmeklējumā aizvērts tas pats vairs neatveras.
         function askOnce(p, tight) {
             if (files.assets[project().source.assetId] && mayChoose() && routeMapCrop.isDone(project().id)) { compare(false); return; }
+            if (reading) return; // fails vēl tiek lasīts; pēc tam lapu pārzīmē un pārbauda vēlreiz
             const first = files.source && !looked.has(id);
             if (first) looked.add(id);
             if (!files.source || trial() && !first || draft || hand || p.extent.mode === 'fit' || p.grid.type === 'none' || !mayChoose() || asked.has(id) || document.querySelector('dialog[open], .rg-tour')) return;
@@ -929,8 +931,8 @@ areaChoice(p, fit), wholeMap() && button(t('Visa karte lapā', 'Whole map on the
         paint();
         // Lokālai kartei lapa vajag failu no ierīces; līdz tas ir nolasīts, redzams viss pārējais.
         const assetId = project().source.assetId;
-        if (assetId) (async () => {
-            const blob = await ctx.assets.get(assetId);
+        if (assetId) fileRead = (async () => {
+            const blob = await ctx.assets.get(assetId).finally(() => { reading = false; });
             if (closed) return;
             if (!blob) { say(t('Kartes fails šajā ierīcē nav atrasts, tāpēc PDF nevar izveidot.', 'The map file is not on this device, so no PDF can be made.'), true); return; }
             files = { source: project().source, assets: { [assetId]: blob } };

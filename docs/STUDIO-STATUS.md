@@ -4,14 +4,14 @@
 
 **Atjaunots:** 2026-12-28. **Stāvoklis:** īpašnieks aizpildīja īso aprobāciju (5.19.490) ar lēmumu «Vispirms jāizlabo»; visas piezīmes izlabotas, gaida atkārtotu pārbaudi. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
 
-**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.498**, dzinējs 0.31.0.
+**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.499**, dzinējs 0.31.0.
 
 ## Kur ir darbs
 
 | Repozitorijs | Zars | Kas tur ir |
 |---|---|---|
 | `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.31.0` |
-| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` paliek `d1198dd` | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.498 |
+| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` paliek `d1198dd` | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.499 |
 
 ## Īpašnieka uzdevums (2026-12-26)
 
@@ -74,7 +74,7 @@ Piezīmes par 5.19.492, izlabots versijā 5.19.496:
 | Vai koordinātas var atbilst dabai | variants «Visa karte, īstās koordinātas», līnijas ar 3 cipariem |
 | Kartei ir bezjēdzīgas tukšas malas | «Apgriezt karti» kreisajā joslā, «Noformējumā», «Slāņos» un drukā; atsevišķi no režģa laukuma |
 
-Aprobācijā par 5.19.496 konstatēts, izlabots versijā 5.19.498:
+Aprobācijā par 5.19.496 konstatēts, izlabots versijā 5.19.499:
 
 | Kas notika | Kā ir tagad |
 |---|---|
@@ -83,6 +83,7 @@ Aprobācijā par 5.19.496 konstatēts, izlabots versijā 5.19.498:
 | «Visa karte lapā» ietilpina arī faila baltās malas | pirms tam piedāvāt apgriezt atrastās tukšās malas |
 | Nav saprotams, kāpēc režģis ir tikai uz kartes | izvēle «Režģis ir»: visā lapā vai tikai uz kartes |
 | Variantu logu aizver ar krustiņu un vairs nevar atrast | atveras katru reizi, kad ieej drukā un karte neder; poga «Pielāgot karti lapai» virs lapas |
+| Variantu logā «Tava karte» ir tikai režģis | logs sagaida kartes failu |
 | Paskaidrojumi izmētāti pa lapu | visi aiz pogas «Padomi» virs lapas |
 | Dzeltens brīdinājums par drukas tiesībām traucē | noņemts |
 | Līniju numuri jaukti: 10, 102, 104, 11 | vienā izdrukā visiem numuriem vienāds ciparu skaits: 100, 102, 104, 110 |

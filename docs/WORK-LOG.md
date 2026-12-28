@@ -1,5 +1,10 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-28 · Variantu logā trūka kartes (5.19.499)
+
+- **Kļūda**: «Tava karte» rādīja tikai režģi. Logs atvērās, pirms kartes fails bija nolasīts no ierīces; tāpēc neatrada arī tukšās malas. Tagad logs failu sagaida, atverot lielu karti redzams «Ielādē tavu karti…», un, ja kartes nav, to pasaka.
+- **Pārbaudīts**: `map-small` ar lēnu faila nolasīšanu; ar iepriekšējo kodu tests kļūdu parāda.
+
 ## 2026-12-28 · Neliela sava karte uz papīra (5.19.498)
 
 Īpašnieka aprobācija par 5.19.496: karte 1,4 × 0,8 km mērogā 1:25 000 uz papīra bija 5,6 cm plata, «Visa karte lapā» deva 1:6900 bez derīga noteicēja, un poga «Iestatīt mērogu 1:25 000» veda atpakaļ. Lēmums: labot uzreiz. Dzinējs 0.31.0. Publiskā 5.18.0 nav mainīta.

@@ -47,7 +47,10 @@ const routeMapFit = (() => {
             sheet.addEventListener('pointerdown', e => { from = e.clientX; });
             sheet.addEventListener('pointerup', e => { if (from !== null && Math.abs(e.clientX - from) > 40) go(at + (e.clientX < from ? 1 : -1)); from = null; });
             go(0);
-            Promise.resolve(engine.renderPreview(v.plan, page, files)).catch(console.error);
+            // Kamēr lielu karti atver, lapā ir teksts, nevis tukšs režģis.
+            const { assetId } = files.source || {}, tell = text => page.replaceChildren(h('p', { class: 'fit-wait', role: 'status' }, text)), lost = () => tell(t('Karti neizdevās parādīt. Aizver logu un pārbaudi, vai karte redzama sadaļā «Karte».', 'The map could not be shown. Close this window and check that the map opens under “Map”.'));
+            tell(t('Ielādē tavu karti…', 'Loading your map…'));
+            if (assetId && !files.assets[assetId]) lost(); else Promise.resolve().then(() => engine.renderPreview(v.plan, page, files)).catch(e => { console.error(e); lost(); });
             return h('section', { class: 'fit-card' + (v.best ? ' is-best' : ''), 'data-variant': v.id }, h('h3', {}, v.title, v.best && h('span', { class: 'chip' }, t('Iesakām', 'Recommended'))), views,
                 h('ul', {}, v.facts.map(([good, text]) => h('li', { class: good ? 'is-good' : 'is-bad' }, h('span', { 'aria-hidden': 'true' }, good ? '✓' : '✗'), h('span', {}, h('span', { class: 'fit-hidden' }, good ? t('Der: ', 'Good: ') : t('Neder: ', 'Not good: ')), text)))),
                 h('p', { class: 'muted' }, v.note), button(t('Izvēlēties šo', 'Choose this'), () => { box.close(); v.run(); }, v.best ? 'primary' : ''));
