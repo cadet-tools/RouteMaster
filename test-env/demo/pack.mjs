@@ -14,10 +14,13 @@ const get = async path => {
     if (!response.ok) throw Error('Cloudflare storage: HTTP ' + response.status);
     return response;
 };
-const store = (await (await get('?per_page=100')).json()).result.find(item => item.title === 'route-demo-pack');
 // The private repository builds at the same time as this one, so the newest pack may still be on its way.
 let answer = null;
-for (let tries = 0; store && !answer && tries < 20; tries++) { answer = await get(`/${store.id}/values/${sha256}`); if (!answer) await new Promise(done => setTimeout(done, 15000)); }
+for (let tries = 0; !answer && tries < 20; tries++) {
+    if (tries) await new Promise(done => setTimeout(done, 15000));
+    const store = (await (await get('?per_page=100')).json()).result.find(item => item.title === 'route-demo-pack');
+    answer = store && await get(`/${store.id}/values/${sha256}`);
+}
 if (!answer) throw Error('The board from demo.lock.json is not in the storage: push it in the private repository first');
 const files = JSON.parse(gunzipSync(Buffer.from(await answer.arrayBuffer())));
 for (const [name, content] of Object.entries(files)) {
