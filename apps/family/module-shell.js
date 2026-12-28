@@ -39,7 +39,7 @@ const routeModule = (() => {
         read(key) { try { return JSON.parse(localStorage.getItem('route-suite:v1:' + key)); } catch { return null; } },
         write(key, value) { try { localStorage.setItem('route-suite:v1:' + key, JSON.stringify(value)); return true; } catch { return false; } }
     };
-    // `name` ir pilns moduļa nosaukums, piemēram, RouteTools. Zīmi moduļiem apstiprina īpašnieks, līdz tam ir tikai nosaukums.
+    // `name` ir pilns moduļa nosaukums, piemēram, RouteTools. Apstiprināto zīmi galvenē un manifestu ieliek būve.
     function start(name) {
         document.documentElement.lang = english ? 'en' : 'lv';
         const language = document.getElementById('language'), theme = document.getElementById('theme'), top = document.querySelector('.top');

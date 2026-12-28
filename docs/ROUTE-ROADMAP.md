@@ -184,6 +184,8 @@ Testa zaros tas nonāca ar dzinēja PR 47 un RouteMaster PR 93; `main` nav main�
 
 Līdz lēmumam darbs balstās uz ieteikumu, un to viegli mainīt.
 
+Pieņemts 2026-12-28: **L9** daļa, RouteTools un RouteDemo zīme ir A variants ([BRANDING.md](BRANDING.md)).
+
 Pieņemts 2026-12-27: **L12** ceļš pa ceļiem un takām un augstuma grafiks ir jāpārņem no V1 un jāuzlabo (aprobācijas piezīme H1); ārējiem serveriem nosūta tikai punktu vietas un tikai pēc pogas nospiešanas.
 
 Pieņemti 2026-12-26: **L1** kalibrēšana iet pirms simulētā režģa; **L2** mērķis ir līdz 10 m **katrā** neatkarīgajā pārbaudes punktā, papildus rāda kopējo RMSE un lielāko kļūdu, robeža ir konfigurējama un tās pārsniegšana tikai brīdina; manuālā mēroga kalibrēšana paliek atsevišķa funkcija; visa kalibrēšana ir kopīgajā dzinējā; **L11** vecās Mozello lapas nepārņem un nemeklē, trūkstošos materiālus izstrādā RouteDemo un RouteLab posmā.
@@ -196,7 +198,7 @@ Pieņemti 2026-12-26: **L1** kalibrēšana iet pirms simulētā režģa; **L2** 
 | L6 | Pirmā kopīgā RouteDemo un RouteLab tēma | 2B | Mērogs un attālumi |
 | L7 | Vai brīvā treniņa rezultāts paliek tikai ierīcē | 2B | Jā; RouteMaster saņem tikai piešķirtu darbu |
 | L8 | Jauno formātu nosaukumi un lauki | 2A, 2B, 3 | [Priekšlikumi](ROUTE-DATA-CONTRACTS.md) |
-| L9 | RouteTools, RouteDemo un RouteAction ikona un krāsa | Moduļa parādīšanas saskarnē | Pa trim variantiem RouteTools un RouteDemo ([BRANDING.md](BRANDING.md)); ieteikums A abiem |
+| L9 | RouteAction ikona un krāsa | Moduļa parādīšanas saskarnē | Pa trim variantiem, kad sāk moduli ([BRANDING.md](BRANDING.md)) |
 | L10 | Attēlu un karšu izmantošanas tiesības materiālos | RouteDemo publicēšanas | [Saraksts](LEARNING-MATERIALS.md#5-attēlu-un-karšu-tiesības) |
 | L19 | Kuras funkcijas no [plānotāju salīdzinājuma](ROUTE-PLANNING-GAPS.md) ieviest nākamās | Maršrutu plānotāja otrās kārtas | Ceļa pievilkšana, ar roku zīmēts ceļš, mērīšana, apgriešana, saules laiki |
 | L13 | V2 testa adrese, kad RouteDemo būs gatavs | 2B noslēguma | Atstāt līdz RouteDemo pieņemšanai |

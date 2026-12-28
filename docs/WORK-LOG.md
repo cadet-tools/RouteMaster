@@ -1,5 +1,12 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-28 · RouteTools un RouteDemo: ikonas A un instalēšana (zars `claude/project-thread-8yfqub`)
+
+- **Īpašnieka lēmums**: A variants abiem. Pilnas zīmju kopas `apps/family/brand-assets/routetools` un `routedemo`; tās ir galvenē, pārlūka cilnē, RouteMaster lapā «Rīki» un rīku izvēlnē. Tikai būvē ar `ROUTE_TOOLS_DEMO=1`; parastā būve ir tieši tāda pati kā pirms šīs izmaiņas.
+- **Instalēšana kā lietotnei** abiem moduļiem, ikonas un manifests ir arī bez interneta.
+- **Telefonā** RouteDemo galvenē paliek tikai zīme, citādi nosaukums aizsedza pogas.
+- **Pārbaudīts** automātiski: `branding` abām būvēm, `route-tools`, `route-demo`. **Nav pārbaudīts praktiski**: instalēšana īstā ierīcē.
+
 ## 2026-12-28 · RouteTools un RouteDemo: aprobācijai gatava izstrāde (zars `claude/project-thread-8yfqub`)
 
 Jauni moduļi, publiskajā būvē nav; ieslēdz tikai `ROUTE_TOOLS_DEMO=1`. Pilns stāvoklis, testi, riski un aprobācijas instrukcija: [ROUTETOOLS-ROUTEDEMO-STATUS.md](ROUTETOOLS-ROUTEDEMO-STATUS.md).

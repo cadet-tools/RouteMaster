@@ -31,14 +31,14 @@ Testa adrese: <https://routedemo-tests.cadet-latvia.workers.dev> ([TEST-ENV.md](
 | D2 Studio kartes un versijas, savs attēls un PDF, simulētais režģis, atjaunošana | `apps/demo` | jā | nē |
 | D3 mērogs un azimuts; D4 četras jaunās tēmas | `apps/learning-content` | jā (kamera nē) | nē |
 | D5 RouteLab saskarne: 8 ģeneratori, `lab.exercise` | `exercises.js`, [līgumi](ROUTE-DATA-CONTRACTS.md) | jā | – |
-| D6 ceļvedis (9 scenāriji), 6 ikonu priekšlikumi | `apps/guide`, `apps/family/design-archive` | jā | nē |
+| D6 ceļvedis (9 scenāriji) | `apps/guide` | jā | nē |
+| Apstiprinātās ikonas A, abi moduļi rīku izvēlnē, instalēšana kā lietotnei | `apps/family/brand-assets`, būve | jā | nē |
 | D7 testa vide un instrukcija | `test-env/demo`, abas darbplūsmas | jā | nē |
 
 V2 funkciju salīdzinājums pa rindām: [ROUTEDEMO-ROUTETOOLS.md, 2. sadaļa](ROUTEDEMO-ROUTETOOLS.md#2-v2-tāfeles-funkcijas-pilnais-pārbaudes-saraksts); V2 aizstāšana: tā paša dokumenta 6. sadaļa. Materiāli un to avoti: [LEARNING-MATERIALS.md](LEARNING-MATERIALS.md).
 
 ## 4. Nav izdarīts
 
-- Instalēšana kā lietotnei (vajag apstiprinātas ikonas). Moduļi kopīgajā rīku izvēlnē, kamēr ikonas nav apstiprinātas; uz tiem ved adrese un ceļvedis.
 - RouteLab lapa un rezultāts, RouteGo iegulšana: citu moduļu darbs, saskarnes ir gatavas.
 
 ## 5. Testu rezultāti (2026-12-28)
@@ -52,13 +52,14 @@ V2 funkciju salīdzinājums pa rindām: [ROUTEDEMO-ROUTETOOLS.md, 2. sadaļa](RO
 | Testa vide tiešsaistē: `smoke.mjs`, `route-tools`, `route-demo` | zaļi |
 | RouteMaster [PR 97](https://github.com/cadet-tools/RouteMaster/pull/97) `baseline` | zaļš |
 | V2 [PR 48](https://github.com/cadet-tools/virtual-compass-v2/pull/48) ātrie testi | **viens krīt**: «kalibrēšanas kļūda sakrīt ar roku izrēķināto» (gaida 10, ir 4,45). Tas pats krīt arī bāzē `b1b03a6`; šis zars dzinēju un šo testu nav mainījis, tāpēc to izlemj dzinēja zars |
+| `tests/branding.cjs` parastajai būvei un būvei ar abiem moduļiem | zaļi |
 | Būve bez `ROUTE_TOOLS_DEMO` pret bāzi | atšķiras tikai ceļveža faili `guide.js` un `guide-content.js` |
 
 Nav palaists: pilnais RouteMaster komplekts (tikai pēc īpašnieka pieprasījuma, [AGENTS.md](../AGENTS.md)).
 
 ## 6. Praktiski nav pārbaudīts
 
-Īsta interaktīvā tāfele un projektors, planšete ar diviem pirkstiem, kamera azimuta tēmā, izdruka uz papīra no tāfeles, Safari un Firefox, ilgs darbs bez interneta.
+Īsta interaktīvā tāfele un projektors, planšete ar diviem pirkstiem, kamera azimuta tēmā, izdruka uz papīra no tāfeles, Safari un Firefox, ilgs darbs bez interneta, instalēšana īstā ierīcē.
 
 ## 7. Zināmie ierobežojumi
 
@@ -73,7 +74,8 @@ Nav palaists: pilnais RouteMaster komplekts (tikai pēc īpašnieka pieprasījum
 | Fails | Kas mainīts | Kas vēl to maina |
 |---|---|---|
 | `apps/guide/content.js`, `guide.js`, `tests/guide.cjs` | Jauns bloks, lietotņu kodi `t`, `d`, `l`, meklēšana tāfeles rāmī, `built` | RouteGo (PR 94) |
-| `scripts/build-test-site.mjs` | Karogs `ROUTE_TOOLS_DEMO`, trīs lapas, ceļveža moduļu saraksts | RouteGo, Studio |
+| `scripts/build-test-site.mjs` | Karogs `ROUTE_TOOLS_DEMO`, trīs lapas, ceļveža moduļu saraksts, zīmes un ieraksti `routeFamily.tools` (būve tos pieliek aiz RouteLab) | RouteGo, Studio |
+| `tests/branding.cjs` | Deviņas zīmes; moduļu lapas, ja tās būvē ir | Jauna moduļa zīme |
 | `test-env/build.mjs`, `smoke.mjs`, `run-test.cjs`, `worker.mjs` | `TEST_ENV=demo` | RouteGo tajās pašās rindās liek `TEST_ENV=routego`: paturēt abus nosacījumus |
 | `docs/*` (arī WORK-LOG, ROADMAP, TEST-ENV, USER-GUIDE, līgumi) | Stāvoklis un jaunas sadaļas | RouteGo, `main` (PR 95): paturēt abu pušu ierakstus |
 | Privātais V2: `coordinate-method`, `map-km`, `ruler`, `grid-*`, `local-map-*`, `map-*`, `online-map`, `points-*` | Nelieli papildinājumi, bez tilta neaktīvi | Dzinēja un V2 zars |
@@ -85,7 +87,7 @@ Nav palaists: pilnais RouteMaster komplekts (tikai pēc īpašnieka pieprasījum
 1. Pēc aprobācijas izvēlas jaunāko Studio versiju un dzinēju; ja dzinējs mainījies, privātajā zarā iepludina dzinēja zaru, pārbūvē paku un atjauno `demo.lock.json` (būve apstājas, ja versijas nesakrīt).
 2. Vispirms Studio un RouteGo, tad šis zars; konflikti ir tikai 8. sadaļas failos. RouteTools RouteGo pieslēdz caur `routeTools.mount` ar `demo: false`.
 3. Palaiž `route-tools`, `route-demo`, `guide`, `map-flow` un RouteGo testus, tad īpašnieka izvēlētu pilno komplektu.
-4. Pirms publicēšanas: ikonas un krāsas, ieraksts `routeFamily.tools`, `route-demo-files` pievienošana datu dzēšanai, `production/` būvei `ROUTE_TOOLS_DEMO=1` un tāfeles paka.
+4. Pirms publicēšanas: `route-demo-files` pievienošana datu dzēšanai, `production/` būvei `ROUTE_TOOLS_DEMO=1` un tāfeles paka.
 
 ## 10. Kā būvēt un pārbaudīt
 
@@ -117,11 +119,11 @@ Atver testa adresi datorā pie tāfeles vai projektora, pēc tam 9. punktu atkā
 8. «Mācību vide»: pārskati visas sešas tēmas, īpaši četras jaunās. Vai skaidrojumi ir metodiski pareizi? Azimuta tēmā izmēģini kameru un pārbaudi, ka pēc aizvēršanas tā izslēdzas.
 9. **RouteTools**: instrumenti, mērīšana un kalkulatori, latviski un angliski, gaišā un tumšā tēmā.
 10. Izslēdz internetu un pārlādē abas lapas: tām jāstrādā ar demonstrācijas lapu un savu failu.
-11. Ceļvedī izej divus scenārijus no nodaļas «Teorija un tāfele».
+11. Instalē abus moduļus no pārlūka izvēlnes («Instalēt lietotni», telefonā «Pievienot sākuma ekrānam»): ikonai un nosaukumam jābūt pareizam, un lietotnei jāatveras arī bez interneta.
+12. Ceļvedī izej divus scenārijus no nodaļas «Teorija un tāfele».
 
 ## 12. Atvērtie īpašnieka lēmumi
 
-- Ikonas un krāsas RouteTools un RouteDemo ([BRANDING.md](BRANDING.md)); ieteikums A abiem (L9).
 - Četru jauno tēmu metodika (L10 vairs neattiecas: nenoskaidroti attēli nav lietoti).
 - Kad slēgt V2 vidi (L13) un kur pastāvīgi dzīvo tāfeles pirmkods (L14).
 

@@ -58,7 +58,7 @@ async function visit(work, site, browser) {
     return true;
 }
 // test-env/run-test.cjs lieto šo pašu pārbaudi izvietotai lapai.
-module.exports = Object.assign(remote => withSite(pageChecks, {}, remote), { withSite });
+module.exports = Object.assign(remote => withSite(pageChecks, {}, remote), { withSite, installable, headerFits });
 
 const state = page => page.evaluate(() => { const ui = JSON.parse(localStorage.getItem('route-suite:v1:tools:ui')); return ui.kits[ui.surface]; });
 const same = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a} ≠ ${b}`);
@@ -132,11 +132,27 @@ async function pageChecks({ open, outside }) {
     for (const options of [{ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, colorScheme: 'dark' }, { viewport: { width: 820, height: 1180 }, hasTouch: true }]) {
         const phone = await open('routetools/', options); await phone.page.locator('[data-tool=compass]').tap(); await phone.page.locator('.rtool-badge').waitFor();
         assert.ok(await phone.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'lapa nav platāka par ekrānu');
-        const canvas = await phone.page.locator('#rtool-canvas').boundingBox(); assert.ok(canvas.height > options.viewport.height * .4, 'kartei paliek vieta: ' + canvas.height); await phone.context.close();
+        const canvas = await phone.page.locator('#rtool-canvas').boundingBox(); assert.ok(canvas.height > options.viewport.height * .4, 'kartei paliek vieta: ' + canvas.height); await headerFits(phone.page); await phone.context.close();
     }
+    await installable(open, 'routetools/', 'RouteTools');
     const english = await open('routetools/#calc=pace'); await english.page.evaluate(() => localStorage.setItem('route-suite:v1:ui-language', 'en')); await english.page.reload(); await english.page.locator('[data-tool=compass]').click();
     assert.equal(await english.page.locator('#rcalc-choice').inputValue(), 'pace');
     const words = await english.page.locator('body').innerText(); assert.doesNotMatch(words, /[āčēģīķļņšūž]/i, 'angliskajā lapā nav latviešu teksta'); await english.context.close();
+}
+// Galvenes elementi šaurā ekrānā nepārklājas.
+async function headerFits(page) {
+    assert.deepEqual(await page.evaluate(() => { const boxes = [...document.querySelectorAll('.top a, .top button')].filter(item => item.offsetWidth).map(item => [item.id || item.className, item.getBoundingClientRect()]).sort((a, b) => a[1].left - b[1].left); return boxes.slice(1).filter(([, box], i) => box.left < boxes[i][1].right - 1).map(([name]) => name); }), []);
+}
+// Instalēšana kā lietotnei: pārlūks pats pasaka, kas tai traucē; ikonas un manifests ir arī bez interneta.
+async function installable(open, path, name) {
+    const { page, context } = await open(path); await page.locator('.top .brand img').waitFor();
+    const session = await context.newCDPSession(page), { errors, data } = await session.send('Page.getAppManifest'); assert.deepEqual(errors, []);
+    const manifest = JSON.parse(data); assert.equal(manifest.name, name); assert.equal(manifest.start_url, './'); assert.equal(manifest.display, 'standalone');
+    // Testa pārlūka logs ir inkognito; tas ir vienīgais pieļaujamais šķērslis.
+    assert.deepEqual((await session.send('Page.getInstallabilityErrors')).installabilityErrors.map(error => error.errorId).filter(id => id !== 'in-incognito'), []);
+    await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(() => navigator.serviceWorker.controller); await context.setOffline(true);
+    const sizes = await page.evaluate(list => Promise.all(list.map(async src => (await createImageBitmap(await (await fetch(src)).blob())).width)), manifest.icons.map(icon => icon.src)); assert.deepEqual(sizes, [192, 512, 512]);
+    await context.close();
 }
 if (require.main === module) (async () => {
     calculations();

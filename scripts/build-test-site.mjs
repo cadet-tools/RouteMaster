@@ -36,7 +36,7 @@ const instructorCode = mapCode+'\n'+await readFile(new URL('apps/master/backup.j
 const commonCode = await readFile(new URL('js/ui/common.js', source), 'utf8');
 const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];
 if (!icons) throw Error('RouteCheck icon definitions changed');
-const brands = ['RouteMaster','RouteCards','RouteWrite','RouteCheck','RouteGo','RouteMap','RouteLab'];
+const brands = ['RouteMaster','RouteCards','RouteWrite','RouteCheck','RouteGo','RouteMap','RouteLab', ...(toolsDemo ? ['RouteTools','RouteDemo'] : [])];
 const brandSource = name => new URL('apps/family/brand-assets/' + name.toLowerCase() + '/', root);
 const logos = Object.fromEntries(await Promise.all(brands.map(async name => [name,
     (await readFile(new URL('logo.svg', brandSource(name)), 'utf8')).trim()
@@ -64,7 +64,10 @@ if (testServer !== '/server/exec' && (!/^https:\/\/script\.google\.com\/macros\/
 const shortcodeUrl = testSite ? testServer : process.env.ROUTE_SHORTCODE_URL ?? publicServer;
 const familyCode = (testSite ? 'const ROUTE_TEST_SITE = true;\n' : '') + 'const ROUTE_FAMILY_VERSION = ' + JSON.stringify(version) + ';\nconst ROUTE_SHORTCODE_URL = ' + JSON.stringify(shortcodeUrl) + ';\n' + 'const ROUTE_FAMILY_ICONS = ' + icons + ';\nconst ROUTE_BRAND_ICONS = ' + JSON.stringify(logos) + ';\n' +
     // The RouteMap page exists only in a build that has the engine.
-    (await readFile(new URL('apps/family/family.js', root), 'utf8')).replace("['RouteMap', null,", () => mapEngineCode ? "['RouteMap', 'routemap/'," : "['RouteMap', null,");
+    (await readFile(new URL('apps/family/family.js', root), 'utf8')).replace("['RouteMap', null,", () => mapEngineCode ? "['RouteMap', 'routemap/'," : "['RouteMap', null,")
+        // RouteTools and RouteDemo are in the list only in a build that has their pages.
+        .replace(/(\['RouteLab', null, [^\]]+\])/, entry => entry + (toolsDemo ? ",\n        ['RouteTools', 'routetools/', 'calc', 'Instrumenti un kalkulatori', 'Instruments and calculators'],\n" +
+            "        ['RouteDemo', " + (demoPack ? "'routedemo/'" : 'null') + ", 'monitor', 'Tāfele un projektors stundai', 'Board and projector for lessons']" : ''));
 
 // Build from the frozen source. Fail when a future source update changes an integration point.
 async function edit(dir, path, transform) {
@@ -526,7 +529,8 @@ async function buildMapPage() {
 }
 
 // A module page with the shared shell (apps/family/module-shell.js): its own files, the engine and the read-only access to Studio maps.
-async function buildModulePage(path, folder, extra = {}) {
+// With a `brand` it also gets its mark and can be installed as an app; the learning topics are a part of RouteDemo and RouteLab and have no mark.
+async function buildModulePage(path, folder, extra = {}, brand = null) {
     const dir = join(target, path);
     await mkdir(dir, { recursive: true });
     for (const name of await readdir(new URL(folder, root))) await cp(new URL(folder + name, root), join(dir, name), { recursive: true });
@@ -538,11 +542,19 @@ async function buildModulePage(path, folder, extra = {}) {
     const studio = ['handoff', 'participant', 'model', 'store', 'assets'].map(name => '<script src="studio-' + name + '.js"></script>').join('\n  ');
     await edit(dir, 'index.html', html => replace(html, '<script src="module-shell.js"></script>', '<script src="footer.js"></script>\n  <script src="module-shell.js"></script>\n  ' + studio)
         .replace(/((?:src|href)="[^"?:]+\.(?:js|css|svg))"/g, '$1?v=' + version + '"'));
+    if (brand) {
+        await mkdir(join(dir, 'assets'), { recursive: true });
+        await installBrand(dir, brand.name);
+        await writeFile(join(dir, 'manifest.webmanifest'), JSON.stringify({ ...masterManifest, icons: manifestIcons(), name: brand.name, short_name: brand.name, description: brand.description, background_color: '#14222B', theme_color: '#14222B' }, null, 2) + '\n');
+        await edit(dir, 'index.html', html => brandLinks(replace(html, '<link rel="icon" href="data:,">', '<link rel="icon" href="assets/logo.svg" type="image/svg+xml">\n  <link rel="apple-touch-icon" href="assets/icon-180.png">\n' +
+            '  <link rel="manifest" href="manifest.webmanifest">\n  <meta name="mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-title" content="' + brand.name + '">')
+            .replace('<a class="brand" href="./">', '<a class="brand" href="./"><img src="assets/logo.svg?v=' + version + '" alt="" width="34" height="34">')));
+    }
     await addGuide(dir, '<script src="engine.js?v=' + version + '"></script>');
     return dir;
 }
 async function buildRouteTools() {
-    await addOffline(await buildModulePage('routetools', 'apps/route-tools/', { 'terrain.js': 'apps/learning-content/terrain.js' }), 'routetools');
+    await addOffline(await buildModulePage('routetools', 'apps/route-tools/', { 'terrain.js': 'apps/learning-content/terrain.js' }, { name: 'RouteTools', description: 'Topogrāfijas instrumenti un kalkulatori.' }), 'routetools');
 }
 // The learning topics are one library for RouteDemo and RouteLab (docs/LEARNING-MATERIALS.md), so they are a page of their own.
 async function buildLearning() {
@@ -550,7 +562,7 @@ async function buildLearning() {
 }
 async function buildRouteDemo() {
     const tools = name => [name, 'apps/route-tools/' + name];
-    const dir = await buildModulePage('routedemo', 'apps/demo/', { 'terrain.js': 'apps/learning-content/terrain.js', ...Object.fromEntries(['surfaces.js', 'calc.js', 'calculators.js', 'tools.css'].map(tools)) });
+    const dir = await buildModulePage('routedemo', 'apps/demo/', { 'terrain.js': 'apps/learning-content/terrain.js', ...Object.fromEntries(['surfaces.js', 'calc.js', 'calculators.js', 'tools.css'].map(tools)) }, { name: 'RouteDemo', description: 'Tāfele un projektors topogrāfijas stundai.' });
     for (const name of demoPack) { await mkdir(dirname(join(dir, 'board', name)), { recursive: true }); await cp(join(process.env.ROUTE_DEMO_PACK, name), join(dir, 'board', name)); }
     await addOffline(dir, 'routedemo');
 }
@@ -558,7 +570,8 @@ async function buildRouteDemo() {
 async function addOffline(dir, name) {
     const shared = ['../css/main.css', '../theme.js', '../assets/cadet-lv.png', ...(await readdir(join(target, 'assets/fonts'))).filter(file => file.endsWith('.woff2')).map(file => '../assets/fonts/' + file)];
     const own = (await readdir(dir, { recursive: true, withFileTypes: true })).filter(entry => entry.isFile()).map(entry => relative(dir, join(entry.parentPath, entry.name)).replaceAll('\\', '/'));
-    const html = await readFile(join(dir, 'index.html'), 'utf8'), address = file => html.includes('"' + file + '?v=' + version + '"') ? file + '?v=' + version : file;
+    const html = await readFile(join(dir, 'index.html'), 'utf8'), icons = own.includes('manifest.webmanifest') ? manifestIcons().map(icon => icon.src) : [],
+        address = file => html.includes('"' + file + '?v=' + version + '"') || icons.includes(file + '?v=' + version) ? file + '?v=' + version : file;
     await writeFile(join(dir, 'sw.js'), 'const NAME = ' + JSON.stringify(name) + ', VERSION = ' + JSON.stringify(version) + ', FILES = ' + JSON.stringify([...shared, ...own].map(address)) + ';\n' + await readFile(new URL('apps/family/module-sw.js', root), 'utf8'));
 }
 

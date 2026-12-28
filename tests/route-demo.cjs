@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { existsSync } = require('node:fs');
 const { readFile } = require('node:fs/promises');
 const X = require('../apps/learning-content/exercises.js');
-const { withSite } = require('./route-tools.cjs');
+const { withSite, installable, headerFits } = require('./route-tools.cjs');
 
 function generators() {
     const topics = new Set(Object.values(X.generators).map(g => g.topic));
@@ -146,7 +146,8 @@ async function demo({ open, outside }) {
 
     // Telefons, angliski, tumšs.
     const phone = await open('routedemo/', { viewport: { width: 360, height: 740 }, colorScheme: 'dark', hasTouch: true, isMobile: true }); await phone.page.evaluate(() => localStorage.setItem('route-suite:v1:ui-language', 'en')); await phone.page.reload(); await ready(phone.page);
-    assert.ok(await phone.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await phone.page.click('#rdemo-maps'); assert.doesNotMatch(await phone.page.locator('dialog[open]').innerText(), /[āčēģīķļņšūž]/i); await phone.context.close();
+    assert.ok(await phone.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await headerFits(phone.page); await phone.page.click('#rdemo-maps'); assert.doesNotMatch(await phone.page.locator('dialog[open]').innerText(), /[āčēģīķļņšūž]/i); await phone.context.close();
+    await installable(open, 'routedemo/', 'RouteDemo');
     // Bez interneta: tāfele, karte un pakas faili nāk no krātuves.
     const away = await open('routedemo/'); await ready(away.page); await away.page.evaluate(() => navigator.serviceWorker.ready); await away.page.waitForFunction(() => navigator.serviceWorker.controller); await away.context.setOffline(true); await away.page.reload(); await ready(away.page); assert.equal((await board(away.page)).mode, 'local'); await away.context.close();
 }

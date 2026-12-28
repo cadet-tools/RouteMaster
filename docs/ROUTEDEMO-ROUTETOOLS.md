@@ -50,9 +50,9 @@ RouteDemo parādīts atrisinājums nekad nav dalībnieka iesniegums.
 | Atcerēšanās | Karte, vieta, slānis, tumšums, doks, instrumentu vieta, pagrieziens un bloķējumi, pogu izmērs | jā | jā | V2 |
 | Ierīces | Tāfele, dators, planšete, telefons | jā | dators, 360 px | V2 |
 | Bez interneta | Tāfele, demonstrācijas lapa, savi faili, instrumenti, tēmas, druka pēc pirmās atvēršanas | jā | jā | V2 |
-| Instalēšana kā lietotnei | V2 bija sagatavota, bet nav publicēta | **atlikts** | – | – |
+| Instalēšana kā lietotnei | RouteDemo un RouteTools, katrs ar savu ikonu | jā | pārlūks atzīst par instalējamu | – |
 
-Instalēšana atlikta, jo moduļiem vēl nav apstiprinātas ikonas ([L9](ROUTE-ROADMAP.md#7-lēmumi-kas-vēl-jāpieņem-īpašniekam)); darbu bez interneta tas neietekmē. Neviena cita būtiska V2 tāfeles funkcija nav izlaista.
+Neviena būtiska V2 tāfeles funkcija nav izlaista.
 
 Ceļu maršrutēšana un augstuma profils, kā V2 nebija, ir RouteMap Studio; RouteDemo atver gatavu Studio karti. Atšķirības no V2: simulētais režģis tāfelē rāda izdomātās koordinātas un attālumus; drukātās lapas uzraksti ir latviski arī angļu saskarnē, jo tos drukā dzinējs.
 

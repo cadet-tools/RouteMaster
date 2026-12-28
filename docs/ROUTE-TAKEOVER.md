@@ -51,7 +51,7 @@ V1 leņķis ir īstais azimuts, Studio leņķis ir režģa direkcijas leņķis. 
 |---|---|---|---|
 | Pilnā tāfele: doks, instrumenti, karte, druka, plāns, ceļvedis | V2 `v2/` | Izstrādāts `apps/demo`, automātiski pārbaudīts | Praktiskā aprobācija uz tāfeles; [saraksts](ROUTEDEMO-ROUTETOOLS.md) |
 | Ceļvedis, kas izceļ pogu | V2 `v2/js/modules/ui/tour.js` | Pārņemts kopīgajā [ceļvedī](USER-GUIDE.md), automātiski pārbaudīts | – |
-| Darbs bez interneta un instalēšana | V2 `v2/scripts/build-web.mjs` | Darbs bez interneta izstrādāts un automātiski pārbaudīts | Instalēšana pēc ikonu apstiprināšanas |
+| Darbs bez interneta un instalēšana | V2 `v2/scripts/build-web.mjs` | Izstrādāts un automātiski pārbaudīts | Praktiskā aprobācija: instalēšana īstā ierīcē |
 | Tāfeles lietošanas koncepts un prototipi | V2 zars `wip/local-uncommitted-2026-12-22`, `design-prototypes/product-system/` | Dizaina materiāls | Lasīt pirms RouteDemo izkārtojuma |
 | Tēmas, demonstrācijas, ģeneratori | V1 un V2 materiāli | Izstrādāts `apps/learning-content`, automātiski pārbaudīts | Metodikas apstiprinājums; [inventārs](LEARNING-MATERIALS.md) |
 
