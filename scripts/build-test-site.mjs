@@ -22,6 +22,9 @@ if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error('Version must be MAJOR.MINOR.P
 const routeMap = process.env.ROUTE_MAP === '1';
 const mapCode = routeMap ? (await Promise.all(['handoff.js', 'participant.js', 'model.js', 'store.js', 'assets.js'].filter(name => existsSync(new URL('apps/map/' + name, root))).map(name => readFile(new URL('apps/map/' + name, root), 'utf8')))).join('\n') + '\n' : '';
 const mapEngineCode = routeMap ? await readMapEngine({ file: process.env.ROUTE_MAP_ENGINE, lock: new URL('engine.lock.json', root), unpinned: process.env.ROUTE_MAP_ENGINE_UNPINNED === '1' }) : '';
+// RouteTools and RouteDemo (docs/ROUTETOOLS-ROUTEDEMO-STATUS.md): off unless ROUTE_TOOLS_DEMO=1, because the owner has not approved them yet.
+const toolsDemo = process.env.ROUTE_TOOLS_DEMO === '1';
+if (toolsDemo && !mapEngineCode) throw Error('ROUTE_TOOLS_DEMO needs ROUTE_MAP=1 and the map engine');
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
 const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/merge.js',root),'utf8')+'\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
 const instructorCode = mapCode+'\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
@@ -492,6 +495,7 @@ await buildRole('test-instructor', false);
 await buildRole('routecards', false, 'cards');
 await buildRole('routecheck', false, 'check');
 if (mapEngineCode) await buildMapPage();
+if (mapEngineCode && toolsDemo) await buildRouteTools();
 
 // RouteMap next to the other tools. apps/map/index.html is the source page with a synthetic preview; here it becomes the real page.
 async function buildMapPage() {
@@ -513,6 +517,26 @@ async function buildMapPage() {
         return html.replace(/((?:src|href)="[^"?]+\.(?:js|css|svg))"/g, '$1?v=' + version + '"');
     });
     await addGuide(dir, '<script src="engine.js?v=' + version + '"></script>');
+}
+
+// A module page with the shared shell (apps/family/module-shell.js): its own files, the engine and the read-only access to Studio maps.
+async function buildModulePage(path, folder, extra = {}) {
+    const dir = join(target, path);
+    await mkdir(dir, { recursive: true });
+    for (const name of await readdir(new URL(folder, root))) await cp(new URL(folder + name, root), join(dir, name), { recursive: true });
+    const shared = { 'module-shell.js': 'apps/family/module-shell.js', 'module-shell.css': 'apps/family/module-shell.css', ...extra };
+    for (const [name, from] of Object.entries(shared)) await cp(new URL(from, root), join(dir, name));
+    for (const name of ['handoff.js', 'participant.js', 'model.js', 'store.js', 'assets.js']) await cp(new URL('apps/map/' + name, root), join(dir, 'studio-' + name));
+    await writeFile(join(dir, 'engine.js'), mapEngineCode);
+    await writeFile(join(dir, 'footer.js'), 'const routeModuleFooter = { version: ' + JSON.stringify(version) + ',\n    ' + excerpt(familyCode, 'footer(name, en, browser', 'usesPanels()') + '};\n');
+    const studio = ['handoff', 'participant', 'model', 'store', 'assets'].map(name => '<script src="studio-' + name + '.js"></script>').join('\n  ');
+    await edit(dir, 'index.html', html => replace(html, '<script src="module-shell.js"></script>', '<script src="footer.js"></script>\n  <script src="module-shell.js"></script>\n  ' + studio)
+        .replace(/((?:src|href)="[^"?:]+\.(?:js|css|svg))"/g, '$1?v=' + version + '"'));
+    await addGuide(dir, '<script src="engine.js?v=' + version + '"></script>');
+    return dir;
+}
+async function buildRouteTools() {
+    await buildModulePage('routetools', 'apps/route-tools/', { 'terrain.js': 'apps/learning-content/terrain.js' });
 }
 
 // RouteWrite: the task map and the map panel, just before app.js. app.js starts the page and has to stay last: scripts after it

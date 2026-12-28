@@ -1,0 +1,23 @@
+/* RouteTools un RouteDemo apvalks; krāsas un pogas no css/main.css. Lapa pati neritinās, ritinās tikai darba sadaļas. */
+.rm-page{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.rm-page>.top{flex:none;min-height:52px;padding-block:4px;gap:10px}
+.rm-page>.foot{flex:none;padding-block:6px;font-size:13px}
+.rm-page>main{flex:1;min-height:0;max-width:none;width:100%;margin:0;padding:0}
+.rm-page>.foot .privacy-trigger{min-height:0}
+.rm-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 10px 0 4px;border-radius:10px;color:var(--muted);text-decoration:none;font-weight:600}
+.rm-back:hover{background:var(--surface-2);color:var(--ink)}
+.rm-icon{display:inline-grid;flex:none}
+.rm-icon svg{width:22px;height:22px}
+.rm-page [hidden]{display:none!important}
+.rm-note{position:fixed;z-index:55;top:62px;left:50%;translate:-50% 0;width:max-content;max-width:min(560px,calc(100vw - 24px));padding:10px 16px;border:1px solid var(--accent);border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);font-weight:600;text-align:center;pointer-events:none}
+.rm-dialog{border:1px solid var(--line-strong);border-radius:16px;padding:18px 20px;width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--surface);color:var(--ink)}
+.rm-dialog::backdrop{background:rgb(0 0 0/.5)}
+.rm-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+@media(max-width:640px){
+ .rm-page>.top{padding-inline:8px;gap:4px}
+ .rm-back span:not(.rm-icon){display:none}
+ .rm-page>.foot{padding:2px 10px;font-size:12px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+ .rm-page>.foot :is(.dev-logo,.foot-storage),.rm-page>.foot .foot-meta>span:nth-of-type(n+2){display:none}
+ .rm-page>.foot .foot-meta{display:flex;gap:14px;flex-wrap:nowrap}
+}
+@media(max-height:560px){.rm-page>.foot{display:none}}
