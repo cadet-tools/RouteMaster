@@ -58,12 +58,12 @@ const headers = { cookie: entered.headers.get('set-cookie').split(';')[0] };
 
 const { release, lock } = { release: (await readFile(new URL('../scripts/build-test-site.mjs', import.meta.url), 'utf8')).match(/const release = '(\d+\.\d+)/)[1], lock: JSON.parse(await readFile(new URL('../engine.lock.json', import.meta.url), 'utf8')) };
 const readVersion = async () => (await ask('/versija.json', { headers })).json();
-// The previous version answers the closed-door checks above just as well, so the new one needs its own wait: five answers
-// in a row, at most about two minutes. If it never arrives, the check below fails as before.
-if (process.env.EXPECT_COMMIT) for (let good = 0, tries = 0; good < 5 && tries < 60; tries++) {
+// The previous version answers the closed-door checks above just as well, so the new one needs its own wait: twenty answers
+// in a row (about eight seconds, because servers switch one by one), at most about two minutes. If it never arrives, the check below fails as before.
+if (process.env.EXPECT_COMMIT) for (let good = 0, end = Date.now() + 120e3; good < 20 && Date.now() < end;) {
     const now = await readVersion().catch(() => null);
     good = now?.commit && process.env.EXPECT_COMMIT.startsWith(now.commit) ? good + 1 : 0;
-    await new Promise(done => setTimeout(done, good ? 200 : 2000));
+    await new Promise(done => setTimeout(done, good ? 300 : 2000));
 }
 const version = await readVersion();
 assert.ok(version.version.startsWith(release + '.') && version.engine === lock.version, JSON.stringify(version));
