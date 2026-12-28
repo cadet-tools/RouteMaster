@@ -1,6 +1,10 @@
 /* RouteGo; krāsas un pogas no css/main.css */
 .go-page main{max-width:1000px}
 .go-run main{max-width:640px}
+.go-page main>h1,.go-page main>h1+.muted{margin-bottom:12px}
+.go-page main>h1:has(+.muted){margin-bottom:2px}
+.go-page .card p+button,.go-page .card p+a,.go-page form p+button,.go-page .card h2+.notice{margin-top:14px}
+.go-page .foot :is(a,.privacy-trigger){min-height:0;padding-block:2px;align-items:center}
 .go-page h1{overflow-wrap:anywhere}
 .go-page h2,.go-page b{overflow-wrap:anywhere;min-width:0}
 .go-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 10px 0 4px;border-radius:10px;color:var(--muted);text-decoration:none;font-weight:600}

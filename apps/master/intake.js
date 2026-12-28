@@ -747,7 +747,7 @@ const masterIntake = (() => {
                     }
                     if (typeof routeNotices !== 'undefined') { routeNotices.archiveCase?.('held:' + key); routeNotices.archiveCase?.('failed:' + key); routeNotices.archiveCase?.('quarantine:' + key); }
                     // Protect mixed-version tabs too: the old importer may return a work without trust.
-                    if ((!item.grade && ['submission','new','update','work'].includes(got?.result?.kind)) || got?.result?.mismatch?.length) {
+                    if (got?.match?.target !== 'RouteGo' && (!item.grade && ['submission','new','update','work'].includes(got?.result?.kind)) || got?.result?.mismatch?.length) { // RouteGo rezultātu serveris nevērtē: kodus pārbauda vadītāja ierīce.
                         if (typeof routeNotices !== 'undefined') routeNotices.add({kind:'incident', category:'security', group:got.match?.group, id:'unverified:' + key, ref:key,
                             title:t('Attālināts darbs bez derīga servera apstiprinājuma','Remote work without valid server confirmation'),
                             detail:t('Pārbaudiet pirms gala vērtējuma.','Investigate before final grading.'), href:got.result.href || '#inbox', target:got.result.submissionId ? 'work:' + got.result.submissionId : ''});

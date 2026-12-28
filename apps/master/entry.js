@@ -1501,6 +1501,10 @@ function startMaster() {
         }
     }
 
+    // The activity and group filters also apply to the RouteGo block.
+    for (const type of ['change','click']) main.addEventListener(type, event => {
+        if (goPath && event.target.closest?.('[data-res], #res-clear')) requestAnimationFrame(() => { const box = main.querySelector('#go-results'); if (box) box.innerHTML = routeGoMaster.results({...goContext(), activity:resFilter.activity, group:resFilter.group}); });
+    });
     for (const type of ['input','change']) main.addEventListener(type, event => {
         const form = event.target.form;
         if (form?.querySelector('[data-activity-plan]')) syncActivityPlan(form);

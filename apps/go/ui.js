@@ -13,7 +13,7 @@ const routeGoUI = (() => {
     }
     const en = () => document.documentElement.lang === 'en', t = (lv, english) => en() ? english : lv;
     const button = (label, onclick, cls = '', extra = {}) => h('button', { type: 'button', class: cls, onclick, ...extra }, label);
-    const link = (label, href, cls = 'button', extra = {}) => h('a', { class: cls, href, ...extra }, label);
+    const link = (label, href, cls = 'btn', extra = {}) => h('a', { class: cls, href, ...extra }, label);
     const chip = (label, cls = '') => h('span', { class: 'chip ' + cls }, label);
     const field = (label, control, hint = '') => h('label', { class: 'go-field' }, h('span', {}, label), control, hint && h('small', { class: 'muted' }, hint));
     const icon = name => {

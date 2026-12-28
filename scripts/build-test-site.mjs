@@ -551,6 +551,7 @@ async function buildGoPages() {
     await cp(new URL('apps/tools/task-map.js', root), join(dir, 'task-map.js'));
     await writeFile(join(dir, 'map.js'), mapCode);
     await installBrand(dir, 'RouteGo');
+    const footer = excerpt(familyCode, 'footer(name, en, browser', 'usesPanels()');
     const kit = learner => [
         // theme.js already gives uiText.
         'const routeDev = { on: () => false, log() { } };', 'function stopAlarm() { }',
@@ -561,7 +562,7 @@ async function buildGoPages() {
         excerpt(scanner, 'function drawQR(', 'function qrCanvas()'), excerpt(scanner, 'const QR_SPLIT_AT', '// Izglītojamā ekrānā'),
         replace(excerpt(scanner, 'let jsQRLoading', 'async function decodeImageFile'), "'js/vendor/jsQR.js'", "'../jsQR.js" + at + "'"),
         excerpt(familyCode, 'const routeShortcode =', '/* V5.9.0: a new tool notice'), learner ? '' : excerpt(familyCode, 'const routeInbox =', '// V9: bind a personal code'),
-        'const routeGoKit = { version: ' + JSON.stringify(version) + ', engine: ' + JSON.stringify('../../routemap/engine.js' + engineAt) + ', b64, packObj, unpackObj, encryptPacket, takeSplitPart, startScanner,\n    ' + excerpt(familyCode, 'footer(name, en, browser', 'usesPanels()') + '};', ''
+        'const routeGoKit = { version: ' + JSON.stringify(version) + ', engine: ' + JSON.stringify('../../routemap/engine.js' + engineAt) + ', b64, packObj, unpackObj, encryptPacket, takeSplitPart, startScanner,\n    ' + (learner ? replace(footer, 'Dati paliek tavā ierīcē', 'Dati paliek Jūsu ierīcē') : footer) + '};', ''
     ].join('\n');
     await writeFile(join(dir, 'kit.js'), kit(false)); await writeFile(join(run, 'kit.js'), kit(true));
     const stamp = html => html.replace(/((?:src|href)="[^"?#]+\.(?:js|css|svg|png))"/g, '$1' + at + '"');

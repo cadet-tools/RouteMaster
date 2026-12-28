@@ -18,7 +18,7 @@ async function flow({ browser, site }, pages) {
     };
     const look = async (page, name) => {
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': horizontāla pārplūde');
-        if (shots) await page.screenshot({ path: path.join(shots, 'go-' + name + '.png'), fullPage: true });
+        if (shots) await page.evaluate(() => scrollTo(0, 0)), await page.screenshot({ path: path.join(shots, 'go-' + name + '.png'), fullPage: true });
     };
     const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: shots ? 2 : 1 };
     const leader = await open({ viewport: { width: 1366, height: 768 }, colorScheme: 'light' });
@@ -116,6 +116,7 @@ async function flow({ browser, site }, pages) {
     assert.equal(server.sent('inbox.ack').length, 1); assert.deepEqual(await count(), [1, 0, 2]);
     await runner.getByRole('button', { name: 'Pārbaudīt' }).click(); await runner.getByText('Vadītājs rezultātu ir saņēmis').waitFor();
 
+    assert.ok(!await leader.evaluate(() => JSON.stringify(localStorage.getItem('route-suite:v1:notices'))).then(x => /bez derīga servera/.test(x)), 'RouteGo rezultāts nav drošības brīdinājums');
     await leader.goto(site + '#results'); await leader.locator('#go-results [data-go-approve]').waitFor(); await look(leader, 'master-rezultati');
     await leader.locator('#go-results [data-go-approve]').click(); await leader.locator('#go-results').getByText('Apstiprināts').waitFor();
     await leader.goto(site + '#activities/' + context.activity + '/' + context.group); await leader.locator('.go-group [data-go-result]').waitFor(); await look(leader, 'master-grupa');
