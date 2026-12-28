@@ -82,7 +82,7 @@ Pārtrauktā līnija ir vienreizēja pirmkoda vai satura pārņemšana, nevis sa
 | RouteTools | Kompass, koordinātu noteicējs, lineāls, transportieris, kalkulatori; brīvi un iegulti citos moduļos | Instrumenti publicēti RouteWrite kartē; atsevišķs modulis plānots | dzinējs; priekšlikums `apps/route-tools` |
 | RouteDemo | Instruktora tāfele un projektors: visa V2 tāfeles pieredze un V1/V2 materiāli | Plānots; avots ir V2 `v2/` | priekšlikums `apps/demo` |
 | RouteLab | Individuāli un piešķirti treniņi ar ģenerētiem uzdevumiem un skaidrojumiem | Plānots; ir zīme un vieta saskarnē | priekšlikums `apps/lab` |
-| RouteGo | Orientēšanās dabā: distance, KP, atzīmes, laiks, darbs bez tīkla | Plānots; ir zīme un vieta saskarnē | priekšlikums `apps/go` |
+| RouteGo | Orientēšanās dabā: distance, KP, atzīmes, laiks, darbs bez tīkla | Izstrādāts zarā, gaida praktisko aprobāciju ([ROUTEGO-STATUS.md](ROUTEGO-STATUS.md)) | `apps/go` |
 | RouteAction | Uzdevums, jautājums, darbība vai stāsta solis pēc ierašanās vai cita notikuma | Plānots | priekšlikums `apps/action` |
 | Lietotāja ceļvedis | Viena pamācība visiem rīkiem: lauks «Ko gribi izdarīt?», scenāriji pa blokiem, vadīšana pa īstajām pogām, dokuments | Testa vidē, gaida aprobāciju ([USER-GUIDE.md](USER-GUIDE.md)) | `apps/guide` |
 | Mācību bibliotēka | Viens tēmu, materiālu un ģeneratoru avots RouteDemo un RouteLab | Plānots; divas tēmas gatavas V2 | priekšlikums `apps/learning-content` |
@@ -146,6 +146,8 @@ Testa vidē no 5.19.483, vecās instrukcijas izņemtas; aprobē kopā ar RouteMa
 
 ### 2A. RouteGo: pirmā pilnā distance
 
+**2026-12-28:** izstrādāts savā zarā kopā ar 4. posma daļu (GPS, brīva secība, rogainings, komandas) un pārbaudīts pārlūkā. Atlicis: atsevišķa testa adrese un aprobācija ar īstu telefonu ([ROUTEGO-STATUS.md](ROUTEGO-STATUS.md)).
+
 Pavēles distance ar QR: S → KP1 → KP2 → F. Atzīmes glabā ierīcē, darbs notiek bez tīkla, RouteMaster saņem vienu apstiprināmu rezultātu.
 
 **Gatavs, kad** pēc starta atslēdz tīklu, atkārto KP1, pārlādē lapu un pabeidz; nekas nav zudis un nekas nav dubultojies.
@@ -197,6 +199,8 @@ Pieņemti 2026-12-26: **L1** kalibrēšana iet pirms simulētā režģa; **L2** 
 | L9 | RouteTools, RouteDemo un RouteAction ikona un krāsa | Moduļa parādīšanas saskarnē | Vajag īpašnieka paraugu ([BRANDING.md](BRANDING.md)) |
 | L10 | Attēlu un karšu izmantošanas tiesības materiālos | RouteDemo publicēšanas | [Saraksts](LEARNING-MATERIALS.md#5-attēlu-un-karšu-tiesības) |
 | L19 | Kuras funkcijas no [plānotāju salīdzinājuma](ROUTE-PLANNING-GAPS.md) ieviest nākamās | Maršrutu plānotāja otrās kārtas | Ceļa pievilkšana, ar roku zīmēts ceļš, mērīšana, apgriešana, saules laiki |
+| L20 | RouteGo sods par kavējumu | 2A aprobācijas | 1 punkts minūtē, bez diskvalifikācijas; vadītājs maina katrai distancei |
+| L21 | Atsevišķa RouteGo testa adrese | 2A aprobācijas | [Jauns bezmaksas Worker `routego-tests`](ROUTEGO-STATUS.md#8-lēmumi-īpašniekam) |
 | L13 | V2 testa adrese, kad RouteDemo būs gatavs | 2B noslēguma | Atstāt līdz RouteDemo pieņemšanai |
 | L14 | Dzinēja pārcelšana uz Route repozitoriju | Nav steidzams | Pēc 1. posma, ja tas traucē |
 | L15, L16, L18 | Ceļvedis: vai rādīt plānoto, dokumenta veids, dalībnieka ceļvedis | 1C | [Īstenoti ieteikumi, gaida apstiprinājumu](USER-GUIDE.md#7-lēmumi-īpašniekam) |

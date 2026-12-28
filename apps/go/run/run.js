@@ -280,7 +280,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function stopRows() {
         const { task, run } = current, seen = new Map(run.visits.map(v => [v.stopId, v]));
-        return h('ol', { class: 'go-progress' }, task.s.map(([id, point, role, points], i) => { const v = seen.get(id); return h('li', { class: v ? 'done' : '' }, h('b', {}, model.stopName(task, i)), h('span', {}, task.p[point].l), task.r.mode === 'score' && role === 1 && h('span', { class: 'muted' }, points + ' p.'), h('span', { class: 'go-when' }, v ? model.time(v.elapsedSec) + ' · ' + words(model.METHOD[v.method]) : '')); }));
+        return h('ol', { class: 'go-progress' }, task.s.map(([id, point, role, points], i) => { const v = seen.get(id); return h('li', { class: v ? 'done' : '' }, h('b', {}, model.stopName(task, i)), h('span', {}, role === 2 && task.s[0][1] === point ? t('Finišs', 'Finish') : task.p[point].l), task.r.mode === 'score' && role === 1 && h('span', { class: 'muted' }, points + ' p.'), h('span', { class: 'go-when' }, v ? model.time(v.elapsedSec) + ' · ' + words(model.METHOD[v.method]) : '')); }));
     }
     function runView() {
         const { task, run } = current, next = model.nextIndex(task, run), left = model.missing(task, run).length, total = task.s.filter(s => s[2] === 1).length, points = task.s.filter(s => s[2] === 1 && run.visits.some(v => v.stopId === s[0])).reduce((n, s) => n + s[3], 0);

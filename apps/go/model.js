@@ -294,7 +294,7 @@ const routeGoModel = (() => {
 
     // ---- Rezultāts
     const resultOf = (task, run, now) => ({ schema: 'go.result', v: VERSION, task: task.id, courseId: task.cid, attempt: run.attempt, pid: run.pid, name: run.name, members: run.members, started: run.started, finishSec: run.finishSec,
-        visits: run.visits, actions: [], events: run.events.map(e => ({ ...e })), closed: run.closed || now });
+        visits: run.visits, actions: run.actions || [], events: run.events.map(e => ({ ...e })), closed: run.closed || now });
     function validateResult(x) {
         version(x, 'go.result');
         shape(x, ['schema', 'v', 'task', 'courseId', 'attempt', 'pid', 'name', 'members', 'started', 'finishSec', 'visits', 'actions', 'events', 'closed'], 'result');
@@ -304,6 +304,11 @@ const routeGoModel = (() => {
         for (const v of x.visits) {
             shape(v, ['stopId', 'elapsedSec', 'method'], 'visits', ['proof', 'distanceM', 'accuracyM']);
             need(isId(v.stopId) && whole(v.elapsedSec, 0, 1e7) && METHODS.includes(v.method) && (!('proof' in v) || /^[A-Z2-9]{6,14}$/.test(v.proof)) && ['distanceM', 'accuracyM'].every(k => !(k in v) || whole(v[k], 0, 1e6)), 'visits');
+        }
+        // Vieta RouteAction atbildēm (docs/ROUTEGO-ROUTELAB.md, 4. sadaļa). Pašlaik saraksts vienmēr ir tukšs, un `score` to neskaita pie KP.
+        for (const a of x.actions) {
+            shape(a, ['stopId', 'id', 'revision', 'try', 'elapsedSec', 'status', 'answer'], 'actions');
+            need(isId(a.stopId) && isId(a.id) && whole(a.revision, 1, 1e9) && whole(a.try, 1, 99) && whole(a.elapsedSec, 0, 1e7) && ['open', 'answered', 'skipped'].includes(a.status) && text(a.answer, 500), 'actions');
         }
         for (const e of x.events) { shape(e, ['t', 'k'], 'events', ['p']); need(whole(e.t, 0, 1e7) && text(e.k, 20) && (!('p' in e) || whole(e.p, 0, MAX_STOPS)), 'events'); }
         return x;

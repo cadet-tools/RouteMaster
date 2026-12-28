@@ -94,6 +94,18 @@ const course = (routeId, rules) => m.newCourse({ name: 'Tests', published, route
     assert.equal((await store.newIssue(base.id, { snapshot: published.snapshot })).number, 2);
     assert.throws(() => store.remove(base.id), e => e.code === 'has-results');
 
+    // Kartes maiņa Studio: pazīstamās pieturas patur punktus, jauna saņem kodu, lomas izriet no vietas.
+    const nextMap = { ...published, id: 'pub-2', snapshot: m.copy(published.snapshot) }, route = nextMap.snapshot.routes.find(r => r.id === saved.map.routeId), kept = saved.stops[1];
+    nextMap.snapshot.points.push({ ...nextMap.snapshot.points[0], id: 'jauns', name: 'J' }); route.pointIds.splice(1, 0, 'jauns');
+    const moved = m.useMap(saved, nextMap, route.id, true);
+    m.validateCourse(moved);
+    assert.equal(moved.stops[1].pointId, 'jauns'); assert.ok(moved.secrets.jauns); assert.equal(moved.stops.find(s => s.stopId === kept.stopId).points, 5);
+    assert.equal(moved.map.publishedMapId, 'pub-2'); assert.notEqual(saved.map.publishedMapId, 'pub-2');
+    // RouteAction vieta rezultātā: atbilde nemaina KP punktus, nezināms lauks ir kļūda.
+    const answered = { ...m.copy(result), actions: [{ stopId: result.visits[0].stopId, id: 'a1', revision: 1, try: 1, elapsedSec: 5, status: 'answered', answer: '4' }] };
+    assert.equal(m.score(issue.course, m.validateResult(answered)).total, m.score(issue.course, result).total);
+    assert.throws(() => m.validateResult({ ...answered, actions: [{ ...answered.actions[0], correct: true }] }));
+
     // Rezerves kopija un divu ierīču apvienošana.
     for (const [key, raw] of storage.d) stores.validate(key, raw);
     assert.throws(() => stores.validate('route-suite:v1:go-course:cits', storage.getItem('route-suite:v1:go-course:' + base.id)));
