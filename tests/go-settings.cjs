@@ -73,6 +73,12 @@ module.exports = async ({ browser, site }) => {
     const result = await phone.locator('[data-run=copy]').getAttribute('data-link');
     await leader.goto(site + '#inbox'); await leader.locator('#intake [name=code]').fill(result); await leader.locator('#intake button').click(); await leader.getByText(/Testa Skrējējs · 73%/).first().waitFor();
     await leader.goto(site + '#results'); await leader.locator('#go-results .row-link').click(); await leader.getByText('Punkti: 11 − 3 par secību = 8 / 11').waitFor(); await look(leader, 'rezultats');
+
+    // Šifrētā kopija ar distancēm, izdoto versiju, rezultātu un sagatavi citā ierīcē.
+    await leader.goto(site + '#data'); const form = page => page.locator('#archive'), go = page => page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('route-suite:v1:go-')).sort());
+    await form(leader).locator('[name=password]').fill('izdomata-parole'); const [file] = await Promise.all([leader.waitForEvent('download'), form(leader).locator('button[value=save]').click()]);
+    const other = await open({ viewport: { width: 1280, height: 800 } }); await other.goto(site + '#data'); await form(other).locator('[name=password]').fill('izdomata-parole'); await form(other).locator('[name=archiveFile]').setInputFiles(await file.path()); await form(other).locator('button[value=restore]').click(); await other.waitForURL(/#overview$/); await other.getByRole('heading', { name: 'Darba pārskats' }).waitFor();
+    const before = await go(leader); assert.deepEqual(before.map(([k]) => k.split(':')[2]), ['go-course', 'go-course', 'go-issue', 'go-preset', 'go-results']); assert.deepEqual(await go(other), before);
     assert.deepEqual(errors, []);
     console.log('go-settings: OK');
 };

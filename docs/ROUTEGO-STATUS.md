@@ -101,10 +101,13 @@ Visi ar īsto dzinēju 0.32.0, izdomātiem datiem un servera kopiju atmiņā.
 | `go-modes`: rogainings komandai ar kartes failu un simulētu režģi, brīva secība otrai grupai, kartes maiņa | sekmīgi |
 | `guide` daļas `map-online`, `go-course` | sekmīgi |
 | Studio: `routemap-ui`, `map-context`, `map-group`, `map-nav`, `map-remote` | sekmīgi |
-| RouteMaster: `intake-recovery`, `remote-submit`, `full-backup`, `wipe-all`, `sync-devices` | sekmīgi |
+| RouteMaster: `intake-recovery`, `wipe-all`, `sync-devices` | sekmīgi |
+| `remote-submit` | iziet līdz loga izmēra maiņai (133. rinda), kur šī vide pārlūku aptur; tas pats notiek ar bāzi `a939561`, tāpēc **nav pabeigts** |
+| Rezerves kopija ar RouteGo datiem uz citu ierīci | sekmīgi (`go-settings`) |
+| Testa adresē ar tās serveri: `go-flow`, `go-modes`, `go-settings` | sekmīgi |
 | Būve bez kartes: `map-flow`, `v5127-notices`, `result-status`, `branding-browser` | sekmīgi |
 
-**Nav palaisti:** pilnais komplekts (`baseline/routecheck/tests/run.cjs`, `module-flow.cjs`), pārējās `guide` daļas, `drive-sync`. Pirms apvienošanas ieteicams palaist arī tos.
+**Nav palaisti:** `full-backup` (vajag pilnā komplekta datus), pilnais komplekts (`baseline/routecheck/tests/run.cjs`, `module-flow.cjs`), pārējās `guide` daļas, `drive-sync`. Pirms apvienošanas ieteicams palaist arī tos.
 
 ## 7. Zināmās robežas
 
