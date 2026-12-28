@@ -1,6 +1,6 @@
 // Vienīgā Route vadītāja pamācība (docs/USER-GUIDE.md). Šo saturu izmanto lapa «Ceļvedis», soļi uz īstajām pogām un dokuments.
 // Solis: [vieta, mērķis, darbība, ko darīt LV, EN, ko tas dod LV, EN, papildu].
-//   vieta    m: RouteMaster, c: RouteCards, k: RouteCheck, r: RouteMap Studio; aiz kola lapa vai sadaļa
+//   vieta    m: RouteMaster, c: RouteCards, k: RouteCheck, r: RouteMap Studio, g: RouteGo; aiz kola lapa vai sadaļa
 //   mērķis   CSS; «a~Teksts|Text» meklē pēc pogas uzraksta; « || » atdala rezerves mērķus
 //   darbība  click = nospiest izcelto, form = nosūtīt aizpildīto, fill = aizpildīt, see = apskatīt
 //   papildu  done: pogas nav, ja solis jau ir izdarīts
@@ -11,6 +11,7 @@ const routeGuideContent = (() => {
         ['start', 'Sākums', 'Getting started', 'Iepazīsti rīku un izej visu ceļu vienu reizi.', 'Get to know the tool and go all the way once.'],
         ['prepare', 'Sagatavošana', 'Preparation', 'Aktivitāte, grupa, kartīte un vērtēšana.', 'Activity, group, card and grading.'],
         ['map', 'Karte', 'Map', 'Karte no interneta vai sava, punkti, režģis un druka.', 'An online map or your own, points, grid and printing.'],
+        ['course', 'Orientēšanās distance', 'Orienteering course', 'Distance dabā: KP zīmes, atzīmes telefonā un rezultāts.', 'An outdoor course: control signs, marks on the phone and results.'],
         ['test', 'Pārbaude pirms nodarbības', 'Testing before the session', 'Pārliecinies, ka viss strādā, pirms to redz dalībnieki.', 'Make sure everything works before participants see it.'],
         ['run', 'Nodarbība', 'Session', 'Sāc uzdevumu klātienē vai attālināti un tiec galā ar apturētu darbu.', 'Start the task in person or remotely and handle a stopped work.'],
         ['results', 'Rezultāti', 'Results', 'Saņem darbus, pārskati, apstiprini un parādi dalībniekiem.', 'Receive, review, approve and show the results.'],
@@ -349,6 +350,25 @@ const routeGuideContent = (() => {
             notes: [['Klātienē pēc uzdevuma atvēršanas kartīti var pildīt un iesniegt ar QR bez interneta. Darbu skenēšana un vērtēšana arī to neprasa.', 'In person, once the task is open, the card can be filled in and submitted by QR without internet. Scanning and grading do not need it either.'],
                 ['Internetu vajag uzdevuma atvēršanai pirmo reizi, īsajiem kodiem, attālinātam darbam, tiešsaistes kartei un sinhronizācijai.', 'Internet is needed to open the task the first time, for short codes, remote work, the online map and sync.'],
                 ['Karti sagatavo drukātu.', 'Bring the map on paper.']] },
+        { id: 'go-course', block: 'course', tool: 'map', route: true, need: 'map', title: ['Orientēšanās distance no kartes', 'An orienteering course from a map'],
+            goal: ['Būs izdrukātas KP zīmes un starta kods dalībniekiem.', 'You will have printed control signs and a start code for participants.'],
+            words: 'orientēšanās distance skriet skriešana mežā dabā rogainings gps qr punktos kontrolpunkti zīmes izvietot starts finišs komandas trase', wordsEn: 'orienteering course run running forest outdoors rogaining gps qr controls signs place start finish teams',
+            steps: [
+                s('g:', '[data-go=new]', 'click', 'Nospied «Izvēlēties karti un maršrutu».', 'Press “Choose a map and route”.', 'Karti un maršrutu veido RouteMap Studio; te izvēlas gatavu.', 'Maps and routes are made in RouteMap Studio; here you choose a ready one.'),
+                s('g:new', '[data-route]', 'click', 'Pie maršruta nospied «Izveidot distanci».', 'Press “Create a course” at the route.', 'Vienu maršrutu vari lietot vairākās distancēs.', 'One route can be used in several courses.'),
+                s('g:new', 'dialog[open] input[type=text]', 'fill', 'Ieraksti distances nosaukumu.', 'Enter the course name.', 'To redz arī dalībnieks.', 'The participant sees it too.', DONE),
+                s('g:new', 'dialog[open] button[type=submit]', 'form', 'Nospied «Izveidot».', 'Press “Create”.', 'Pieturas paņem no maršruta.', 'The stops are taken from the route.', DONE),
+                s('g:course', '[data-rule=mode]', 'see', 'Izvēlies distances veidu.', 'Choose the course type.', 'Noteikta secība, brīva secība vai rogainings ar punktiem. Zemāk ir atzīmēšanās ar QR vai GPS, laiks, sodi un diskvalifikācija. Sākuma vērtības der, bet visas var mainīt.', 'Set order, free order or rogaining with points. Below are marking by QR or GPS, time, penalties and disqualification. The default values work, but you can change them all.'),
+                s('g:course', '[data-go=preset-save]', 'see', 'Ja iestatījumus gribi lietot vēl, saglabā tos kā sagatavi.', 'To use the settings again, save them as a preset.', 'Citā distancē tos paņem ar pogu «Paņemt». Tāpat var paņemt visus noteikumus no jau esošas distances.', 'In another course use “Take”. You can also take all rules from an existing course.'),
+                s('g:course', '.go-tabs a~KP zīmes|Control signs', 'click', 'Atver «KP zīmes».', 'Open “Control signs”.', 'Ja ko mainīji, vispirms saglabā.', 'If you changed something, save first.'),
+                s('g:signs', '[data-go=print]', 'see', 'Izdrukā zīmes ar pogu «Drukāt».', 'Print the signs with “Print”.', 'Katru zīmi noliek pie sava punkta. Kods zem QR der, ja kamera nestrādā.', 'Each sign goes to its point. The code under the QR is for when the camera does not work.'),
+                s('g:signs', '.go-tabs a~Izdošana|Issue', 'click', 'Atver «Izdošana».', 'Open “Issue”.', 'Te izvēlas grupu.', 'Choose the group here.'),
+                s('g:issue', '[data-go=issue]', 'click', 'Nospied «Izdot jaunu versiju».', 'Press “Issue a new version”.', 'Izdotā versija nemainās, arī ja distanci vēlāk labo.', 'The issued version stays the same even if you edit the course later.'),
+                s('g:issued', '[data-go=copy]', 'see', 'Parādi starta QR vai kopē saiti.', 'Show the start QR or copy the link.', 'Dalībnieks to atver, kamēr ir internets. Pēc tam telefons strādā arī bez tā.', 'The participant opens it while there is internet. After that the phone also works without it.'),
+                s('g:issued', '[data-go=placer]', 'see', 'Palīgam, kas izliek zīmes, dod izvietotāja saiti.', 'Give the placer link to the person who puts out the signs.', 'Tajā ir visi punkti un tavas piezīmes, tāpēc dalībniekiem to nedod.', 'It has every point and your notes, so do not give it to participants.'),
+                s('m:inbox', '#intake', 'see', 'Pēc finiša noskenē dalībnieka kodu.', 'After the finish scan the participant’s code.', 'Internetā nosūtītie rezultāti atnāk paši.', 'Results sent online arrive by themselves.'),
+                s('m:results', '#go-results', 'see', 'Pārskati un apstiprini rezultātus.', 'Review and approve the results.', 'Distances ir atsevišķā blokā zem kartītēm.', 'Courses are in their own block under the cards.')
+            ] },
         { id: 'late', block: 'trouble', title: ['Dalībnieks nokavēja vai vajag vairāk laika', 'A participant is late or needs more time'], goal: ['Zināsi, kā rīkoties ar laiku.', 'You will know how to handle the time.'],
             words: 'nokavēja vēlāk vairāk laika pagarināt laiks beidzās nepaspēja', wordsEn: 'late more time extend time ran out',
             notes: [['Klātienē visi beidz vienlaikus, tāpēc tam, kas noskenē vēlāk, paliek mazāk laika.', 'In person everyone ends together, so whoever scans later has less time.'],

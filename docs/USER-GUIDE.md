@@ -33,7 +33,7 @@ Statusi ir skaidroti [plānā](ROUTE-ROADMAP.md). Šeit papildus: **Testa vidē*
 | Izskats, druka | `apps/guide/guide.css` |
 | Pievienošana rīkiem | `addGuide()` failā `scripts/build-test-site.mjs`; RouteWrite to nesaņem |
 
-**Solis** ir `[vieta, mērķis, darbība, ko darīt, ko tas dod]`. Vieta: `m:` RouteMaster, `c:` RouteCards, `k:` RouteCheck, `r:` RouteMap Studio. Mērķis ir CSS vai pogas uzraksts. `done` nozīmē, ka pogas var nebūt, jo solis jau izdarīts. RouteMap Studio scenārijus rāda tikai būvē, kurā tas ir.
+**Solis** ir `[vieta, mērķis, darbība, ko darīt, ko tas dod]`. Vieta: `m:` RouteMaster, `c:` RouteCards, `k:` RouteCheck, `r:` RouteMap Studio, `g:` RouteGo. Mērķis ir CSS vai pogas uzraksts. `done` nozīmē, ka pogas var nebūt, jo solis jau izdarīts. RouteMap Studio un RouteGo scenārijus rāda tikai būvē, kurā tie ir.
 
 **Izvērtēšana** notiek pārlūkā; tekstu nekur nesūta un nesaglabā. Vārdus salīdzina bez garumzīmēm un galotnēm un pieļauj vienu pārrakstīšanās kļūdu. Retāks vārds sver vairāk. Izvēlas scenāriju, kas izskaidro visvairāk, tad pārējiem vārdiem meklē nākamo, līdz pieciem. Tas nav mākslīgais intelekts: neparastu teikumu var nesaprast, un tad palīdz bloki. Labo, papildinot scenārija `words` un `wordsEn`.
 
@@ -70,6 +70,7 @@ Statusi ir skaidroti [plānā](ROUTE-ROADMAP.md). Šeit papildus: **Testa vidē*
 | 19 | Rezultāti, gala vērtējums, prezentācija, CSV, kopsavilkums dalībniekam | RouteMaster, RouteCheck | Publicēts |
 | 20 | Divas ierīces, Google Drive, rezerves kopija, datu dzēšana | RouteMaster | Publicēts |
 | 21 | Ja kaut kas nestrādā: kamera, internets, kods, karte | visi | Publicēts |
+| 25 | Distance dabā: KP zīmes, starta kods, izvietošana, atzīmes ar QR vai GPS bez interneta, rogainings, rezultāts | RouteMap Studio, RouteGo, RouteMaster | Tikai RouteGo zarā, gaida aprobāciju ([ROUTEGO-STATUS.md](ROUTEGO-STATUS.md)) |
 
 ### Vēl plānots
 
@@ -80,7 +81,6 @@ Nodaļu raksta kopā ar moduli. Modulis nav gatavs, kamēr nodaļas nav.
 | 22 | Mērījumi ar kompasu, koordinātu noteicēju, lineālu un kalkulatoriem ārpus uzdevuma | RouteTools | 2B; instrumenti jau strādā RouteWrite kartē |
 | 23 | Stunda uz tāfeles vai projektora ar karti, teoriju un demonstrāciju | RouteDemo | 2B |
 | 24 | Individuāls treniņš ar ģenerētiem uzdevumiem un skaidrojumu | RouteLab | 2B |
-| 25 | Distance dabā: QR atzīmes, darbs bez tīkla, rezultāts | RouteGo | 2A; GPS, brīva secība, rogainings un komandas 4 |
 | 26 | Jautājums vai uzdevums pie kontrolpunkta vai treniņā | RouteAction | 3 |
 | 27 | Salikta nodarbība no vairākiem moduļiem | RouteMaster | 4 |
 | – | Apmācību programmas, organizācijas, lomas | RouteMaster | Vēlāk, bez termiņa |
@@ -94,7 +94,7 @@ Mazākas idejas, kam vēl vajag lēmumu: ceļu maršrutēšana un augstuma profi
 | Īpašnieka aprobācija | Notiek ar 5.19.483 |
 | Paziņojums par jaunumiem pēc atjaunināšanas | Kad būs pirmā nākamā versija ar ceļvedi |
 | Izieto scenāriju sinhronizācija starp ierīcēm | Ja vajadzēs |
-| 22.–27. funkcija | Kopā ar moduli; modulis bez scenārija netiek pieņemts |
+| 22.–24., 26. un 27. funkcija | Kopā ar moduli; modulis bez scenārija netiek pieņemts |
 
 ## 6. Kā uzturēt
 

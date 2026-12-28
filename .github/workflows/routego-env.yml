@@ -1,0 +1,58 @@
+# RouteGo testa adrese (docs/TEST-ENV.md, «RouteGo adrese»). Atsevišķs Worker `routego-tests`; citas vides neskar.
+name: RouteGo testa vide
+on:
+  push:
+    branches: [claude/project-thread-ul0i95]
+    paths-ignore: ['docs/**', '**.md']
+permissions:
+  contents: read
+concurrency:
+  group: routego-env
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TEST_ENV: routego
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TEST_PHRASE: ${{ secrets.TEST_PHRASE }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Ātrie testi
+        run: |
+          [ "${#TEST_PHRASE}" -ge 12 ] || { echo "::error::TEST_PHRASE jābūt vismaz 12 zīmēm."; exit 1; }
+          node tests/go-model.cjs
+          node tests/sync-merge.cjs
+      # Dzinēju glabā tikai šajā darbā; to neliek ne artefaktos, ne žurnālā.
+      - name: Būve
+        run: |
+          node test-env/engine.mjs "$RUNNER_TEMP/engine.js"
+          node test-env/build.mjs "$RUNNER_TEMP/engine.js"
+      - name: Izvietošana
+        id: deploy
+        run: |
+          set -o pipefail
+          node -e 'require("fs").writeFileSync(process.argv[1], JSON.stringify({ TEST_PHRASE: process.env.TEST_PHRASE }), { mode: 0o600 })' "$RUNNER_TEMP/secrets.json"
+          npx --yes wrangler@4.177.0 deploy --config test-env/routego/wrangler.json --secrets-file "$RUNNER_TEMP/secrets.json" | tee "$RUNNER_TEMP/deploy.log"
+          echo "url=$(grep -oE 'https://routego-tests\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1)" >> "$GITHUB_OUTPUT"
+      - name: Pārbaude tiešsaistē
+        env:
+          EXPECT_COMMIT: ${{ github.sha }}
+          SITE: ${{ steps.deploy.outputs.url }}
+        run: node test-env/smoke.mjs "$SITE"
+      # Īsts ceļš izvietotajā vidē: no Studio kartes līdz apstiprinātam rezultātam un rogainings bez interneta.
+      - name: Pilnais ceļš pārlūkā
+        env:
+          SITE: ${{ steps.deploy.outputs.url }}
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          export ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium)
+          for test in go-flow go-modes go-settings; do node test-env/run-test.cjs "$SITE" "tests/$test.cjs"; done

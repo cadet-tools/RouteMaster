@@ -423,8 +423,11 @@ function startMaster() {
                 `<div class="mod-figures">${figure(live.length, t('aktīvi uzdevumi dalībniekiem','live tasks for participants'), '#assignments')}${figure(m.works.length, t('iesniegti darbi','submitted works'), '#results')}</div>
                 <p class="muted small">${t('Dalībnieku melnraksti paliek viņu telefonos; RouteMaster tos neredz līdz iesniegšanai.','Participant drafts stay on their phones; RouteMaster sees them only after submission.')}</p>` +
                 links([[t('Atvērt RouteWrite','Open RouteWrite'),'routewrite/'],[t('Izmēģināt dalībnieka skatā','Try participant view'),'#simulations']])) +
-            dev('RouteGo', 'route', 'Orientēšanās aktivitātes laukā: trases, kontrolpunkti, ierašanās fiksēšana.', 'Outdoor orienteering: courses, controls, arrival logging.',
-                [['trases','courses'],['kontrolpunkti','controls'],['grupas trasē','groups on course'],['finišējuši','finished']], [['Trases','Courses'],['Grupas','Groups'],['Rezultāti','Results']]) +
+            (goPath ? card('RouteGo', goPath, 'route', t('Orientēšanās distances laukā: KP zīmes, starts, atzīmes telefonā un rezultāti.','Outdoor orienteering courses: control signs, start, marks on the phone and results.'),
+                `<div class="mod-figures">${routeGoMaster.figures().map((n, i) => figure(n, [t('distances','courses'), t('izdotas versijas','issued versions'), t('rezultāti','results')][i], i === 2 ? '#results' : goPath)).join('')}</div>` +
+                links([[t('Atvērt RouteGo','Open RouteGo'), goPath],[t('Rezultāti','Results'),'#results']]))
+            : dev('RouteGo', 'route', 'Orientēšanās aktivitātes laukā: trases, kontrolpunkti, ierašanās fiksēšana.', 'Outdoor orienteering: courses, controls, arrival logging.',
+                [['trases','courses'],['kontrolpunkti','controls'],['grupas trasē','groups on course'],['finišējuši','finished']], [['Trases','Courses'],['Grupas','Groups'],['Rezultāti','Results']])) +
             // A build with maps has RouteMap as a working tool (scripts/build-test-site.mjs gives it a path).
             (mapPath ? card('RouteMap', mapPath, 'map', t('Kartes, kontrolpunkti, maršruti un karšu izdruka; maršrutu nodod RouteCards.','Maps, control points, routes and map printing; the route is passed to RouteCards.'),
                 `<div class="mod-figures">${figure(maps.length, t('kartes','maps'), mapPath)}${figure(maps.reduce((n, map) => n + (map.routes?.length || 0), 0), t('maršruti','routes'), mapPath)}${figure(m.cards.filter(c => c.mapLink).length, t('kartītes ar karti','cards with a map'), 'routecards/?view=tasks&return=overview')}</div>` +
@@ -649,7 +652,9 @@ function startMaster() {
                 tool('RouteCards','maršruta kartīšu sagatavošana, publicēšana, incidenti un labošanas atļaujas.','route card preparation, publishing, incidents and correction permissions.') +
                 tool('RouteCheck','iesniegumu saņemšana, vērtēšana un rezultāta QR dalībniekam.','receiving submissions, grading and result QR for participants.') +
                 tool('RouteWrite','dalībnieka vide kartītes aizpildīšanai telefonā; pieteikšanās nav vajadzīga.','participant view for filling in the card on a phone; no sign-in needed.') +
-                tool('RouteGo · RouteLab · RouteMap','izstrādē: orientēšanās distance, treniņi un karšu modulis.','in development: orienteering course, training and map module.') + '</ul>' + toolCards(true)) +
+                (routeFamily.tools.find(x => x[0] === 'RouteGo')[1]
+                    ? tool('RouteMap Studio','kartes, kontrolpunkti, maršruti un druka.','maps, controls, routes and printing.') + tool('RouteGo','orientēšanās distances dabā: KP zīmes, starta kods, atzīmes bez interneta un rezultāti.','orienteering courses in the field: control signs, start code, marks without internet and results.') + tool('RouteLab','izstrādē: treniņi.','in development: training.')
+                    : tool('RouteGo · RouteLab · RouteMap','izstrādē: orientēšanās distance, treniņi un karšu modulis.','in development: orienteering course, training and map module.')) + '</ul>' + toolCards(true)) +
             section(t('Kur glabājas dati','Where data is stored'),
                 '<p>'+t('Lokāli: visi vadītāja dati glabājas tikai šī pārlūka atmiņā. Google: tie paši dati tiek šifrēti ar tavu sinhronizācijas paroli un saglabāti tavā Google Drive slēptajā lietotnes mapē, lai tos redzētu citās tavās ierīcēs. CADET.LV šos datus neredz un nesaņem. Kājenē vienmēr redzams pašreizējais stāvoklis.',
                   'Local: all instructor data stays in this browser only. Google: the same data is encrypted with your sync password and stored in your Google Drive hidden app folder so your other devices can use it. CADET.LV cannot see or receive this data. The footer always shows the current state.')+'</p><div class="tools">'+
@@ -792,7 +797,7 @@ function startMaster() {
                 groupFlow(activity, validGroup, groupRows, m) +
                 (groupRows.length ? sessBar(groupRows.length, 'grp') + '<div class="dash-list" data-sess-list="grp">' + groupRows.map(row => rowLine(row, origin, false) + startsBlock(row)).join('') + '</div>'
                     : chosenCard(activity, validGroup, groupRows, m) ? '' : `<p class="muted">${t('Šai grupai vēl nav kartītes. Izvēlieties kartīti un spiediet «Izmantot šo kartīti» (vai izveidojiet jaunu), tad «Atvērt uzdevuma lapu» — tur iestata laiku un spiež «Sākt».','This group has no card yet. Choose a card and press “Use this card” (or create a new one), then “Open the assignment page” — set the time there and press “Start”.')}</p>`) +
-                (() => { const ws = resultWorks(m).filter(w => w.row.activity.id === activity.id && w.row.group === validGroup); return ws.length ? `<h3 class="mt">${t('Grupas rezultāti','Group results')} · ${ws.length}</h3>` + workTable(ws, true) : ''; })(), 'group:' + validGroup) : '') +
+                (() => { const ws = resultWorks(m).filter(w => w.row.activity.id === activity.id && w.row.group === validGroup); return ws.length ? `<h3 class="mt">${t('Grupas rezultāti','Group results')} · ${ws.length}</h3>` + workTable(ws, true) : ''; })() + goBlock(activity, validGroup), 'group:' + validGroup) : '') +
             section(t('Arhivēšana','Archive'), `<p class="muted">${t('Kad aktivitāte beigusies, arhivē to — tā pazūd no sarakstiem un rezultātiem, bet to var atjaunot.','When the activity is over, archive it — it disappears from lists and results but can be restored.')}</p>
                 <div class="tools mt"><button type="button" data-archive-activity="${activity.id}">${t('Arhivēt aktivitāti','Archive activity')}</button></div>`);
     }
@@ -815,6 +820,15 @@ function startMaster() {
     // The other way to a card: a map from RouteMap. The activity and the group travel in the address, so the card made
     // there comes back to this group. Only in a build that has RouteMap.
     const mapPath = routeFamily.tools.find(([name]) => name === 'RouteMap')?.[1];
+    // RouteGo (apps/go): courses of the group with their results. Archived or deleted activities are left out like in the card results.
+    const goPath = routeFamily.tools.find(([name]) => name === 'RouteGo')?.[1];
+    const goContext = () => ({ t, escape, final: data.final, place: ({ activity, group }) => { const found = data.activities.find(a => a.id === activity && !a.archived); return found ? found.name + ' · ' + groupName(group) : null; } });
+    function goBlock(activity, group) {
+        if (!goPath) return '';
+        return `<div class="go-group mt" data-focus="go:${escape(group)}"><h3>${t('Orientēšanās distances','Orienteering courses')}</h3>
+            <p class="muted">${t('Distanci sagatavo rīkā RouteGo no RouteMap Studio kartes un tur izdod šai grupai.','A course is prepared in RouteGo from a RouteMap Studio map and issued to this group there.')}</p>
+            <div class="tools"><a class="button" href="${escape(toolPath('routego', activity, group))}">${routeFamily.icon('route')}${t('Izvēlēties distanci','Choose a course')}</a></div>${routeGoMaster.group(activity.id, group, goContext())}</div>`;
+    }
     function mapChoice(activity, group) {
         if (!mapPath || typeof routeMapStore === 'undefined') return '';
         const maps = routeMapStore.create({ storage: localStorage }).list().filter(e => e.state === 'ok' && e.value.status === 'active').map(e => e.value);
@@ -1062,7 +1076,9 @@ function startMaster() {
         return heading(t('Rezultāti', 'Results'), t('Visu Route moduļu rezultāti vienuviet. Filtri darbojas abos skatos; vārds atver darbu RouteCheck pārskatā, «Posmi» parāda katra posma rezultātu turpat.','Results from all Route modules in one place. Filters work in both views; a name opens the work in RouteCheck review, “Legs” shows each leg right here.')) +
             looseNote(m) + resultFilters(m) +
             block(t('Maršruta kartītes','Route cards'), 'route', 'RouteCards · RouteCheck', `<div id="res-body">${resultsBody()}</div>`) +
-            `<div class="res-pending-grid">${block('RouteGo', 'route', t('Orientēšanās trasē: kontrolpunkti, laiki, finišs','Orienteering course: controls, times, finish'), `<p class="muted">${t('Dati nav pieejami — modulis izstrādē. Rezultāti parādīsies šeit ar tiem pašiem filtriem.','No data — module in development. Results will appear here with the same filters.')}</p>`, true)}
+            // Course results are a separate block: marks and time are not the points of a card.
+            (goPath ? block('RouteGo', 'route', t('Orientēšanās distances: kontrolpunkti, laiks, iznākums','Orienteering courses: controls, time, outcome'), `<div id="go-results">${routeGoMaster.results({...goContext(), activity:resFilter.activity, group:resFilter.group})}</div>`) : '') +
+            `<div class="res-pending-grid">${goPath ? '' : block('RouteGo', 'route', t('Orientēšanās trasē: kontrolpunkti, laiki, finišs','Orienteering course: controls, times, finish'), `<p class="muted">${t('Dati nav pieejami — modulis izstrādē. Rezultāti parādīsies šeit ar tiem pašiem filtriem.','No data — module in development. Results will appear here with the same filters.')}</p>`, true)}
             ${block('RouteLab', 'settings', t('Vingrinājumi: kompass, koordinātes','Exercises: compass, coordinates'), `<p class="muted">${t('Dati nav pieejami — modulis izstrādē.','No data — module in development.')}</p>`, true)}</div>`;
     }
 
@@ -1111,6 +1127,7 @@ function startMaster() {
             <p class="muted">${t('Tiks neatgriezeniski dzēsts:','Permanently deleted:')}</p><ul class="danger-list">
             <li>${t('Grupu piesaistes','Group links')}: ${activity.groups.length} (${activity.groups.map(g => escape(groupName(g))).join(', ') || '–'})</li>
             <li>${t('Uzdevumi','Assignments')}: ${assignments} · ${t('rezultāti RouteMaster','results in RouteMaster')}: ${works}</li>
+            ${goPath && routeGoMaster.store.forActivity(activity.id).length ? `<li>${t('RouteGo izdotās distances un to rezultāti; pašas distances paliek RouteGo','Issued RouteGo courses and their results; the courses themselves stay in RouteGo')}: ${routeGoMaster.store.forActivity(activity.id).length}</li>` : ''}
             <li>${t('RouteCheck pārbaudes kopijas un apstiprinājumi šai aktivitātei','RouteCheck review copies and approvals of this activity')}</li></ul>
             <p class="hint">${t('Paliek: grupas, kartītes un to iesniegumi RouteCards (tos var dzēst RouteCards). Atjaunot varēs tikai no pilnās kopijas.','Kept: groups, cards and their submissions in RouteCards (delete them in RouteCards). Restore only from the full backup.')} <a href="#data">${t('Lejupielādēt kopiju','Download backup')}</a></p>
             <label class="danger-step"><input type="checkbox" id="del-ok"> <span>${t('1. Saprotu, kas tiks dzēsts','1. I understand what will be deleted')}</span></label>
@@ -1127,6 +1144,7 @@ function startMaster() {
             if (go.disabled) return;
             try {
                 for (const key of keys) localStorage.removeItem(key);
+                if (goPath) routeGoMaster.removeActivity(activity.id);
                 for (const [store, detach] of [['routemaster:routecheck:v1:v4:workspace', false], ['routemaster:routecards:v1:v4:workspace', true]]) {
                     const ws = JSON.parse(localStorage.getItem(store) || 'null');
                     if (!ws?.tasks) continue;
@@ -1485,6 +1503,10 @@ function startMaster() {
         }
     }
 
+    // The activity and group filters also apply to the RouteGo block.
+    for (const type of ['change','click']) main.addEventListener(type, event => {
+        if (goPath && event.target.closest?.('[data-res], #res-clear')) requestAnimationFrame(() => { const box = main.querySelector('#go-results'); if (box) box.innerHTML = routeGoMaster.results({...goContext(), activity:resFilter.activity, group:resFilter.group}); });
+    });
     for (const type of ['input','change']) main.addEventListener(type, event => {
         const form = event.target.form;
         if (form?.querySelector('[data-activity-plan]')) syncActivityPlan(form);
@@ -1690,6 +1712,12 @@ function startMaster() {
             editData(next => { const target = next.activities.find(a => a.id === id); if (archiving) target.archived = Date.now(); else delete target.archived; });
             status.textContent = archiving ? t(`«${activity.name}» arhivēta. To var atjaunot sadaļā «Aktivitātes» → «Arhīvs».`, `“${activity.name}” archived. Restore it in Activities → Archive.`) : t(`«${activity.name}» atjaunota.`, `“${activity.name}” restored.`);
             if (archiving) location.hash = '#activities'; else render();
+            return;
+        }
+        const course = event.target.closest('[data-go-approve]');
+        if (course) {
+            const entry = routeGoMaster.approval(course.dataset.issue, course.dataset.goApprove);
+            if (entry) try { editData(next => { next.final[entry[0]] = entry[1]; }); render(); } catch { status.textContent = t('Neizdevās saglabāt.', 'Could not save.'); }
             return;
         }
         const approval = event.target.closest('[data-approve]');

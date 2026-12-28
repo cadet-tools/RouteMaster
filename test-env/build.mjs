@@ -15,7 +15,9 @@ const script = await readFile(join(root, 'scripts/build-test-site.mjs'), 'utf8')
 const [major, minor, patch] = script.match(/const release = '(\d+\.\d+\.\d+)'/)[1].split('.').map(Number);
 const version = [major, minor, patch * 100000 + count].join('.');
 
-const server = JSON.parse(await readFile(join(root, 'test-env/server.json'), 'utf8')).url;
+// TEST_ENV=routego: the separate RouteGo address, always with the built-in server and without V2 (docs/TEST-ENV.md).
+const routeGo = process.env.TEST_ENV === 'routego';
+const server = routeGo ? '' : JSON.parse(await readFile(join(root, 'test-env/server.json'), 'utf8')).url;
 
 await rm(out, { recursive: true, force: true });
 await mkdir(site, { recursive: true });
@@ -47,5 +49,5 @@ await writeFile(join(out, 'code-gs.mjs'), 'export function createServer({ Spread
 
 const lock = JSON.parse(await readFile(join(root, 'engine.lock.json'), 'utf8'));
 await writeFile(join(site, 'versija.json'), JSON.stringify({ version, commit, engine: lock.version, built: new Date().toISOString() }));
-await writeFile(join(site, 'index.html'), (await readFile(join(root, 'test-env/start.html'), 'utf8')));
+await writeFile(join(site, 'index.html'), (await readFile(join(root, routeGo ? 'test-env/routego/start.html' : 'test-env/start.html'), 'utf8')));
 console.log('Test environment ' + version + ' (' + commit + '), engine ' + lock.version);

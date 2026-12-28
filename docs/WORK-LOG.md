@@ -1,5 +1,18 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-28 · RouteGo: distances dabā, G1 līdz G3 (atsevišķs zars un testa adrese)
+
+Bāze ir Studio `a939561` (5.19.503), dzinējs 0.32.0 bez izmaiņām. Pilns stāvoklis: [ROUTEGO-STATUS.md](ROUTEGO-STATUS.md).
+
+- **Vadītājam**: distance no Studio maršruta, noteikumi, KP zīmju druka, izdošana grupai ar QR, saiti vai īso kodu, izvietotāja saite, rezultāti RouteMaster ar apstiprināšanu. Studio un RouteGo ir savienoti abos virzienos.
+- **Dalībniekam**: bez konta, darbs bez interneta, atzīmes ar QR, rakstītu kodu vai GPS, turpināšana pēc pārlādes, nodošana ar QR vai automātiski.
+- **Veidi**: noteikta secība, brīva secība, rogainings ar punktiem un sodu, individuāli vai komandā.
+- **Iestatījumi** (īpašnieka lēmums): visus izpildes, KP, GPS, laika, punktu, sodu, diskvalifikācijas, kartes un rezultāta noteikumus maina vadītājs; ir sagataves. Sākuma vērtības 30 m, 15 m, 1 punkts minūtē.
+- **RouteAction**: tikai sagatavota vieta datos.
+- **Pārbaudīts** pārlūkā ar imitētu serveri: `go-model`, `go-flow`, `go-modes`, `go-settings`, ceļveža scenārijs un kopīgo daļu testi. **Nav pārbaudīts**: īsts telefons, GPS dabā, papīrs, īsts Google Drive.
+- **Testa adrese**: atsevišķs `routego-tests` ar īpašnieka atļauju; Studio testa vide nav aiztikta.
+- **Atvērts**: praktiskā aprobācija.
+
 ## 2026-12-28 · Režģis pie lapas rāmja, visi varianti, spiežami padomi (5.19.502)
 
 Īpašnieka piezīmes par 5.19.501. Dzinējs 0.32.0.

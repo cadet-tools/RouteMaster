@@ -7,13 +7,15 @@ const instructorBackup = (() => {
     const workspace = /^routemaster:route(cards|check):v1:v4:workspace$/;
     // RouteMap projects and published map versions (docs/MAP-INTEGRATION.md). Map images are not here: they are too large.
     const maps = /^(map|map-pub):[\w-]{1,100}$/;
+    // RouteGo courses with the codes of the controls, issued versions and results (docs/ROUTE-DATA-CONTRACTS.md).
+    const courses = /^go-(course|issue|results|preset):[\w-]{1,100}$/;
     const encoder = new TextEncoder();
     const marker = encoder.encode('RouteMaster-instructors-v1\n');
     const permitted = key => {
         if (workspace.test(key)) return true;
         if (!key.startsWith(prefix)) return false;
         const id = key.slice(prefix.length);
-        return id === 'master' || id === 'inbox' || id === 'notices' || id === 'card-templates' || preferences.test(id) || records.test(id) || maps.test(id) || /^managed-draft:[\w-]{1,100}:[\w-]{1,100}$/.test(id);
+        return id === 'master' || id === 'inbox' || id === 'notices' || id === 'card-templates' || preferences.test(id) || records.test(id) || maps.test(id) || courses.test(id) || /^managed-draft:[\w-]{1,100}:[\w-]{1,100}$/.test(id);
     };
     const keys = () => Object.keys(localStorage).filter(permitted);
     const hasWork = () => keys().some(key => { const id = key.slice(prefix.length); return !preferences.test(id) && id !== 'inbox' && id !== 'notices'; });
@@ -42,6 +44,10 @@ const instructorBackup = (() => {
             const [type,map] = id.split(':');
             if (item?.schema !== (type === 'map' ? 'map.project' : 'map.published') || item.id !== map || !Number.isSafeInteger(item.v) || item.v < 1 || raw.length > 2e6) throw Error();
             if (typeof routeMapStore !== 'undefined') routeMapStore.validate(key,raw);
+        } else if (courses.test(id)) {
+            const [type,course] = id.split(':');
+            if (item?.schema !== type.replace('-','.') || item.id !== course || !Number.isSafeInteger(item.v) || item.v < 1 || raw.length > 4e6) throw Error();
+            if (typeof routeGoStore !== 'undefined') routeGoStore.validate(key,raw);
         } else if (id === 'inbox') {
             // Remote submission inboxes: ids and keys, and the leader's own confirmed
             // address for e-mail notices (no participant data).

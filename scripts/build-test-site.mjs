@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -22,9 +23,12 @@ if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error('Version must be MAJOR.MINOR.P
 const routeMap = process.env.ROUTE_MAP === '1';
 const mapCode = routeMap ? (await Promise.all(['handoff.js', 'participant.js', 'model.js', 'store.js', 'assets.js'].filter(name => existsSync(new URL('apps/map/' + name, root))).map(name => readFile(new URL('apps/map/' + name, root), 'utf8')))).join('\n') + '\n' : '';
 const mapEngineCode = routeMap ? await readMapEngine({ file: process.env.ROUTE_MAP_ENGINE, lock: new URL('engine.lock.json', root), unpinned: process.env.ROUTE_MAP_ENGINE_UNPINNED === '1' }) : '';
+// RouteGo (docs/ROUTEGO-STATUS.md) builds on RouteMap maps, so it exists only together with the engine.
+const goCode = mapEngineCode ? (await Promise.all(['model.js', 'store.js'].map(name => readFile(new URL('apps/go/' + name, root), 'utf8')))).join('\n') + '\n' : '';
+const goMaster = await readFile(new URL('apps/go/master.js', root), 'utf8') + '\n';
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
 const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/merge.js',root),'utf8')+'\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
-const instructorCode = mapCode+'\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
+const instructorCode = mapCode+goCode+'\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
 const commonCode = await readFile(new URL('js/ui/common.js', source), 'utf8');
 const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];
 if (!icons) throw Error('RouteCheck icon definitions changed');
@@ -56,7 +60,7 @@ if (testServer !== '/server/exec' && (!/^https:\/\/script\.google\.com\/macros\/
 const shortcodeUrl = testSite ? testServer : process.env.ROUTE_SHORTCODE_URL ?? publicServer;
 const familyCode = (testSite ? 'const ROUTE_TEST_SITE = true;\n' : '') + 'const ROUTE_FAMILY_VERSION = ' + JSON.stringify(version) + ';\nconst ROUTE_SHORTCODE_URL = ' + JSON.stringify(shortcodeUrl) + ';\n' + 'const ROUTE_FAMILY_ICONS = ' + icons + ';\nconst ROUTE_BRAND_ICONS = ' + JSON.stringify(logos) + ';\n' +
     // The RouteMap page exists only in a build that has the engine.
-    (await readFile(new URL('apps/family/family.js', root), 'utf8')).replace("['RouteMap', null,", () => mapEngineCode ? "['RouteMap', 'routemap/'," : "['RouteMap', null,");
+    (await readFile(new URL('apps/family/family.js', root), 'utf8')).replace("['RouteMap', null,", () => mapEngineCode ? "['RouteMap', 'routemap/'," : "['RouteMap', null,").replace("['RouteGo', null,", () => mapEngineCode ? "['RouteGo', 'routego/'," : "['RouteGo', null,");
 
 // Build from the frozen source. Fail when a future source update changes an integration point.
 async function edit(dir, path, transform) {
@@ -449,7 +453,7 @@ if ((await readdir(target)).length) throw Error('Izvades mapei jābūt tukšai: 
 await cp(new URL('apps/master/', root), target, { recursive: true });
 await writeFile(join(target,'sync.js'),syncCode);
 if (routeMap) {
-    await edit(target, 'backup.js', code => mapCode + code);
+    await edit(target, 'backup.js', code => mapCode + goCode + (goCode && goMaster) + code);
 }
 await cp(new URL('apps/dev/', root), join(target, 'dev'), { recursive: true });
 await edit(join(target, 'dev'), 'index.html', html => html.replace(/((?:src|href)="(?:\.\.\/assets\/logo\.svg|\.\.\/theme\.js|\.\.\/family\.js|dev\.js|dev\.css|\.\.\/css\/main\.css|\.\.\/css\/route-family\.css))"/g, '$1?v=' + version + '"'));
@@ -492,6 +496,7 @@ await buildRole('test-instructor', false);
 await buildRole('routecards', false, 'cards');
 await buildRole('routecheck', false, 'check');
 if (mapEngineCode) await buildMapPage();
+if (mapEngineCode) await buildGoPages();
 
 // RouteMap next to the other tools. apps/map/index.html is the source page with a synthetic preview; here it becomes the real page.
 async function buildMapPage() {
@@ -530,4 +535,41 @@ async function addTaskMap(dir) {
         html = replace(html, app, scripts.map(([, to]) => '<script src="' + to + '?v=' + version + '"></script>\n').join('') + app);
         return style ? replace(html, '</head>', '<link rel="stylesheet" href="css/write-map.css?v=' + version + '"></head>') : html;
     });
+}
+
+// RouteGo: the leader's page and, separately, the page of the participant and the placer (run/). The second one gets only the
+// participant map code and works without internet: its service worker holds exactly the files listed here.
+async function buildGoPages() {
+    const dir = join(target, 'routego'), run = join(dir, 'run'), at = '?v=' + version, engineAt = '?v=' + createHash('sha256').update(mapEngineCode).digest('hex').slice(0, 12);
+    await mkdir(join(dir, 'assets'), { recursive: true }); await mkdir(run);
+    for (const name of ['index.html', 'go.css', 'ui.js', 'model.js', 'store.js', 'leader.js', 'run/index.html', 'run/run.js', 'run/sw.js']) await cp(new URL('apps/go/' + name, root), join(dir, name));
+    await cp(new URL('apps/tools/context.js', root), join(dir, 'context.js'));
+    await cp(new URL('js/vendor/qrcode.js', source), join(dir, 'qrcode.js'));
+    await cp(new URL('js/vendor/jsQR.js', source), join(dir, 'jsQR.js'));
+    await cp(new URL('js/vendor/jsQR.LICENSE', source), join(dir, 'jsQR.LICENSE'));
+    await cp(new URL('apps/map/participant.js', root), join(dir, 'map-participant.js'));
+    await cp(new URL('apps/tools/task-map.js', root), join(dir, 'task-map.js'));
+    await writeFile(join(dir, 'map.js'), mapCode);
+    await installBrand(dir, 'RouteGo');
+    const footer = excerpt(familyCode, 'footer(name, en, browser', 'usesPanels()');
+    const kit = learner => [
+        // theme.js already gives uiText.
+        'const routeDev = { on: () => false, log() { } };', 'function stopAlarm() { }',
+        testSite ? 'const ROUTE_TEST_SITE = true;' : '', 'const ROUTE_SHORTCODE_URL = ' + JSON.stringify(shortcodeUrl) + ';',
+        excerpt(cryptoCode, 'function b64(', '// Objekts'), excerpt(cryptoCode, 'function decodeObj(', '// Ģenerē'), excerpt(cryptoCode, 'async function aesFromShared(', '// Šifrē'),
+        // The same packet as a RouteWrite submission; only the key and the address come from the course.
+        replace(replace(replace(excerpt(cryptoCode, 'async function encryptPacket(', '// Mēģina'), 'encryptPacket(data)', 'encryptPacket(data, t)'), 'const t = task();', ''), "return link('submit', b64(out));", 'return b64(out);'),
+        excerpt(scanner, 'function drawQR(', 'function qrCanvas()'), excerpt(scanner, 'const QR_SPLIT_AT', '// Izglītojamā ekrānā'),
+        replace(excerpt(scanner, 'let jsQRLoading', 'async function decodeImageFile'), "'js/vendor/jsQR.js'", "'../jsQR.js" + at + "'"),
+        excerpt(familyCode, 'const routeShortcode =', '/* V5.9.0: a new tool notice'), learner ? '' : excerpt(familyCode, 'const routeInbox =', '// V9: bind a personal code'),
+        'const routeGoKit = { version: ' + JSON.stringify(version) + ', engine: ' + JSON.stringify('../../routemap/engine.js' + engineAt) + ', b64, packObj, unpackObj, encryptPacket, takeSplitPart, startScanner,\n    ' + (learner ? replace(footer, 'Dati paliek tavā ierīcē', 'Dati paliek Jūsu ierīcē') : footer) + '};', ''
+    ].join('\n');
+    await writeFile(join(dir, 'kit.js'), kit(false)); await writeFile(join(run, 'kit.js'), kit(true));
+    const stamp = html => html.replace(/((?:src|href)="[^"?#]+\.(?:js|css|svg|png))"/g, '$1' + at + '"');
+    await edit(dir, 'index.html', html => replace(stamp(html), 'href="#"', 'href="../"'));
+    await edit(run, 'index.html', stamp);
+    const html = await readFile(join(run, 'index.html'), 'utf8'), fonts = [...(await readFile(join(target, 'css/main.css'), 'utf8')).matchAll(/url\(\.\.\/(assets\/fonts\/[^)]+)\)/g)].map(m => '../../' + m[1]);
+    const files = [...new Set([...[...html.matchAll(/(?:src|href)="([^"#]+)"/g)].map(m => m[1]), '../jsQR.js' + at, ...fonts])];
+    await edit(run, 'sw.js', code => replace(replace(replace(code, '/* ROUTE_VERSION */', version), '/* ROUTE_FILES */', files.map(f => JSON.stringify(f)).join(', ')), '/* ROUTE_ENGINE */', '../../routemap/engine.js' + engineAt));
+    await addGuide(dir, '<script src="../routemap/engine.js' + at + '"></script>');
 }

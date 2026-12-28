@@ -94,7 +94,7 @@ const routeDrive = (() => {
     }
     // What exactly differs, in the leader's words.
     function explain(box) {
-        const kinds = {group:['Grupa','Group'],activity:['Aktivitāte','Activity'],person:['Dalībnieks','Participant'],card:['Kartīte','Card'],work:['Darbs','Work'],incident:['Incidents','Incident'],
+        const kinds = {group:['Grupa','Group'],activity:['Aktivitāte','Activity'],person:['Dalībnieks','Participant'],course:['Distance','Course'],card:['Kartīte','Card'],work:['Darbs','Work'],incident:['Incidents','Incident'],
             start:['Darba sākums','Start'],grade:['Gala vērtējums','Final grade'],map:['Karte','Map'],template:['Kartītes veidne','Card template'],profile:['Vadītāja profils','Instructor profile']};
         const rows = conflicts.list.map(c => (kinds[c.kind] || ['Iestatījums','Setting'])[+en()] + (c.name ? ' «' + c.name + '»' : '') + (c.deleted ? ' — ' + tr('vienā ierīcē dzēsts, otrā mainīts','deleted on one device, changed on the other') : ''));
         const lines = [...new Set(rows)], shown = lines.slice(0,6), list = document.createElement('ul'), intro = document.createElement('p');

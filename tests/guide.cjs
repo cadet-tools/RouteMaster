@@ -99,7 +99,7 @@ module.exports = async ({ browser, site }) => {
     assert.equal(await page.getByText('Instrukcija', { exact: true }).count(), 0, 'there is one guide');
     const known = await page.evaluate(() => routeGuide.scenarios.map(x => x.id)), maps = known.includes('map-own'); // the published build can be without maps
     for (const [text, wanted] of PHRASES) if (wanted.every(x => known.includes(x.replace('^', '')))) assert.deepEqual(await page.evaluate(x => routeGuide.evaluate(x).plan.map(p => (p.before ? '^' : '') + p.id), text), wanted, text);
-    assert.deepEqual(await page.evaluate(() => routeGuide.evaluate('skriešana mežā ar gps').later.map(x => x.name)), ['RouteGo'], 'what the tool cannot do yet is said');
+    assert.deepEqual(await page.evaluate(() => { const x = routeGuide.evaluate('skriešana mežā ar gps'); return [x.later.map(p => p.name), x.plan.map(p => p.id).filter(id => id === 'go-course')]; }), known.includes('go-course') ? [[], ['go-course']] : [['RouteGo'], []], 'what the tool cannot do yet is said');
     // Kartīti var izveidot ar roku vai no kartes: abi ceļi ir redzami un sākami.
     if (known.includes('map-card')) {
         await page.locator('#rg-q').fill('sagatavot maršruta kartīti'); await page.locator('.rg-ask button[type=submit]').click();
@@ -159,7 +159,7 @@ module.exports = async ({ browser, site }) => {
             await page.locator('[data-part=done]').click(); await page.getByText('Kartes mērogs ir noteikts').first().waitFor();
             await run('map-crop');
         }
-        await run('map-plan'); await run('map-path'); await run('map-look'); await run('map-lines'); await run('map-print'); await run('printer'); await run('map-card'); await run('map-simgrid');
+        await run('map-plan'); await run('map-path'); await run('map-look'); await run('map-lines'); await run('map-print'); await run('printer'); await run('map-card'); await run('go-course', { type: { 2: 'Ceļveža distance' } }); await run('map-simgrid');
     }
     await ctx.close();
 

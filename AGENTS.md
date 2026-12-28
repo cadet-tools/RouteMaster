@@ -11,7 +11,7 @@
 
 | Mape | Kas tur ir | Drīkst mainīt |
 |---|---|---|
-| `apps/` | Pirmkods: `family` (kopīgais), `master`, `tools` (RouteCards un RouteCheck; tas **nav** RouteTools), `columns`, `map` (RouteMap Studio), `write-map` (karte RouteWrite), `dev` | jā |
+| `apps/` | Pirmkods: `family` (kopīgais), `master`, `tools` (RouteCards un RouteCheck; tas **nav** RouteTools), `columns`, `map` (RouteMap Studio), `write-map` (karte RouteWrite), `go` (RouteGo), `dev` | jā |
 | `scripts/` | Būve un tās soļi | jā |
 | `server/apps-script/` | `Code.gs` ir jaunākā versija; `Code-V9…V11.gs` ir atgriešanās kopijas | tikai `Code.gs` |
 | `baseline/routecheck/` | Iesaldēts RouteCheck, no kura būve veido rīkus | **nē** |
@@ -67,6 +67,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 | Rezultāti un kopsavilkums | `result-status.cjs`, `v51210-flow.cjs`, `v5116-flow.cjs`, `v5117-flow.cjs` |
 | Paziņojumi un iesniegumi | `v5127-notices.cjs`, `intake-recovery.cjs`, `v5129-flow.cjs` |
 | Kartes | `map-integration.cjs`, `map-flow.cjs`, `map-to-grade.cjs`, `map-remote.cjs`, `map-group.cjs`, `map-calibrate.cjs`, `map-plan.cjs`, `map-under.cjs`, `map-replace.cjs`, `map-grid-area.cjs`, `map-grid-truth.cjs`, `map-print-plain.cjs`, `map-remarks.cjs`, `map-crop.cjs`, `map-small.cjs`, `map-print-hand.cjs` un `map-printer-test.cjs` (tikai ar īsto dzinēju), `write-map-*.cjs`, `routemap-*.cjs` |
+| RouteGo | `go-model.cjs` (bez pārlūka), `go-flow.cjs`, `go-modes.cjs`, `go-settings.cjs` (ar īsto dzinēju) |
 | Kartītes | `card-columns*.cjs`, `card-prepare.cjs`, `own-session.cjs`, `activity-modes.cjs` |
 | Izskats | `layout-zoom.cjs`, `visual-quality.cjs`, `branding.cjs` |
 
@@ -133,6 +134,13 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 - `mapLink` un `mapUse` nav vērtēšanas lauki; tos neliek `refs` vai `cfg`. Izdots uzdevums patur savu kartes versiju.
 - Atbildes vienmēr ir LKS-92. Precīzās vērtības paliek pie vadītāja.
 - Darbs ar kartēm: [MAP-INTEGRATION.md](docs/MAP-INTEGRATION.md), [ROUTEMAP-MODEL.md](docs/ROUTEMAP-MODEL.md), [ROUTEWRITE-MAP.md](docs/ROUTEWRITE-MAP.md).
+
+### RouteGo
+
+- Karti, KP vietas un maršrutu maina tikai Studio; RouteGo glabā atsauci uz kartes versiju. Stāvoklis: [ROUTEGO-STATUS.md](docs/ROUTEGO-STATUS.md).
+- Atzīmes pieder pieturai (`stopId`), nevis KP. Dalībnieka uzdevumu veido tikai `buildTask` ar nosauktiem laukiem; kodi un piezīmes tajā nenonāk.
+- GPS tuvums atzīmi tikai piedāvā. Punktus rēķina tikai `score` vadītāja ierīcē.
+- Noteikumi ir vadītāja iestatījumi, nevis kodā ierakstīti skaitļi. Jaunam laukam vajag vērtību `BASE`, kas nozīmē iepriekšējo uzvedību; `BASE` vērtības nemaina.
 
 ## 6. Kā turpināt
 
