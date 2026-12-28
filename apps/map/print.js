@@ -726,15 +726,16 @@ const routeMapPrint = (() => {
                 v.share = filled(d, page.scale);
                 v.fits = Math.abs(side - 4) < .05 && engine.checkInstruments({ medium: 'paper', scale: as, stepM: Math.round(page.stepM * (s?.factor ?? 1)), instruments: ['coordinateScale'] })[0].status === 'ok';
                 Object.assign(v, { project: d, plan: page, whole: whole && !out, scale: page.scale, base: s ? d.grid.simulation.anchor : { e: 0, n: 0 }, facts: [
+                    v.share < SMALL && [false, t('Karte uz papīra ir sīka, lapa paliek pustukša', 'The map is tiny on paper and the page stays half empty')],
                     [whole && !out, whole ? v.share > 1 ? t('Lapā ir gandrīz visa karte: gar malām nogriežas līdz ', 'Nearly the whole map is on the page: up to ') + Math.ceil((v.share - 1) * Math.max(frame.w, frame.h) / 2) + t(' mm', ' mm is cut along the edges') : t('Lapā ir visa karte', 'The whole map is on the page') : out ? t('Lapā ir tikai daļa kartes, ārpusē ', 'Only part of the map is on the page, off the page ') + out + t(' no ', ' of ') + all + t(' punktiem', ' points') : t('Lapā ir daļa kartes, visi punkti redzami', 'Part of the map is on the page, all points are visible')],
                     [v.fits, t('Režģa kvadrāts uz papīra ir ', 'The grid square on paper is ') + cm(side) + (v.fits ? s || as === 25000 ? t(': mēri ar noteicēja skalu ', ': measure with the reader scale ') + scaleText(as) : t(', noteicējs sakrīt. Skalas 1:25 000 nolasījumu ', ', the reader matches. ') + byReader(as) : t(', noteicējam vajag 4 cm', ', the reader needs 4 cm'))],
                     [true, t('Leņķi atbilst dabai', 'Bearings match the ground')],
                     s ? [false, t('Koordinātas ir izdomātas, 1 km uzdevumā ir ', 'Coordinates are made up, 1 km in the task is ') + metres(1000 / s.factor) + t(' dabā', ' on the ground')] : [true, t('Koordinātas un attālumi atbilst dabai un GPS', 'Coordinates and distances match the ground and a GPS') + (page.stepM % 1000 ? t('. Līniju numuriem ir 3 cipari: 065 ir 6,5 km', '. Line numbers have 3 digits: 065 is 6.5 km') : '')]
-                ], run: () => { trials.delete(trialKey()); change(v.work); say(v.id === 'fitted' ? t('Režģis ir pielāgots lapai, kartītes atbildes pārrēķinātas.', 'The grid now fits the page and the card answers are recalculated.') : t('Saglabāts.', 'Saved.')); } });
+                ].filter(Boolean), run: () => { trials.delete(trialKey()); change(v.work); say(v.id === 'fitted' ? t('Režģis ir pielāgots lapai, kartītes atbildes pārrēķinātas.', 'The grid now fits the page and the card answers are recalculated.') : t('Saglabāts.', 'Saved.')); } });
             }
             // Divas vienādas lapas nerāda: «Tuvāk» ir lieka, ja tajā pašā mērogā redzama visa karte, un «kā tagad», ja tas pats ir pielāgotais režģis.
             const drawn = made.filter(v => v.plan), of = x => drawn.find(v => v.id === x), ready = drawn.filter(v => !(v.id === 'part' && of('real')?.whole && of('real').scale <= v.scale) && !(v.id === 'whole' && !Number.isInteger(sim.factor)) && !(sim && v.id === 'fitted' && of('part')?.whole && of('part').fits));
-            const best = (sim ? ['part', 'fitted', 'real'] : ['part', 'real', 'fitted']).map(x => ready.find(v => v.id === x)).find(v => v?.whole && v.fits);
+            const best = (sim ? ['part', 'fitted', 'real'] : ['part', 'real', 'fitted']).map(x => ready.find(v => v.id === x)).find(v => v?.whole && v.fits && v.share >= SMALL); // pustukšu lapu neiesaka
             if (best) best.best = true;
             return ready;
         }

@@ -40,7 +40,7 @@ const routeMapFit = (() => {
             const page = h('div', { class: 'fit-page fit-real' }), size = v.plan.page.widthMm + ' / ' + v.plan.page.heightMm;
             // Slaidrāde: tā pati lapa kā shēma un ar īsto karti. Bultas, pogas ar nosaukumiem vai pavilkt ar pirkstu.
             const slides = [[t('Shēma', 'Diagram'), h('div', { class: 'fit-page fit-diagram' }, diagram(engine, v))], [t('Tava karte', 'Your map'), page]], sheet = h('div', { class: 'fit-sheet' }, slides.map(x => x[1]), reader(engine, v.plan, v.base, v.fits));
-            sheet.style.aspectRatio = size;
+            sheet.style.aspectRatio = size; sheet.style.setProperty('--ratio', v.plan.page.widthMm / v.plan.page.heightMm);
             let at = 0, from = null;
             const names = slides.map(([name], i) => button(name, () => go(i), 'fit-name')), go = i => { at = (i + slides.length) % slides.length; slides.forEach(([, x], n) => { x.hidden = n !== at; }); names.forEach((x, n) => { x.classList.toggle('on', n === at); x.setAttribute('aria-pressed', String(n === at)); }); };
             const views = h('div', { class: 'fit-views' }, sheet, h('div', { class: 'fit-names', role: 'group', 'aria-label': t('Ko rādīt', 'What to show') }, button('‹', () => go(at - 1), 'fit-arrow', { 'aria-label': t('Iepriekšējais attēls', 'Previous picture') }), names, button('›', () => go(at + 1), 'fit-arrow', { 'aria-label': t('Nākamais attēls', 'Next picture') })));
@@ -66,6 +66,7 @@ const routeMapFit = (() => {
                 h('p', {}, t('Koordinātu noteicēja iedaļas ir veidotas režģa kvadrātam, kas uz papīra ir 4 cm. Ja karti samazina, lai tā ietilptu lapā, kopā ar to sarūk arī kvadrāts, un iedaļas vairs nesakrīt.', 'The coordinate reader is made for a grid square that is 4 cm on paper. When the map is made smaller to fit the page, the square shrinks with it and the reader no longer matches.')),
                 h('p', {}, t('Mācību režģa numuri ir izdomāti: GPS tos nerādīs, un attālums uzdevumā nav attālums dabā. Leņķi atbilst dabai. Mērīšanas mācībām tas der. Iešanai ar GPS izvēlies variantu ar īstajām koordinātām.', 'Training grid numbers are made up: a GPS will not show them, and a distance in the task is not the distance on the ground. Bearings match the ground. This is fine for learning to measure. For walking with a GPS choose an option with real coordinates.')),
                 h('p', {}, t('Karti un punktus neviens variants nepārvieto. Izvēli vari mainīt jebkurā brīdī: virs lapas ir poga «Pielāgot karti lapai».', 'No choice moves the map or the points. You can change your choice at any time with “Fit the map to the page” above the page.'))));
+        box.style.setProperty('--count', Math.max(2, cards.length));
         document.body.append(box);
         box.showModal();
         return box;

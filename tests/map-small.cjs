@@ -38,14 +38,21 @@ module.exports = async ({ browser, site }) => {
         assert.match(await choice.innerText(), /karte aizņem tikai mazu daļu lapas/); assert.match(await choice.innerText(), /tukšas malas/);
         assert.deepEqual(await choice.locator('[data-variant]').evaluateAll(all => all.map(x => [x.dataset.variant, !!x.querySelector('.fit-reader.is-off'), x.classList.contains('is-best')])), [['fitted', false, false], ['real', false, true]]);
         assert.match(await option('fitted').innerText(), /Lapā ir visa karte/); assert.match(await option('real').innerText(), /gandrīz visa karte: gar malām nogriežas līdz \d mm/);
+        if (!phone) for (const height of [900, 720]) { await page.setViewportSize({ width: 1366, height }); await page.waitForTimeout(150); assert.ok(await choice.evaluate(x => [...x.querySelectorAll('.fit-card>button')].every(b => b.getBoundingClientRect().bottom <= x.getBoundingClientRect().bottom) && x.getBoundingClientRect().width < 900), 'all choices are visible without scrolling'); }
         assert.equal((await saved()).source.calibration.mapCrop, undefined, 'nothing is cropped before the choice');
+        // Without the crop the whole map with real coordinates leaves the page half empty: it says so and is never the recommended one.
+        await page.evaluate(() => { const real = routeMapCrop.find; routeMapCrop.find = async () => null; window.findAgain = () => { routeMapCrop.find = real; }; });
+        await choice.getByRole('button', { name: 'Aizvērt' }).click(); await choice.waitFor({ state: 'detached' }); await page.getByRole('button', { name: 'Pielāgot karti lapai' }).first().click(); await choice.waitFor();
+        for (const card of await choice.locator('.fit-card').all()) if (/sīka, lapa paliek pustukša/.test(await card.innerText())) { assert.equal(await card.evaluate(x => x.classList.contains('is-best')), false); assert.equal(await card.getAttribute('data-variant'), 'real'); }
+        assert.match(await choice.innerText(), /sīka, lapa paliek pustukša/); assert.equal(await choice.locator('.is-best').getAttribute('data-variant'), 'fitted'); await page.evaluate(() => findAgain());
         // Every visit to the print page asks again while the map does not fit; within a visit a closed window stays closed.
         for (const back of [() => page.reload(), async () => { await page.locator('.map-tabs a', { hasText: 'Karte' }).click(); await page.waitForTimeout(400); await page.locator('.map-tabs a', { hasText: 'Druka' }).click(); }]) {
             await choice.getByRole('button', { name: 'Aizvērt' }).click(); await choice.waitFor({ state: 'detached' });
             await page.getByLabel('Drukas iestatījums').selectOption({ index: 0 }); await page.waitForTimeout(700); assert.equal(await choice.count(), 0); await back(); await choice.waitFor(); await drawn();
         }
         // Closed with the cross, it opens again from the button above the page, as often as needed.
-        for (let i = 0; i < 2; i++) { await choice.getByRole('button', { name: 'Aizvērt' }).click(); await choice.waitFor({ state: 'detached' }); const again = page.getByRole('button', { name: 'Pielāgot karti lapai' }).first(); await page.waitForTimeout(300); assert.ok(await again.isVisible()); await again.click(); await choice.waitFor(); }
+        const content = () => choice.evaluate(x => x.innerText.replace(/\s+/g, ' ')), byItself = await content();
+        for (let i = 0; i < 2; i++) { await choice.getByRole('button', { name: 'Aizvērt' }).click(); await choice.waitFor({ state: 'detached' }); const again = page.getByRole('button', { name: 'Pielāgot karti lapai' }).first(); await page.waitForTimeout(300); assert.ok(await again.isVisible()); await again.click(); await choice.waitFor(); assert.equal(await content(), byItself, 'the same options as when it opened by itself'); }
         await option('real').getByRole('button', { name: 'Izvēlēties šo' }).click(); await choice.waitFor({ state: 'detached' }); await page.waitForTimeout(500);
         const d = await saved(), p = d.printProfiles[0]; assert.deepEqual([p.extent.scale, p.grid.stepM, d.grid.simulation], [5000, 200, undefined]);
         // Without the title above and the scale bar below, but with the whole map.

@@ -661,3 +661,21 @@
     .map-help button{flex:1 1 auto;justify-content:center}
 }
 .fit-wait{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:16px;text-align:center;background:#fff;color:#333}
+/* Datorā logs ir tik liels, lai varianti ar visām pogām ietilptu ekrānā bez ritināšanas */
+@media (min-width:901px){
+    .fit-dialog{width:min(var(--count,3)*372px + 26px,100vw - 48px);padding:14px 18px;font-size:14px;line-height:1.35}
+    .fit-dialog>p{margin-top:4px}
+    .fit-dialog h2{font-size:1.2rem}
+    .fit-head .iconbtn{width:34px;min-width:34px;min-height:34px;height:34px}
+    .fit-crop{margin-top:8px;padding:5px 10px}
+    .fit-crop button{min-height:34px;padding-block:4px;font-size:13.5px}
+    .fit-cards{grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;margin:18px 0 8px}
+    .fit-card{gap:7px;padding:10px 12px}
+    .fit-card h3{font-size:1rem}
+    .fit-sheet{width:min(100%,calc(clamp(112px,100dvh - 565px,260px)*var(--ratio)));margin-inline:auto}
+    .fit-names{margin-top:6px}
+    .fit-arrow{width:32px;min-height:32px;font-size:20px}
+    .fit-name{min-height:32px;padding:2px 10px;font-size:13px}
+    .fit-card ul{gap:3px}
+    .fit-card>button{min-height:38px}
+}
