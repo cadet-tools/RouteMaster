@@ -652,9 +652,9 @@
 .map-keep-dock>.map-keep{position:absolute;bottom:10px;left:50%;translate:-50% 0;width:max-content;max-width:calc(100% - 20px);min-height:0;margin:0;padding:10px 14px;border:1px solid var(--accent);border-radius:12px;background:var(--surface);box-shadow:0 8px 30px rgba(0,0,0,.35)}
 .map-help{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;align-self:flex-end}
 .map-help button{min-height:44px}
-.map-help .is-here{animation:map-here 1.1s ease-in-out 5}
+.map-print .is-here{border-radius:10px;animation:map-here 1.1s ease-in-out 5}
 @keyframes map-here{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 5px var(--accent)}}
-@media (prefers-reduced-motion:reduce){.map-help .is-here{animation:none;box-shadow:0 0 0 4px var(--accent)}}
+@media (prefers-reduced-motion:reduce){.map-print .is-here{animation:none;box-shadow:0 0 0 4px var(--accent)}}
 @media (max-width:900px){
     .map-keep-dock>.map-keep{position:fixed;left:10px;right:10px;translate:none;width:auto;max-width:none}
     .map-help{grid-column:1/-1;margin:0}
@@ -679,3 +679,18 @@
     .fit-card ul{gap:3px}
     .fit-card>button{min-height:38px}
 }
+.fit-now{padding:2px 8px;border:1px solid var(--line-strong);border-radius:99px;font-size:12px;font-weight:600}
+.map-tip{display:grid;gap:3px;width:100%;min-height:0;padding:8px 10px;margin:0;text-align:left;font-weight:400;white-space:normal;line-height:1.4;border:1px solid var(--line-strong);border-radius:10px;background:transparent;color:inherit}
+.map-tip:hover,.map-tip:focus-visible{border-color:var(--accent);background:var(--accent-soft)}
+.map-tip-go{color:var(--accent);font-weight:650}
+.map-tips ol{gap:8px}
+.map-tips{width:min(760px,100%)}
+.map-tips ol{grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));align-items:stretch}
+.map-tips li{display:grid}
+.map-tips li:not(:has(.map-tip)){align-content:start;padding:8px 10px;border:1px solid var(--line-strong);border-radius:10px}
+.map-tip{align-content:start}
+.map-tip b{font-size:1.02em}
+.map-tips.is-list{width:min(520px,100%)}
+.map-tips.is-list ol{grid-template-columns:1fr}
+.map-tips-look button{min-height:36px;padding:4px 12px;font-size:14px}
+@media (max-width:720px){.map-tips-look{display:none}}

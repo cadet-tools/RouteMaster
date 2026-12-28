@@ -80,7 +80,7 @@ module.exports = async ({ browser, site }) => {
         const start = await saved();
         await choice.waitFor(); await option('fitted').locator('.fit-page svg image').waitFor({ state: 'attached' });
         assert.equal(start.printProfiles[0].extent.scale, 5000);
-        assert.deepEqual(await choice.locator('[data-variant]').evaluateAll(all => all.map(x => [x.dataset.variant, !!x.querySelector('.fit-reader.is-off')])), [['fitted', false], ['real', false], ['part', false], ['whole', true]]);
+        assert.deepEqual(await choice.locator('[data-variant]').evaluateAll(all => all.map(x => [x.dataset.variant, !!x.querySelector('.fit-reader.is-off')])), [['fitted', false], ['real', false], ['close', false], ['part', false], ['whole', true]]);
         assert.match(await option('part').innerText(), /daļa kartes/); assert.match(await option('fitted').innerText(), /izdomātas/); assert.match(await option('real').innerText(), /atbilst dabai un GPS/);
         assert.ok(await choice.evaluate(x => x.scrollWidth <= x.clientWidth + 1), 'no sideways scrolling');
         await choice.getByRole('button', { name: 'Aizvērt' }).click(); await choice.waitFor({ state: 'detached' });
@@ -102,6 +102,8 @@ module.exports = async ({ browser, site }) => {
         assert.deepEqual(fitted.points, start.points);
         await page.locator('.map-tight').waitFor({ state: 'detached' });
         assert.equal(await page.getByText('Ārpus lapas').isVisible().catch(() => false), false);
+        // Nothing disappears after a choice: the same options stay, and the one on the page is marked.
+        await page.locator('[name=compare-fit-side]').click(); await choice.waitFor(); assert.deepEqual(await choice.locator('[data-variant]').evaluateAll(all => all.map(x => [x.dataset.variant, !!x.querySelector('.fit-now')])), [['fitted', true], ['real', false], ['close', false]]); assert.match(await choice.innerText(), /Arī lapa jau ir laba/); await choice.getByRole('button', { name: 'Aizvērt' }).click();
         // The page fits now, so nothing opens by itself.
         await page.reload(); await page.locator('.map-sheet svg').waitFor(); await page.waitForTimeout(500); assert.equal(await choice.count(), 0);
         if (!phone) { const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Izveidot PDF' }).click()]); assert.match(pdf.suggestedFilename(), /\.pdf$/); }

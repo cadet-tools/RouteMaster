@@ -411,7 +411,7 @@ const routeMapEditor = (() => {
             const box = gridBox;
             if (!change(d => { d.source = engine.setGridArea(d.source, box); })) return;
             setMode('select');
-            say(engine.gridAreaOf(p().source) ? t('Režģis tagad ir tikai kastē, arī drukā.', 'The grid now stays inside the box, in prints too.') : t('Režģis iet līdz lapas malām.', 'The grid reaches the edges of the sheet.'));
+            say(engine.gridAreaOf(p().source) ? t('Režģis kartē tagad ir tikai kastē. Drukā tas iet līdz lapas rāmim; to maina «Druka» → «Režģis ir».', 'On the map the grid now stays inside the box. In print it reaches the page frame; change that under “Print” → “The grid is”.') : t('Režģis iet līdz lapas malām.', 'The grid reaches the edges of the sheet.'));
         }
         // Pašas kartes apgriešana: cita kaste un cits iestatījums nekā režģim. Režģa laukums no tā nemainās, un otrādi.
         const canCrop = () => !online() && (geo() || scaled()) && !readOnly && !!engine.setMapCrop;

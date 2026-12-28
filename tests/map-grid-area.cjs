@@ -1,5 +1,5 @@
 'use strict';
-// Režģa laukums savā kartē: kasti pavelk līdz kartes malām, un režģis (īstais un simulētais) neiet tai pāri ne Studio, ne drukā,
+// Režģa laukums savā kartē: kasti pavelk līdz kartes malām, un režģis (īstais un simulētais) neiet tai pāri Studio; drukā tas iet līdz lapas rāmim, ja vien neizvēlas citādi,
 // ne dalībnieka kartē. Īstais dzinējs, zīmēta karte ar baltu malu, bez īstiem kartes serveriem.
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -77,7 +77,7 @@ module.exports = async ({ browser, site }) => {
             await inside();
             await look('pavilkta');
             await press('Saglabāt');
-            await page.getByText('Režģis tagad ir tikai kastē').waitFor();
+            await page.getByText('Režģis kartē tagad ir tikai kastē').waitFor();
             await inside();
             assert.equal(await page.locator('.vce-frame-handle').count(), 0);
             const saved = (await project()).source.calibration.gridArea;
@@ -102,7 +102,10 @@ module.exports = async ({ browser, site }) => {
             await press('Jauna dalībnieka karte');
             await page.locator('.map-sheet canvas, .map-sheet img, .map-sheet svg').first().waitFor();
             const paper = await printed();
-            assert.ok(paper.lines >= 6 && paper.out === 0, JSON.stringify(paper));
+            // Uz papīra režģis iet līdz lapas rāmim; kastē tas paliek tikai tad, ja to izvēlas drukai.
+            assert.ok(paper.lines >= 6 && paper.out > 0, JSON.stringify(paper));
+            await page.locator('.map-section[data-key=page]').evaluate(x => { x.open = true; }); await page.getByLabel('Režģis ir').selectOption('area'); await page.waitForTimeout(300);
+            const cut = await printed(); assert.ok(cut.lines >= 6 && cut.out === 0, JSON.stringify(cut));
             await page.waitForTimeout(500);
             await look('druka');
             // Savu karti lapā velk tāpat: lapa stāv, attēls iet līdzi. Rullītis maina lapas mērogu arī simulētajam režģim, bet tikai šai izdrukai.

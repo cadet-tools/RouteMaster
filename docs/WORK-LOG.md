@@ -1,5 +1,16 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-28 · Režģis pie lapas rāmja, visi varianti, spiežami padomi (5.19.502)
+
+Īpašnieka piezīmes par 5.19.501. Dzinējs 0.32.0.
+
+- **Režģis drukā** un tā skaitļi vienmēr ir pie lapas rāmja, arī tad, ja kartei ir sarkanā režģa kaste; karte paliek, kur bija. «Režģis ir» tagad attiecas tikai uz konkrēto izdruku (`printProfile.grid.within`: `map` vai `area`), un kaste kartē no tā nemainās.
+- **Visi varianti** ir sarakstā vienmēr, arī pēc izvēles un arī tad, ja karte tajā ir sīka (tad ir brīdinājums un to neiesaka). Kurš ir lapā tagad, ir atzīmēts. Izlaiž tikai mācību režģa «kā tagad», ja tā ir tieši tā pati lapa. «Tuvāk» ir nākamais lielākais mērogs pēc visas kartes.
+- **Teksts** logā pasaka, ja lapa jau ir laba. Viens variants vairs neizplešas pa visu logu.
+- **Padomi** ir kastītēs un spiežami: palaiž kartes vilkšanas animāciju, izceļ vajadzīgo pogu vai lauku, atver variantus. Izkārtojumu «Kolonnas» vai «Saraksts» izvēlas pats, un to atceras šajā ierīcē; telefonā vienmēr ir saraksts.
+- **Rokturis** starp karti un iestatījumiem: noņemts pārlūka uzraksts, paša rīka uzraksts paliek.
+- **Pārbaudīts**: `map-small`, `map-remarks`, `map-grid-area`, dators un telefons. Nav pārbaudīts: īsts papīrs.
+
 ## 2026-12-28 · Variantu logā trūka kartes (5.19.499–5.19.501)
 
 - **Kļūda**: «Tava karte» rādīja tikai režģi. Logs atvērās, pirms kartes fails bija nolasīts no ierīces; tāpēc neatrada arī tukšās malas, un pēc aizvēršanas poga rādīja citus variantus. Tagad logs failu sagaida, atverot lielu karti redzams «Ielādē tavu karti…», un, ja kartes nav, to pasaka.

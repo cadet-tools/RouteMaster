@@ -267,7 +267,7 @@ Paraugi: `examples/project-simulated.json`, `published-participant-simulated.jso
 ### Sava karte: piesaiste, precizitāte un tikai mērogs
 
 - `source.calibration` ir `{grid, pairs, residualM}` un pēc izvēles `checks` (neatkarīgie pārbaudes punkti), `excluded` (izslēgtie; `check` atceras veidu) un `targetM` (robeža, noklusējums 10 m). Tie nemaina shēmas numuru. Bez tiem ieraksts ir tāds pats kā agrāk.
-- `source.calibration.fit` ir `straight` (bez šķiebuma) vai lauka nav (afīna, arī visas agrākās). `source.calibration.gridArea` ir `{x, y, w, h}` attēla pikseļos: ārpus tā režģi nerāda. `source.calibration.mapCrop` ir tāds pats, bet atsevišķs taisnstūris: ārpus tā nerāda pašu karti (arī ar `georef` `scaled`); fails nemainās. Abi pēc izvēles, abi nonāk arī dalībnieka kartē.
+- `source.calibration.fit` ir `straight` (bez šķiebuma) vai lauka nav (afīna, arī visas agrākās). `source.calibration.gridArea` ir `{x, y, w, h}` attēla pikseļos: ārpus tā režģi kartē nerāda; drukā režģis iet līdz lapas rāmim, ja vien izdrukai nav `grid.within` `area` (šis laukums) vai `map` (redzamā karte). `source.calibration.mapCrop` ir tāds pats, bet atsevišķs taisnstūris: ārpus tā nerāda pašu karti (arī ar `georef` `scaled`); fails nemainās. Abi pēc izvēles, abi nonāk arī dalībnieka kartē.
 - Precizitāti neglabā, to rēķina `mapEngine.calibrationAccuracy(source)`. Stāvokli «robežā» vai «ārpus robežas» nosaka tikai pārbaudes punkti, katrs atsevišķi. Pārsniegta robeža brīdina arī pirms nodošanas, bet neko neaptur.
 - Dalībnieka kopijā nonāk tikai `grid`, `pairs` un `residualM`.
 - Karte tikai ar mērogu: `georef: 'scaled'`, `calibration: {lines: [{a, b, lengthM}]}`, viens vai divi nogriežņi, shēma `v` 5. `grid.type` ir `none`, posma `angle` ir `null`.

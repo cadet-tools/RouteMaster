@@ -411,7 +411,7 @@ const routeMapUI = (() => {
         document.addEventListener('gesturestart', e => { if (document.querySelector('.map-page .studio, .vcm-online')) e.preventDefault(); }, { passive: false });
         let hintUntil = 0;
         function divider(panel) {
-            const bar = h('div', { class: 'map-divider', role: 'separator', tabindex: 0, 'aria-label': t('Kartes un paneļa izmērs', 'Map and panel size'), title: t('Pavelc, lai mainītu kartes un paneļa izmēru; dubultklikšķis atjauno sākuma izmēru', 'Drag to change the size of the map and the panel; double-click restores the original size') });
+            const bar = h('div', { class: 'map-divider', role: 'separator', tabindex: 0, 'aria-label': t('Kartes un paneļa izmērs', 'Map and panel size') });
             // Uzraksts pasaka, ko rokturis maina. To rāda uz brīdi, kamēr rokturis vēl nav lietots, un vēlāk, kad uz tā uzved peli.
             const isNew = () => { try { return !localStorage.getItem(SPLIT); } catch { return false; } };
             if (isNew()) hintUntil ||= Date.now() + 15000;

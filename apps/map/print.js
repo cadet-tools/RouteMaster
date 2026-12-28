@@ -225,7 +225,7 @@ const routeMapPrint = (() => {
         function put(plan, place, at, scale) {
             const off = engine.pagePlace({ ...plan, center: { e: 0, n: 0 }, scale })(at), center = { e: place.e - off.e, n: place.n - off.n };
             hand = { plan: { ...plan, center, scale }, from: hand?.from || plan };
-            pulled.add(project().id); paintPull();
+            pulled.add(project().id); demoUntil = 0; paintPull();
             frameId ||= requestAnimationFrame(() => { frameId = 0; if (hand && !closed) glide(); });
         }
         const lks = plan => ['lks92', 'local'].includes(plan.plane) ? plan.center : engine.geo.toPlane(engine.geo.fromPlane(plan.center, plan.plane), 'lks92');
@@ -366,22 +366,40 @@ const routeMapPrint = (() => {
         // Variantu logu vienmēr var atvērt no jauna; kad to aizver, poga uz brīdi izceļas, lai redzētu, kur tas palika.
         const fitOpen = button(t('Pielāgot karti lapai', 'Fit the map to the page'), () => compare(), '', { name: 'compare-fit-side' });
         // Paskaidrojumi jaunam lietotājam ir vienuviet aiz pogas, nevis izmētāti pa lapu. Kas attiecas uz šo karti, ir pirmais, un poga to parāda ar punktu.
-        let hints = [];
+        let hints = [], demoUntil = 0;
+        // Padoms ne tikai stāsta: uzspiežot tas parāda vietu vai kustību pašā lapā.
+        function point(...all) {
+            showTips(false);
+            const found = all.filter(Boolean);
+            for (const x of found) { const part = x.closest('details'); if (part) part.open = true; x.classList.remove('is-here'); void x.offsetWidth; x.classList.add('is-here'); setTimeout(() => x.classList.remove('is-here'), 6000); }
+            found[0]?.scrollIntoView({ block: 'nearest' }); (found[0]?.matches('button,select,input') ? found[0] : found[0]?.querySelector('button,select,input'))?.focus({ preventScroll: true });
+        }
+        const TRY = {
+            move() { box.querySelector('.map-modes button')?.click(); demoUntil = Date.now() + 9000; setTimeout(() => { if (!closed) paintPull(); }, 9100); point(box.querySelector('.map-modes'), scaler, nudge); stage.scrollIntoView({ block: 'nearest' }); paintPull(); },
+            save: () => point(reset),
+            middle: () => point([...box.querySelectorAll('[data-key=page] label')].find(x => x.firstChild?.textContent.trim() === t('Teritorija', 'Area')) || box.querySelector('[data-key=page]')),
+            reader() { showTips(false); compare(); },
+            pdf: () => point(make),
+            layers: () => point(box.querySelector('.look-slider') || box.querySelector('[data-key=layers]'))
+        };
         const tips = h('div', { class: 'map-tips', hidden: true, role: 'region', 'aria-label': t('Padomi', 'Tips') }), tipsButton = button([h('i', { 'aria-hidden': 'true' }, 'i'), h('span', {}, t('Padomi', 'Tips'))], () => showTips(tips.hidden), 'map-tips-open', { name: 'print-tips', 'aria-expanded': 'false' });
         function showTips(on) { tips.hidden = !on; tipsButton.setAttribute('aria-expanded', String(on)); tipsButton.classList.toggle('on', on); if (on) paintTips(); }
+        const TIPS_LOOK = 'route-suite:v1:print-tips-look';
+        let tipsLook = 'columns'; try { if (localStorage.getItem(TIPS_LOOK) === 'list') tipsLook = 'list'; } catch { /* paliek kolonnas */ }
         function paintTips() {
+            tips.classList.toggle('is-list', tipsLook === 'list');
             fitOpen.hidden = !mayChoose();
             tipsButton.classList.toggle('has-note', hints.length > 0);
             const p = current(); if (tips.hidden || !p) return;
-            const geo = project().source.georef !== 'none', own = project().source.kind !== 'online', item = (name, ...text) => h('li', {}, h('b', {}, name), text.map(x => h('p', {}, x)));
-            tips.replaceChildren(h('div', { class: 'row' }, h('h2', {}, t('Padomi drukai', 'Print tips')), h('span', { class: 'spacer' }), button('×', () => { showTips(false); tipsButton.focus(); }, 'iconbtn', { 'aria-label': t('Aizvērt padomus', 'Close the tips') })), h('ol', {}, [
-                hints.length > 0 && item(t('Par šo karti', 'About this map'), ...hints),
-                geo && !readOnly && item(t('Kustini karti vai lapu', 'Move the map or the page'), t('«Karti»: velc karti lapā, ar rullīti vai − / + maini mērogu. «Lapu»: tikai palielini skatu ekrānā, izdruka nemainās.', '“Map”: drag the map on the page and change the scale with the wheel or − / +. “Page”: only enlarges the view, the printout stays the same.')),
-                geo && !ctx.fixed && !readOnly && item(t('Vai izmaiņas saglabājas?', 'Are changes saved?'), t('Pavilkta vai tuvināta karte attiecas tikai uz šo izdruku, līdz izvēlies «Saglabāt». «Atiestatīt» atgriež iepriekšējo.', 'A dragged or zoomed map applies to this printout only until you choose to save. “Reset” brings back the earlier one.')),
-                geo && item(t('Kas ir lapas vidū', 'What is in the middle of the page'), AREAS[!project().points.length && ['route', 'points'].includes(p.extent.area) ? 'empty' : p.extent.area]?.() || ''),
-                geo && item(t('Mērogs un koordinātu noteicējs', 'Scale and coordinate reader'), t('Noteicējs der, ja režģa kvadrāts uz papīra ir 4 cm.', 'The reader fits when the grid square is 4 cm on paper.') + (mayChoose() && own ? t(' «Pielāgot karti lapai» parāda, kā to panākt ar tavu karti.', ' “Fit the map to the page” shows how to get that with your map.') : '')),
-                item(t('Kā drukāt', 'How to print'), t('Nospied «Izveidot PDF» un drukas logā izvēlies «Faktiskais izmērs» jeb 100 %. Tad ar lineālu izmēri kontroles nogriezni lapas apakšā: tam jābūt tieši 100 mm.', 'Press “Create PDF” and choose “Actual size” or 100 % in the print window. Then measure the control line at the bottom with a ruler: it must be exactly 100 mm.')),
-                item(t('Karte un slāņi', 'Map and layers'), t('Kartes košums un izvēles labajā pusē attiecas tikai uz šo drukas iestatījumu.', 'Map strength and the choices on the right apply to this print setup only.') + (own ? '' : ' ' + (p.layers ? t('Drukai ir savi slāņi. Ja redaktorā nomaini karti, druka nemainās.', 'This printout has its own layers. Changing the map in the editor does not change it.') : t('Ja redaktorā nomaini karti, mainās arī druka.', 'Changing the map in the editor changes the printout too.'))))
+            const geo = project().source.georef !== 'none', own = project().source.kind !== 'online', item = (name, act, ...text) => h('li', {}, act ? h('button', { type: 'button', class: 'map-tip', onclick: TRY[act] }, h('b', {}, name), text.map(x => h('span', {}, x)), h('span', { class: 'map-tip-go' }, act === 'move' ? t('Parādīt kustībā', 'Show it moving') : act === 'reader' ? t('Atvērt variantus', 'Open the options') : t('Parādīt, kur tas ir', 'Show where it is'), ' ›')) : [h('b', {}, name), ...text.map(x => h('p', {}, x))]);
+            tips.replaceChildren(h('div', { class: 'row' }, h('h2', {}, t('Padomi drukai', 'Print tips')), h('span', { class: 'spacer' }), h('div', { class: 'seg map-tips-look', role: 'group', 'aria-label': t('Padomu izkārtojums', 'Tips layout') }, [['columns', t('Kolonnas', 'Columns')], ['list', t('Saraksts', 'List')]].map(([key, name]) => button(name, () => { tipsLook = key; try { localStorage.setItem(TIPS_LOOK, key); } catch { /* izvēle paliek līdz lapas aizvēršanai */ } paintTips(); tips.querySelector('.map-tips-look .on')?.focus(); }, tipsLook === key ? 'on' : '', { 'aria-pressed': String(tipsLook === key) }))), button('×', () => { showTips(false); tipsButton.focus(); }, 'iconbtn', { 'aria-label': t('Aizvērt padomus', 'Close the tips') })), h('ol', {}, [
+                hints.length > 0 && item(t('Par šo karti', 'About this map'), null, ...hints),
+                geo && !readOnly && item(t('Kustini karti vai lapu', 'Move the map or the page'), 'move', t('«Karti»: velc karti lapā, ar rullīti vai − / + maini mērogu. «Lapu»: tikai palielini skatu ekrānā, izdruka nemainās.', '“Map”: drag the map on the page and change the scale with the wheel or − / +. “Page”: only enlarges the view, the printout stays the same.')),
+                geo && !ctx.fixed && !readOnly && item(t('Vai izmaiņas saglabājas?', 'Are changes saved?'), 'save', t('Pavilkta vai tuvināta karte attiecas tikai uz šo izdruku, līdz izvēlies «Saglabāt». «Atiestatīt» atgriež iepriekšējo.', 'A dragged or zoomed map applies to this printout only until you choose to save. “Reset” brings back the earlier one.')),
+                geo && item(t('Kas ir lapas vidū', 'What is in the middle of the page'), 'middle', AREAS[!project().points.length && ['route', 'points'].includes(p.extent.area) ? 'empty' : p.extent.area]?.() || ''),
+                geo && item(t('Mērogs un koordinātu noteicējs', 'Scale and coordinate reader'), mayChoose() && own ? 'reader' : null, t('Noteicējs der, ja režģa kvadrāts uz papīra ir 4 cm.', 'The reader fits when the grid square is 4 cm on paper.') + (mayChoose() && own ? t(' «Pielāgot karti lapai» parāda, kā to panākt ar tavu karti.', ' “Fit the map to the page” shows how to get that with your map.') : '')),
+                item(t('Kā drukāt', 'How to print'), 'pdf', t('Nospied «Izveidot PDF» un drukas logā izvēlies «Faktiskais izmērs» jeb 100 %. Tad ar lineālu izmēri kontroles nogriezni lapas apakšā: tam jābūt tieši 100 mm.', 'Press “Create PDF” and choose “Actual size” or 100 % in the print window. Then measure the control line at the bottom with a ruler: it must be exactly 100 mm.')),
+                item(t('Karte un slāņi', 'Map and layers'), 'layers', t('Kartes košums un izvēles labajā pusē attiecas tikai uz šo drukas iestatījumu.', 'Map strength and the choices on the right apply to this print setup only.') + (own ? '' : ' ' + (p.layers ? t('Drukai ir savi slāņi. Ja redaktorā nomaini karti, druka nemainās.', 'This printout has its own layers. Changing the map in the editor does not change it.') : t('Ja redaktorā nomaini karti, mainās arī druka.', 'Changing the map in the editor changes the printout too.'))))
             ].filter(Boolean)));
         }
         const actions = h('div', { class: 'map-print-do', onkeydown: e => { if (e.key === 'Escape' && !tips.hidden) { showTips(false); tipsButton.focus(); } } }, h('div', { class: 'tool-set map-files', role: 'group', 'aria-label': t('Izdruka', 'Printout') }, h('span', { class: 'muted' }, t('Izdruka', 'Printout')), h('div', { class: 'tool-line' }, make, tester())), switcher, scaler, nudge, reset, fitted, h('div', { class: 'map-help' }, fitOpen, tipsButton), tips), stage = h('div', { class: 'map-stage' }, notice, sheet, out);
@@ -390,7 +408,7 @@ const routeMapPrint = (() => {
         stage.append(nudgeHint);
         const placedHere = new Set(); // jaunu izdruku lapā nolika rīks, nevis lietotājs
         function paintPull() {
-            const page = sheet.firstElementChild, on = !!page && !!movable && !byPage() && !hand && !pulled.has(project().id) && !trial() && (current()?.extent.area !== 'center' || placedHere.has(trialKey()));
+            const page = sheet.firstElementChild, on = !!page && !!movable && !byPage() && !hand && (Date.now() < demoUntil || !pulled.has(project().id) && !trial() && (current()?.extent.area !== 'center' || placedHere.has(trialKey())));
             nudgeHint.hidden = !on;
             if (!on) return;
             const r = page.getBoundingClientRect(), s = stage.getBoundingClientRect(), k = r.width / movable.page.widthMm, { x, y, w, h: tall } = movable.frame;
@@ -584,8 +602,8 @@ const routeMapPrint = (() => {
         function gridPlace(p) {
             const { source } = project();
             if (readOnly || ctx.fixed || !engine.setGridArea || source.georef !== 'calibrated' || source.kind === 'online' || p.grid.type === 'none') return null;
-            const area = engine.gridAreaOf(source), map = seenMap(source), same = area && ['x', 'y', 'w', 'h'].every(k => Math.abs(area[k] - map[k]) < 2), now = !area ? 'page' : same ? 'map' : 'own';
-            return choose(t('Režģis ir', 'The grid is'), now, [['page', t('Visā lapā', 'On the whole page')], ...(engine.mapCropOf?.(source) || now === 'map' ? [['map', t('Tikai uz kartes', 'Only on the map')]] : []), ...(now === 'own' ? [['own', t('Tikai tavā režģa laukumā (sarkanā kaste)', 'Only in your grid area (red box)')]] : [])], (x, v, d) => { if (v !== 'own') d.source = engine.setGridArea(d.source, v === 'map' ? map : null); });
+            const box = !!engine.gridAreaOf(source), now = p.grid.within === 'map' ? 'map' : p.grid.within === 'area' && box ? 'area' : 'page';
+            return choose(t('Režģis ir', 'The grid is'), now, [['page', t('Visā lapā', 'On the whole page')], ['map', t('Tikai uz kartes', 'Only on the map')], ...(box ? [['area', t('Tikai tavā režģa laukumā (sarkanā kaste)', 'Only in your grid area (red box)')]] : [])], (x, v) => { if (v === 'page') delete x.grid.within; else x.grid.within = v; });
         }
         const AREAS = {
             // Bez punktiem lapu novieto pēc pašas kartes (dzinējs), un to var pārvietot ar roku.
@@ -673,8 +691,13 @@ const routeMapPrint = (() => {
         function realGrid(p, d, whole) {
             const trained = !!d.grid.simulation;
             if (trained) d.grid = { type: 'lks92', stepM: 1000 };
-            let scale = 5000;
-            if (!whole) home(p); else {
+            let scale = 0;
+            if (!whole) {
+                // «Tuvāk» ir nākamais lielākais mērogs pēc tā, kurā redzama visa karte.
+                const all = copyOf(d), q = all.printProfiles.find(x => x.id === p.id);
+                if (!realGrid(q, all, true)) return false;
+                scale = REAL.filter(x => x < q.extent.scale).at(-1); home(p);
+            } else {
                 // Ja līdz lielākam mērogam pietrūkst pavisam maz, der šaurāka augša un apakša vai daži milimetri kartes malās, bet ne kāds punkts. Sānos malu nesašaurina: tur ir režģa numuri, un printeris tos nogrieztu.
                 const { x: x0, y: y0, w, h: ht } = seenMap(d.source), edge = .05, deep = d.points.every(({ pos: q }) => q.space === 'image' && q.x > x0 + w * edge && q.x < x0 + w * (1 - edge) && q.y > y0 + ht * edge && q.y < y0 + ht * (1 - edge));
                 const sizes = [], usual = p.page.marginsMm, thin = usual.map((x, i) => i % 2 ? x : Math.min(x, 6));
@@ -709,8 +732,9 @@ const routeMapPrint = (() => {
                 { id: 'fitted', title: t('Visa karte, režģis pielāgots lapai', 'Whole map, grid fitted to the page'), work: tidy(fitGrid), note: sim ? t('Mainās režģa līnijas un numuri, tāpēc kartītes koordinātas un attālumi pārrēķināsies. Jau izdotās kartītes nemainās.', 'The grid lines and numbers change, so the coordinates and distances on the card are recalculated. Cards already handed out do not change.')
                     : t('Īstā režģa vietā būs mācību režģis ar izdomātiem numuriem: GPS tos nerādīs. Īsto režģi vari ieslēgt atpakaļ ar pogu «Režģis».', 'The real grid is replaced by a training grid with made-up numbers: a GPS will not show them. You can turn the real grid back on with “Grid”.') },
                 { id: 'real', title: t('Visa karte, īstās koordinātas', 'Whole map, real coordinates'), work: tidy((p, d) => realGrid(p, d, true)), note: sim ? t('Mācību režģa vietā būs īstais LKS-92 režģis, un kartītes atbildes pārrēķināsies īstajos metros. Jau izdotās kartītes nemainās.', 'The training grid is replaced by the real LKS-92 grid, and the card answers are recalculated in real metres. Cards already handed out do not change.') : t('Režģis un atbildes paliek īstas; mainās tikai lapas mērogs.', 'The grid and answers stay real; only the page scale changes.') },
+                sim && { id: 'close', title: t('Tuvāk, īstās koordinātas', 'Closer, real coordinates'), work: tidy((p, d) => realGrid(p, d, false)), note: t('Mācību režģa vietā būs īstais LKS-92 režģis. Lapu vari pārbīdīt vai izvēlēties A3.', 'The training grid is replaced by the real LKS-92 grid. You can move the page or choose A3.') },
                 sim ? { id: 'part', title: t('Mācību režģis kā tagad', 'Training grid as it is now'), work: (p, d) => { home(p); setSimulated(p, d); return true; }, note: t('Režģis un atbildes nemainās. Lapu vari pārbīdīt vai izvēlēties A3.', 'The grid and answers do not change. You can move the page or choose A3.') }
-                    : { id: 'part', title: t('Tuvāk, īstās koordinātas', 'Closer, real coordinates'), work: (p, d) => realGrid(p, d, false), note: t('Režģis un atbildes paliek īstas. Lapu vari pārbīdīt vai izvēlēties A3.', 'The grid and answers stay real. You can move the page or choose A3.') },
+                    : { id: 'part', title: t('Tuvāk, īstās koordinātas', 'Closer, real coordinates'), work: tidy((p, d) => realGrid(p, d, false)), note: t('Režģis un atbildes paliek īstas. Lapu vari pārbīdīt vai izvēlēties A3.', 'The grid and answers stay real. You can move the page or choose A3.') },
                 sim && { id: 'whole', title: t('Visa karte, mācību režģis kā tagad', 'Whole map, training grid as it is now'), work: tidy((p, d) => { setWholeMap(p, d); return true; }), note: t('Der, ja koordinātas ar noteicēju nemēra. Atbildes nemainās.', 'Fine if nobody measures coordinates with the reader. The answers do not change.') }
             ].filter(Boolean);
             for (const v of made) {
@@ -727,15 +751,16 @@ const routeMapPrint = (() => {
                 v.fits = Math.abs(side - 4) < .05 && engine.checkInstruments({ medium: 'paper', scale: as, stepM: Math.round(page.stepM * (s?.factor ?? 1)), instruments: ['coordinateScale'] })[0].status === 'ok';
                 Object.assign(v, { project: d, plan: page, whole: whole && !out, scale: page.scale, base: s ? d.grid.simulation.anchor : { e: 0, n: 0 }, facts: [
                     v.share < SMALL && [false, t('Karte uz papīra ir sīka, lapa paliek pustukša', 'The map is tiny on paper and the page stays half empty')],
-                    [whole && !out, whole ? v.share > 1 ? t('Lapā ir gandrīz visa karte: gar malām nogriežas līdz ', 'Nearly the whole map is on the page: up to ') + Math.ceil((v.share - 1) * Math.max(frame.w, frame.h) / 2) + t(' mm', ' mm is cut along the edges') : t('Lapā ir visa karte', 'The whole map is on the page') : out ? t('Lapā ir tikai daļa kartes, ārpusē ', 'Only part of the map is on the page, off the page ') + out + t(' no ', ' of ') + all + t(' punktiem', ' points') : t('Lapā ir daļa kartes, visi punkti redzami', 'Part of the map is on the page, all points are visible')],
+                    [whole && !out, whole ? v.share > 1 ? t('Lapā ir gandrīz visa karte: gar malām nogriežas līdz ', 'Nearly the whole map is on the page: up to ') + Math.ceil((v.share - 1) * Math.max(frame.w, frame.h) / 2) + t(' mm', ' mm is cut along the edges') : t('Lapā ir visa karte', 'The whole map is on the page') : out ? t('Lapā ir tikai daļa kartes, ārpusē ', 'Only part of the map is on the page, off the page ') + out + t(' no ', ' of ') + all + t(' punktiem', ' points') : (all ? t('Lapā ir daļa kartes, visi punkti redzami', 'Part of the map is on the page, all points are visible') : t('Lapā ir daļa kartes', 'Part of the map is on the page'))],
                     [v.fits, t('Režģa kvadrāts uz papīra ir ', 'The grid square on paper is ') + cm(side) + (v.fits ? s || as === 25000 ? t(': mēri ar noteicēja skalu ', ': measure with the reader scale ') + scaleText(as) : t(', noteicējs sakrīt. Skalas 1:25 000 nolasījumu ', ', the reader matches. ') + byReader(as) : t(', noteicējam vajag 4 cm', ', the reader needs 4 cm'))],
                     [true, t('Leņķi atbilst dabai', 'Bearings match the ground')],
                     s ? [false, t('Koordinātas ir izdomātas, 1 km uzdevumā ir ', 'Coordinates are made up, 1 km in the task is ') + metres(1000 / s.factor) + t(' dabā', ' on the ground')] : [true, t('Koordinātas un attālumi atbilst dabai un GPS', 'Coordinates and distances match the ground and a GPS') + (page.stepM % 1000 ? t('. Līniju numuriem ir 3 cipari: 065 ir 6,5 km', '. Line numbers have 3 digits: 065 is 6.5 km') : '')]
                 ].filter(Boolean), run: () => { trials.delete(trialKey()); change(v.work); say(v.id === 'fitted' ? t('Režģis ir pielāgots lapai, kartītes atbildes pārrēķinātas.', 'The grid now fits the page and the card answers are recalculated.') : t('Saglabāts.', 'Saved.')); } });
             }
-            // Pustukšu lapu ar sīku karti nerāda, ja ir kaut viens variants, kas lapu aizpilda.
-            // Divas vienādas lapas nerāda: «Tuvāk» ir lieka, ja tajā pašā mērogā redzama visa karte, un «kā tagad», ja tas pats ir pielāgotais režģis.
-            const possible = made.filter(v => v.plan), large = possible.filter(v => v.share >= SMALL), drawn = large.length ? large : possible, of = x => drawn.find(v => v.id === x), ready = drawn.filter(v => !(v.id === 'part' && of('real')?.whole && of('real').scale <= v.scale) && !(v.id === 'whole' && !Number.isInteger(sim.factor)) && !(sim && v.id === 'fitted' && of('part')?.whole && of('part').fits));
+            // Rāda visus variantus. Izlaiž tikai mācību režģa «kā tagad», ja tas ir tieši tā pati lapa, kas jau redzama citā variantā.
+            const possible = made.filter(v => v.plan), same = (a, b) => a && b && Math.abs(a.scale / b.scale - 1) < .03 && Math.abs(a.stepM / b.stepM - 1) < .03 && !a.simulation === !b.simulation;
+            const ready = possible.filter((v, i) => !(sim && ['part', 'whole'].includes(v.id) && possible.slice(0, i).some(x => same(x.plan, v.plan)))), shown = planned(project()).result;
+            for (const v of ready) v.now = !!shown.ok && same(v.plan, shown.plan) && Math.abs(v.plan.scale / shown.plan.scale - 1) < .002;
             const best = (sim ? ['part', 'fitted', 'real'] : ['part', 'real', 'fitted']).map(x => ready.find(v => v.id === x)).find(v => v?.whole && v.fits && v.share >= SMALL); // pustukšu lapu neiesaka
             if (best) best.best = true;
             return ready;
@@ -750,11 +775,11 @@ const routeMapPrint = (() => {
             const image = files.assets[project().source.assetId], edges = image && !engine.mapCropOf?.(project().source) ? await routeMapCrop.find(engine, image, project().source).catch(() => null) : null;
             comparing = false;
             if (closed || document.querySelector('dialog[open]')) return;
-            const list = variants(edges), p = current(), seen = seenMap(project().source), size = small(p) ? filled(project(), p.extent.scale) : 0;
+            const list = variants(edges), p = current(), good = list.some(v => v.now && v.fits && v.whole && v.share >= SMALL), size = small(p) ? filled(project(), p.extent.scale) : 0;
             if (!list.length) { if (byHand) say(t('Šai kartei šobrīd nav cita varianta. Pārbaudi mērogu un lapas izmēru sadaļā «Lapa un mērogs».', 'There is no other option for this map right now. Check the scale and the paper size under “Page and scale”.')); return; }
             if (list.length < 2 && !byHand && !size) return;
             asked.add(id);
-            routeMapFit.open({ h, t, button, engine, files, variants: list, crop: cropMap, edges: !!edges, square: size ? t('Šajā mērogā karte aizņem tikai mazu daļu lapas, tāpēc uz papīra tā būtu sīka. Izvēlies, kā to palielināt.', 'At this scale the map takes only a small part of the page, so it would be tiny on paper. Choose how to make it larger.') : t('Šajā mērogā vai nu lapā nav visa maršruta, vai režģa kvadrāts neatbilst koordinātu noteicējam. Izvēlies, kas tev ir svarīgāk.', 'At this scale either the page does not hold the whole route or the grid square does not match the coordinate reader. Choose what matters more to you.') });
+            routeMapFit.open({ h, t, button, engine, files, variants: list, crop: cropMap, edges: !!edges, square: size ? t('Šajā mērogā karte aizņem tikai mazu daļu lapas, tāpēc uz papīra tā būtu sīka. Izvēlies, kā to palielināt.', 'At this scale the map takes only a small part of the page, so it would be tiny on paper. Choose how to make it larger.') : good ? t('Arī lapa jau ir laba: redzama visa karte, un noteicējs sakrīt. Ja vajag citādi, izvēlies citu variantu.', 'The page is good too: the whole map is shown and the reader matches. If you need something else, choose another option.') : t('Šajā mērogā vai nu lapā nav visa maršruta, vai režģa kvadrāts neatbilst koordinātu noteicējam. Izvēlies, kas tev ir svarīgāk.', 'At this scale either the page does not hold the whole route or the grid square does not match the coordinate reader. Choose what matters more to you.') });
             document.querySelector('.fit-dialog')?.addEventListener('close', () => { fitOpen.classList.add('is-here'); setTimeout(() => fitOpen.classList.remove('is-here'), 6000); });
         }
         const canCrop = () => !readOnly && !ctx.fixed && ['calibrated', 'scaled'].includes(project().source.georef) && !!engine.setMapCrop, cropMap = () => routeMapCrop.ask(project().id);

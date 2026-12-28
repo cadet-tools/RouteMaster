@@ -51,7 +51,7 @@ const routeMapFit = (() => {
             const { assetId } = files.source || {}, tell = text => page.replaceChildren(h('p', { class: 'fit-wait', role: 'status' }, text)), lost = () => tell(t('Karti neizdevās parādīt. Aizver logu un pārbaudi, vai karte redzama sadaļā «Karte».', 'The map could not be shown. Close this window and check that the map opens under “Map”.'));
             tell(t('Ielādē tavu karti…', 'Loading your map…'));
             if (assetId && !files.assets[assetId]) lost(); else Promise.resolve().then(() => engine.renderPreview(v.plan, page, files)).catch(e => { console.error(e); lost(); });
-            return h('section', { class: 'fit-card' + (v.best ? ' is-best' : ''), 'data-variant': v.id }, h('h3', {}, v.title, v.best && h('span', { class: 'chip' }, t('Iesakām', 'Recommended'))), views,
+            return h('section', { class: 'fit-card' + (v.best ? ' is-best' : ''), 'data-variant': v.id }, h('h3', {}, v.title, v.now && h('span', { class: 'fit-now' }, t('Tagad lapā', 'On the page now')), v.best && h('span', { class: 'chip' }, t('Iesakām', 'Recommended'))), views,
                 h('ul', {}, v.facts.map(([good, text]) => h('li', { class: good ? 'is-good' : 'is-bad' }, h('span', { 'aria-hidden': 'true' }, good ? '✓' : '✗'), h('span', {}, h('span', { class: 'fit-hidden' }, good ? t('Der: ', 'Good: ') : t('Neder: ', 'Not good: ')), text)))),
                 h('p', { class: 'muted' }, v.note), button(t('Izvēlēties šo', 'Choose this'), () => { box.close(); v.run(); }, v.best ? 'primary' : ''));
         });
@@ -66,7 +66,7 @@ const routeMapFit = (() => {
                 h('p', {}, t('Koordinātu noteicēja iedaļas ir veidotas režģa kvadrātam, kas uz papīra ir 4 cm. Ja karti samazina, lai tā ietilptu lapā, kopā ar to sarūk arī kvadrāts, un iedaļas vairs nesakrīt.', 'The coordinate reader is made for a grid square that is 4 cm on paper. When the map is made smaller to fit the page, the square shrinks with it and the reader no longer matches.')),
                 h('p', {}, t('Mācību režģa numuri ir izdomāti: GPS tos nerādīs, un attālums uzdevumā nav attālums dabā. Leņķi atbilst dabai. Mērīšanas mācībām tas der. Iešanai ar GPS izvēlies variantu ar īstajām koordinātām.', 'Training grid numbers are made up: a GPS will not show them, and a distance in the task is not the distance on the ground. Bearings match the ground. This is fine for learning to measure. For walking with a GPS choose an option with real coordinates.')),
                 h('p', {}, t('Karti un punktus neviens variants nepārvieto. Izvēli vari mainīt jebkurā brīdī: virs lapas ir poga «Pielāgot karti lapai».', 'No choice moves the map or the points. You can change your choice at any time with “Fit the map to the page” above the page.'))));
-        box.style.setProperty('--count', Math.max(2, cards.length));
+        box.style.setProperty('--count', Math.max(1.6, cards.length));
         document.body.append(box);
         box.showModal();
         return box;

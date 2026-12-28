@@ -36,14 +36,14 @@ module.exports = async ({ browser, site }) => {
         await drawn();
         const first = (await saved()).printProfiles[0]; assert.ok(first.extent.scale < 25000, 'the first page is already larger than 1:25 000');
         assert.match(await choice.innerText(), /karte aizņem tikai mazu daļu lapas/); assert.match(await choice.innerText(), /tukšas malas/);
-        assert.deepEqual(await choice.locator('[data-variant]').evaluateAll(all => all.map(x => [x.dataset.variant, !!x.querySelector('.fit-reader.is-off'), x.classList.contains('is-best')])), [['fitted', false, false], ['real', false, true]]);
+        assert.deepEqual(await choice.locator('[data-variant]').evaluateAll(all => all.map(x => [x.dataset.variant, !!x.querySelector('.fit-reader.is-off'), x.classList.contains('is-best')])), [['fitted', false, false], ['real', false, true], ['part', false, false]]);
         assert.match(await option('fitted').innerText(), /Lapā ir visa karte/); assert.match(await option('real').innerText(), /gandrīz visa karte: gar malām nogriežas līdz \d mm/);
-        if (!phone) for (const height of [900, 720]) { await page.setViewportSize({ width: 1366, height }); await page.waitForTimeout(150); assert.ok(await choice.evaluate(x => [...x.querySelectorAll('.fit-card>button')].every(b => b.getBoundingClientRect().bottom <= x.getBoundingClientRect().bottom) && x.getBoundingClientRect().width < 900), 'all choices are visible without scrolling'); }
+        if (!phone) for (const height of [900, 720]) { await page.setViewportSize({ width: 1366, height }); await page.waitForTimeout(150); assert.ok(await choice.evaluate(x => [...x.querySelectorAll('.fit-card>button')].every(b => b.getBoundingClientRect().bottom <= x.getBoundingClientRect().bottom) && x.getBoundingClientRect().width < 1170), 'all choices are visible without scrolling'); }
         assert.equal((await saved()).source.calibration.mapCrop, undefined, 'nothing is cropped before the choice');
-        // Without the crop the whole map with real coordinates would leave the page half empty, so it is not offered at all.
+        // Without the crop the whole map with real coordinates leaves the page half empty: it stays in the list, says so and is not recommended.
         await page.evaluate(() => { const real = routeMapCrop.find; routeMapCrop.find = async () => null; window.findAgain = () => { routeMapCrop.find = real; }; });
         await choice.getByRole('button', { name: 'Aizvērt' }).click(); await choice.waitFor({ state: 'detached' }); await page.getByRole('button', { name: 'Pielāgot karti lapai' }).first().click(); await choice.waitFor();
-        assert.deepEqual(await choice.locator('[data-variant]').evaluateAll(all => all.map(x => x.dataset.variant)), ['fitted', 'part']); assert.equal(await choice.getByText('pustukša').count(), 0); assert.equal(await choice.locator('.is-best').getAttribute('data-variant'), 'fitted'); await page.evaluate(() => findAgain());
+        assert.deepEqual(await choice.locator('[data-variant]').evaluateAll(all => all.map(x => [x.dataset.variant, /pustukša/.test(x.innerText)])), [['fitted', false], ['real', true], ['part', false]]); assert.equal(await choice.locator('.is-best').getAttribute('data-variant'), 'fitted'); await page.evaluate(() => findAgain());
         // Every visit to the print page asks again while the map does not fit; within a visit a closed window stays closed.
         for (const back of [() => page.reload(), async () => { await page.locator('.map-tabs a', { hasText: 'Karte' }).click(); await page.waitForTimeout(400); await page.locator('.map-tabs a', { hasText: 'Druka' }).click(); }]) {
             await choice.getByRole('button', { name: 'Aizvērt' }).click(); await choice.waitFor({ state: 'detached' });
@@ -61,11 +61,25 @@ module.exports = async ({ browser, site }) => {
         // Explanations wait behind one button instead of lying around the page.
         const tips = page.locator('.map-tips'), ask = page.locator('[name=print-tips]'); assert.equal(await tips.isVisible(), false); await ask.click(); assert.match(await tips.innerText(), /Kustini karti vai lapu[^]*Faktiskais izmērs/);
         assert.ok(await tips.evaluate(x => { const r = x.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })); await page.keyboard.press('Escape'); assert.equal(await tips.isVisible(), false);
+        await ask.click(); assert.doesNotMatch(await tips.innerText(), /object/); await ask.click();
+        // Columns or a list: the leader chooses and the choice stays.
+        if (!phone) { const columns = () => tips.locator('ol').evaluate(x => getComputedStyle(x).gridTemplateColumns.split(' ').length); await ask.click(); assert.equal(await columns(), 2); await tips.getByRole('button', { name: 'Saraksts' }).click(); assert.equal(await columns(), 1); await ask.click(); await ask.click(); assert.equal(await columns(), 1); await tips.getByRole('button', { name: 'Kolonnas' }).click(); assert.equal(await columns(), 2); await ask.click(); }
+        // Every tip can be pressed: it shows the movement or the place on the page itself.
+        const press = async name => { await ask.click(); await tips.getByRole('button', { name }).click(); assert.equal(await tips.isVisible(), false); };
+        await press(/Kustini karti/); await page.locator('.map-pull').waitFor(); assert.ok(await page.locator('.map-modes.is-here').count());
+        await press(/Kā drukāt/); assert.match(await page.locator('.is-here:focus').innerText(), /PDF/);
+        await press(/Kas ir lapas vidū/); assert.ok(await page.locator('[data-key=page] .is-here select').isVisible());
+        await press(/Karte un slāņi/); assert.ok(await page.locator('.look-slider.is-here').isVisible());
+        await press(/Mērogs un koordinātu/); await choice.waitFor(); await choice.getByRole('button', { name: 'Aizvērt' }).click(); await choice.waitFor({ state: 'detached' });
         assert.equal(await page.getByRole('button', { name: 'Iestatīt mērogu 1:25 000' }).count(), 0);
-        // The grid stops at the red box; the print page says so and can take it to the whole page.
+        // The map has a red box around the grid, but on paper the lines and numbers reach the page frame; the leader can keep them on the map.
+        const onFrame = () => page.evaluate(() => { const d = routeMapStore.create({ storage: localStorage }).get(location.hash.slice(1).split('/')[0]), p = Object.assign(d.printProfiles[0].extent, { scale: 12500 }) && d.printProfiles[0], { plan } = mapEngine.planPrint(d, p.id), f = plan.frame, all = plan.items.filter(i => i.kind === 'grid-label'); return [all.length > 4, all.every(({ x, y }) => Math.min(Math.abs(x - f.x), Math.abs(x - f.x - f.w), Math.abs(y - f.y), Math.abs(y - f.y - f.h)) < .01)]; });
+        assert.deepEqual(await onFrame(), [true, true]);
         const settings = () => page.locator('.map-section[data-key=page]').evaluate(x => { x.open = true; }); await settings();
-        const place = page.getByLabel('Režģis ir'); assert.equal(await place.inputValue(), 'own'); await place.selectOption('page'); await page.waitForTimeout(300);
-        assert.equal((await saved()).source.calibration.gridArea, undefined); await place.selectOption('map'); await page.waitForTimeout(300); assert.deepEqual((await saved()).source.calibration.gridArea, c);
+        const place = page.getByLabel('Režģis ir'), box = (await saved()).source.calibration.gridArea; assert.equal(await place.inputValue(), 'page');
+        await place.selectOption('area'); await page.waitForTimeout(300); assert.equal((await onFrame())[1], false);
+        await place.selectOption('map'); await page.waitForTimeout(300); assert.equal((await onFrame())[1], false);
+        await place.selectOption('page'); await page.waitForTimeout(300); assert.deepEqual([await onFrame(), (await saved()).source.calibration.gridArea], [[true, true], box]);
         // “Whole map on the page” shows the options instead of a page the reader does not fit, and once the map fits, nothing opens by itself.
         await page.reload(); await page.locator('.map-sheet svg').waitFor(); await page.waitForTimeout(500); assert.equal(await choice.count(), 0); await settings();
         await page.locator('[name=whole-map]').click(); await choice.waitFor(); assert.ok(await choice.evaluate(x => x.scrollWidth <= x.clientWidth + 1));
