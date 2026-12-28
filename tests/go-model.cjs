@@ -1,0 +1,112 @@
+'use strict';
+// RouteGo datu līgums, atzīmes, vērtējums, kopija un apvienošana bez pārlūka. Izdomāti dati.
+const assert = require('node:assert/strict');
+const m = require('../apps/go/model.js'), stores = require('../apps/go/store.js'), { merge } = require('../apps/master/merge.js');
+const memory = () => { const d = new Map(); return { get length() { return d.size; }, key: i => [...d.keys()][i], getItem: k => d.get(k) ?? null, setItem: (k, v) => d.set(k, v), removeItem: k => d.delete(k), d }; };
+const point = (id, name, lat, lng) => ({ id, name, role: 'control', symbol: 'circle', legend: 'Apraksts ' + name, code: 'SLEPENS-' + name, notes: 'Piezīme ' + name, pos: { space: 'wgs84', lat, lng } });
+const published = { id: 'pub-1', projectId: 'map-1', snapshot: { source: { kind: 'online', layerId: 'osm', georef: 'georeferenced' }, groups: [], points: [point('a', 'S', 56.95, 24.1), point('b', '31', 56.951, 24.101), point('c', '32', 56.952, 24.102), point('d', 'F', 56.953, 24.103), point('x', '99', 56.96, 24.2)],
+    routes: [{ id: 'r', name: 'R', pointIds: ['a', 'b', 'c', 'd'] }, { id: 'loop', name: 'L', pointIds: ['a', 'b', 'c', 'b', 'a'] }] } };
+const now = '2026-12-28T10:00:00.000Z', T = Date.parse(now);
+const course = (routeId, rules) => m.newCourse({ name: 'Tests', published, routeId, now, rules });
+(async () => {
+    const storage = memory(), store = stores.create(storage, () => now);
+    const base = store.add(course('r'));
+    const places = Object.fromEntries(published.snapshot.points.map(p => [p.id, p.pos]));
+    const issue = await store.newIssue(base.id, { snapshot: published.snapshot }), task = issue.task;
+
+    // Dalībnieks nesaņem kodus, piezīmes, marķējumu, kartes ID vai vietas.
+    const text = JSON.stringify(task);
+    for (const s of Object.values(base.secrets)) assert.ok(!text.includes(s.token) && !text.includes(s.code));
+    assert.ok(!/SLEPENS|Piezīme|map-1|pub-1|encPriv|56\.95/.test(text));
+    assert.deepEqual(Object.keys(m.courseMap(published, base).snapshot.points).length, 4);
+
+    // S → KP1 → KP2 → F; nepareiza secība, atkārtojums un priekšlaicīgs finišs.
+    const sign = id => base.secrets[id], run = m.newRun(task, { name: 'Testa Dalībnieks' }, T);
+    const at = async (id, sec, more = {}) => m.mark(task, run, await m.pointOf(task, { token: sign(id).token }), { method: 'qr', proof: sign(id).token, now: T + sec * 1000, ...more });
+    assert.equal(m.readSign('https://x.test/run/#kp=' + base.id + '.' + sign('b').token).token, sign('b').token);
+    assert.equal(m.readSign('https://x.test/run/#kp=../../evil'), null);
+    assert.equal(await m.pointOf(task, { token: 'A'.repeat(14) }), -1);
+    assert.equal((await at('b', 1)).code, 'not-started');
+    assert.equal((await at('a', 0)).code, 'start');
+    assert.equal((await at('c', 60)).code, 'order');
+    assert.equal((await at('b', 120)).code, 'visit');
+    assert.equal((await at('b', 125)).code, 'duplicate');
+    assert.equal((await at('d', 130)).code, 'early');
+    const k = sign('c'), typed = await m.pointOf(task, { code: k.code });
+    assert.equal(m.mark(task, run, typed, { method: 'code', proof: k.code, now: T + 300e3 }).code, 'visit');
+    assert.equal((await at('d', 400)).code, 'finish');
+    assert.equal((await at('d', 401)).code, 'over');
+    assert.deepEqual(run.visits.map(v => v.method), ['qr', 'qr', 'code', 'qr']);
+
+    // Saņemšana: atkārtojums nedublējas, cits saturs paliek izskatīšanai.
+    const result = m.resultOf(task, run, T + 401e3);
+    const first = await store.accept(issue.id, result);
+    assert.deepEqual([first.duplicate, first.percent, first.score.status, first.score.visited], [false, 100, 'ok', 2]);
+    assert.equal((await store.accept(issue.id, result)).duplicate, true);
+    const changed = m.copy(result); changed.finishSec = 100;
+    assert.equal((await store.accept(issue.id, changed)).conflict, true);
+    assert.equal((await store.accept(issue.id, changed)).duplicate, true);
+    assert.deepEqual([store.results(issue.id).results.length, store.results(issue.id).results[0].other.length, store.results(issue.id).results[0].result.finishSec], [1, 1, 400]);
+
+    // Viltota atzīme, nepierādīta poga un izmainīta secība netiek ieskaitīta.
+    const forged = m.copy(result); forged.visits[1].proof = 'Z'.repeat(14);
+    assert.equal(m.score(base, forged).rows[1].state, 'unproven');
+    const pressed = m.copy(result); pressed.visits[2] = { stopId: 's3', elapsedSec: 300, method: 'button' };
+    assert.equal(m.score(base, pressed).rows[2].state, 'unproven');
+    const swapped = m.copy(result); [swapped.visits[1], swapped.visits[2]] = [swapped.visits[2], swapped.visits[1]];
+    assert.ok(m.score(base, swapped).visited < 2);
+    assert.throws(() => m.validateResult({ ...result, extra: 1 }));
+    await assert.rejects(store.accept(issue.id, { ...result, task: 'cits' }));
+
+    // Viens KP divas reizes; starts un finišs tajā pašā vietā.
+    const loop = store.add(course('loop')), li = await store.newIssue(loop.id, { snapshot: published.snapshot }), lr = m.newRun(li.task, { name: 'A' }, T);
+    assert.equal(li.task.p.length, 3);
+    const go = (id, sec) => m.pointOf(li.task, { token: loop.secrets[id].token }).then(p => m.mark(li.task, lr, p, { method: 'qr', proof: loop.secrets[id].token, now: T + sec * 1000 }).code);
+    assert.deepEqual([await go('a', 0), await go('a', 1), await go('b', 10), await go('b', 11), await go('c', 20), await go('b', 30), await go('a', 40)], ['start', 'duplicate', 'visit', 'duplicate', 'visit', 'visit', 'finish']);
+    assert.equal(m.score(loop, m.resultOf(li.task, lr, T)).status, 'ok');
+
+    // Rogainings: punktu vērtības, sods, diskvalifikācija.
+    const rog = course('r', { mode: 'score', durationMin: 5, penalty: 2, dqMin: 10 }); rog.stops[1].points = 3; rog.stops[2].points = 7;
+    const late = m.copy(result); late.finishSec = 6 * 60 + 1; late.visits[2].method = 'qr'; late.visits.forEach((v, i) => { v.proof = rog.secrets[rog.stops[i].pointId].token; v.elapsedSec = i; });
+    [late.visits[1], late.visits[2]] = [late.visits[2], late.visits[1]]; late.visits.forEach((v, i) => { v.elapsedSec = i; });
+    assert.deepEqual((({ raw, max, overMin, penalty, total, percent, status }) => [raw, max, overMin, penalty, total, percent, status])(m.score(rog, late)), [10, 10, 2, 4, 6, 60, 'late']);
+    late.finishSec = 3600; assert.equal(m.score(rog, late).status, 'dq');
+
+    // GPS: vājš signāls un attālums neļauj; tuvums tikai piedāvā; simulēta vai nepiesaistīta karte neder.
+    const gps = store.add(course('r', { check: 'gps' }));
+    assert.deepEqual(m.problems(gps, { ...published.snapshot, source: { georef: 'none' } }), ['gps-map']);
+    const gi = await store.newIssue(gps.id, { snapshot: published.snapshot, places }), gr = m.newRun(gi.task, { name: 'A' }, T);
+    m.mark(gi.task, gr, 0, { method: 'button', now: T });
+    const before = JSON.stringify(gr);
+    assert.equal(m.near(gi.task, gr, { lat: 56.951, lng: 24.101, accuracy: 80 }).code, 'weak');
+    assert.equal(m.near(gi.task, gr, { lat: 56.9515, lng: 24.101, accuracy: 5 }).code, 'far');
+    assert.equal(m.near(gi.task, gr, { lat: 56.952, lng: 24.102, accuracy: 5 }).code, 'far', 'nākamais ir KP 31');
+    const hit = m.near(gi.task, gr, { lat: 56.9511, lng: 24.101, accuracy: 5 });
+    assert.equal(hit.code, 'ok'); assert.ok(Math.abs(hit.distance - 11.1) < .2);
+    assert.equal(JSON.stringify(gr), before, 'tuvums neko neieskaita');
+
+    // Izdotā versija nemainās, kods paliek, kopijai ir savi kodi.
+    const edited = m.copy(base); edited.name = 'Cits'; edited.stops[1].points = 5;
+    const saved = store.save(edited);
+    assert.equal(store.issue(issue.id).course.name, 'Tests'); assert.deepEqual(saved.secrets, base.secrets);
+    assert.throws(() => store.save(edited), e => e.code === 'conflict');
+    assert.notEqual(store.duplicate(base.id, 'Kopija').secrets.a.token, base.secrets.a.token);
+    assert.equal((await store.newIssue(base.id, { snapshot: published.snapshot })).number, 2);
+    assert.throws(() => store.remove(base.id), e => e.code === 'has-results');
+
+    // Rezerves kopija un divu ierīču apvienošana.
+    for (const [key, raw] of storage.d) stores.validate(key, raw);
+    assert.throws(() => stores.validate('route-suite:v1:go-course:cits', storage.getItem('route-suite:v1:go-course:' + base.id)));
+    const key = 'route-suite:v1:go-results:' + issue.id, other = m.copy(result); other.attempt = 'try-2';
+    const old = [[key, storage.getItem(key)]], mineBox = JSON.parse(old[0][1]), theirBox = m.copy(mineBox);
+    mineBox.results.push({ ...m.copy(mineBox.results[0]), id: 'try-2', result: other }); mineBox.placed.a = { at: 5, checked: true };
+    theirBox.results.push({ ...m.copy(theirBox.results[0]), id: 'try-3', result: { ...other, attempt: 'try-3' } }); theirBox.placed.b = { at: 6, checked: false };
+    const joined = merge(old, [[key, JSON.stringify(mineBox)]], [[key, JSON.stringify(theirBox)]], 'mine');
+    assert.equal(joined.conflicts.length, 0);
+    const box = JSON.parse(joined.entries[0][1]);
+    assert.deepEqual([box.results.map(r => r.id).filter(id => /^try-\d$/.test(id)).sort(), Object.keys(box.placed).sort()], [['try-2', 'try-3'], ['a', 'b']]);
+    stores.validate(key, joined.entries[0][1]);
+    const ck = 'route-suite:v1:go-course:' + base.id, cv = n => [[ck, JSON.stringify({ ...saved, name: n })]];
+    assert.equal(merge(cv('A'), cv('B'), cv('C'), 'mine').conflicts[0].kind, 'course');
+    console.log('go-model: ok');
+})().catch(e => { console.error(e); process.exit(1); });
