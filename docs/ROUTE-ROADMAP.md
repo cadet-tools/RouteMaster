@@ -146,7 +146,7 @@ Testa vidē no 5.19.483, vecās instrukcijas izņemtas; aprobē kopā ar RouteMa
 
 ### 2A. RouteGo: pirmā pilnā distance
 
-**2026-12-28:** izstrādāts savā zarā kopā ar 4. posma daļu (GPS, brīva secība, rogainings, komandas) un pārbaudīts pārlūkā. Atlicis: atsevišķa testa adrese un aprobācija ar īstu telefonu ([ROUTEGO-STATUS.md](ROUTEGO-STATUS.md)).
+**2026-12-28:** izstrādāts savā zarā kopā ar 4. posma daļu (GPS, brīva secība, rogainings, komandas) un pārbaudīts pārlūkā. Atlicis: aprobācija ar īstu telefonu ([ROUTEGO-STATUS.md](ROUTEGO-STATUS.md)).
 
 Pavēles distance ar QR: S → KP1 → KP2 → F. Atzīmes glabā ierīcē, darbs notiek bez tīkla, RouteMaster saņem vienu apstiprināmu rezultātu.
 
@@ -184,6 +184,8 @@ Testa zaros tas nonāca ar dzinēja PR 47 un RouteMaster PR 93; `main` nav main�
 
 Līdz lēmumam darbs balstās uz ieteikumu, un to viegli mainīt.
 
+Pieņemts 2026-12-28: **L21** RouteGo ir atsevišķa testa adrese `routego-tests` ([TEST-ENV.md](TEST-ENV.md#routego-adrese)).
+
 Pieņemts 2026-12-27: **L12** ceļš pa ceļiem un takām un augstuma grafiks ir jāpārņem no V1 un jāuzlabo (aprobācijas piezīme H1); ārējiem serveriem nosūta tikai punktu vietas un tikai pēc pogas nospiešanas.
 
 Pieņemti 2026-12-26: **L1** kalibrēšana iet pirms simulētā režģa; **L2** mērķis ir līdz 10 m **katrā** neatkarīgajā pārbaudes punktā, papildus rāda kopējo RMSE un lielāko kļūdu, robeža ir konfigurējama un tās pārsniegšana tikai brīdina; manuālā mēroga kalibrēšana paliek atsevišķa funkcija; visa kalibrēšana ir kopīgajā dzinējā; **L11** vecās Mozello lapas nepārņem un nemeklē, trūkstošos materiālus izstrādā RouteDemo un RouteLab posmā.
@@ -200,7 +202,6 @@ Pieņemti 2026-12-26: **L1** kalibrēšana iet pirms simulētā režģa; **L2** 
 | L10 | Attēlu un karšu izmantošanas tiesības materiālos | RouteDemo publicēšanas | [Saraksts](LEARNING-MATERIALS.md#5-attēlu-un-karšu-tiesības) |
 | L19 | Kuras funkcijas no [plānotāju salīdzinājuma](ROUTE-PLANNING-GAPS.md) ieviest nākamās | Maršrutu plānotāja otrās kārtas | Ceļa pievilkšana, ar roku zīmēts ceļš, mērīšana, apgriešana, saules laiki |
 | L20 | RouteGo sods par kavējumu | 2A aprobācijas | 1 punkts minūtē, bez diskvalifikācijas; vadītājs maina katrai distancei |
-| L21 | Atsevišķa RouteGo testa adrese | 2A aprobācijas | [Jauns bezmaksas Worker `routego-tests`](ROUTEGO-STATUS.md#8-lēmumi-īpašniekam) |
 | L13 | V2 testa adrese, kad RouteDemo būs gatavs | 2B noslēguma | Atstāt līdz RouteDemo pieņemšanai |
 | L14 | Dzinēja pārcelšana uz Route repozitoriju | Nav steidzams | Pēc 1. posma, ja tas traucē |
 | L15, L16, L18 | Ceļvedis: vai rādīt plānoto, dokumenta veids, dalībnieka ceļvedis | 1C | [Īstenoti ieteikumi, gaida apstiprinājumu](USER-GUIDE.md#7-lēmumi-īpašniekam) |

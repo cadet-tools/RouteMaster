@@ -8,11 +8,13 @@ module.exports = async options => {
     const pages = [];
     try { await flow(options, pages); } catch (error) { for (const page of pages) console.error(page.url().slice(0, 160), (await page.locator('#main').innerText().catch(() => '')).slice(0, 700)); throw error; }
 };
+// Pieprasījumus skaita pārlūkā, lai tas pats tests derētu arī izvietotajā vidē (test-env/run-test.cjs).
 async function flow({ browser, site }, pages) {
+    const calls = [], sent = action => calls.filter(x => x === action);
     const errors = [], server = createServer();
     const open = async options => {
         const context = await browser.newContext(options);
-        await server.mock(context); context.setDefaultTimeout(+process.env.GO_WAIT || 15000);
+        await server.mock(context); context.on('request', r => { if (r.method() === 'POST' && /script\.google|\/server\/exec$/.test(r.url())) calls.push(/"action":"([\w.]+)"/.exec(r.postData() || '')?.[1]); }); context.setDefaultTimeout(+process.env.GO_WAIT || 15000);
         const page = await context.newPage(); pages.push(page); page.on('pageerror', e => { errors.push(e.message); if (process.env.GO_WAIT) console.error(e.stack.slice(0, 400)); }); page.on('console', m => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errors.push(m.text()));
         return page;
     };
@@ -100,10 +102,10 @@ async function flow({ browser, site }, pages) {
     await scan(sign('pF')); await runner.getByRole('heading', { name: 'Distance pabeigta' }).waitFor(); await runner.getByText('Rezultāts vēl nav nosūtīts').waitFor();
     await look(runner, 'dalibnieks-finiss');
     const result = await runner.locator('[data-run=copy]').getAttribute('data-link');
-    assert.equal(server.sent('inbox.put').length, 0);
+    assert.equal(sent('inbox.put').length, 0);
     await runner.context().setOffline(false); await runner.getByText('Rezultāts nosūtīts').waitFor();
     await runner.reload(); await runner.waitForTimeout(500);
-    assert.equal(server.sent('inbox.put').length, 1, 'atkārtota atvēršana nesūta vēlreiz');
+    assert.equal(sent('inbox.put').length, 1, 'atkārtota atvēršana nesūta vēlreiz');
 
     // RouteMaster: izvietotāja ziņa un rezultāts ar kodu, tad tas pats no servera; dublikāta nav.
     await leader.goto(site + '#inbox');
@@ -112,8 +114,8 @@ async function flow({ browser, site }, pages) {
     await give(result); await leader.getByText(/Testa Dalībnieks · 100%/).first().waitFor(); await look(leader, 'master-sanemts');
     const count = () => leader.evaluate(id => { const x = JSON.parse(localStorage.getItem('route-suite:v1:go-results:' + id)); return [x.results.length, x.results[0].other.length, Object.keys(x.placed).length]; }, issueId);
     assert.deepEqual(await count(), [1, 0, 2]);
-    await assert.doesNotReject(leader.waitForFunction(() => true)); for (let i = 0; i < 80 && !server.sent('inbox.ack').length; i++) await leader.waitForTimeout(500);
-    assert.equal(server.sent('inbox.ack').length, 1); assert.deepEqual(await count(), [1, 0, 2]);
+    await assert.doesNotReject(leader.waitForFunction(() => true)); for (let i = 0; i < 80 && !sent('inbox.ack').length; i++) await leader.waitForTimeout(500);
+    assert.equal(sent('inbox.ack').length, 1); assert.deepEqual(await count(), [1, 0, 2]);
     await runner.getByRole('button', { name: 'Pārbaudīt' }).click(); await runner.getByText('Vadītājs rezultātu ir saņēmis').waitFor();
 
     assert.ok(!await leader.evaluate(() => JSON.stringify(localStorage.getItem('route-suite:v1:notices'))).then(x => /bez derīga servera/.test(x)), 'RouteGo rezultāts nav drošības brīdinājums');

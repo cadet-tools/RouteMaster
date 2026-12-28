@@ -2,19 +2,19 @@
 
 Šo lapu atjauno kopā ar katru saglabāto soli. Ar to pietiek, lai Claude, Codex vai cits AI turpinātu bez vecajām sarunām. Noteikumi: [AGENTS.md](../AGENTS.md). Moduļa apraksts: [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md). Formāti: [ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md), 2. sadaļa.
 
-**Atjaunots:** 2026-12-28. **Posms:** G1, G2 un G3 izstrādāti un pārbaudīti pārlūkā ar imitētu serveri un simulētu GPS. **Dabā ar īstu telefonu nav pārbaudīts. Nekas nav izvietots un nav publicēts.**
+**Atjaunots:** 2026-12-28. **Posms:** G1, G2 un G3 izstrādāti un pārbaudīti pārlūkā ar imitētu serveri un simulētu GPS. **Dabā ar īstu telefonu nav pārbaudīts. Ir atsevišķa testa adrese; publiski nekas nav izlikts.**
 
 ## 1. Kur ir darbs
 
 | | |
 |---|---|
-| Izstrādes zars | RouteMaster `claude/project-thread-ul0i95` (tikai RouteGo; neviena darbplūsma to neizvieto) |
+| Izstrādes zars | RouteMaster `claude/project-thread-ul0i95` (tikai RouteGo; izvieto tikai uz `routego-tests`) |
 | Bāze | Studio zars `claude/project-thread-yow1nj`, commit `a939561` (5.19.503) |
 | Pēdējais saglabātais | koda commit `21eb867`; jaunākais: `git log -1 origin/claude/project-thread-ul0i95`. [PR 94](https://github.com/cadet-tools/RouteMaster/pull/94) (melnraksts, neapvienot Studio zarā: tas izvietotu RouteGo Studio testa vidē) |
 | Dzinējs | `virtual-compass-v2` `b1b03a6`, **0.32.0**; būve sakrīt ar `engine.lock.json`. RouteGo dzinēju nemaina |
 | Saderība | Kartes projekts `map.project` līdz v4, dalībnieka karte `map.participant`. Apps Script V12 bez izmaiņām |
 | `main` | `d1198dd`, 5.18.0; nav mainīts |
-| Testa adrese | Nav. Priekšlikums ir 8. sadaļā, vajag īpašnieka atļauju |
+| Testa adrese | <https://routego-tests.cadet-latvia.workers.dev>, tā pati piekļuves frāze ([TEST-ENV.md](TEST-ENV.md#routego-adrese)) |
 
 RouteGo ir tikai būvē ar karti (`ROUTE_MAP=1` un `ROUTE_MAP_ENGINE`). Būvē bez kartes viss paliek kā 5.18.0: RouteGo redzams kā «Izstrādē».
 
@@ -105,13 +105,13 @@ Līdz atbildei strādā ieteikums; katru var nomainīt vienā vietā (`DEFAULTS`
 | L5 | GPS rādiuss un sliktākā pieļaujamā precizitāte | 30 m un 35 m; dalībnieka ceļu neglabā |
 | L8 | Formātu nosaukumi | `go.course`, `go.issue`, `go.task`, `go.result` ar `schema` un `v` |
 | L20 | Sods par kavējumu, ja norādīts laiks | 1 punkts minūtē, bez diskvalifikācijas |
-| L21 | **Atsevišķa testa adrese** | Nav izveidota, jo vajag atļauju |
+| L21 | **Atsevišķa testa adrese** | **Pieņemts 2026-12-28:** izveidota `routego-tests` |
 
-**L21 priekšlikums.** Jauns Cloudflare Worker `routego-tests` tajā pašā bezmaksas kontā, ar savu datu glabātuvi, savu darbplūsmu, kas reaģē tikai uz RouteGo zaru, un to pašu testa piekļuves frāzi. Esošie `routemaster-tests`, publiskā vide un V2 vide netiek aiztikti. Maksas nav, bet dienas limits (100 000 pieprasījumu) ir kopīgs visam kontam. Google sinhronizācija tur nestrādās, kamēr adresi nepievieno Google klientam; RouteGo pārbaudei to nevajag. Vajadzīga atļauja: jauns Worker un jauna darbplūsma. Bez HTTPS adreses telefonā nestrādā ne kamera, ne GPS, tāpēc dabā pārbaudīt citādi nevar.
+Dienas limits (100 000 pieprasījumu) ir kopīgs ar Studio testa vidi.
 
 ## 9. Nākamais solis
 
-1. Saņemt īpašnieka atbildi par L21. Pēc atļaujas: `test-env/` kopija ar citu nosaukumu savā zarā, izvietot, iziet 11. sadaļu.
+1. Īpašnieks iziet 11. sadaļu testa adresē.
 2. Salabot aprobācijas piezīmes.
 3. Ja Studio zars pa to laiku mainījies: `git fetch origin claude/project-thread-yow1nj && git merge FETCH_HEAD`, pārbūvēt ar jauno `engine.lock.json` versiju, palaist `go-flow`, `go-modes`, `routemap-ui`.
 
@@ -146,7 +146,7 @@ Datorā atver `http://127.0.0.1:3036/routego/`. Dalībnieka lapu var izmēģinā
 
 ## 11. Praktiskā aprobācija
 
-Viena kopīga pārbaude, ap 60 minūtēm. Vajag datoru, divus telefonus (vēlams iPhone un Android), printeri un vietu ārā ar internetu. Pie katra soļa atzīmē «strādā» vai pieraksti, kas nav labi.
+Viena kopīga pārbaude, ap 60 minūtēm. Vajag datoru, divus telefonus (vēlams iPhone un Android), printeri un vietu ārā ar internetu. Atver <https://routego-tests.cadet-latvia.workers.dev>. Abos telefonos piekļuves frāzi ievadi jau iepriekš, kamēr ir internets. Pie katra soļa atzīmē «strādā» vai pieraksti, kas nav labi.
 
 | Nr. | Ko dari | Kam jānotiek |
 |---|---|---|
