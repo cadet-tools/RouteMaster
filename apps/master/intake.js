@@ -156,7 +156,20 @@ const masterIntake = (() => {
         parse: value => value.match(/(?:^|#)submit=([\w-]+)$/)?.[1],
         match: findTask,
         accept: (match, token, screen) => match.target === 'start' ? acceptStart(match) : acceptCard(match, token, screen)
+    }, {
+        // RouteGo (docs/ROUTEGO-ROUTELAB.md): a course result or the report of the person who placed the signs. Only in a build with maps.
+        parse: value => typeof routeGoMaster === 'undefined' ? undefined : value.match(/(?:^|#)go=1&submit=([\w-]+)$/)?.[1],
+        match: async token => {
+            let found;
+            try { found = await routeGoMaster.match(token, decryptPacket); } catch { throw fail('bad-packet'); }
+            if (!found) throw fail('no-task');
+            const context = found.issue.context;
+            return {...found, target:'RouteGo', context, title:found.issue.course.name, activity:context ? routeData.activityName(context.activity) : '', group:context ? routeData.groupName(context.group) : ''};
+        },
+        accept: async match => { try { return await routeGoMaster.accept(match); } catch (error) { throw fail(error?.code === 'conflict' ? 'conflict' : 'save-failed'); } }
     }];
+    // Finds the owner of a kept code without saving or showing anything.
+    const owner = async text => { for (const handler of handlers) { const token = handler.parse(text); if (token) return handler.match(token); } return null; };
 
     // V5.11.3: a start notice is kept with the assignment (who, when, personal deadline). The same attempt again is a
     // duplicate; the same name with another attempt (another browser or device) is flagged as a repeated start.
@@ -223,6 +236,7 @@ const masterIntake = (() => {
         const type = result.kind === 'start' ? (result.repeat ? t('Atkārtots darba sākums!','Repeated start!') : t('Darba sākums','Work started')) :
             result.kind === 'incident' ? t('Incidents','Incident') :
             result.kind === 'permission' ? t('Labošanas pieprasījums','Correction request') :
+            result.kind === 'placed' ? t('KP zīmes izvietotas','Control signs placed') :
             result.kind === 'update' ? t('Labots darbs','Updated work') : t('Darbs','Submission');
         const message = result.duplicate ? t('Jau saņemts','Already received') : t('Saņemts','Received');
         const label = [message,type,result.name,Number.isFinite(result.pct) ? result.pct+'%' : ''].filter(Boolean).join(' · ');
@@ -521,7 +535,7 @@ const masterIntake = (() => {
                 busy = true;
                 try {
                     // Quietly look first: a work that still has nowhere to go must not show an error on every visit.
-                    if (!only && !await routeWrite(handlers[0].parse(entry.text) || '').catch(() => null)) continue;
+                    if (!only && !await owner(entry.text).catch(() => null)) continue;
                     screen.manualRun = false; screen.token = '';
                     flow = String(qrSum(entry.text)).slice(0,5);
                     trace('I', 'sākta — šajā ierīcē paturēts darbs');
@@ -610,7 +624,7 @@ const masterIntake = (() => {
                     (result.until ? ' · ' + t('laiks līdz', 'time until') + ' ' + hm(result.until) : ' · ' + t('bez laika limita', 'no time limit')) +
                     (result.repeat ? ' · ' + t('šis vārds jau sāka darbu citā pārlūkā vai ierīcē', 'this name already started in another browser or device') : ''), href: result.href, target: result.id ? 'start:' + result.id : ''});
         }
-        const head = result.kind === 'incident' ? t('Incidents', 'Incident') + ': ' + who
+        const head = result.kind === 'placed' ? t('KP zīmju izvietošana', 'Control signs placed') : result.kind === 'incident' ? t('Incidents', 'Incident') + ': ' + who
             : result.kind === 'permission' ? t('Labošanas pieprasījums', 'Correction request') + ': ' + who
             : (result.kind === 'update' ? t('Labots darbs', 'Updated work') : t('Jauns darbs', 'New work')) + ': ' + who + pct;
         const target = result.kind === 'incident' ? (result.incidentId ? 'incident:' + result.incidentId : 'view:incidents')

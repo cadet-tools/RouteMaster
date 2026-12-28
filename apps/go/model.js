@@ -75,7 +75,7 @@ const routeGoModel = (() => {
             need(s.action === null || isObject(s.action) && isId(s.action.id) && whole(s.action.revision, 1, 1e9), 'stops.action');
             ids.add(s.stopId);
         }
-        need(stops.every((s, i) => s.role !== 'start' || i === 0) && stops.every((s, i) => s.role !== 'finish' || i === stops.length - 1), 'stops.role');
+        need(stops.every((s, i) => s.role === (i === 0 ? 'start' : i === stops.length - 1 ? 'finish' : 'control')), 'stops.role');
     }
     function checkSecrets(secrets, stops) {
         need(isObject(secrets), 'secrets');
@@ -113,11 +113,26 @@ const routeGoModel = (() => {
             map: { projectId: published.projectId, publishedMapId: published.id, routeId }, rules: { ...copy(DEFAULTS), ...rules }, stops, secrets: {} }));
     }
     const lostStops = (course, snapshot) => course.stops.filter(s => !snapshot.points.some(p => p.id === s.pointId));
+    // Pirmā pietura ir starts, pēdējā finišs; pārējās kontrolpunkti. Pēc secības maiņas lomas vienmēr izriet no vietas.
+    const setRoles = stops => stops.map((s, i) => {
+        const role = i === 0 ? 'start' : i === stops.length - 1 ? 'finish' : 'control';
+        return { ...s, role, points: role === 'control' ? s.role === 'control' ? s.points : s.points || 1 : 0 };
+    });
+    // Jauna kartes versija. `resync` paņem secību no Studio maršruta, bet pazīstamām pieturām patur punktus un piezīmes.
+    function useMap(course, published, routeId, resync) {
+        const out = copy(course), rest = copy(course.stops);
+        out.map = { projectId: published.projectId, publishedMapId: published.id, routeId };
+        if (resync) out.stops = setRoles(stopsFromRoute(published.snapshot, routeId).map(s => {
+            const i = rest.findIndex(x => x.pointId === s.pointId), known = i < 0 ? null : rest.splice(i, 1)[0];
+            return { ...s, stopId: known?.stopId || '', ...(known && { role: known.role, points: known.points, note: known.note, action: known.action }) };
+        })).map((s, i, all) => { if (!s.stopId) s.stopId = nextStopId([...course.stops, ...all]); return s; });
+        return withSecrets(out);
+    }
     // Kas traucē izdot. Tukšs saraksts nozīmē, ka distance ir gatava.
     function problems(course, snapshot) {
         const out = [], { stops, rules } = course;
         if (!snapshot) return ['no-map'];
-        if (stops[0]?.role !== 'start' || stops.at(-1)?.role !== 'finish' || stops.length < 3) out.push('few-stops');
+        if (stops.length < 3) out.push('few-stops');
         if (lostStops(course, snapshot).length) out.push('lost-points');
         if ((rules.check !== 'qr' || rules.showPosition) && !['georeferenced', 'calibrated'].includes(snapshot.source.georef)) out.push('gps-map');
         if (rules.limitMin && rules.limitMin < rules.durationMin) out.push('limit');
@@ -161,6 +176,28 @@ const routeGoModel = (() => {
         const { tools, showNames, showLegend, showRoute, ...rules } = r;
         return checkTask({ schema: 'go.task', v: VERSION, id: issue.id, cid: course.id, n: course.name, d: course.note, r: rules, p: points,
             s: course.stops.map(s => [s.stopId, ids.indexOf(s.pointId), ROLES.indexOf(s.role), s.points]), ek: issue.keys.encPub, ...(issue.inbox && { ib: issue.inbox }), ...(map && { mp: { ...map, t: tools } }) });
+    }
+    // Izvietotāja pakete: KP apraksts, vadītāja piezīmes un marķējums dabā, bet ne atbildes vai kodu teksts. To dod tikai izvietotājam.
+    async function buildPlacing({ issue, snapshot, map = null }) {
+        const { course } = issue, ids = [...new Set(course.stops.map(s => s.pointId))];
+        return checkPlacing({ schema: 'go.place', v: VERSION, id: issue.id, cid: course.id, n: course.name, ek: issue.keys.encPub, ...(issue.inbox && { ib: issue.inbox }), ...(map && { mp: map }),
+            p: await Promise.all(ids.map(async id => {
+                const p = snapshot.points.find(x => x.id === id) || fail('lost-points');
+                return { id, n: p.name, l: p.legend, c: p.code.slice(0, 120), d: [p.notes, ...course.stops.filter(s => s.pointId === id).map(s => s.note)].filter(Boolean).join('\n').slice(0, 500), q: await tokenHash(course.id, course.secrets[id].token) };
+            })) });
+    }
+    function checkPlacing(x) {
+        version(x, 'go.place');
+        shape(x, ['schema', 'v', 'id', 'cid', 'n', 'ek', 'p'], 'place', ['ib', 'mp']);
+        need(isId(x.id) && isId(x.cid) && text(x.n, 120) && /^[\w-]{80,100}$/.test(x.ek) && (!('ib' in x) || /^[a-f0-9]{20}$/.test(x.ib)), 'place');
+        need(Array.isArray(x.p) && x.p.length >= 1 && x.p.length <= MAX_STOPS && x.p.every(p => isObject(p) && isId(p.id) && text(p.n, 10) && text(p.l, 120) && text(p.c, 120) && text(p.d, 500) && /^[\w-]{12}$/.test(p.q)), 'place.p');
+        return x;
+    }
+    function validatePlaced(x) {
+        version(x, 'go.placed');
+        shape(x, ['schema', 'v', 'task', 'courseId', 'placed'], 'placed');
+        need(isId(x.task) && isId(x.courseId) && isObject(x.placed) && Object.entries(x.placed).length <= MAX_STOPS && Object.entries(x.placed).every(([id, p]) => isId(id) && whole(p?.at, 1, 1e14) && typeof p.checked === 'boolean'), 'placed');
+        return x;
     }
     const TASK_RULES = RULES.filter(k => !['tools', 'showNames', 'showLegend', 'showRoute'].includes(k));
     function checkTask(t) {
@@ -306,7 +343,7 @@ const routeGoModel = (() => {
     const time = s => { const p = n => String(n).padStart(2, '0'); return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + p(Math.floor(s / 60) % 60) + ':' + p(s % 60); };
     async function digest(value) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(typeof value === 'string' ? value : JSON.stringify(value))))].map(b => b.toString(16).padStart(2, '0')).join(''); }
 
-    return { VERSION, DEFAULTS, MODES, CHECKS, TOOLS, STATUS, METHOD, MODE, MAX_STOPS, GoError, fail, explain, copy, isId, newId, newCode, isObject, version, shape, need, whole, text, validateCourse, stopsFromRoute, nextStopId, withSecrets, newCourse, lostStops, problems, courseMap,
+    return { VERSION, DEFAULTS, MODES, CHECKS, TOOLS, STATUS, METHOD, MODE, MAX_STOPS, GoError, fail, explain, copy, isId, newId, newCode, isObject, version, shape, need, whole, text, validateCourse, stopsFromRoute, nextStopId, withSecrets, newCourse, lostStops, setRoles, useMap, problems, buildPlacing, checkPlacing, validatePlaced, courseMap,
         signText, readSign, cleanCode, tokenHash, buildTask, checkTask, stopName, newRun, nextIndex, missing, mark, stop, pointOf, distance, near, resultOf, validateResult, score, time, digest };
 })();
 if (typeof module !== 'undefined') module.exports = routeGoModel;

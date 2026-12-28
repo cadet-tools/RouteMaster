@@ -1,0 +1,96 @@
+/* RouteGo; krāsas un pogas no css/main.css */
+.go-page main{max-width:1000px}
+.go-run main{max-width:640px}
+.go-page h1{overflow-wrap:anywhere}
+.go-page h2,.go-page b{overflow-wrap:anywhere;min-width:0}
+.go-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 10px 0 4px;border-radius:10px;color:var(--muted);text-decoration:none;font-weight:600}
+.go-back:hover{background:var(--surface-2);color:var(--ink)}
+.go-up{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);text-decoration:none;font-weight:600}
+.go-head{margin-bottom:16px}
+.go-actions{margin-top:14px;flex-wrap:wrap}
+.go-actions input{flex:1 1 180px;width:auto;min-width:0}
+.go-end{justify-content:flex-end;margin-top:14px}
+.go-center{text-align:center;margin:20px 0}
+.go-course h2 a{color:inherit;text-decoration:none}
+.go-course h2 a:hover{text-decoration:underline}
+.go-rows,.go-stops,.go-progress,.go-ready{list-style:none;margin:12px 0 0;padding:0}
+.go-rows li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.go-rows li>:first-child{flex:1 1 220px;min-width:0}
+.go-tabs{display:flex;gap:4px;margin:4px 0 16px;border-bottom:1px solid var(--line);overflow-x:auto}
+.go-tabs a{padding:10px 14px;min-height:44px;color:var(--muted);text-decoration:none;font-weight:600;white-space:nowrap;border-bottom:3px solid transparent}
+.go-tabs a[aria-current]{color:var(--ink);border-color:var(--accent)}
+.go-form{display:grid;gap:16px;margin-top:12px}
+.go-form.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.go-field{margin:0;display:block}
+.go-field>span{display:block;margin-bottom:6px}
+.go-field small{display:block;margin-top:6px;font-weight:400}
+.go-check{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;color:var(--ink);font-size:16px;font-weight:500}
+.go-checks{display:flex;gap:4px 24px;flex-wrap:wrap}
+.go-stop{display:grid;grid-template-columns:64px minmax(0,1.2fr) minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.go-stop:has([type=number]){grid-template-columns:64px minmax(0,1.2fr) 84px minmax(0,1fr) auto}
+.go-no{color:var(--muted)}
+.go-stop-main{display:grid;min-width:0}
+.go-stop-tools{display:flex;gap:4px}
+.go-stop-tools .iconbtn{width:44px;min-height:44px}
+.go-save{position:sticky;bottom:12px;z-index:20;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);box-shadow:var(--shadow);font-weight:600}
+.go-save[hidden]{display:none}
+.go-map{height:min(56vh,520px);min-height:280px;margin:14px 0;border:1px solid var(--line-strong);border-radius:12px;overflow:hidden;background:var(--surface-2);position:relative;isolation:isolate}
+.go-qr{display:grid;justify-items:center;margin:14px 0}
+.go-qr canvas{width:min(100%,340px);height:auto;background:#fff;border-radius:12px;image-rendering:pixelated}
+.go-code{font:700 28px/1.2 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.12em;text-align:center;margin:8px 0}
+.go-code-input{font:700 26px/1.2 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.12em;text-align:center;text-transform:uppercase}
+.go-status{position:sticky;bottom:12px;width:fit-content;max-width:calc(100% - 24px);margin:16px auto 0;padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;z-index:30}
+.go-status:empty{visibility:hidden}
+.go-status.bad{background:var(--bad);color:var(--bg)}
+.go-dialog{border:1px solid var(--line-strong);border-radius:16px;padding:22px;width:min(460px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;background:var(--surface);color:var(--ink)}
+.go-dialog::backdrop{background:rgba(0,0,0,.5)}
+.go-dialog form{display:grid;gap:12px}
+.go-copy{position:fixed;opacity:0}
+.go-camera{min-height:200px;border-radius:12px;overflow:hidden;background:#000}
+.go-camera video{display:block;width:100%;max-height:60vh;object-fit:cover}
+.go-scroll{overflow-x:auto;margin-top:12px}
+.go-scroll td,.go-scroll th{white-space:nowrap}
+.go-detail{margin-top:20px;padding-top:16px;border-top:2px solid var(--accent)}
+/* Dalībnieks: viena roka, saule, kustība. */
+.go-run button.lg,.go-run .go-do button{width:100%;min-height:56px;font-size:18px}
+.go-do{display:grid;gap:10px;margin:0 0 16px}
+.go-clock{font:700 44px/1.1 'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.go-clock.late{color:var(--bad)}
+.go-count{font-size:20px;font-weight:700}
+.go-next{display:grid;gap:2px;margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+.go-next b{font-size:32px;line-height:1.1}
+.go-message p{font-size:18px;font-weight:600;margin:0}
+.go-note{white-space:pre-line}
+.go-facts{margin:8px 0 14px;padding-left:20px;display:grid;gap:6px}
+.go-ready li{padding:10px 12px;border-radius:10px;margin-bottom:8px;font-weight:600;background:var(--surface-2)}
+.go-ready .ok{background:var(--ok-soft);color:var(--ok)}
+.go-ready .bad{background:var(--near-soft);color:var(--near)}
+.go-progress li{display:flex;gap:10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line);color:var(--muted)}
+.go-progress li>:nth-child(2){flex:1;min-width:0}
+.go-progress li.done{color:var(--ink)}
+.go-progress li.done b::before{content:'✓ ';color:var(--ok)}
+.go-when{white-space:nowrap;font-size:14px}
+@media(max-width:640px){
+ .go-stop,.go-stop:has([type=number]){grid-template-columns:56px minmax(0,1fr) auto}
+ .go-stop>input{grid-column:1/-1}
+ .go-back{font-size:0;padding:0 4px}
+}
+/* KP zīmes: melnbaltas arī tumšajā tēmā. */
+.go-signs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.go-signs.per-1,.go-signs.per-2{grid-template-columns:1fr}
+.go-sign{display:grid;justify-items:center;align-content:center;gap:4px;padding:16px;border:2px solid #000;border-radius:10px;background:#fff;color:#000;break-inside:avoid;min-width:0}
+.go-sign header{display:grid;justify-items:center}
+.go-sign strong{font-size:44px;line-height:1.1}
+.go-sign footer{display:flex;gap:16px;justify-content:space-between;width:100%;font-size:14px;color:#000}
+.go-sign .go-qr{margin:6px 0;width:100%}
+@media print{
+ @page{margin:10mm}
+ .go-page .top,.go-page .foot,.go-status,.go-tabs,.go-up,.go-head,.go-noprint{display:none!important}
+ .go-page,.go-page main{background:#fff!important;max-width:none;margin:0;padding:0}
+ .go-signs{gap:6mm;margin:0}
+ .go-signs .go-sign{height:134mm}
+ .go-signs.per-1 .go-sign{height:272mm}.go-signs.per-1 canvas{width:150mm}
+ .go-signs.per-2 .go-sign{height:134mm}.go-signs.per-2 canvas{width:78mm}
+ .go-signs.per-4 canvas{width:66mm}
+ .go-signs.per-8 .go-sign{height:64mm;padding:2mm}.go-signs.per-8 canvas{width:32mm}.go-signs.per-8 strong{font-size:22px}.go-signs.per-8 .go-code{font-size:17px;margin:0}.go-signs.per-8 footer{font-size:10px}
+}
