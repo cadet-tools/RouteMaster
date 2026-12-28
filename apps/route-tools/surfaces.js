@@ -29,7 +29,7 @@ const routeSurfaces = (() => {
     function studioList() {
         if (typeof routeMapStore === 'undefined') return [];
         const store = routeMapStore.create({ storage: localStorage });
-        return store.list().filter(entry => entry.state === 'ok' && entry.value.status === 'active').map(({ value }) => ({ id: value.id, name: value.name, kind: value.source.kind, versions: store.versions(value.id).map(({ id, number }) => ({ id, number })) }));
+        return store.list().filter(entry => entry.state === 'ok' && entry.value.status === 'active').map(({ value }) => ({ id: value.id, name: value.name, kind: value.source.kind, scaled: value.source.georef, points: value.points.length, versions: store.versions(value.id).map(({ id, number, snapshot }) => ({ id, number, points: snapshot?.points?.length })) }));
     }
     async function studio(id, versionId = null) {
         const store = routeMapStore.create({ storage: localStorage });

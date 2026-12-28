@@ -1,9 +1,10 @@
 import { existsSync } from 'node:fs';
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { scopeRouteWrite, scopedFiles } from './routewrite-scope.mjs';
 import { answerEditFiles, editAnswers } from './answer-edit.mjs';
 import { readMapEngine } from './map-engine.mjs';
+import { readDemoPack } from './demo-pack.mjs';
 import { addColumns } from './columns-build.mjs';
 import { addResultGroups } from './result-groups.mjs';
 import { addOwnSession } from './own-session.mjs';
@@ -24,6 +25,8 @@ const mapCode = routeMap ? (await Promise.all(['handoff.js', 'participant.js', '
 const mapEngineCode = routeMap ? await readMapEngine({ file: process.env.ROUTE_MAP_ENGINE, lock: new URL('engine.lock.json', root), unpinned: process.env.ROUTE_MAP_ENGINE_UNPINNED === '1' }) : '';
 // RouteTools and RouteDemo (docs/ROUTETOOLS-ROUTEDEMO-STATUS.md): off unless ROUTE_TOOLS_DEMO=1, because the owner has not approved them yet.
 const toolsDemo = process.env.ROUTE_TOOLS_DEMO === '1';
+const demoPack = toolsDemo ? await readDemoPack({ dir: process.env.ROUTE_DEMO_PACK, lock: new URL('demo.lock.json', root), engine: new URL('engine.lock.json', root), unpinned: process.env.ROUTE_DEMO_PACK_UNPINNED === '1' }) : null;
+if (toolsDemo && !demoPack) console.warn('No ROUTE_DEMO_PACK: RouteDemo is not in this build.');
 if (toolsDemo && !mapEngineCode) throw Error('ROUTE_TOOLS_DEMO needs ROUTE_MAP=1 and the map engine');
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
 const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/merge.js',root),'utf8')+'\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
@@ -495,7 +498,7 @@ await buildRole('test-instructor', false);
 await buildRole('routecards', false, 'cards');
 await buildRole('routecheck', false, 'check');
 if (mapEngineCode) await buildMapPage();
-if (mapEngineCode && toolsDemo) await buildRouteTools();
+if (mapEngineCode && toolsDemo) { await buildRouteTools(); await buildLearning(); if (demoPack) await buildRouteDemo(); }
 
 // RouteMap next to the other tools. apps/map/index.html is the source page with a synthetic preview; here it becomes the real page.
 async function buildMapPage() {
@@ -536,7 +539,24 @@ async function buildModulePage(path, folder, extra = {}) {
     return dir;
 }
 async function buildRouteTools() {
-    await buildModulePage('routetools', 'apps/route-tools/', { 'terrain.js': 'apps/learning-content/terrain.js' });
+    await addOffline(await buildModulePage('routetools', 'apps/route-tools/', { 'terrain.js': 'apps/learning-content/terrain.js' }), 'routetools');
+}
+// The learning topics are one library for RouteDemo and RouteLab (docs/LEARNING-MATERIALS.md), so they are a page of their own.
+async function buildLearning() {
+    await addOffline(await buildModulePage('learning', 'apps/learning-content/', { 'calc.js': 'apps/route-tools/calc.js' }), 'learning');
+}
+async function buildRouteDemo() {
+    const tools = name => [name, 'apps/route-tools/' + name];
+    const dir = await buildModulePage('routedemo', 'apps/demo/', { 'terrain.js': 'apps/learning-content/terrain.js', ...Object.fromEntries(['surfaces.js', 'calc.js', 'calculators.js', 'tools.css'].map(tools)) });
+    for (const name of demoPack) { await mkdir(dirname(join(dir, 'board', name)), { recursive: true }); await cp(join(process.env.ROUTE_DEMO_PACK, name), join(dir, 'board', name)); }
+    await addOffline(dir, 'routedemo');
+}
+// Everything the page itself needs, so that it opens without internet after the first visit.
+async function addOffline(dir, name) {
+    const shared = ['../css/main.css', '../theme.js', '../assets/cadet-lv.png', ...(await readdir(join(target, 'assets/fonts'))).filter(file => file.endsWith('.woff2')).map(file => '../assets/fonts/' + file)];
+    const own = (await readdir(dir, { recursive: true, withFileTypes: true })).filter(entry => entry.isFile()).map(entry => relative(dir, join(entry.parentPath, entry.name)).replaceAll('\\', '/'));
+    const html = await readFile(join(dir, 'index.html'), 'utf8'), address = file => html.includes('"' + file + '?v=' + version + '"') ? file + '?v=' + version : file;
+    await writeFile(join(dir, 'sw.js'), 'const NAME = ' + JSON.stringify(name) + ', VERSION = ' + JSON.stringify(version) + ', FILES = ' + JSON.stringify([...shared, ...own].map(address)) + ';\n' + await readFile(new URL('apps/family/module-sw.js', root), 'utf8'));
 }
 
 // RouteWrite: the task map and the map panel, just before app.js. app.js starts the page and has to stay last: scripts after it

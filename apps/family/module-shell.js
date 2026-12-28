@@ -53,6 +53,8 @@ const routeModule = (() => {
         theme.addEventListener('click', () => setStyle(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
         new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
         paint();
+        // Pēc pirmās atvēršanas lapa strādā arī bez interneta (apps/family/module-sw.js).
+        if (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname)) navigator.serviceWorker?.register('sw.js').catch(() => { });
         top.prepend(h('a', { class: 'rm-back', href: '../', title: t('Atpakaļ uz RouteMaster', 'Back to RouteMaster'), 'aria-label': t('Atpakaļ uz RouteMaster', 'Back to RouteMaster') }, icon('back'), h('span', {}, 'RouteMaster')));
         if (typeof routeModuleFooter !== 'undefined') {
             const ua = navigator.userAgent, browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\/|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : t('Pārlūks nav noteikts', 'Unknown browser');
