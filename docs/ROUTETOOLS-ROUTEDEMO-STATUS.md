@@ -49,6 +49,9 @@ V2 funkciju salīdzinājums pa rindām: [ROUTEDEMO-ROUTETOOLS.md, 2. sadaļa](RO
 | Tie paši un `smoke.mjs` pret lokālu testa vidi (`wrangler dev`) | zaļi |
 | `tests/guide.cjs`: visi esošie un 9 jaunie scenāriji, telefons, logs visos rīkos | zaļi; «colleague» vienreiz krita, kad paralēli gāja četri testi, atkārtoti divreiz zaļš |
 | V2 `route.browser.js` 4/4; V2 pārlūka komplekts pēc kopīgo failu izmaiņām | zaļi |
+| Testa vide tiešsaistē: `smoke.mjs`, `route-tools`, `route-demo` | zaļi |
+| RouteMaster [PR 97](https://github.com/cadet-tools/RouteMaster/pull/97) `baseline` | zaļš |
+| V2 [PR 48](https://github.com/cadet-tools/virtual-compass-v2/pull/48) ātrie testi | **viens krīt**: «kalibrēšanas kļūda sakrīt ar roku izrēķināto» (gaida 10, ir 4,45). Tas pats krīt arī bāzē `b1b03a6`; šis zars dzinēju un šo testu nav mainījis, tāpēc to izlemj dzinēja zars |
 | Būve bez `ROUTE_TOOLS_DEMO` pret bāzi | atšķiras tikai ceļveža faili `guide.js` un `guide-content.js` |
 
 Nav palaists: pilnais RouteMaster komplekts (tikai pēc īpašnieka pieprasījuma, [AGENTS.md](../AGENTS.md)).
@@ -123,5 +126,7 @@ Atver testa adresi datorā pie tāfeles vai projektora, pēc tam 9. punktu atkā
 - Kad slēgt V2 vidi (L13) un kur pastāvīgi dzīvo tāfeles pirmkods (L14).
 
 ## 13. Nākamā darbība
+
+PR melnraksti: RouteMaster [97](https://github.com/cadet-tools/RouteMaster/pull/97) (bāze ir Studio zars) un V2 [48](https://github.com/cadet-tools/virtual-compass-v2/pull/48) (bāze ir dzinēja zars). Neapvienot pirms aprobācijas.
 
 Sagaidīt aprobācijas piezīmes un labot tās šajā pašā zarā. Citu darbu bez jauna uzdevuma nesākt.
