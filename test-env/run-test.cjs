@@ -49,7 +49,9 @@ process.on('uncaughtException', stop); process.on('unhandledRejection', stop);
         let offline = false;
         const setOffline = context.setOffline.bind(context);
         context.setOffline = off => { offline = off; return setOffline(off); };
-        await route(url => url.origin === new URL(site).origin && !/^\/(server|ieeja|pasts|versija\.json)/.test(url.pathname), async r => {
+        // The browser calls a page secure only when it came over the network itself, so a test of installing asks for that.
+        const direct = !!options.extraHTTPHeaders?.['x-test-direct'];
+        await route(url => !direct && url.origin === new URL(site).origin && !/^\/(server|ieeja|pasts|versija\.json)/.test(url.pathname), async r => {
             const method = r.request().method();
             if (!['GET', 'HEAD'].includes(method)) return r.continue();
             if (offline) return r.abort('internetdisconnected');

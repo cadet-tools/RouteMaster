@@ -145,7 +145,7 @@ async function headerFits(page) {
 }
 // Instalēšana kā lietotnei: pārlūks pats pasaka, kas tai traucē; ikonas un manifests ir arī bez interneta.
 async function installable(open, path, name) {
-    const { page, context } = await open(path); await page.locator('.top .brand img').waitFor();
+    const { page, context } = await open(path, { extraHTTPHeaders: { 'x-test-direct': '1' } }); await page.locator('.top .brand img').waitFor();
     const session = await context.newCDPSession(page), { errors, data } = await session.send('Page.getAppManifest'); assert.deepEqual(errors, []);
     const manifest = JSON.parse(data); assert.equal(manifest.name, name); assert.equal(manifest.start_url, './'); assert.equal(manifest.display, 'standalone');
     // Testa pārlūka logs ir inkognito; tas ir vienīgais pieļaujamais šķērslis.
