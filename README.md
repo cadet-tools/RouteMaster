@@ -7,9 +7,10 @@ RouteMaster ir Route saime: vienota platforma topogrāfijas un orientēšanās u
 | RouteMaster | `/` | Aktivitātes, grupas, dalībnieki, iesniegumi, incidenti, rezultāti, sinhronizācija |
 | RouteMap Studio | `/routemap/` | Kartes, kontrolpunkti, maršruti, karšu druka, nodošana RouteCards |
 | RouteCards | `/routecards/` | Maršruta kartītes, vērtēšana, uzdevumu sākšana |
-| RouteWrite | `/routewrite/` | Dalībnieka darba vide; konts nav vajadzīgs |
+| RouteWrite | `/routewrite/` | Dalībnieka rakstiskā darba vide; konts nav vajadzīgs |
 | RouteCheck | `/routecheck/` | Darbu atšifrēšana, vērtēšana, rezultātu izsniegšana |
 | RouteGo, RouteLab | – | Plānoti, saskarnē redzams «Izstrādē» |
+| RoutePlay | – | Plānots: dalībnieka praktiskā orientēšanās un Action izpilde |
 | RouteTools, RouteDemo, RouteAction | – | Plānoti: instrumenti, instruktora tāfele, uzdevumi pie kontrolpunktiem |
 
 ## Sākt lietot
@@ -38,6 +39,7 @@ Sāc ar [AGENTS.md](AGENTS.md): kas ir apstiprināts, ko nedrīkst sabojāt, kā
 | Kartītes | [docs/CARD-COLUMNS.md](docs/CARD-COLUMNS.md), [docs/CARD-PREPARE.md](docs/CARD-PREPARE.md) |
 | Aprobācijas, lēmumi, atvērtie defekti, idejas | [docs/APROBACIJA.md](docs/APROBACIJA.md) |
 | Plānotie moduļi | [docs/ROUTEDEMO-ROUTETOOLS.md](docs/ROUTEDEMO-ROUTETOOLS.md), [docs/ROUTEGO-ROUTELAB.md](docs/ROUTEGO-ROUTELAB.md) |
+| RoutePlay un izvēles mācību cikls | [docs/ROUTEPLAY.md](docs/ROUTEPLAY.md) |
 | Datu objekti un formātu versijas | [docs/ROUTE-DATA-CONTRACTS.md](docs/ROUTE-DATA-CONTRACTS.md) |
 | Produkta mērķis | [docs/PRODUCT-CONCEPT.md](docs/PRODUCT-CONCEPT.md), [docs/ACCOUNTS-LICENSING.md](docs/ACCOUNTS-LICENSING.md) (plāns) |
 | Kas un kad darīts | [docs/WORK-LOG.md](docs/WORK-LOG.md) |

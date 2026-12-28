@@ -1,6 +1,6 @@
 # Route saimes attīstības plāns
 
-**Šis ir vienīgais spēkā esošais nākotnes plāns.** Atjaunots 2026-12-26 pēc īpašnieka precizētā koncepta. Ja cits dokuments, vecāks plāns vai saruna runā pretī, spēkā ir šis. Faktisko koda un laidienu stāvokli vienmēr nosaka Git.
+**Šis ir vienīgais spēkā esošais nākotnes plāns.** Atjaunots 2026-12-28 pēc īpašnieka precizētā koncepta. Ja cits dokuments, vecāks plāns vai saruna runā pretī, spēkā ir šis. Faktisko koda un laidienu stāvokli vienmēr nosaka Git.
 
 | Vajag | Dokuments |
 |---|---|
@@ -9,6 +9,7 @@
 | Datu objekti un to versijas | [ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md) |
 | RouteDemo (tāfele) un RouteTools (instrumenti) | [ROUTEDEMO-ROUTETOOLS.md](ROUTEDEMO-ROUTETOOLS.md) |
 | RouteGo, RouteLab un RouteAction | [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md) |
+| RoutePlay: dalībnieka praktiskā izpilde un mācību cikls | [ROUTEPLAY.md](ROUTEPLAY.md) |
 | **Nākamais izstrādes uzdevums** | [ROUTEMAP-CALIBRATION.md](ROUTEMAP-CALIBRATION.md) |
 | RouteMap Studio datu modelis | [ROUTEMAP-MODEL.md](ROUTEMAP-MODEL.md) |
 | Kā sistēma uzbūvēta tagad | [ARCHITECTURE.md](ARCHITECTURE.md) |
@@ -33,6 +34,9 @@ Statusa vārdi visos šajos dokumentos:
 4. **Karšu dzinējs `mapEngine` ir kopīgais Route dzinējs.** Pirmkods pagaidām paliek, kur ir.
 5. Nevienu repozitoriju vai adresi nepārdēvē, neslēdz un nedzēš bez atsevišķa īpašnieka uzdevuma.
 6. Katru moduli var lietot patstāvīgi, bez obligātas RouteMaster aktivitātes. Dalībniekam konts nekad nav vajadzīgs.
+
+7. **RoutePlay** (īpašnieka precizējums 2026-12-28) ir dalībnieka praktiskās/fiziskās izpildes vide: orientēšanās un praktiskie RouteAction uzdevumi. RouteGo sagatavo distanci un nosaka tās loģiku; RouteAction sagatavo uzdevumus; RouteWrite paliek rakstiskā darba vide, RouteLab — mācīšanās un treniņi. RoutePlay ievieš vēlāk, pārņemot aprobēto RouteGo dalībnieka izpildi.
+8. Paredz izvēles mācību ciklu RouteLab → RouteWrite → RoutePlay; nevienu posmu nepadara obligātu visiem uzdevumiem. RouteLab dalībnieka piešķirtā piekļuve ar kodu ir laikā ierobežota (piemēram, 5 dienas; konfigurācija un licences noteikumi precizējami). Izsniegšanas tiesības nav tas pats, kas dalībnieka bezmaksas izpilde.
 
 Tas aizstāj 22.12.2026. principu «Virtual Compass V2 un RouteMaster ir divi neatkarīgi produkti» (Masterplan 1.0 un 1.1).
 
@@ -62,7 +66,11 @@ flowchart TD
     B --> L
     G <-->|uzdevums un atbilde| A
     L <-->|uzdevums un atbilde| A
-    G -->|rezultāts| M["RouteMaster"]
+    G -->|izdota distance| RP["RoutePlay (vēlāk)"]
+    A -->|praktiskais uzdevums| RP
+    T --> RP
+    RP -->|esošais distances rezultāta līgums| M["RouteMaster"]
+    G -->|rezultāts līdz RoutePlay migrācijai| M
     L -->|rezultāts| M
     W -->|rezultāts| M
 ```
@@ -74,12 +82,13 @@ Pārtrauktā līnija ir vienreizēja pirmkoda vai satura pārņemšana, nevis sa
 | Modulis | Atbildība | Stāvoklis | Vieta kodā |
 |---|---|---|---|
 | RouteMaster | Aktivitātes, grupas, saņemšana, rezultāti, sinhronizācija | Publicēts, aprobēts | `apps/master` |
-| RouteCards, RouteWrite, RouteCheck | Maršruta kartīte: sagatavošana, izpilde, vērtēšana | Publicēts, aprobēts | `baseline/routecheck`, `apps/tools`, `apps/write-map` |
+| RouteCards, RouteWrite, RouteCheck | Rakstiskais darbs / maršruta kartīte: sagatavošana, izpilde, vērtēšana | Publicēts, aprobēts | `baseline/routecheck`, `apps/tools`, `apps/write-map` |
 | RouteMap Studio | Karšu bibliotēka, piesaiste, KP, maršruti, noformējums, druka, izdotas versijas, nodošana citiem | Publicēts; kalibrēšana pret tiešsaistes karti citā zarā; maršrutu plānotājs plānots | `apps/map` |
 | RouteTools | Kompass, koordinātu noteicējs, lineāls, transportieris, kalkulatori; brīvi un iegulti citos moduļos | Instrumenti publicēti RouteWrite kartē; atsevišķs modulis plānots | dzinējs; priekšlikums `apps/route-tools` |
 | RouteDemo | Instruktora tāfele un projektors: visa V2 tāfeles pieredze un V1/V2 materiāli | Plānots; avots ir V2 `v2/` | priekšlikums `apps/demo` |
 | RouteLab | Individuāli un piešķirti treniņi ar ģenerētiem uzdevumiem un skaidrojumiem | Plānots; ir zīme un vieta saskarnē | priekšlikums `apps/lab` |
-| RouteGo | Orientēšanās dabā: distance, KP, atzīmes, laiks, darbs bez tīkla | Plānots; ir zīme un vieta saskarnē | priekšlikums `apps/go` |
+| RouteGo | Distances sagatavošana, noteikumi, KP, izvietošana, atzīmju un vērtēšanas loģika; pašreiz arī dalībnieka izpilde | G1–G3 citā zarā, skat. [PR 94](https://github.com/cadet-tools/RouteMaster/pull/94) | `apps/go` citā zarā |
+| RoutePlay | Dalībnieka praktiskā izpilde telefonā: orientēšanās un praktiskie RouteAction uzdevumi; saņem izdotu uzdevumu, saglabā progresu, iesniedz rezultātu | Plānots pēc pamata moduļu aprobācijas; pārņem esošo Go dalībnieka vidi | vieta vēl saskaņojama; [ROUTEPLAY.md](ROUTEPLAY.md) |
 | RouteAction | Uzdevums, jautājums, darbība vai stāsta solis pēc ierašanās vai cita notikuma | Plānots | priekšlikums `apps/action` |
 | Mācību bibliotēka | Viens tēmu, materiālu un ģeneratoru avots RouteDemo un RouteLab | Plānots; divas tēmas gatavas V2 | priekšlikums `apps/learning-content` |
 
@@ -93,7 +102,8 @@ Pārtrauktā līnija ir vienreizēja pirmkoda vai satura pārņemšana, nevis sa
 | `apps/map` | Projekts, piesaiste, maršruti, versijas, druka, izdošana | GPS atzīmes, grupu rezultāti, pareizās atbildes dalībnieka kartē |
 | RouteTools | Instrumentu komplekts, atļautās iespējas, dzinēja pieslēgšana | Otra instrumentu realizācija |
 | RouteDemo | Tāfele un prezentēšana | Obligāta aktivitāte vai konts |
-| RouteGo, RouteLab, RouteAction | Savs saturs, izpilde, versiju pārbaude, rezultāts | Tieša piekļuve cita moduļa iekšējiem datiem |
+| RouteGo, RouteLab, RouteAction | Savs saturs, noteikumi, versiju pārbaude, rezultātu loģika | Tieša piekļuve cita moduļa iekšējiem datiem |
+| RoutePlay | Dalībnieka praktiskā izpilde ar izsniegtu uzdevumu; lieto Go/Action noteikumus | Vadītāja redaktori, rakstiskās kartītes, mācību treniņu ģenerators, otra rezultātu saņemšanas vieta |
 | `apps/master`, `apps/family` | Rīku saraksts, konteksts, saņemšana, rezultātu skati, kopijas | Karšu matemātika, distances secības pārbaude |
 
 Moduļi sazinās ar versētām datu paketēm ([ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md)). Studio ir vienīgais ģeometrijas avots: ja RouteGo vajag pārvietot KP, atver Studio.
@@ -159,6 +169,12 @@ Viens skaitlisks uzdevums, ko izsauc gan pēc KP atzīmes, gan no RouteLab. Tika
 
 **Gatavs, kad** pārlāde saglabā atbildi; RouteGo šķir KP punktus no uzdevuma punktiem; RouteLab dod skaidrojumu.
 
+### 3B. RoutePlay — vēlāks praktiskās izpildes posms
+
+Sāk tikai ar atsevišķu īpašnieka uzdevumu pēc esošās RouteGo un vajadzīgo RouteAction funkciju aprobācijas, kopīgo līgumu saskaņošanas un integrācijas bāzes fiksēšanas. RouteLab un RouteWrite turpina patstāvīgi, tos nepārbūvē RoutePlay dēļ. Pārņem Go dalībnieka skatu, saglabā vecās adreses/QR un rezultātu formātus; RouteAction praktiskos uzdevumus izsauc tajā pašā dalībnieka skatā. [ROUTEPLAY.md](ROUTEPLAY.md).
+
+**Gatavs, kad** izdota Go distance ar Action uzdevumu tiek izpildīta telefonā, arī pēc tīkla pārtraukuma un pārlādes, rezultāts vienreiz nonāk Master, un vecie Go/Write ceļi turpina strādāt. Pilna mācību cikla automātiska sasaiste un pašvadīta uzdevumu sagatavošana ir vēlāks paplašinājums, nevis šīs kārtas priekšnoteikums.
+
 ### 4. Kopā
 
 GPS atzīmes, brīva secība, rogainings, komandas, attālinātie darbi, saliktas nodarbības.
@@ -191,6 +207,8 @@ Pieņemti 2026-12-26: **L1** kalibrēšana iet pirms simulētā režģa; **L2** 
 | L10 | Attēlu un karšu izmantošanas tiesības materiālos | RouteDemo publicēšanas | [Saraksts](LEARNING-MATERIALS.md#5-attēlu-un-karšu-tiesības) |
 | L12 | Ceļu maršrutēšana un augstuma profils (vajag ārējus serverus) | Maršrutu plānotāja otrās kārtas | Vispirms ar roku iezīmēts ceļš |
 | L13 | V2 testa adrese, kad RouteDemo būs gatavs | 2B noslēguma | Atstāt līdz RouteDemo pieņemšanai |
+| L22 | RouteLab koda derīguma sākums, termiņš (piemēram, 5 dienas), atkārtota piekļuve un brīvā režīma apjoms | Pirms licenču/piekļuves ieviešanas | Vadītāja izsniegts, ierobežota laika dalībnieka treniņš; bez vadītāja funkcijām |
+| L23 | RoutePlay migrācija, dizains, adrese un patstāvīgās praktiskās izpildes robežas | Pirms 3B | Pārņemt aprobēto Go izpildi, saglabāt saites un līgumus |
 | L14 | Dzinēja pārcelšanas tehniskais plāns uz RouteMaster (virziens pieņemts) | Pēc paralēlo moduļu integrācijas | Saskaņot privātumu, Actions izmaksas un migrāciju; līdz tam esošais piegādes ceļš |
 
 ## 8. Ko šis plāns neatļauj

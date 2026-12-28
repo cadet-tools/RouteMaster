@@ -32,9 +32,12 @@ flowchart LR
 | RouteCheck | Atšifrēšana, vērtēšana, salīdzināšana, rezultātu izsniegšana, eksports | `baseline/routecheck` + `apps/tools` | Darbojas |
 | RouteMap Studio | Kartes projekts, punkti, maršruti, noformējums, versijas, druka, nodošana RouteCards | `apps/map` | Darbojas būvē ar karšu dzinēju |
 | RouteGo, RouteLab | Orientēšanās dabā; vingrinājumi | tikai zīmes un vietas saskarnē | Plānoti, sk. [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md) |
+| RoutePlay | Dalībnieka praktiskā izpilde: Go distances un Action darbības | nav; vēlāk pārņem Go dalībnieka skatu | Plānots, sk. [ROUTEPLAY.md](ROUTEPLAY.md) |
 | RouteTools, RouteDemo, RouteAction | Instrumenti; instruktora tāfele; uzdevumi pie KP | nav; instrumenti ir dzinējā | Plānoti, sk. [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md) |
 
 RouteCards, RouteCheck un RouteWrite būve veido no viena iesaldēta RouteCheck pirmkoda, katram pievienojot savu lomu. Tāpēc vecie QR, saites un kopijas paliek lasāmi. `test-instructor/` ir agrākā kopīgā vadītāja vide veciem datiem.
+
+**Plānotā izpildes robeža (2026-12-28):** RouteWrite ir rakstiskā izpilde, RouteLab mācīšanās/treniņi, RoutePlay praktiskā izpilde. Go/Action saglabā savu loģiku un izsniegto datu versijas. RoutePlay nav esošās būves daļa un neprasa tūlītējas arhitektūras izmaiņas. Skat. [ROUTEPLAY.md](ROUTEPLAY.md).
 
 ### Atkarības
 

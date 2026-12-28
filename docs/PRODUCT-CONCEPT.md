@@ -11,12 +11,12 @@ Route ir neatkarīga platforma. Virtual Compass V1 un V2 ir tās iestrāžu avot
 2. patstāvīgus interaktīvus treniņus (RouteLab, RouteTools);
 3. instruktora un pedagoga vadītus uzdevumus (RouteCards + RouteWrite + RouteCheck);
 4. zināšanu un prasmju pārbaudes;
-5. praktisko orientēšanos apvidū (RouteMap, RouteGo, RouteAction);
+5. praktisko orientēšanos apvidū (RouteMap, RouteGo, RouteAction, plānotā dalībnieka vide RoutePlay);
 6. automatizētu vērtēšanu;
 7. individuālo prasmju attīstības uzskaiti;
 8. kompleksas apmācību programmas ar vairākiem saistītiem moduļiem. Piemēram, dalībnieks sagatavo maršruta kartīti RouteWrite, izmanto RouteTools kompasu un koordinātu noteicēju, pēc tam izpilda RouteGo trasi pēc atsevišķiem punktiem vai savas kartītes.
 
-**Master** ir centrālā vadības vide, kurā apvieno RouteCards, RouteWrite, RouteCheck, RouteMap, RouteTools, RouteDemo, RouteLab, RouteGo, RouteAction un nākotnes moduļus. Katru moduli joprojām var lietot arī patstāvīgi. Darbs notiek klātienē un attālināti.
+**Master** ir centrālā vadības vide, kurā apvieno RouteCards, RouteWrite, RouteCheck, RouteMap, RouteTools, RouteDemo, RouteLab, RouteGo, RouteAction, RoutePlay un nākotnes moduļus. Katru moduli joprojām var lietot arī patstāvīgi. Darbs notiek klātienē un attālināti.
 
 **Mērķauditorija** nav tikai Jaunsardze un VAM. Tās ir arī skolas un pedagogi, skauti, orientēšanās klubi, rekreācijas organizācijas un vispārējā topogrāfijas apmācība NBS, kā arī individuāli dalībnieki. Organizācija izvēlas tikai vajadzīgos rīkus. RouteMaster nav obligāts, lai patstāvīgi lietotu kāda moduļa funkciju.
 
@@ -33,6 +33,7 @@ Gala produkts ir vienota platforma ar reālu darbplūsmu un kopīgām lomām, ne
 | RouteWrite | Dalībnieku atbilžu ievade, saglabāšana, iesniegšana un sava rezultāta apskate; sākumā kartītes, vēlāk kartes lasīšanas un aprēķinu uzdevumi | Testē izolētā simulācijā; nepilda vadības funkcijas | Atver piešķīrumu, ievada atbildes, iesniedz un saņem savu rezultātu |
 | RouteCheck | Specializēta iesniegumu saņemšana/skenēšana, pārbaude, pielaides, rezultāti, pārkārtojumu salīdzināšana | Pārbauda iesniegumus un nodod novērtējumu Master; incidentu kompleksi pieprasījumi nododami Cards | Saņem savu atgriezenisko saiti tiešajā saitē, ne vadības panelī |
 | RouteGo | Fiziskā orientēšanās: maršruti, kontrolpunkti, secība, noteikumi un ierašanās fiksēšana | Rediģē maršrutu, izvēlas fiksēšanas metodi, izmēģina pirms pasākuma | Atver maršrutu telefonā, atrod punktus un fiksē paveikto |
+| RoutePlay (plānots) | Dalībnieka praktiskā izpilde: orientēšanās un Action darbības | Izdod praktisko aktivitāti no RouteMaster/Go/Action | Izpilda telefonā, iesniedz rezultātu |
 | RouteLab | Interaktīvi treniņi: virtuālais kompass, virzieni, kartes orientēšana un mērījumi | Izvēlas/konfigurē scenāriju, piešķir vingrinājumu | Patstāvīgi trenējas vai izpilda piešķirto vingrinājumu |
 | RouteTools | Kompass, koordinātu noteicējs, lineāls, transportieris, kalkulatori; viena loģika visos moduļos | Lieto brīvi vai atļauj uzdevumā | Lieto atļautos rīkus |
 | RouteDemo | Interaktīvā tāfele un projektors: V2 tāfele, teorija, demonstrācijas | Vada stundu bez obligātas aktivitātes vai konta | Vēro; pats trenējas RouteLab |
@@ -77,7 +78,7 @@ Vizuālais avots ir lietotāja esošais [RouteCheck](https://github.com/cadet-to
 
 **A. Stabils pamats: izpildīts.** Kartīte → publicēšana → izpilde → saņemšana → vērtēšana → rezultāti → apstiprināšana klātienē un attālināti, īsie kodi, Google Drive sinhronizācija, RouteMap Studio un interaktīvā karte.
 
-**B. Apmācību cikls: nākamais.** RouteMap Studio pabeigšana, tad RouteGo un paralēli RouteTools, RouteDemo, RouteLab, pēc tam RouteAction un salikti uzdevumi. Detalizēta secība: [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md). Vēlāk apmācību programmas un prasmju uzskaite.
+**B. Apmācību cikls: nākamais.** RouteMap Studio pabeigšana, tad RouteGo un paralēli RouteTools, RouteDemo, RouteLab, pēc tam RouteAction un vēlāk RoutePlay, saglabājot esošo Go dalībnieka plūsmu līdz migrācijai. Izvēles cikls RouteLab → RouteWrite → RoutePlay; sasaistes automatizācija vēlāk. Detalizēta secība: [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md). Vēlāk apmācību programmas un prasmju uzskaite.
 
 **C. Organizācijas: pēc vajadzības.** Konti, lomas, koplietošana, licences ([plāns](ACCOUNTS-LICENSING.md)). Maksas ierobežojumus neievieš bez īpašnieka lēmuma; dalībniekam licence nav vajadzīga.
 
@@ -107,4 +108,4 @@ Vienu personīgo darba vidi var lietot abos virzienos. Gan datorā, gan telefon�
 Pirmais serveris ir Google Apps Script ([APPS-SCRIPT.md](APPS-SCRIPT.md), [drošība](SECURITY-APPS-SCRIPT.md)). Tas glabā tikai QR tekstu (darbi ir šifrēti vadītājam) un uztur sevi ar ikdienas tīrīšanu. Īsie kodi tikai papildina QR, kas darbojas arī bez interneta. Attālinātam darbam dalībnieks iesniedz darbu iesūtnē un saņem kvīti ar kontrolsummu. Darbs paliek serverī, līdz vadītājs to saglabā un apstiprina, tāpēc savienojuma kļūda to nepazaudē. Ja organizāciju būs daudz, serveri var pārcelt uz savu infrastruktūru, nemainot klienta līgumu.
 
 ## 14. Vienota vadītāja darba vide
-Dalījums moduļos ir vērtīgs tikai tad, ja viss strādā pareizi un vienoti. Tāpēc vadītāja moduļi tiek sasaistīti vienā vidē: viena izvēlne, viens datu stāvoklis, pārejas bez ielādes ekrāna, rezultāti un darbības no jebkuras vietas. Dalībnieka lietotnes (RouteWrite, nākotnē RouteGo/RouteLab izpilde) paliek atsevišķas un vieglas. Pakāpeniskais plāns ir [MODULE-MERGE.md](MODULE-MERGE.md).
+Dalījums moduļos ir vērtīgs tikai tad, ja viss strādā pareizi un vienoti. Tāpēc vadītāja moduļi tiek sasaistīti vienā vidē: viena izvēlne, viens datu stāvoklis, pārejas bez ielādes ekrāna, rezultāti un darbības no jebkuras vietas. Dalībnieka lietotnes paliek atsevišķas un vieglas: RouteWrite rakstiskajiem darbiem, RouteLab treniņiem un nākotnē RoutePlay praktiskajai izpildei (pārņem Go dalībnieka vidi). Skat. [ROUTEPLAY.md](ROUTEPLAY.md). Pakāpeniskais plāns ir [MODULE-MERGE.md](MODULE-MERGE.md).

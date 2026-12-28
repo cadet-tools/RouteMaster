@@ -1,5 +1,12 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-28 · RoutePlay un dalībnieka piekļuves koncepts (tikai dokumentācija)
+
+- Īpašnieka lēmums: RoutePlay ir nākotnes praktiskā dalībnieka vide (Go distances un Action uzdevumi), RouteWrite paliek rakstiskā izpilde, RouteLab — mācīšanās un treniņi. Izvēles cikls Lab → Write → Play, nevis obligāta visu aktivitāšu secība.
+- RouteLab izsniedz kodu uz noteiktu laiku (piemēram, 5 dienas); termiņu un bezmaksas/maksas robežas precizē pirms licencēšanas. Izsniegšanas tiesības nodala no dalībnieka izpildes. Noteikumi un ieteikumi [ACCOUNTS-LICENSING.md](ACCOUNTS-LICENSING.md).
+- [ROUTEPLAY.md](ROUTEPLAY.md), kopīgais attīstības plāns, arhitektūra, līgumi, produkta koncepts un ieejas dokumenti atjaunināti. RoutePlay izstrāde tikai vēlāk ar īpašnieka uzdevumu pēc Go/Action aprobācijas. Pārņem esošo Go dalībnieka funkcionalitāti, nesabojā agrākos kodus un rezultātus.
+- Koda, versijas, dzinēja, aģentu zaru, licences vai izvietošanas izmaiņu nav; būve un praktiskie testi nav palaisti.
+
 ## 2026-12-28 · Infrastruktūra un paralēlā izstrāde (tikai dokumentācija)
 
 - Fiksēta īpašnieka sniegtā informācija par Cloudflare Workers Paid; aizstāts novecojušais Free plāna dienas ierobežojums, nodalītas Cloudflare un GitHub Actions kvotas ([TEST-ENV.md](TEST-ENV.md)).

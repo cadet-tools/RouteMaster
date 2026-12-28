@@ -152,6 +152,12 @@ Leņķiem: starpību mēra pa īsāko loku (359° un 1° atšķiras par 2°), un
 
 Papildus ieteikts lauks par izcelsmi un tiesībām (avota fails, commit, attēlu tiesību stāvoklis), lai to nezaudētu pārnešanā.
 
+### RoutePlay (vēlāka integrācija; nav jauna formāta)
+
+- RoutePlay lasa aprobētos Go izsniegšanas līgumus (`go.issue`, `go.task` u.c.) un atļautās kartes, pieturas un Action uzdevumus; faktiskos laukus ņem no integrētā Go modeļa un līguma. Šeit esošie agrākie piemēri ir priekšlikumi, nevis iemesls pārrakstīt Go.
+- Praktiskās distances rezultāts paliek `go.result`; saglabā identifikatorus, izdotās versijas, mēģinājumu, atzīmes un Action atsauces. RoutePlay nerada dublētu rezultātu plūsmu. Ja atsevišķam praktiskam Action uzdevumam nepieciešams savs formāts, saskaņo to atsevišķi.
+- RouteWrite un RouteLab līgumi nemainās. RouteLab izsniegtā koda termiņš ir piekļuves nosacījums, nevis jauns treniņu rezultātu formāts; precīzu datu shēmu un termiņa pārbaudi saskaņo pirms ieviešanas.
+
 ## 3. Saņemšana RouteMaster
 
 - Go un Lab rezultātam pievieno jaunu apstrādi `apps/master/intake.js` (`parse`, `match`, `accept`). Tagad tur ir viena: kartītes `#submit=`.

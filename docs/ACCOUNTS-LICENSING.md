@@ -47,6 +47,14 @@ Datums: 2026-12-18 (V5.6.0). Statuss: **plāns**, nav izstrādāts. Šobrīd V5.
 
 Esošās funkcijas, kas šodien pieejamas bez maksas, netiek ar nodomu atņemtas bez skaidra paziņojuma un pārejas perioda.
 
+### RoutePlay un RouteLab piekļuves robežas (2026-12-28)
+
+Īpašnieka virziens: piešķirtam RouteLab treniņam dalībnieks saņem kodu uz noteiktu laiku, piemēram, 5 dienām, un šajā laikā var darboties atļautajā treniņu vidē. Dalībniekam nav jāpērk vadītāja licence. Precīzs derīguma sākums (izdošana vai aktivizācija), beigas, atkārtota ieeja, iesākta darba pabeigšana, pagarināšana un bezmaksas brīvā režīma robežas vēl jāapstiprina.
+
+**Licencēšanas priekšlikums:** atšķirt tiesības izveidot/publicēt/izsniegt vadītāja aktivitāti no tiesībām izpildīt konkrēti izsniegtu uzdevumu. RouteWrite, RoutePlay un piešķirtā RouteLab izpildes vidē neļauj iegūt vadītāja redaktoru, grupu un rezultātu pārvaldību vai pašam izsniegt maksas aktivitātes. Ja paredz bezmaksas individuālu paštreniņu, tā funkciju apjomu definē atsevišķi. Par licences termiņa beigām un iesāktu darbu lemj pirms ieviešanas; savus datus nedzēš un nebloķē.
+
+Maksas izsniegšanas/termiņu kontrolei vēlāk jāvērtē uzticama servera izsniegta, konkrētajai aktivitātei piesaistīta piekļuves atļauja, kas piemērota arī bezsaistes izpildei. Klienta UI slēpšana viena pati nepasargā no apiešanas vai koda kopīgošanas. Nepievieno jaunus kontus, serverus, abonementus vai maksas ierobežojumus šajā posmā. Šis papildinājums ir plāns, nevis esošās licences izmaiņa.
+
 ## 7. Serveris (izvēle vēl nav izdarīta)
 - Nepieciešams neliels serveris: OAuth `id_token` pārbaude, licenču datubāze, žetona parakstīšana, administrācijas API.
 - Varianti: Supabase (Postgres + Edge Functions; jau lieto VK2), Cloudflare Workers + D1, Firebase. Parakstīšanas atslēga tikai serverī (secret), nekad repozitorijā.
