@@ -18,6 +18,12 @@ Citu rīku funkcijas ņemtas no to publiskajiem aprakstiem un meklēšanas izvil
 
 ## 2. Kā vēl nav
 
+**Īpašnieka lēmums (2026-12-27): «Gribu» visām 18 funkcijām īsajā aprobācijā.** Secība pēc labojumu aprobācijas: ceļš velkot; ar roku zīmēts ceļš; mērīšana kartē; apgriezt, sadalīt, savienot; saules laiki; tad pārējās. Ceļam ap aizliegto zonu un ceļa segumam vajag citu ceļu serveri. KP leģendām paraugs ir V1 un V2. Īpašnieks pievienoja vēl trīs:
+
+- **Sagatavošana navigatoriem**: telefona lietotnēm, militārajiem GPS, Garmin un citiem pulksteņiem.
+- **Sporta orientēšanās 3D atkārtojums**: dalībnieka virzība un laiki uz savas kalibrētās vai tiešsaistes kartes no GPS faila (Strava, Garmin un citi).
+- **3D karte**, ja tai ir pieejami dati.
+
 Vērtība ir ieteikums tieši šim rīkam: vadītājs gatavo mācību uzdevumu, nevis brīvdienu braucienu. Apjoms: **M** mazs, **V** vidējs, **L** liels.
 
 ### A. Ieteicams vispirms

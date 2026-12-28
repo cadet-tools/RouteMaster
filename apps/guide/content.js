@@ -60,7 +60,7 @@ const routeGuideContent = (() => {
                 s('m:activity', '#assign button[type=submit]', 'form', 'Nospied «Pievienot grupu».', 'Press “Add group”.', 'Grupai tagad var dot kartīti vai karti.', 'The group can now get a card or a map.'),
                 s('m:activity', '#give-card', 'see', 'Šeit grupai dod kartīti.', 'Give the group a card here.', 'Izvēlies gatavu kartīti vai spied «Jauna kartīte». Vienu kartīti var dot vairākām grupām.', 'Choose a ready card or press “New card”. One card can be given to several groups.')
             ] },
-        { id: 'card', block: 'prepare', title: ['Izveido maršruta kartīti', 'Create a route card'],
+        { id: 'card', or: 'map-card', block: 'prepare', title: ['Izveido maršruta kartīti', 'Create a route card'],
             goal: ['Būs kartīte ar posmiem un pareizajām atbildēm.', 'You will have a card with legs and correct answers.'],
             words: 'kartīte maršruta posmi pareizās atbildes koordinātes direkcijas leņķis attālums ievadīt izveidot uzdevumu kontrolpunkti azimuts', wordsEn: 'card route legs correct answers coordinates bearing distance enter create task control points azimuth',
             steps: [
@@ -150,6 +150,14 @@ const routeGuideContent = (() => {
                 s('r:style', '.grid-color', 'see', 'Izvēlies režģa krāsu.', 'Choose the grid colour.', 'Tā mainās uzreiz kartē un arī izdrukā. «Parastā» atgriež sākuma krāsu.', 'It changes on the map at once and in print too. “Default” brings back the first colour.'),
                 s('r:points', '#theme || .map-guide || #main', 'see', 'Tumšo vai gaišo tēmu maina poga augšā.', 'The button at the top changes the dark or light theme.', 'Telefonā to atrod kartes meklētājā: ieraksti «tēma». Meklētājs atrod arī citas funkcijas, piemēram, «apgriezt režģi».', 'On a phone use the map search: type “theme”. The search finds other functions too, for example “trim grid”.')
             ] },
+        { id: 'map-lines', route: true, block: 'map', tool: 'map', need: 'map', title: ['Paslēp vai noņem maršrutu no kartes', 'Hide or remove the route from the map'],
+            goal: ['Kartē būs redzams tikai tas, ko vajag: punkti, taisnes vai ceļš.', 'The map will show only what you need: the points, the straight lines or the path.'],
+            words: 'noņemt paslēpt izslēgt ieslēgt dzēst maršrutu maršruta līnijas līniju taisnes taisni raustītā svītras no kartes', wordsEn: 'remove hide turn off show delete route lines line straight dashed from map',
+            steps: [
+                s('r:points', '.map-tabs a~Noformējums|Style', 'click', 'Atver «Noformējums».', 'Open “Style”.', 'Te izvēlas, ko karte rāda.', 'Here you choose what the map shows.'),
+                s('r:style', '.map-line-choice', 'see', 'Ieslēdz vai izslēdz līnijas.', 'Turn the lines on or off.', 'Maršruts un punktu secība paliek, tāpēc līnijas var ieslēgt atpakaļ. Pašu maršrutu izdzēš sadaļā «Maršruts».', 'The route and the point order stay, so you can turn the lines back on. Delete the route itself in “Route”.')
+            ],
+            notes: [['Kādas līnijas būs uz papīra, izvēlies sadaļā «Druka».', 'Choose which lines go on paper in “Print”.']] },
         { id: 'map-print', block: 'map', tool: 'map', need: 'map', title: ['Izdrukā karti precīzā mērogā', 'Print the map at an exact scale'],
             goal: ['Būs PDF karte dalībniekiem vai vadītājam pareizā mērogā.', 'You will have a PDF map for participants or the instructor at the right scale.'],
             words: 'drukāt druka izdrukāt papīrs mērogs lapa a4 a3 karte dalībniekiem bez punktiem tīra tukša', wordsEn: 'print printing paper scale page a4 a3 map participants without points blank',
@@ -157,7 +165,7 @@ const routeGuideContent = (() => {
                 s('r:points', '.map-tabs a~Druka|Print', 'click', 'Atver «Druka».', 'Open “Print”.', 'Karti var drukāt arī bez punktiem.', 'A map can be printed without points too.'),
                 s('r:print', 'button~Jauna dalībnieka karte|New participant map', 'click', 'Nospied «Jauna dalībnieka karte».', 'Press “New participant map”.', 'Vadītāja kartē ir arī atbildes, dalībnieka kartē to nav.', 'The instructor map also has the answers; the participant map does not.', DONE),
                 s('r:print', '.map-hand || [aria-label="Ko kustināt"] || [aria-label="What to move"] || #main', 'see', 'Novieto karti lapā.', 'Place the map on the page.', 'Izvēlies «Karti», lai kustinātu karti lapā, vai «Lapu», lai tikai palielinātu skatu. Rīks pajautās, vai izmaiņas saglabāt vai lietot vienu reizi.', 'Choose “Map” to move the map on the page or “Page” just to enlarge the view. The tool asks whether to save the change or use it once.'),
-                s('r:print', 'label~Mērogs|Scale || label~Lapa|Page', 'see', 'Izvēlies lapu un mērogu.', 'Choose the page and the scale.', 'Ja raksta «Karte neietilpst lapā», izvēlies sīkāku mērogu vai lielāku lapu. Mēroga nav, ja karte nav kalibrēta.', 'If it says “The map does not fit the page”, choose a smaller scale or a larger page. An uncalibrated map has no scale.'),
+                s('r:print', 'label~Mērogs|Scale || label~Lapa|Page', 'see', 'Izvēlies lapu un mērogu.', 'Choose the page and the scale.', 'Ja raksta, ka viss maršruts neietilpst, izvēlies piedāvāto lapu vai mērogu, vai drukā redzamo daļu. Mēroga nav, ja karte nav kalibrēta.', 'If it says that the whole route does not fit, choose the suggested page or scale, or print the visible part. An uncalibrated map has no scale.'),
                 s('r:print', 'button~Izveidot PDF|Create PDF', 'click', 'Nospied «Izveidot PDF».', 'Press “Create PDF”.', 'Drukas logā izvēlies «Faktiskais izmērs» jeb 100 %, citādi mērogs mainīsies.', 'In the print window choose “Actual size” or 100 %, otherwise the scale changes.')
             ] },
         { id: 'printer', block: 'map', tool: 'map', title: ['Pārbaudi printeri ar testa lapām', 'Check the printer with test pages'],

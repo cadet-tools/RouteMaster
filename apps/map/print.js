@@ -144,6 +144,7 @@ const routeMapPrint = (() => {
         const tryOut = change => {
             const copy = JSON.parse(JSON.stringify(project)), p = copy.printProfiles.find(x => x.id === id);
             change(p);
+            p.extent.paddingM = 0; // brīvo malu lapa vajadzības gadījumā samazina pati
             if (engine.planPrint(printable(copy, id), id, OPTIONS).ok) found.push({ size: p.page.size, orientation: p.page.orientation, scale: p.extent.scale, rotationDeg: p.extent.rotationDeg || 0 });
         };
         for (const [size, orientation] of PAGES) if (size !== now.page.size || orientation !== now.page.orientation) tryOut(p => Object.assign(p.page, { size, orientation }));
@@ -529,7 +530,7 @@ const routeMapPrint = (() => {
         function readerNote(p) {
             const sim = simulationOf(project());
             if (sim) {
-                const page = plan?.scale || p.extent.scale || sim.realScale, as = Math.round(page * sim.factor), exact = page === sim.realScale;
+                const page = p.extent.scale || plan?.scale || sim.realScale, as = Math.round(page * sim.factor), exact = page === sim.realScale;
                 const reader = engine.checkInstruments({ medium: 'paper', scale: as, stepM: Math.round(stepOn(project(), page) * sim.factor), instruments: ['coordinateScale'] })[0], fits = reader.status === 'ok';
                 return h('div', { class: fits && exact ? 'muted map-gap' : 'map-warn' }, t('Simulēts mācību režģis ', 'Simulated training grid ') + scaleText(as) + t('. Lapa ir īstajā mērogā ', '. The page is at the real scale ') + scaleText(page) + t(', un 1 km kartē ir ', ', and 1 km on the map is ') + metres(1000 / sim.factor) + t(' dabā. ', ' on the ground. ')
                     + (exact ? ctx.english() ? fits ? 'The coordinate reader fits.' : 'The coordinate reader does not fit this grid.' : reader.message
@@ -585,8 +586,33 @@ const routeMapPrint = (() => {
             draft?.(p, copy); withTrial(p); also?.(p, copy);
             return copy;
         }
-        function middleOf(d) {
-            const at = d.points.map(q => engine.placeToGrid(d, q.pos, 'lks92')), mid = key => (Math.min(...at.map(x => x[key])) + Math.max(...at.map(x => x[key]))) / 2;
+        // Lapa ir redzama vienmēr. Ja ap maršrutu nesanāk parastā brīvā mala, to samazina; ja neietilpst pats maršruts, lapu liek tā vidū un pasaka, kas palicis ārpusē.
+        // Mērogu te nekad nemaina.
+        function planned(d) {
+            const options = optionsFor(engine, d, id), run = work => { const copy = { ...d, printProfiles: copyOf(d.printProfiles) }; work(copy.printProfiles.find(x => x.id === id), copy); return engine.planPrint(printable(copy, id), id, options); };
+            const result = run(() => {});
+            if (result.ok || result.reason !== 'does-not-fit') return { result };
+            const { paddingM = 0 } = d.printProfiles.find(x => x.id === id).extent;
+            for (const less of [100, 50, 20, 0]) if (less < paddingM) { const closer = run(p => { p.extent.paddingM = less; }); if (closer.ok) return { result: closer }; }
+            const centred = run((p, copy) => setCenter(p, middleOf(copy, p)));
+            return centred.ok ? { result: centred, tight: true } : { result };
+        }
+        // Sava karte veselā: lapa pagriežas tāpat kā karte, un mērogs ir lielākais, kurā redzamas visas četras malas.
+        const wholeMap = () => !readOnly && ['calibrated', 'scaled'].includes(project().source.georef) && project().source.widthPx > 0;
+        function setWholeMap(p, d) {
+            const { widthPx: w, heightPx: ht, georef } = d.source, plane = georef === 'scaled' ? 'local' : 'lks92', turn = (p.extent.rotationDeg || 0) * Math.PI / 180;
+            const at = (x, y) => engine.placeToGrid(d, { space: 'image', x, y }, plane), corners = [at(0, 0), at(w, 0), at(w, ht), at(0, ht)], mid = at(w / 2, ht / 2);
+            const size = work => { const all = corners.map(work); return Math.max(...all) - Math.min(...all); };
+            const wide = size(q => q.e * Math.cos(turn) + q.n * Math.sin(turn)), tall = size(q => q.n * Math.cos(turn) - q.e * Math.sin(turn));
+            p.page.orientation = wide >= tall ? 'landscape' : 'portrait';
+            setCenter(p, mid);
+            const { plan: page } = engine.planPrint(printable(d, p.id), p.id, optionsFor(engine, d, p.id));
+            if (page?.frame) setScale(p, Math.max(100, Math.ceil(Math.max(wide / page.frame.w, tall / page.frame.h) * 10) * 100), d);
+        }
+        function middleOf(d, { extent, routes }) {
+            const picked = ids => d.routes.filter(r => ids?.includes(r.id)), used = extent.area === 'route' ? [picked(extent.routeIds), picked(routes.ids), d.routes].find(x => x.length) || [] : [];
+            const ids = new Set(used.flatMap(r => r.pointIds)), local = d.source.georef === 'scaled' ? 'local' : 'lks92';
+            const at = d.points.filter(q => !ids.size || ids.has(q.id)).map(q => engine.placeToGrid(d, q.pos, local)), mid = key => (Math.min(...at.map(x => x[key])) + Math.max(...at.map(x => x[key]))) / 2;
             return { e: mid('e'), n: mid('n') };
         }
         function refuse(...content) {
@@ -600,20 +626,17 @@ const routeMapPrint = (() => {
             const p = current();
             out.replaceChildren();
             reset.disabled = !trial() && p.extent.area !== 'center'; // poga paliek savā vietā, lai lapa nelec
-            let result;
-            try { result = engine.planPrint(printable(shown(), id), id, optionsFor(engine, shown(), id)); }
+            let result, tight;
+            try { ({ result, tight } = planned(shown())); }
             catch (e) { if (!e.code) throw e; refuse(h('p', { class: 'map-warn' }, ctx.explain(e))); return; }
             if (!result.ok) {
-                const sim = simulationOf(project());
                 if (result.reason === 'simulation-mgrs') {
                     refuse(h('div', { class: 'card' }, h('h2', {}, t('Simulētajam režģim vajag citus iestatījumus', 'The simulated grid needs other settings')), h('p', { class: 'muted' }, t('Simulētais režģis ir LKS-92 numuros, tāpēc MGRS režģi kopā ar to nedrukā.', 'The simulated grid uses LKS-92 numbers, so an MGRS grid is not printed with it.')),
                         !readOnly && h('div', { class: 'row map-actions' }, button(t('Sakārtot lapu', 'Fix the page'), () => change((x, d) => setSimulated(x, d)), 'primary'))));
                     return;
                 }
                 if (result.reason !== 'does-not-fit') { refuse(h('p', { class: 'map-warn' }, !ctx.english() && result.message || t('Šo karti ar šiem iestatījumiem nevar izdrukāt.', 'This map cannot be printed with these settings.'))); return; }
-                const options = readOnly ? [] : alternatives(engine, project(), id);
-                refuse(h('div', { class: 'card' }, h('h2', {}, t('Karte neietilpst lapā', 'The map does not fit the page')), h('p', { class: 'muted' }, t('Mērogs nav mainīts. ', 'The scale was not changed. ') + (options.length ? t('Izvēlies, ko mainīt:', 'Choose what to change:') : t('Samazini teritoriju vai izvēlies sīkāku mērogu.', 'Reduce the area or choose a smaller scale.'))),
-                    h('div', { class: 'row map-actions' }, sim && !readOnly && button(t('Novietot ar roku', 'Place by hand'), () => change((x, d) => setCenter(x, middleOf(d)))), options.map(o => button(o.scale !== p.extent.scale ? scaleText(o.scale) : o.rotationDeg !== (p.extent.rotationDeg || 0) ? t('Bez pagrieziena', 'No rotation') : pageText(o), () => change(x => { Object.assign(x.page, { size: o.size, orientation: o.orientation }); x.extent.rotationDeg = o.rotationDeg; if (o.scale !== x.extent.scale) setScale(x, o.scale, project()); }))))));
+                refuse(h('p', { class: 'map-warn' }, t('Šo karti ar šiem iestatījumiem nevar izdrukāt.', 'This map cannot be printed with these settings.')));
                 return;
             }
             const mine = ++turn;
@@ -627,14 +650,18 @@ const routeMapPrint = (() => {
             paintScaler();
             make.hidden = false; nudge.hidden = reset.hidden = !movable && !trial();
             const warnings = plan.warnings || [], fitted = plan.scale && p.extent.mode === 'fit' ? plan.scale : 0;
-            warnOutside(warnings.filter(w => w.code === 'point-outside').flatMap(w => w.ids || []));
+            // Ja virs lapas jau rakstīts, ka viss neietilpst, otrs paziņojums tikai aizsegtu karti.
+            warnOutside(tight ? [] : warnings.filter(w => w.code === 'point-outside').flatMap(w => w.ids || []));
             // Drukas tiesības un maršruta līniju studija jau parāda pati.
             const strong = { 'simulation-printed-grid': 'This map image has the real LKS-92 grid printed in it, so real numbers will show too. Choose LVM OSM or the orthophoto.', 'simulation-negative': 'Some simulated coordinates on this page are below zero. Choose larger starting numbers.' };
             const loud = warnings.filter(w => strong[w.code]).map(w => ctx.english() ? strong[w.code] : w.message);
             const notes = ctx.english() ? [] : [...new Set(warnings.filter(w => !strong[w.code] && !['rights-unknown', 'route-visible', 'fit-scale', 'point-outside'].includes(w.code)).map(w => w.message))];
             // Simulētajā režģī citā mērogā lapa der apskatei, bet ne kartītes mērīšanai: to saka pie lapas, ne tikai iestatījumos.
             const sim = simulationOf(project()), other = sim && !fitted && plan.scale !== sim.realScale;
-            verdict.replaceChildren(...(other ? [readerNote(p)] : []), ...(fitted ? [h('div', { class: 'map-warn' }, t('Lai teritorija ietilptu lapā, mērogs ir ', 'To fit the area on the page, the scale is ') + scaleText(fitted) + t('. Koordinātu noteicējs šim mērogam var nederēt.', '. The coordinate reader may not fit this scale.'),
+            const options = tight && !readOnly ? alternatives(engine, shown(), id) : [];
+            const outsideNote = tight && h('div', { class: 'map-warn map-tight' }, h('b', {}, t('Viss maršruts lapā neietilpst. ', 'The whole route does not fit the page. ')), t('Mērogs nav mainīts, un lapa ir maršruta vidū.', 'The scale was not changed, and the page is centred on the route.') + (options.length ? t(' Viss ietilpst šādi:', ' Everything fits like this:') : ''),
+                (options.length > 0 || wholeMap()) && h('div', { class: 'row map-gap' }, wholeMap() && button(t('Visa karte lapā', 'Whole map on the page'), () => change((x, d) => setWholeMap(x, d)), 'sm primary'), options.map(o => button(o.scale !== p.extent.scale ? scaleText(o.scale) : o.rotationDeg !== (p.extent.rotationDeg || 0) ? t('Bez pagrieziena', 'No rotation') : pageText(o), () => change(x => { Object.assign(x.page, { size: o.size, orientation: o.orientation }); x.extent.rotationDeg = o.rotationDeg; if (o.scale !== x.extent.scale) setScale(x, o.scale, project()); }), 'sm'))));
+            verdict.replaceChildren(...(outsideNote ? [outsideNote] : []), ...(other ? [readerNote(p)] : []), ...(fitted ? [h('div', { class: 'map-warn' }, t('Lai teritorija ietilptu lapā, mērogs ir ', 'To fit the area on the page, the scale is ') + scaleText(fitted) + t('. Koordinātu noteicējs šim mērogam var nederēt.', '. The coordinate reader may not fit this scale.'),
                 !readOnly && h('div', { class: 'map-gap' }, button(t('Nofiksēt mērogu ', 'Fix the scale ') + scaleText(fitted), () => change((x, d) => setScale(x, fitted, d)))))] : []), ...loud.map(text => h('p', { class: 'map-warn' }, text)), ...notes.map(text => h('p', { class: 'muted' }, text)));
         }
         const report = (...content) => out.replaceChildren(h('div', {}, content), button('×', () => out.replaceChildren(), 'iconbtn', { 'aria-label': t('Paslēpt paziņojumu', 'Hide the message') }));
@@ -700,7 +727,7 @@ const routeMapPrint = (() => {
                     choose(t('Lapa', 'Page'), p.page.size + ' ' + p.page.orientation, PAGES.map(([size, orientation]) => [size + ' ' + orientation, pageText({ size, orientation })]), (x, v) => { [x.page.size, x.page.orientation] = v.split(' '); }),
                     geo && scaleChoice(p, fit, custom),
                     geo && custom && ownScale(p),
-areaChoice(p, fit),
+areaChoice(p, fit), wholeMap() && button(t('Visa karte lapā', 'Whole map on the page'), () => change((x, d) => setWholeMap(x, d)), 'sm', { name: 'whole-map' }),
                     rotation(p)),
                     geo && h('p', { class: 'muted map-gap' }, AREAS[!project().points.length && ['route', 'points'].includes(p.extent.area) ? 'empty' : p.extent.area]?.()),
                     geo && !fit && !readOnly && h('p', { class: 'muted map-gap' }, t('Virs lapas izvēlies, ko kustināt. «Karti»: vilkšana maina vietu, rullītis un − / + maina mērogu. «Lapu»: tas pats tikai palielina lapu ekrānā.', 'Choose above the page what to move. “Map”: dragging changes the place, the wheel and − / + change the scale. “Page”: the same only enlarges the page on screen.')),
@@ -711,7 +738,7 @@ areaChoice(p, fit),
                         x.points.ids = v === 'ends' ? ends(project()) : v === 'selected' ? project().points.map(q => q.id) : [];
                         x.points.show = v === 'ends' ? 'selected' : v;
                     }),
-                    placed && choose(t('Režģis', 'Grid'), p.grid.type, [['none', t('Bez režģa', 'No grid')], ['lks92', sim ? t('Simulēts ', 'Simulated ') + scaleText(Math.round((plan?.scale || p.extent.scale || sim.realScale) * sim.factor)) : 'LKS-92'], ...(!sim || p.grid.type === 'mgrs' ? [['mgrs', 'MGRS']] : [])], (x, v) => {
+                    placed && choose(t('Režģis', 'Grid'), p.grid.type, [['none', t('Bez režģa', 'No grid')], ['lks92', sim ? t('Simulēts ', 'Simulated ') + scaleText(Math.round((p.extent.scale || plan?.scale || sim.realScale) * sim.factor)) : 'LKS-92'], ...(!sim || p.grid.type === 'mgrs' ? [['mgrs', 'MGRS']] : [])], (x, v) => {
                         x.frame.coordinates = v !== 'none' && (!gridOn || x.frame.coordinates);
                         x.grid = v === 'none' ? { type: v } : { stepM: x.extent.mode === 'fit' ? null : stepOn(project(), x.extent.scale), ...GRID, ...(project().look?.gridColor && { color: project().look.gridColor }), ...(gridOn ? x.grid : {}), type: v };
                     }),

@@ -64,11 +64,11 @@ const DEVICES = { dators: { viewport: { width: 1280, height: 860 } }, telefons: 
             assert.deepEqual([sheet.extent.scale, sheet.grid.stepM, sheet.grid.type], [5000, 200, 'lks92']);
 
             // Maršruts A4 lapā 1:5 000 neietilpst: piedāvā citu mērogu vai novietot lapu ar roku.
-            await page.getByText('Karte neietilpst lapā').waitFor();
+            await page.getByText('Viss maršruts lapā neietilpst').waitFor();
             assert.ok(await page.getByRole('button', { name: '1:25 000', exact: true }).count());
-            await press('Novietot ar roku');
+            // Lapa ar karti tik un tā ir redzama, un PDF var izveidot; mērogs un izvēlētā teritorija paliek.
             sheet = (await stored()).printProfiles[0];
-            assert.deepEqual([sheet.extent.area, sheet.extent.scale], ['center', 5000]);
+            assert.deepEqual([sheet.extent.area, sheet.extent.scale], ['route', 5000]);
             await page.getByRole('button', { name: 'Izveidot PDF' }).waitFor();
 
             // Lapas mērogu var izvēlēties, soli nosaka simulācija; režģa izvēlē nav MGRS, un abi mērogi ir uzrakstīti.

@@ -2,16 +2,16 @@
 
 Šo lapu atjauno kopā ar katru saglabāto soli. Tā ir pietiekama, lai Codex vai cits AI turpinātu bez vecajām sarunām. Noteikumi: [AGENTS.md](../AGENTS.md).
 
-**Atjaunots:** 2026-12-27. **Stāvoklis:** īpašnieks aizpildīja aprobāciju (5.19.483) ar lēmumu «Vispirms jāizlabo»; visas piezīmes izlabotas, gaida atkārtotu pārbaudi. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
+**Atjaunots:** 2026-12-28. **Stāvoklis:** īpašnieks aizpildīja īso aprobāciju (5.19.490) ar lēmumu «Vispirms jāizlabo»; visas piezīmes izlabotas, gaida atkārtotu pārbaudi. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
 
-**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.490**, dzinējs 0.28.0.
+**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.492**, dzinējs 0.29.0.
 
 ## Kur ir darbs
 
 | Repozitorijs | Zars | Kas tur ir |
 |---|---|---|
-| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.28.0` |
-| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` paliek `d1198dd` | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.490 |
+| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.29.0` |
+| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` paliek `d1198dd` | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.492 |
 
 ## Īpašnieka uzdevums (2026-12-26)
 
@@ -51,6 +51,19 @@ Pēc 5.19.489 īpašnieks piezīmēja vēl četras lietas; izdarītas versijā 5
 | Mainot veidu, kartē tikai taisne | ceļš parādās uzreiz pēc veida izvēles un atjaunojas pēc punktu maiņas |
 | Rokturis starp karti un paneli kā RouteWrite | ir Studio un drukā, ar pulsāciju; telefonā maina augstumu |
 | Kas kontrolē sarkano raustīto līniju | ķeksītis «Rādīt arī taisnes starp punktiem»; ar atrastu ceļu tās ir paslēptas |
+
+Īsā aprobācija (5.19.490), izlabots versijā 5.19.492:
+
+| Solis | Piezīme | Izdarīts |
+|---|---|---|
+| 1 | Kalibrējot meklētajai vietai nav marķiera | tā pati adata, kas Studio kartē |
+| 3 | Vajag izslēgt taisnes un maršruta līnijas | «Noformējums» → «Līnijas kartē» |
+| 4 | Nav skaidrs, ko maina rokturis | uzraksts pie roktura |
+| 5 | Savu A4 karti nevar izdrukāt, «neietilpst» | lapa redzama vienmēr; «Visa karte lapā» |
+| 6 | Simboli, kas mērogojas, ir milzīgi un nav regulējami | «Izmērs kartē» un «Līnijas biezums» blakus ķeksītim |
+| 6 | Vai atbildes ir pareizas | sakrīt ar publisko versiju |
+| 7 | Telefonā gluko tālummaiņa | divi pirksti vairs nepalielina visu lapu |
+| 8 | Ceļvedis nepiedāvā kartīti no kartes un maršruta noņemšanu | abi ir |
 
 Neaizpildīts vai izlaists: C8–C10, D1, D2, E1, F3–F6, G1–G5, H5, I1–I3, L1–L4, M2–M4 un viss ceļveža bloks N1–N15.
 

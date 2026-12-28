@@ -171,9 +171,9 @@ const routeMapEditor = (() => {
             // Uzdevuma mērogs projekta skatā ir Studio pašas atzīme; dzinējam nodod tikai skatu.
             const { taskScale, under: below, ...seen } = p().view || {}, project = { ...p(), view: seen.center ? seen : null };
             if (mode === 'printed') return { ...project, v: project.v, grid: { type: 'none' }, routes: [], groups: [], plan: undefined, look: undefined, points: cross ? [{ id: 'cross', name: '', role: 'control', symbol: 'cross', legend: '', code: '', notes: '', pos: cross.pos }] : [] };
-            // Kad ceļš ir atrasts, taisnes starp punktiem kartē rāda tikai tad, ja vadītājs tās ieslēdz.
-            const plain = !all && mode !== 'link' && !routeMapPath.straight() && foundPath()?.routeId;
-            if (mode !== 'calibrate') return plain ? { ...project, routes: project.routes.map(x => x.id === plain ? { ...x, pointIds: [] } : x) } : project;
+            // Kad ceļš ir atrasts, taisnes starp punktiem kartē rāda tikai tad, ja vadītājs tās ieslēdz; izslēgt tās var vienmēr.
+            const found = foundPath()?.routeId, hidden = x => !all && !ctx.fixed && mode !== 'link' && !routeMapPath.lineShown('straight', x.id === found);
+            if (mode !== 'calibrate') return project.routes.some(hidden) ? { ...project, routes: project.routes.map(x => hidden(x) ? { ...x, pointIds: [] } : x) } : project;
             const { look, plan, ...rest } = project, { simulation, ...grid } = rest.grid;
             if (scaled()) rest.source = bare();
             return { ...rest, grid, v: 1, routes: [], groups: [], points: pairs.map((x, i) => ({ id: 'cal-' + i, name: String(i + 1), role: 'control', symbol: x.check ? 'triangle' : 'cross', legend: '', code: '', notes: '', pos: { space: 'image', x: x.x, y: x.y } })) };
@@ -280,7 +280,7 @@ const routeMapEditor = (() => {
         function track() {
             if (mode === 'calibrate' || mode === 'printed' || !engine.placeToLatLng) return null;
             const path = foundPath();
-            return path ? { line: path.line, spot: spotAt } : null;
+            return path && routeMapPath.lineShown('path') ? { line: path.line, spot: spotAt } : null;
         }
         function showSpot(at, open) {
             spotAt = at;
@@ -532,6 +532,7 @@ const routeMapEditor = (() => {
                 live && engine.planRoute && [t('Laika plāns', 'Time plan'), 'laiks laika plāns ātrums soļi pauze ierašanās excel gpx time plan speed steps arrival', tab('route', to('[name=plan-mode]'))],
                 live && engine.planRoute && own && [t('Zonas', 'Zones'), 'zona zonas aizliegta riska uzdevuma teritorija zone zones restricted risk', tab('route', to('[name=zone-type]'))],
                 live && [t('Maršruts un punktu secība', 'Route and point order'), 'maršruts secība posmi leņķis attālums savienot route order legs bearing distance connect', tab('route', to('.map-side h3'))],
+                live && routes().length > 0 && [t('Maršruta līnijas: rādīt vai paslēpt', 'Route lines: show or hide'), 'līnija līnijas taisne taisnes maršruts maršrutu noņemt paslēpt izslēgt ieslēgt raustīta sarkana hide show lines remove straight dashed', tab('style', to('.map-line-choice'))],
                 live && [t('Punktu forma, krāsa un izmērs', 'Point shape, colour and size'), 'noformējums simbols simboli krāsa forma izmērs punkti style symbol shape colour size', tab('style', to('.map-side h3'))],
                 live && engine.planPrint && [t('Drukāt karti', 'Print the map'), 'druka drukāt pdf lapa izdruka mērogs a4 a3 print page', tab('print')],
                 live && [t('Punktu tabula un grupas', 'Point table and groups'), 'tabula saraksts grupas punkti table list groups', tab('points')],
@@ -604,14 +605,17 @@ const routeMapEditor = (() => {
             if (focus >= 0 && same && next?.tagName === tag) next.focus({ preventScroll: true });
             body.dataset.view = view + mode + selected;
         }
-        const stylePanel = () => [mapStyle(), ...routeMapLook.panel({ h, t, button, field, engine, english: ctx.english(), project: p, readOnly, change, say, target: () => styleTarget, setTarget: key => { styleTarget = key; selected = key.startsWith('id:') ? key.slice(3) : null; map?.update({ selectedId: selected }); paintPanel(); paintReadout(); } })];
+        const stylePanel = () => [mapStyle(), linesPanel(), ...routeMapLook.panel({ viewScale: near, h, t, button, field, engine, english: ctx.english(), project: p, readOnly, change, say, target: () => styleTarget, setTarget: key => { styleTarget = key; selected = key.startsWith('id:') ? key.slice(3) : null; map?.update({ selectedId: selected }); paintPanel(); paintReadout(); } })];
+        const linesPanel = () => !ctx.fixed && routes().length > 0 && h('div', { class: 'studio-mapstyle map-line-choice' }, h('h3', {}, t('Līnijas kartē', 'Lines on the map')), routeMapPath.lineChecks({ h, t, hasPath: !!foundPath(), onLines: paintLines }),
+            h('p', { class: 'muted' }, t('Maršruts un punktu secība paliek. Ko drukāt, izvēlies sadaļā «Druka».', 'The route and the point order stay. Choose what to print in “Print”.')));
         // Režģis un slāņi ir tie paši, kas kartes augšā; noformējot tos meklē šeit, un punktus tam nevajag.
         const mapStyle = () => (geo() || online()) && h('div', { class: 'studio-mapstyle' }, h('h3', {}, t('Karte un režģis', 'Map and grid')), h('div', { class: 'row' }, geo() && button([icon('grid'), h('span', {}, t('Režģis', 'Grid'))], () => openPop('grid'), 'sm'), canCut() && button(t('Režģa laukums', 'Grid area'), startGridBox, 'sm'), (online() || canUnder() || canReplace()) && button([icon('layers'), h('span', {}, t('Slāņi', 'Layers'))], () => openPop('layers'), 'sm')),
             geo() && !ownGrid() && p().grid.type !== 'none' && routeMapLook.gridPanel({ h, t, button, project: p, readOnly, change }));
         // Ceļš un grafiki ir uzreiz zem maršruta izvēles, lai tie nebūtu jāmeklē aiz garā punktu saraksta.
         const routePanel = () => { const [first, ...rest] = ctx.routePanel({ select, selected }); return ctx.route() ? [first, pathPanel(), ...rest, legs(), planPanel()] : [first, ...rest, pathPanel(), planPanel()]; };
         const pathCtx = () => ({ h, t, button, field, engine, english: ctx.english(), project: p, route: ctx.route, readOnly, change, say, fileName: ctx.fileName, spot: showSpot, redraw: () => { if (!closed) paintPanel(); },
-            busy: () => busyPath, setBusy: text => { busyPath = text; if (!closed) paintPanel(); }, closed: () => closed, straight: on => { routeMapPath.straight(on); map?.update({ project: shown() }); } });
+            busy: () => busyPath, setBusy: text => { busyPath = text; if (!closed) paintPanel(); }, closed: () => closed, onLines: paintLines });
+        const paintLines = () => { map?.update({ project: shown(), track: track() }); paintPanel(); };
         const pathPanel = () => !!engine.placeToLatLng && routeMapPath.panel(pathCtx());
         const planPanel = () => !!engine.planRoute && routeMapPlan.panel({ h, t, button, field, engine, english: ctx.english(), project: p, route: ctx.route, path: foundPath(), readOnly, change, say, explain: ctx.explain, fileName: ctx.fileName,
             drawing: mode === 'zone', draw: type => { draft = { type }; setMode('zone'); }, showZone: id => { if (innerWidth <= 900) togglePanel(false); map?.showZone?.(id); }, take: ctx.take });
@@ -723,6 +727,7 @@ const routeMapEditor = (() => {
             if (!!now !== !!button) { paintQuick(); return; }
             if (button) button.querySelector('b').textContent = '1:' + km(now);
             if (popup === 'scale') paintPop();
+            if (view === 'style' && p().look?.scaleWithMap && !side.contains(document.activeElement?.closest?.('[name=seen-size]'))) paintPanel();
         }
         function scalePop() {
             // Robežas zina dzinējs: katram kartes avotam tās ir citas.

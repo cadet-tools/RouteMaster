@@ -84,7 +84,7 @@ const routeGuide = (() => {
             if (before && byId(before) && !picked.some(q => q.id === before) && !plan.some(q => q.id === before) && !(byId(p.id).need === 'card' && picked.some(q => ['first-task', 'map-card'].includes(q.id))) && !(byId(p.id).need === 'map' && picked.some(q => q.id === 'map-own'))) plan.push({ id: before, before: true, why: [] });
             plan.push(p);
         }
-        const maybe = main.map(([x, h]) => [x, score(h, words.map(() => true))]).filter(([x, v]) => v >= 2.4 && !plan.some(p => p.id === x.id)).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([x]) => x.id);
+        const maybe = main.map(([x, h]) => [x, score(h, words.map(() => true))]).filter(([x, v]) => v >= 2.4 && !plan.some(p => p.id === x.id || byId(p.id).or === x.id)).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([x]) => x.id);
         return { words: words.length, plan, maybe, later: laterBest >= first * .8 ? later.map(([x]) => x) : [] };
     }
 
@@ -100,9 +100,11 @@ const routeGuide = (() => {
         if (!r.plan.length) return later + (r.words && !later ? `<p class="rg-none"><b>${tr('Tam scenāriju neatradu.', 'I found no scenario for that.')}</b> ${tr('Pamēģini nosaukt, ar ko strādā: karte, kartīte, grupa, rezultāti. Vai izvēlies bloku zemāk.', 'Try naming what you work with: map, card, group, results. Or choose a block below.')}</p>` : '') + maybe;
         const tours = r.plan.filter(p => byId(p.id).steps?.length);
         return later + `<div class="rg-plan"><h3>${r.plan.length > 1 ? tr('Ieteiktais ceļš', 'Suggested path') : tr('Ieteikums', 'Suggestion')}</h3><ol>${r.plan.map(p => { const x = byId(p.id);
-            return `<li><b>${link(x)}</b><small>${esc(t(x.goal))}</small>${p.before ? `<small class="rg-why">${tr('Vispirms vajag šo: tev tā vēl nav.', 'This is needed first: you do not have it yet.')}</small>` : p.why.length ? `<small class="rg-why">${tr('Jo minēji', 'Because you wrote')}: ${p.why.map(esc).join(', ')}</small>` : ''}</li>`; }).join('')}</ol>
+            return `<li><b>${link(x)}</b><small>${esc(t(x.goal))}</small>${p.before ? `<small class="rg-why">${tr('Vispirms vajag šo: tev tā vēl nav.', 'This is needed first: you do not have it yet.')}</small>` : p.why.length ? `<small class="rg-why">${tr('Jo minēji', 'Because you wrote')}: ${p.why.map(esc).join(', ')}</small>` : ''}${other(x, r.plan)}</li>`; }).join('')}</ol>
             ${tours.length ? `<button type="button" class="primary" data-guide-start="${tours.map(p => p.id).join(',')}">${tr('Sākt un vadīt mani', 'Start and guide me')}</button>` : ''}</div>` + maybe;
     }
+    // To pašu var izdarīt arī citādi: abus ceļus parāda līdzās, un katru var sākt uzreiz.
+    const other = (x, plan) => x.or && !plan.some(p => p.id === x.or) ? `<div class="rg-or"><span>${tr('Vai citādi:', 'Or another way:')}</span> <b>${link(byId(x.or))}</b><small>${esc(t(byId(x.or).goal))}</small><button type="button" class="sm" data-guide-start="${x.or}">${tr('Vadi mani šādi', 'Guide me this way')}</button></div>` : '';
     const ask = () => `<form class="rg-ask" data-guide-ask><label for="rg-q">${tr('Ko gribi izdarīt?', 'What do you want to do?')}</label>
         <div class="rg-row"><textarea id="rg-q" rows="2" maxlength="600" placeholder="${tr('Apraksti saviem vārdiem', 'Describe it in your own words')}">${esc(asked)}</textarea><button type="submit" class="primary">${tr('Atrast', 'Find')}</button></div>
         <p class="rg-hint">${tr('Tekstu izvērtē šajā pārlūkā; tas nekur netiek nosūtīts.', 'The text is evaluated in this browser; it is not sent anywhere.')}</p><div class="rg-answer" aria-live="polite">${answer(asked)}</div></form>`;

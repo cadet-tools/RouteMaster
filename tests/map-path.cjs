@@ -113,8 +113,8 @@ module.exports = async ({ browser, site }) => {
             await look('augstums');
             // Taisnes ir paslēptas, un tās var ieslēgt.
             assert.equal(await straights.count(), 0);
-            await panel.getByLabel('Rādīt arī taisnes starp punktiem').check(); assert.equal(await straights.count(), 1);
-            await panel.getByLabel('Rādīt arī taisnes starp punktiem').uncheck(); assert.equal(await straights.count(), 0);
+            await panel.getByLabel('Taisnes starp punktiem').check(); assert.equal(await straights.count(), 1);
+            await panel.getByLabel('Taisnes starp punktiem').uncheck(); assert.equal(await straights.count(), 0);
             // Pārējie grafiki; laika plāns rēķina pa ceļu, nevis taisnē.
             await panel.getByRole('button', { name: 'Stāvums', exact: true }).click();
             assert.match(await panel.locator('.path-foot').textContent(), /Stāvākais kāpums\d+ %.*Stāvāks par 10 %\d+ m/);
@@ -132,6 +132,18 @@ module.exports = async ({ browser, site }) => {
             const second = asked.length;
             await panel.getByRole('button', { name: 'Kājām', exact: true }).click(); await panel.locator('.path-stats', { hasText: 'Kājām' }).waitFor();
             assert.equal(asked.length, second);
+            // «Noformējums»: abas līnijas izslēdz un ieslēdz neatkarīgi, un izvēle paliek pēc pārlādes.
+            const goTab = name => page.locator('.map-tabs a', { hasText: name }).click(), lines = page.locator('.map-line-choice');
+            await goTab('Noformējums');
+            await lines.getByLabel('Ceļš pa ceļiem un takām').uncheck(); assert.equal(await line.count(), 0); assert.equal(await straights.count(), 0);
+            await look('linijas');
+            await lines.getByLabel('Taisnes starp punktiem').check(); assert.equal(await straights.count(), 1);
+            await lines.getByLabel('Taisnes starp punktiem').uncheck();
+            await page.reload(); await lines.waitFor({ state: 'attached' }); await page.waitForTimeout(400);
+            if (!await lines.isVisible()) await page.locator('.tool-panel').click();
+            assert.deepEqual([await line.count(), await straights.count()], [0, 0]);
+            await lines.getByLabel('Ceļš pa ceļiem un takām').check(); assert.ok(await line.count() > 0);
+            await goTab('Maršruts'); await panel.locator('.path-chart').waitFor();
             // Rokturis starp karti un paneli: ar peli, tastatūru, paliek pēc pārlādes, dubultklikšķis atjauno.
             const grip = page.locator('.studio-panel .map-divider'), size = () => page.locator('.studio-panel').evaluate((e, f) => Math.round(f ? e.offsetHeight : e.offsetWidth), phone), was = await size(), g = await grip.boundingBox();
             await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await page.mouse.down(); await page.mouse.move(g.x + g.width / 2 - (phone ? 0 : 120), g.y + g.height / 2 - (phone ? 90 : 0), { steps: 6 }); await page.mouse.up();

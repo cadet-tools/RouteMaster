@@ -202,9 +202,15 @@ const routeMapPath = (() => {
     const views = new Map(); // atvērtais grafiks katram maršrutam
     const got = new Map(); // šajā apmeklējumā jau saņemtie ceļi: veidu mainot, serverim to pašu neprasa vēlreiz
     const tried = new Set(); // ko rīks jau atjaunoja pats: pēc «Atsaukt» tas nesāk no jauna
-    const LINES = 'route-suite:v1:map-straight';
-    // Vai kartē līdzās ceļam rādīt arī taisnes starp punktiem; izvēle paliek šajā ierīcē.
-    const straight = on => { try { if (on !== undefined) localStorage.setItem(LINES, on ? '1' : ''); return localStorage.getItem(LINES) === '1'; } catch { return !!on; } };
+    // Līnijas uz ekrāna: `straight` ir taisnes starp punktiem, `path` ir atrastais ceļš. Kamēr nekas nav izvēlēts, taisnes redzamas tikai bez ceļa.
+    // Izvēle paliek šajā ierīcē; ko drukā, to izvēlas drukas sadaļā.
+    const LINES = { straight: 'route-suite:v1:map-straight', path: 'route-suite:v1:map-path-line' };
+    const chosenLine = (kind, on) => { try { if (on !== undefined) localStorage.setItem(LINES[kind], on ? '1' : '0'); return { 1: true, 0: false }[localStorage.getItem(LINES[kind])] ?? null; } catch { return on ?? null; } };
+    const lineShown = (kind, hasPath) => kind === 'path' ? chosenLine('path') !== false : chosenLine('straight') ?? !(hasPath && lineShown('path'));
+    function lineChecks({ h, t, hasPath, onLines }) {
+        const tick = (kind, text) => { const box = h('input', { type: 'checkbox', name: 'line-' + kind, checked: lineShown(kind, hasPath), onchange: () => { chosenLine(kind, box.checked); onLines(); } }); return h('label', { class: 'look-check' }, box, h('span', {}, text)); };
+        return h('div', { class: 'map-lines' }, tick('straight', t('Taisnes starp punktiem', 'Straight lines between points')), hasPath && tick('path', t('Ceļš pa ceļiem un takām', 'Path along roads and trails')));
+    }
     const keyOf = (project, route) => project.id + ' ' + route.id;
     async function find(ctx, next, again) {
         const { t, engine, english, change, say } = ctx, project = ctx.project(), route = ctx.route();
@@ -262,7 +268,6 @@ const routeMapPath = (() => {
         const actions = !readOnly && h('div', { class: 'row map-gap' }, button(busy || (ok && kind === path.kind ? t('Aprēķināt vēlreiz', 'Find again') : t('Atrast ceļu', 'Find the path')), () => find(ctx, kind, true), ok && kind === path.kind ? 'sm path-run' : 'primary path-run', { disabled: !!busy }),
             path && button(t('Noņemt ceļu', 'Remove the path'), () => { change(d => remove(d, route.id)); }, 'sm', { disabled: !!busy }));
         const sends = !readOnly && h('p', { class: 'muted' }, t('Izvēloties veidu, maršruta punktu vietas (bez nosaukumiem) nosūta kartes serveriem routing.openstreetmap.de un open-meteo.com. Ja punktus pārvieto, ceļu atjauno pats.', 'When you choose the way of travel, the places of the route points (without names) are sent to the map services routing.openstreetmap.de and open-meteo.com. If you move the points, the path is updated by itself.'));
-        const lines = h('input', { type: 'checkbox', name: 'path-straight', checked: straight(), onchange: () => ctx.straight(lines.checked) });
         if (!path || !ok) return h('div', { class: 'path-panel' }, head, h('p', { class: path ? 'map-warn' : 'muted' }, path ? t('Maršruts ir mainīts, tāpēc iepriekšējais ceļš vairs neder. Aprēķini to vēlreiz.', 'The route has changed, so the earlier path no longer fits. Find it again.')
             : t('Izvēlies, kā pārvietosies: kartē parādīsies ceļš pa ielām un takām, un šeit būs augstuma, stāvuma un posmu grafiki.', 'Choose how you will travel: the map shows the way along streets and trails, and the elevation, steepness and leg charts appear here.')), !readOnly && kinds, actions, sends);
         const info = path.heights && climbs(path.heights), timing = routeMapPlan.timingOf(project, route.id), time = seconds(path, timing, info?.up), all = total(path), direct = placesOf(engine, project, route.id).reduce((sum, at, i, list) => sum + (i ? gap(list[i - 1], at) : 0), 0);
@@ -283,13 +288,13 @@ const routeMapPath = (() => {
             h('div', { class: 'path-stats' }, stat(KIND[path.kind], m(all)), stat(t('Laiks', 'Time'), routeMapPlan.duration(show))),
             h('p', { class: 'muted' }, (path.kind !== 'air' ? t('Taisnē būtu ', 'Straight it would be ') + m(direct) + '. ' : '') + (time.own ? t('Laiks ir ar laika plāna ātrumu ', 'Time uses the time plan speed ') + String(timing.speedKmh).replace('.', english ? '.' : ',') + ' km/h' + (time.climb >= 60 ? t(' un ietver kāpumam ', ' and includes for the climb ') + routeMapPlan.duration(time.climb) : '') + '.' : t('Laiku aprēķināja ceļu serveris.', 'The time comes from the path service.'))
                 + (project.grid.simulation ? t(' Attālumi ir īstie, dabā, nevis simulētie.', ' Distances are real, on the ground, not simulated.') : '')),
-            path.kind !== 'air' && h('label', { class: 'look-check' }, lines, h('span', {}, t('Rādīt arī taisnes starp punktiem', 'Also show straight lines between points'))),
+            lineChecks({ h, t, hasPath: true, onLines: ctx.onLines }),
             ...charts(),
             path.steps.length > 0 && h('details', { class: 'path-steps' }, h('summary', {}, t('Pagriezieni', 'Turns') + ' (' + path.steps.length + ')'), h('ol', {}, path.steps.map(x => h('li', {}, button([h('span', {}, stepText(x, names[x[0] + 1], english)), x[3] > 0 && h('span', { class: 'mono muted' }, m(x[3]))].filter(Boolean), () => ctx.spot(x[4], true), 'path-step', { title: t('Rādīt vietu kartē', 'Show the place on the map'), onpointerenter: e => { if (e.pointerType === 'mouse') ctx.spot(x[4]); } }))))),
             actions,
             h('div', { class: 'row map-gap' }, button(t('Saglabāt ceļu GPX', 'Save the path as GPX'), () => { const link = h('a', { href: URL.createObjectURL(new Blob([toGpx(path, project.name + ' · ' + route.name)], { type: 'application/gpx+xml' })), download: ctx.fileName(project.name + ' ' + t('ceļš', 'path')) + '.gpx' }); link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 60000); say(t('Fails sagatavots.', 'The file is ready.')); }, 'sm')),
             h('p', { class: 'muted path-source' }, (path.kind === 'air' ? '' : t('Ceļš: ', 'Path: ') + '© OpenStreetMap contributors, FOSSGIS. ') + (info ? t('Augstums: ', 'Elevation: ') + 'Open-Meteo, Copernicus DEM. ' : '') + t('Kartītes atbildes paliek taisnē starp punktiem. Pirms izejas ceļu pārbaudi dabā.', 'Card answers stay straight lines between points. Check the path on the ground before you go.')), sends);
     }
-    return { KINDS, valid, fresh, pathOf, placesOf, parseRoute, findPath, findHeights, climbs, seconds, lengths, along, slopes, store, remove, stepText, toGpx, total, panel, follow, straight };
+    return { KINDS, valid, fresh, pathOf, placesOf, parseRoute, findPath, findHeights, climbs, seconds, lengths, along, slopes, store, remove, stepText, toGpx, total, panel, follow, lineShown, lineChecks };
 })();
 if (typeof module !== 'undefined') module.exports = routeMapPath;

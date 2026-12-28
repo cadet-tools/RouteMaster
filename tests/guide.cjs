@@ -24,6 +24,9 @@ const PHRASES = [
     ['use my pdf map and print it', ['map-own', 'map-print']],
     ['augstuma grafiks pa takām', ['^map-online', 'map-path']],
     ['mainīt režģa krāsu', ['^map-online', 'map-look']],
+    ['noņemt maršrutu no kartes', ['^map-online', 'map-lines']],
+    ['hide the route lines on the map', ['^map-online', 'map-lines']],
+    ['sagatavot maršruta kartīti', ['card']],
     ['asdf qwer', []]
 ];
 
@@ -97,6 +100,11 @@ module.exports = async ({ browser, site }) => {
     const known = await page.evaluate(() => routeGuide.scenarios.map(x => x.id)), maps = known.includes('map-own'); // the published build can be without maps
     for (const [text, wanted] of PHRASES) if (wanted.every(x => known.includes(x.replace('^', '')))) assert.deepEqual(await page.evaluate(x => routeGuide.evaluate(x).plan.map(p => (p.before ? '^' : '') + p.id), text), wanted, text);
     assert.deepEqual(await page.evaluate(() => routeGuide.evaluate('skriešana mežā ar gps').later.map(x => x.name)), ['RouteGo'], 'what the tool cannot do yet is said');
+    // Kartīti var izveidot ar roku vai no kartes: abi ceļi ir redzami un sākami.
+    if (known.includes('map-card')) {
+        await page.locator('#rg-q').fill('sagatavot maršruta kartīti'); await page.locator('.rg-ask button[type=submit]').click();
+        await page.locator('.rg-or [data-guide-start="map-card"]').waitFor(); await shot(page, 'or');
+    }
     await page.locator('#rg-q').fill('sava pdf karte <b>ar</b> mācību režģi un nosūtīt attālināti'); await page.locator('.rg-ask button[type=submit]').click();
     await page.locator('.rg-plan li').nth(maps ? 2 : 0).waitFor(); await shot(page, 'plan');
     assert.equal(await page.locator('.rg-answer b b').count(), 0, 'the text is never HTML');
@@ -145,7 +153,7 @@ module.exports = async ({ browser, site }) => {
             1: async p => { const d = p.locator('dialog[open]'), png = await p.screenshot(); await d.locator('select').first().selectOption('file'); await d.locator('input[type=file]').setInputFiles({ name: 'skola.png', mimeType: 'image/png', buffer: png }); await d.getByLabel('Nosaukums').fill('Skolas karte'); },
             4: async p => { await shot(p, 'match'); await p.getByRole('button', { name: 'Atcelt', exact: true }).last().click(); await p.getByRole('button', { name: 'Noteikt tikai mērogu', exact: true }).waitFor(); await p.locator('.rg-card [data-rg=next]').click(); }
         } });
-        await run('map-plan'); await run('map-path'); await run('map-look'); await run('map-print'); await run('printer'); await run('map-card'); await run('map-simgrid');
+        await run('map-plan'); await run('map-path'); await run('map-look'); await run('map-lines'); await run('map-print'); await run('printer'); await run('map-card'); await run('map-simgrid');
     }
     await ctx.close();
 

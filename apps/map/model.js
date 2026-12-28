@@ -8,7 +8,7 @@ const routeMapModel = (handoff => {
         fields: Object.freeze({ from: 'grade', to: 'grade', angle: 'grade', distance: 'grade', legend: 'given', notes: 'off', mark: 'off' })
     });
     const { MapError, fail, need, copy, isObject, isId, text, count, within, time, sha, shape, list, parse, checkSimulation, MAX_LEGS, MAX_JSON, DIGITS } = handoff.kit;
-    const VERSION = 7, MAX_POINTS = 500, GRIDS = ['none', 'lks92', 'mgrs'];
+    const VERSION = 8, MAX_POINTS = 500, GRIDS = ['none', 'lks92', 'mgrs'];
 
     function checkSource(source) {
         need(isObject(source) && ['online', 'image', 'pdf'].includes(source.kind), 'source.kind');
@@ -41,7 +41,8 @@ const routeMapModel = (handoff => {
         for (const key of ['sizeMm', 'lineMm']) need(style[key] === null || within(style[key], ...LOOK[key]), at + '.' + key);
     }
     function checkLook(look, points) {
-        shape(look, ['base', 'points', 'symbols', ...['scaleWithMap', 'gridColor'].filter(key => key in look)], 'look');
+        shape(look, ['base', 'points', 'symbols', ...['scaleWithMap', 'scaleAt', 'gridColor'].filter(key => key in look)], 'look');
+        need(!('scaleAt' in look) || look.scaleWithMap === true && within(look.scaleAt, 10, 1e7), 'look.scaleAt'); // v8: mērogs, kurā simboli ekrānā ir savā izmērā
         need(!('gridColor' in look) || hex(look.gridColor), 'look.gridColor'); // v7: režģa krāsa kartē
         need(!('scaleWithMap' in look) || look.scaleWithMap === true, 'look.scaleWithMap');
         if (look.base !== null) checkStyle(look.base, 'look.base');
@@ -174,7 +175,7 @@ const routeMapModel = (handoff => {
     const CONTENT = ['name', 'source', 'grid', 'layers', 'points', 'groups', 'routes', 'participantView', 'printProfiles'];
     const contentKeys = p => [...CONTENT, ...['look', 'plan'].filter(key => key in p)];
     // No v4 noformējums drīkst būt vai nebūt; v2 un v3 to nozīmē. v6 nozīmē plānu un pieļauj arī simulāciju un karti tikai ar mērogu.
-    const versionOf = p => p.look?.gridColor || p.plan?.paths ? 7 : p.plan ? 6 : p.source.georef === 'scaled' ? 5 : p.grid.simulation ? 4 : p.look?.scaleWithMap ? 3 : 'look' in p ? 2 : 1;
+    const versionOf = p => p.look?.scaleAt ? 8 : p.look?.gridColor || p.plan?.paths ? 7 : p.plan ? 6 : p.source.georef === 'scaled' ? 5 : p.grid.simulation ? 4 : p.look?.scaleWithMap ? 3 : 'look' in p ? 2 : 1;
     const lookIn = (v, p) => v > 3 ? 'look' in p : v > 1;
     const planIn = (v, p) => v > 6 ? 'plan' in p : v === 6;
     function header(value, schema) {

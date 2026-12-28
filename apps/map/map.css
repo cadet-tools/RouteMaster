@@ -562,12 +562,16 @@
 .map-divider.is-dragged::after{animation:none}
 @keyframes map-divider{0%,30%{opacity:.4;transform:none}85%,100%{opacity:0;transform:scale(2.1,1.24)}}
 @media (any-pointer:coarse){.map-divider{left:-20px;width:40px}}
+.map-divider-label{position:absolute;z-index:2;right:calc(100% + 2px);top:50%;transform:translateY(-50%);width:max-content;max-width:180px;padding:8px 10px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:.86rem;font-weight:600;line-height:1.3;pointer-events:none;opacity:0;transition:opacity .2s}
+.map-divider-label.is-new{opacity:1}
+@media (hover:hover){.map-divider:not(.is-dragged):is(:hover,:focus-visible) .map-divider-label{opacity:1}}
 .map-print>.map-divider{position:relative;left:auto;grid-area:1/2;justify-self:start;align-self:stretch;margin-left:-23px}
 @media (min-width:901px){.map-print>.map-print-main{grid-area:1/1}.map-print>.map-print-side{grid-area:1/2}}
 @media (max-width:900px),(max-height:559px){.map-print>.map-divider{display:none}}
 /* Telefonā panelis ir apakšā, tāpēc rokturis ir guļus. */
 @media (max-width:900px) and (min-height:560px),(max-width:559px){
     .studio-panel>.map-divider{inset:-16px 0 auto;width:auto;height:32px;justify-self:center;margin-inline:auto;width:120px;cursor:row-resize}
+    .studio-panel>.map-divider .map-divider-label{right:auto;left:50%;top:auto;bottom:calc(100% + 2px);transform:translateX(-50%);max-width:min(320px,86vw)}
     .studio-panel>.map-divider::before,.studio-panel>.map-divider::after{width:68px;height:14px}
     .studio-panel>.map-divider::before{background:linear-gradient(var(--accent-ink),var(--accent-ink)) center/24px 2px no-repeat var(--accent)}
     .studio-panel>.map-divider:is(:hover,:focus-visible,.is-dragged)::before{width:84px;height:14px}
@@ -585,3 +589,6 @@
 .path-bars>div>i{grid-column:1/-1;height:10px;border-radius:10px;background:var(--accent-soft);overflow:hidden}
 .path-bars i i{display:block;height:100%;border-radius:10px;background:var(--accent)}
 .path-panel>.look-check{font-size:14.5px}
+/* Kartes darbvietā divi pirksti maina karti, nevis visu lapu: palielināta lapa aizbīdīja pogas aiz ekrāna malas. */
+.map-page:has(.studio),body:has(.vcm-online){touch-action:pan-x pan-y;overscroll-behavior:none}
+.map-lines{display:grid;margin-top:8px}

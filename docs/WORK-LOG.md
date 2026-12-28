@@ -1,5 +1,20 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-28 · Labojumi pēc īsās aprobācijas (5.19.492)
+
+Īpašnieks aizpildīja īso aprobāciju (5.19.490): «Vispirms jāizlabo», astoņi soļi ar septiņām piezīmēm. Publiskā 5.18.0 nav mainīta. Dzinējs 0.29.0.
+
+- **Adata kalibrēšanā**: atrasto vietu tiešsaistes kartē rāda tā pati adata, kas Studio kartē. Klikšķis iet tai cauri, jo punktu liek tieši smailē.
+- **Līnijas**: «Noformējums» → «Līnijas kartē» atsevišķi ieslēdz un izslēdz taisnes un atrasto ceļu. Maršruts paliek. Izvēle glabājas ierīcē.
+- **Rokturis**: pie tā uz brīdi ir uzraksts, ko tas maina; vēlāk uzraksts parādās, uzvedot peli.
+- **Druka**: lapa ir redzama vienmēr. Ja vajag, sarūk brīvā mala; ja neietilpst pats maršruts, lapa ir tā vidū ar paskaidrojumu. Savai kartei ir poga «Visa karte lapā». Mērogu rīks pats nemaina. Labots arī uzraksts, kas pēc mēroga maiņas rādīja iepriekšējo mērogu.
+- **Simbolu izmērs**: ieslēdzot «mērogojas kopā ar karti», simboli paliek tādi, kādi ir; blakus ir «Izmērs kartē» un «Līnijas biezums». Jauns lauks `look.scaleAt`, shēma v8.
+- **Telefons**: divi pirksti uz pogām vai paneļa palielināja visu lapu, un pogas aizbīdījās aiz ekrāna. Tagad lapa paliek savā izmērā.
+- **Ceļvedis**: jauns scenārijs «Paslēp vai noņem maršrutu no kartes»; kartītei redzami abi ceļi, ar roku un no kartes.
+- **Atrasts testējot un izlabots**: karti ar režģa krāsu vai atrastu ceļu nevarēja nodot dalībniekam.
+- **Atbildes**: 300 nejaušos maršrutos koordinātas, leņķi un attālumi bez atšķirības sakrīt ar publisko dzinēju 0.20.4.
+- Testi: jauns `map-remarks`; `map-calibrate` tagad sagaida, līdz karte apstājas. Nav pārbaudīts: īsts telefons (arī iPhone), Firefox un Safari, papīrs.
+
 ## 2026-12-27 · Maršruta grafiki, ceļš uzreiz un rokturis (5.19.490)
 
 Īpašnieka piezīmes par 5.19.489: nav redzami grafiki; mainot veidu, kartē paliek taisne; vajag RouteWrite rokturi; kas kontrolē sarkano raustīto līniju. Iemesls pirmajām divām: ceļš un grafiks parādījās tikai pēc atsevišķas pogas «Atrast ceļu» garā paneļa lejā.

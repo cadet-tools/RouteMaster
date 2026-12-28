@@ -19,7 +19,12 @@ const routeMapLook = (() => {
         if (ids) for (const id of ids) delete look.points[id];
         else { look.base = null; look.points = {}; }
     }
-    function setScaling(d, on) { if (on) at(d).scaleWithMap = true; else if (d.look) delete d.look.scaleWithMap; }
+    // Ieslēdzot simboli paliek tik lieli, kādi tie ir pašlaik (`scale` ir skata mērogs); no tā brīža tie aug un sarūk līdzi kartei.
+    const scaleOf = scale => Math.min(1e7, Math.max(10, Math.round(scale)));
+    function setScaling(d, on, scale) { if (on) Object.assign(at(d), { scaleWithMap: true, ...(scale && { scaleAt: scaleOf(scale * (d.look?.base?.sizeMm ? 1 : 1.3)) }) }); /* bez izvēlēta izmēra simbols ekrānā ir ap 8 mm */ else if (d.look) { delete d.look.scaleWithMap; delete d.look.scaleAt; } }
+    // Cik liels simbols kartē ir tagad, milimetros; izdrukas izmēru (`sizeMm`) tas nemaina.
+    const seenMm = (look, sizeMm, scale) => sizeMm * (look.scaleAt || 25000) / scale;
+    function setSeen(d, sizeMm, scale, mm) { at(d).scaleAt = scaleOf(mm / sizeMm * scale); }
     // Režģa krāsa kartē. Drukas lapas, kurām nav savas krāsas, mainās līdzi; null atjauno parasto.
     const GRID_COLOR = '#1E5F96'; // tā pati, ko drukā lieto pēc noklusējuma (print.js)
     function setGridColor(d, value) {
@@ -77,7 +82,7 @@ const routeMapLook = (() => {
         const role = (key, name) => { const ids = p.points.filter(x => x.role === key).map(x => x.id); return ids.length ? [[key, name, ids]] : []; };
         return [['all', t('Visi punkti', 'All points'), null], ...role('start', t('Starts', 'Start')), ...role('control', t('Kontrolpunkti', 'Controls')), ...role('finish', t('Finišs', 'Finish')), ...p.points.map(x => ['id:' + x.id, x.name, [x.id]])];
     }
-    function panel({ h, t, button, field, engine, english, project, readOnly, change, say, target, setTarget }) {
+    function panel({ h, t, button, field, engine, english, project, readOnly, change, say, target, setTarget, viewScale = () => null }) {
         const p = project(), list = targets(p, t), chosen = list.find(([key]) => key === target()) || list[0], ids = chosen[2];
         const style = styleOf(p, ids && ids[0]);
         const same = ids ? p.points.filter(x => ids.includes(x.id)) : p.points, symbol = same.length && same.every(x => x.symbol === same[0].symbol) ? same[0].symbol : null;
@@ -98,14 +103,18 @@ const routeMapLook = (() => {
             const input = h('input', { type: 'range', min, max, step, value: now, disabled: readOnly, 'aria-label': label, oninput: () => { out.textContent = text(input.value); }, onchange: () => change(d => setStyle(d, ids, key, +(+input.value).toFixed(2))) });
             return h('label', { class: 'look-slider' }, h('span', {}, label, h('span', { class: 'spacer' }), out), input);
         };
+        // Izmērs kartē ir pie paša ķeksīša: «Izmērs izdrukā» zemāk ekrāna izmēru šajā režīmā nenosaka tieši.
+        const now = p.look?.scaleWithMap && viewScale(), paper = style.sizeMm ?? SHOWN.sizeMm, inUse = now && seenMm(p.look, paper, now), mm = v => v.toLocaleString(english ? 'en' : 'lv-LV', { maximumFractionDigits: 1 }) + ' mm';
+        const seenOut = h('span', { class: 'mono' }, now ? mm(inUse) : ''), seen = now && h('input', { type: 'range', name: 'seen-size', min: 1, max: 30, step: .5, value: Math.min(30, Math.max(1, inUse)), disabled: readOnly, 'aria-label': t('Izmērs kartē', 'Size on the map'), oninput: () => { seenOut.textContent = mm(+seen.value); }, onchange: () => change(d => setSeen(d, paper, viewScale() || now, +seen.value)) });
         const styled = ids ? ids.some(id => p.look?.points[id]) : p.look?.base || Object.keys(p.look?.points || {}).length;
-        const flat = p.source.georef === 'none', scaling = h('input', { type: 'checkbox', checked: !!p.look?.scaleWithMap, disabled: readOnly || flat, onchange: () => { if (!change(d => setScaling(d, scaling.checked))) scaling.checked = !scaling.checked; } });
+        const flat = p.source.georef === 'none', scaling = h('input', { type: 'checkbox', checked: !!p.look?.scaleWithMap, disabled: readOnly || flat, onchange: () => { if (!change(d => setScaling(d, scaling.checked, viewScale()))) scaling.checked = !scaling.checked; } });
         return [
             h('h3', {}, t('Punkti', 'Points')),
             h('div', { class: 'map-checks' }, h('label', {}, scaling, t('Kontrolpunktu simboli mērogojas kopā ar karti', 'Point symbols scale with the map'))),
             h('p', { class: 'muted' }, flat ? t('Vispirms kalibrē karti: bez mēroga simboli tai līdzi nemainās.', 'Calibrate the map first: without a scale the symbols cannot follow it.')
-                : p.look?.scaleWithMap ? t('Tuvinot simboli aug, tālinot sarūk. Zemāk izvēlētais izmērs ir spēkā mērogā 1:25 000. Izdruku tas nemaina.', 'Symbols grow as you zoom in and shrink as you zoom out. The size below applies at 1:25 000. Prints do not change.')
+                : p.look?.scaleWithMap ? t('Tuvinot simboli aug, tālinot sarūk. Ar slīdni izvēlies, cik lieli tie ir tagad redzamajā tuvinājumā. Izdruku tas nemaina.', 'Symbols grow as you zoom in and shrink as you zoom out. Use the slider to choose their size at the zoom you see now. Prints do not change.')
                     : t('Simboli ekrānā vienmēr ir vienā izmērā. Izdruku slēdzis nemaina.', 'Symbols keep one size on the screen. The switch does not change prints.')),
+            ...(now ? [h('label', { class: 'look-slider' }, h('span', {}, t('Izmērs kartē', 'Size on the map'), h('span', { class: 'spacer' }), seenOut), seen), slider('lineMm', t('Līnijas biezums', 'Line width'), .1, 2, .05)] : []),
             none ? h('p', { class: 'muted' }, t('Kartē vēl nav punktu. Krāsas un izmērs būs visiem punktiem, ko liksi; formu varēs mainīt, kad punkti būs.', 'The map has no points yet. The colours and size will apply to all points you place; the shape can be changed once there are points.')) : field(t('Ko noformēt', 'What to style'), h('select', { onchange: e => setTarget(e.target.value) }, list.map(([key, name]) => h('option', { value: key, selected: key === chosen[0] }, name)))),
             !none && h('h3', {}, t('Forma', 'Shape')),
             !none && h('div', { class: 'look-shapes', role: 'group', 'aria-label': t('Forma', 'Shape') }, names.map(([id, name]) => shape(id, name))),
@@ -115,9 +124,9 @@ const routeMapLook = (() => {
             own.some(s => s.id === symbol) && !readOnly && h('div', { class: 'row' }, button(t('Labot simbolu', 'Edit symbol'), () => draw({ h, t, button, field, project: p, edit: own.find(s => s.id === symbol), save: s => change(d => saveSymbol(d, s)) }), 'sm'),
                 button(t('Dzēst simbolu', 'Delete symbol'), () => { if (change(d => removeSymbol(d, symbol))) say(t('Simbols dzēsts. To var atsaukt.', 'Symbol deleted. You can undo this.')); }, 'sm danger')),
             ...(engine.symbolSvg ? [h('h3', {}, t('Krāsas', 'Colours')), color('color', t('Simbols', 'Symbol')), color('labelColor', t('Nosaukums', 'Name')), color('labelOutline', t('Nosaukuma kontūra', 'Name outline')),
-                h('h3', {}, t('Izmērs', 'Size')), slider('sizeMm', t('Simbola izmērs', 'Symbol size'), 3, 20, .5), slider('lineMm', t('Līnijas biezums', 'Line width'), .1, 2, .05),
+                h('h3', {}, now ? t('Izmērs izdrukā', 'Size in print') : t('Izmērs', 'Size')), slider('sizeMm', t('Simbola izmērs', 'Symbol size'), 3, 20, .5), !now && slider('lineMm', t('Līnijas biezums', 'Line width'), .1, 2, .05),
                 !readOnly && h('div', {}, button(t('Atjaunot noklusējumu', 'Restore the default'), () => change(d => clear(d, ids)), 'sm', { disabled: !styled })),
-                h('p', { class: 'muted' }, p.look?.scaleWithMap ? t('Izmērs ir milimetros uz papīra. Ekrānā tāds tas ir mērogā 1:25 000.', 'Sizes are millimetres on paper. The screen shows that size at 1:25 000.') : t('Izmērs ir milimetros uz papīra. Tāds pats izskats būs ekrānā un PDF kartē.', 'Sizes are millimetres on paper. The screen and the PDF map look the same.'))] : []),
+                h('p', { class: 'muted' }, p.look?.scaleWithMap ? t('Milimetri uz papīra.', 'Millimetres on paper.') : t('Izmērs ir milimetros uz papīra. Tāds pats izskats būs ekrānā un PDF kartē.', 'Sizes are millimetres on paper. The screen and the PDF map look the same.'))] : []),
         ];
     }
     // Zīmēšanas logs: vilkumi 36 × 36 laukumā, kura vidus ir punkta vieta.

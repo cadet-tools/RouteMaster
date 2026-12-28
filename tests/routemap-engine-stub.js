@@ -27,7 +27,7 @@ window.mapEngine = (() => {
             const p = project.printProfiles.find(x => x.id === id), [w, h] = { A4: [210, 297], A3: [297, 420] }[p.page.size], size = p.page.orientation === 'portrait' ? [w, h] : [h, w];
             const pts = project.points.map(x => project.source.georef === 'none' ? { e: 0, n: 0 } : toGrid(x.pos));
             if (!pts.length) throw Object.assign(Error('Kartē nav punktu.'), { code: 'no-points' });
-            const span = k => p.extent.scale ? (Math.max(...pts.map(x => x[k])) - Math.min(...pts.map(x => x[k])) + 2 * p.extent.paddingM) * 1000 / p.extent.scale : 0;
+            const span = k => p.extent.scale && p.extent.area !== 'center' ? (Math.max(...pts.map(x => x[k])) - Math.min(...pts.map(x => x[k])) + 2 * p.extent.paddingM) * 1000 / p.extent.scale : 0;
             if (p.extent.mode === 'fit' && project.source.georef !== 'none') return { ok: true, plan: { size, title: p.text.title, page: { widthMm: size[0], heightMm: size[1] }, scale: 13700, plane: 'lks92', rotationDeg: 0, frame: { x: 12, y: 21, w: size[0] - 24, h: size[1] - 50 }, center: { e: 507000, n: 313000 }, warnings: [{ code: 'fit-scale', message: 'Mērogs ir aprēķināts.' }] } };
             const needed = { widthMm: span('e') + 20, heightMm: span('n') + 20 };
             return needed.widthMm <= size[0] && needed.heightMm <= size[1] ? { ok: true, plan: { size, title: p.text.title, page: { widthMm: size[0], heightMm: size[1] }, scale: p.extent.scale, plane: 'lks92', rotationDeg: p.extent.rotationDeg || 0, frame: { x: 12, y: 21, w: size[0] - 24, h: size[1] - 50 }, center: p.extent.area === 'center' ? p.extent.center : { e: 507000, n: 313000 } } } : { ok: false, reason: 'does-not-fit', needed };

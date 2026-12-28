@@ -407,8 +407,17 @@ const routeMapUI = (() => {
         const SPLIT = 'route-suite:v1:map-split', split = (() => { try { return JSON.parse(localStorage.getItem(SPLIT)) || {}; } catch { return {}; } })();
         const paintSplit = () => { for (const [name, key] of [['--side', 'w'], ['--tall', 'h']]) if (split[key] > 0) document.documentElement.style.setProperty(name, split[key] + 'px'); else document.documentElement.style.removeProperty(name); };
         paintSplit();
+        // iPhone pārlūkā tāda pati aizsardzība kā `touch-action`: divi pirksti tuvina karti, nevis lapu.
+        document.addEventListener('gesturestart', e => { if (document.querySelector('.map-page .studio, .vcm-online')) e.preventDefault(); }, { passive: false });
+        let hintUntil = 0;
         function divider(panel) {
             const bar = h('div', { class: 'map-divider', role: 'separator', tabindex: 0, 'aria-label': t('Kartes un paneļa izmērs', 'Map and panel size'), title: t('Pavelc, lai mainītu kartes un paneļa izmēru; dubultklikšķis atjauno sākuma izmēru', 'Drag to change the size of the map and the panel; double-click restores the original size') });
+            // Uzraksts pasaka, ko rokturis maina. To rāda uz brīdi, kamēr rokturis vēl nav lietots, un vēlāk, kad uz tā uzved peli.
+            const isNew = () => { try { return !localStorage.getItem(SPLIT); } catch { return false; } };
+            if (isNew()) hintUntil ||= Date.now() + 15000;
+            const left = hintUntil - Date.now(), label = h('span', { class: 'map-divider-label' + (isNew() && left > 0 ? ' is-new' : ''), 'aria-hidden': 'true' }, t('Pavelc: karte lielāka vai iestatījumi platāki', 'Drag: larger map or wider settings'));
+            if (left > 0) setTimeout(() => label.classList.remove('is-new'), left);
+            bar.append(label);
             const flat = () => getComputedStyle(bar).cursor === 'row-resize', side = () => (panel || bar.parentElement).getBoundingClientRect();
             const tell = () => { const f = flat(), box = side(); bar.setAttribute('aria-orientation', f ? 'horizontal' : 'vertical'); bar.setAttribute('aria-valuemin', 0); bar.setAttribute('aria-valuemax', 100); bar.setAttribute('aria-valuenow', Math.round(f ? box.height / innerHeight * 100 : box.width / innerWidth * 100)); };
             const save = () => { // glabā to, kas tiešām redzams: robežas nosaka lapas stils
@@ -420,7 +429,7 @@ const routeMapUI = (() => {
             let start = null;
             bar.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); const box = side(); start = { x: e.clientX, y: e.clientY, w: box.width, h: box.height }; bar.setPointerCapture(e.pointerId); bar.classList.add('is-dragged'); });
             bar.addEventListener('pointermove', e => { if (!start) return; if (flat()) split.h = Math.max(1, start.h + start.y - e.clientY); else split.w = Math.max(1, start.w + start.x - e.clientX); paintSplit(); });
-            bar.addEventListener('lostpointercapture', () => { if (!start) return; start = null; bar.classList.remove('is-dragged'); save(); });
+            bar.addEventListener('lostpointercapture', () => { if (!start) return; start = null; bar.classList.remove('is-dragged'); label.classList.remove('is-new'); save(); });
             bar.addEventListener('dblclick', () => { delete split[flat() ? 'h' : 'w']; save(); });
             bar.addEventListener('focus', tell);
             bar.addEventListener('keydown', e => {

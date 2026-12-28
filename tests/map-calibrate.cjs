@@ -55,7 +55,17 @@ module.exports = async ({ browser, site }) => {
             const { widthPx, heightPx } = (await project()).source, b = await page.locator('.vcm-picture img.leaflet-image-layer').first().boundingBox();
             return [b.x + at.x / widthPx * b.width, b.y + at.y / heightPx * b.height];
         };
+        // On a busy computer the tiles of the previous view are still there for a moment: the answer has to stay the same.
         const onOnline = async place => {
+            for (let last = '', still = 0, i = 0; i < 60; i++) {
+                const at = await onTile(place), now = at.map(Math.round).join();
+                still = now === last ? still + 1 : 0; last = now;
+                if (still >= 3) return at;
+                await page.waitForTimeout(60);
+            }
+            throw Error('the online map does not stand still');
+        };
+        const onTile = async place => {
             await page.locator('.vcm-online img.leaflet-tile').first().waitFor();
             return page.evaluate(place => {
                 const { lat, lng } = mapEngine.geo.fromPlane(place, 'lks92');

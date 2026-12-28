@@ -224,7 +224,7 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             const scaling = page.getByLabel('Kontrolpunktu simboli mērogojas kopā ar karti');
             await scaling.check();
             await said('Saglabāts.');
-            assert.deepEqual(await page.evaluate(() => { const p = [...mapEngine.open][0].project(); return [p.v, p.look.scaleWithMap]; }), [3, true]);
+            assert.deepEqual(await page.evaluate(() => { const p = [...mapEngine.open][0].project(); return [p.v, p.look.scaleWithMap, p.look.scaleAt > 0]; }), [8, true, true]);
             await look('merogojas');
             await scaling.uncheck();
             assert.equal(await page.evaluate(() => [...mapEngine.open][0].project().v), 1);
@@ -339,12 +339,18 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             await sections();
             const scale = page.locator('.map-print-side .map-field', { hasText: 'Mērogs' }).locator('select');
             assert.equal(await scale.inputValue(), '25000');
+            // Šaurākā brīvā mala ap maršrutu vien lapu neaptur; ja neietilpst pats maršruts, lapu tomēr rāda un pasaka to.
             await scale.selectOption('10000');
-            await page.getByText('Karte neietilpst lapā').waitFor();
-            // Lēnā datorā «toggle» notikums atnāk pēc pārzīmēšanas, un tikko atvērtās sadaļas atkal ir ciet.
+            await page.locator('.stub-sheet').waitFor();
+            assert.equal(await page.getByText('Viss maršruts lapā neietilpst').count(), 0);
             await sections();
             await page.getByRole('button', { name: 'Iestatīt mērogu 1:25' }).waitFor();
-            assert.equal(await scale.inputValue(), '10000');
+            await scale.selectOption('5000');
+            await page.getByText('Viss maršruts lapā neietilpst').waitFor();
+            assert.ok(await page.locator('.stub-sheet').count(), 'the page stays visible');
+            // Lēnā datorā «toggle» notikums atnāk pēc pārzīmēšanas, un tikko atvērtās sadaļas atkal ir ciet.
+            await sections();
+            assert.equal(await scale.inputValue(), '5000');
             await press('1:25 000');
             await page.locator('.stub-sheet').waitFor();
             assert.equal(await scale.inputValue(), '25000');

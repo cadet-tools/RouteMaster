@@ -46,7 +46,8 @@ const routeMapParticipant = (() => {
     const checkStyle = s => need(Array.isArray(s) && s.length === 5 && s.slice(0, 3).every(hex) && (s[3] === null || within(s[3], 3, 20)) && (s[4] === null || within(s[4], .1, 2)), 'look');
     // v3 pievieno `scaleWithMap: true`: simboli ekrānā aug un sarūk līdzi kartei.
     function checkLook(look, points, v) {
-        shape(look, ['base', 'points', 'symbols', ...(v === 3 || v > 3 && 'scaleWithMap' in look ? ['scaleWithMap'] : [])], 'look');
+        shape(look, ['base', 'points', 'symbols', ...(v === 3 || v > 3 && 'scaleWithMap' in look ? ['scaleWithMap'] : []), ...('scaleAt' in look ? ['scaleAt'] : [])], 'look');
+        need(!('scaleAt' in look) || look.scaleWithMap === true && within(look.scaleAt, 10, 1e7), 'look.scaleAt');
         need(!('scaleWithMap' in look) || look.scaleWithMap === true, 'look.scaleWithMap');
         if (look.base !== null) checkStyle(look.base);
         need(Array.isArray(look.points) && look.points.every(x => Array.isArray(x) && x.length === 2 && Number.isSafeInteger(x[0]) && x[0] >= 0 && x[0] < points), 'look.points');
@@ -63,10 +64,10 @@ const routeMapParticipant = (() => {
     function packLook(look, points) {
         const used = new Set(points.map(p => p.symbol));
         const out = { base: look.base && packStyle(look.base), points: points.flatMap((p, i) => look.points[p.id] ? [[i, packStyle(look.points[p.id])]] : []),
-            symbols: look.symbols.filter(s => used.has(s.id)).map(({ id, strokes }) => ({ id, strokes: strokes.map(x => [x.color, x.width, x.points.flatMap(({ x: a, y: b }) => [a, b])]) })), ...(look.scaleWithMap && { scaleWithMap: true }) };
+            symbols: look.symbols.filter(s => used.has(s.id)).map(({ id, strokes }) => ({ id, strokes: strokes.map(x => [x.color, x.width, x.points.flatMap(({ x: a, y: b }) => [a, b])]) })), ...(look.scaleWithMap && { scaleWithMap: true, ...(look.scaleAt && { scaleAt: look.scaleAt }) }) };
         return out.base || out.points.length || out.symbols.length || out.scaleWithMap ? out : null;
     }
-    const openLook = look => ({ ...(look.scaleWithMap && { scaleWithMap: true }), base: look.base && openStyle(look.base), points: Object.fromEntries(look.points.map(([i, s]) => ['p-' + (i + 1), openStyle(s)])),
+    const openLook = look => ({ ...(look.scaleWithMap && { scaleWithMap: true, ...(look.scaleAt && { scaleAt: look.scaleAt }) }), base: look.base && openStyle(look.base), points: Object.fromEntries(look.points.map(([i, s]) => ['p-' + (i + 1), openStyle(s)])),
         symbols: look.symbols.map(({ id, strokes }) => ({ id, name: id, strokes: strokes.map(([color, width, v]) => ({ color, width, points: v.flatMap((x, i) => i % 2 ? [] : [{ x, y: v[i + 1] }]) })) })) });
     const hasLook = data => data.v > 3 ? 'look' in data : data.v > 1;
     function validate(data) {
@@ -137,7 +138,7 @@ const routeMapParticipant = (() => {
     // `answers`: koordinātu sistēma, kurā ir kartītes dotie un vērtētie skaitļi. MGRS ir tikai vadītāja kartes slānis,
     // tāpēc uzdevumā dalībnieks redz to režģi, kurā viņu vērtē. Bez šīs izvēles režģis paliek kā versijā (agrāk izdotiem uzdevumiem).
     function from(published, { show = {}, routeId = null, answers = null } = {}) {
-        need(isObject(published) && published.schema === 'map.published' && [1, 2, 3, 4, 5, 6].includes(published.v), 'published');
+        need(isObject(published) && published.schema === 'map.published' && [1, 2, 3, 4, 5, 6, 7, 8].includes(published.v), 'published');
         const { snapshot: s } = published, view = { ...s.participantView, ...show }, { source } = s, online = source.kind === 'online';
         for (const key of ['points', 'names', 'route', 'grid']) need(typeof view[key] === 'boolean', 'show.' + key);
         // PDF failā var būt arī citas lapas, tāpēc oriģinālu dalībniekam nedod.
@@ -184,7 +185,7 @@ const routeMapParticipant = (() => {
         const routes = data.routes.map((r, i) => ({ id: 'r-' + (i + 1), name: 'Maršruts ' + (i + 1), pointIds: r.map(xy => at.get(xy.join()) || add('', 'circle', xy)) }));
         const grid = { ...(online || image).grid }, now = '2000-01-01T00:00:00.000Z';
         return {
-            schema: 'map.project', v: data.v, id: data.id, name: 'Uzdevuma karte', status: 'active', revision: 1, created: now, updated: now, copiedFrom: null,
+            schema: 'map.project', v: data.look?.scaleAt ? 8 : data.v, id: data.id, name: 'Uzdevuma karte', status: 'active', revision: 1, created: now, updated: now, copiedFrom: null,
             source: online ? { kind: 'online', layerId: online.layerId, georef: 'georeferenced', rights } : { kind: 'image', assetId: image.assetId, sha256: image.sha256, fileName: 'karte', page: null, widthPx: image.widthPx, heightPx: image.heightPx, georef: data.v === 5 ? 'scaled' : image.calibration ? 'calibrated' : 'none', calibration: image.calibration, rights },
             grid, layers: online ? [online.layerId, ...online.overlays].map(id => ({ id, visible: true, opacity: 1 })) : [],
             points, groups: [], routes, view: null,

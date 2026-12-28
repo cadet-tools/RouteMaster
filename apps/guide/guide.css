@@ -89,3 +89,5 @@ header .rg-btn { display:inline-flex; align-items:center; gap:.4rem; width:auto;
 .rg-hide { min-height:36px; margin:-6px .35rem -6px 0; padding:.2rem .7rem; font-size:.9rem; }
 .rg-card.tucked { width:auto; padding:0; border:0; border-radius:999px; background:none; }
 .rg-card.tucked button { min-height:44px; margin:0; padding:.4rem 1rem; border:2px solid #E8590C; border-radius:999px; background:var(--surface); color:var(--ink); }
+
+.rg-or{margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;display:grid;gap:4px;justify-items:start}
