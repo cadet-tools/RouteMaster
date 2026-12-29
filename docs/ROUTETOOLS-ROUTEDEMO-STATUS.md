@@ -126,7 +126,8 @@ Atver testa adresi datorā pie tāfeles vai projektora, pēc tam 9. punktu atkā
 ## 12. Atvērtie īpašnieka lēmumi
 
 - Seši metodikas jautājumi ir atbildēti un ieviesti ([lēmumi](LEARNING-MATERIALS.md#1-tēmas)).
-- Apzīmējumu avoti un tiesības: [trūkstošie dokumenti](MAP-SYMBOLS.md#5-avoti-tiesības-un-trūkstošie-dokumenti). Bez tiem nākamās sistēmas nesāk.
+- **Pāreja uz Studio apzīmējumiem**: adapteris un ID kartējums gatavs, bet neaktīvs, līdz koordinēti nomaina dzinēju uz 0.38 ([kārtība](LEARNING-SYMBOLS.md)). Pēc maiņas atkārto `route-demo`, `route-tools`, `tools-matrix` un RouteLab testus.
+- Apzīmējumu avoti un tiesības: [trūkstošie dokumenti](LEARNING-SYMBOLS.md#5-avoti-tiesības-un-trūkstošie-dokumenti). Bez tiem nākamās sistēmas nesāk.
 - Kad slēgt V2 vidi (L13) un kur pastāvīgi dzīvo tāfeles pirmkods (L14).
 
 ## 13. Nākamā darbība

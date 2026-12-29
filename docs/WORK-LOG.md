@@ -1,8 +1,16 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-29 · Mācību apzīmējumi pāriet uz Studio bibliotēku (zars `claude/project-thread-8yfqub`)
+
+- **Īpašnieka lēmums**: Studio bibliotēka (522 zīmes) ir galvenā visai saimei; atsevišķus oficiālo zīmju zīmējumus vairs neveido.
+- **Adapteris** `apps/learning-content/symbols-studio.js`: Studio komplekti kļūst par `routeSymbols` sistēmām, līgums nemainās. Vecās 85 zīmes: 51 tā pati, 17 tuvākā, 17 Studio nav ([kartējums](LEARNING-SYMBOLS.md#3-vecie-id-un-studio-numuri)).
+- **Saderība**: `lgia-topo50@3` ir iesaldēta ar kontrolsummu; 9000 uzdevumi ir identiski `00f26b2`.
+- **Tēma**: sistēmas izvēle, ja to ir vairākas; avots, izdevums un tulkojuma statuss katrai. Dokuments pārsaukts par `LEARNING-SYMBOLS.md`, jo Studio zarā ir savs `MAP-SYMBOLS.md`.
+- **Pārbaudīts** automātiski: `route-demo` ar dzinēju 0.32.0; `route-demo` un `route-tools` ar Studio dzinēju 0.38.0 (`07c6184`). **Atvērts**: dzinēja maiņa (koordinēti), LĢIA saskaņojums pirms publiskas izdošanas, 17 trūkstošās zīmes.
+
 ## 2026-12-29 · Metodikas lēmumi un oficiālie karšu apzīmējumi (zars `claude/project-thread-8yfqub`)
 
-- **Jauna kopīga bibliotēka** `apps/learning-content/symbols.js`: 85 LĢIA 1:50 000 zīmes pārzīmētas no leģendas. Izdomātās mācību zīmes izņemtas no tēmas, uzdevumiem (`symbol-name` 3) un mācību kartes. Sistēmas, avoti, tiesības un trūkstošie dokumenti: [MAP-SYMBOLS.md](MAP-SYMBOLS.md).
+- **Jauna kopīga bibliotēka** `apps/learning-content/symbols.js`: 85 LĢIA 1:50 000 zīmes pārzīmētas no leģendas. Izdomātās mācību zīmes izņemtas no tēmas, uzdevumiem (`symbol-name` 3) un mācību kartes. Sistēmas, avoti, tiesības un trūkstošie dokumenti: [LEARNING-SYMBOLS.md](LEARNING-SYMBOLS.md).
 - **Teorija**: LKS-92 un MGRS režģa ziemeļi ar shēmu un demonstrāciju; MGRS ciparu nogriešana; oficiālie x un y; LKS-2020. Noteicēja zīmējuma iedaļas nāk no dzinēja.
 - **Pielaides** ir maināms noklusējums. No RouteLab zara (`633d291`) pārņemtas `exercises.js`, `trainer.js` un `terrain.js` formas, lai būtu viens variants.
 - **Pārbaudīts** automātiski: `route-demo`, `route-tools`, `tools-matrix`, 160 000 uzdevumu pārrēķins, ekrāni datoram un telefonam. **Atvērts**: leģendas izdevuma apstiprinājums, izmantošanas tiesības, praktiskā aprobācija.

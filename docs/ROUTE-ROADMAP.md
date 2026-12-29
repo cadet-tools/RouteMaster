@@ -7,7 +7,7 @@
 | Ko tieši pārņemt, no kura faila un kas vēl jāizdara | [ROUTE-TAKEOVER.md](ROUTE-TAKEOVER.md) |
 | V1 un V2 mācību materiālu inventārs | [LEARNING-MATERIALS.md](LEARNING-MATERIALS.md) |
 | Datu objekti un to versijas | [ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md) |
-| **Karšu apzīmējumu bibliotēka**: sistēmas, avoti, tiesības | [MAP-SYMBOLS.md](MAP-SYMBOLS.md) |
+| **Karšu apzīmējumu bibliotēka**: sistēmas, avoti, tiesības | [LEARNING-SYMBOLS.md](LEARNING-SYMBOLS.md) |
 | RouteDemo (tāfele) un RouteTools (instrumenti) | [ROUTEDEMO-ROUTETOOLS.md](ROUTEDEMO-ROUTETOOLS.md) |
 | RouteGo, RouteLab un RouteAction | [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md) |
 | **Kur darbs apstājies un nākamais solis** | [STUDIO-STATUS.md](STUDIO-STATUS.md) |
@@ -87,7 +87,7 @@ Pārtrauktā līnija ir vienreizēja pirmkoda vai satura pārņemšana, nevis sa
 | RouteAction | Uzdevums, jautājums, darbība vai stāsta solis pēc ierašanās vai cita notikuma | Plānots | priekšlikums `apps/action` |
 | Lietotāja ceļvedis | Viena pamācība visiem rīkiem: lauks «Ko gribi izdarīt?», scenāriji pa blokiem, vadīšana pa īstajām pogām, dokuments | Testa vidē, gaida aprobāciju ([USER-GUIDE.md](USER-GUIDE.md)) | `apps/guide` |
 | Mācību bibliotēka | Viens tēmu, materiālu un ģeneratoru avots RouteDemo un RouteLab | Sešas tēmas izstrādātas; metodikas lēmumi pieņemti 2026-12-29, gaida praktisko aprobāciju | `apps/learning-content` |
-| Karšu apzīmējumu bibliotēka | Viens oficiālo apzīmējumu avots visai saimei; tikai dokumentētas zīmes | Pirmā sistēma (LĢIA 1:50 000) izstrādāta, pārējās plānotas ([sistēmas](MAP-SYMBOLS.md#1-sistēmas-un-stāvoklis)) | `apps/learning-content/symbols.js` |
+| Karšu apzīmējumu bibliotēka | Viens oficiālo apzīmējumu avots visai saimei; tikai dokumentētas zīmes | Galvenā ir Studio bibliotēka (522 zīmes); mācību adapteris gatavs, ieslēdzas ar dzinēju 0.38 ([sistēmas](LEARNING-SYMBOLS.md#1-sistēmas-un-stāvoklis)) | Dzinēja `cartography`; mācībās `apps/learning-content/symbols-studio.js` |
 
 **Uzmanību:** esošā mape `apps/tools` ir RouteCards un RouteCheck integrācija, nevis RouteTools. To nepārdēvē.
 
@@ -160,7 +160,7 @@ Stāvoklis 2026-12-28: 1. un 3. punkts izstrādāts zarā `claude/project-thread
 2. Viena kopīga tēma: demonstrācija RouteDemo un ģenerēts individuāls treniņš RouteLab. Priekšlikums ir «Mērogs un attālumi», jo tam jau ir ģenerators.
 3. Trūkstošās tēmas izstrādāt no jauna: direkcijas leņķis, koordinātes, topogrāfiskās kartes, topogrāfiskie apzīmējumi ([inventārs](LEARNING-MATERIALS.md#1-tēmas)).
 
-4. **Oficiālie karšu apzīmējumi** ([MAP-SYMBOLS.md](MAP-SYMBOLS.md), īpašnieka prasība 2026-12-29). Platforma aptver visu topogrāfiju, sporta orientēšanos, navigāciju un rekreāciju. Pakāpeniski, katru soli sāk tikai ar oficiālu avotu un skaidrām tiesībām:
+4. **Oficiālie karšu apzīmējumi** ([LEARNING-SYMBOLS.md](LEARNING-SYMBOLS.md), īpašnieka prasība 2026-12-29). Platforma aptver visu topogrāfiju, sporta orientēšanos, navigāciju un rekreāciju. Pakāpeniski, katru soli sāk tikai ar oficiālu avotu un skaidrām tiesībām:
    1. LĢIA 1:50 000 (izstrādāts), tad 1:10 000 un citi mērogi un izdevumi.
    2. Sporta orientēšanās: ISOM un ISSprOM, tad ISMTBOM, ISSkiOM, ISInOM; latviskie nosaukumi no LOF.
    3. IOF kontrolpunktu apraksti un uzdevumi ar leģendām.
@@ -213,7 +213,7 @@ Pieņemti 2026-12-26: **L1** kalibrēšana iet pirms simulētā režģa; **L2** 
 | L9 | RouteAction ikona un krāsa | Moduļa parādīšanas saskarnē | Pa trim variantiem, kad sāk moduli ([BRANDING.md](BRANDING.md)) |
 | L10 | Attēlu un karšu izmantošanas tiesības materiālos | RouteDemo publicēšanas | [Saraksts](LEARNING-MATERIALS.md#5-attēlu-un-karšu-tiesības) |
 | L19 | Kuras funkcijas no [plānotāju salīdzinājuma](ROUTE-PLANNING-GAPS.md) ieviest nākamās | Maršrutu plānotāja otrās kārtas | Ceļa pievilkšana, ar roku zīmēts ceļš, mērīšana, apgriešana, saules laiki |
-| L20 | Apzīmējumu izmantošanas tiesības: LĢIA leģendas, IOF (CC BY-ND), LOF, NATO | Katras sistēmas publicēšanas | [Trūkstošie dokumenti](MAP-SYMBOLS.md#5-avoti-tiesības-un-trūkstošie-dokumenti) |
+| L20 | Apzīmējumu izmantošanas tiesības: LĢIA leģendas, IOF (CC BY-ND), LOF, NATO | Katras sistēmas publicēšanas | [Trūkstošie dokumenti](LEARNING-SYMBOLS.md#5-avoti-tiesības-un-trūkstošie-dokumenti) |
 | L13 | V2 testa adrese, kad RouteDemo būs gatavs | 2B noslēguma | Atstāt līdz RouteDemo pieņemšanai |
 | L14 | Dzinēja pārcelšana uz Route repozitoriju | Nav steidzams | Pēc 1. posma, ja tas traucē |
 | L15, L16, L18 | Ceļvedis: vai rādīt plānoto, dokumenta veids, dalībnieka ceļvedis | 1C | [Īstenoti ieteikumi, gaida apstiprinājumu](USER-GUIDE.md#7-lēmumi-īpašniekam) |

@@ -134,7 +134,7 @@ Piemēri nāk no īpašnieka attīstības plāna. Tie nav importa faili.
 | `grid-bearing-measure` | `grid-bearing` | `from`, `to` | grādi, 2° |
 | `north-convert` | `grid-bearing` | `value`, `from`, `to`, `convergence`, `declination` | grādi, 0,05° |
 | `coordinates-read` | `coordinates` | `point` | `{ e, n }`, 25 m |
-| `symbol-name` (versija 3) | `topo-symbols` | `system`, `systemVersion`, `symbol`, `choices` no [apzīmējumu bibliotēkas](MAP-SYMBOLS.md) | varianta numurs |
+| `symbol-name` (versija 3) | `topo-symbols` | `system`, `systemVersion`, `symbol`, `choices` no [apzīmējumu bibliotēkas](LEARNING-SYMBOLS.md) | varianta numurs |
 | `contour-height` | `topo-maps` | `label`, `step`, `lines`, `kind` | metri, precīzi |
 
 Pielaides tabulā ir tikai **sākotnējais noklusējums** (īpašnieka lēmums 2026-12-29). Vadītājs drīkst noteikt savu: `create(…, { tolerance })` to ieraksta uzdevumā kā neobligātu lauku `tolerance`, un `check`, `key` un `explain` pieņem `{ tolerance }`. Secība: padotā vērtība, uzdevumā ierakstītā, ģeneratora noklusējums (`generators[id].tolerance`; skaitlis, `null` vai funkcija no `given`). Nederīga vērtība ir kļūda `tolerance`. Neobligātais `params` (`level`, `scales`, `system`, `version`, `categories`) maina uzdevumu un tāpēc ir ierakstā.

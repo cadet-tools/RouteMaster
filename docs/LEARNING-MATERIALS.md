@@ -17,7 +17,7 @@ Bibliotēka ir `apps/learning-content` (2026-12-28). Katrai tēmai ir teorija, i
 | Topogrāfiskās kartes | `topo-maps` | Augstumlīknes un profils | Jauns | Automātiski pārbaudīts, metodikas lēmumi ieviesti 2026-12-29 |
 | Topogrāfiskie apzīmējumi | `topo-symbols` | LĢIA apzīmējumi, to vieta izdomātā kartē | Jauns | Automātiski pārbaudīts, metodikas lēmumi ieviesti 2026-12-29 |
 
-Tēmu saturu pirms publicēšanas pārskata īpašnieks. Apzīmējumi ir tikai no oficiāliem avotiem, no [kopīgās bibliotēkas](MAP-SYMBOLS.md); arī izdomātā mācību karte ir zīmēta ar LĢIA 1:50 000 leģendas zīmēm.
+Tēmu saturu pirms publicēšanas pārskata īpašnieks. Apzīmējumi ir tikai no oficiāliem avotiem, no [kopīgās bibliotēkas](LEARNING-SYMBOLS.md); arī izdomātā mācību karte ir zīmēta ar LĢIA 1:50 000 leģendas zīmēm.
 
 Metodikas lēmumi (īpašnieks, 2026-12-29):
 

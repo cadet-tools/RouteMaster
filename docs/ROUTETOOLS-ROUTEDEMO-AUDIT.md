@@ -115,7 +115,7 @@ Leņķus, iedaļas un griešanu sedz esošie dzinēja testi (13 un 111, visi za�
 
 Visi astoņi ģeneratori pārrēķināti ar atsevišķi rakstītām formulām: 160 000 uzdevumu, atbilžu un skaidrojumu kļūdu nav. Teorijas formulas, tabulas un shēmas pārlasītas. Deklinācija pēc pasaules magnētiskā modeļa 2025 (2027. gada sākumam): Liepāja 8,1°, Rīga 9,1°, Rēzekne 9,9°; piemērs +9° un uzdevumu robežas 6–11° atbilst.
 
-Kļūdas 6–8 izlabotas. **Metodikas jautājumi: atbildēti un ieviesti 2026-12-29** ([lēmumi un avoti](LEARNING-MATERIALS.md#1-tēmas)): LKS-92 un MGRS režģa ziemeļi ar attēlu; MGRS ciparu nogriešana; E un N ar oficiālo x un y skaidrojumu; noteicēja iedaļas no dzinēja (tagad 20 m, kā instrumentam); pielaides kā maināms noklusējums; oficiālie apzīmējumi izdomāto vietā ([MAP-SYMBOLS.md](MAP-SYMBOLS.md)).
+Kļūdas 6–8 izlabotas. **Metodikas jautājumi: atbildēti un ieviesti 2026-12-29** ([lēmumi un avoti](LEARNING-MATERIALS.md#1-tēmas)): LKS-92 un MGRS režģa ziemeļi ar attēlu; MGRS ciparu nogriešana; E un N ar oficiālo x un y skaidrojumu; noteicēja iedaļas no dzinēja (tagad 20 m, kā instrumentam); pielaides kā maināms noklusējums; oficiālie apzīmējumi izdomāto vietā ([LEARNING-SYMBOLS.md](LEARNING-SYMBOLS.md)).
 
 ## 5. Demonstrēšana un interaktīvā tāfele
 

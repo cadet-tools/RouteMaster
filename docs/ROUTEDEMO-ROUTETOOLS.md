@@ -19,7 +19,7 @@ Abiem nav vajadzīgs konts, aktivitāte vai grupa.
 | Demonstrācijas | Risinājums pa soļiem, atklājama atbilde, nākamais piemērs | Tie paši ģeneratori kā RouteLab |
 | Prezentēšana | Pilnekrāns, liels teksts un lieli skārienmērķi, sakļaujami paneļi | RouteDemo |
 
-Karšu apzīmējumus abi moduļi un RouteLab ņem tikai no [kopīgās bibliotēkas](MAP-SYMBOLS.md).
+Karšu apzīmējumus abi moduļi un RouteLab ņem tikai no [kopīgās bibliotēkas](LEARNING-SYMBOLS.md).
 
 RouteDemo parādīts atrisinājums nekad nav dalībnieka iesniegums.
 
