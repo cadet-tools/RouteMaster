@@ -71,7 +71,7 @@ const routeGuide = (() => {
         if (later.length && laterBest >= first * .8) { for (const id of later[0][0].instead) if (byId(id)) picked.push({ id, why: [] }); words.forEach((_, i) => { if (later[0][2][i]) left[i] = false; }); }
         while (picked.length < 5) {
             const [best, h, v] = main.filter(([x]) => !picked.some(p => p.id === x.id)).map(([x, h]) => [x, h, score(h, left)]).sort((a, b) => b[2] - a[2])[0] || [];
-            if (!best || v < (picked.length ? 5.2 : 3.4)) break;
+            if (!best || v < (picked.length ? 5.3 : 3.4)) break;
             picked.push({ id: best.id, why: words.filter((_, i) => left[i] && h[i]).map(w => w.word) });
             words.forEach((_, i) => { if (h[i] >= (h.some(q => q > 1) ? 2 : 1)) left[i] = false; });
         }

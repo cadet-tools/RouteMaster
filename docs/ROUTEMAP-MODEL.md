@@ -184,7 +184,10 @@ Profils ir neatkarīgs no redaktorā ieslēgtajiem slāņiem. Vienam projektam p
 Noteikumi:
 - Ja teritorija izvēlētajā mērogā neietilpst, PDF neveido. Vadītājs izvēlas citu lapu, mērogu vai teritoriju. Mērogu klusām nemaina.
 - Režīmā `fit` rāda aprēķināto mērogu un norāda, ka tas nav apaļš.
-- Mēroga izvēlē ir 1:5000 līdz 1:100 000, savs veselais 1:N (1000 līdz 1 000 000) un «Ietilpināt lapā». Režģa solis seko mērogam pēc tām pašām robežām kā dzinējā. Ietilpinātā lapā soli izvēlas dzinējs, laukumu nepārvieto, un ar vienu pogu aprēķināto mērogu var nofiksēt. Ja visas dalībnieka lapas ir ietilpinātas, pie nodošanas RouteCards par to brīdina, jo kartītes mērogs var nesakrist.
+- Mēroga izvēlē ir izplatītākie mērogi no 1:1 000 līdz 1:1 000 000 (`mapEngine.scales.MAP_SCALES`), savs veselais 1:N tajās pašās robežās un «Ietilpināt lapā». Režģa solis seko mērogam pēc tām pašām robežām kā dzinējā. Ietilpinātā lapā soli izvēlas dzinējs, laukumu nepārvieto, un ar vienu pogu aprēķināto mērogu var nofiksēt. Ja visas dalībnieka lapas ir ietilpinātas, pie nodošanas RouteCards par to brīdina, jo kartītes mērogs var nesakrist.
+- Koordinātu noteicējs (`grid.reader`): trīs ātrās izvēles, citi izplatītie un pašu pievienotie (skala, garums, mazākā iedaļa). Noteicēja maiņa režģa soli nemaina; ja kvadrāts nesakrīt, lapa piedāvā risinājumus kā pogas.
+- Virs priekšskatījuma vienā rindā: kartes mērogs, mērogs uzdevumā (ar simulāciju), režģa solis, kvadrāts uz papīra milimetros un noteicēja skala (`scales.sheetNumbers`).
+- «Paplašināti iestatījumi»: automātiski vai ar roku (`grid.manual`), profili, savs solis, malas, printera procents. Profili un noteicēji ir ierīcē (`apps/map/setups.js`).
 - `layers: null` nozīmē «tie paši, kas redaktorā» (noklusējums). Citādi tas ir savs saraksts: viena pamatkarte un papildslāņi. Redaktora slāņus tas nemaina: slāni, kura projektā nav, pieliek tikai drukai nodotajai kopijai.
 - Punkti: visi, tikai starts un finišs, izvēlētie (`show: 'selected'` ar `ids`) vai neviens. Izvēlētos var paņemt arī no punktu grupas. Vēlāk grupai pievienots punkts jau sagatavotā lapā neparādās pats.
 - Režģa krāsa un līnijas biezums (0,1 līdz 0,5 mm) ir izvēlami; noklusējums paliek `#1E5F96` un 0,2 mm.
@@ -256,7 +259,7 @@ Kartītes dotie un vērtētie skaitļi vienmēr ir LKS-92. MGRS režģis ir vad�
 - `anchor` dalās ar `stepM`, `as` ar reizināto soli, citādi numuri nesakristu ar līnijām. Ar MGRS un nekalibrētu karti simulācija nav atļauta.
 - Bez zīmēta režģa paliek `{ "type": "none", "simulation": … }`: pēc simulācijas mēra instrumenti, tāpēc tā nav atkarīga no režģa redzamības. `anchor` tad ir arī dalībnieka kartes datos.
 - Savā kartē, kurā mācību režģis jau ir iedrukāts, Studio saglabā to pašu `{ "type": "none", "simulation": … }`. `anchor` ir vadītāja norādītā krustpunkta īstā vieta veselos metros, `as` ir kartē iedrukātie numuri; režģi nezīmē nekur.
-- Mērogu kombināciju sarakstu dod dzinējs (`mapEngine.simulations()`). Jaunai kombinācijai shēma un moduļi nav jāmaina.
+- Mērogu kombinācija var būt jebkura, kurā simulētais mērogs ir mazāks par īsto (`mapEngine.scales.trainingGrid`); «Savs mērogs…» ļauj to ierakstīt. Gatavo sarakstu dod `mapEngine.simulations()`. Jaunai kombinācijai shēma un moduļi nav jāmaina.
 - Dzinēja `measureRoute` un `placeToGrid` vienmēr ir īstie. Simulētos dod `simulateRoute` (`grid: 'simulated'`) un `placeToSimulated`. `buildHandoff` atsaka, ja tie sajaukti, un ja punkts ir ārpus numuriem 0–999 999 (`simulation-range`).
 - Nodošanā `calc.grid` ir `simulated`, `calc.simulation` ir tas pats lauks, un `printScale` ir simulētais mērogs. `planar`, `exact` un posmi ir tikai simulētie. Kartītē tas nonāk `mapLink.calc.simulation`.
 - Pamatkartes ar iedrukātu īsto režģi (`mapEngine.hasPrintedGrid`) Studio simulācijai neļauj.

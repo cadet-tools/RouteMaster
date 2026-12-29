@@ -1,7 +1,6 @@
 // RouteMap saskarne: bibliotēka, maršruta secība, versijas un nodošana RouteCards. Kartes skats ir editor.js.
 // `engine` ir kopīgais kartes dzinējs, `assets` lokālo karšu failu glabātuve.
 const routeMapUI = (() => {
-    const SCALES = [5000, 10000, 15000, 20000, 25000, 50000, 100000];
     const ENGLISH = {
         invalid: 'The map data is damaged or incomplete.', newer: 'This map was made in a newer version. Reload the page and try again.',
         damaged: 'This map record is damaged and cannot be opened.', missing: 'The map was not found on this device.',
@@ -50,7 +49,7 @@ const routeMapUI = (() => {
             const box = h('dialog', { class: 'map-dialog', 'aria-label': title, onclose: () => box.remove() }, h('form', { onsubmit: e => {
                 e.preventDefault();
                 if (input && !input.value.trim()) { error.textContent = t('Ieraksti nosaukumu.', 'Enter a name.'); input.focus(); return; }
-                try { run(input?.value.trim()); box.close(); } catch (problem) { error.textContent = explain(problem); }
+                try { run(input?.value.trim()); box.close(); } catch (problem) { error.textContent = problem.code ? explain(problem) : problem.message; }
             } }, h('h2', {}, title), text && h('p', { class: 'muted' }, text), input, error,
                 h('div', { class: 'row map-actions' }, button(t('Atcelt', 'Cancel'), () => box.close()), h('button', { type: 'submit', class: danger ? 'danger' : 'primary' }, ok))));
             document.body.append(box);
@@ -347,14 +346,15 @@ const routeMapUI = (() => {
         // Uzdevuma mērogs, pēc kura dalībnieks mēra: vadītāja izvēle, citādi dalībnieka drukas kartes mērogs.
         // Izdotajā kartītē tas iesalst (`cfg.scale`); kartes tuvināšana to nemaina.
         const taskScale = () => project.grid.simulation?.scale || project.view?.taskScale || project.printProfiles.find(p => p.audience === 'participant' && p.extent.scale)?.extent.scale || 25000;
-        const taskScales = () => project.grid.simulation ? [taskScale()] : [...new Set([...SCALES, taskScale(), ...project.printProfiles.map(x => x.extent.scale).filter(Boolean)])].sort((a, b) => a - b);
+        const taskScales = () => project.grid.simulation ? [taskScale()] : [...new Set([...engine.scales.MAP_SCALES, taskScale(), ...project.printProfiles.map(x => x.extent.scale).filter(Boolean)])].sort((a, b) => a - b);
         const setTaskScale = n => keepView({ ...project.view, taskScale: n }, true);
+        const ownTaskScale = done => ask({ title: t('Uzdevuma mērogs 1:', 'Task scale 1:'), value: String(taskScale()), ok: t('Lietot', 'Use'), run: v => { const n = +String(v).replace(/^\s*1\s*:/, '').replace(/\s/g, ''); if (!engine.scales.isMapScale(n)) throw Error(t('Ieraksti veselu skaitli no 1000 līdz 1 000 000.', 'Enter a whole number from 1000 to 1,000,000.')); setTaskScale(n); done(); } });
         function editorView(tab) {
             editor = routeMapEditor.open({ divider, h, t, english: () => lang === 'en', button, field, edit, commit, undo, canUndo: () => history.length > 0, say, explain, engine, assets, relink, tab, routePanel, fileName, take: engine.takeFrom && takePoints, replaceMap: engine.replaceSource && replaceMap, project: () => project, route: currentRoute, readOnly: () => readOnly,
                 // Skats nav satura izmaiņa: neveido redakciju un nerāda paziņojumu.
                 saveView: view => keepView({ ...view, ...(project.view?.taskScale && { taskScale: project.view.taskScale }), ...(project.view?.under && { under: project.view.under }) }),
                 saveUnder: under => keepView({ ...project.view, under }),
-                taskScale, taskScales, setTaskScale });
+                ask, taskScale, taskScales, setTaskScale, ownTaskScale });
             return [editor.node];
         }
         // Drukā izvēlēto vietu un mērogu parāda arī sadaļā «Karte». Uzdevuma mērogu maina tikai dalībnieka lapa, ja tas bija izvēlēts ar roku.
@@ -591,7 +591,7 @@ const routeMapUI = (() => {
                     choose(t('Koordinātu cipari', 'Coordinate digits'), rules.digits, model.DIGITS.map(d => [d, d + (d === 12 ? t(', pilna koordināta', ', full coordinate') : ', ' + 10 ** (5 - d / 2) + ' m')]), v => { rules.digits = +v; }),
                     choose(t('Leņķis', 'Bearing'), rules.angleStepDeg, [[0.1, '0,1°'], [1, '1°'], [5, '5°']], v => { rules.angleStepDeg = +v; }),
                     choose(t('Attālums', 'Distance'), rules.distanceStepM, [[1, '1 m'], [10, '10 m'], [50, '50 m']], v => { rules.distanceStepM = +v; }),
-                    choose(t('Uzdevuma mērogs', 'Task scale'), rules.printScale, taskScales().map(s => [s, '1:' + s.toLocaleString('lv-LV')]), v => setTaskScale(+v)))),
+                    choose(t('Uzdevuma mērogs', 'Task scale'), rules.printScale, [...taskScales().map(s => [s, '1:' + s.toLocaleString('lv-LV')]), ...(project.grid.simulation ? [] : [['own', t('Savs mērogs…', 'Custom scale…')]])], v => v === 'own' ? ownTaskScale(draw) : setTaskScale(+v)))),
                 h('div', { class: 'card' }, h('h2', {}, t('Mērogs, režģis un instrumenti', 'Scale, grid and instruments')),
                     screenMgrs && h('p', { class: 'map-grid-note' }, t('Tavā kartē ir MGRS režģis. Dalībnieks interaktīvajā kartē tā vietā redzēs LKS-92 režģi, jo uzdevuma koordinātu sistēma ir LKS-92.', 'Your map has an MGRS grid. On the interactive map the participant sees the LKS-92 grid instead, because the task’s coordinate system is LKS-92.')),
                     anyMgrs && h('div', { class: 'map-rules' }, choose(t('Koordinātas un leņķi', 'Coordinates and bearings'), unmeasured ? 'off' : 'grade', [['grade', t('Vērtēt', 'Grade')], ['off', t('Nevērtēt', 'Do not grade')]], v => { for (const k of ['from', 'to', 'angle']) rules.fields[k] = v; })),

@@ -1,5 +1,20 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-29 · Jebkurš mērogs un koordinātu noteicējs; noteicēja un lineāla jaunais izskats (5.19.510)
+
+Īpašnieka prasība: rīku nedrīkst ierobežot trīs noteicēji, matemātikai jābūt dzinējā, visam jābūt konfigurējamam, un līdzšinējā lietošana nemainās. Dzinējs 0.37.0.
+
+- **Dzinējs** (`mapEngine.scales`): mērogi, režģa soļi, noteicēji, saderība ar risinājumiem, simulētais režģis un drukas skaitļi vienuviet. Studio savu aprēķinu izņēma. Apraksts un piemēri: `engine/README.md`.
+- **Studio druka**: mērogi no 1:1 000 līdz 1:1 000 000 un savs; citi un savi noteicēji (skala, garums, iedaļa); savs režģa solis; profili; printera procents. Tas ir sadaļā «Paplašināti iestatījumi», pārējais ir savās vietās. Virs lapas rāda kartes mērogu, mērogu uzdevumā, režģa soli, kvadrātu milimetros un noteicēja skalu. Ja kaut kas nesader, lapa brīdina un dod risinājumus kā pogas; pati neko nemaina.
+- **Simulētais režģis**: jebkurš pāris, kurā mērogs uzdevumā ir mazāks par īsto. Īstās koordinātas, attālumi un azimuti nemainās.
+- **RouteCards**: «Koordinātu noteicēja mērogs» ar četriem veidiem: automātiski, nosaka vadītājs, dalībnieks izvēlas no saraksta, dalībnieks ieraksta pats. Atsevišķi: vai drīkst mainīt darba laikā, vai brīdināt.
+- **RouteWrite**: noteicējs ievēro šo izvēli un nepareizu mērogu nelabo.
+- **Noteicējs un lineāls**: tumšs, caurspīdīgs, balti cipari ar plānu tumšu kontūru, sarkanas tikai mērīšanas asis; noteicēja vidū RouteMaster zīme un mērogs, kas negriežas. Poga «Izskats»: caurspīdīgums, ciparu un kontūras krāsa; paliek ierīcē.
+- **Ceļvedis**: jauna pamācība «Koordinātu noteicēja mērogs dalībniekam».
+- **Nav izdarīts** (integrācijas posms, plāna 1D.): noteicēja izvēles vērtēšana un ieraksts iesniegumā, obligātie instrumenti, kopējie instrumentu profili. Kompasa jaunais izskats sākas ar maketu (1E.).
+- Pārbaudes: dzinējs 165 un pārlūkā 88; ar īsto dzinēju `map-scales` (jauns), `map-reader`, pārējie kartes un drukas testi, `write-map-panel` visas daļas (jaunas `reader`, `look`), `write-map-choice`, `sim-grid-*`, `map-remote`, `own-session`, `activity-modes`, `card-prepare`, `guide`. `map-calibrate` slodzē reizēm krita, jo tests klikšķināja kustīgā attēlā; tests izlabots, kalibrēšana nav mainīta.
+- Zināms no agrāk: `map-mgrs` neiziet ne ar īsto dzinēju, ne ar CI aizstājēju, `map-to-grade` ar aizstājēju; ar 5.19.509 ir tas pats. Uz papīra nav mērīts.
+
 ## 2026-12-29 · Druka pati izvēlas noteicēja skalu (5.19.509)
 
 Īpašnieka jautājums: vai kartē izvēlēts režģis (1:50 000, 1:100 000) aiziet uz druku, vai to konfigurē druka. Mērogs aizgāja, bet noteicēja skala palika 1:25 000. Dzinējs 0.36.0.

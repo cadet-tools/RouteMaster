@@ -57,7 +57,7 @@ Statusi ir skaidroti [plānā](ROUTE-ROADMAP.md). Šeit papildus: **Testa vidē*
 | 6 | Tiešsaistes karte zem savas, lieko režģi nogriezt, karti nomainīt | RouteMap Studio | Testa vidē |
 | 7 | Mācību režģis: simulēts vai kartē iedrukāts | RouteMap Studio, RouteCards, RouteWrite | Testa vidē |
 | 8 | Maršruta laika plāns, zonas, GPX un Excel; punkti no citas kartes vai faila | RouteMap Studio | Testa vidē |
-| 9 | Drukāta karte precīzā mērogā | RouteMap Studio | Publicēts; kartes kustināšana lapā un druka bez punktiem: testa vidē |
+| 9 | Drukāta karte precīzā mērogā | RouteMap Studio | Publicēts; kartes kustināšana lapā, druka bez punktiem, jebkurš mērogs un noteicējs: testa vidē |
 | 10 | Printera pārbaude ar testa lapām | RouteMap Studio | Testa vidē |
 | 11 | Kartes versija un nodošana kartītei | RouteMap Studio, RouteCards | Publicēts |
 | 12 | Maršruta kartīte: posmi, kolonnas, pareizās atbildes | RouteCards | Publicēts |
@@ -65,6 +65,7 @@ Statusi ir skaidroti [plānā](ROUTE-ROADMAP.md). Šeit papildus: **Testa vidē*
 | 14 | Uzdevuma izmēģināšana kā dalībniekam | Simulācijas | Publicēts |
 | 15 | Uzdevuma izsniegšana: QR, saite, īsais kods, ziņa grupai | RouteCards | Publicēts |
 | 16 | Interaktīvā karte un instrumenti dalībniekam: ko atļaut un ko dalībnieks redz | RouteCards, RouteWrite | Publicēts |
+| 16a | Koordinātu noteicēja mērogs dalībniekam: nosaka vadītājs vai izvēlas dalībnieks; noteicēja un lineāla izskats | RouteCards, RouteWrite | Testa vidē |
 | 17 | Darbu saņemšana ar kameru un attālināti | RouteMaster | Publicēts |
 | 18 | Incidenti, atļaujas un pārkārtojumi | RouteCards, RouteMaster | Publicēts |
 | 19 | Rezultāti, gala vērtējums, prezentācija, CSV, kopsavilkums dalībniekam | RouteMaster, RouteCheck | Publicēts |

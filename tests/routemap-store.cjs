@@ -117,7 +117,7 @@ assert.deepEqual(model.buildHandoff(example, 'rt-1', measure, { printScale: 1000
 // Mērogs, režģa solis un instrumenti.
 {
     const check = ({ medium, scale, stepM }) => { const need = medium === 'paper' ? 40 * scale / 1000 : 1000, ok = medium === 'paper' ? stepM === need : stepM > 0 && stepM <= need; return [{ status: ok ? 'ok' : 'unusable', message: '', divisionM: ok ? need / 50 : null }]; };
-    const print = require('../apps/map/print.js'), rules = change => ({ ...model.copy(model.DEFAULTS), printScale: 25000, ...change }), p = model.copy(example);
+    const print = (require('./routemap-engine-stub.js'), require('../apps/map/print.js')), rules = change => ({ ...model.copy(model.DEFAULTS), printScale: 25000, ...change }), p = model.copy(example);
     p.grid = { type: 'lks92', stepM: 1000 }; p.participantView.grid = true; p.printProfiles = [print.profile(p, 'participant', 'pp-1', 'D')];
     const codes = (r, change = () => {}) => { const x = model.copy(p); change(x); return print.mismatches(x, rules(r), check).map(m => m.code); };
     assert.deepEqual(codes(), [], 'noklusējumi ir savstarpēji saderīgi');

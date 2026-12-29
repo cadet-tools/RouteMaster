@@ -39,7 +39,7 @@ const routeMapParticipant = (() => {
         for (const key of ['anchor', 'as']) { shape(s[key], ['e', 'n'], at); need(['e', 'n'].every(k => Number.isSafeInteger(s[key][k]) && within(s[key][k], 0, 999999)), at); }
         if (grid.type === 'none') return;
         const step = grid.stepM * s.scale / s.realScale, on = (x, by) => Math.abs(x / by - Math.round(x / by)) < 1e-9;
-        need(on(step, 1) && ['e', 'n'].every(k => on(s.anchor[k], grid.stepM) && on(s.as[k], step)), at);
+        need(on(step, 1) && ['e', 'n'].every(k => (!Number.isInteger(grid.stepM) || on(s.anchor[k], grid.stepM)) && on(s.as[k], step)), at);
     }
     // Noformējums (tikai v2): stili pēc punkta kārtas numura sarakstā; vilkumi īsā pierakstā [krāsa, biezums, [x, y, x, y …]].
     const STYLE = ['color', 'labelColor', 'labelOutline', 'sizeMm', 'lineMm'], hex = v => v === null || typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);

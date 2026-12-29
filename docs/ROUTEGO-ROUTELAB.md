@@ -45,6 +45,7 @@ Saknes `app.js` un `style.css` ir agrākais prototips; no tiem neko nepārņem.
 - Pirmais treniņš (priekšlikums): 1:25 000 un 36 mm → 900 m. Atbilde 850 m saņem skaidrojumu un kļūdu 50 m, pēc tam cits piemērs.
 - Saglabā konkrēto ģenerēto piemēru, visus mēģinājumus un ģeneratora versiju.
 - Brīvs treniņš paliek ierīcē; piešķirtu darbu saņem RouteMaster.
+- **Koordinātu noteicēja izvēle ir atsevišķa prasme** (īpašnieka prasība 2026-12-29). Vingrinājums: dota karte un režģis, dalībnieks izvēlas noteicēja mērogu, nolasa un pēc tam redz, kāda kļūda rodas ar nepareizu. Mērogu veidi un noteikumi ir tie paši, kas RouteWrite (`mp.r`); saderību un kļūdas lielumu dod `mapEngine.scales.checkReader` (`factor`), nevis savs aprēķins. Treniņā skaidrojums ir uzreiz, pārbaudē pēc iesniegšanas.
 - RouteWrite pārbaudes darbā mācību norādes un paraugatbildes nerāda.
 
 ## 4. RouteAction

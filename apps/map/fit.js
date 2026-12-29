@@ -1,7 +1,7 @@
 // Izvēle drukai, ja sava karte lapā neietilpst vai režģis neder koordinātu noteicējam: katrs variants ir īsta lapa ar lietotāja karti,
 // un uz tās noliktais 4 × 4 cm kvadrāts rāda, vai režģis sakrīt ar noteicēju. Variantus sagatavo print.js, šeit tikai rāda.
 const routeMapFit = (() => {
-    const NS = 'http://www.w3.org/2000/svg'; // noteicēja kvadrāts milimetros (40, 20 vai 10) ir katra varianta `edgeMm`
+    const NS = 'http://www.w3.org/2000/svg'; // noteicēja kvadrāts milimetros ir katra varianta `edgeMm`
     // No plaknes metriem uz vietu lapā: apgriež to, ko dod dzinēja `pagePlace`.
     function toPage(engine, plan) {
         const place = engine.pagePlace(plan), o = place({ x: 0, y: 0 }), i = place({ x: 1, y: 0 }), j = place({ x: 0, y: 1 }), [a, c, b, d] = [i.e - o.e, i.n - o.n, j.e - o.e, j.n - o.n], det = a * d - b * c;
@@ -35,8 +35,8 @@ const routeMapFit = (() => {
             make('g', { transform: `translate(${x} ${y}) rotate(${deg})` }, make('rect', { x: 0, y: -READER, width: READER, height: READER }), ...ticks));
     }
     // `variants`: { title, plan, base, fits, best, facts: [[labi, teksts]], note, run }
-    function open({ h, t, button, engine, files, variants, square, crop, edges: found, reader: scale = 25000, readers = [], scaleText = String, onReader }) {
-        const cm = (readers.find(([x]) => x === scale)?.[1] ?? 40) / 10;
+    function open({ h, t, button, engine, files, variants, square, crop, edges: found, reader: chosen = 25000, readers = [], scaleText = String, onReader }) {
+        const inCm = mm => String(+(mm / 10).toFixed(2)).replace('.', t(',', '.')), cm = inCm(readers.find(([x]) => x === chosen)?.[1] ?? 40);
         const cards = variants.map(v => {
             const page = h('div', { class: 'fit-page fit-real' }), size = v.plan.page.widthMm + ' / ' + v.plan.page.heightMm;
             // Slaidrāde: tā pati lapa kā shēma un ar īsto karti. Bultas, pogas ar nosaukumiem vai pavilkt ar pirkstu.
@@ -63,10 +63,10 @@ const routeMapFit = (() => {
             h('p', {}, h('b', {}, t('Karte ir laba, un to var lietot. ', 'The map is fine and can be used. ')), square),
             h('p', { class: 'fit-key' }, h('i', { 'aria-hidden': 'true' }), t('Krāsainais kvadrāts ir koordinātu noteicējs: uz papīra šai skalai tas ir ', 'The coloured square is the coordinate reader: on paper this scale is ') + cm + ' × ' + cm + t(' cm. Zaļš sakrīt ar režģi, sarkans nesakrīt.', ' cm. Green matches the grid, red does not.')),
             readers.length > 1 && h('div', { class: 'fit-scales' }, h('b', {}, t('Ar kuru noteicēja skalu mērīsi?', 'Which reader scale will you use?')), h('div', { class: 'seg', role: 'group', 'aria-label': t('Noteicēja skala', 'Reader scale') },
-                readers.map(([x, mm]) => button(scaleText(x) + ' · ' + mm / 10 + ' cm', () => { if (x === scale) return; box.close(); onReader(x); }, x === scale ? 'on' : '', { 'aria-pressed': String(x === scale), 'data-reader': x })))),
+                readers.map(([x, mm, scale = x]) => button(scaleText(scale) + ' · ' + inCm(mm) + ' cm', () => { if (x === chosen) return; box.close(); onReader(x); }, x === chosen ? 'on' : '', { 'aria-pressed': String(x === chosen), 'data-reader': x })))),
             edges, h('div', { class: 'fit-cards' }, cards),
             h('details', {}, h('summary', {}, t('Kāpēc tā ir un ko nozīmē koordinātas?', 'Why is that, and what do the coordinates mean?')),
-                h('p', {}, t('Koordinātu noteicēja skalai 1:25 000 režģa kvadrāts uz papīra ir 4 cm, skalai 1:50 000 tas ir 2 cm, skalai 1:100 000 tas ir 1 cm. Ja karti samazina, lai tā ietilptu lapā, kopā ar to sarūk arī kvadrāts, un iedaļas vairs nesakrīt.', 'For the reader scale 1:25,000 the grid square is 4 cm on paper, for 1:50,000 it is 2 cm and for 1:100,000 it is 1 cm. When the map is made smaller to fit the page, the square shrinks with it and the reader no longer matches.')),
+                h('p', {}, t('Koordinātu noteicēja skalai 1:25 000 režģa kvadrāts uz papīra ir 4 cm, skalai 1:50 000 tas ir 2 cm, skalai 1:100 000 tas ir 1 cm; citām skalām izmērs ir pie izvēles augšā. Ja karti samazina, lai tā ietilptu lapā, kopā ar to sarūk arī kvadrāts, un iedaļas vairs nesakrīt.', 'For the reader scale 1:25,000 the grid square is 4 cm on paper, for 1:50,000 it is 2 cm and for 1:100,000 it is 1 cm; for other scales the size is shown with the choice above. When the map is made smaller to fit the page, the square shrinks with it and the reader no longer matches.')),
                 h('p', {}, t('Mācību režģa numuri ir izdomāti: GPS tos nerādīs, un attālums uzdevumā nav attālums dabā. Leņķi atbilst dabai. Mērīšanas mācībām tas der. Iešanai ar GPS izvēlies variantu ar īstajām koordinātām.', 'Training grid numbers are made up: a GPS will not show them, and a distance in the task is not the distance on the ground. Bearings match the ground. This is fine for learning to measure. For walking with a GPS choose an option with real coordinates.')),
                 h('p', {}, t('Karti un punktus neviens variants nepārvieto. Izvēli vari mainīt jebkurā brīdī: virs lapas ir poga «Pielāgot karti lapai».', 'No choice moves the map or the points. You can change your choice at any time with “Fit the map to the page” above the page.'))));
         box.style.setProperty('--count', Math.max(1.6, cards.length));

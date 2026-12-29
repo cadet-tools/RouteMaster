@@ -62,6 +62,36 @@ RouteCards, RouteCheck un RouteWrite būve veido no viena iesaldēta RouteCheck 
 
 Palīdzība vadītājam ir viens [ceļvedis](USER-GUIDE.md) `apps/guide` (saturs, izvērtēšana, vadīšana pa pogām), ko būve pievieno RouteMaster, RouteCards, RouteCheck un RouteMap Studio. RouteWrite ir tikai pamācība dalībniekam pirms darba. (Testa vidē no 5.19.483; publiskajā 5.18.0 vēl ir vecās instrukcijas.)
 
+### Mērogi, režģi, noteicēji un instrumenti: kopīgie principi
+
+Īpašnieka prasība (2026-12-29), attiecas uz visiem moduļiem.
+
+**Viena matemātika.** Mērogus, režģa soļus, koordinātu noteicējus, saderību, simulēto režģi un drukas ģeometriju rēķina tikai karšu dzinējs (`mapEngine.scales`, apraksts `engine/README.md`, nodaļa «Mērogi, režģi un koordinātu noteicēji»). Kartes mērogs, drukas mērogs, režģa solis, noteicēja skala un simulētais mērogs ir pieci atsevišķi lielumi.
+
+**Viss ir konfigurējams matemātiski pieļaujamās robežās.** Gatavās vērtības ir ērtībai, ne ierobežojumam. Katrai šādai funkcijai ir trīs veidi: automātiski, gatavs profils, pilnībā ar roku; savus instrumentus un profilus var saglabāt. Ja izvēle nesader, rāda skaidru brīdinājumu un derīgos risinājumus kā pogas. Iestatījumu bez lietotāja piekrišanas nemaina, un īstais režģis pats nekad nekļūst par simulētu.
+
+**Vadītājs nosaka, ko dalībnieks drīkst.** Katram uzdevumam, distancei vai mācību aktivitātei:
+
+| Nr. | Vadītājs nosaka | Kur tas ir tagad |
+|---|---|---|
+| 1 | Kuri instrumenti ir pieejami | `mapUse.tools`, uzdevumā `mp.t` |
+| 2 | Kuri ir obligāti | vēl nav |
+| 3, 4 | Kurus parametrus nosaka vadītājs, kurus dalībnieks | noteicēja mērogs: `mapUse.reader`, uzdevumā `mp.r`; pārējiem vēl nav |
+| 5 | Vai parametru drīkst mainīt darba laikā | noteicēja mērogam `mp.r.x` |
+| 6 | Brīdinājumi, padomi, palīdzība | noteicēja mērogam `mp.r.w` |
+| 7, 8 | Vai izvēli un lietošanu vērtē, kritēriji, punkti, pielaides | vēl nav |
+| 9 | Vai instrumentu darbības reģistrē | vēl nav |
+| 10 | Kad rāda skaidrojumus un atbildes | rezultāta izsniegšana (6. sadaļa); instrumentiem atsevišķi vēl nav |
+
+Noteikumi, kas jau ir spēkā:
+
+- Atļauja darbojas kodā, ne tikai paslēpj pogu: neatļautu vērtību neņem arī no ierīces atmiņas.
+- Uzdevums saņem iestatījumu kopiju izsniegšanas brīdī. Vēlākas noklusējumu vai profilu izmaiņas to neskar.
+- Dalībnieka kļūdu instruments nelabo un pareizo atbildi neatklāj. Vērtēšanas nosacījumi uzdevumā nenonāk.
+- Izskats (caurspīdīgums, krāsas) ir dalībnieka ērtība: glabājas ierīcē, atļauju tam nevajag.
+
+Trūkstošās daļas ievieš koordinētā integrācijas posmā: [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md), 1D. posms.
+
 ## 3. Dati un identifikatori
 
 | Objekts | Identifikators | Kur dzīvo |

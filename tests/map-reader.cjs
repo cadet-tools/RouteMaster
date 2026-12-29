@@ -1,7 +1,7 @@
 'use strict';
 // The owner's question (5.19.507): is the grid and scale chosen on the map offered by the print page, and can it be changed there?
 // The reader scale has to follow the map scale, and an existing page asks instead of changing or staying silently.
-const assert = require('node:assert/strict'), print = require('../apps/map/print.js');
+const assert = require('node:assert/strict'), print = (require('./routemap-engine-stub.js'), require('../apps/map/print.js'));
 
 module.exports = async ({ browser, site }) => {
     // Every scale where a reader fits a round grid step gets it at once.

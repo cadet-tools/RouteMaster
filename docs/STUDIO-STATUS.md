@@ -2,16 +2,16 @@
 
 Šo lapu atjauno kopā ar katru saglabāto soli. Tā ir pietiekama, lai Codex vai cits AI turpinātu bez vecajām sarunām. Noteikumi: [AGENTS.md](../AGENTS.md).
 
-**Atjaunots:** 2026-12-29. **Stāvoklis:** īpašnieks aizpildīja īso aprobāciju (5.19.490) ar lēmumu «Vispirms jāizlabo»; atkārtotajā pārbaudē (5.19.503) seši soļi ir «Labi», divi labojumi un noteicēja skalas ir 5.19.505, logo un avota uzraksti kartē ir 5.19.507. Pēdējā īsā pārbaude (5.19.507) ir izpildīta, visi četri soļi «Labi»; tās piezīmes (zonas drukā, laukumu redzamība) ir 5.19.508, noteicēja skala pēc kartes mēroga ir 5.19.509. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
+**Atjaunots:** 2026-12-29. **Stāvoklis:** īpašnieks aizpildīja īso aprobāciju (5.19.490) ar lēmumu «Vispirms jāizlabo»; atkārtotajā pārbaudē (5.19.503) seši soļi ir «Labi», divi labojumi un noteicēja skalas ir 5.19.505, logo un avota uzraksti kartē ir 5.19.507. Pēdējā īsā pārbaude (5.19.507) ir izpildīta, visi četri soļi «Labi»; tās piezīmes (zonas drukā, laukumu redzamība) ir 5.19.508, noteicēja skala pēc kartes mēroga ir 5.19.509. **5.19.510** (dzinējs 0.37.0): jebkurš mērogs un noteicējs, noteicēja izvēle RouteCards un RouteWrite, noteicēja un lineāla jaunais izskats; gaida īpašnieka pārbaudi. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
 
-**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.509**, dzinējs 0.36.0.
+**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.510**, dzinējs 0.37.0.
 
 ## Kur ir darbs
 
 | Repozitorijs | Zars | Kas tur ir |
 |---|---|---|
-| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.36.0` |
-| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` ir `067201a`: pēc `d1198dd` tur ir tikai dokumentācija ([PR 95](https://github.com/cadet-tools/RouteMaster/pull/95)) | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.509 |
+| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.37.0` |
+| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` ir `067201a`: pēc `d1198dd` tur ir tikai dokumentācija ([PR 95](https://github.com/cadet-tools/RouteMaster/pull/95)) | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.510 |
 
 ## Kopīgā kārtība no 2026-12-28
 
@@ -27,6 +27,19 @@ Studio dati kopš 5.19.505: `grid.reader` drukas iestatījumā (25000, 50000 vai
 Kopš 5.19.507 visas kartes rāda avota zīmes (logo un mazus uzrakstus), ko nosaka `routeMapParticipant.marks()`. Projekta un publicētās kartes dati nav mainīti. Abonēšanas plāni: [ACCOUNTS-LICENSING](ACCOUNTS-LICENSING.md), 6. punkts.
 
 Studio dati kopš 5.19.471: `grid.within` drukas iestatījumā (`map` vai `area`) nav obligāts; ja tā nav, režģis iet līdz lapas rāmim.
+
+## Dzinējs 0.37.0: gatavs pārņemšanai citos moduļos
+
+Paziņojums RouteTools, RouteDemo un RouteGo: dzinējs ir zaros `claude/project-thread-j83w82` un `claude/project-thread-ahz3y2`. Pārņem integrācijas posmā, kad to sāk īpašnieks; citu zari nav aiztikti.
+
+- **Jauns:** `mapEngine.scales` (mērogi, noteicēji, saderība, simulētais režģis, drukas skaitļi), `createInstruments(map, { reader })`, `tools.setReader`, `tools.setLook`, `tools.look`, `mapEngine.createLookPanel`, `mapEngine.lookIds`. Piemēri: `engine/README.md`.
+- **Vecais strādā tālāk:** `checkInstruments`, `simulations`, `createInstruments` bez `reader`, saglabātās kartes un drukas iestatījumi.
+- **Jāzina:** noteicējam un lineālam visos moduļos mainās izskats. Karte ar neparastu mērogu pāri vecākā dzinējā neatveras.
+- Datu lauki: [ROUTE-DATA-CONTRACTS](ROUTE-DATA-CONTRACTS.md). Principi: [ARCHITECTURE](ARCHITECTURE.md), 2. sadaļa.
+
+Ārpus Studio 5.19.510 mainīja: `apps/tools/map-choice.js` un `workspace.js` (vadītāja izvēle un tās kopija uzdevumā), `apps/write-map/panel.js` (noteicējs ievēro izvēli, poga «Izskats»), `apps/guide` (pamācība). Vecie uzdevumi bez jaunā lauka strādā kā līdz šim. RouteCheck un serveris nav mainīti: attāluma pielaide tur ir `mērogs × mm / 1000` un der jebkuram mērogam.
+
+**Nākamais:** īpašnieka pārbaude, kompasa makets (plāna 1E.), tad pirmās piecas funkcijas no īpašnieka saraksta.
 
 ## Īpašnieka uzdevums (2026-12-26)
 

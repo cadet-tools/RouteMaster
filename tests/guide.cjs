@@ -27,6 +27,7 @@ const PHRASES = [
     ['noņemt maršrutu no kartes', ['^map-online', 'map-lines']],
     ['hide the route lines on the map', ['^map-online', 'map-lines']],
     ['sagatavot maršruta kartīti', ['card']],
+    ['koordinātu noteicēja mērogs', ['^card', 'reader']],
     ['asdf qwer', []]
 ];
 

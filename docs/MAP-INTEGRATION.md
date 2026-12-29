@@ -28,7 +28,9 @@ Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitor
 |---|---|---|
 | `mapLink {projectId, projectRevision, routeId, publishedMapId, calc}` | kartītes ieraksts | No kuras kartes versijas radās atbildes. `calc.exact` ir nenoapaļotās vērtības, tātad atbildes: paliek vadītāja ierīcē un kopijās, ne uzdevumā, ne serverī |
 | `mapUse {mode, tools, controls, show}` | kartītes ieraksts | Vadītāja izvēle: `paper` vai `digital`. Nav lauka: RouteMap kartītei (`mapLink`) kartes veids vēl nav izvēlēts un publicēt nevar; pārējām kartītēm un jau publicētiem uzdevumiem tā ir fiziska karte. Lasi ar `toolMapKind(record)`: `digital`, `paper` vai tukšs |
+| `mapUse.reader {mode, allowed, change, help}` | kartītes ieraksts | Kas izvēlas koordinātu noteicēja mērogu. Nav lauka: automātiski, atbilstoši uzdevumam. `fixed`: vadītājs; `list`: dalībnieks no `allowed`; `manual`: dalībnieks ieraksta pats |
 | `map` | `assignment:` ieraksts | Publicētās kartes versija Master pusē |
+| `mp.r {m, a, x, w}` | publiskais uzdevums | `mapUse.reader` kopija publicēšanas brīdī: veids, atļautie, `x: 0` mērogu pēc noteicēja atvēršanas nemaina, `w: 1` brīdina, ja neatbilst režģim (pareizo nenosauc). Nav lauka: automātiski. Atbildes no tā nevar uzzināt |
 | `mp {id, h, t, c, s, m}` | publiskais uzdevums | Tikai digitālai kartei: versija, SHA-256, instrumenti, vadība, kartītes mērogs publicēšanas brīdī (bez `s` ir 25 000), tiešsaistes kartes dalībnieka daļa |
 
 - **Saņemšana:** RouteMap ieraksta `sessionStorage` `route-suite:v1:map-handoff:<nonce>` = `{expires, envelope}` un atver `routecards/?map=<nonce>`. Ierakstu nolasa vienreiz. RouteCards vienmēr veido jaunu nepublicētu kartīti; kļūdas gadījumā nepaliek nekas.

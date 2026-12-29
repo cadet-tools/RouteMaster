@@ -1,5 +1,5 @@
 // Kartes dzinēja imitācija testiem: tā pati saskarne, bet izdomāta, taisnleņķa «ģeometrija». Īstiem aprēķiniem neder.
-window.mapEngine = (() => {
+globalThis.mapEngine = (() => {
     const SCALE_X = 60800, SCALE_Y = 111300, E0 = 506531, N0 = 313079, LAT0 = 56.96126261, LNG0 = 24.10739839;
     const toGrid = ({ lat, lng }) => ({ e: E0 + (lng - LNG0) * SCALE_X, n: N0 + (lat - LAT0) * SCALE_Y });
     const open = new Set();
@@ -84,4 +84,30 @@ window.mapEngine = (() => {
             return map;
         }
     };
+})();
+
+// Dzinēja `scales` aizvietotājs publiskajām pārbaudēm, kurās īstā dzinēja nav. Tikai tas, ko studija izsauc, un tikai testu mērogiem;
+// īsto matemātiku pārbauda dzinēja repozitorijā un ar īsto dzinēju tests/map-scales.cjs.
+(() => {
+    const SCALES = [1000, 2000, 2500, 5000, 7500, 10000, 12500, 15000, 20000, 25000, 50000, 75000, 100000, 125000, 200000, 250000, 500000, 1000000];
+    const STEPS = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000], LIST = [[25000, 1000, 20, true], [50000, 1000, 50, true], [100000, 1000, 100, true], [15000, 1000, 20], [250000, 10000, 200]];
+    const full = (id, scale, rangeM, divisionM, quick = false, name) => ({ id, scale, rangeM, divisionM, edgeMm: rangeM * 1000 / scale, divisions: rangeM / divisionM, quick, custom: !LIST.some(x => 'r' + x[0] === id), ...(name && { name }) });
+    const list = () => LIST.map(([scale, ...rest]) => full('r' + scale, scale, ...rest)), same = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(a, b);
+    const cleanReader = x => x?.scale >= 100 && x.rangeM > 0 && x.divisionM > 0 && x.divisionM <= x.rangeM ? { ok: true, reader: full(x.id || 'own-' + x.scale + '-' + x.rangeM + '-' + x.divisionM, x.scale, x.rangeM, x.divisionM, false, x.name) } : { ok: false, issues: [{ field: 'scale', code: 'scale-range' }] };
+    const readerFrom = v => v && typeof v === 'object' ? list().find(r => r.id === v.id && !v.name) || cleanReader(v).reader || null : list().find(r => r.id === v || r.scale === v) || null;
+    const storedReader = v => { const r = readerFrom(v); return !r ? null : r.quick ? r.scale : { id: r.id, scale: r.scale, rangeM: r.rangeM, divisionM: r.divisionM, ...(r.name && { name: r.name }) }; };
+    const squareMm = (scale, stepM) => stepM * 1000 / scale, near = (r, scale) => r.rangeM * scale / r.scale;
+    const checkReader = ({ reader, scale, stepM }) => { const r = readerFrom(reader), need = near(r, scale); return { status: same(stepM, need) ? 'ok' : stepM && stepM < need ? 'warning' : 'unusable', squareMm: squareMm(scale, stepM), edgeMm: r.edgeMm, suggestedStepM: need }; };
+    const stepForReader = ({ scale, reader }) => { const r = readerFrom(reader); return r.id === 'r25000' ? scale <= 2500 ? 100 : scale <= 7500 ? 200 : scale <= 15000 ? 500 : scale <= 30000 ? 1000 : scale <= 60000 ? 2000 : scale <= 120000 ? 5000 : 10000 : STEPS.reduce((a, b) => Math.abs(Math.log(b / near(r, scale))) < Math.abs(Math.log(a / near(r, scale))) ? b : a); };
+    const scales = {
+        MAP_SCALES: SCALES, ROUND_STEPS: STEPS, STANDARD_PRESETS: [{ id: 'std-25000', scale: 25000, stepM: 1000, reader: 25000 }], squareMm, cleanReader, readerFrom, storedReader, checkReader, stepForReader, listReaders: list,
+        isMapScale: v => Number.isInteger(v) && v >= 1000 && v <= 1000000, cleanPreset: x => x?.name && x.parts ? x : null,
+        gridSteps: (scale, extra = []) => [...new Set([...STEPS.filter(s => squareMm(scale, s) >= 5 && squareMm(scale, s) <= 200), ...extra.filter(Boolean)])].sort((a, b) => a - b),
+        scalesForReader: v => SCALES.filter(s => { const step = near(readerFrom(v), s); return step >= 50 && step <= 10000 && STEPS.includes(step) && !/^25/.test(step); }),
+        gridSolutions: ({ scale, stepM, reader }) => checkReader({ reader, scale, stepM }).status !== 'ok' && STEPS.includes(near(readerFrom(reader), scale)) ? [{ change: 'step', scale, stepM: near(readerFrom(reader), scale), reader }] : [],
+        taskStep: (stepM, { realScale, scale }) => Math.round(stepM * scale / realScale), screenReader: ({ scale }) => full('auto-1000', scale, 1000, 20),
+        trainingGrid: ({ realScale, scale }) => scale > realScale ? { ok: true, taskStepM: 1000, pair: { realScale, scale, stepM: 1000 * realScale / scale } } : { ok: false },
+        sheetNumbers({ scale, stepM, reader, simulation }) { const factor = simulation ? simulation.scale / simulation.realScale : 1, r = readerFrom(reader); return { printScale: scale, taskScale: scale * factor, simulated: !!simulation, factor, stepM, taskStepM: stepM * factor, squareMm: squareMm(scale, stepM), reader: r, check: checkReader({ reader: r, scale: scale * factor, stepM: stepM * factor }) }; }
+    };
+    globalThis.mapEngine.scales = scales;
 })();

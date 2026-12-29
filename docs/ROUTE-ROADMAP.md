@@ -104,7 +104,7 @@ Moduļi sazinās ar versētām datu paketēm ([ROUTE-DATA-CONTRACTS.md](ROUTE-DA
 
 ## 4. Kopīgais dzinējs
 
-- Pirmkods: privātais [virtual-compass-v2](https://github.com/cadet-tools/virtual-compass-v2), mape `engine/`, testa zars `claude/project-thread-j83w82`. Publiskajā versijā ir **0.20.4** (`8762121`), testa vidē **0.27.0**. Noklusējuma zars `v2-stable-entry` ir vecāks un dzinēja nesatur.
+- Pirmkods: privātais [virtual-compass-v2](https://github.com/cadet-tools/virtual-compass-v2), mape `engine/`, testa zars `claude/project-thread-j83w82`. Publiskajā versijā ir **0.20.4** (`8762121`), testa vidē **0.37.0**. Noklusējuma zars `v2-stable-entry` ir vecāks un dzinēja nesatur.
 - RouteMaster lieto fiksētu būvi: [engine.lock.json](../engine.lock.json) glabā versiju un SHA-256. API apraksts: `engine/README.md` tajā repozitorijā.
 - Dzinējs par moduļiem neko nezina. Tas atvieglo gan RouteTools, gan vēlāku pārcelšanu.
 
@@ -143,6 +143,31 @@ Pēc 0. posma 2A un 2B var iet paralēli. Katru posmu slēdz ar vienu mērķētu
 Testa vidē no 5.19.483, vecās instrukcijas izņemtas; aprobē kopā ar RouteMap Studio. Katrs nākamais modulis nāk kopā ar savu scenāriju ([USER-GUIDE.md](USER-GUIDE.md)).
 
 **Gatavs, kad** jauns lietotājs pēc ceļveža bez palīdzības izveido uzdevumu un saņem rezultātu, un katrai vadītāja lapai ir nodaļa.
+
+### 1D. Mērogi, noteicēji un vadītāja kontrole pār instrumentiem
+
+Izdarīts Studio zarā (dzinējs 0.37.0): kopīgā mērogu un noteicēju matemātika, Studio druka, RouteCards četri noteicēja izvēles veidi un RouteWrite instruments, kas tos ievēro. Principi: [ARCHITECTURE.md](ARCHITECTURE.md), 2. sadaļa.
+
+Koordinētā integrācijas posmā, kad moduļu zari ir savesti kopā:
+
+1. Pārējie moduļi (RouteTools, RouteDemo, RouteGo) pārņem dzinēju 0.37.0 un `mapEngine.scales`; savus mērogu aprēķinus izņem.
+2. Viens instrumentu noteikumu lauks uzdevumā visiem instrumentiem (kompass, noteicējs, transportieris, lineāls, kalkulators, attāluma un laukuma mērīšana, koordinātu rādīšana, kartes slāņi un nākotnes instrumenti): pieejams, obligāts, kurus parametrus nosaka vadītājs vai dalībnieks, maiņa darba laikā, palīdzība. `mp.t`, `mp.c` un `mp.r` lasa tālāk.
+3. Izvēles un lietošanas ieraksts iesniegumā (`validSubmissionShape`), bez pareizās atbildes; to redz tikai vadītājs.
+4. Noteicēja izvēles vērtēšana: kritērijs, punkti un pielaide RouteCheck un `Code.gs` vienlaikus, jo algoritms ir viens.
+5. Kļūdu skaidrojumu laiks: uzreiz, pēc iesniegšanas vai pēc rezultātu izsniegšanas.
+6. Vadītāja profili un gatavie «Iesācējs», «Treniņš», «Pārbaudes darbs»; profilu un savu noteicēju kopija Drive.
+
+**Gatavs, kad** vienu uzdevumu ar noteicēja izvēli izsniedz, izpilda ar nepareizu mērogu un novērtē klātienē un attālināti ar vienādu rezultātu, un vecās kartītes atveras un vērtējas kā līdz šim.
+
+### 1E. Kompass jaunā izskatā
+
+Īpašnieka vēlme 2026-12-29. Sāk ar maketu; kompasa kodu līdz maketa apstiprināšanai nemaina.
+
+- Tas pats noformējums, kas noteicējam un lineālam: tumšs, caurspīdīgs materiāls, balti cipari ar plānu tumšu kontūru, sarkanas tikai galvenās asis, RouteMaster zīme bez svešiem uzrakstiem.
+- Zīmējums SVG formā tagadējo attēlu vietā (`compass-base.png`, `compass-scale.png`, `compass-needle.png`), lai tuvinot tas ir ass un der tas pats izskata panelis.
+- Nemainās: griešanās centrs, bāze un skala, kas griežas atsevišķi, adata uz režģa ziemeļiem, malas mērogs 1:25 000, 1 km noteicēja stūris, abas metodes, bloķēšana.
+- Makets: 3–4 varianti uz īstas kartes, katrs taisns, pagriezts un telefona izmērā.
+- Pirms ieviešanas pārbauda, ka iedaļas un nolasījums sakrīt ar tagadējo kompasu.
 
 ### 2A. RouteGo: pirmā pilnā distance
 

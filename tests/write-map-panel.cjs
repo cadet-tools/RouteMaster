@@ -778,7 +778,125 @@ async function main(dir) {
         console.log('simulated: OK');
     };
 
-    const parts = { simulated, loading, frame, orient, permissions, methods, glide, fingers, instruments, computer, phone, limited, file, offline }, wanted = process.argv.slice(3);
+    // Who chooses the scale of the coordinate reader: mp.r. A wrong choice is drawn and measures as chosen; nothing is corrected.
+    const reader = async () => {
+        const ALL = ['coordinateScale'], open = async (r, screen = PC) => {
+            const task = await publishTask(browser, dir, { cfg: { limit: 0, strict: true }, patch: online({ t: ALL, s: 25000, ...(r && { r }) }) }), { page, context } = await start(task, screen);
+            if (screen !== PC) await go(page, 'map');
+            await mapReady(page);
+            return { page, context };
+        };
+        const first = await open(null);
+        if (!await real(first.page) || !await first.page.evaluate(() => !!mapEngine.scales)) { console.log('reader: skipped, the engine has none'); return first.context.close(); }
+        const pick = page => page.locator('#rwm-reader'), tool = page => page.locator('[data-rwm="tool:coordinateScale"]'), note = page => page.locator('#rwm-note');
+        // Edge of the drawn reader in metres on the ground, from its place on the map; the drawing itself says which reader it is.
+        const drawn = page => page.evaluate(() => { const el = document.querySelector('.vci-coordinateScale'); return el && getComputedStyle(el).display !== 'none' && el.getClientRects().length ? { width: el.getBoundingClientRect().width, text: el.textContent.replace(/\s+/g, ' ') } : null; });
+        const show = async page => { await tool(page).click(); await page.locator('[data-rwm="method:corner"]').click(); await page.waitForTimeout(150); return drawn(page); };
+        // The tasks do not depend on each other, so they are opened side by side.
+        const [fixed, list, once, typed, phone] = await Promise.all([open({ m: 'fixed', a: [50000] }), open({ m: 'list', a: [25000, 100000, { id: 'mine', name: 'Mans', scale: 40000, rangeM: 1000, divisionM: 50 }] }),
+            open({ m: 'list', a: [25000, 50000], x: 0 }), open({ m: 'manual', w: 1 }), open({ m: 'manual' }, PHONE)]);
+        // A task without a rule: no choice, the reader fits the kilometre square as before.
+        assert.equal(await pick(first.page).count(), 0);
+        const plain = await show(first.page);
+        await first.context.close();
+        // Set by the instructor, also when it does not fit: twice the scale, twice the edge.
+        assert.equal(await pick(fixed.page).count(), 0);
+        assert.match(await fixed.page.locator('#rwm-reader-fixed').innerText(), /1:50 000/);
+        const big = await show(fixed.page);
+        assert.match(big.text, /1:50 000/);
+        assert.ok(Math.abs(big.width / plain.width - 2) < 0.02 || Math.abs(big.width / plain.width - 1) < 0.02, JSON.stringify([plain, big]));
+        await fixed.context.close();
+        // From a list: closed until chosen, the wrong one stays wrong and nothing is said; a value outside the list from the tab's memory does not count.
+        const before = await work(list.page);
+        assert.deepEqual(await pick(list.page).locator('option:not([disabled])').allInnerTexts(), ['1:25 000', '1:100 000', 'Mans · 1:40 000']);
+        await tool(list.page).click();
+        assert.match(await note(list.page).innerText(), /Vispirms/);
+        assert.equal(await drawn(list.page), null);
+        await pick(list.page).selectOption({ index: 2 });
+        const wrong = await show(list.page);
+        assert.match(wrong.text, /1:100 000/);
+        if (process.env.SHOTS) await list.page.screenshot({ path: process.env.SHOTS + '/reader-pc.png' });
+        assert.ok(!await note(list.page).isVisible(), 'no hint about a wrong choice');
+        await pick(list.page).selectOption({ index: 1 });
+        const right = await drawn(list.page);
+        assert.match(right.text, /1:25 000/);
+        assert.deepEqual(await work(list.page), before, 'the choice is not an incident and changes no answer');
+        await list.page.evaluate(key => { const k = Object.keys(sessionStorage).find(x => x.startsWith(key)), ui = JSON.parse(sessionStorage.getItem(k)); ui.reader = 'r50000'; sessionStorage.setItem(k, JSON.stringify(ui)); }, SAVED);
+        await list.page.reload(); await ready(list.page); await mapReady(list.page);
+        assert.equal(await pick(list.page).inputValue(), '', 'not on the list');
+        assert.equal(await drawn(list.page), null, 'closed until chosen again');
+        await list.context.close();
+        // Chosen once: after the reader was opened the scale is locked, also after a reload.
+        await pick(once.page).selectOption({ index: 2 }); await pick(once.page).selectOption({ index: 1 });
+        await show(once.page);
+        assert.equal(await pick(once.page).count(), 0);
+        assert.match(await once.page.locator('#rwm-reader-fixed').innerText(), /1:25 000/);
+        await once.page.reload(); await ready(once.page); await mapReady(once.page);
+        assert.equal(await pick(once.page).count(), 0);
+        await once.context.close();
+        // Typed by the participant, with help: the note does not name the right scale.
+        const type = async text => { await pick(typed.page).fill(text); await pick(typed.page).press('Enter'); await pick(typed.page).blur(); };
+        await type('abc');
+        assert.match(await note(typed.page).innerText(), /veselu skaitli/);
+        await type('1:70 000');
+        assert.match(await note(typed.page).innerText(), /neatbilst/);
+        assert.doesNotMatch(await note(typed.page).innerText(), /\d/);
+        assert.match((await show(typed.page)).text, /1:70 000/);
+        await typed.context.close();
+        assert.ok(await pick(phone.page).isVisible() && await phone.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await pick(phone.page).fill('25000'); await pick(phone.page).blur();
+        assert.match((await show(phone.page)).text, /1:25 000/);
+        if (process.env.SHOTS) await phone.page.screenshot({ path: process.env.SHOTS + '/reader-phone.png' });
+        await phone.context.close();
+        console.log('reader: OK');
+    };
+
+    // The look of the reader and the ruler is the participant's own: colours and transparency, never the size. It stays on the device.
+    const look = async () => {
+        const task = await publishTask(browser, dir, { cfg: { limit: 0, strict: true }, patch: online() });
+        for (const [name, screen] of [['computer', PC], ['phone', PHONE]]) {
+            const { page, context } = await start(task, screen);
+            if (screen !== PC) await go(page, 'map');
+            await mapReady(page);
+            if (!await page.evaluate(() => !!mapEngine.createLookPanel)) { console.log('look: skipped, the engine has none'); return context.close(); }
+            const open = page.locator('[data-rwm="look"]').first(), box = page.locator('#rwm-look'), before = await work(page);
+            assert.equal(await open.count(), 0, 'nothing to change before an instrument is open');
+            await press(page, 'coordinateScale');
+            const seen = id => page.evaluate(id => { const el = document.querySelector('.vci-' + id), css = q => getComputedStyle(el.querySelector(q)); const r = el.querySelector('.vci-body').getBoundingClientRect(); return { fill: css('.vci-look-body').fill, ink: css('.vci-look-ink').fill, edge: css('.vci-look-ink').stroke, axis: css('.vci-look-axis').stroke, ticks: css('.vci-look-ticks').stroke, size: [r.x, r.y, r.width, r.height] }; }, id);
+            const usual = await seen('coordinateScale');
+            assert.deepEqual([usual.fill, usual.ink, usual.ticks, usual.axis], ['rgba(14, 22, 28, 0.26)', 'rgb(255, 255, 255)', 'rgb(255, 255, 255)', 'rgb(255, 59, 48)']);
+            await open.click();
+            assert.ok(await box.isVisible() && await box.evaluate(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }), name);
+            await box.locator('input[type=range]').fill('50');
+            await box.getByRole('group', { name: 'Ciparu un iedaļu krāsa' }).getByRole('button', { name: 'Dzeltena' }).click();
+            if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/look-' + name + '.png' });
+            await box.getByRole('group', { name: 'Kontūras krāsa' }).locator('input[type=color]').fill('#ffe066');
+            assert.match(await box.locator('.vci-look-note').innerText(), /grūti izlasīt/);
+            await box.getByRole('group', { name: 'Kontūras krāsa' }).locator('input[type=color]').fill('#102a43');
+            assert.equal(await box.locator('.vci-look-note').innerText(), '');
+            const mine = await seen('coordinateScale');
+            assert.deepEqual([mine.fill, mine.ink, mine.ticks, mine.edge, mine.axis], ['rgba(14, 22, 28, 0.5)', 'rgb(255, 212, 59)', 'rgb(255, 212, 59)', 'rgb(16, 42, 67)', 'rgb(255, 59, 48)']);
+            assert.deepEqual(mine.size, usual.size, 'the size and the place stay');
+            await box.getByRole('button', { name: 'Aizvērt' }).click();
+            // The ruler has a look of its own.
+            await press(page, 'ruler');
+            assert.equal((await seen('ruler')).ink, 'rgb(255, 255, 255)');
+            await open.click(); await box.getByRole('button', { name: 'Lineāls' }).click();
+            await box.getByRole('group', { name: 'Ciparu un iedaļu krāsa' }).getByRole('button', { name: 'Zaļgana' }).click();
+            await page.keyboard.press('Escape'); assert.ok(!await box.isVisible());
+            assert.deepEqual([(await seen('ruler')).ink, (await seen('coordinateScale')).ink], ['rgb(99, 230, 190)', 'rgb(255, 212, 59)']);
+            assert.deepEqual(await work(page), before, 'no incident, no changed answer');
+            // After a reload it is as it was left; the usual look comes back with one button.
+            await page.reload(); await ready(page); await mapReady(page);
+            assert.deepEqual([(await seen('ruler')).ink, (await seen('coordinateScale')).fill], ['rgb(99, 230, 190)', 'rgba(14, 22, 28, 0.5)']);
+            await open.click(); await box.getByRole('button', { name: 'Atjaunot parasto izskatu' }).click();
+            assert.deepEqual((await seen('coordinateScale')).fill, usual.fill);
+            await context.close();
+        }
+        console.log('look: OK');
+    };
+
+    const parts = { look, reader, simulated, loading, frame, orient, permissions, methods, glide, fingers, instruments, computer, phone, limited, file, offline }, wanted = process.argv.slice(3);
     try {
         const run = list => Promise.allSettled(list.map(([name, part]) => part().catch(e => { console.error(name + ': FAILED', e); throw e; })));
         const chosen = Object.entries(parts).filter(([name]) => !wanted.length || wanted.includes(name));

@@ -27,6 +27,23 @@ Atjaunots 2026-12-26. 1. sadaļa apraksta formātus, kas jau ir kodā. 2. sadaļ
 | Mēģinājums | `attempt` ID, darbs `#submit=` | – | turpat | RouteMaster, RouteCheck |
 | Rezultāts | `results:`, `#result=` | – | turpat, 6. sadaļa | RouteMaster, RouteWrite |
 
+### Papildinājumi no 2026-12-29 (dzinējs 0.37.0, Studio zars)
+
+Visi lauki ir neobligāti; bez tiem viss strādā kā līdz šim.
+
+| Lauks | Kur | Vērtība |
+|---|---|---|
+| `grid.reader` | drukas iestatījums | `25000`, `50000`, `100000` (kā līdz šim) vai apraksts `{id, name?, scale, rangeM, divisionM}`. Lasa ar `mapEngine.scales.readerFrom`, raksta ar `storedReader` |
+| `grid.manual` | drukas iestatījums | `true`: soli un noteicēju nosaka vadītājs, mēroga maiņa tos nemaina |
+| `page.printPercent` | drukas iestatījums | 90–110; tikai norāde, ko iestatīt drukas logā. PDF ģeometriju nemaina |
+| `grid.simulation` | projekts, versija, dalībnieka karte | Forma nav mainīta, bet pāris var būt jebkurš matemātiski pareizs. Ja īstais solis nav vesels skaitlis metros, enkura dalāmību ar soli nepārbauda |
+| `mapUse.reader` | kartītes ieraksts | `{mode: 'fixed'\|'list'\|'manual', allowed: [skala vai apraksts], change, help}`; bez lauka automātiski |
+| `mp.r` | uzdevums | `{m, a?, x?, w?}`: veids, atļautie noteicēji, `x: 0` pēc atvēršanas nemaina, `w: 1` brīdina |
+| `route-suite:v1:map-setups` | ierīce | `{v: 1, readers: [], presets: []}`: savi noteicēji un profili. Rezerves kopijā un Drive vēl nav |
+| `routemaster:routewrite:v1:instrument-look` | dalībnieka ierīce | Noteicēja un lineāla izskats |
+
+Saderība: zari ar dzinēju līdz 0.36.0 neparastu mērogu pāri un `grid.reader` aprakstu neatpazīst, tāpēc tos pārņem kopā ar dzinēju 0.37.0. RouteWrite bez jaunā dzinēja `mp.r` ignorē un strādā automātiski.
+
 ### Faili no citiem avotiem
 
 | Formāts | Izcelsme | Kas to prot lasīt |

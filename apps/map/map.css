@@ -703,3 +703,16 @@
 /* Kas ir kartē, bet lapā izslēgts */
 .map-hidden-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:10px 0;padding:8px 12px;border:1px solid var(--line-strong);border-left:4px solid var(--accent);border-radius:10px;background:var(--surface);font-size:14px}
 .map-hidden-note>span{flex:1 1 220px}
+
+/* Lapas skaitļi virs priekšskatījuma un paplašinātie iestatījumi */
+.map-facts{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0;font-size:14px;color:var(--muted)}
+.map-facts[hidden]{display:none}
+.map-facts b{color:var(--ink);white-space:nowrap}
+.map-facts .is-bad b{color:var(--bad)}
+.map-setups{list-style:none;margin:12px 0 0;padding:0}
+.map-setups li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0;border-top:1px solid var(--line)}
+.map-setups li>span{min-width:0;overflow-wrap:anywhere}
+.map-edges{grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}
+
+.map-print details[data-key=advanced] :is(b, p, .row, ul) { margin-top:12px; }
+@media (max-width:600px) { .map-edges { grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; } }

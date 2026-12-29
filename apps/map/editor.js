@@ -89,7 +89,7 @@ const routeMapEdits = (() => {
     const START = { e: 10000, n: 20000 };
     function setSimulation(d, pair, corner) {
         if (!pair) { d.grid = d.grid.type === 'none' ? { type: 'none' } : { type: 'lks92', stepM: 1000 }; return; }
-        const { realScale, scale, stepM } = pair, down = v => Math.floor(v / stepM) * stepM;
+        const { realScale, scale, stepM } = pair, down = v => Number.isInteger(stepM) ? Math.floor(v / stepM) * stepM : Math.floor(v); // krustpunkts vienmēr ir veselos metros
         d.grid = { type: 'lks92', stepM, simulation: { realScale, scale, anchor: { e: down(corner.e), n: down(corner.n) }, as: { ...START } } };
         d.participantView.grid = true;
     }
@@ -110,7 +110,7 @@ const routeMapIcon = (() => {
 // Studijas karte: rīkjosla, meklētājs, slāņi un režģis uz kartes, kontekstuāls panelis. Viena karte paliek atvērta
 // darba režīmos «Karte», «Maršruts» un «Noformējums»; mainās tikai paneļa saturs.
 const routeMapEditor = (() => {
-    const STEPS = [100, 200, 500, 1000, 2000, 5000, 10000];
+    const scaleNumber = v => +String(v).replace(/^\s*1\s*:/, '').replace(/\s/g, '');
     const SCALES = [5000, 10000, 25000, 50000, 75000, 100000];
     // Uzdevuma mērogs: ctx.taskScale(), ctx.taskScales(), ctx.setTaskScale(n); izdotas versijas skatā to nav.
     // ctx: { h, t, button, field, edit, commit, undo, canUndo, say, explain, engine, assets, tab, go, routePanel, project(), route(), readOnly() }
@@ -487,10 +487,14 @@ const routeMapEditor = (() => {
         const sim = () => p().grid.simulation, printed = id => engine.hasPrintedGrid ? engine.hasPrintedGrid(id) : !!engine.printedGridNote?.(id, 'mgrs');
         // Abi mērogi atsevišķi: kādā drukā karti un kā kādu to lieto uzdevumā. Dzinējs zina, kuri pāri iespējami.
         function pairScales(s, set) {
-            const pairs = engine.simulations?.() || [], by = (a, b) => a - b, all = (key, list, now) => [...new Set([...list.map(x => x[key]), now])].sort(by);
-            const pick = (name, label, list, now, find) => field(label, h('select', { name, disabled: readOnly, onchange: e => { const x = find(+e.target.value); if (x) set(x); } }, list.map(v => h('option', { value: v, selected: v === now }, '1:' + km(v)))));
-            return h('div', { class: 'sim-start' }, pick('sim-real', t('Īstais mērogs', 'Real scale'), all('realScale', pairs, s.realScale), s.realScale, v => pairs.find(x => x.realScale === v && x.scale === s.scale) || pairs.filter(x => x.realScale === v).sort((x, y) => x.scale - y.scale)[0]),
-                pick('sim-scale', t('Uzdevumā kā', 'In the task as'), all('scale', pairs.filter(x => x.realScale === s.realScale), s.scale), s.scale, v => pairs.find(x => x.realScale === s.realScale && x.scale === v)));
+            // Der jebkurš īstais mērogs, kas ir lielāks par uzdevuma mērogu. Nomainot īsto, uzdevuma mērogs paliek, ja vien tas joprojām der.
+            const { MAP_SCALES } = engine.scales, usual = [25000, 50000, 100000], scales = (from, now) => [...new Set([...MAP_SCALES.filter(from), now])].sort((a, b) => a - b);
+            const use = (realScale, scale) => { const made = engine.scales.trainingGrid({ realScale, scale }); if (made.ok) set(made.pair); return made.ok; };
+            const above = real => real < s.scale ? s.scale : usual.find(x => x > real) || MAP_SCALES.find(x => x > real);
+            const own = (title, text, now, done) => ctx.ask({ title, text, value: String(now), ok: t('Lietot', 'Use'), run: v => { const n = scaleNumber(v); if (!done(n)) throw Error(t('Ieraksti veselu skaitli no 1000 līdz 1 000 000. Uzdevuma mēroga skaitlim jābūt lielākam par īstā mēroga skaitli.', 'Enter a whole number from 1000 to 1,000,000. The task scale number must be larger than the real scale number.')); } });
+            const pick = (name, label, list, now, done, title, text) => field(label, h('select', { name, disabled: readOnly, onchange: e => { if (e.target.value !== 'own') { done(+e.target.value); return; } e.target.value = now; own(title, text, now, done); } }, list.map(v => h('option', { value: v, selected: v === now }, '1:' + km(v))), h('option', { value: 'own' }, t('Savs mērogs…', 'Custom scale…'))));
+            return h('div', { class: 'sim-start' }, pick('sim-real', t('Īstais mērogs', 'Real scale'), scales(x => x < 1e6, s.realScale), s.realScale, v => !!above(v) && use(v, above(v)), t('Īstais mērogs 1:', 'Real scale 1:'), t('Mērogs, kādā karti drukā un mēra dabā.', 'The scale at which the map is printed and matches the ground.')),
+                pick('sim-scale', t('Uzdevumā kā', 'In the task as'), scales(x => x > s.realScale, s.scale), s.scale, v => use(s.realScale, v), t('Uzdevumā kā 1:', 'In the task as 1:'), t('Mērogs, kādā karti lasa uzdevumā.', 'The scale at which the map is read in the task.')));
         }
         // Numuri sākas no teritorijas dienvidrietumu stūra: punktiem, ja tie ir, citādi no kartes vidus.
         function corner() {
@@ -516,7 +520,7 @@ const routeMapEditor = (() => {
             return h('div', { class: 'scale-task sim-box' }, h('label', { class: 'sim-switch' }, box, h('b', {}, t('Simulēts mācību režģis', 'Simulated training grid'))),
                 blocked && h('p', { class: 'muted' }, t('Šīs kartes attēlā ir iedrukāts īstais režģis, tāpēc simulēto ieslēgt nevar. Izvēlies karti bez iedrukāta režģa, piemēram, LVM OSM vai Ortofoto.', 'This map has a real grid printed in its image, so the simulated one cannot be turned on. Choose a map without a printed grid, such as LVM OSM or Ortofoto.')),
                 !s && !blocked && h('p', { class: 'muted' }, t('Mācībām nelielā teritorijā: karte ir ', 'For training in a small area: the map is ') + '1:' + km(pairs[0].realScale) + t(', bet režģis, koordinātas un attālumi uzdevumā ir kā ', ', but the grid, coordinates and distances in the task are as on ') + '1:' + km(pairs[0].scale) + '.'),
-                s && [pairScales(s, x => { const from = corner(); change(d => { const { as } = d.grid.simulation; edits.setSimulation(d, x, from); if (Object.values(as).every(v => v % (x.stepM * x.scale / x.realScale) === 0)) d.grid.simulation.as = as; }); }),
+                s && [pairScales(s, x => { const from = corner(); change(d => { const { as } = d.grid.simulation; edits.setSimulation(d, x, from); const step = engine.scales.taskStep(x.stepM, x); if (Object.values(as).every(v => v % step === 0)) d.grid.simulation.as = as; }); }),
                     h('p', {}, text.note + '. ' + text.real + '.'),
                     h('div', { class: 'sim-start' }, start('e', t('Sākuma numurs X', 'First number X')), start('n', t('Sākuma numurs Y', 'First number Y'))),
                     outside() && h('div', { class: 'map-warn' }, t('Kāds punkts ir ārpus simulētajiem numuriem, tāpēc kartīti nevarēs nodot.', 'A point is outside the simulated numbers, so the card cannot be sent.'), !readOnly && h('div', { class: 'map-gap' }, button(t('Pielāgot numurus punktiem', 'Fit the numbers to the points'), () => { const from = corner(); change(d => { const { as, ...pair } = d.grid.simulation, type = d.grid.type; edits.setSimulation(d, { ...pair, stepM: d.grid.stepM || 1000 * pair.realScale / pair.scale }, from); d.grid.simulation.as = as; if (type === 'none') { d.grid = { type, simulation: d.grid.simulation }; d.participantView.grid = false; } }); }))),
@@ -536,7 +540,12 @@ const routeMapEditor = (() => {
                 !online() && geo() && !readOnly && engine.simulations && h('div', { class: 'scale-task' }, h('p', {}, h('b', {}, t('Kartē jau ir iedrukāts mācību režģis?', 'Is a training grid already printed on the map?'))), button(t('Izslēgt īstās koordinātas', 'Turn off real coordinates'), () => setMode('printed'), 'sm')),
                 simulationBox(),
                 printedGrid(),
-                engine.gridStep && type !== 'none' && !sim() && field(t('Režģa solis', 'Grid step'), h('select', { disabled: readOnly, onchange: e => { const v = +e.target.value; change(d => { d.grid.stepM = v; }); } }, [...new Set([...STEPS, stepM])].sort((a, b) => a - b).map(s => h('option', { value: s, selected: s === stepM }, km(s) + ' m')))),
+                engine.gridStep && type !== 'none' && !sim() && field(t('Režģa solis', 'Grid step'), h('select', { disabled: readOnly, onchange: e => {
+                    const set = v => change(d => { d.grid.stepM = v; });
+                    if (e.target.value !== 'own') { set(+e.target.value); return; }
+                    e.target.value = stepM;
+                    ctx.ask({ title: t('Savs režģa solis, metros', 'Custom grid step, metres'), value: String(stepM), ok: t('Lietot', 'Use'), run: v => { const n = scaleNumber(v); if (!(Number.isInteger(n) && n >= 1 && n <= 100000)) throw Error(t('Ieraksti veselu skaitli no 1 līdz 100 000.', 'Enter a whole number from 1 to 100,000.')); set(n); } });
+                } }, [...new Set([...engine.scales.ROUND_STEPS.filter(s => s >= 50), stepM])].sort((a, b) => a - b).map(s => h('option', { value: s, selected: s === stepM }, km(s) + ' m')), h('option', { value: 'own' }, t('Savs solis…', 'Custom step…')))),
                 type !== 'none' && h('p', { class: 'muted' }, t('Tālā skatā līnijas ir retākas, lai karte paliktu salasāma.', 'When zoomed out, lines are sparser so the map stays readable.')),
                 type !== 'none' && !sim() && screenNote(),
                 !sim() && h('div', { class: 'scale-task' }, h('b', {}, t('Uzdevuma koordinātu sistēma: LKS-92', 'Task coordinate system: LKS-92')),
@@ -544,7 +553,7 @@ const routeMapEditor = (() => {
                         : t('Režģa izvēle to nemaina.', 'The choice of grid does not change it.')))];
         }
         function screenNote() {
-            const { status, message, suggestedStepM: step } = engine.checkInstruments({ medium: 'screen', stepM: p().grid.stepM, instruments: ['coordinateScale'] })[0];
+            const { status, message, suggestedStepM: step } = engine.checkInstruments({ medium: 'screen', stepM: p().grid.stepM, screenReader: engine.scales.screenReader({ scale: ctx.taskScale?.() || 25000, stepM: p().grid.stepM }), instruments: ['coordinateScale'] })[0];
             return status !== 'ok' && h('div', { class: 'map-warn' }, ctx.english() ? 'The coordinate reader needs a grid of 1 km or less.' : message, !readOnly && h('div', { class: 'map-gap' }, button(t('Iestatīt ', 'Set ') + km(step) + ' m', () => change(d => { d.grid.stepM = step; }))));
         }
 
@@ -776,7 +785,7 @@ const routeMapEditor = (() => {
             return [h('p', { class: 'muted' }, t('Tagad 1:', 'Now 1:') + km(now) + t('. Maina tikai to, cik tuvu karti redzi tu. Ekrānā mērogs ir aptuvens.', '. Changes only how close you see the map. On a screen the scale is approximate.')),
                 h('div', { class: 'scale-list', role: 'group', 'aria-label': t('Standarta mērogi', 'Standard scales') }, SCALES.map(s => button('1:' + km(s), () => { map.setScale(s); paintScale(); }, 'sm' + (s === now ? ' on' : ''), { 'aria-pressed': String(s === now), disabled: !!(closer(s) || farther(s)) }))),
                 SCALES.some(closer) && h('p', { class: 'muted' }, t('Šo pamatkarti tuvāk par 1:', 'This base map is not available closer than 1:') + km(+limits.min.toPrecision(2)) + t(' parādīt nevar.', '.')),
-                task && h('div', { class: 'scale-task' }, field(t('Uzdevuma mērogs', 'Task scale'), h('select', { disabled: readOnly || !!sim(), onchange: e => { ctx.setTaskScale(+e.target.value); paintTask(); } }, ctx.taskScales().map(s => h('option', { value: s, selected: s === task }, '1:' + km(s))))),
+                task && h('div', { class: 'scale-task' }, field(t('Uzdevuma mērogs', 'Task scale'), h('select', { disabled: readOnly || !!sim(), onchange: e => { if (e.target.value === 'own') { e.target.value = task; ctx.ownTaskScale(paintTask); return; } ctx.setTaskScale(+e.target.value); paintTask(); } }, ctx.taskScales().map(s => h('option', { value: s, selected: s === task }, '1:' + km(s))), h('option', { value: 'own' }, t('Savs mērogs…', 'Custom scale…')))),
                     h('p', { class: 'muted' }, t('Pēc tā dalībnieks mēra attālumus. Kartes tuvināšana to nemaina.', 'The participant measures distances by it. Zooming the map does not change it.')))];
         }
         function paintTask() { const task = ctx.taskScale?.(); scale.textContent = task && geo() ? t('Uzdevuma mērogs 1:', 'Task scale 1:') + km(task) : ''; paintMark(); }
