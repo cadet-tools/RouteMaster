@@ -6,8 +6,17 @@ import { readFile, readdir } from 'node:fs/promises';
 const site = process.argv[2].replace(/\/$/, ''), phrase = process.env.TEST_PHRASE, routePlay = process.env.TEST_ENV === 'routeplay', separate = routePlay || process.env.TEST_ENV === 'routego';
 const play = routePlay ? ['/RouteMaster/routeplay/', '/RouteMaster/routeplay/demo/'] : [];
 // 429 comes from Cloudflare, not from worker.mjs (which gives it only for /ieeja): waiting or repeating does not help.
+// Every answer of worker.mjs has x-robots-tag. A 404 without it is Cloudflare's own: for the first minutes some of its servers
+// do not know a new address yet, so ask again, at most two minutes in all. A 404 from worker.mjs is never repeated.
+const patience = Date.now() + 12e4;
+let unknown = 0;
 const ask = async (path, options) => {
-    const answer = await fetch(site + path, { redirect: 'manual', ...options });
+    let answer = await fetch(site + path, { redirect: 'manual', ...options });
+    while (answer.status === 404 && !answer.headers.has('x-robots-tag') && Date.now() < patience) {
+        unknown++;
+        await new Promise(done => setTimeout(done, 2000));
+        answer = await fetch(site + path, { redirect: 'manual', ...options });
+    }
     if (answer.status === 429 && path !== '/ieeja') {
         console.error('::error::Cloudflare atbild 429. Ticamākais iemesls: iztērēts bezmaksas plāna dienas limits (100 000 pieprasījumu); tas atjaunojas 00:00 UTC. Jaunā versija ir augšupielādēta, bet nav pārbaudīta. Pēc tam palaid neizdevušos darbus vēlreiz.');
         console.error((await answer.text()).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 200));
@@ -85,5 +94,6 @@ if (url && !local) {
 }
 const mailbox = await ask('/pasts', { headers });
 assert.equal(mailbox.status, 200); assert.match(await mailbox.text(), /Testa pastkaste/);
+if (unknown) console.log('Cloudflare did not know the new address yet: asked again ' + unknown + ' times');
 console.log(files.length + ' files closed without the phrase');
 console.log('Test environment works: ' + version.version + ' (' + version.commit + ')');
