@@ -123,13 +123,17 @@ document.addEventListener('DOMContentLoaded', () => {
             throw Error(t('Šī zīme ir no distances, kas šajā telefonā nav atvērta. Vispirms noskenējiet starta kodu, ko iedeva vadītājs.', 'This sign belongs to a course that is not open on this phone. First scan the start code from your instructor.'));
         }
         current = open(found.task.id);
+        history.replaceState(null, '', '#run/' + current.task.id); // Citādi pārzīmēšana šajā brīdī atvērtu sākumlapu.
         await register({ token }, 'qr', token);
         goTo('run/' + current.task.id);
     }
     const dateTime = at => new Intl.DateTimeFormat(en() ? 'en-GB' : 'lv-LV', { dateStyle: 'medium', timeStyle: 'short' }).format(at);
     const NAME = i => i < 0 ? '' : model.stopName(current.task, i);
     async function register(key, method, proof, extra = {}) {
-        const { task, run } = current, point = key.point ?? await model.pointOf(task, key);
+        // Kamēr kodu pārbauda, lapa var pārzīmēties un `current` nomainīties, tāpēc skrējienu paņem tikai pēc tam.
+        const { id } = current.task, point = key.point ?? await model.pointOf(current.task, key);
+        if (current?.task.id !== id) current = open(id);
+        const { task, run } = current;
         if (!run) { message = ['warn', t('Vispirms ievadiet vārdu un sagatavojieties startam.', 'First enter your name and get ready for the start.')]; return false; }
         if (point < 0) {
             if (run.status === 'running' && run.events.length < 200) { run.events.push({ t: Math.round((Date.now() - run.started) / 1000), k: 'unknown' }); keep(); }
@@ -367,7 +371,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let turn = 0;
     const goTo = hash => { const next = '#' + hash; if (location.hash === next) draw(); else { history.replaceState(null, '', next); draw(); } };
+    // Adresē vēl ir neapstrādāts kods: lapu zīmēs tas, kas to apstrādā.
+    const CODE = /^#(go=1&|kp=|code=)/;
     async function draw() {
+        if (CODE.test(location.hash)) return;
         const mine = ++turn, [kind, id] = location.hash.slice(1).split('/');
         clearInterval(tick); closeMap();
         let body;
@@ -384,9 +391,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // Starta vai KP kods adresē: to izmanto un adresi notīra, lai atkārtota atvēršana neko nepieliktu.
     async function arrive() {
         message = null;
-        if (/^#(go=1&|kp=|code=)/.test(location.hash)) {
+        if (CODE.test(location.hash)) {
             const value = location.hash;
-            history.replaceState(null, '', '#');
+            history.replaceState(null, '', current ? '#run/' + current.task.id : '#');
             try { await take(value); } catch (e) { message = ['bad', explain(e)]; goTo(''); root.prepend(note()); }
         } else await draw();
     }

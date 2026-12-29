@@ -2,6 +2,8 @@
 
 Šo lapu atjauno kopā ar katru saglabāto soli. Ar to pietiek, lai Claude, Codex vai cits AI turpinātu bez vecajām sarunām. Noteikumi: [AGENTS.md](../AGENTS.md). Moduļa apraksts: [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md). Formāti: [ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md), 2. sadaļa.
 
+**Aprobācijas piezīmes un labojumu statuss:** [kopīgais žurnāls, Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100), punkti G01–G05.
+
 **Atjaunots:** 2026-12-29. **Posms:** G1, G2 un G3 izstrādāti un pārbaudīti pārlūkā ar imitētu serveri un simulētu GPS. **Dabā ar īstu telefonu nav pārbaudīts.** Testa adresē ir gatavi paraugi aprobācijai bez kartes sagatavošanas Studio ([11. sadaļa](#11-praktiskā-aprobācija)). Publiski nekas nav izlikts.
 
 ## 1. Kur ir darbs
@@ -10,7 +12,7 @@
 |---|---|
 | Izstrādes zars | RouteMaster `claude/project-thread-ul0i95` (tikai RouteGo; izvieto tikai uz `routego-tests`) |
 | Bāze | Studio zars `claude/project-thread-yow1nj`, commit `a939561` (5.19.503) |
-| Pēdējais saglabātais | koda commit `ab74537`; jaunākais: `git log -1 origin/claude/project-thread-ul0i95`. [PR 94](https://github.com/cadet-tools/RouteMaster/pull/94) (melnraksts, neapvienot Studio zarā: tas izvietotu RouteGo Studio testa vidē) |
+| Pēdējais saglabātais | koda commit skaties zara vēsturē (pēdējais labojums: atzīme nepazūd, ja lapa pārzīmējas zīmes nolasīšanas brīdī); jaunākais: `git log -1 origin/claude/project-thread-ul0i95`. [PR 94](https://github.com/cadet-tools/RouteMaster/pull/94) (melnraksts, neapvienot Studio zarā: tas izvietotu RouteGo Studio testa vidē) |
 | Dzinējs | `virtual-compass-v2` `b1b03a6`, **0.32.0**; būve sakrīt ar `engine.lock.json`. RouteGo dzinēju nemaina. Studio zarā top jauna versija ar vairāku mērogu noteicējiem; to pārņem kopīgā integrācijas posmā |
 | Saderība | Kartes projekts `map.project` līdz v4, dalībnieka karte `map.participant`. Apps Script V12 bez izmaiņām |
 | `main` | `8eb55cf`, 5.18.0; RouteGo to nav mainījis |
@@ -126,7 +128,7 @@ Palaists GitHub darbplūsmā «RouteCheck baseline» ar `full`; daļa pēc tās 
 | `card-columns-remote` | **nav pabeigts**: šīs mašīnas pārlūkā apstājas pie darbvirsmas paziņojumiem, tāpat kā `remote-submit`, kas GitHub iziet |
 | `guide` | sekmīgi visi scenāriji, izņemot divus, kas **neiziet arī bāzē**: `colleague` 1. solis (pēc attālinātas grupas poga ir izslēgta; atsevišķi palaists, iziet) un `map-look` 2. solis (nav režģa krāsas izvēles) |
 
-Bāzes neveiksmes šeit nav labotas, jo tās ir kopīgajā vai Studio daļā. Testi nav izlaisti vai atviegloti.
+Bāzes neveiksmes šeit nav labotas, jo tās ir kopīgajā vai Studio daļā. `visual-quality` tos pašus 72 aizrādījumus dod arī jaunākajā Studio versijā `8a414a7`. Testi nav izlaisti vai atviegloti.
 
 ## 7. Zināmās robežas
 
