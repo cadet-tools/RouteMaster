@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const say = (text, bad = false) => { status.textContent = text; status.classList.toggle('bad', bad); clearTimeout(say.timer); if (text) say.timer = setTimeout(() => { status.textContent = ''; }, bad ? 9000 : 5000); };
     const explain = e => e?.code ? model.explain(e, en()) === model.explain({ code: 'invalid' }, en()) && e.code !== 'invalid' ? e.message : model.explain(e, en()) : e?.message || String(e);
     const words = pair => t(...pair), base = location.href.split(/[?#]/)[0];
-    let current = null, message = null, view = null, tick = 0, camera = null, watch = null, fix = null, gpsError = '', wake = null, mapState = null, offline = null, mapOpen = false;
+    let current = null, message = null, view = null, tick = 0, camera = null, watch = null, fix = null, gpsError = '', wake = null, mapState = null, gear = null, offline = null, mapOpen = false;
 
     // ---- Glabāšana. Atzīmi ieraksta tūlīt; ja ierīce to nepieņem, dalībnieks to uzzina uzreiz.
     const read = key => { try { return JSON.parse(localStorage.getItem(PREFIX + key) || 'null'); } catch { return null; } };
@@ -38,15 +38,31 @@ document.addEventListener('DOMContentLoaded', () => {
         document.head.append(s);
     });
     async function getMap(task, file) { return file ? routeTaskMap.accept(task, file) : routeTaskMap.load(task); }
-    async function showMap(box, task, { tools = [], focus = '' } = {}) {
+    const closeMap = () => { gear?.destroy?.(); gear = null; view?.destroy?.(); view = null; };
+    // Atļautie instrumenti: poga katram, koordinātu noteicējam arī dzinēja precīzie novietojumi. Nolasījumu dara pats dalībnieks.
+    const TOOL = { compass: ['Kompass', 'Compass'], coordinateScale: ['Koordinātu noteicējs', 'Coordinate reader'], ruler: ['Lineāls', 'Ruler'], protractor: ['Transportieris', 'Protractor'] };
+    function toolBar(bar, tools, kept) {
+        const paint = () => {
+            const reader = tools.includes('coordinateScale') && gear.isVisible('coordinateScale') && mapEngine.coordinateMethods;
+            bar.replaceChildren(...tools.map(id => button(words(TOOL[id]), () => { gear[gear.isVisible(id) ? 'hide' : 'show'](id); keepTools(); }, '', { 'aria-pressed': String(gear.isVisible(id)), 'data-tool': id })),
+                ...(reader ? [h('select', { 'aria-label': t('Koordinātu noteicēja novietojums', 'Position of the coordinate reader'), 'data-tool': 'method', onchange: e => { gear.setMethod('coordinateScale', e.target.value || null); keepTools(); } }, h('option', { value: '' }, t('Griezt brīvi', 'Turn freely')), reader.map(m => h('option', { value: m.id, selected: gear.method('coordinateScale') === m.id }, (en() && m.en || m).title)))] : []));
+        };
+        const keepTools = () => { kept.tools = gear.getState(); paint(); };
+        if (kept.tools) try { gear.setState(kept.tools); } catch { kept.tools = null; }
+        gear.on('change', () => { kept.tools = gear.getState(); }); paint();
+    }
+    async function showMap(box, task, { bar = null, focus = '' } = {}) {
         try {
             const { data, image } = await getMap(task);
             await loadEngine();
             if (!box.isConnected) return;
-            view?.destroy?.();
-            const project = routeMapParticipant.toProject(data);
+            closeMap();
+            // Atzīme pārzīmē lapu; karte un instrumenti paliek tur, kur dalībnieks tos nolika.
+            const kept = !bar ? {} : mapState?.task === task.id ? mapState : mapState = { task: task.id, view: null, tools: null };
+            const project = routeMapParticipant.toProject(data); if (kept.view) project.view = kept.view;
             view = mapEngine.createMap(box, { project, readOnly: true, assets: image ? { [data.image.assetId]: image } : {}, lang: en() ? 'en' : 'lv', ...(data.online && { bounds: data.online.bounds }) });
-            if (tools.length) mapEngine.createInstruments(view, { allowed: tools, scale: task.mp.s || 25000 });
+            if (bar) view.on('viewChanged', e => { kept.view = e.view; });
+            if (bar && task.mp.t.length) { gear = mapEngine.createInstruments(view, { allowed: task.mp.t, scale: task.mp.s || 25000, compassStart: { dialDeg: 0, size: 'panel' } }); toolBar(bar, task.mp.t, kept); }
             if (focus) { const p = project.points.find(x => x.name === focus); if (p) view.showPoint(p.id); }
             showSpot();
         } catch (e) { if (box.isConnected) box.replaceChildren(h('p', { class: 'muted' }, explain(e))); }
@@ -297,8 +313,8 @@ document.addEventListener('DOMContentLoaded', () => {
         paint(); tick = setInterval(() => { paint(); if (model.taskGps(task)) paintGps(); }, 1000);
         if (model.taskGps(task) || task.r.showPosition) startGps();
         lockScreen();
-        const canvas = h('div', { class: 'go-map' });
-        if (task.mp && mapOpen) requestAnimationFrame(() => showMap(canvas, task, { tools: task.mp.t }));
+        const canvas = h('div', { class: 'go-map' }), bar = h('div', { class: 'row go-tools' });
+        if (task.mp && mapOpen) requestAnimationFrame(() => showMap(canvas, task, { bar }));
         const finishByButton = task.r.finishBy === 'button' && (next < 0 || next === task.s.length - 1) && (task.r.earlyFinish || !model.required(task, run).length);
         const finish = () => ask({ title: t('Beigt distanci?', 'Finish the course?'), text: left ? t('Vēl nav apmeklēti kontrolpunkti: ', 'Controls not visited yet: ') + left + '.' : '', ok: t('Beigt', 'Finish'), cancel: t('Turpināt distanci', 'Continue the course'), run: () => end(false) });
         return [h('section', { class: 'card go-now' }, h('div', { class: 'row' }, clock, h('div', { class: 'spacer' }), h('span', { class: 'go-count' }, (total - left) + ' / ' + total + ' KP' + (valued(task) ? ' · ' + points + ' p.' : ''))), rest,
@@ -306,7 +322,7 @@ document.addEventListener('DOMContentLoaded', () => {
             model.taskGps(task) && h('div', { id: 'gps', class: 'notice' }),
             h('div', { class: 'go-do' }, task.s.some(s => model.taskCheck(task, s) !== 'gps') && button(t('Skenēt punkta kodu', 'Scan the control code'), () => scan(async v => { await take(v); draw(); }), 'primary lg', { 'data-run': 'scan' }), task.r.codeOk && button(t('Ierakstīt kodu', 'Type the code'), () => typeCode(async code => { await register({ code }, 'code', code); draw(); }), task.r.check === 'gps' ? '' : 'lg', { 'data-run': 'code' }),
                 finishByButton && button(t('Finišēt', 'Finish'), finish, 'primary lg', { 'data-run': 'finish' }), task.mp && button(mapOpen ? t('Aizvērt karti', 'Close the map') : t('Atvērt karti', 'Open the map'), () => { mapOpen = !mapOpen; draw(); }, 'lg')),
-            task.mp && mapOpen && canvas, h('section', { class: 'card' }, h('h2', {}, t('Punkti', 'Controls')), stopRows()),
+            task.mp && mapOpen && [bar, canvas], h('section', { class: 'card' }, h('h2', {}, t('Punkti', 'Controls')), stopRows()),
             h('p', { class: 'go-center' }, button(t('Beigt agrāk', 'Stop early'), () => ask({ title: t('Beigt distanci agrāk?', 'Stop the course early?'), text: t('Rezultātā būs redzams, ka distance nav pabeigta. Turpināt vairs nevarēs.', 'The result will show that the course was not finished. You cannot continue afterwards.'), ok: t('Beigt agrāk', 'Stop early'), cancel: t('Turpināt distanci', 'Continue the course'), run: () => end(true) }), 'ghost', { 'data-run': 'retire' }))];
     }
     function end(retired) { model.stop(current.task, current.run, Date.now(), retired); current.run.closed = Date.now(); keep(); stopGps(); message = null; draw(); send(); }
@@ -353,7 +369,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const goTo = hash => { const next = '#' + hash; if (location.hash === next) draw(); else { history.replaceState(null, '', next); draw(); } };
     async function draw() {
         const mine = ++turn, [kind, id] = location.hash.slice(1).split('/');
-        clearInterval(tick); view?.destroy?.(); view = null;
+        clearInterval(tick); closeMap();
         let body;
         try {
             if (kind === 'run' && id) {

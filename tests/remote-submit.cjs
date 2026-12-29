@@ -255,7 +255,8 @@ module.exports = async ({browser, site, card}) => {
         // Master receives it on any page, without any QR, and the bell says so.
         await teacher.goto(site + '#overview');
         await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => x.kind === 'remote' && /Jauns darbs: Attālināts Dalībnieks · \d+%/.test(x.title)), null, {timeout: 20000});
-        await teacher.locator('.route-bell-btn .route-bell-n').getByText(/^[12]$/).waitFor();
+        // The bell shows exactly the unread notices; the greeting of the guide is one of them, so the number itself is not fixed.
+        await teacher.waitForFunction(() => { const n = (routeNotices.read().items || []).filter(x => !x.read).length; return n > 0 && document.querySelector('.route-bell-btn .route-bell-n')?.textContent.trim() === String(n); });
         await teacher.locator('.route-bell-btn').click();
         const note = teacher.locator('.route-bell-item', {hasText: 'Jauns darbs: Attālināts Dalībnieks'});
         await note.waitFor();

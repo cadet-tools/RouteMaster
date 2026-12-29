@@ -1,6 +1,6 @@
 // Builds the test environment into dist-test/ (never committed): node test-env/build.mjs <engine.js>
 import { execFileSync } from 'node:child_process';
-import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -23,6 +23,17 @@ await rm(out, { recursive: true, force: true });
 await mkdir(site, { recursive: true });
 execFileSync(process.execPath, [join(root, 'scripts/build-test-site.mjs'), join(site, 'RouteMaster')], {
     stdio: 'inherit', env: { ...process.env, ROUTE_MAP: '1', ROUTE_MAP_ENGINE: engine, ROUTE_TEST_SITE: '1', ROUTE_TEST_SERVER: server, ROUTE_BUILD_VERSION: version } });
+
+// Ready-made courses and the simulated GPS (docs/ROUTEGO-STATUS.md, 11) exist only at the RouteGo test address, before the marks below.
+if (routeGo) {
+    const go = join(site, 'RouteMaster/routego'), run = join(go, 'run/index.html'), page = await readFile(run, 'utf8'), sim = await readFile(join(root, 'test-env/routego/sim.js'), 'utf8');
+    if (!page.includes('<script src="kit.js')) throw Error('The participant page has changed: the simulated GPS has no place');
+    // Inside the page itself, so that its service worker keeps it for work without internet.
+    await writeFile(run, page.replace('<script src="kit.js', () => '<script>' + sim + '</script>\n  <script src="kit.js'));
+    await cp(join(root, 'test-env/routego/paraugi'), join(go, 'paraugi'), { recursive: true });
+    const index = join(go, 'paraugi/index.html');
+    await writeFile(index, (await readFile(index, 'utf8')).replace('<html lang="lv">', '<html lang="lv" data-build="' + version + ' (' + commit + ')">').replace(/((?:src|href)="[^"?#]+\.(?:js|css|svg))"/g, '$1?v=' + version + '"'));
+}
 
 // Every page says that it is the test environment. Only a style, so scripts and layout stay as in the public build.
 const mark = '<meta name="robots" content="noindex"><style>html::after{content:"TESTA VIDE";position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;padding:0 8px;border-radius:0 0 6px 6px;background:#9a3412;color:#fff;font:700 9px/13px system-ui,sans-serif;letter-spacing:.06em;pointer-events:none}@media print{html::after{display:none}}</style></head>';

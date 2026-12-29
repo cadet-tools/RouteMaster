@@ -2042,11 +2042,11 @@ function startMaster() {
     addEventListener('pageshow', refreshPreferences);
     addEventListener('storage', event => {
         if (event.key === 'route-suite:v1:master') data = routeSuite.read('master') || data;
-        if (main.querySelector('#intake') && /^route-suite:v1:(master$|assignment:|results:|incidents:)/.test(event.key)) return refreshInbox();
+        if (main.querySelector('#intake') && /^route-suite:v1:(master$|assignment:|results:|incidents:|go-results:)/.test(event.key)) return refreshInbox();
         if (main.querySelector('form') && main.contains(document.activeElement)) return;
         if (/^route-suite:v1:(ui-language|master-profile|appearance|instructor-)/.test(event.key)) return refreshPreferences();
         if (main.contains(document.activeElement) && document.activeElement.closest('form')) return;
-        if (event.key === 'route-suite:v1:master' || event.key?.startsWith('route-suite:v1:assignment:') || event.key?.startsWith('route-suite:v1:results:') || event.key?.startsWith('route-suite:v1:incidents:')) render();
+        if (event.key === 'route-suite:v1:master' || event.key?.startsWith('route-suite:v1:assignment:') || event.key?.startsWith('route-suite:v1:results:') || event.key?.startsWith('route-suite:v1:incidents:') || event.key?.startsWith('route-suite:v1:go-results:')) render();
     });
     render();
     addEventListener('route-drive-change', () => {

@@ -42,9 +42,11 @@ const routeGoMaster = (() => {
         }
         return null;
     }
+    // Kartītes saglabā iegulta lapa, un pārlūks par to paziņo citām; šo saglabā pati lapa, tāpēc atvērtam rezultātu skatam to pasaka tāpat.
+    const tell = id => setTimeout(() => dispatchEvent(new StorageEvent('storage', { key: 'route-suite:v1:go-results:' + id })));
     async function accept({ issue, packet }) {
-        if (packet.schema === 'go.placed') { store.place(issue.id, packet.placed); return { kind: 'placed', name: issue.course.name, duplicate: false, href: href(issue) }; }
-        const out = await store.accept(issue.id, packet);
+        if (packet.schema === 'go.placed') { store.place(issue.id, packet.placed); tell(issue.id); return { kind: 'placed', name: issue.course.name, duplicate: false, href: href(issue) }; }
+        const out = await store.accept(issue.id, packet); tell(issue.id);
         return { kind: out.conflict ? 'update' : 'submission', name: packet.name || packet.pid, pid: packet.pid, submissionId: packet.attempt, duplicate: out.duplicate, pct: out.percent, href: href(issue, packet.attempt) };
     }
     return { store, href, results, group, figures, approval, match, accept, removeActivity: store.removeActivity };
