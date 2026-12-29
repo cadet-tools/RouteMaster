@@ -486,7 +486,7 @@ const routeGoModel = (() => {
         return x;
     }
 
-    return { VERSION, BASE2, STOP2, seal, sealTask, clock, legs, taskLimit, neutralSec, clockCheck, actionAt, triesOf, openActions, beginAction, closeAction, noteClock, STOP, checkOf, usesGps, taskGps, taskCheck, compactTask, required, reusable, validatePreset, DEFAULTS, MODES, CHECKS, TOOLS, STATUS, METHOD, MODE, MAX_STOPS, GoError, fail, explain, copy, isId, newId, newCode, isObject, version, shape, need, whole, text, validateCourse, stopsFromRoute, nextStopId, withSecrets, newCourse, lostStops, setRoles, useMap, problems, buildPlacing, checkPlacing, validatePlaced, courseMap,
+    return { VERSION, isNew, BASE2, STOP2, seal, sealTask, clock, legs, taskLimit, neutralSec, clockCheck, actionAt, triesOf, openActions, beginAction, closeAction, noteClock, STOP, checkOf, usesGps, taskGps, taskCheck, compactTask, required, reusable, validatePreset, DEFAULTS, MODES, CHECKS, TOOLS, STATUS, METHOD, MODE, MAX_STOPS, GoError, fail, explain, copy, isId, newId, newCode, isObject, version, shape, need, whole, text, validateCourse, stopsFromRoute, nextStopId, withSecrets, newCourse, lostStops, setRoles, useMap, problems, buildPlacing, checkPlacing, validatePlaced, courseMap,
         signText, readSign, cleanCode, tokenHash, buildTask, checkTask, stopName, newRun, nextIndex, missing, mark, stop, pointOf, distance, near, resultOf, validateResult, score, time, digest };
 })();
 if (typeof module !== 'undefined') module.exports = routeGoModel;

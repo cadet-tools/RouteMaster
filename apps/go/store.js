@@ -18,8 +18,8 @@ const routeGoStore = (model => {
         model.validateCourse(x.course);
         need(model.isObject(x.points) && x.course.stops.every(s => model.text(x.points[s.pointId]?.name, 10) && model.text(x.points[s.pointId]?.legend, 120)), 'issue.points');
         model.checkTask(x.task);
-        // Kartes faila vieta internetā un tā šifra atslēga (apps/play/map-link.js); to pieliek pēc izdošanas, distanci tas nemaina.
-        need(!('link' in x) || model.isObject(x.link) && /^https:\/\/\S{4,1500}$/.test(x.link.url) && /^[\w-]{43}$/.test(x.link.key), 'issue.link');
+        // Kartes faila vieta internetā un tā šifra atslēga (apps/play/map-link.js); to pieliek pēc izdošanas, distanci tas nemaina. Tukša adrese: fails sagatavots, bet vēl nav ielikts krātuvē.
+        need(!('link' in x) || model.isObject(x.link) && (x.link.url === '' || /^https:\/\/\S{4,1500}$/.test(x.link.url)) && /^[\w-]{43}$/.test(x.link.key), 'issue.link');
         x.v = model.seal(x).v;
         need(x.task.id === x.id && x.task.cid === x.course.id, 'issue.task');
         return x;

@@ -24,6 +24,7 @@ const routeGoAnalysis = (model => {
     const last = s => ['dq', 'retired', 'unfinished'].includes(s.status) ? 1 : 0;
     // Vietas tikai pabeigtiem; vienādam rezultātam vienāda vieta.
     function rank(course, entries) {
+        // `entry.course`: rezultāts no citas izdotās versijas; vērtē pēc tās, bet vietu kārto pēc `course` noteikuma.
         const by = (a, b) => last(a.s) - last(b.s) || (course.rules.rank === 'points' ? b.s.total - a.s.total : b.s.visited - a.s.visited) || a.s.elapsedSec - b.s.elapsedSec;
         const rows = [...entries].sort(by);
         rows.forEach((x, i) => { x.place = last(x.s) ? null : i && !by(rows[i - 1], x) ? rows[i - 1].place : i + 1; });
@@ -33,15 +34,15 @@ const routeGoAnalysis = (model => {
     const cell = v => { let x = v === null || v === undefined ? '' : String(v); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(x)) x = "'" + x; return /[";\n\r]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
     const csv = rows => '\ufeff' + rows.map(r => r.map(cell).join(';')).join('\r\n') + '\r\n';
     const clockTime = s => { const p = n => String(n).padStart(2, '0'); return Math.floor(s / 3600) + ':' + p(Math.floor(s / 60) % 60) + ':' + p(s % 60); };
-    /** `actions(result entry)` → { points, max, open } vai null; `name(stopId)` ir pieturas nosaukums; `moment(ms)` datums un laiks. */
-    function table(course, ranked, { t, name, moment, approved = () => null, actions = () => null }) {
-        const head = [t('Vieta', 'Place'), t('Dalībnieks', 'Participant'), 'ID', t('Komanda', 'Team'), t('Starts', 'Start'), t('Finišs', 'Finish'), t('Kopējais laiks', 'Gross time'), t('Neitrālais laiks', 'Neutral time'), t('Neto laiks', 'Net time'), 'KP', t('KP kopā', 'Controls in total'), t('Punkti par KP', 'Control points'), t('Sodi', 'Penalties'), t('Rezultāts', 'Result'),
+    /** `actions(entry)` → { points, max, open } vai null; `name(stopId)` ir pieturas nosaukums; `moment(ms)` datums un laiks. */
+    function table(course, ranked, { t, name, moment, names = true, same = () => true, group = () => '', approved = () => null, actions = () => null }) {
+        const head = [t('Vieta', 'Place'), t('Dalībnieks', 'Participant'), 'ID', t('Grupa', 'Group'), t('Komanda', 'Team'), t('Starts', 'Start'), t('Finišs', 'Finish'), t('Kopējais laiks', 'Gross time'), t('Neitrālais laiks', 'Neutral time'), t('Neto laiks', 'Net time'), 'KP', t('KP kopā', 'Controls in total'), t('Punkti par KP', 'Control points'), t('Sodi', 'Penalties'), t('Rezultāts', 'Result'),
             t('Praktiskie uzdevumi', 'Practical tasks'), t('Praktiskie uzdevumi, maksimums', 'Practical tasks, maximum'), t('Iznākums', 'Outcome'), t('Jāpārbauda', 'To be checked'), t('Laiks pārbaudīts ar serveri', 'Time checked with the server'), t('Apstiprināts', 'Approved'), t('Secība', 'Order')];
         const stops = course.stops.slice(1);
         return [[...head, ...stops.flatMap(s => [name(s.stopId) + ' · ' + t('no starta', 'from the start'), name(s.stopId) + ' · ' + t('posms', 'leg')])], ...ranked.map(x => {
-            const { r, s } = x, list = splits(course, r.result, s), a = actions(r), ok = approved(r), yes = v => v ? t('jā', 'yes') : t('nē', 'no');
-            return [x.place ?? '–', r.result.name || r.result.pid, r.result.pid, r.result.members.join(', '), moment(r.result.started), moment(r.result.started + r.result.finishSec * 1000), clockTime(s.grossSec), clockTime(s.neutralSec), clockTime(s.elapsedSec), s.visited, s.controls, s.raw, s.penalty, s.total,
-                a ? a.points : '', a ? a.max : '', t(...model.STATUS[s.status]), yes(s.suspicious > 0 || r.other.length > 0), yes(s.time.checked && !s.time.shifted), ok === null ? '' : yes(ok), list.map(v => name(v.stopId)).join(' > '), ...stops.flatMap(stop => { const v = list.find(y => y.stopId === stop.stopId); return v ? [clockTime(v.net), clockTime(v.leg - v.neutral)] : ['', '']; })];
+            const { r, s } = x, list = splits(x.course || course, r.result, s), fits = same(x), a = actions(x), ok = approved(x), yes = v => v ? t('jā', 'yes') : t('nē', 'no');
+            return [x.place ?? '–', names ? r.result.name || r.result.pid : r.result.pid, r.result.pid, group(x), names ? r.result.members.join(', ') : '', moment(r.result.started), moment(r.result.started + r.result.finishSec * 1000), clockTime(s.grossSec), clockTime(s.neutralSec), clockTime(s.elapsedSec), s.visited, s.controls, s.raw, s.penalty, s.total,
+                a ? a.points : '', a ? a.max : '', t(...model.STATUS[s.status]), yes(s.suspicious > 0 || r.other.length > 0), yes(s.time.checked && !s.time.shifted), ok === null ? '' : yes(ok), fits ? list.map(v => name(v.stopId)).join(' > ') : '', ...stops.flatMap(stop => { const v = fits && list.find(y => y.stopId === stop.stopId); return v ? [clockTime(v.net), clockTime(v.leg - v.neutral)] : ['', '']; })];
         })];
     }
     return { splits, legs, rank, csv, table, clockTime };
