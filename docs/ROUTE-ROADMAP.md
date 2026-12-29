@@ -170,7 +170,8 @@ Koordinētā integrācijas posmā, kad moduļu zari ir savesti kopā:
 - Ieviešot jāpārskata, kas līdz ar skalām zaudē jēgu: poga «Kompass kartes mērogā» un paziņojums par malas mērogu (`apps/write-map/panel.js`), kompasa metodes dzinējā, brīdinājums par kompasa centimetriem (`apps/tools/map-choice.js`, RouteTools zars; saskaņo ar tā uzturētāju).
 - Makets: 3–4 varianti uz īstas kartes, katrs taisns, pagriezts un telefona izmērā.
 - Pirms ieviešanas pārbauda, ka iedaļas un nolasījums sakrīt ar tagadējo kompasu.
-- **Stāvoklis 2026-12-29:** makets ar variantiem K1–K4 ir gatavs un gaida īpašnieka izvēli. Zīmējumi un pārbaude ir privātajā dzinēja repozitorijā, `engine/mockups/compass/`, zars `claude/project-thread-ahz3y2`. Iedaļu skaits visiem ir kā tagad; tagadējā attēlā grādu iedaļas vietām ir nobīdītas līdz 0,57°, jaunajā zīmējumā līdz 0,09°.
+- **Īpašnieka norādījumi 2026-12-29 (K1–K4 noraidīti):** līnijas kompasa vidū ir tumšas, jo baltas neder salikšanai ar koordinātu tīklu; zem grādu skalas vajag fonu; skalas ziemeļu bulta nav zaļa; ciparu soli (10°, 20°, 30°) izvēlas lietotājs kompasa iestatījumos; jāturas pie tagadējā kompasa uzbūves.
+- **Stāvoklis:** jauns makets ar variantiem K5–K7 gaida īpašnieka izvēli. Zīmējumi un pārbaude: privātais dzinēja repozitorijs, `engine/mockups/compass/`, zars `claude/project-thread-ahz3y2`. Iedaļas ik pa 2°, kā tagad; nobīde līdz 0,13° (tagadējā attēlā līdz 0,57°).
 
 ### 1F. Kartogrāfisko apzīmējumu sistēma
 
