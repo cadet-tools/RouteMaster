@@ -6,7 +6,7 @@ Datums: 2026-12-29. **Izstrādāts zarā un pārbaudīts pārlūkā; praktiski n
 
 | | |
 |---|---|
-| Zars | `claude/project-thread-kjxsnr`, atsevišķs melnraksta PR uz RouteGo zaru |
+| Zars | `claude/project-thread-kjxsnr`, melnraksta [PR 98](https://github.com/cadet-tools/RouteMaster/pull/98) uz RouteGo zaru |
 | Fiksētā bāze | RouteGo `claude/project-thread-ul0i95`, commit `ab74537` (PR 94 šis darbs nemaina) |
 | Dzinējs | virtual-compass-v2 `b1b03a6`, 0.32.0; `engine.lock.json` nav mainīts |
 | Testa adrese | Nav. Vajag īpašnieka atļauju (9. sadaļa) |
