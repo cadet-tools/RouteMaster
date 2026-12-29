@@ -79,7 +79,7 @@ Pārlūks Chromium, īstais dzinējs, servera kopija atmiņā, izdomāti dati, 2
 | Būve bez kartes: RoutePlay tajā nav | sekmīgi |
 | Testa adresē ar tās iebūvēto serveri (GitHub darbplūsma): piekļuve, `play-flow`, `go-flow`, `go-modes`, `go-settings`, `go-rules` | sekmīgi |
 
-Testu adresē palaižot, `go-rules` atrada īstu kļūdu: ja lapa pārzīmējās tieši zīmes nolasīšanas brīdī, atzīme pazuda vai nonāca citā tās pašas distances versijā. Izlabots (`804176b`), tests ir `play-flow`. Tas pats kods ir RouteGo `ab74537`; RouteGo zars nav mainīts.
+Testu adresē palaižot, `go-rules` atrada īstu kļūdu: ja lapa pārzīmējās tieši zīmes nolasīšanas brīdī, atzīme pazuda vai nonāca citā tās pašas distances versijā. Izlabots (`804176b`), tests ir `play-flow`. RouteGo zarā to pašu izlaboja tā aģents (`cc4afd3`, `apps/go/run/run.js`); savienojot šajā vietā paliek `session.js` versija.
 
 `write-map-panel` vienreiz neizgāja, kad vienlaikus skrēja daudz testu; atsevišķi palaists, izgāja. Pilnais komplekts šim zaram **nav palaists**; pirms integrācijas to vajag, jo mainīti kopīgie `apps/go` faili un būve. Tā zināmās bāzes neveiksmes: [ROUTEGO-STATUS.md](ROUTEGO-STATUS.md).
 
