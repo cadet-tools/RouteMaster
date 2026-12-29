@@ -699,3 +699,7 @@
 .fit-scales{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .fit-scales .seg button{min-height:40px;padding:6px 14px;font-variant-numeric:tabular-nums}
 @media (max-width:559px){.fit-scales .seg{width:100%}.fit-scales .seg button{flex:1 0 auto;padding:6px 2px;font-size:12.5px;white-space:nowrap}}
+
+/* Kas ir kartē, bet lapā izslēgts */
+.map-hidden-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:10px 0;padding:8px 12px;border:1px solid var(--line-strong);border-left:4px solid var(--accent);border-radius:10px;background:var(--surface);font-size:14px}
+.map-hidden-note>span{flex:1 1 220px}

@@ -1,5 +1,15 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-29 · Zonas drukā un labāk redzami laukumi (5.19.508)
+
+Pēdējā īsā aprobācija (5.19.507) ir izpildīta: visi četri soļi «Labi». Īpašnieks atrada, ka zonas nenonāk drukā un ka laukumi knapi redzami. Dzinējs 0.35.0.
+
+- **Zonas drukā**: līdz šim dalībnieka lapā tās bija izslēgtas, un ieslēgt varēja tikai ar ķeksi «Zonas» iestatījumos «Kas redzams kartē». Tagad zonas ir visās lapās, kamēr vadītājs tās neizslēdz. Lapām, kur ķeksis jau bija mainīts ar roku, izvēle paliek.
+- **Paziņojums virs lapas**: ja kartē ir zonas vai ceļš, bet lapā tie paslēpti, to pasaka virs lapas, un blakus ir poga «Rādīt zonas» vai «Rādīt ceļu». Ceļš dalībnieka lapā joprojām ir izslēgts, jo tas parāda atbildi.
+- **Laukumi**: krāsa ir apmēram divreiz spēcīgāka (18, 16, 14 % → 32, 34, 28 %), mala biezāka (ekrānā 3 px, drukā 0,7 mm), nosaukums drukā melns ar baltu apmali.
+- Projekta datu forma nav mainīta; mainīta tikai trūkstoša lauka `zones` nozīme drukas iestatījumā.
+- Pārbaudes: `map-plan` (dalībnieka lapa, paslēpšana, poga), dzinēja druka un pārlūka testi, `map-path`, `map-print-hand`, `routemap-print-ui`.
+
 ## 2026-12-29 · Logo un avota uzraksti kartē, četri abonēšanas plāni (5.19.507)
 
 Īpašnieka lēmums pēc maketiem un paša izdrukas: lapas apakšu var nogriezt, tāpēc avots jāredz pašā kartē, arī ekrānuzņēmumā. Dzinējs 0.34.0.

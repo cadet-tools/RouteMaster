@@ -2,16 +2,16 @@
 
 Šo lapu atjauno kopā ar katru saglabāto soli. Tā ir pietiekama, lai Codex vai cits AI turpinātu bez vecajām sarunām. Noteikumi: [AGENTS.md](../AGENTS.md).
 
-**Atjaunots:** 2026-12-29. **Stāvoklis:** īpašnieks aizpildīja īso aprobāciju (5.19.490) ar lēmumu «Vispirms jāizlabo»; atkārtotajā pārbaudē (5.19.503) seši soļi ir «Labi», divi labojumi un noteicēja skalas ir 5.19.505, logo un avota uzraksti kartē ir 5.19.507; gaida pēdējo īso pārbaudi. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
+**Atjaunots:** 2026-12-29. **Stāvoklis:** īpašnieks aizpildīja īso aprobāciju (5.19.490) ar lēmumu «Vispirms jāizlabo»; atkārtotajā pārbaudē (5.19.503) seši soļi ir «Labi», divi labojumi un noteicēja skalas ir 5.19.505, logo un avota uzraksti kartē ir 5.19.507. Pēdējā īsā pārbaude (5.19.507) ir izpildīta, visi četri soļi «Labi»; tās piezīmes (zonas drukā, laukumu redzamība) ir 5.19.508. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
 
-**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.507**, dzinējs 0.34.0.
+**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.508**, dzinējs 0.35.0.
 
 ## Kur ir darbs
 
 | Repozitorijs | Zars | Kas tur ir |
 |---|---|---|
-| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.34.0` |
-| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` ir `067201a`: pēc `d1198dd` tur ir tikai dokumentācija ([PR 95](https://github.com/cadet-tools/RouteMaster/pull/95)) | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.507 |
+| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.35.0` |
+| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` ir `067201a`: pēc `d1198dd` tur ir tikai dokumentācija ([PR 95](https://github.com/cadet-tools/RouteMaster/pull/95)) | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.508 |
 
 ## Kopīgā kārtība no 2026-12-28
 

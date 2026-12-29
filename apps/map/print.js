@@ -19,9 +19,9 @@ const routeMapPrint = (() => {
     const READERS = { 25000: 40, 50000: 20, 100000: 10 }, readerOf = p => READERS[p?.grid?.reader] ? p.grid.reader : 25000;
     const NICE = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000];
     const stepFor = (scale, reader = 25000) => READERS[reader] && reader !== 25000 ? NICE.reduce((a, b) => Math.abs(Math.log(b / scale * 1000 / READERS[reader])) < Math.abs(Math.log(a / scale * 1000 / READERS[reader])) ? b : a) : scale <= 2500 ? 100 : scale <= 7500 ? 200 : scale <= 15000 ? 500 : scale <= 30000 ? 1000 : scale <= 60000 ? 2000 : scale <= 120000 ? 5000 : 10000;
-    // Zonas pēc noklusējuma ir tikai vadītāja lapā; dalībniekam tās rāda, ja vadītājs to izvēlas.
-    const zonesShown = p => p.zones ?? p.audience === 'instructor';
-    // Tāpat ceļš, kas aprēķināts pa ceļiem un takām.
+    // Zonas drukā ir visās lapās, kamēr vadītājs tās neizslēdz: aizliegta vai riska vieta jāzina arī dalībniekam.
+    const zonesShown = p => p.zones ?? true;
+    // Ceļš, kas aprēķināts pa ceļiem un takām, pēc noklusējuma ir tikai vadītāja lapā, jo tas ir atbilde.
     const pathShown = p => p.path ?? p.audience === 'instructor';
     const pathsOf = (engine, project) => typeof routeMapPath === 'undefined' || !engine.placeToLatLng ? [] : routeMapPath.valid(engine, project);
     const optionsFor = (engine, project, id) => {
@@ -842,10 +842,15 @@ const routeMapPrint = (() => {
             const notes = ctx.english() ? [] : [...new Set(warnings.filter(w => !strong[w.code] && !['rights-unknown', 'route-visible', 'fit-scale', 'point-outside'].includes(w.code)).map(w => w.message))];
             // Simulētajā režģī citā mērogā lapa der apskatei, bet ne kartītes mērīšanai: to saka pie lapas, ne tikai iestatījumos.
             const sim = simulationOf(project()), other = sim && !fitted && plan.scale !== sim.realScale;
+            // Kas ir kartē, bet šajā lapā izslēgts: to pasaka pie lapas, lai nav jāmeklē iestatījumos.
+            const hidden = readOnly ? [] : [
+                !!engine.planAreas && project().plan?.zones.length > 0 && !zonesShown(p) && [t('Rādīt zonas', 'Show zones'), x => { x.zones = true; }],
+                pathsOf(engine, project()).length > 0 && !pathShown(p) && [t('Rādīt ceļu', 'Show the path'), x => { x.path = true; }]].filter(Boolean);
+            const hiddenNote = hidden.length > 0 && h('div', { class: 'map-hidden-note' }, h('span', {}, h('b', {}, t('Kartē ir, bet šajā lapā paslēpts. ', 'On the map, but hidden on this page. ')), p.audience === 'participant' && !pathShown(p) && pathsOf(engine, project()).length > 0 && t('Ceļš dalībniekam parādītu maršrutu.', 'The path would show the route to the participant.')), hidden.map(([name, show]) => button(name, () => change(show), 'sm')));
             const options = tight && !readOnly ? alternatives(engine, shown(), id) : [];
             const outsideNote = tight && h('div', { class: 'map-warn map-tight' }, h('b', {}, t('Viss maršruts lapā neietilpst. ', 'The whole route does not fit the page. ')), t('Mērogs nav mainīts, un lapa ir maršruta vidū.', 'The scale was not changed, and the page is centred on the route.') + (options.length ? t(' Viss ietilpst šādi:', ' Everything fits like this:') : ''),
                 (options.length > 0 || wholeMap()) && h('div', { class: 'row map-gap' }, mayChoose() ? compareButton() : wholeMap() && button(t('Visa karte lapā', 'Whole map on the page'), () => change((x, d) => setWholeMap(x, d)), 'sm primary'), options.map(o => button(o.scale !== p.extent.scale ? scaleText(o.scale) : o.rotationDeg !== (p.extent.rotationDeg || 0) ? t('Bez pagrieziena', 'No rotation') : pageText(o), () => change(x => { Object.assign(x.page, { size: o.size, orientation: o.orientation }); x.extent.rotationDeg = o.rotationDeg; if (o.scale !== x.extent.scale) setScale(x, o.scale, project()); }), 'sm'))));
-            verdict.replaceChildren(...(outsideNote ? [outsideNote] : []), ...(other ? [readerNote(p)] : []), ...(fitted ? [h('div', { class: 'map-warn' }, t('Lai teritorija ietilptu lapā, mērogs ir ', 'To fit the area on the page, the scale is ') + scaleText(fitted) + t('. Koordinātu noteicējs šim mērogam var nederēt.', '. The coordinate reader may not fit this scale.'),
+            verdict.replaceChildren(...(outsideNote ? [outsideNote] : []), ...(hiddenNote ? [hiddenNote] : []), ...(other ? [readerNote(p)] : []), ...(fitted ? [h('div', { class: 'map-warn' }, t('Lai teritorija ietilptu lapā, mērogs ir ', 'To fit the area on the page, the scale is ') + scaleText(fitted) + t('. Koordinātu noteicējs šim mērogam var nederēt.', '. The coordinate reader may not fit this scale.'),
                 !readOnly && h('div', { class: 'map-gap' }, button(t('Nofiksēt mērogu ', 'Fix the scale ') + scaleText(fitted), () => change((x, d) => setScale(x, fitted, d)))))] : []), ...loud.map(text => h('p', { class: 'map-warn' }, text)));
             hints = notes; paintTips();
             askOnce(p, tight);

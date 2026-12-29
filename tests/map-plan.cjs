@@ -113,7 +113,7 @@ module.exports = async ({ browser, site }) => {
         assert.match(csvName, /\.csv$/);
         assert.match(csv, /2;KP2;\d+,\d;12\d\d;\d+;17 min;09:17/);
 
-        // The participant's map never carries the plan; print shows zones to the instructor only, unless turned on.
+        // The participant's map never carries the plan; print shows zones on every page until they are turned off.
         const issued = await page.evaluate(() => {
             const store = routeMapStore.create({ storage: localStorage }), id = location.hash.slice(1).split('/')[0], version = store.publish(id);
             return routeMapParticipant.from(version, { answers: 'lks92' }).text;
@@ -124,6 +124,16 @@ module.exports = async ({ browser, site }) => {
         await make('Vadītāja karte');
         await page.locator('.map-sheet').getByText('Zona 1').first().waitFor();
         await look('druka');
+        await make('Jauna dalībnieka karte');
+        const zoneOnPage = page.locator('.map-sheet').getByText('Zona 1').first(), section = page.locator('[data-key=shows]');
+        await zoneOnPage.waitFor();
+        assert.equal(await page.getByRole('button', { name: 'Rādīt zonas' }).count(), 0);
+        if (!await section.evaluate(n => n.open)) await section.locator('summary').click();
+        await section.getByLabel('Zonas', { exact: true }).uncheck();
+        await zoneOnPage.waitFor({ state: 'detached' });
+        await look('druka-paslepts');
+        await page.getByRole('button', { name: 'Rādīt zonas' }).click();
+        await zoneOnPage.waitFor();
 
         // Another map takes this route by coordinates, then a V1 plan replaces everything.
         await create(name + ' otra');

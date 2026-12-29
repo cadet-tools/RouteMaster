@@ -283,7 +283,7 @@ Shēma `v` 6 projektā un publicētajā versijā tieši tad, kad lauks ir. Dalī
 
 - `type` ir `restricted`, `risk` vai `task`; zonai ir 3 līdz 500 stūri, kartei līdz 200 zonām un 50 laika ierakstiem. Stūri drīkst būt ārpus kartes attēla.
 - Maršrutam ar noklusētajiem iestatījumiem ieraksta nav; tukšu plānu izņem. Laikus neglabā, tos rēķina `mapEngine.planRoute`, vienmēr pēc īstā attāluma.
-- Drukā zonas nosaka profila lauks `zones`; bez tā tās ir tikai vadītāja kartē.
+- Drukā zonas nosaka profila lauks `zones`; bez tā tās ir visās lapās (līdz 5.19.507 tikai vadītāja kartē). `false` tās paslēpj, un virs lapas ir poga «Rādīt zonas».
 - `takePoints()` (`ui.js`) punktus, maršrutus un zonas ņem no GPX, V1 vai V2 faila vai citas saglabātas kartes. Tas maina tikai atvērto projektu, un to var atsaukt.
 
 **Shēma `v` 7** ir projektā un publicētajā versijā tieši tad, kad ir kāds no diviem laukiem:
