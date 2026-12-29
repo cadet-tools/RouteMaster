@@ -39,6 +39,8 @@ Saknes `app.js` un `style.css` ir agrākais prototips; no tiem neko nepārņem.
 
 ## 3. RouteLab
 
+Stāvoklis 2026-12-29: izstrādāts atsevišķā zarā, gaida aprobāciju: [ROUTELAB-STATUS.md](ROUTELAB-STATUS.md).
+
 **Uzdevums:** individuāls treniņš. Uzdevumu ģenerē, dalībnieks mēra ar RouteTools, saņem skaidrojumu un atkārto.
 
 - Tēmas, materiālu ID un ģeneratori ir tie paši, ko rāda RouteDemo ([inventārs](LEARNING-MATERIALS.md)).

@@ -70,9 +70,16 @@
  .lab-page-body{padding:12px 12px 24px}.lab-heading h1{font-size:22px}
  .lab-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.lab-card{grid-template-columns:1fr;padding:10px;font-size:15px;align-content:start}.lab-card-icon{width:34px;height:34px}.lab-card-foot{flex-wrap:wrap}
  .lab-form{grid-template-columns:minmax(0,1fr)}
- .lab-run-head{flex-wrap:wrap;padding:4px 10px}.lab-run-title{flex:1}.lab-dots{order:3;flex-basis:100%;margin:0}
+ /* Telefonā kartei jāpaliek lietojamai: norises laikā nav kājenes, un galvene ir vienā rindā. */
+ .lab-run-head{padding:2px 10px;gap:8px}.lab-run-title{max-width:30%}.lab-run-title b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lab-dots{flex:1;margin:0}
+ .lab-page:has(.lab-running) .suite-footer,.lab-page:has(.lab-running) footer{display:none}
+ .lab-stage.with-map .lab-panel{max-height:34vh}.lab-stage.with-map .learn-count{display:none}
+ .lab-running .rtool-options{flex-wrap:nowrap;overflow-x:auto;padding:4px 10px}.lab-running .rtool-options>*{flex:none}
  .lab-stage{padding:12px 12px 24px}.lab-bench{grid-template-columns:minmax(0,1fr)}
  .lab-line{margin-left:0}
  #lab-who span:not(.rm-icon){display:none}
 }
 .lab-page .learn-parts .on{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+/* Kontrolētas lapas režģis ir attēlā, tāpēc dzinēja brīdinājums par režģi tur neder. */
+.lab-raster .rtool-warn{display:none}
+.lab-help{padding-left:22px}.lab-help p{margin:2px 0 12px}

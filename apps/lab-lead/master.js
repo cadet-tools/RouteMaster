@@ -17,7 +17,9 @@ const routeLabMaster = (() => {
         if (got.kind !== 'duplicate' && !write('results:' + record.task.id, { v: 1, task: record.task.id, entries: got.list })) throw fail('save-failed');
         return { kind: got.kind, graded, entry: got.entry };
     }
+    // Vadītājs izlemj, kurš no diviem atšķirīgiem tā paša mēģinājuma rezultātiem paliek.
+    const keep = (id, digest) => { const all = results(id), own = all.find(x => x.digest === digest); return write('results:' + id, { v: 1, task: id, entries: all.filter(x => x === own || x.result.person.id !== own.result.person.id || x.result.attempt !== own.result.attempt).map(x => { if (x !== own) return x; const { conflict, ...rest } = x; return rest; }) }); };
     const save = record => write('task:' + record.task.id, record), pct = graded => graded.max ? Math.round(100 * graded.points / graded.max) : 0;
     const list = key => { const v = read(key); return Array.isArray(v) ? v : []; };
-    return { tasks, results, match, accept, save, read, write, list, pct, remove(id) { localStorage.removeItem(PRE + 'task:' + id); localStorage.removeItem(PRE + 'results:' + id); } };
+    return { tasks, results, match, accept, keep, save, read, write, list, pct, remove(id) { localStorage.removeItem(PRE + 'task:' + id); localStorage.removeItem(PRE + 'results:' + id); } };
 })();

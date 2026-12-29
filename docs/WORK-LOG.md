@@ -1,5 +1,15 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-29 · RouteLab: pamatfunkcionalitāte (zars `claude/project-thread-vvah3j`)
+
+Virs RouteTools un RouteDemo zara (`f0aa968`); publiskajā būvē nav, ieslēdz tikai `ROUTE_LAB=1`. Stāvoklis, riski un aprobācijas instrukcija: [ROUTELAB-STATUS.md](ROUTELAB-STATUS.md).
+
+- **Dalībniekam**: deviņas tēmas, 16 ģeneratori, mācīšanās, treniņš, pašpārbaude, darbs kartē ar instrumentiem, progress, ceļvedis, bezsaiste.
+- **Vadītājam**: noteikumi un profili, pielaides katram uzdevumu veidam (īpašnieka lēmums: tās ir noklusējumi), izdošana, saņemšana RouteMaster, salīdzinājums, CSV, piekļuves koda paraugs.
+- **Kontrolēts darbs**: dalībnieka datnē nav atbilžu; vērtē vadītāja ierīce.
+- **Tests** `tests/route-lab.cjs`; ceļvedī trīs scenāriji.
+- **Atvērts**: oficiālo apzīmējumu bibliotēka un treniņi, Studio karte uzdevumā, universālais noteicējs, praktiskā aprobācija.
+
 ## 2026-12-29 · RouteTools un RouteDemo: funkcionālais audits (zars `claude/project-thread-8yfqub`)
 
 Pilns ziņojums: [ROUTETOOLS-ROUTEDEMO-AUDIT.md](ROUTETOOLS-ROUTEDEMO-AUDIT.md) (V1 un V2 salīdzinājums, instrumentu matrica, metodika, tāfele, bezsaiste, pārejas saraksts, gatavība jaunajam dzinējam).

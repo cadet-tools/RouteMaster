@@ -187,3 +187,25 @@ Visi ir ar `v: 1`, tikai šajā ierīcē, bez dalībnieku datiem un bez Drive si
 | `route-suite:v1:learning:progress` | Labākais pašpārbaudes rezultāts katrai tēmai |
 
 RouteDemo saites: `routedemo/#topic=<topicId>` atver tēmu, `routedemo/#karte=…` tiešsaistes kartes vietu; `learning/?topic=<id>&part=theory|demo|examples|practice|test&embed=1` rāda tēmu bez galvenes (tā to iegulda RouteDemo un var iegult RouteLab); `routetools/#tool=<id>` un `#calc=<id>` atver instrumentu vai kalkulatoru.
+
+## 5. RouteLab ieraksti
+
+Izstrādāts zarā `claude/project-thread-vvah3j`; formāti ir **priekšlikums**, līdz pieņem `L8`. Loģika: `apps/lab/model.js`.
+
+| Ieraksts | Kur | Saturs |
+|---|---|---|
+| `lab.exercise` | sesijā un rezultātā | kā 2. sadaļā; klāt neobligāts `params` (`level`, `scales`, `sim`): sēkla, versija un `params` kopā dod to pašu uzdevumu |
+| `lab.task` | saite `#lab=` vai datne `.routelab` | `id`, `revision`, `title`, `rules`, `rulesId` (noteikumu kontrolsumma), `activity`, `group`, `from`, `until`, `ek` (publiskā atslēga), `access`; kontrolētam darbam `sheets[]` |
+| `sheets[]` | tikai kontrolētā darbā | `prompt` un `options` LV un EN, `unit`, `tools`, `spec` (ievades veids un pielaide), `picture`; atbilžu, sēklas un `given` nav |
+| `lab.result` | šifrēts `lab=1&submit=<kods>` | `id`, `task`, `revision`, `rulesId`, `activity`, `group`, `person {id, name}`, `attempt`, laiki, `answers[]` ar visiem mēģinājumiem, instrumentiem, noteicēja mērogu un padomiem; ierīces vērtējuma nav |
+| `lab.summary` | saite `#summary=` | tikai vadītāja atļautais: punkti un, ja atļauts, katra uzdevuma stāvoklis; pareizo atbilžu nav |
+| `lab.access` | saite `#access=` | piekļuves paraugs: tēmas, dienas, sākums, beigas, atsaukums |
+
+Atšķirība no agrākā `lab.result` parauga: viens rezultāts ir viss darba mēģinājums, nevis viens uzdevums. Dubultu saņemšanu atpazīst pēc satura kontrolsummas; tas pats mēģinājums ar citu saturu paliek blakus, un izlemj vadītājs.
+
+| Krātuve (`route-suite:v1:`) | Kas | Kopija un Drive |
+|---|---|---|
+| `lab:session:<id>`, `lab:task:<id>`, `lab:people`, `lab:access`, `lab:ui` | dalībnieka dati | nē, paliek ierīcē; ir lejupielāde |
+| `lab-lead:task:<id>` | izdots darbs, privātā atslēga, kontrolēta darba atbildes | jā, nemainās |
+| `lab-lead:results:<id>` | saņemtie rezultāti | jā, abu ierīču rezultāti paliek |
+| `lab-lead:profiles`, `lab-lead:desk` | profili, piekļuves kodi | jā, pēc ID |

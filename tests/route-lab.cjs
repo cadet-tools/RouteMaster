@@ -1,0 +1,163 @@
+'use strict';
+// RouteLab: noteikumi bez pārlūka, tad dalībnieka, vadītāja un RouteMaster lapas ar īsto dzinēju (ROUTE_MAP_ENGINE=<engine.js>).
+// Vienu daļu atkārto ar ROUTE_LAB_ONLY=cycle,strict.
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+const Module = require('node:module');
+const X = require('../apps/learning-content/practical.js'), L = require('../apps/lab/model.js'), A = require('../apps/lab/access.js');
+const { withSite, installable } = require('./route-tools.cjs');
+const NOW = 1767000000000, at = n => ({ at: NOW + n });
+const wrong = exercise => { const k = X.key(exercise); return k.input === 'choice' ? (k.right + 1) % X.options(exercise).length : k.input === 'coordinates' ? { e: k.right.e + 9000, n: k.right.n } : k.input === 'place' ? { x: k.right.x + 9000, y: k.right.y } : k.right + (k.circular ? 90 : 9000); };
+
+function generators() {
+    assert.equal(L.GENERATORS.length, 16); assert.deepEqual([...new Set(L.GENERATORS)].length, 16);
+    for (const id of L.GENERATORS) for (const level of [1, 2, 3]) for (let seed = 1; seed <= 40; seed++) {
+        const params = { level, scales: [10000, 25000, 50000] }, one = X.create(id, seed, { params });
+        assert.deepEqual(one, X.create(id, seed, { params }), id + ': tā pati sēkla, versija un parametri dod to pašu uzdevumu');
+        assert.equal(X.check(one, X.answer(one)).state, 'right', id); assert.equal(X.check(one, wrong(one)).state, 'wrong', id);
+        for (const en of [false, true]) assert.doesNotMatch([X.prompt(one, en), X.hint(one, en), ...X.explain(one, en)].join(' '), /undefined|NaN|\bnull\b/, id);
+        assert.ok(!('right' in one) && !('answer' in one));
+    }
+    // Uzdevums ar vecāku ģeneratora versiju netiek klusi pārrēķināts.
+    assert.throws(() => X.check({ ...X.create('scale-length', 1), generatorVersion: 99 }, 1), { code: 'version' });
+    // Leņķa kļūda ir pa īsāko loku, arī pāri nullei.
+    const north = { input: 'number', circular: true, tolerance: 2, right: 359 }; assert.deepEqual(X.judge(north, 1), { state: 'right', off: 2 }); assert.equal(X.judge(north, 2).off, 3); assert.equal(X.judge(north, 361).off, 2);
+    for (const empty of [null, undefined, NaN, '']) assert.equal(X.judge({ ...north, circular: false }, empty === '' ? NaN : empty).state, 'empty');
+}
+function rules() {
+    assert.deepEqual(L.config(), L.config(L.config())); assert.deepEqual(L.config({ topics: ['nav'], count: 999, evil: 1 }).topics, ['scale']); assert.equal(L.config({ count: 999 }).count, 50); assert.ok(!('evil' in L.config({ evil: 1 })));
+    // Stingrs darbs nekad neatver atbildes, arī ja iestatījumos prasa.
+    const strict = L.config({ control: 'strict', hints: true, showErrors: true, solution: 'each', tries: 5 }); assert.deepEqual([strict.hints, strict.showErrors, strict.solution, strict.tries], [false, false, 'never', 1]);
+    assert.ok(!L.generatorsOf(L.config({ control: 'strict', topics: ['azimuth', 'scale'] })).some(id => L.REVEALING.includes(id)));
+    // Aizliegts instruments izņem uzdevumus, ko bez tā nevar izpildīt.
+    assert.ok(!L.generatorsOf(L.config({ topics: ['scale'], tools: ['compass'] })).includes('map-distance'));
+    // Pielaides: noklusējums, leņķi kopā, karte mm pēc mēroga, atsevišķs uzdevumu veids ir stiprāks.
+    const tol = (tolerance, generator, scales = [25000]) => { const s = L.start({ mode: 'train', rules: { topics: [L.topicOf(generator)], generators: [generator], count: 1, scales, tolerance }, person: 'p', at: NOW, seeds: [5] }); return s.items[0].spec.tolerance; };
+    assert.equal(tol({}, 'map-bearing'), 2); assert.equal(tol({ angle: 5 }, 'map-bearing'), 5); assert.equal(tol({ angle: 5, own: { 'map-bearing': 1 } }, 'map-bearing'), 1);
+    assert.equal(tol({ mapMm: 2 }, 'map-distance', [10000]), 20); assert.equal(tol({ mapMm: 2 }, 'map-distance', [50000]), 100); assert.equal(tol({ own: { 'map-distance': 3 } }, 'map-distance', [50000]), 150);
+    assert.equal(tol({ own: { 'scale-length': 7 } }, 'scale-length'), 7); assert.equal(tol({ angle: 9, mapMm: 9 }, 'north-convert'), .05); assert.ok(!('own' in L.config({ tolerance: { own: { 'symbol-name': 3 } } }).tolerance));
+}
+function flow() {
+    const s = L.start({ mode: 'train', rules: { ...L.MODES.train, topics: ['scale'], practical: false, count: 3 }, person: 'p', at: NOW, seeds: [1, 2, 3] }), right = i => X.answer(s.items[i].exercise);
+    assert.equal(L.answer(s, 0, null, at(1)).state, 'empty'); assert.equal(s.items[0].tries.length, 0);
+    assert.deepEqual([L.answer(s, 0, 1, at(1)).left, L.answer(s, 0, right(0), at(2)).final], [2, true]); assert.equal(L.answer(s, 0, 1, at(3)).state, 'done');
+    for (let i = 0; i < 3; i++) L.answer(s, 1, 1, at(4 + i)); assert.equal(s.items[1].state, 'wrong');
+    L.hint(s, 2); L.answer(s, 2, right(2), at(9)); L.finish(s, NOW + 10); const sum = L.summary(s); assert.deepEqual([sum.right, sum.first, sum.wrong, sum.tries], [2, 0, 1, 6]);
+    const p = L.progress([JSON.parse(JSON.stringify(s))], 'p').scale; assert.deepEqual([p.items, p.right, p.first, p.last.right, p.best.right, p.state], [3, 2, 0, 2, 2, 'learning']); assert.equal(L.progress([s], 'other').scale.state, 'new');
+    // «Apgūts» tikai pēc desmit īstām atbildēm.
+    const ten = n => { const q = L.start({ mode: 'test', rules: { ...L.MODES.test, topics: ['scale'], practical: false, count: 10 }, person: 'p', at: NOW }); q.items.forEach((x, i) => L.answer(q, i, i < n ? X.answer(x.exercise) : 1, at(i))); return L.progress([L.finish(q, NOW + 99)], 'p').scale.state; };
+    assert.deepEqual([ten(8), ten(7), ten(5)], ['learned', 'learning', 'repeat']);
+    // Pašpārbaudē līdz beigām neko neatklāj; obligāts instruments; laiks.
+    const t = L.start({ mode: 'test', rules: { ...L.MODES.test, topics: ['coordinates'], generators: ['map-coordinates'], count: 2, required: ['coordinateScale'], limitMin: 1 }, person: 'p', at: NOW });
+    assert.deepEqual(L.answer(t, 0, X.answer(t.items[0].exercise), at(1)).missing, ['coordinateScale']); assert.equal(L.answer(t, 0, X.answer(t.items[0].exercise), { ...at(1), tools: ['coordinateScale'], reader: 10000 }).state, 'right');
+    assert.equal(t.items[0].reader, 10000, 'izvēlēto mērogu saglabā, nevis izlabo'); assert.deepEqual(L.visible(t, t.items[0]), { verdict: false, solution: false }); assert.equal(L.answer(t, 1, 1, at(60001)).state, 'closed'); L.finish(t, NOW + 60000, true); assert.equal(L.visible(t, t.items[0]).solution, true);
+}
+const issued = (rules, more = {}) => L.issue({ title: 'Darbs', rules, at: NOW, ek: 'k', activity: 'a', group: 'g', ...more });
+function assigned() {
+    const record = issued({ ...L.MODES.train, topics: ['scale', 'norths'], practical: false, count: 4, attempts: 1 }), task = L.readTask(JSON.parse(JSON.stringify(record.task)));
+    assert.deepEqual(task, record.task); assert.throws(() => L.readTask({ ...task, rules: { ...task.rules, tries: 9 } }), { code: 'changed' }); assert.throws(() => L.readTask({ ...task, version: 2 }), { code: 'newer' });
+    assert.equal(L.mayStart(task, 1, NOW), 'attempts'); assert.equal(L.mayStart({ ...task, until: NOW }, 0, NOW), 'late'); assert.equal(L.mayStart({ ...task, from: NOW + 1 }, 0, NOW), 'early');
+    const s = L.start({ mode: 'assigned', person: 'p1', at: NOW, task }); s.items.forEach((x, i) => L.answer(s, i, i ? X.answer(x.exercise) : 1, at(i))); L.finish(s, NOW + 9);
+    const sent = JSON.parse(JSON.stringify(L.result(s, 'Anna'))), g = L.grade(record, sent); assert.deepEqual([g.right, g.wrong, g.points, g.max, g.flags], [3, 1, 3, 4, []]); assert.deepEqual([sent.task, sent.revision, sent.activity, sent.group, sent.attempt], [task.id, 1, 'a', 'g', 1]);
+    assert.ok(!JSON.stringify(sent).includes('"state"'), 'dalībnieka ierīces vērtējumu vadītājam nesūta');
+    // Atvieglots uzdevums, mainīti noteikumi, par daudz mēģinājumu.
+    const easy = JSON.parse(JSON.stringify(sent)); easy.answers[1].exercise.given.lengthMm = 1; easy.answers[1].exercise.given.value = 1; assert.deepEqual([L.grade(record, easy).flags, L.grade(record, easy).right], [['altered'], 2]);
+    assert.deepEqual(L.grade(record, { ...sent, rulesId: 'x', attempt: 2 }).flags.slice(0, 2), ['rules', 'attempts']); assert.throws(() => L.grade(record, { ...sent, task: 'cits' }), { code: 'not-result' });
+    // Atkārtots rezultāts nedubultojas; tas pats mēģinājums ar citu saturu gaida lēmumu.
+    let box = L.receive([], sent, NOW); assert.equal(box.kind, 'new'); assert.equal(L.receive(box.list, JSON.parse(JSON.stringify(sent)), NOW + 5).list.length, 1); box = L.receive(box.list, easy, NOW); assert.deepEqual([box.kind, box.list.length], ['conflict', 2]);
+    const reply = L.reply(record, sent, g); assert.ok(!/"right":\{|exercise|given/.test(JSON.stringify(reply))); assert.equal(L.reply({ task: { ...record.task, rules: { ...record.task.rules, summary: 'none' } } }, sent, g), null); assert.equal(L.compare(record, [{ result: sent }]).reduce((n, x) => n + x.count, 0), 4);
+}
+function secret() {
+    const topics = L.TOPICS.map(topic => topic.id), record = issued({ control: 'strict', topics, count: 28, scales: [10000, 25000, 50000] });
+    record.task.sheets = record.exercises.map((exercise, n) => L.sheetOf(exercise, record.answers[n], { src: 'x' }));
+    const packet = JSON.stringify(record.task); for (const word of ['"given"', '"seed"', '"right"', '"exercise"', '"answers"', '"generator"', '"crops"', 'encPriv']) assert.ok(!packet.includes(word), word);
+    const s = L.start({ mode: 'assigned', person: 'p', at: NOW, task: L.readTask(JSON.parse(packet)) });
+    s.items.forEach((item, n) => { const got = L.answer(s, n, record.answers[n].right, at(n)); assert.deepEqual([got.state, got.off, item.state], ['sent', null, 'sent']); assert.deepEqual(L.visible(s, item), { verdict: false, solution: false }); });
+    const g = L.grade(record, L.result(L.finish(s, NOW + 99), 'A')); assert.equal(g.right, 28);
+    for (const [n, cut] of record.crops.entries()) if (cut) { const e = record.exercises[n].given; for (const p of e.from ? [e.from, e.to] : [e.point]) assert.ok(p.every((v, i) => v > cut.from[i] && v < cut.from[i] + cut.size[i]), 'punkts ir izgriezumā'); }
+}
+function access() {
+    let { desk, grant } = A.issue(A.desk(null), { id: 'g1', topics: ['scale'], days: 5 }, NOW); const day = n => NOW + n * A.DAY;
+    assert.equal(A.status(grant, day(30)), 'unopened'); let got = A.redeem(desk, grant.code.toLowerCase().replace('-', ' '), day(2)); desk = got.desk; assert.equal(got.grant.until, day(7));
+    assert.equal(A.redeem(desk, grant.code, day(6)).grant.until, day(7), 'atkārtota ieeja termiņu nesāk no jauna'); assert.equal(A.status(got.grant, day(7)), 'expired'); assert.equal(A.may(got.grant, { topic: 'scale' }, day(3)), 'yes'); assert.equal(A.may(got.grant, { topic: 'azimuth' }, day(3)), 'topic');
+    assert.deepEqual([A.may(got.grant, {}, day(8)), A.may(got.grant, { started: true }, day(8))], ['expired', 'yes']); desk = A.extend(desk, 'g1', 5, day(8)); assert.equal(A.status(desk.grants[0], day(12)), 'active');
+    desk = A.revoke(desk, 'g1', day(9)); assert.equal(A.may(desk.grants[0], { started: true }, day(9)), 'revoked'); assert.equal(A.merge(desk.grants[0], got.grant).revokedAt, day(9), 'vecāka saite atsaukumu neatceļ'); assert.throws(() => A.redeem(desk, 'NAV', NOW), { code: 'unknown' });
+}
+// Integrācijas ielāps: sinhronizācija un kopijas pārbaude ar īstajiem RouteMaster failiem.
+async function master() {
+    const { patch } = await import('../scripts/lab-build.mjs'), code = file => readFileSync(path.join(__dirname, '../apps', file), 'utf8'), made = new Module('merge'); made._compile(patch.merge(code('master/merge.js')), path.join(__dirname, 'merge-lab.cjs'));
+    const P = 'route-suite:v1:lab-lead:', raw = o => Object.entries(o).map(([k, v]) => [k, JSON.stringify(v)]), entry = (digest, id) => ({ digest, receivedAt: 1, result: { kind: 'lab.result', person: { id }, answers: [] } });
+    const base = { [P + 'task:t1']: { task: { id: 't1' } }, [P + 'results:t1']: { v: 1, task: 't1', entries: [entry('a', 'p1')] }, [P + 'profiles']: [{ id: 'r1', name: 'A', rules: {} }], [P + 'desk']: { v: 1, grants: [{ id: 'g1', code: 'A' }] } }, one = JSON.parse(JSON.stringify(base)), two = JSON.parse(JSON.stringify(base));
+    one[P + 'results:t1'].entries.push(entry('b', 'p2')); two[P + 'results:t1'].entries.push(entry('c', 'p3')); one[P + 'profiles'].push({ id: 'r2', name: 'B', rules: {} }); two[P + 'desk'].grants.push({ id: 'g2', code: 'B' }); two[P + 'task:t2'] = { task: { id: 't2' } };
+    const out = made.exports.merge(raw(base), raw(one), raw(two)), all = Object.fromEntries(out.entries.map(([k, v]) => [k, JSON.parse(v)])); assert.deepEqual(out.conflicts, []);
+    assert.deepEqual([all[P + 'results:t1'].entries.map(x => x.digest).sort(), all[P + 'profiles'].length, all[P + 'desk'].grants.length, !!all[P + 'task:t2']], [['a', 'b', 'c'], 2, 2, true]);
+    const R = require('../apps/lab-lead/records.js'); patch.backup(code('master/backup.js'), code('lab-lead/records.js')); patch.intake(code('master/intake.js')); patch.entry(code('master/entry.js'));
+    const record = { ...issued({ topics: ['scale'] }, { id: 't1' }), keys: { encPriv: { d: 'x' } } }; R.validate('lab-lead:task:t1', record, 10); R.validate('lab-lead:results:t1', base[P + 'results:t1'], 10); R.validate('lab-lead:profiles', base[P + 'profiles'], 10); R.validate('lab-lead:desk', base[P + 'desk'], 10);
+    assert.ok(R.test('lab-lead:task:t1') && !R.test('lab:session:s1') && !R.test('lab-lead:cits')); for (const bad of [['lab-lead:task:t2', record], ['lab-lead:results:t1', { task: 't1' }], ['lab-lead:desk', []]]) assert.throws(() => R.validate(...bad, 10));
+}
+
+const learnerDone = page => page.waitForSelector('#lab-result-text', { state: 'attached' }).then(async () => { await page.waitForFunction(() => document.getElementById('lab-result-text').value); return page.inputValue('#lab-result-text'); });
+const noOverflow = page => page.evaluate(() => { const w = document.documentElement.clientWidth; return document.documentElement.scrollWidth <= w && [...document.querySelectorAll('#main button,#main input,#main select,#main a')].filter(x => x.offsetParent && !x.closest('.lab-dots,.learn-parts,.lab-nav,.rtool-rail,.rtool-options,.lead-table')).every(x => { const r = x.getBoundingClientRect(); return r.right <= w + 1 && r.left >= -1; }); });
+async function pages({ open, outside }) {
+    // Visi 16 ģeneratori vadītā treniņā: kļūda, padoms, pareiza atbilde, pārlāde pa vidu.
+    const training = async () => {
+        const { page } = await open('routelab/'); assert.equal(await page.locator('[data-topic]').count(), 9);
+        await page.evaluate(() => { const s = routeLab.start({ mode: 'train', rules: { topics: routeLab.TOPICS.map(x => x.id), count: 16, tries: 2 }, person: labStore.person().id, at: Date.now() }); labStore.saveSession(s); location.hash = 'run=' + s.id; });
+        for (let n = 0; n < 16; n++) {
+            await page.waitForSelector('[data-check]'); const { exercise } = await page.evaluate(n => labStore.sessions()[0].items[n], n), right = X.answer(exercise), map = L.TOPICS.some(x => x.practical.includes(exercise.generator));
+            if (map) await page.waitForSelector('.lab-map[data-ready]');
+            const put = async v => { const { input } = X.key(exercise); if (input === 'choice') await page.locator('.learn-choices label').nth(v).click(); else if (input === 'coordinates') { await page.fill('#lab-e', String(v.e)); await page.fill('#lab-n', String(v.n)); } else if (input === 'place') await page.evaluate(v => document.querySelector('.lab-map').dispatchEvent(new CustomEvent('place', { detail: v })), v); else await page.fill('#lab-value', String(v).replace('.', ',')); await page.click('[data-check]'); };
+            await put(wrong(exercise)); assert.match(await page.locator('.learn-result').innerText(), /Vēl nav pareizi/, exercise.generator);
+            if (n === 4) { await page.reload(); await page.waitForSelector('[data-check]'); assert.equal(await page.evaluate(() => labStore.sessions()[0].items[4].tries.length), 1); }
+            await put(right); await page.waitForSelector('.learn-solution'); assert.match(await page.locator('.learn-result').innerText(), /^Pareizi/, exercise.generator); await page.click('[data-next]');
+        }
+        await page.waitForSelector('[data-again]'); await page.goto(page.url().split('#')[0] + '#progress'); assert.match(await page.locator('[data-progress=scale]').innerText(), /2 \/ 2 pareizi/);
+    };
+    // Nepareizi izvēlēts noteicēja mērogs: zīmējums ir nepareizā izmērā, to nelabo, un kļūdā to pasaka.
+    const reader = async () => {
+        const { page } = await open('routelab/'); await page.evaluate(() => { const s = routeLab.start({ mode: 'train', rules: { topics: ['coordinates'], generators: ['map-coordinates'], scales: [50000], reader: 'choose', compass: 'manual', count: 1 }, person: labStore.person().id, at: Date.now() }); labStore.saveSession(s); location.hash = 'run=' + s.id; });
+        await page.waitForSelector('.lab-map[data-ready]'); await page.click('[data-tool=coordinateScale]'); await page.fill('#lab-e', '1'); await page.fill('#lab-n', '1'); await page.click('[data-check]'); assert.match(await page.locator('.learn-result').innerText(), /izvēlieties noteicēja mērogu/);
+        const width = async v => { await page.selectOption('#lab-reader', v); await page.waitForTimeout(400); return page.evaluate(() => document.querySelector('.vci-coordinateScale .vci-body > :first-child').getBoundingClientRect().width); }, own = await width('50000'); assert.ok(Math.abs(await width('25000') / own - 2) < .02);
+        await page.click('[data-check]'); assert.match(await page.locator('.learn-result').innerText(), /Noteicējs bija mērogam 1:25\s000, bet uzdevumam vajag 1:50\s000/); assert.equal(await page.inputValue('#lab-reader'), '25000');
+        await page.click('[data-tool=compass]'); await page.waitForSelector('.vci-compass');
+    };
+    // Vadītājs izdod, dalībnieks izpilda, RouteMaster saņem; atkārtojums neko nepievieno.
+    const cycle = async () => {
+        const { page: lead } = await open(''); await lead.click('#entry-local'); const site = lead.url().split('#')[0]; await lead.goto(site + 'routelab-lead/#new'); await lead.fill('[name=title]', 'Mēroga darbs'); await lead.uncheck('[name=practical]'); await lead.fill('[name=count]', '2'); await lead.click('.lab-exact summary'); await lead.fill('[name=own-scale-length]', '5'); await lead.click('[data-issue]'); const link = await lead.inputValue('[data-link]');
+        const { page } = await open(link.split('/RouteMaster/')[1]); await page.click('[data-begin]'); await page.fill('#lab-name', 'Anna Paraugs'); await page.click('[data-name-ok]');
+        for (let n = 0; n < 2; n++) { await page.waitForSelector('[data-check]'); const e = await page.evaluate(n => labStore.sessions()[0].items[n].exercise, n); await page.fill('#lab-value', String(X.answer(e) + 4).replace('.', ',')); await page.click('[data-check]'); await page.click('[data-next]'); }
+        const text = await learnerDone(page); assert.ok(!text.includes('Anna'));
+        for (const [value, reply] of [[text, /Saņemts/], [text, /Jau saņemts/], ['lab=1&submit=AAAA', /nav atrasts/]]) { await lead.goto(site + '#overview'); await lead.goto(site + '#inbox'); await lead.fill('[name=code]', value); await lead.press('[name=code]', 'Enter'); await lead.getByText(reply).first().waitFor(); }
+        assert.equal(await lead.evaluate(() => routeLabMaster.results(routeLabMaster.tasks()[0].task.id).length), 1); await lead.goto(site + '#results'); assert.match(await lead.locator('#lab-results').innerText(), /Mēroga darbs · 1 rezultāti · vidēji 100%/);
+        await lead.goto(site + 'routelab-lead/'); await lead.click('[data-task]'); await lead.click('[data-review]'); await lead.waitForSelector('[data-copy-summary]'); const summary = await lead.inputValue('[data-link]'); await page.goto('about:blank'); await page.goto(summary); assert.match(await page.locator('.lab-summary').innerText(), /pareizi 2 \/ 2/);
+        await lead.goto(site + 'routelab-lead/#access'); await lead.click('[data-grant-new]'); await lead.click('[data-grant-link]'); await page.goto('about:blank'); await page.goto(await lead.inputValue('[data-link]')); await page.waitForSelector('[data-grant=active]');
+    };
+    // Kontrolēts darbs: datnē nav atbilžu, dalībnieks tās neredz, instrumenti darbojas uz attēla.
+    const strict = async () => {
+        const { page: lead } = await open('routelab-lead/#new', { acceptDownloads: true }); await lead.selectOption('#lead-profile', 'strict'); for (const box of await lead.locator('[name=topics]').all()) await box.check(); await lead.fill('[name=count]', '14'); await lead.click('[data-issue]'); const [file] = await Promise.all([lead.waitForEvent('download'), lead.click('[data-file]')]), text = readFileSync(await file.path(), 'utf8'), record = await lead.evaluate(() => routeLabMaster.tasks()[0]);
+        assert.ok(text.length < 2.5e6, 'datne ' + text.length); assert.doesNotMatch(text, /"(given|seed|right|exercise|answers|generator)"/); assert.ok(JSON.parse(text).sheets.filter(x => x.picture?.map).length >= 4);
+        const { page } = await open('routelab/#tasks'); await page.setInputFiles('#lab-file', { name: 'a.routelab', mimeType: 'application/json', buffer: Buffer.from(text) }); await page.click('[data-begin]'); await page.fill('#lab-name', 'Jānis Paraugs'); await page.click('[data-name-ok]');
+        for (const a of record.answers) { await page.waitForSelector('[data-check]'); const r = a.right; if (a.input === 'choice') await page.locator('.learn-choices label').nth(r).click(); else if (a.input === 'coordinates') { await page.fill('#lab-e', String(r.e)); await page.fill('#lab-n', String(r.n)); } else if (a.input === 'place') { await page.waitForSelector('.lab-map[data-ready]'); await page.evaluate(r => document.querySelector('.lab-map').dispatchEvent(new CustomEvent('place', { detail: r })), r); } else await page.fill('#lab-value', String(r).replace('.', ',')); if (a.generator === 'map-distance') { await page.waitForSelector('.lab-map[data-ready]'); await page.click('[data-tool=ruler]'); await page.waitForSelector('.vci-ruler'); } await page.click('[data-check]'); assert.match(await page.locator('.learn-result').innerText(), /Atbilde ir saglabāta/); await page.click('[data-next]'); }
+        const result = await learnerDone(page); assert.ok(await page.evaluate(() => JSON.stringify(labStore.sessions()).length) < 60000); await lead.goto(lead.url().split('#')[0] + '#receive'); await lead.fill('#lead-result', result); await lead.click('[data-take]'); assert.match(await lead.locator('[data-result]').innerText(), /14 \/ 14/);
+    };
+    // Telefons, abas valodas un tēmas: nekas nelien ārpus ekrāna.
+    const small = async () => {
+        for (const [lang, theme] of [['lv', 'light'], ['en', 'dark']]) { const { page } = await open('routelab/', { viewport: { width: 360, height: 740 }, hasTouch: true, colorScheme: theme }); await page.evaluate(lang => localStorage.setItem('route-suite:v1:language', JSON.stringify(lang)), lang);
+            for (const a of ['routelab/#home', 'routelab/#topic=scale&part=train', 'routelab/#train', 'routelab/#tasks', 'routelab/#progress', 'routelab/#access', 'routelab-lead/#tasks', 'routelab-lead/#new', 'routelab-lead/#receive', 'routelab-lead/#access']) { await page.goto(page.url().split('/RouteMaster/')[0] + '/RouteMaster/' + a); await page.waitForSelector('.lab-page-body'); assert.ok(await noOverflow(page), lang + ' ' + a); } }
+    };
+    // Bez interneta: lapa, teorija, jauns treniņš ar karti un progress.
+    const offline = async () => {
+        await installable(open, 'routelab/', 'RouteLab');
+        const { page, context } = await open('routelab/'); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(async () => (await caches.keys()).length > 0); await page.waitForTimeout(1500); await context.setOffline(true); await page.reload(); await page.waitForSelector('[data-topic]');
+        await page.goto(page.url().split('#')[0] + '#topic=scale&part=tools'); await page.click('[data-start=map-distance]'); await page.waitForSelector('.lab-map[data-ready]'); await page.fill('#lab-value', '1'); await page.click('[data-check]'); await page.reload(); await page.waitForSelector('[data-check]'); assert.equal(await page.evaluate(() => labStore.sessions()[0].items[0].tries.length), 1);
+    };
+    const failed = (await Promise.all(Object.entries({ training, reader, cycle, strict, small, offline }).filter(([name]) => !process.env.ROUTE_LAB_ONLY || process.env.ROUTE_LAB_ONLY.split(',').includes(name)).map(async ([name, run]) => { try { await run(); console.log('RouteLab ' + name + ': ok'); } catch (error) { console.log('RouteLab ' + name + ': KĻŪDA'); return error; } }))).filter(Boolean); if (failed.length) throw failed.length > 1 ? new AggregateError(failed) : failed[0];
+    assert.deepEqual(outside.filter(host => host !== 'accounts.google.com'), []); // Google poga ir tikai RouteMaster ieejas lapā
+}
+async function run() {
+    generators(); rules(); flow(); assigned(); secret(); access(); await master(); console.log('RouteLab rules: ok');
+    if (await withSite(pages, { ROUTE_LAB: '1' })) console.log('RouteLab: ok');
+}
+module.exports = { run };
+if (require.main === module) run().catch(error => { console.error(error); process.exitCode = 1; });

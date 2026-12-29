@@ -28,7 +28,7 @@ const mapEngineCode = routeMap ? await readMapEngine({ file: process.env.ROUTE_M
 const toolsDemo = process.env.ROUTE_TOOLS_DEMO === '1';
 const demoPack = toolsDemo ? await readDemoPack({ dir: process.env.ROUTE_DEMO_PACK, lock: new URL('demo.lock.json', root), engine: new URL('engine.lock.json', root), unpinned: process.env.ROUTE_DEMO_PACK_UNPINNED === '1' }) : null;
 // The guide shows the scenarios of these modules only when they are in the build.
-const guideModules = toolsDemo ? ['RouteTools', ...(demoPack ? ['RouteDemo'] : [])] : [];
+const guideModules = toolsDemo ? ['RouteTools', ...(demoPack ? ['RouteDemo'] : []), ...(process.env.ROUTE_LAB === '1' ? ['RouteLab'] : [])] : [];
 if (toolsDemo && !demoPack) console.warn('No ROUTE_DEMO_PACK: RouteDemo is not in this build.');
 if (toolsDemo && !mapEngineCode) throw Error('ROUTE_TOOLS_DEMO needs ROUTE_MAP=1 and the map engine');
 // RouteLab (docs/ROUTELAB-STATUS.md): off unless ROUTE_LAB=1. It shares the instruments and the learning library with RouteTools and RouteDemo.
@@ -563,7 +563,7 @@ async function buildModulePage(path, folder, extra = {}, brand = null) {
             '  <link rel="manifest" href="manifest.webmanifest">\n  <meta name="mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-title" content="' + brand.name + '">')
             .replace('<a class="brand" href="./">', '<a class="brand" href="./"><img src="assets/logo.svg?v=' + version + '" alt="" width="34" height="34">')));
     }
-    await addGuide(dir, '<script src="engine.js?v=' + version + '"></script>');
+    if (path !== 'routelab') await addGuide(dir, '<script src="engine.js?v=' + version + '"></script>'); // the guide is for leaders; the participant page has its own help
     return dir;
 }
 async function buildRouteTools() {

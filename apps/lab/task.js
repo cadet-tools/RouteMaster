@@ -34,7 +34,7 @@ const labTask = (() => {
     // Kontrolēta lapa: attēls ar režģi un punktiem jau iekšā; zināms tikai mērogs, tāpēc koordinātu kartes datos nav.
     async function image(picture) {
         const blob = await (await fetch(picture.src)).blob(), file = new File([blob], 'lapa.' + (blob.type.split('/')[1] || 'png'), { type: blob.type }), opened = await mapEngine.openFile(file, { page: 1 }), w = opened.source.widthPx, high = opened.source.heightPx, rights = { display: 'unknown', print: 'unknown', export: 'unknown', attribution: '' };
-        const { source } = mapEngine.calibrateScale({ ...opened.source, rights }, [{ a: { x: 0, y: 0 }, b: { x: w, y: 0 }, lengthM: picture.widthM }]), made = JSON.parse(JSON.stringify(mapEngine.createProject({ name: t('Mācību lapa', 'Training sheet'), source: opened.source })));
+        const { source } = mapEngine.calibrateScale({ ...opened.source, rights }, [{ a: { x: 0, y: 0 }, b: { x: w, y: 0 }, lengthM: picture.widthM }]), made = JSON.parse(JSON.stringify(mapEngine.createProject({ name: t('Mācību lapa', 'Training sheet'), source: { ...opened.source, rights } })));
         return { project: { ...made, v: Math.max(made.v, 5), source }, assets: { [source.assetId]: opened.blob }, w, h: high, perM: w / picture.widthM };
     }
     const dot = (id, name, pos) => ({ id, name, role: 'control', symbol: 'circle', legend: '', code: '', notes: '', pos });
@@ -47,7 +47,7 @@ const labTask = (() => {
         const scale = X.taskScale(l.map) || 25000, rail = h('div', { class: 'rtool-rail', role: 'toolbar', 'aria-label': t('Instrumenti', 'Instruments') }), options = h('div', { class: 'rtool-options' + (rules.changeTools ? '' : ' lab-fixed') }), canvas = h('div', { class: 'rtool-canvas' }), wait = h('p', { class: 'lab-wait', role: 'status' }, t('Atver karti…', 'Opening the map…'));
         const allowed = L.TOOLS.filter(id => rules.tools.includes(id)), choose = rules.reader === 'choose' && allowed.includes('coordinateScale'); let map = null, kit = null, dead = false, base = null, own = reader, placed = place, project = null, follow = null, settled = false;
         const pick = choose && h('div', { class: 'lab-reader' });
-        root.replaceChildren(h('div', { class: 'rtool lab-bench' }, rail, h('div', { class: 'rtool-stage' }, pick, options, h('div', { class: 'rtool-area' }, canvas, wait))));
+        root.replaceChildren(h('div', { class: 'rtool lab-bench' + (l.map.src ? ' lab-raster' : '') }, rail, h('div', { class: 'rtool-stage' }, pick, options, h('div', { class: 'rtool-area' }, canvas, wait))));
         function paintPick() {
             if (!pick) return;
             const known = L.SCALES.includes(own), select = h('select', { id: 'lab-reader', disabled: !!reader && !rules.changeTools, onchange: event => { const v = event.target.value; if (v === 'own') { other.hidden = false; other.querySelector('input').focus(); } else choose2(+v || null); } }, h('option', { value: '', selected: !own }, t('Izvēlieties mērogu', 'Choose a scale')), L.SCALES.map(s => h('option', { value: String(s), selected: s === own }, routeTools.ratio(s))), h('option', { value: 'own', selected: !!own && !known }, t('Cits mērogs…', 'Another scale…')));
@@ -60,7 +60,8 @@ const labTask = (() => {
         function resize() {
             const drawing = canvas.querySelector('.vci-coordinateScale .vci-body > :first-child'); if (!drawing || !choose) return;
             const want = own ? scale / own === 1 ? '' : 'scale(' + scale / own + ')' : 'scale(0)';
-            if (drawing.dataset.lab !== want) { drawing.dataset.lab = want; drawing.style.transformBox = 'border-box'; drawing.style.transformOrigin = 189 / 1080 * 100 + '% ' + 896 / 1080 * 100 + '%'; drawing.style.transform = want; }
+            // Dzinējs stilu var uzlikt no jauna, tāpēc salīdzina ar īsto stilu, nevis ar atcerētu.
+            if (drawing.style.transform !== want) { drawing.style.transformBox = 'border-box'; drawing.style.transformOrigin = 189 / 1080 * 100 + '% ' + 896 / 1080 * 100 + '%'; drawing.style.transform = want; }
         }
         const shown = () => { const points = [...project.points]; if (placed) points.push(dot('own', '1', { space: 'image', x: placed.x * base.perM, y: base.h - placed.y * base.perM })); const now = { ...project, points }; return kit ? kit.decorate(now) : now; };
         const put = pos => { if (l.input !== 'place' || dead || root.dataset.closed) return; placed = { x: Math.min(Math.max(pos.x, 0), base.w) / base.perM, y: (base.h - Math.min(Math.max(pos.y, 0), base.h)) / base.perM }; map.update({ project: shown() }); root.dispatchEvent(new CustomEvent('place', { detail: placed })); };
@@ -79,7 +80,7 @@ const labTask = (() => {
             kit = routeTools.mount({ rail, options, canvas, map, engine: mapEngine, allowed, scale, demo: false, project: () => project, refresh: () => kit && map.update({ project: shown() }),
                 ...(manual && { compassStart: { dialDeg: 15 + Math.floor(Math.random() * 330), size: 'panel' } }), changed: () => { const open = L.TOOLS.filter(id => kit?.isOpen(id)); if (open.length) used(open); resize(); } });
             map.on('click', ({ pos }) => put(pos)); map.on('pointMoved', ({ id, pos }) => { if (id === 'own') put(pos); else map.update({ project: shown() }); });
-            follow = new MutationObserver(resize); follow.observe(canvas, { childList: true, subtree: true });
+            follow = new MutationObserver(resize); follow.observe(canvas, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
             if (given.from || given.point) focus(given, at);
             paintPick(); settled = true; root.dataset.ready = '1';
         })().catch(error => { console.error(error); wait.textContent = t('Karti neizdevās atvērt. Pārlādējiet lapu; jau dotās atbildes ir saglabātas.', 'The map could not be opened. Reload the page; the answers given so far are saved.'); });
