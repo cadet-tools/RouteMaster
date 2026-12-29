@@ -117,7 +117,7 @@
         }
         waitForMap(own);
     }
-    // How see-through the coordinate reader and the ruler are and in which colours: the participant's own choice for this device, the same in every
+    // How see-through the compass, the coordinate reader and the ruler are, in which colours, and the kind of the compass dial: the participant's own choice for this device, the same in every
     // task. It changes no size, so it has nothing to do with the leader's permissions. The panel itself is the engine's, one for all modules.
     const LOOKS = 'routemaster:routewrite:v1:instrument-look';
     let lookPanel = null, lookOf = '';
@@ -220,7 +220,7 @@
     // For the boot screen at the start of the work (family.js): nothing half-made is left behind it.
     window.routeWorkReady = () => !session || !working(publicTask) || !(session.status === 'loading' || session.status === 'ready' && !session.shown);
     function dropMap() {
-        closeMethods(); closeLook(); hideCompassNotice();
+        closeMethods(); closeLook();
         session?.tools?.destroy?.();
         session?.map?.destroy();
         if (session) { session.tools = session.map = null; session.shown = false; }
@@ -230,25 +230,6 @@
         const { tools, ui } = session, lock = tools.lock?.('compass');
         tools.setTwistTarget?.(lock?.base || lock?.scale ? 'both' : ui.twist || 'both');
     }
-    // What the compass edge measures, said for 7 seconds every time the compass is opened. It lies over the page and takes no presses.
-    const COMPASS_NOTICE = 7000;
-    let compassTimer = 0;
-    function compassText() {
-        if (session.project.source.georef === 'none') return tr('Šai kartei nav mēroga: lineāls attālumu dabā nerāda', 'This map has no scale: the ruler does not show ground distance');
-        // A compass that is larger or smaller than the map's scale turns true bearings, but its centimetres and its coordinate corner measure nothing.
-        return session.tools.getState().compass.fitted === false ? tr('Kompasa malas mēri der tikai kartes mērogā. Lai ar tiem mērītu, nospiediet «Kompass kartes mērogā».', 'The compass edge measures only in the map scale. To use it, press “Compass to map scale”.')
-            : tr('Kompasa malas mērogs ', 'Compass edge scale ') + ratio(BASE_SCALE);
-    }
-    function showCompassNotice() {
-        hideCompassNotice();
-        const notice = document.createElement('div');
-        notice.id = 'rwm-compass-notice'; notice.className = 'route-toast'; notice.setAttribute('role', 'status');
-        notice.style.top = Math.round(pane.querySelector('.rwm-body').getBoundingClientRect().top) + 10 + 'px';
-        document.body.append(notice);
-        notice.textContent = compassText();
-        compassTimer = setTimeout(hideCompassNotice, COMPASS_NOTICE);
-    }
-    function hideCompassNotice() { clearTimeout(compassTimer); $id('rwm-compass-notice')?.remove(); }
     let noteTimer = 0;
     function mapNote(text) {
         const note = $id('rwm-note');
@@ -372,7 +353,7 @@
         else if (action === 'look-of') openLook(value);
         else if (action === 'fit') wholeMap();
         else if (action === 'grid') { session.ui.grid = !session.ui.grid; saveUi(); session.map.update({ project: shownProject() }); printedGrid(); paintTools(); }
-        else if (action === 'compass-fit') { session.tools.fit('compass'); hideCompassNotice(); session.ui.tools = session.tools.getState(); saveUi(); paintTools(); }
+        else if (action === 'compass-size') { session.tools.resetSize('compass'); session.ui.tools = session.tools.getState(); saveUi(); paintTools(); }
         else if (action === 'retry') load();
         else if ((action === 'methods' || action === 'method' || action === 'tool' && value === 'coordinateScale') && !readerReady()) askForReader();
         else if (action === 'method' && session.tools) {
@@ -383,7 +364,7 @@
         }
         else if (action === 'methods') { if ($id('rwm-methods').hidden) openMethods(); else closeMethods(true); }
         else if (action === 'tool' && value === 'coordinateScale' && hasMethods() && !isOpen(value)) { if ($id('rwm-methods').hidden) openMethods(); else closeMethods(true); }
-        else if (action === 'tool' && session.tools) { if (value === 'coordinateScale') session.ui.readerUsed = true; session.tools[isOpen(value) ? 'hide' : 'show'](value); session.ui.tools = session.tools.getState(); saveUi(); paintTools(); if (value === 'compass') isOpen(value) ? showCompassNotice() : hideCompassNotice(); }
+        else if (action === 'tool' && session.tools) { if (value === 'coordinateScale') session.ui.readerUsed = true; session.tools[isOpen(value) ? 'hide' : 'show'](value); session.ui.tools = session.tools.getState(); saveUi(); paintTools(); }
     }
     function onChange(event) {
         if (!session) return;
@@ -413,8 +394,8 @@
             if (lookOf && !isOpen(lookOf)) setTimeout(closeLook);
             if (Object.keys(TOOLS).some(id => canLook(id) && isOpen(id))) html += button('look', tr('Izskats', 'Look'), glyph('M4 7h9M17 7h3M4 17h3M11 17h9M15 9.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM9 19.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z'), !$id('rwm-look').hidden);
             if (isOpen('compass')) {
-                // Two fingers may enlarge the compass; this brings it back to the size that fits the map.
-                if (session.project.source.georef !== 'none') html += button('compass-fit', tr('Kompass kartes mērogā', 'Compass to map scale'), glyph('M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3M12 5v14'));
+                // Two fingers may enlarge the compass; this brings it back to the size it opens in. It has no scale of distance, so its size measures nothing.
+                if (tools.resetSize) html += button('compass-size', tr('Kompasa parastais izmērs', 'Usual compass size'), glyph('M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3M12 5v14'));
                 const held = tools.lock?.('compass'), lock = held?.base ? held.scale ? 'all' : 'base' : held?.scale ? 'scale' : 'free';
                 if (held) html += '<label class="rwm-layer' + (lock === 'free' ? '' : ' is-locked') + '"><span>' + tr('Kompasa griešana', 'Compass turning') + '</span><select id="rwm-lock">' +
                     [['free', 'Griešana brīva', 'Turning free'], ['base', 'Bāze bloķēta', 'Base locked'], ['scale', 'Skala bloķēta', 'Dial locked'], ['all', 'Griešana bloķēta', 'Turning locked']]
@@ -478,7 +459,7 @@
         const task = publicTask, on = working(task), now = on ? view() : 'off', body = document.body.classList;
         for (const name of ['split', 'map', 'card']) body.toggle('rwm-' + name, now === name);
         body.toggle('rwm-narrow', on && !wide());
-        if (now === 'off' || now === 'card') { closeMethods(); closeLook(); hideCompassNotice(); }
+        if (now === 'off' || now === 'card') { closeMethods(); closeLook(); }
         const covered = now === 'map';
         for (const id of ['main', 'foot']) $id(id).inert = covered;
         // Pre-start is the safe moment to choose a file: fair-work supervision is not counting yet.

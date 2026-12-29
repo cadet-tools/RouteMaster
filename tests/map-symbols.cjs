@@ -25,7 +25,7 @@ module.exports = async ({ browser, site }) => {
         const part = async text => { await showPanel(); await page.locator('.studio-panel .seg button', { hasText: text }).click(); };
         const canvas = page.locator('.map-canvas'), click = async (x, y) => { const b = await canvas.boundingBox(); await page.mouse.click(b.x + b.width * x, b.y + b.height * y); await page.waitForTimeout(420); };
         const find = async text => { await part('Pievienot'); await panel.locator('[name=mark-search]').fill(text); };
-        const done = () => hint.getByRole('button', { name: 'Pabeigt', exact: true }).click();
+        const done = async () => { assert.doesNotMatch(await hint.innerText(), /false|undefined|null/); await hint.getByRole('button', { name: 'Pabeigt', exact: true }).click(); };
         try {
             await page.goto(site + 'routemap/');
             await page.getByRole('button', { name: 'Jauna karte', exact: true }).click();

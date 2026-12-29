@@ -161,7 +161,7 @@ Koordinētā integrācijas posmā, kad moduļu zari ir savesti kopā:
 
 ### 1E. Kompass jaunā izskatā
 
-Īpašnieka vēlme 2026-12-29. Sāk ar maketu; kompasa kodu līdz maketa apstiprināšanai nemaina.
+Īpašnieka vēlme 2026-12-29. Makets apstiprināts un ieviests; zemāk ir lēmumi, pēc kuriem to dara.
 
 - Tas pats noformējums, kas noteicējam un lineālam: tumšs, caurspīdīgs materiāls, balti cipari ar plānu tumšu kontūru, sarkanas tikai galvenās asis, RouteMaster zīme bez svešiem uzrakstiem.
 - Zīmējums SVG formā tagadējo attēlu vietā (`compass-base.png`, `compass-scale.png`, `compass-needle.png`), lai tuvinot tas ir ass un der tas pats izskata panelis.
@@ -173,7 +173,8 @@ Koordinētā integrācijas posmā, kad moduļu zari ir savesti kopā:
 - **Īpašnieka norādījumi 2026-12-29 (K1–K4 noraidīti):** līnijas kompasa vidū ir tumšas, jo baltas neder salikšanai ar koordinātu tīklu; zem grādu skalas vajag fonu; skalas ziemeļu bulta nav zaļa; panelī «Izskats» lietotājs regulē to pašu, ko noteicējam un lineālam (caurspīdīgums, ciparu krāsa, kontūras krāsa), un vēl līniju (ar burtiem) un bultu krāsu, ciparu soli un mērvienību: grādi (10, 20, 30) vai milēmas (6400 aplī; 200, 400, 800); jāturas pie tagadējā kompasa uzbūves.
 - **Zīme visiem instrumentiem pielāgojas fonam** (īpašnieka norādījums 2026-12-29): uz gaiša fona tumša ar baltu kontūru, uz tumša balta ar tumšu; ņem vērā karti un materiāla caurspīdīgumu. Attiecas arī uz esošo noteicēju; ievieš kopā ar kompasu.
 - Noklusējums ir melnas līnijas un sarkanas bultas; uz satelītattēla melnās ir grūti saskatāmas, tur lietotājs izvēlas gaišas.
-- **Stāvoklis:** jauns makets ar variantiem K5–K7 gaida īpašnieka izvēli. Zīmējumi un pārbaude: privātais dzinēja repozitorijs, `engine/mockups/compass/`, zars `claude/project-thread-ahz3y2`. Iedaļas ik pa 2°, kā tagad, vai ik pa 25 milēmām; nobīde līdz 0,15° (tagadējā attēlā līdz 0,57°).
+- **Īpašnieka lēmums 2026-12-29:** ievieš visus trīs variantus dzinējā, lietotājs izvēlas pats; to pašu izskata paneli saņem arī transportieris; adata kustas kā līdz šim.
+- **Stāvoklis:** ieviests 5.19.520, dzinējs 0.39.0 (`a98ce2a`), testa vidē, gaida aprobāciju (S03). Pārējie moduļi to saņem, kad koordinēti pāriet uz šo dzinēju; paneli pieslēdz ar `mapEngine.createLookPanel` un `lookIds`. Atliek: RouteTools zarā noņemt brīdinājumu par kompasa centimetriem.
 
 ### 1F. Kartogrāfisko apzīmējumu sistēma
 

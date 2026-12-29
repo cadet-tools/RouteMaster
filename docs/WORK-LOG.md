@@ -1,5 +1,17 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-29 · Jaunais kompass, transportiera izskats un zīme, kas pielāgojas fonam (5.19.520)
+
+Plāna 1E., dzinējs 0.39.0. Viss ir dzinējā, tāpēc der visai Route saimei.
+
+- **Kompass**: trīs skalas veidi (tumšs gredzens, gaišs gredzens, cipari malā), grādi vai milēmas (6400), cipari ik pa 10, 20, 30° vai 200, 400, 800; caurspīdīgums, ciparu, kontūras un gredzena, līniju un burtu, bultu krāsa. Parasti: tumšs gredzens, 20°, melnas līnijas, sarkanas bultas.
+- **Malas skalas noņemtas**: tās derēja tikai vienā izmērā un maldināja. Līdz ar tām pazuda paziņojums par malas mērogu; pogas «Kompass kartes mērogā» vietā ir «Kompasa parastais izmērs».
+- **Adata** nav mainīta: rāda režģa ziemeļus, lai kā kompass pagriezts.
+- **Transportieris** saņēma to pašu paneli «Izskats» un krusta krāsu.
+- **RouteMaster zīme** uz kompasa un noteicēja ir tumša uz gaišas kartes un balta uz tumšas; satelītattēlu un lokālās kartes gaišumu nosaka dzinējs.
+- Pa ceļam: leņķis lapas kodā vairs nav nolasāms arī no zīmes pagrieziena. Izlabots AI-S-01 (Issue 100): zīmējot apzīmējumu, joslā bija «falsefalse». Dzinēja repozitorijā atkal iziet precizitātes testi, kas nederēja kopš noteicēja jaunā izskata.
+- Pārbaudes: dzinējs 182 un pārlūkā 91, instrumentu precizitāte pēc ekrāna pikseļiem, RouteWrite kartes testi, `map-symbols`, `guide`. Īstā telefonā nav pārbaudīts.
+
 ## 2026-12-29 · Kompasa izskata makets
 
 Četri varianti (K1–K4) uz īstas kartes: taisns, pagriezts, telefonā. Kods un testa vide nav mainīti. Īpašnieks nolēma malas skalas noņemt un adatu atstāt; makets ir pārtaisīts. K1–K4 noraidīti (baltas līnijas, trūka fona, zaļa bulta); sagatavoti K5–K7 pēc tagadējā kompasa uzbūves ar izvēlamu ciparu soli. Nākamais solis ir izvēle starp tiem; sīkāk plāna 1E. sadaļā.

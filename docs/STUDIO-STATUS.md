@@ -4,18 +4,18 @@
 
 **Atjaunots:** 2026-12-29. **Stāvoklis:** īpašnieks aizpildīja īso aprobāciju (5.19.490) ar lēmumu «Vispirms jāizlabo»; atkārtotajā pārbaudē (5.19.503) seši soļi ir «Labi», divi labojumi un noteicēja skalas ir 5.19.505, logo un avota uzraksti kartē ir 5.19.507. Pēdējā īsā pārbaude (5.19.507) ir izpildīta, visi četri soļi «Labi»; tās piezīmes (zonas drukā, laukumu redzamība) ir 5.19.508, noteicēja skala pēc kartes mēroga ir 5.19.509. **5.19.510** (dzinējs 0.37.0): jebkurš mērogs un noteicējs, noteicēja izvēle RouteCards un RouteWrite, noteicēja un lineāla jaunais izskats; gaida īpašnieka pārbaudi. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
 
-**Pēdējais darbs (2026-12-29):** kartogrāfisko apzīmējumu sistēma, plāna posms 1F.1, versija 5.19.513, dzinējs 0.38.0 (`07c6184`). Viss par to: [MAP-SYMBOLS.md](MAP-SYMBOLS.md).
+**Pēdējais darbs (2026-12-29):** jaunais kompass ar trim skalas veidiem un lietotāja iestatījumiem, izskata panelis arī transportierim, RouteMaster zīme pielāgojas fonam (plāna 1E.), versija 5.19.520, dzinējs 0.39.0 (`a98ce2a`). Pirms tam: kartogrāfiskie apzīmējumi, 1F.1, 5.19.513: [MAP-SYMBOLS.md](MAP-SYMBOLS.md).
 
 **Aprobācija un kļūdu statuss:** kopīgais žurnāls [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100). Studio atbild par S01 līdz S05, M01, A01 un A02. Labojumu tur ieraksta komentārā ar ID, commit, versiju un testiem; ķeksīšus liek tikai īpašnieks. **Nākamais solis:** izlasīt jaunos komentārus un labot; pēc tam plāna 1F.2.
 
-**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.513**, dzinējs 0.38.0.
+**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.520**, dzinējs 0.39.0.
 
 ## Kur ir darbs
 
 | Repozitorijs | Zars | Kas tur ir |
 |---|---|---|
-| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.38.0` |
-| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` ir `067201a`: pēc `d1198dd` tur ir tikai dokumentācija ([PR 95](https://github.com/cadet-tools/RouteMaster/pull/95)) | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.513 |
+| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.39.0` |
+| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` ir `067201a`: pēc `d1198dd` tur ir tikai dokumentācija ([PR 95](https://github.com/cadet-tools/RouteMaster/pull/95)) | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.520 |
 
 ## Kopīgā kārtība no 2026-12-28
 
@@ -43,7 +43,7 @@ Paziņojums RouteTools, RouteDemo un RouteGo: dzinējs ir zaros `claude/project-
 
 Ārpus Studio 5.19.510 mainīja: `apps/tools/map-choice.js` un `workspace.js` (vadītāja izvēle un tās kopija uzdevumā), `apps/write-map/panel.js` (noteicējs ievēro izvēli, poga «Izskats»), `apps/guide` (pamācība). Vecie uzdevumi bez jaunā lauka strādā kā līdz šim. RouteCheck un serveris nav mainīti: attāluma pielaide tur ir `mērogs × mm / 1000` un der jebkuram mērogam.
 
-**Nākamais:** īpašnieka pārbaude, īpašnieka izvēle no kompasa maketa K5–K7 (plāna 1E.; kompasa kods nav mainīts), tad pirmās piecas funkcijas no īpašnieka saraksta.
+**Nākamais:** īpašnieka pārbaude, tad pirmās piecas funkcijas no īpašnieka saraksta.
 
 ## Īpašnieka uzdevums (2026-12-26)
 

@@ -66,7 +66,7 @@ Statusi ir skaidroti [plānā](ROUTE-ROADMAP.md). Šeit papildus: **Testa vidē*
 | 14 | Uzdevuma izmēģināšana kā dalībniekam | Simulācijas | Publicēts |
 | 15 | Uzdevuma izsniegšana: QR, saite, īsais kods, ziņa grupai | RouteCards | Publicēts |
 | 16 | Interaktīvā karte un instrumenti dalībniekam: ko atļaut un ko dalībnieks redz | RouteCards, RouteWrite | Publicēts |
-| 16a | Koordinātu noteicēja mērogs dalībniekam: nosaka vadītājs vai izvēlas dalībnieks; noteicēja un lineāla izskats | RouteCards, RouteWrite | Testa vidē |
+| 16a | Koordinātu noteicēja mērogs dalībniekam: nosaka vadītājs vai izvēlas dalībnieks; visu instrumentu izskats, kompasam arī skalas veids, grādi vai milēmas un ciparu solis | RouteCards, RouteWrite | Testa vidē |
 | 17 | Darbu saņemšana ar kameru un attālināti | RouteMaster | Publicēts |
 | 18 | Incidenti, atļaujas un pārkārtojumi | RouteCards, RouteMaster | Publicēts |
 | 19 | Rezultāti, gala vērtējums, prezentācija, CSV, kopsavilkums dalībniekam | RouteMaster, RouteCheck | Publicēts |

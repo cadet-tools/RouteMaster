@@ -33,7 +33,7 @@ Praktiski apstiprināta arī druka mērogā 1:25 000: 1 km ir 4 cm, koordinātas
 | Mācību materiāli (2026-12-26) | Pārņem tikai V1 un V2 repozitorijā esošos. Vecās Mozello lapas ir nelietojami prototipi: nepārņem, neatjauno, nemeklē. Trūkstošo izstrādā RouteDemo un RouteLab posmā |
 | Kartes veids | Fizisku vai interaktīvu karti vadītājs izvēlas katram uzdevumam. Tas nav atkarīgs no klātienes vai attālinātas izpildes, un neko neizvēlas klusi |
 | Koordinātu noteicējs | Divas precīzas metodes ir standarts; brīva griešana tās neaizstāj |
-| Kompass | Pilnu pārbūvi neveic. Ja to vajadzēs, sāk ar maketu. Paziņojums par malas mērogu ir redzams 7 sekundes |
+| Kompass | Īpašnieks 2026-12-29 izvēlējās pārbūvi ar trim skalas veidiem un lietotāja iestatījumiem; malas skalu un paziņojuma par tām vairs nav |
 | Atbildes labošana | Tādas pašas vērtības saglabāšana vai atcelšana nav labojums un nav pārkāpums |
 | Neaizpildīts lauks | Atsevišķa pelēka grupa, nevis kļūda; punktu aprēķins nemainās |
 | Kopsavilkums dalībniekam | Tikai ierīcē, no kuras iesniegts darbs, un tikai noteikto laiku. No detalizētā nav pogas atpakaļ uz īso |
@@ -54,8 +54,8 @@ Zināmu kritisku defektu nav.
 | Kas | Ietekme |
 |---|---|
 | Punkts ļoti tuvu kilometru līnijai: neliela novirze to pārceļ blakus kvadrātā | Atbildi rāda kā kļūdu X vai Y daļā, nevis kā neprecizitāti. Punktus tas nemaina |
-| Kompass ir attēls: skalas iedaļas vietām nobīdītas līdz 0,47°, lielā tuvinājumā līnijas biezas | Zem noklusējuma pielaides ±2° |
-| Kompasa malas centimetri der tikai mērogam 1:25 000 | RouteCards brīdina |
+| ~~Kompass ir attēls: skalas iedaļas vietām nobīdītas līdz 0,47°~~ | Atrisināts ar dzinēju 0.39.0: skalu zīmē dzinējs |
+| ~~Kompasa malas centimetri der tikai mērogam 1:25 000~~ | Malas skalas noņemtas dzinējā 0.39.0 |
 | Kartes attēli un PDF nav kopijā un sinhronizācijā | Otrā ierīcē failu pievieno vēlreiz |
 | Saņemts, bet vēl nesaglabāts darbs ir tikai tajā ierīcē, kas to nolasīja | Jāpabeidz tajā pašā ierīcē |
 | Vienreizējs kods zūd, ja servera atbilde pazūd ceļā | Darbs paliek dalībnieka ierīcē; veido jaunu kodu |

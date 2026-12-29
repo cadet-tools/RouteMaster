@@ -1,5 +1,5 @@
 'use strict';
-// RouteWrite: the boot screen between the confirmed start and the work, the compass notice and the keyboard-only focus frame.
+// RouteWrite: the boot screen between the confirmed start and the work, the compass and the keyboard-only focus frame.
 // node tests/write-start-boot.cjs <build with ROUTE_MAP=1 and an engine>   Synthetic data only.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
@@ -58,24 +58,13 @@ async function main(dir) {
             // The stand-in engine of the CI build draws no tiles and has no instruments: the rest needs the real engine.
             if (await page.evaluate(() => mapEngine.version === 'stub')) { await context.close(); console.log(name + ': start OK; compass skipped, the stand-in engine has no instruments'); continue; }
 
-            // The compass notice: every time, at the top in the middle, 7 seconds, and presses go through it.
+            // The compass has no scale of distance, so it opens without a word about one; closed again it is gone.
             if (name !== 'computer') await page.locator('[data-rwm="view:map"]:visible').first().click();
-            const compass = page.locator('[data-rwm="tool:compass"]'), notice = page.locator('#rwm-compass-notice');
+            const compass = page.locator('[data-rwm="tool:compass"]'), drawn = page.locator('.vci-compass .vci-compass-ring').first();
             for (let time = 0; time < 2; time++) {
-                await compass.click(); await notice.waitFor();
-                const at = Date.now();
-                await page.waitForTimeout(400); // it slides in
-                const place = await page.evaluate(() => {
-                    const r = document.getElementById('rwm-compass-notice').getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-                    return { off: Math.abs(x - innerWidth / 2), top: r.top / innerHeight, inside: r.left >= 0 && r.right <= innerWidth, through: !document.elementFromPoint(x, y).closest('#rwm-compass-notice'),
-                        tools: document.getElementById('rwm-tools').getBoundingClientRect().bottom <= r.top, old: document.getElementById('rwm-scale').checkVisibility(), text: document.getElementById('rwm-compass-notice').textContent };
-                });
-                assert.ok(place.off < 2 && place.top < .3 && place.inside && place.through && place.tools && !place.old, name + ': ' + JSON.stringify(place));
-                assert.match(place.text, /^Kompasa malas mēri der tikai kartes mērogā\./);
-                if (shots && !time) { await page.waitForTimeout(300); await page.screenshot({ path: `${shots}/notice-${name}.png` }); }
-                if (!time) { await page.waitForTimeout(Math.max(0, 6300 - (Date.now() - at))); assert.equal(await notice.count(), 1, 'still there after 6.3 s'); await notice.waitFor({ state: 'detached', timeout: 2000 }); }
-                await compass.click();
-                assert.equal(await notice.count(), 0, 'closing the compass takes the notice away');
+                await compass.click(); await drawn.waitFor();
+                assert.equal(await page.locator('.route-toast:visible').count(), 0, name);
+                await compass.click(); await drawn.waitFor({ state: 'hidden' });
             }
             // The blue frame: after typing an answer the compass is taken with the mouse and has no frame; from the keyboard it has one.
             if (name === 'computer') {

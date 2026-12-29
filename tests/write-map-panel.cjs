@@ -257,8 +257,8 @@ async function main(dir) {
             await tool.click(); await tool.click();
             assert.equal((await state()).dial, first.dial, 'opened again');
             await page.locator('#rwm-canvas .leaflet-control-zoom-in').click(); await page.waitForTimeout(500);
-            await page.locator('[data-rwm="compass-fit"]').click();
-            assert.equal((await state()).dial, first.dial, 'in the scale of the map');
+            await page.locator('[data-rwm="compass-size"]').click();
+            assert.equal((await state()).dial, first.dial, 'in its usual size');
             await page.reload(); await ready(page); await mapReady(page);
             assert.equal((await state()).dial, first.dial, 'after a reload');
             assert.ok(!/ziemeļ|orientē|azimut/i.test(await page.locator('#rwm-pane').innerText()), 'no hint of the right position');
@@ -401,11 +401,9 @@ async function main(dir) {
         const tool = id => page.locator(`[data-rwm="tool:${id}"]`), pressed = async id => await tool(id).getAttribute('aria-pressed') === 'true';
         assert.deepEqual([await tool('compass').count(), await tool('protractor').count()], [1, 0], 'only what the instructor permits');
         for (const id of ['compass', 'coordinateScale', 'ruler']) { await press(page, id); assert.ok(await pressed(id), id); }
-        // What the compass edge measures is said each time the compass is opened.
-        const notice = page.locator('#rwm-compass-notice'), reopened = async () => { if (await pressed('compass')) await tool('compass').click(); assert.equal(await notice.count(), 0); await tool('compass').click(); return notice.innerText(); };
-        if ((await saved(page)).tools.compass.fitted === false) assert.match(await reopened(), /tikai kartes mērogā/, 'a compass in the size of the panel does not measure distance');
-        await page.locator('[data-rwm="compass-fit"]').click();
-        assert.match(await reopened(), /Kompasa malas mērogs 1:25 000/, 'the compass edge has a scale of its own');
+        // The compass has no scale of distance, so nothing on it or about it may look like one.
+        assert.doesNotMatch(await page.locator('.vci-compass').evaluate(e => e.textContent), /25 ?000|cm/);
+        assert.doesNotMatch(await page.locator('body').innerText(), /Kompasa malas|Kompass kartes mērogā/);
         // The coordinate scale keeps the scale of the map at every zoom: its height against the distance between two points.
         const fit = () => page.evaluate(() => {
             const [a, b] = [0, 4].map(i => document.querySelector('#rwm-canvas .leaflet-marker-pane').children[i].getBoundingClientRect());
@@ -433,18 +431,16 @@ async function main(dir) {
         assert.equal(await pressed('coordinateScale'), false);
         const box = await page.locator('#rwm-canvas').boundingBox();
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 + 50, box.y + box.height / 2 + 70, { steps: 6 }); await page.mouse.up();
-        // An enlarged compass goes back to the scale of the map; what two fingers turn is kept over a reload.
-        const compass = () => page.evaluate(() => document.querySelector('.vci-compass').getBoundingClientRect && [...document.querySelectorAll('.vci-compass img')].reduce((w, e) => Math.max(w, e.getBoundingClientRect().width), 0));
-        await page.locator('[data-rwm="compass-fit"]').click();
+        // An enlarged compass goes back to its usual size; what two fingers turn is kept over a reload.
+        const compass = () => page.evaluate(() => document.querySelector('.vci-compass').getBoundingClientRect && [...document.querySelectorAll('.vci-compass-base')].reduce((w, e) => Math.max(w, e.getBoundingClientRect().width), 0));
         const usualSize = await compass();
         await page.evaluate(() => { const c = document.querySelector('.vci-compass .vci-body'), b = document.getElementById('rwm-canvas').getBoundingClientRect(), y = b.y + b.height / 2, x = b.x + b.width / 2;
             const send = (type, id, dx) => c.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 11, button: 0, buttons: 1, clientX: x + dx, clientY: y, bubbles: true, cancelable: true }));
             const capture = Element.prototype.setPointerCapture; Element.prototype.setPointerCapture = () => {};
             send('pointerdown', 11, -30); send('pointerdown', 12, 30); send('pointermove', 11, -55); send('pointermove', 12, 55); send('pointerup', 11, -55); send('pointerup', 12, 55); Element.prototype.setPointerCapture = capture; });
         assert.ok(await compass() > usualSize * 1.2, 'two fingers enlarge the compass');
-        assert.match(await reopened(), /tikai kartes mērogā/);
-        await page.locator('[data-rwm="compass-fit"]').click();
-        assert.ok(Math.abs(await compass() / usualSize - 1) < .02, 'back to the scale of the map');
+        await page.locator('[data-rwm="compass-size"]').click();
+        assert.ok(Math.abs(await compass() / usualSize - 1) < .02, 'back to the usual size');
         const twist = await page.locator('#rwm-twist').count();
         if (twist) await page.locator('#rwm-twist').selectOption('base');
         // A locked part stays locked over a reload; what two fingers turn is asked only while turning is free.
@@ -454,7 +450,6 @@ async function main(dir) {
             assert.deepEqual([await page.locator('#rwm-twist').count(), await page.locator('.vci-compass .vci-grip-body').isVisible(), await page.locator('.vci-compass .vci-grip-dial').isVisible()], [0, false, true]);
             await page.reload(); await ready(page); await mapReady(page);
             assert.equal(await page.locator('#rwm-lock').inputValue(), 'base');
-            assert.equal(await notice.count(), 0, 'a reload is not opening the compass');
             await page.locator('#rwm-lock').selectOption('free');
             assert.equal(await page.locator('.vci-compass .vci-grip:visible').count(), 2);
         }
@@ -735,7 +730,6 @@ async function main(dir) {
             const normal = await begin(same, {}); await mapReady(normal.page);
             const measured = async page => {
                 for (const id of ['compass', 'ruler', 'coordinateScale']) await press(page, id);
-                await page.locator('[data-rwm="compass-fit"]').click();
                 // A quick second press can be lost while the map still moves, so every step is waited for.
                 const at = () => page.locator('#rwm-screen-scale').innerText();
                 for (let i = 0; i < 3; i++) { const was = await at(); await page.locator('#rwm-canvas .leaflet-control-zoom-in').click(); await page.waitForFunction(was => document.getElementById('rwm-screen-scale').innerText !== was && !document.querySelector('.leaflet-zoom-anim'), was); await page.waitForTimeout(400); }
@@ -743,12 +737,12 @@ async function main(dir) {
                     const box = q => document.querySelector(q).getBoundingClientRect(), points = [...document.querySelectorAll('#rwm-canvas .leaflet-marker-pane > *')].map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
                     const lines = side => [...document.querySelectorAll('.vce-grid-labels .' + side + ':not([data-arrow])')].map(e => [+e.textContent, parseFloat(side === 'is-east' ? e.style.left : e.style.top)]);
                     const top = box('.vce-grid-labels').y;
-                    return { from: points[0][1] - top, apart: Math.hypot(points[0][0] - points[5][0], points[0][1] - points[5][1]), compass: box('.vci-compass img').width, ruler: box('.vci-ruler .vci-body').width, scale: box('.vci-coordinateScale .vci-image').width, east: lines('is-east'), north: lines('is-north') };
+                    return { from: points[0][1] - top, apart: Math.hypot(points[0][0] - points[5][0], points[0][1] - points[5][1]), compass: box('.vci-compass-base').width, ruler: box('.vci-ruler .vci-body').width, scale: box('.vci-coordinateScale .vci-image').width, east: lines('is-east'), north: lines('is-north') };
                 });
             };
             const drawn = await measured(check.page), usual = await measured(normal.page);
             // The first view can differ by a quarter of a zoom step, so sizes are taken against the distance between two points.
-            for (const id of ['compass', 'ruler', 'scale']) assert.ok(Math.abs(usual[id] / usual.apart / (drawn[id] / drawn.apart) - 5) < .02, id + ': ' + [usual[id], usual.apart, drawn[id], drawn.apart]);
+            for (const id of ['ruler', 'scale']) assert.ok(Math.abs(usual[id] / usual.apart / (drawn[id] / drawn.apart) - 5) < .02, id + ': ' + [usual[id], usual.apart, drawn[id], drawn.apart]);
             // The line of 312 km north is called 20 and that of 506 km east is called 10; every number is 200 m further.
             const metres = await check.page.evaluate(m => { const project = routeMapParticipant.toProject(m), points = project.points.map(p => mapEngine.placeToGrid(project, p.pos, 'lks92')); return Math.hypot(points[0].e - points[5].e, points[0].n - points[5].n); }, map);
             for (const side of ['east', 'north']) {
@@ -891,6 +885,41 @@ async function main(dir) {
             assert.deepEqual([(await seen('ruler')).ink, (await seen('coordinateScale')).fill], ['rgb(99, 230, 190)', 'rgba(14, 22, 28, 0.5)']);
             await open.click(); await box.getByRole('button', { name: 'Atjaunot parasto izskatu' }).click();
             assert.deepEqual((await seen('coordinateScale')).fill, usual.fill);
+            // The compass: the kind of the dial, the unit and how often there is a number; it stays where it was turned.
+            await box.getByRole('button', { name: 'Aizvērt' }).click();
+            for (const id of ['coordinateScale', 'ruler']) await press(page, id);
+            await press(page, 'compass');
+            const dial = () => page.evaluate(() => ({ texts: [...document.querySelectorAll('.vci-compass .vci-compass-digits text')].map(e => e.textContent), ring: document.querySelector('.vci-compass .vci-compass-ring').getAttribute('stroke'), north: document.querySelector('.vci-compass .vci-compass-north path:last-child').getAttribute('stroke') }));
+            const placed = async () => { const { rotation, dial, size, at } = (await saved(page)).tools.compass; return { rotation, dial, size, at }; }, was = await placed(), first = await dial();
+            assert.deepEqual([first.texts.length, first.texts[1], first.ring, first.north], [18, '20', '#0e161c', '#e8130c']);
+            await open.click();
+            assert.ok(await box.evaluate(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && b.scrollWidth <= b.clientWidth; }), name + ': compass panel');
+            if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/look-compass-' + name + '.png' });
+            await box.getByRole('button', { name: 'Gaišs gredzens' }).click();
+            await box.getByRole('button', { name: 'Milēmas (6400)' }).click();
+            await box.getByRole('button', { name: '800', exact: true }).click();
+            await box.getByRole('group', { name: 'Bultu krāsa' }).getByRole('button', { name: 'Melna' }).click();
+            const own = await dial();
+            assert.deepEqual([own.texts, own.ring, own.north], [['0', '800', '1600', '2400', '3200', '4000', '4800', '5600'], '#ffffff', '#0e161c']);
+            if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/look-compass-own-' + name + '.png' });
+            assert.deepEqual(await placed(), was, 'the compass stays where it was');
+            await page.reload(); await ready(page); await mapReady(page);
+            assert.deepEqual(await dial(), own, 'after a reload');
+            await open.click(); await box.getByRole('button', { name: 'Atjaunot parasto izskatu' }).click();
+            assert.deepEqual(await dial(), first);
+            await box.getByRole('button', { name: 'Aizvērt' }).click();
+            // The needle belongs to the grid: it points to grid north however the base and the dial are turned.
+            const needle = () => page.evaluate(() => { const m = new DOMMatrix(getComputedStyle(document.querySelector('.vci-compass-needle')).transform); return Math.round(Math.atan2(m.b, m.a) * 1800 / Math.PI) / 10; });
+            const turned = () => page.evaluate(() => document.querySelector('.vci-compass-inner').style.transform), north = await needle(), unturned = await turned();
+            await page.locator('.vci-compass .vci-body').focus(); for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
+            assert.notEqual(await turned(), unturned); assert.equal(await needle(), north, 'the needle stays on the north of the grid');
+            await press(page, 'compass');
+            // The protractor has the same panel and a colour of its own for the cross.
+            await press(page, 'protractor'); await open.click();
+            await box.getByRole('group', { name: 'Krusta un bultas krāsa' }).getByRole('button', { name: 'Melna' }).click();
+            await box.getByRole('group', { name: 'Ciparu un iedaļu krāsa' }).getByRole('button', { name: 'Dzeltena' }).click();
+            assert.deepEqual(await page.evaluate(() => ['.vci-look-line', '.vci-look-ticks'].map(q => getComputedStyle(document.querySelector('.vci-protractor ' + q)).stroke)), ['rgb(14, 22, 28)', 'rgb(255, 212, 59)']);
+            if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/look-protractor-' + name + '.png' });
             await context.close();
         }
         console.log('look: OK');

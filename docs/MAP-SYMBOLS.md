@@ -14,7 +14,7 @@ Tēmas dokuments un darba nodošanas lapa. Ar to, [STUDIO-STATUS.md](STUDIO-STAT
 | ISOM, ISSprOM, IOF XML, citi LĢIA mērogi, mācību situāciju varianti, taktiskās līnijas | **nav**, plāna 1F.3 līdz 1F.6 |
 | Pāreja RouteTools, RouteDemo un RouteLab uz šo katalogu | **nav**; tikai koordinētā integrācijā ([Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100)) |
 
-**Fiksētais commit citiem moduļiem:** `virtual-compass-v2` `07c6184c319499942a617e1ccdb46c7ec93eaefc`, mape `engine/cartography/`, dzinējs 0.38.0 (SHA-256 ir `engine.lock.json`). Zari: `claude/project-thread-ahz3y2` un testa zars `claude/project-thread-j83w82`.
+**Fiksētais commit citiem moduļiem:** `virtual-compass-v2` `07c6184c319499942a617e1ccdb46c7ec93eaefc`, mape `engine/cartography/`, dzinējs 0.38.0 (SHA-256 `8cc5e006ab73c47896b25e823d3befb7fa2bf14e840ce0f68e3825020def139a`); 0.39.0 (`a98ce2a`) katalogu nemaina. Zari: `claude/project-thread-ahz3y2` un testa zars `claude/project-thread-j83w82`.
 
 **Word dokuments un vektori:** tajā pašā privātajā repozitorijā, `engine/cartography/export/`: `RouteMaster-apzimejumi.docx` (25 lapas ar visām zīmēm), `symbols.json`, `svg/<komplekts>/<kods>.svg` (522), `README.md`, `LICENSES.md`. Publiskajā repozitorijā tos neliek.
 
