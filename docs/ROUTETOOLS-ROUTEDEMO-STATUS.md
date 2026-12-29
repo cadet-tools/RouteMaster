@@ -131,6 +131,8 @@ Atver testa adresi datorā pie tāfeles vai projektora, pēc tam 9. punktu atkā
 
 ## 13. Nākamā darbība
 
+Kopīgais aprobācijas žurnāls ir [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100), šiem moduļiem T01, T02 un D01–D03. Piezīmes lasa tur.
+
 PR melnraksti: RouteMaster [97](https://github.com/cadet-tools/RouteMaster/pull/97) (bāze ir Studio zars) un V2 [48](https://github.com/cadet-tools/virtual-compass-v2/pull/48) (bāze ir dzinēja zars). Neapvienot pirms aprobācijas.
 
 PR 97 no 12-29 ir konflikts ar jaunāko Studio zaru (`7c627d6`) tikai failā `docs/WORK-LOG.md`: patur abu pušu ierakstus. Kamēr konflikts ir, GitHub šim PR nepalaiž `baseline`; pēdējais zaļais ir commit `10c77d9`. Bāzi zarā neiepludina bez īpašnieka ziņas.

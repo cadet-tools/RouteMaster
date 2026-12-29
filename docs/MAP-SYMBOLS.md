@@ -4,6 +4,8 @@ Vienota bibliotēka visai Route saimei. Īpašnieka lēmums 2026-12-29: mācīb�
 
 Kods: `apps/learning-content/symbols.js` (`routeSymbols`). Citur apzīmējumu sarakstus neveido.
 
+> **Koordinācija 2026-12-29** ([Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100)): kopīgo zīmju datu paku un zīmēšanu paredzēts uzturēt Studio un kopīgajā dzinējā. Jaunas zīmes šeit pagaidām nezīmē; esošās 85 un to ID paliek. Studio kataloga pārbaudes brīdī (`8a414a7`, dzinējs `bd988b6`) GitHub vēl nebija. Kad ir fiksēts commit, vispirms sagatavo ID kartējumu, tad `routeSymbols` kļūst par adapteri ar to pašu līgumu.
+
 ## 1. Sistēmas un stāvoklis
 
 | Sistēma | ID | Stāvoklis | Kas trūkst |
