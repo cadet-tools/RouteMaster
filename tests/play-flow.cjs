@@ -87,6 +87,16 @@ module.exports = async ({ browser, site }) => {
         await runner.goto(oldGo); await runner.waitForURL(/routeplay/); await runner.locator('.play-next b', { hasText: '31' }).waitFor(); // Divas zīmes tūlīt pēc kārtas: neviena nepazūd.
         await runner.evaluate(([a, b]) => { location.hash = a; location.hash = b; }, [sign(old.course, '31'), sign(old.course, '32')]); await runner.getByText('32 ir atzīmēts').waitFor(); await mark(old.course, 'F'); await runner.getByRole('heading', { name: 'Distance pabeigta' }).waitFor();
         assert.equal((await runner.evaluate(id => JSON.parse(localStorage.getItem('routemaster:routego:v1:run:' + id)), old.id)).run.visits.length, 4);
+        // Lapa pārzīmējas tieši tad, kad apstrādā nolasīto starta zīmi (piemēram, beidzas gatavības pārbaude): atzīme nepazūd.
+        for (const page of ['routego/run/', 'routeplay/']) {
+            const p = await open(phone), key = 'routemaster:routego:v1:run:' + old.id; await p.goto(site + page + new URL(oldGo).hash); await p.locator('[data-run=name]').fill('Testa Trešais'); await p.getByRole('button', { name: 'Tālāk' }).click(); await p.locator('[data-run=start]:enabled').waitFor();
+            await p.evaluate(([key, sign]) => {
+                const real = routeGoModel.pointOf;
+                routeGoModel.pointOf = async (...all) => { routeGoModel.pointOf = real; dispatchEvent(new StorageEvent('storage', { key, newValue: '1' })); await new Promise(done => setTimeout(done, 200)); return real(...all); };
+                location.hash = sign; dispatchEvent(new StorageEvent('storage', { key, newValue: '1' })); // Adresē jau ir zīme, bet tā vēl nav apstrādāta.
+            }, [key, sign(old.course, 'S')]);
+            await p.getByText('Starts atzīmēts').waitFor(); assert.equal(await p.evaluate(key => JSON.parse(localStorage.getItem(key)).run.status, key), 'running', page); await p.context().close(); pages.splice(pages.indexOf(p), 1);
+        }
         // Jauna distance no RouteGo adreses atveras RoutePlay.
         await runner.goto(site + 'routego/run/' + new URL(start).hash); await runner.waitForURL(/routeplay/); await runner.getByRole('heading', { name: 'Distance pabeigta' }).waitFor();
 

@@ -128,6 +128,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let turn = 0;
     const goTo = hash => { const next = '#' + hash; if (location.hash === next) draw(); else { history.replaceState(null, '', next); draw(); } };
     async function draw() {
+        if (S.pending()) return;
         const mine = ++turn, [kind, id] = location.hash.slice(1).split('/');
         clearInterval(tick); S.closeMap();
         let body;

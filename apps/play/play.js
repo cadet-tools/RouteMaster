@@ -181,6 +181,7 @@ document.addEventListener('DOMContentLoaded', () => {
         known = n;
     }
     async function draw() {
+        if (S.pending()) return;
         const mine = ++turn, [kind, id] = location.hash.slice(1).split('/');
         clearInterval(tick); S.closeMap(); dock.hidden = true;
         let body;

@@ -131,13 +131,17 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
         }
         if (app === 'go' && found.ui === 'play' && routeGoKit.play) return leave('kp=' + courseId + '.' + token);
         current = open(found.task.id);
+        history.replaceState(null, '', '#run/' + current.task.id); // Citādi pārzīmēšana šajā brīdī atvērtu sākumlapu.
         await register({ token }, 'qr', token);
         goTo('run/' + current.task.id);
     }
     const dateTime = at => new Intl.DateTimeFormat(en() ? 'en-GB' : 'lv-LV', { dateStyle: 'medium', timeStyle: 'short' }).format(at);
     const NAME = i => i < 0 ? '' : model.stopName(current.task, i);
     async function register(key, method, proof, extra = {}) {
-        const { task, run } = current, point = key.point ?? await model.pointOf(task, key);
+        // Kamēr kodu pārbauda, lapa var pārzīmēties un `current` nomainīties, tāpēc skrējienu paņem tikai pēc tam.
+        const { id } = current.task, point = key.point ?? await model.pointOf(current.task, key);
+        if (current?.task.id !== id) current = open(id);
+        const { task, run } = current;
         if (!run) { message = ['warn', t('Vispirms ievadiet vārdu un sagatavojieties startam.', 'First enter your name and get ready for the start.')]; return false; }
         if (point < 0) {
             if (run.status === 'running' && run.events.length < 200) { run.events.push({ t: Math.round((Date.now() - run.started) / 1000), k: 'unknown' }); keep(); }
@@ -315,11 +319,13 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
     // Starta vai KP kods adresē: to izmanto un adresi notīra, lai atkārtota atvēršana neko nepieliktu.
     // Kodus izmanto pa vienam un pēc pašas adreses: ja divas zīmes nolasa tūlīt pēc kārtas, otrā nedrīkst pazust, kamēr pirmo vēl saglabā.
     let queue = Promise.resolve();
+    // Adresē vēl ir neapstrādāts kods: lapu zīmēs tas, kas to apstrādā. Citādi pārzīmēšana aizmirstu atvērto distanci un atzīme nonāktu citā.
+    const CODE = /^#(go=1&|kp=|code=)/, pending = () => CODE.test(location.hash);
     const arrive = (hash = location.hash) => queue = queue.then(() => arriveAt(hash)).catch(e => console.error(e));
     async function arriveAt(value) {
         message = null;
-        if (/^#(go=1&|kp=|code=)/.test(value)) {
-            if (location.hash === value) history.replaceState(null, '', '#');
+        if (CODE.test(value)) {
+            if (location.hash === value) history.replaceState(null, '', current ? '#run/' + current.task.id : '#');
             try { await take(value); } catch (e) { message = ['bad', explain(e)]; goTo(''); }
         } else await draw();
     }
@@ -336,6 +342,6 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
     const note = () => message && h('div', { class: 'notice go-message ' + message[0], role: 'alert' }, h('p', {}, message[1]));
     return {
         get current() { return current; }, set current(x) { current = x; }, get message() { return message; }, set message(x) { message = x; }, get offline() { return offline; }, set offline(x) { offline = x; }, get view() { return view; }, get fix() { return fresh(); }, get gpsError() { return gpsError; },
-        read, write, keep, open, all, getMap, showMap, closeMap, showNextPoint, check, take, takeSign, register, scan, typeCode, startGps, stopGps, paintGps, submitText, packed, itemId, send, lockScreen, facts, stopRows, minutes, valued, dateTime, explain, words, signal, note, arrive, finish, start
+        read, write, keep, open, all, getMap, showMap, closeMap, showNextPoint, check, take, takeSign, register, scan, typeCode, startGps, stopGps, paintGps, submitText, packed, itemId, send, lockScreen, facts, stopRows, minutes, valued, dateTime, explain, words, signal, note, arrive, pending, finish, start
     };
 }
