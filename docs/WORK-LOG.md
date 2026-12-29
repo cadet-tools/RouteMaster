@@ -2,7 +2,7 @@
 
 ## 2026-12-29 · Kompasa izskata makets
 
-Četri varianti (K1–K4) uz īstas kartes: taisns, pagriezts, telefonā. Kods un testa vide nav mainīti. Nākamais solis ir īpašnieka izvēle; sīkāk plāna 1E. sadaļā.
+Četri varianti (K1–K4) uz īstas kartes: taisns, pagriezts, telefonā. Kods un testa vide nav mainīti. Īpašnieks nolēma malas skalas noņemt un adatu atstāt; makets ir pārtaisīts. Nākamais solis ir izvēle starp K1–K4; sīkāk plāna 1E. sadaļā.
 
 ## 2026-12-29 · Kartogrāfiskie apzīmējumi Studio kartē un drukā (5.19.513)
 

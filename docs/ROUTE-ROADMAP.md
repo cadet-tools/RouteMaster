@@ -165,7 +165,9 @@ Koordinētā integrācijas posmā, kad moduļu zari ir savesti kopā:
 
 - Tas pats noformējums, kas noteicējam un lineālam: tumšs, caurspīdīgs materiāls, balti cipari ar plānu tumšu kontūru, sarkanas tikai galvenās asis, RouteMaster zīme bez svešiem uzrakstiem.
 - Zīmējums SVG formā tagadējo attēlu vietā (`compass-base.png`, `compass-scale.png`, `compass-needle.png`), lai tuvinot tas ir ass un der tas pats izskata panelis.
-- Nemainās: griešanās centrs, bāze un skala, kas griežas atsevišķi, adata uz režģa ziemeļiem, malas mērogs 1:25 000, 1 km noteicēja stūris, abas metodes, bloķēšana.
+- Nemainās: griešanās centrs, bāze un skala, kas griežas atsevišķi, adata uz režģa ziemeļiem, bloķēšana.
+- **Īpašnieka lēmums 2026-12-29:** malas skalas (1 km noteicēja stūri, centimetrus un mēroga uzrakstu) noņem. Tās der tikai tad, kad kompass ir kartes mērogā, bet RouteWrite tas tā neatveras, tāpēc tās maldina; attālumu un koordinātas mēra lineāls un noteicējs. Rotējošā adata paliek.
+- Ieviešot jāpārskata, kas līdz ar skalām zaudē jēgu: poga «Kompass kartes mērogā» un paziņojums par malas mērogu (`apps/write-map/panel.js`), kompasa metodes dzinējā, brīdinājums par kompasa centimetriem (`apps/tools/map-choice.js`, RouteTools zars; saskaņo ar tā uzturētāju).
 - Makets: 3–4 varianti uz īstas kartes, katrs taisns, pagriezts un telefona izmērā.
 - Pirms ieviešanas pārbauda, ka iedaļas un nolasījums sakrīt ar tagadējo kompasu.
 - **Stāvoklis 2026-12-29:** makets ar variantiem K1–K4 ir gatavs un gaida īpašnieka izvēli. Zīmējumi un pārbaude ir privātajā dzinēja repozitorijā, `engine/mockups/compass/`, zars `claude/project-thread-ahz3y2`. Iedaļu skaits visiem ir kā tagad; tagadējā attēlā grādu iedaļas vietām ir nobīdītas līdz 0,57°, jaunajā zīmējumā līdz 0,09°.
