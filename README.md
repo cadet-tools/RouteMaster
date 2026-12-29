@@ -36,7 +36,7 @@ Sāc ar [AGENTS.md](AGENTS.md): kas ir apstiprināts, ko nedrīkst sabojāt, kā
 | Publicēšana un atgriešanās pie iepriekšējās versijas | [docs/RELEASE.md](docs/RELEASE.md) |
 | Testa vide | [docs/TEST-ENV.md](docs/TEST-ENV.md) |
 | Apps Script serveris, izvietošana un drošība | [docs/APPS-SCRIPT.md](docs/APPS-SCRIPT.md), [docs/SECURITY-APPS-SCRIPT.md](docs/SECURITY-APPS-SCRIPT.md) |
-| Kartes | [docs/MAP-INTEGRATION.md](docs/MAP-INTEGRATION.md), [docs/ROUTEMAP-MODEL.md](docs/ROUTEMAP-MODEL.md), [docs/ROUTEWRITE-MAP.md](docs/ROUTEWRITE-MAP.md) |
+| Kartes | [docs/MAP-INTEGRATION.md](docs/MAP-INTEGRATION.md), [docs/ROUTEMAP-MODEL.md](docs/ROUTEMAP-MODEL.md), [docs/ROUTEWRITE-MAP.md](docs/ROUTEWRITE-MAP.md), [docs/MAP-SYMBOLS.md](docs/MAP-SYMBOLS.md) |
 | Kartītes | [docs/CARD-COLUMNS.md](docs/CARD-COLUMNS.md), [docs/CARD-PREPARE.md](docs/CARD-PREPARE.md) |
 | Aprobācijas, lēmumi, atvērtie defekti, idejas | [docs/APROBACIJA.md](docs/APROBACIJA.md) |
 | Plānotie moduļi | [docs/ROUTEDEMO-ROUTETOOLS.md](docs/ROUTEDEMO-ROUTETOOLS.md), [docs/ROUTEGO-ROUTELAB.md](docs/ROUTEGO-ROUTELAB.md) |

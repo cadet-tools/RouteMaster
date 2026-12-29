@@ -169,6 +169,23 @@ Koordinētā integrācijas posmā, kad moduļu zari ir savesti kopā:
 - Makets: 3–4 varianti uz īstas kartes, katrs taisns, pagriezts un telefona izmērā.
 - Pirms ieviešanas pārbauda, ka iedaļas un nolasījums sakrīt ar tagadējo kompasu.
 
+### 1F. Kartogrāfisko apzīmējumu sistēma
+
+Īpašnieka uzdevums 2026-12-29. Dizains, avoti, vecā koda pārskats un stāvoklis: [MAP-SYMBOLS.md](MAP-SYMBOLS.md). RouteMaster ir topogrāfijas, sporta orientēšanās, navigācijas un rekreācijas platforma; militārais komplekts ir viens no vairākiem un neko neaizstāj.
+
+Viena bibliotēka dzinējā (`mapEngine.cartography`). RouteTools, RouteDemo un RouteLab to lieto un savu neveido.
+
+| Posms | Saturs |
+|---|---|
+| 1F.1 | Bibliotēka ar meklēšanu un filtriem; komplekti LĢIA 1:50 000, IOF aprakstu simboli, APP-6(D) mācību komplekts; Studio cilne «Apzīmējumi»: punkti, līnijas, taisnas un liektas bultas, laukumi, teksts, slāņi; automātiska leģenda; IOF aprakstu lapa; druka ar izvēlētiem slāņiem |
+| 1F.2 | Slāņi un leģenda dalībnieka interaktīvajā kartē (RouteWrite); vadītājs nosaka redzamos slāņus un atļautos zīmēšanas instrumentus |
+| 1F.3 | ISOM 2017-2 un ISSprOM 2019-2 (vajag oficiālo tekstu ar izmēriem), distances apzīmējumi pēc standarta, IOF XML imports un eksports |
+| 1F.4 | Pārējie LĢIA mērogi: 1:2000, 1:10 000, 1:25 000, 1:100 000 |
+| 1F.5 | Mācību situācijas: varianti vienai kartei, soļi pa kārtai, nodošana RouteDemo un RouteLab; uzdevumi «atpazīsti apzīmējumu» |
+| 1F.6 | Taktiskie līnijveida un laukuma apzīmējumi pēc APP-6(D) kontroles pasākumu daļas |
+
+**Gatavs (1F.1), kad** vadītājs kartē atrod un uzliek punktu, līniju, bultu un laukumu, izdrukā ar leģendu, izslēdz slāni dalībniekam, saglabā un atver vēlreiz; vecās kartes atveras bez izmaiņām.
+
 ### 2A. RouteGo: pirmā pilnā distance
 
 Pavēles distance ar QR: S → KP1 → KP2 → F. Atzīmes glabā ierīcē, darbs notiek bez tīkla, RouteMaster saņem vienu apstiprināmu rezultātu.
