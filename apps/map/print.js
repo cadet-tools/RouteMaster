@@ -26,9 +26,9 @@ const routeMapPrint = (() => {
     const pathsOf = (engine, project) => typeof routeMapPath === 'undefined' || !engine.placeToLatLng ? [] : routeMapPath.valid(engine, project);
     const optionsFor = (engine, project, id) => {
         const p = project.printProfiles.find(x => x.id === id);
-        return { ...OPTIONS, areas: engine.planAreas && zonesShown(p) ? engine.planAreas(project) : [], tracks: pathShown(p) ? pathsOf(engine, project).map(x => ({ line: x.line, color: '#1565c0', widthMm: 0.9 })) : [] };
+        return { ...marks(), areas: engine.planAreas && zonesShown(p) ? engine.planAreas(project) : [], tracks: pathShown(p) ? pathsOf(engine, project).map(x => ({ line: x.line, color: '#1565c0', widthMm: 0.9 })) : [] };
     };
-    const OPTIONS = { brand: 'RouteMaster · RouteMap Studio · cadet.lv' };
+    const marks = () => routeMapParticipant.marks(); // logo un avota uzraksti; tos nosaka vienā vietā visām kartēm
     // Simulēts mācību režģis: numurus un instrumentus skaita simulētajos metros. Reizinātājs vienmēr ir no datiem,
     // tāpēc citā lapas mērogā mainās arī simulētais mērogs: 1:5 000 kā 1:25 000 ir tas pats, kas 1:10 000 kā 1:50 000.
     function simulationOf({ grid }) {
@@ -148,7 +148,7 @@ const routeMapPrint = (() => {
             const copy = JSON.parse(JSON.stringify(project)), p = copy.printProfiles.find(x => x.id === id);
             change(p);
             p.extent.paddingM = 0; // brīvo malu lapa vajadzības gadījumā samazina pati
-            if (engine.planPrint(printable(copy, id), id, OPTIONS).ok) found.push({ size: p.page.size, orientation: p.page.orientation, scale: p.extent.scale, rotationDeg: p.extent.rotationDeg || 0 });
+            if (engine.planPrint(printable(copy, id), id, marks()).ok) found.push({ size: p.page.size, orientation: p.page.orientation, scale: p.extent.scale, rotationDeg: p.extent.rotationDeg || 0 });
         };
         for (const [size, orientation] of PAGES) if (size !== now.page.size || orientation !== now.page.orientation) tryOut(p => Object.assign(p.page, { size, orientation }));
         if (now.extent.rotationDeg) tryOut(p => { p.extent.rotationDeg = 0; });

@@ -37,15 +37,30 @@ Datums: 2026-12-18 (V5.6.0). Statuss: **plāns**, nav izstrādāts. Šobrīd V5.
 - Pieteikšanās panelis (Master `#account`) ir vienīgā vieta, kur izvēlas kontu; rīki (Cards/Check) to izmanto caur `?return=`. Šo plūsmu licences gadījumā papildina ar organizācijas izvēli, ja lietotājs ir vairākās.
 - Saskarne: profila nozīmītē plāns (piem., «Skola · Pro»), kājenē licences stāvoklis; iestatījumos «Licence» sadaļa ar termiņu un vietām.
 
-## 6. Plāni (piedāvājums apspriešanai)
-| Plāns | Kam | Saturs |
-|---|---|---|
-| Lokālais (bez maksas) | ikviens | visi esošie kartīšu rīki šajā pārlūkā, bez konta |
-| Personīgais | viens vadītājs | Google sinhronizācija starp ierīcēm, visi moduļi |
-| Organizācija | skola/klubs | N vadītāju vietas, administrators piešķir vietas, kopīgas kartīšu bibliotēkas, rēķins organizācijai |
-| Izmēģinājums | jauns konts | Personīgais vai Organizācija uz noteiktu laiku |
+## 6. Abonēšanas plāni
+**Īpašnieka lēmums (2026-12-29): ir četri plāni – Free, Basic, Premium un Premium Plus.** Cena, termiņš un pilns funkciju sadalījums vēl nav izlemts. Rīkā plānu pagaidām nav: neko neierobežo, un lietotājs par tiem neko neredz.
 
-Esošās funkcijas, kas šodien pieejamas bez maksas, netiek ar nodomu atņemtas bez skaidra paziņojuma un pārejas perioda.
+| Plāns | `plan` žetonā | Izlemts | Priekšlikums, vēl jāapstiprina īpašniekam |
+|---|---|---|---|
+| **Free** | `free` | Kartē ir logo un mazie avota uzraksti | Bez maksas; esošie rīki šajā pārlūkā, arī bez konta |
+| **Basic** | `basic` | Kartē ir logo un mazie avota uzraksti | Viens vadītājs; sinhronizācija starp savām ierīcēm |
+| **Premium** | `premium` | Kartē ir logo un mazie avota uzraksti | Visi moduļi un paplašinātās kartes funkcijas |
+| **Premium Plus** | `premium_plus` | **Mazos avota uzrakstus kartē var izslēgt; logo paliek** | Viss no Premium; organizācija ar vairākiem vadītājiem un kopīgām bibliotēkām |
+
+- Augstākā plānā ir viss no zemākajiem. Izmēģinājums ir licences statuss (3. punkts), nevis atsevišķs plāns. Vai organizācija ir daļa no Premium Plus vai atsevišķa vienošanās, jāizlemj 9. punktā.
+- Dalībniekam plāns nav vajadzīgs nevienā gadījumā (1. punkts).
+- Esošās funkcijas, kas šodien pieejamas bez maksas, netiek ar nodomu atņemtas bez skaidra paziņojuma un pārejas perioda.
+
+### Avota zīmes kartē
+Attiecas uz karti ekrānā (vadītājam un dalībniekam) un drukā:
+
+| Zīme | Free, Basic, Premium | Premium Plus |
+|---|---|---|
+| Logo kartes brīvā vietā | ir | ir |
+| Mazie uzraksti pa visu karti | ir | lietotājs var izslēgt |
+| Nosaukums lapas apakšā | ir | ir |
+
+Tehniski sagatavots, bet nav ieslēgts: visas zīmes nosaka viena vieta, `routeMapParticipant.marks({ texts })` (`apps/map/participant.js`); `texts: false` atstāj logo un nosaukumu lapas apakšā. Ieviešot plānus, vēl jāpievieno: licences pārbaude, slēdzis kartes iestatījumos un pazīme publicētajā kartē, lai arī dalībnieka ierīcē uzraksti būtu izslēgti (saderīgs papildlauks, `ROUTE-DATA-CONTRACTS`).
 
 ## 7. Serveris (izvēle vēl nav izdarīta)
 - Nepieciešams neliels serveris: OAuth `id_token` pārbaude, licenču datubāze, žetona parakstīšana, administrācijas API.
@@ -62,7 +77,7 @@ Esošās funkcijas, kas šodien pieejamas bez maksas, netiek ar nodomu atņemtas
 
 ## 9. Atvērtie jautājumi (jāizlemj īpašniekam)
 1. Maksas vienība: par vadītāju, par organizāciju vai par moduli?
-2. Kas paliek bez maksas pastāvīgi?
+2. Kas paliek bez maksas pastāvīgi, un kuras funkcijas ir katrā no četriem plāniem? Cenas un termiņi?
 3. Vai vajadzīgs ierīču limits?
 4. Kas administrē organizāciju (skolas IT, vadītājs)?
 5. Norēķinu veids skolām (rēķins/PVN) un iespējamais backend.

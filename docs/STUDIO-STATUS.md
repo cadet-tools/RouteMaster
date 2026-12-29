@@ -2,16 +2,16 @@
 
 Šo lapu atjauno kopā ar katru saglabāto soli. Tā ir pietiekama, lai Codex vai cits AI turpinātu bez vecajām sarunām. Noteikumi: [AGENTS.md](../AGENTS.md).
 
-**Atjaunots:** 2026-12-29. **Stāvoklis:** īpašnieks aizpildīja īso aprobāciju (5.19.490) ar lēmumu «Vispirms jāizlabo»; atkārtotajā pārbaudē (5.19.503) seši soļi ir «Labi», divi labojumi un noteicēja skalas ir 5.19.505, gaida pēdējo īso pārbaudi. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
+**Atjaunots:** 2026-12-29. **Stāvoklis:** īpašnieks aizpildīja īso aprobāciju (5.19.490) ar lēmumu «Vispirms jāizlabo»; atkārtotajā pārbaudē (5.19.503) seši soļi ir «Labi», divi labojumi un noteicēja skalas ir 5.19.505, logo un avota uzraksti kartē ir 5.19.507; gaida pēdējo īso pārbaudi. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
 
-**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.505**, dzinējs 0.33.0.
+**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.507**, dzinējs 0.34.0.
 
 ## Kur ir darbs
 
 | Repozitorijs | Zars | Kas tur ir |
 |---|---|---|
-| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.33.0` |
-| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` ir `067201a`: pēc `d1198dd` tur ir tikai dokumentācija ([PR 95](https://github.com/cadet-tools/RouteMaster/pull/95)) | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.505 |
+| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.34.0` |
+| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` ir `067201a`: pēc `d1198dd` tur ir tikai dokumentācija ([PR 95](https://github.com/cadet-tools/RouteMaster/pull/95)) | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.507 |
 
 ## Kopīgā kārtība no 2026-12-28
 
@@ -23,6 +23,8 @@ Avots: [PR 95](https://github.com/cadet-tools/RouteMaster/pull/95), `main` zara 
 - Citu aģentu zarus un testa vides neaiztiek. RouteGo ir zarā `claude/project-thread-ul0i95` ar savu testa vidi. Tā [PR 94](https://github.com/cadet-tools/RouteMaster/pull/94) mērķis ir Studio testa zars `claude/project-thread-yow1nj`, tāpēc to apvieno tikai integrācijas posmā.
 
 Studio dati kopš 5.19.505: `grid.reader` drukas iestatījumā (25000, 50000 vai 100000) ir noteicēja skala, ar kuru lapu mēra; nav obligāts, bez tā ir 25000.
+
+Kopš 5.19.507 visas kartes rāda avota zīmes (logo un mazus uzrakstus), ko nosaka `routeMapParticipant.marks()`. Projekta un publicētās kartes dati nav mainīti. Abonēšanas plāni: [ACCOUNTS-LICENSING](ACCOUNTS-LICENSING.md), 6. punkts.
 
 Studio dati kopš 5.19.471: `grid.within` drukas iestatījumā (`map` vai `area`) nav obligāts; ja tā nav, režģis iet līdz lapas rāmim.
 

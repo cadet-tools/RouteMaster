@@ -518,7 +518,7 @@ const routeMapUI = (() => {
                     if (id && !blob) { place.replaceChildren(h('p', { class: 'map-warn' }, t('Kartes fails šajā ierīcē nav atrasts.', 'The map file is not on this device.'))); return; }
                     const canvas = h('div', { class: 'map-canvas map-gap', role: 'application', 'aria-label': t('Dalībnieka karte', 'Participant map') });
                     place.replaceChildren(canvas);
-                    map = engine.createMap(canvas, { project: seen, mode: 'select', selectedId: null, readOnly: true, assets: id ? { [id]: blob } : {}, brand: 'RouteMaster · RouteMap Studio · cadet.lv', lang: lang === 'en' ? 'en' : 'lv' });
+                    map = engine.createMap(canvas, { project: seen, mode: 'select', selectedId: null, readOnly: true, assets: id ? { [id]: blob } : {}, ...routeMapParticipant.marks(), lang: lang === 'en' ? 'en' : 'lv' });
                 } catch (e) { if (!e.code) console.error(e); if (!closed) say(e.code ? explain(e) : t('Karti neizdevās parādīt.', 'The map could not be shown.'), true); }
             });
             return h('div', { class: 'map-gap' }, show, place);

@@ -40,6 +40,8 @@ async function main(dir) {
         const task = await publishTask(browser, dir, { cfg: { limit: 0 }, patch: { ...online(), alarm: 0 } }); // The alarm sound closes WebKit where the computer has no sound device.
         const { page, context } = await start(task, PC, async p => assert.equal(await p.locator('#rwm-pane:visible').count(), 0, 'no map during the tutorial'));
         await mapReady(page);
+    // Avota zīmes ir arī dalībnieka kartē, bet pieskārienus neaizņem.
+    if (await page.evaluate(() => mapEngine.version !== 'stub')) { await page.locator('.vce-brand svg').waitFor(); assert.ok(await page.locator('.vce-brand span').count() > 0); assert.equal(await page.locator('.vce-brand svg').evaluate(n => getComputedStyle(n).pointerEvents), 'none'); await page.waitForFunction(() => { const a = document.querySelector('.vce-brand svg').getBoundingClientRect(); return [...document.querySelectorAll('.rwm-notes > :not([hidden])')].map(n => n.getBoundingClientRect()).every(b => a.left >= b.right || a.right <= b.left || a.bottom <= b.top || a.top >= b.bottom); }); if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT }); }
         assert.ok(await has(page, 'split'));
         // Map on the left, card on the right, nothing overlaps.
         const boxes = () => page.evaluate(() => ['rwm-pane', 'main'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));

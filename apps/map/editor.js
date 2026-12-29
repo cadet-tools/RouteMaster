@@ -793,7 +793,7 @@ const routeMapEditor = (() => {
                 assets = { [p().source.assetId]: blob };
             }
             mounted = sourceKey();
-            map = engine.createMap(canvas, { project: shown(), mode: placing() ? 'add' : 'select', zoneDraft: draft, selectedId: selected, readOnly, assets, under: underMap(), track: track(), gridFrame: gridBox, cropFrame: cropBox, scaleBar: geo() || scaled(), brand: 'RouteMaster · RouteMap Studio · cadet.lv', lang: ctx.english() ? 'en' : 'lv' });
+            map = engine.createMap(canvas, { project: shown(), mode: placing() ? 'add' : 'select', zoneDraft: draft, selectedId: selected, readOnly, assets, under: underMap(), track: track(), gridFrame: gridBox, cropFrame: cropBox, scaleBar: geo() || scaled(), ...routeMapParticipant.marks(), lang: ctx.english() ? 'en' : 'lv' });
             map.on('click', ({ pos }) => {
                 if (popup) openPop('');
                 if (mode === 'calibrate') { if (!byHand) return; if (pairs.length < 20) { pairs.push({ x: pos.x, y: pos.y, e: '', n: '', check: false, off: false }); map.update({ project: shown() }); paintPanel(); if (!touched) [...body.querySelectorAll('.map-tie tr:has(.map-tie-error) td:nth-child(2) input')].at(-1)?.focus({ preventScroll: true }); } return; }

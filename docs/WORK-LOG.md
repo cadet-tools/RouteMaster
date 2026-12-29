@@ -1,5 +1,16 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-29 · Logo un avota uzraksti kartē, četri abonēšanas plāni (5.19.507)
+
+Īpašnieka lēmums pēc maketiem un paša izdrukas: lapas apakšu var nogriezt, tāpēc avots jāredz pašā kartē, arī ekrānuzņēmumā. Dzinējs 0.34.0.
+
+- **Logo** (bāls, vienā krāsā: RouteMap un cadet.lv) ir vienā brīvā vietā pie kartes stūra; punktus, nosaukumus, maršrutu, pogas un režģa skaitļus tas neaizsedz. Bīdot karti, tas stāv uz vietas.
+- **Mazie uzraksti** «RouteMaster · RouteMap Studio · cadet.lv» ir pa visu karti: drukā 3,2 mm, trekni, 30 % tumši; ekrānā 11 px. Maketa 1,6 mm burtus melnbaltā drukā nevarēja izlasīt.
+- **Koordinātu tīkls nepārtrūkst**: logo un uzraksti ir zem režģa. Maketā tie bija virs tā, un uz papīra līnija pie logo pazuda.
+- Ir visās kartēs: Studio, versijas skatā, dalībnieka kartē (RouteWrite) un drukā.
+- **Abonēšanas plāni** Free, Basic, Premium, Premium Plus pierakstīti [ACCOUNTS-LICENSING](ACCOUNTS-LICENSING.md). Premium Plus varēs izslēgt uzrakstus un atstāt logo; tehniski sagatavots (`routeMapParticipant.marks`), bet lietotājam nav redzams un neko neierobežo.
+- Pārbaudes: dzinēja `print.test.js` un `engine.browser.js`, `write-map-panel`, kartes un drukas testi. Melnbaltā druka pārbaudīta tikai simulācijā.
+
 ## 2026-12-29 · Noteicēja skalas 1:50 000 un 1:100 000, grafiks visā platumā (5.19.505)
 
 Atkārtotās aprobācijas (5.19.503) piezīmes. Dzinējs 0.33.0.

@@ -219,6 +219,9 @@ const routeMapParticipant = (() => {
         const type = bytes[0] === 0x89 && bytes[1] === 0x50 ? 'image/png' : bytes[0] === 0xff && bytes[1] === 0xd8 ? 'image/jpeg' : bytes[0] === 0x52 && bytes[8] === 0x57 ? 'image/webp' : fail('file-damaged');
         return { data, blob: new Blob([bytes], { type }) };
     }
-    return { VERSION, MAX_TEXT, ParticipantMapError, from, validate, toProject, packFile, openFile };
+    // Avota zīmes visās kartēs, ekrānā un drukā: vienīgā vieta, kur tās nosaka. Logo un nosaukums lapas apakšā paliek vienmēr;
+    // mazos uzrakstus pa karti varēs izslēgt ar abonementu Premium+ (docs/ACCOUNTS-LICENSING.md). Kamēr abonementu nav, tie ir visiem.
+    const marks = ({ texts = true } = {}) => ({ brand: 'RouteMaster · RouteMap Studio · cadet.lv', brandTexts: texts, logo: 'routemap' });
+    return { VERSION, MAX_TEXT, ParticipantMapError, marks, from, validate, toProject, packFile, openFile };
 })();
 if (typeof module !== 'undefined') module.exports = routeMapParticipant;

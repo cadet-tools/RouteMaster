@@ -99,7 +99,7 @@
         dropMap();
         const start = ui.map || (data.online ? startView(data.online, canvas) : null);
         own.map = mapEngine.createMap(canvas, { project: { ...shownProject(), view: start }, readOnly: true, assets: image ? { [data.image.assetId]: image } : {},
-            controls: { zoom: control('zoom'), pan: control('pan') }, brand: 'RouteMaster · RouteMap Studio · cadet.lv', lang: uiLanguage === 'en' ? 'en' : 'lv', ...(data.online ? { bounds: data.online.bounds } : {}) });
+            controls: { zoom: control('zoom'), pan: control('pan') }, ...routeMapParticipant.marks(), lang: uiLanguage === 'en' ? 'en' : 'lv', ...(data.online ? { bounds: data.online.bounds } : {}) });
         own.map.on('viewChanged', ({ view }) => { ui.map = view; saveUi(); paintScreenScale(); });
         // The engine itself shows that the map is loading, that the server does not answer, and «Mēģināt vēlreiz».
         own.map.on('layerError', ({ error }) => { if (error?.code !== 'tile-failed') mapNote(error?.message || ''); });
@@ -185,7 +185,7 @@
         pane = document.createElement('section');
         pane.id = 'rwm-pane';
         pane.innerHTML = '<div class="rwm-bar"><div class="rwm-tools" id="rwm-tools"></div><p id="rwm-task-scale" hidden></p><span id="rwm-time" class="timer" aria-hidden="true" hidden></span><div class="rwm-views" id="rwm-views"></div></div>' +
-            '<div class="rwm-body"><div id="rwm-canvas"></div><div class="rwm-notes"><p id="rwm-system" hidden></p><p id="rwm-screen-scale" hidden></p><p id="rwm-scale" hidden></p></div><p id="rwm-note" role="status" hidden></p><div id="rwm-methods" role="dialog" aria-labelledby="rwm-methods-title" hidden></div><div id="rwm-message" hidden></div></div>' +
+            '<div class="rwm-body"><div id="rwm-canvas"></div><div class="rwm-notes" data-vce-cover><p id="rwm-system" hidden></p><p id="rwm-screen-scale" hidden></p><p id="rwm-scale" hidden></p></div><p id="rwm-note" role="status" hidden></p><div id="rwm-methods" role="dialog" aria-labelledby="rwm-methods-title" hidden></div><div id="rwm-message" hidden></div></div>' +
             '<div id="rwm-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"></div>';
         const tabs = document.createElement('div');
         tabs.id = 'rwm-tabs';
