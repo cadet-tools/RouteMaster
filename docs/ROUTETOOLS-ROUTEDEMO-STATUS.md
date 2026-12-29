@@ -125,7 +125,8 @@ Atver testa adresi datorā pie tāfeles vai projektora, pēc tam 9. punktu atkā
 
 ## 12. Atvērtie īpašnieka lēmumi
 
-- Četru jauno tēmu metodika un seši jautājumi [auditā](ROUTETOOLS-ROUTEDEMO-AUDIT.md#4-mācību-tēmu-metodiskā-pašpārbaude) (L10 vairs neattiecas: nenoskaidroti attēli nav lietoti).
+- Seši metodikas jautājumi ir atbildēti un ieviesti ([lēmumi](LEARNING-MATERIALS.md#1-tēmas)).
+- Apzīmējumu avoti un tiesības: [trūkstošie dokumenti](MAP-SYMBOLS.md#5-avoti-tiesības-un-trūkstošie-dokumenti). Bez tiem nākamās sistēmas nesāk.
 - Kad slēgt V2 vidi (L13) un kur pastāvīgi dzīvo tāfeles pirmkods (L14).
 
 ## 13. Nākamā darbība
@@ -134,6 +135,6 @@ PR melnraksti: RouteMaster [97](https://github.com/cadet-tools/RouteMaster/pull/
 
 PR 97 no 12-29 ir konflikts ar jaunāko Studio zaru (`7c627d6`) tikai failā `docs/WORK-LOG.md`: patur abu pušu ierakstus. Kamēr konflikts ir, GitHub šim PR nepalaiž `baseline`; pēdējais zaļais ir commit `10c77d9`. Bāzi zarā neiepludina bez īpašnieka ziņas.
 
-RouteLab izstrādā atsevišķā zarā no commit `f0aa968` (V2 `bfd2672`). Par izmaiņām `apps/learning-content` jāpaziņo tam zaram.
+RouteLab izstrādā atsevišķā zarā no commit `f0aa968` (V2 `bfd2672`); tā formas `exercises.js`, `trainer.js` un `terrain.js` (`633d291`) ir pārņemtas šeit. Par izmaiņām `apps/learning-content` jāpaziņo tam zaram.
 
 Sagaidīt aprobācijas piezīmes un labot tās šajā pašā zarā. Citu darbu bez jauna uzdevuma nesākt.

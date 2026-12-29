@@ -1,5 +1,12 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-29 · Metodikas lēmumi un oficiālie karšu apzīmējumi (zars `claude/project-thread-8yfqub`)
+
+- **Jauna kopīga bibliotēka** `apps/learning-content/symbols.js`: 85 LĢIA 1:50 000 zīmes pārzīmētas no leģendas. Izdomātās mācību zīmes izņemtas no tēmas, uzdevumiem (`symbol-name` 3) un mācību kartes. Sistēmas, avoti, tiesības un trūkstošie dokumenti: [MAP-SYMBOLS.md](MAP-SYMBOLS.md).
+- **Teorija**: LKS-92 un MGRS režģa ziemeļi ar shēmu un demonstrāciju; MGRS ciparu nogriešana; oficiālie x un y; LKS-2020. Noteicēja zīmējuma iedaļas nāk no dzinēja.
+- **Pielaides** ir maināms noklusējums. No RouteLab zara (`633d291`) pārņemtas `exercises.js`, `trainer.js` un `terrain.js` formas, lai būtu viens variants.
+- **Pārbaudīts** automātiski: `route-demo`, `route-tools`, `tools-matrix`, 160 000 uzdevumu pārrēķins, ekrāni datoram un telefonam. **Atvērts**: leģendas izdevuma apstiprinājums, izmantošanas tiesības, praktiskā aprobācija.
+
 ## 2026-12-29 · RouteTools un RouteDemo: funkcionālais audits (zars `claude/project-thread-8yfqub`)
 
 Pilns ziņojums: [ROUTETOOLS-ROUTEDEMO-AUDIT.md](ROUTETOOLS-ROUTEDEMO-AUDIT.md) (V1 un V2 salīdzinājums, instrumentu matrica, metodika, tāfele, bezsaiste, pārejas saraksts, gatavība jaunajam dzinējam).

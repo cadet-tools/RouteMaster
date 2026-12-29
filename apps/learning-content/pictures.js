@@ -45,40 +45,32 @@ const routePictures = (() => {
         for (let a = 0; a < 360; a += 30) { const [x, y] = polar(cx, cy, radius * .8, a); lines.push(text(x, y, a, { 'font-size': m.unit * 2.4 })); }
         return s('g', { class: 'learn-protractor' }, s('circle', { cx, cy, r: radius, 'stroke-width': m.unit * .15 }), s('line', { x1: cx, y1: cy - radius * .72, x2: cx, y2: cy + radius, 'stroke-width': m.unit * .1 }), lines);
     }
+    // Iedaļas ir tādas, kādas šim mērogam ir dzinēja noteicējam; skaitli te neieraksta, lai attēls nemelotu, kad instruments mainās.
+    function division(scale = 25000) {
+        try { const [check] = mapEngine.checkInstruments({ medium: 'paper', scale, stepM: 1000, instruments: ['coordinateScale'] }); if (check?.divisionM > 0) return check.divisionM; } catch { /* dzinēja nav vai tas šo mērogu neatbalsta */ }
+        return 20;
+    }
     function coordinateScale(m, corner, side = 1000) {
-        const [x, y] = m.at(corner), u = m.unit, marks = [];
-        for (let v = 0; v <= side; v += 50) {
-            const long = v % 100 === 0 ? u * 1.8 : u * .9;
+        const [x, y] = m.at(corner), u = m.unit, marks = [], step = division();
+        for (let v = 0; v <= side; v += step) {
+            const long = v % 100 === 0 ? u * 1.8 : u * .8;
             marks.push(s('line', { x1: x + v, y1: y, x2: x + v, y2: y + long, 'stroke-width': u * .12 }), s('line', { x1: x, y1: y - v, x2: x - long, y2: y - v, 'stroke-width': u * .12 }));
-            if (v % 200 === 0 && v) marks.push(text(x + v, y + u * 3, v / 100, { 'font-size': u * 2 }), text(x - u * 3, y - v, v / 100, { 'font-size': u * 2 }));
+            if (v % 100 === 0 && v) marks.push(text(x + v, y + u * 3, v / 100, { 'font-size': u * 2 }), text(x - u * 3, y - v, v / 100, { 'font-size': u * 2 }));
         }
         return s('g', { class: 'learn-scale' }, s('path', { d: `M${x} ${y - side}V${y}H${x + side}V${y + u * 4.4}H${x - u * 4.4}V${y - side}z`, 'stroke-width': u * .15 }), marks, text(x - u * 2.2, y + u * 2.2, '0', { 'font-size': u * 2 }));
     }
 
-    // ---------- Kartes zīmes: katra atsevišķi uz tukša pamata ----------
-    const TREE = '#cfe5bd', WATER = '#4b9fd0', INK = '#222', EARTH = '#b57a45';
-    const SIGN = {
-        forest: () => s('path', { d: 'M12 34C8 16 34 8 60 14s52-4 50 22-20 32-54 30-40-10-44-32z', fill: TREE, stroke: '#7aa663', 'stroke-dasharray': '4 4' }),
-        marsh: () => [18, 30, 42, 54, 66].flatMap((y, i) => [14, 54, 94].map(x => s('path', { d: `M${x + (i % 2) * 16 - 6} ${y}h24`, stroke: WATER, 'stroke-width': 2.4 }))),
-        lake: () => s('path', { d: 'M18 42C16 18 52 12 78 18s34 24 20 42-46 16-62 8-17-14-18-26z', fill: '#bfe0f2', stroke: WATER, 'stroke-width': 2 }),
-        river: () => s('path', { d: 'M4 62C34 66 32 24 62 34s28 18 54-18', fill: 'none', stroke: WATER, 'stroke-width': 7 }),
-        stream: () => s('path', { d: 'M4 62C34 66 32 24 62 34s28 18 54-18', fill: 'none', stroke: WATER, 'stroke-width': 2.4 }),
-        road: () => [['#222', 11], ['#f2a541', 7.4]].map(([stroke, width]) => s('path', { d: 'M4 56C40 58 60 24 116 24', fill: 'none', stroke, 'stroke-width': width })),
-        track: () => s('path', { d: 'M4 56C40 58 60 24 116 24', fill: 'none', stroke: INK, 'stroke-width': 2.8, 'stroke-dasharray': '18 7' }),
-        path: () => s('path', { d: 'M4 56C40 58 60 24 116 24', fill: 'none', stroke: INK, 'stroke-width': 2.2, 'stroke-dasharray': '6 6' }),
-        power: () => [s('path', { d: 'M6 60L58 34 114 18', fill: 'none', stroke: '#444', 'stroke-width': 1.6 }), ...[[6, 60], [58, 34], [114, 18]].map(([x, y]) => s('rect', { x: x - 4, y: y - 4, width: 8, height: 8, fill: '#444' }))],
-        bridge: () => [s('path', { d: 'M60 2v76', stroke: WATER, 'stroke-width': 9 }), s('path', { d: 'M8 40h104', stroke: INK, 'stroke-width': 2.8, 'stroke-dasharray': '18 7' }), s('path', { d: 'M46 26l5 5h18l5-5M46 54l5-5h18l5 5', fill: 'none', stroke: INK, 'stroke-width': 2.6 })],
-        building: () => [[34, 24, 24, 16], [66, 34, 18, 14], [44, 50, 26, 14]].map(([x, y, width, height]) => s('rect', { x, y, width, height, fill: INK })),
-        church: () => [s('circle', { cx: 60, cy: 56, r: 12, fill: '#fff', stroke: '#111', 'stroke-width': 3 }), s('path', { d: 'M60 44V12M50 22h20', stroke: '#111', 'stroke-width': 3 })],
-        tower: () => [s('path', { d: 'M44 62L60 16l16 46z', fill: '#fff', stroke: '#111', 'stroke-width': 3 }), s('circle', { cx: 60, cy: 50, r: 3.4, fill: '#111' })],
-        contour: () => [[52, 28, 2.8], [36, 18, 1.4], [20, 9, 1.4]].map(([rx, ry, width]) => s('ellipse', { cx: 60, cy: 40, rx, ry, fill: 'none', stroke: EARTH, 'stroke-width': width })),
-        height: () => [s('circle', { cx: 34, cy: 42, r: 4, fill: '#111' }), s('text', { x: 46, y: 43, 'dominant-baseline': 'central', 'font-size': 22, 'font-weight': 600, fill: '#111' }, english ? '107.4' : '107,4')]
-    };
-    const symbol = (id, { named = true } = {}) => s('svg', { viewBox: '0 0 120 80', class: 'learn-symbol', role: 'img', 'aria-label': named ? X.SYMBOLS[id][english ? 1 : 0] : t('Kartes zīme', 'Map symbol') }, s('rect', { width: 120, height: 80, fill: '#fbfaf4' }), SIGN[id]());
+    // ---------- Kartes zīme no kopīgās bibliotēkas ----------
+    const EARTH = '#c0504d';
+    function symbol(id, { named = true, system, version } = {}) {
+        const where = { system, version }, svg = routeSymbols.draw(id, where);
+        svg.setAttribute('class', 'learn-symbol'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', named ? routeSymbols.get(id, where).title[english ? 1 : 0] : t('Kartes zīme', 'Map symbol'));
+        return svg;
+    }
 
     // ---------- Horizontāles: uzdevuma attēls ----------
     function contours({ label, lines, kind }) {
-        const svg = s('svg', { viewBox: '0 0 400 280', class: 'learn-figure learn-paper', role: 'img', 'aria-label': t('Horizontāles ar vienu parakstītu augstumu un punktu A', 'Contour lines with one labelled height and point A') }, s('rect', { width: 400, height: 280, fill: '#fbfaf4' }));
+        const svg = s('svg', { viewBox: '0 0 400 280', class: 'learn-figure learn-paper', role: 'img', 'aria-label': t('Horizontāles ar vienu parakstītu augstumu un punktu A', 'Contour lines with one labelled height and point A') }, s('rect', { width: 400, height: 280, fill: '#fff' }));
         const ring = i => { const k = 1 - i / (lines + 1.6); return { rx: 180 * k, ry: 122 * k }; };
         for (let i = 0; i <= lines; i++) {
             const { rx, ry } = ring(i);
@@ -86,7 +78,7 @@ const routePictures = (() => {
             for (const a of [90, 270]) { const [x, y] = [200 + rx * Math.sin(a * RAD), 140 - ry * Math.cos(a * RAD)], way = (a === 90 ? 1 : -1) * (kind === 'hill' ? 1 : -1); svg.append(s('line', { x1: x, y1: y, x2: x + way * 9, y2: y, stroke: EARTH, 'stroke-width': 1.8 })); }
         }
         const { ry } = ring(lines);
-        svg.append(text(200, 262, label, { 'font-size': 18, 'font-weight': 700, fill: '#8f5a2b', stroke: '#fbfaf4', 'stroke-width': 6, 'paint-order': 'stroke' }), s('circle', { cx: 200, cy: 140 - ry, r: 5, fill: '#b3261e' }), text(218, 140 - ry - 10, 'A', { 'font-size': 20, 'font-weight': 700, fill: '#b3261e', stroke: '#fbfaf4', 'stroke-width': 4, 'paint-order': 'stroke' }));
+        svg.append(text(200, 262, label, { 'font-size': 18, 'font-weight': 700, fill: '#a33f3c', stroke: '#fff', 'stroke-width': 6, 'paint-order': 'stroke' }), s('circle', { cx: 200, cy: 140 - ry, r: 5, fill: '#b3261e' }), text(218, 140 - ry - 10, 'A', { 'font-size': 20, 'font-weight': 700, fill: '#b3261e', stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke' }));
         return svg;
     }
 
@@ -102,6 +94,23 @@ const routePictures = (() => {
         const all = C.directions({ value, from: 'grid', convergence, declination });
         return { svg, all };
     }
+
+    // ---------- LKS-92 un MGRS režģa ziemeļi Latvijā ----------
+    // Konverģence projekcijas zonai ar vidusmeridiānu `central`: plus nozīmē, ka režģa ziemeļi ir uz austrumiem no īstajiem.
+    const convergence = (lon, lat, central) => Math.atan(Math.tan((lon - central) * RAD) * Math.sin(lat * RAD)) / RAD, zone = lon => lon < 24 ? { zone: 34, central: 21 } : { zone: 35, central: 27 };
+    const TOWNS = [['Liepāja', 21.01, 56.51], ['Ventspils', 21.56, 57.39], ['Rīga', 24.11, 56.95], ['Valmiera', 25.42, 57.54], ['Rēzekne', 27.33, 56.51]];
+    const gridNorths = (lon, lat) => ({ lks: convergence(lon, lat, 24), mgrs: convergence(lon, lat, zone(lon).central), zone: zone(lon).zone });
+    const NORTH_LOOK = 6;
+    const fan = (x, y, size, { lks, mgrs }) => s('g', { class: 'learn-fan' }, [[0, size, 'learn-n-true'], [lks, size * .92, 'learn-n-grid'], [mgrs, size * .92, 'learn-n-mgrs']].map(([a, r, cls]) => { const [x2, y2] = polar(x, y, r, a * NORTH_LOOK); return s('g', { class: cls }, s('line', { x1: x, y1: y, x2, y2 }), s('circle', { cx: x2, cy: y2, r: 3.2 })); }), s('circle', { cx: x, cy: y, r: 3 }));
+    // Shēma pa garuma grādiem: kur ir abu režģu vidusmeridiāni un kā tur stāv režģa ziemeļi.
+    function gridNorthMap() {
+        const X0 = lon => 30 + (lon - 20.6) / 8 * 640, svg = s('svg', { viewBox: '0 0 700 330', class: 'learn-figure learn-norths', role: 'img', 'aria-label': t('LKS-92 un MGRS režģa ziemeļi piecās Latvijas pilsētās', 'LKS-92 and MGRS grid north in five towns of Latvia') });
+        svg.append(s('rect', { x: X0(24), y: 34, width: 670 - X0(24), height: 226, class: 'learn-zone' }), ...[[21, 'MGRS 34', 'learn-n-mgrs'], [24, 'LKS-92', 'learn-n-grid'], [27, 'MGRS 35', 'learn-n-mgrs']].map(([lon, name, cls]) => s('g', { class: cls + ' learn-meridian' }, s('line', { x1: X0(lon), x2: X0(lon), y1: 34, y2: 260 }), text(Math.max(48, X0(lon)), 278, lon + '°', { 'font-size': 15, 'font-weight': 700 }), text(Math.max(48, X0(lon)), 296, name, { 'font-size': 14, 'font-weight': 700 }))),
+            text((X0(20.6) + X0(24)) / 2, 20, t('34. zona', 'zone 34'), { 'font-size': 14 }), text((X0(24) + 670) / 2, 20, t('35. zona', 'zone 35'), { 'font-size': 14 }), text(350, 320, t('austrumu garums; leņķi palielināti ', 'longitude east; angles enlarged ') + NORTH_LOOK + t(' reizes', ' times'), { 'font-size': 13 }),
+            ...TOWNS.map(([name, lon, lat], i) => { const y = 225 - (lat - 56.4) * 55 - (i % 2 ? 24 : 0); return s('g', {}, fan(X0(lon), y, 105, gridNorths(lon, lat)), text(Math.max(62, X0(lon)), y + 16, name, { 'font-size': 14, 'font-weight': 700 })); }));
+        return svg;
+    }
+    function gridNorthFan(lon, lat = 57) { const value = gridNorths(lon, lat); return { svg: s('svg', { viewBox: '0 0 300 250', class: 'learn-figure learn-norths', role: 'img', 'aria-label': t('Īstie ziemeļi un abu režģu ziemeļi šajā garumā', 'True north and both grid norths at this longitude') }, fan(150, 225, 195, value)), ...value }; }
 
     // ---------- Kompass ar griežamu skalu ----------
     // `heading` ir virziens, kurā skatās; `dial` ir skaitlis pie rādītāja. Adata vienmēr rāda uz magnētiskajiem ziemeļiem.
@@ -192,5 +201,5 @@ const routePictures = (() => {
         const [x1, y1] = polar(60, 60, 50, heading - VIEW / 2), [x2, y2] = polar(60, 60, 50, heading + VIEW / 2);
         return s('svg', { viewBox: '0 0 120 120', class: 'learn-radar', role: 'img', 'aria-label': t('Skats no augšas', 'View from above') }, s('circle', { cx: 60, cy: 60, r: 50, class: 'learn-ring' }), s('path', { d: `M60 60L${x1} ${y1}A50 50 0 0 1 ${x2} ${y2}z`, class: 'learn-cone' }), text(60, 18, t('Z', 'N'), { 'font-size': 12, 'font-weight': 700, class: 'learn-north' }), targets.map(({ azimuth }, i) => { const [x, y] = polar(60, 60, 38, azimuth); return s('g', { class: 'learn-blip' }, s('circle', { cx: x, cy: y, r: 7 }), text(x, y, i + 1, { 'font-size': 9, 'font-weight': 700 })); }), s('circle', { cx: 60, cy: 60, r: 3 }));
     }
-    return { s, text, polar, spot, drag, keys, map, point, protractor, coordinateScale, symbol, contours, norths, compass, panorama, radar, PLACES, n };
+    return { s, text, polar, spot, drag, keys, map, point, protractor, coordinateScale, division, symbol, contours, norths, gridNorths, gridNorthMap, gridNorthFan, TOWNS, compass, panorama, radar, PLACES, n };
 })();

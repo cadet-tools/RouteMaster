@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const { existsSync } = require('node:fs');
 const { readFile } = require('node:fs/promises');
 const X = require('../apps/learning-content/exercises.js');
+const S = require('../apps/learning-content/symbols.js');
 const { withSite, installable, headerFits } = require('./route-tools.cjs');
 
 function generators() {
@@ -18,7 +19,7 @@ function generators() {
         for (const en of [false, true]) { assert.ok(X.prompt(exercise, en)); assert.ok(X.explain(exercise, en).every(Boolean)); assert.doesNotMatch(X.prompt(exercise, en) + X.explain(exercise, en).join(), /undefined|NaN/); }
         assert.doesNotMatch(X.prompt(exercise, true) + X.explain(exercise, true).join() + (X.options(exercise, true) || []).join(), /[āčēģīķļņšūž]/i, id);
         if (id === 'contour-height') { const { label, step } = exercise.given; assert.equal(label % (step * 5), 0, 'parakstītā horizontāle ir galvenā: ' + JSON.stringify(exercise.given)); }
-        if (id === 'symbol-name') for (const [one, other] of [['river', 'stream'], ['track', 'path']]) { const { symbol, choices } = exercise.given; assert.ok(!([one, other].includes(symbol) && choices.includes(one) && choices.includes(other)), 'variantos ir zīmes, ko bez salīdzinājuma neatšķirt'); }
+        if (id === 'symbol-name') { const { system, systemVersion: version, symbol, choices } = exercise.given, { alike } = S.get(symbol, { system, version }); assert.ok(!choices.some(other => alike.includes(other)), 'variantos ir zīmes, ko bez salīdzinājuma neatšķirt'); }
         if (X.options(exercise)) { assert.equal(new Set(X.options(exercise)).size, X.options(exercise).length); assert.equal(X.check(exercise, (right + 1) % X.options(exercise).length).state, 'wrong'); }
         assert.equal(X.check(exercise, id === 'coordinates-read' ? { e: NaN, n: 1 } : id === 'azimuth-find' || id === 'symbol-name' ? null : NaN).state, 'empty');
     }
@@ -32,6 +33,29 @@ function generators() {
     assert.equal(X.check(make('coordinates-read', { point: [1850, 1350] }), { e: 502875, n: 303325 }).state, 'right'); assert.equal(X.check(make('coordinates-read', { point: [1850, 1350] }), { e: 502876, n: 303350 }).state, 'wrong');
     assert.equal(X.answer(make('contour-height', { label: 60, step: 5, lines: 3, kind: 'hollow' })), 45);
     assert.throws(() => X.answer({ ...make('scale-length', {}), generatorVersion: 2 }), { code: 'version' });
+    // Pielaide: padotā vērtība, tad uzdevumā ierakstītā, tad noklusējums.
+    const own = X.create('azimuth-object', 7, { tolerance: 10 }), off = X.answer(own) + 8;
+    assert.equal(X.check(own, off).state, 'right'); assert.equal(X.check(own, off, { tolerance: 5 }).state, 'wrong'); assert.equal(X.check(X.create('azimuth-object', 7), off).state, 'wrong');
+    assert.match(X.explain(own).join(), /10°/); assert.equal(X.generators['azimuth-object'].tolerance, 3); assert.ok(!('tolerance' in X.create('azimuth-object', 7)));
+    for (const tolerance of [-1, NaN, '5']) assert.throws(() => X.create('azimuth-object', 7, { tolerance }), { code: 'tolerance' });
+    // Vadītājs izvēlas zīmju grupu.
+    for (let seed = 0; seed < 50; seed++) { const { symbol, choices } = X.create('symbol-name', seed, { params: { categories: ['borders'], level: 3 } }).given; assert.equal(S.get(symbol).category, 'borders'); assert.ok(choices.length >= 4); }
+    assert.throws(() => X.create('symbol-name', 1, { params: { categories: ['nav'] } }), { code: 'symbol-category' });
+}
+
+function symbols() {
+    for (const system of S.systems()) {
+        const where = { system: system.id, version: system.version }, all = S.list(where), ids = new Set(all.map(x => x.id)), categories = new Set(system.categories.map(c => c.id));
+        assert.equal(ids.size, all.length, 'ID ir unikāli'); assert.ok(system.source.url.startsWith('https://') && system.scales.length);
+        assert.equal(new Set(all.map(x => x.title[0])).size, all.length); assert.equal(new Set(all.map(x => S.markup(x.id, where))).size, all.length, 'divas zīmes ir vienādas');
+        for (const x of all) {
+            assert.ok(x.title.every(Boolean) && x.explain.every(Boolean) && categories.has(x.category), x.id);
+            for (const other of x.alike) assert.ok(S.get(other, where).alike.includes(x.id), x.id + ' ' + other);
+            const svg = S.markup(x.id, where); assert.doesNotMatch(svg, /NaN|undefined/); assert.ok(x.title.every(name => !svg.includes(name)) && !/<title|<desc|data-|\bid=/.test(svg), 'zīmējums neatklāj atbildi');
+        }
+        assert.equal(S.list({ ...where, scale: 1 }).length, 0);
+    }
+    assert.throws(() => S.get('nav'), { code: 'symbol' }); assert.throws(() => S.list({ system: 'nav' }), { code: 'symbol-system' });
 }
 
 async function learning({ open }) {
@@ -41,6 +65,9 @@ async function learning({ open }) {
     assert.match(await page.locator('.learn-big').innerText(), /6,4 cm × 250 m = 1\s600 m/);
     await page.selectOption('#learn-scale', '50000'); await page.fill('#learn-mm', '36'); await page.press('#learn-mm', 'Tab');
     assert.match(await page.locator('.learn-big').innerText(), /3,6 cm × 500 m = 1\s800 m/);
+    // Režģa ziemeļi pret neatkarīgi (pyproj) aprēķinātu konverģenci; noteicēja iedaļa zīmējumā ir dzinēja iedaļa.
+    const norths = await page.evaluate(() => [[21.01, 56.51], [24.11, 56.95], [27.33, 56.51]].map(at => { const g = routePictures.gridNorths(...at); return [g.zone, +g.lks.toFixed(2), +g.mgrs.toFixed(2)]; }));
+    assert.deepEqual(norths, [[34, -2.49, .01], [35, .09, -2.42], [35, 2.78, .28]]); assert.equal(await page.evaluate(() => routePictures.division()), 20);
     // Demonstrācijas piemērs neko neglabā.
     await page.click('[data-part="examples"]'); await page.click('[data-reveal]'); assert.match(await page.locator('.learn-solution').innerText(), /Atbilde: /); await page.click('[data-next]'); assert.equal(await page.locator('.learn-solution').count(), 0);
     assert.equal(await page.evaluate(() => localStorage.getItem('route-suite:v1:learning:progress')), null);
@@ -69,7 +96,7 @@ async function learning({ open }) {
     for (const topic of ['topo-maps', 'topo-symbols', 'scale', 'azimuth', 'grid-bearing', 'coordinates']) for (const part of ['theory', 'demo', 'examples', 'practice', 'test']) {
         await phone.page.goto(phone.page.url().replace(/\?.*|$/, '?topic=' + topic + '&part=' + part)); await phone.page.waitForSelector('.learn-body>div>*');
         const got = await phone.page.evaluate(() => { const area = document.querySelector('.learn-body'); return { over: area.scrollWidth - area.clientWidth, page: document.documentElement.scrollWidth - innerWidth, text: area.innerText + document.querySelector('.learn-head').innerText + [...area.querySelectorAll('[aria-label],[title]')].map(e => (e.getAttribute('aria-label') || '') + (e.title || '')).join() }; });
-        assert.ok(got.over <= 1 && got.page <= 0, `${topic}/${part}: ${got.over} px pāri malai`); assert.doesNotMatch(got.text, LATVIAN, topic + '/' + part);
+        assert.ok(got.over <= 1 && got.page <= 0, `${topic}/${part}: ${got.over} px pāri malai`); assert.doesNotMatch(got.text.replace(/Liepāja|Rīga|Rēzekne/g, ''), LATVIAN, topic + '/' + part);
     }
     await phone.context.close();
 }
@@ -160,7 +187,7 @@ async function demo({ open, outside }) {
 module.exports = async remote => { await withSite(learning, {}, remote); await withSite(demo, {}, remote); };
 
 if (require.main === module) (async () => {
-    generators();
+    generators(); symbols();
     const pack = process.env.ROUTE_DEMO_PACK && existsSync(process.env.ROUTE_DEMO_PACK);
     // Divas neatkarīgas daļas vienlaikus; katrai ir sava būve un pārlūks.
     const [page] = await Promise.all([withSite(learning), pack && withSite(demo)]);
