@@ -505,8 +505,8 @@ const routeMapEditor = (() => {
             if (!s && !pairs.length) return null;
             const text = s && routeMapModel.simulationText(s, ctx.english());
             const box = h('input', { type: 'checkbox', name: 'map-simulation', checked: !!s, disabled: readOnly || blocked, onchange: () => { const on = box.checked, from = on && corner(); if (!change(d => edits.setSimulation(d, on ? pairs[0] : null, from))) box.checked = !on; } });
-            // Numurs ir uz režģa līnijas: simulētajā kartē 1:25 000 tas ir katrs kilometrs, 1:50 000 katrs otrais.
-            const pair = s && pairs.find(x => x.scale === s.scale && x.realScale === s.realScale), every = Math.max(1, (pair ? pair.stepM * pair.scale / pair.realScale : 1000) / 1000);
+            // Numurs ir uz režģa līnijas. Līdz 5.19.508 izvēlētam 1:50 000 režģim līnija ir katrs otrais kilometrs, 1:100 000 katrs piektais.
+            const pair = s && pairs.find(x => x.scale === s.scale && x.realScale === s.realScale), lines = s && (p().grid.stepM || pair?.stepM), every = Math.max(1, Math.round(lines ? lines * s.scale / s.realScale / 1000 : 1));
             const start = (key, label) => field(label, h('input', { type: 'number', name: 'sim-' + key, min: 0, max: 99, step: every, value: s.as[key] / 1000, disabled: readOnly, onchange: e => {
                 const v = +e.target.value;
                 if (!e.target.value || !Number.isInteger(v) || v < 0 || v > 99) { say(t('Numuram jābūt no 0 līdz 99.', 'The number must be from 0 to 99.'), true); e.target.value = s.as[key] / 1000; return; }

@@ -1,5 +1,16 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-29 · Druka pati izvēlas noteicēja skalu (5.19.509)
+
+Īpašnieka jautājums: vai kartē izvēlēts režģis (1:50 000, 1:100 000) aiziet uz druku, vai to konfigurē druka. Mērogs aizgāja, bet noteicēja skala palika 1:25 000. Dzinējs 0.36.0.
+
+- **Noteicēja skala seko mērogam** (`readerFor`, `matchReader` failā `apps/map/print.js`): 1:25 000 ir 4 cm, 1:50 000 ir 2 cm, 1:100 000 ir 1 cm. Citiem mērogiem ņem to skalu, kurai kvadrāts iznāk precīzi: 1:1000 un 1:10 000 skala 1:50 000; 1:2000 un 1:20 000 skala 1:100 000; 1:2500 un 1:5000 skala 1:25 000. Mērogiem 1:15 000 un 1:75 000 neviena skala ar apaļu režģa soli neder; lapa to pasaka.
+- **Simulētais režģis** 1:50 000 un 1:100 000 tagad ir ar 1 km kvadrātu, 1:10 000 ar 200 m (`SIMULATED_SCALES`). Līdz šim 1:10 000 un 1:100 000 kvadrāts bija 5 cm un nederēja nevienai skalai. Saglabātās kartes nemainās; lapa piedāvā pogu «Lietot noteicēja skalu».
+- **Esoša drukas lapa**: ja kartē vēlāk nomaina uzdevuma mērogu, virs lapas ir jautājums ar trim pogām: lapai kartes mērogs, uzdevumam lapas mērogs vai atstāt abus. «Atstāt abus» atceras ierīcē (`routemap-task-scale-left`).
+- Skalu drukā joprojām var izvēlēties ar roku; ja tā neder, lapa piedāvā derīgo.
+- Citos moduļos nekas nav mainīts; projekta datu forma ir tā pati (`grid.reader` jau bija).
+- Pārbaudes: jauns `map-reader` (dators un telefons), `map-path`, `map-small`, `map-print-hand`, `map-simulated-ui`, `routemap-ui`, `routemap-print-simulated`, `write-simulation`, dzinēja testi. Uz papīra nav mērīts.
+
 ## 2026-12-29 · Zonas drukā un labāk redzami laukumi (5.19.508)
 
 Pēdējā īsā aprobācija (5.19.507) ir izpildīta: visi četri soļi «Labi». Īpašnieks atrada, ka zonas nenonāk drukā un ka laukumi knapi redzami. Dzinējs 0.35.0.

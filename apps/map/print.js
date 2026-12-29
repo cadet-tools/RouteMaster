@@ -41,11 +41,26 @@ const routeMapPrint = (() => {
         const sim = simulationOf(project);
         return !sim ? stepFor(scale, reader) : scale === sim.realScale ? sim.stepM : stepFor(scale * sim.factor, reader) / sim.factor;
     }
+    // Noteicēja skala, kuras kvadrāts šajā mērogā iznāk precīzi. Vispirms tā, kas ir tieši kartes mērogā; `keep`: tad vadītāja līdzšinējā.
+    function readerFor(project, scale, keep = 0) {
+        const factor = simulationOf(project)?.factor ?? 1, as = Math.round(scale * factor);
+        const fits = r => { const need = READERS[r] * as / 1000; return !!need && Math.abs(stepOn(project, scale, r) * factor - need) < 1e-6 * need; };
+        return [as, keep, 25000, 50000, 100000].find(fits) || null;
+    }
+    // Lapas skala un solis pēc tās mēroga. Ja neviena skala neder, paliek, kā bija, un lapa to pasaka.
+    function matchReader(p, project, keep = false) {
+        if (p.grid.type === 'none' || p.extent.mode !== 'fixed') return;
+        const found = readerFor(project, p.extent.scale, keep ? readerOf(p) : 0);
+        if (!found) return;
+        if (found !== 25000 || p.grid.reader) p.grid.reader = found;
+        p.grid.stepM = stepOn(project, p.extent.scale, found);
+    }
     function profile(project, audience, id, name) {
-        const geo = project.source.georef !== 'none', placed = project.source.georef !== 'scaled' && geo, learner = audience === 'participant', sim = simulationOf(project), reader = project.printProfiles?.find(p => p.grid?.reader)?.grid.reader;
+        const geo = project.source.georef !== 'none', placed = project.source.georef !== 'scaled' && geo, learner = audience === 'participant', sim = simulationOf(project), before = project.printProfiles?.find(p => p.grid?.reader)?.grid.reader;
         const printed = sim && project.grid.type === 'none' && project.source.kind !== 'online'; // režģis jau ir pašā kartē
         const tall = project.source.heightPx > project.source.widthPx; // sava karte uzreiz stāv lapā pareizi
         const scale = sim?.realScale || project.view?.taskScale || 25000; // uzdevuma mērogs, ja vadītājs to izvēlējies
+        const found = geo ? readerFor(project, scale, before) || before : before, reader = found === 25000 && !before ? undefined : found;
         return {
             id, name, audience, page: { size: 'A4', orientation: tall ? 'portrait' : 'landscape', marginsMm: [10, 10, 10, 10] },
             extent: { area: 'route', ...(!project.points.length && project.view?.center && { viewCenter: { ...project.view.center } }), paddingM: 200, mode: geo ? 'fixed' : 'fit', scale: geo ? scale : null, rotationDeg: 0 },
@@ -76,7 +91,8 @@ const routeMapPrint = (() => {
         }
         if (fields.from !== 'grade' && fields.to !== 'grade') return found;
         const reader = options => checkInstruments({ ...options, instruments: ['coordinateScale'] })[0];
-        const paper = reader({ medium: 'paper', scale, stepM: !sheet ? stepFor(scale) : sim && stepOf(sheet.grid) !== 0 ? sim.stepM * sim.factor : stepOf(sheet.grid), readerScale: readerOf(sheet) });
+        const free = readerFor(project, sim ? sim.realScale : scale) || 25000; // lapas vēl nav: tāda būtu jaunā
+        const paper = reader({ medium: 'paper', scale, stepM: !sheet ? stepOn(project, sim ? sim.realScale : scale, free) * (sim?.factor ?? 1) : sim && stepOf(sheet.grid) !== 0 ? sim.stepM * sim.factor : stepOf(sheet.grid), readerScale: sheet ? readerOf(sheet) : free });
         if (sheet && paper.status !== 'ok') found.push({ code: 'paper', message: paper.message });
         // Pusi no mazākās iedaļas ar aci vēl var novērtēt, mazāk ne.
         const precision = digits === 12 ? 1 : 10 ** (5 - digits / 2);
@@ -91,6 +107,7 @@ const routeMapPrint = (() => {
         const sim = simulationOf(project);
         Object.assign(p.extent, { mode: 'fixed', scale: sim.realScale });
         if (p.grid.type !== 'none') Object.assign(p.grid, { type: 'lks92', stepM: sim.stepM });
+        matchReader(p, project, true);
     }
     // Ietilpināta lapa: mērogu un režģa soli aprēķina dzinējs. Vajag teritoriju ar izmēru, nevis tikai vidu.
     function setFit(p, project) {
@@ -121,6 +138,7 @@ const routeMapPrint = (() => {
     function zoomTo(p, scale, project = null) {
         const { mode, scale: was, fromScale = { mode, scale: was } } = p.extent;
         setScale(p, scale, project);
+        if (project) matchReader(p, project, true);
         p.extent.fromScale = fromScale;
     }
     function setArea(p, area, project) {
@@ -132,7 +150,7 @@ const routeMapPrint = (() => {
     function resetArea(p, project) {
         const back = p.extent.fromScale;
         setArea(p, p.extent.from || (project.routes.length ? 'route' : 'points'), project);
-        if (back) back.mode === 'fit' ? setFit(p, project) : setScale(p, back.scale, project);
+        if (back) back.mode === 'fit' ? setFit(p, project) : (setScale(p, back.scale, project), matchReader(p, project, true));
     }
     // Tikai starts un finišs ir gatava izvēle; citādi vadītājs atzīmē punktus pats.
     const ends = project => project.points.filter(q => q.role !== 'control').map(q => q.id);
@@ -428,13 +446,13 @@ const routeMapPrint = (() => {
             const x = trial();
             if (!x) return p;
             p.extent = copyOf(x.extent);
-            if (p.grid.type !== 'none') p.grid.stepM = x.stepM;
+            if (p.grid.type !== 'none') { p.grid.stepM = x.stepM; if (x.reader) p.grid.reader = x.reader; else delete p.grid.reader; }
             return p;
         }
         function setTrial({ extent, grid }) {
             const quiet = trial()?.quiet;
             if (JSON.stringify(extent) === JSON.stringify(saved().extent)) trials.delete(trialKey());
-            else trials.set(trialKey(), { extent: copyOf(extent), stepM: grid.stepM, quiet, source: JSON.stringify(project().source) });
+            else trials.set(trialKey(), { extent: copyOf(extent), stepM: grid.stepM, reader: grid.reader, quiet, source: JSON.stringify(project().source) });
         }
         // Drukas iestatījums tā, kā to redz lapā.
         const current = () => { const p = saved(); return p && withTrial(copyOf(p)); };
@@ -470,6 +488,8 @@ const routeMapPrint = (() => {
                 around.next = copyOf(q);
                 Object.assign(p, q, { extent });
                 if (q.grid.type !== 'none') p.grid = { ...q.grid, stepM: step };
+                // Skala pieder pie mēroga: izmēģinājuma mērogam tā var būt cita nekā saglabātajai lapai.
+                if (grid.type !== 'none' && q.grid.type !== 'none' && q.extent.scale !== extent.scale) { if (grid.reader) p.grid.reader = grid.reader; else delete p.grid.reader; }
             };
         }
         const metres = m => m >= 1000 ? String(m / 1000).replace('.', ',') + ' km' : String(+m.toFixed(1)).replace('.', ',') + ' m';
@@ -512,7 +532,7 @@ const routeMapPrint = (() => {
             const s = h('select', { disabled: readOnly, onchange: () => {
                 own = s.value === 'own' ? id : null;
                 if (s.value === 'own' && !fit) { paint(); return; }
-                change((x, d) => s.value === 'fit' ? setFit(x, d) : setScale(x, s.value === 'own' ? sim?.realScale || 25000 : +s.value, d));
+                change((x, d) => { if (s.value === 'fit') setFit(x, d); else { setScale(x, s.value === 'own' ? sim?.realScale || 25000 : +s.value, d); matchReader(x, d); } });
             } }, [...SCALES.map(v => [v, name(v)]), ['own', t('Savs mērogs', 'Custom scale')], ['fit', t('Ietilpināt lapā', 'Fit to page')]].map(([v, x]) => h('option', { value: v, selected: v === (fit ? 'fit' : custom ? 'own' : p.extent.scale) }, x)));
             return field(t('Mērogs', 'Scale'), s);
         }
@@ -520,7 +540,7 @@ const routeMapPrint = (() => {
             const i = h('input', { type: 'text', inputmode: 'numeric', maxlength: 9, value: String(p.extent.scale), disabled: readOnly, onchange: () => {
                 const scale = +i.value.replace(/^\s*1\s*:/, '').replace(/\s/g, '');
                 if (!(Number.isInteger(scale) && scale >= MIN_SCALE && scale <= MAX_SCALE)) { say(t('Mērogam ieraksti veselu skaitli no 1000 līdz 1 000 000.', 'Enter the scale as a whole number from 1000 to 1,000,000.'), true); i.value = String(p.extent.scale); return; }
-                change((x, d) => setScale(x, scale, d));
+                change((x, d) => { setScale(x, scale, d); matchReader(x, d); });
             } });
             return field(t('Savs 1:N', 'Custom 1:N'), i);
         }
@@ -570,6 +590,35 @@ const routeMapPrint = (() => {
             return field(t('Pagrieziens pa labi, grādi', 'Rotation clockwise, degrees'), i);
         }
         // Dzinēja vērtējums koordinātu noteicējam. Soli vai mērogu maina tikai vadītājs.
+        // Šim mērogam der cita noteicēja skala: viena poga, un kvadrāts ir pareizs. `null`, ja nav ko piedāvāt.
+        function otherReader(p) {
+            if (readOnly || p.grid.type === 'none' || p.extent.mode !== 'fixed') return null;
+            const sim = simulationOf(project()), factor = sim?.factor ?? 1, mine = readerOf(p), as = Math.round(p.extent.scale * factor);
+            const step = (sim ? stepOn(project(), p.extent.scale, mine) : p.grid.stepM) * factor;
+            if (engine.checkInstruments({ medium: 'paper', readerScale: mine, scale: as, stepM: Math.round(step * 1e6) / 1e6, instruments: ['coordinateScale'] })[0].status === 'ok') return null;
+            const found = readerFor(project(), p.extent.scale);
+            if (found) return { scale: found, use: () => change((x, d) => matchReader(x, d)) };
+            // Simulētā kartē soli nosaka pati karte: agrāk izvēlētam 1:100 000 režģim tas bija 5 km un nederēja nevienai skalai.
+            const km1 = sim && p.extent.scale === sim.realScale && READERS[as] ? READERS[as] * as / 1000 / factor : 0;
+            return km1 ? { scale: as, use: () => change((x, d) => { d.grid.stepM = km1; x.grid.reader = as; x.grid.stepM = km1; }) } : null;
+        }
+        const useReader = found => button(t('Lietot noteicēja skalu ', 'Use the reader scale ') + scaleText(found.scale), found.use, 'sm primary', { name: 'use-reader' });
+        const TASK_LEFT = 'routemap-task-scale-left';
+        // Kartē izvēlēts mērogs vai režģis un esoša drukas lapa: pajautā, nevis klusi maina vai klusi atstāj.
+        function matchNote(p) {
+            if (readOnly || ctx.fixed || trial() || p.extent.mode !== 'fixed' || project().source.georef === 'none') return null;
+            const sim = simulationOf(project()), task = !sim && project().view?.taskScale, page = p.extent.scale;
+            if (task && task !== page) {
+                const key = [project().id, id, task, page].join(' ');
+                let left = ''; try { left = localStorage.getItem(TASK_LEFT) || ''; } catch { /* tad pajautā vēlreiz */ }
+                if (!left.split('|').includes(key)) return h('div', { class: 'map-hidden-note map-match-note' }, h('span', {}, h('b', {}, t('Kartē uzdevuma mērogs ir ', 'The task scale on the map is ') + scaleText(task) + t(', bet šī lapa ir ', ', but this page is ') + scaleText(page) + '. '), t('Kuru lietot?', 'Which one should be used?')),
+                    button(t('Lapai ', 'Page: ') + scaleText(task), () => change((x, d) => { setScale(x, task, d); matchReader(x, d); }), 'sm primary', { name: 'page-as-map' }),
+                    ctx.setTaskScale && button(t('Uzdevumam ', 'Task: ') + scaleText(page), () => { ctx.setTaskScale(page); paint(); }, 'sm', { name: 'map-as-page' }),
+                    button(t('Atstāt abus', 'Keep both'), () => { try { localStorage.setItem(TASK_LEFT, [...left.split('|').filter(Boolean).slice(-49), key].join('|')); } catch { /* līdz nākamajai reizei */ } paint(); }, 'sm', { name: 'keep-both' }));
+            }
+            const found = !(sim && page !== sim.realScale) && !mayChoose() && otherReader(p);
+            return found ? h('div', { class: 'map-hidden-note map-match-note' }, h('span', {}, h('b', {}, t('Koordinātu noteicējs šai lapai vēl neder. ', 'The coordinate reader does not fit this page yet. ')), t('Šim mērogam der cita noteicēja skala, un režģa kvadrāts būs ', 'Another reader scale fits this map scale, and the grid square will be ') + String(READERS[found.scale] / 10) + ' cm.'), useReader(found)) : null;
+        }
         function readerNote(p) {
             const sim = simulationOf(project()), mine = readerOf(p), need = READERS[mine] / 10 + ' cm';
             if (sim) {
@@ -579,14 +628,14 @@ const routeMapPrint = (() => {
                 if (exact && fits) return h('div', { class: 'muted map-gap' }, t('Gatavs mērīšanai: ', 'Ready for measuring: ') + howToRead(as, mine, true) + t('. 1 km kartē uz papīra ir ', '. 1 km on the map is ') + square + t(' un ', ' on paper and ') + ground);
                 return h('div', { class: 'map-warn' }, h('b', {}, fits ? t('Šai lapai: ', 'For this page: ') + howToRead(as, mine, true) + '. ' : t('Karti var lietot, bet koordinātu noteicējs tai vēl neder. ', 'The map can be used, but the coordinate reader does not fit it yet. ')),
                     fits ? t('Kartītē būs rakstīts ', 'The card will say ') + scaleText(sim.scale) + '. ' : t('1 km kvadrāts uz papīra ir ', 'A 1 km square is ') + square + t(', bet noteicēja skalai ', ' on paper, but the reader scale ') + scaleText(mine) + t(' vajag ', ' needs ') + need + t('. Leņķi ir pareizi jau tagad. ', '. Bearings are already right. '),
-                    !readOnly && h('div', { class: 'row map-gap' }, compareButton(), !exact && button(t('Iestatīt mērogu ', 'Set scale to ') + scaleText(sim.realScale), () => change((x, d) => setSimulated(x, d)))));
+                    !readOnly && h('div', { class: 'row map-gap' }, !fits && otherReader(p) && useReader(otherReader(p)), compareButton(), !exact && button(t('Iestatīt mērogu ', 'Set scale to ') + scaleText(sim.realScale), () => change((x, d) => setSimulated(x, d)))));
             }
             const { status, message, suggestedStepM: step } = engine.checkInstruments({ medium: 'paper', readerScale: mine, scale: p.extent.scale, stepM: p.grid.stepM, instruments: ['coordinateScale'] })[0];
             if (status === 'ok') return h('p', { class: 'muted map-gap' }, (ctx.english() ? 'The coordinate reader fits this grid.' : message) + ' ' + t('Šai lapai: ', 'For this page: ') + howToRead(p.extent.scale, mine, true) + '.');
             const byStep = stepFor(p.extent.scale, mine) === step;
-            return h('div', { class: 'map-warn' }, ctx.english() ? 'The coordinate reader does not fit: the grid square must be ' + READERS[mine] + ' mm.' : message, !readOnly && h('div', { class: 'map-gap' }, byStep
+            return h('div', { class: 'map-warn' }, ctx.english() ? 'The coordinate reader does not fit: the grid square must be ' + READERS[mine] + ' mm.' : message, !readOnly && h('div', { class: 'map-gap' }, otherReader(p) ? useReader(otherReader(p)) : byStep
                 ? button(t('Iestatīt soli ', 'Set step to ') + step.toLocaleString('lv-LV') + ' m', () => change(x => { x.grid.stepM = step; }))
-                : !(mayChoose() && wholeMap() && filled(project(), 25000) < SMALL) && button(t('Iestatīt mērogu ', 'Set scale to ') + scaleText(25000), () => change((x, d) => setScale(x, 25000, d)))), mayChoose() && h('div', { class: 'map-gap' }, compareButton()));
+                : !(mayChoose() && wholeMap() && filled(project(), 25000) < SMALL) && button(t('Iestatīt mērogu ', 'Set scale to ') + scaleText(25000), () => change((x, d) => { setScale(x, 25000, d); matchReader(x, d); }))), mayChoose() && h('div', { class: 'map-gap' }, compareButton()));
         }
         function create(audience) {
             const name = audience === 'participant' ? t('Dalībnieka karte', 'Participant map') : t('Vadītāja karte', 'Instructor map');
@@ -847,11 +896,12 @@ const routeMapPrint = (() => {
                 !!engine.planAreas && project().plan?.zones.length > 0 && !zonesShown(p) && [t('Rādīt zonas', 'Show zones'), x => { x.zones = true; }],
                 pathsOf(engine, project()).length > 0 && !pathShown(p) && [t('Rādīt ceļu', 'Show the path'), x => { x.path = true; }]].filter(Boolean);
             const hiddenNote = hidden.length > 0 && h('div', { class: 'map-hidden-note' }, h('span', {}, h('b', {}, t('Kartē ir, bet šajā lapā paslēpts. ', 'On the map, but hidden on this page. ')), p.audience === 'participant' && !pathShown(p) && pathsOf(engine, project()).length > 0 && t('Ceļš dalībniekam parādītu maršrutu.', 'The path would show the route to the participant.')), hidden.map(([name, show]) => button(name, () => change(show), 'sm')));
+            const match = matchNote(p);
             const options = tight && !readOnly ? alternatives(engine, shown(), id) : [];
             const outsideNote = tight && h('div', { class: 'map-warn map-tight' }, h('b', {}, t('Viss maršruts lapā neietilpst. ', 'The whole route does not fit the page. ')), t('Mērogs nav mainīts, un lapa ir maršruta vidū.', 'The scale was not changed, and the page is centred on the route.') + (options.length ? t(' Viss ietilpst šādi:', ' Everything fits like this:') : ''),
                 (options.length > 0 || wholeMap()) && h('div', { class: 'row map-gap' }, mayChoose() ? compareButton() : wholeMap() && button(t('Visa karte lapā', 'Whole map on the page'), () => change((x, d) => setWholeMap(x, d)), 'sm primary'), options.map(o => button(o.scale !== p.extent.scale ? scaleText(o.scale) : o.rotationDeg !== (p.extent.rotationDeg || 0) ? t('Bez pagrieziena', 'No rotation') : pageText(o), () => change(x => { Object.assign(x.page, { size: o.size, orientation: o.orientation }); x.extent.rotationDeg = o.rotationDeg; if (o.scale !== x.extent.scale) setScale(x, o.scale, project()); }), 'sm'))));
-            verdict.replaceChildren(...(outsideNote ? [outsideNote] : []), ...(hiddenNote ? [hiddenNote] : []), ...(other ? [readerNote(p)] : []), ...(fitted ? [h('div', { class: 'map-warn' }, t('Lai teritorija ietilptu lapā, mērogs ir ', 'To fit the area on the page, the scale is ') + scaleText(fitted) + t('. Koordinātu noteicējs šim mērogam var nederēt.', '. The coordinate reader may not fit this scale.'),
-                !readOnly && h('div', { class: 'map-gap' }, button(t('Nofiksēt mērogu ', 'Fix the scale ') + scaleText(fitted), () => change((x, d) => setScale(x, fitted, d)))))] : []), ...loud.map(text => h('p', { class: 'map-warn' }, text)));
+            verdict.replaceChildren(...(outsideNote ? [outsideNote] : []), ...(match ? [match] : []), ...(hiddenNote ? [hiddenNote] : []), ...(other ? [readerNote(p)] : []), ...(fitted ? [h('div', { class: 'map-warn' }, t('Lai teritorija ietilptu lapā, mērogs ir ', 'To fit the area on the page, the scale is ') + scaleText(fitted) + t('. Koordinātu noteicējs šim mērogam var nederēt.', '. The coordinate reader may not fit this scale.'),
+                !readOnly && h('div', { class: 'map-gap' }, button(t('Nofiksēt mērogu ', 'Fix the scale ') + scaleText(fitted), () => change((x, d) => { setScale(x, fitted, d); matchReader(x, d); }))))] : []), ...loud.map(text => h('p', { class: 'map-warn' }, text)));
             hints = notes; paintTips();
             askOnce(p, tight);
         }
@@ -986,6 +1036,6 @@ areaChoice(p, fit), wholeMap() && button(t('Visa karte lapā', 'Whole map on the
             if (hand && !ctx.fixed && saved()) { const p = current(); byHand(hand)(p); setTrial(p); }
             closed = true; turn++; clearTimeout(waiting); watch?.disconnect(); clearTimeout(handTimer); cancelAnimationFrame(frameId); clearTimeout(timer); clearTimeout(saving); } };
     }
-    return { open, profile, fieldsOf, setFields, setCenter, setArea, resetArea, setScale, setFit, setSimulated, simulationOf, stepFor, stepOn, printable, shownPoints, alternatives, mismatches };
+    return { open, profile, fieldsOf, setFields, setCenter, setArea, resetArea, setScale, setFit, setSimulated, simulationOf, stepFor, stepOn, readerFor, matchReader, printable, shownPoints, alternatives, mismatches };
 })();
 if (typeof module !== 'undefined') module.exports = routeMapPrint;

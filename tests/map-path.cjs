@@ -231,8 +231,13 @@ module.exports = async ({ browser, site }) => {
             await pop.locator('[name=sim-real]').selectOption('10000');
             await pop.locator('[name=sim-scale]').selectOption('50000');
             now = (await project()).grid;
-            assert.deepEqual([now.simulation.realScale, now.simulation.scale, now.stepM], [10000, 50000, 400]);
+            assert.deepEqual([now.simulation.realScale, now.simulation.scale, now.stepM], [10000, 50000, 200]); // a 2 cm square: the 1:50 000 reader scale
             await look('simulacija');
+            await pop.locator('[name=sim-e]').fill('11'); await pop.locator('[name=sim-e]').press('Enter');
+            assert.equal((await project()).grid.simulation.as.e, 11000);
+            // A 1:50 000 grid chosen before 5.19.509 has a line every 2 km, so its numbers still go by two.
+            await page.evaluate(() => { const s = routeMapStore.create({ storage: localStorage }), d = s.get(location.hash.slice(1).split('/')[0]); d.grid.stepM = 400; const { as, anchor } = d.grid.simulation; as.e = 10000; for (const k of ['e', 'n']) anchor[k] = Math.floor(anchor[k] / 400) * 400; s.save(d); });
+            await page.reload(); await query.fill('simulēts'); await page.locator('.studio-function').first().click();
             await pop.locator('[name=sim-e]').fill('11'); await pop.locator('[name=sim-e]').press('Enter');
             await page.getByText('Šajā mērogā režģa līnijas ir ik pēc 2 km').waitFor();
             await tab('Druka');
