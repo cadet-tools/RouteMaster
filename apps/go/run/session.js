@@ -327,6 +327,8 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
         addEventListener('storage', e => { if (current && e.key === PREFIX + 'run:' + current.task.id && e.newValue) { current = open(current.task.id); draw(); } });
         addEventListener('hashchange', arrive);
         worker('route-go:check');
+        // KP zīmes ved uz RouteGo adresi. Lai telefona kameras nolasīta zīme atvērtos arī bez interneta, sagatavo arī to lapu; tā pāradresē uz šejieni.
+        if (app === 'play') navigator.serviceWorker?.register(submitBase + 'routego/run/sw.js', { updateViaCache: 'none' }).catch(() => {});
         return arrive().then(() => { if (current?.run?.status === 'done') send(); });
     }
     const note = () => message && h('div', { class: 'notice go-message ' + message[0], role: 'alert' }, h('p', {}, message[1]));

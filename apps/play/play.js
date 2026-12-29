@@ -110,8 +110,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const { task, run } = S.current, canvas = h('div', { class: 'go-map' }), bar = h('div', { class: 'row go-tools' }), box = h('div', { class: 'play-map' + (full ? ' full' : '') + (turned ? ' turned' : '') });
         const again = () => { requestAnimationFrame(() => S.view?.resize()); };
         const point = model.nextIndex(task, run), known = task.r.showNext && point >= 0 && task.mp.i?.[task.s[point][1]] >= 0;
-        box.append(h('div', { class: 'row play-mapbar' }, button(full ? t('Samazināt', 'Smaller') : t('Pa visu ekrānu', 'Full screen'), () => { full = !full; draw(); }, '', { 'data-map': 'full' }), button(t('Visa karte', 'Whole map'), () => S.view?.fit(), '', { 'data-map': 'fit' }), known && button(t('Nākamais KP', 'Next control'), S.showNextPoint, '', { 'data-map': 'next' }),
-            task.r.mapTurn && button(turned ? t('Ziemeļi augšā', 'North up') : t('Pagriezt pēc virziena', 'Turn by direction'), async () => { turned = !turned; if (turned) await compass.start(); draw(); }, '', { 'aria-pressed': String(turned), 'data-map': 'turn' })), turned && h('p', { class: 'muted', id: 'turn-note' }), turned ? null : bar, h('div', { class: 'play-frame' }, canvas));
+        box.append(...[h('div', { class: 'row play-mapbar' }, button(full ? t('Samazināt', 'Smaller') : t('Pa visu ekrānu', 'Full screen'), () => { full = !full; draw(); }, '', { 'data-map': 'full' }), button(t('Visa karte', 'Whole map'), () => S.view?.fit(), '', { 'data-map': 'fit' }), known && button(t('Nākamais KP', 'Next control'), S.showNextPoint, '', { 'data-map': 'next' }),
+            task.r.mapTurn && button(turned ? t('Ziemeļi augšā', 'North up') : t('Pagriezt pēc virziena', 'Turn by direction'), async () => { turned = !turned; if (turned) await compass.start(); draw(); }, '', { 'aria-pressed': String(turned), 'data-map': 'turn' })), turned && h('p', { class: 'muted', id: 'turn-note' }), h('div', { class: 'play-frame' }, canvas), !turned && bar].filter(Boolean));
         requestAnimationFrame(() => S.showMap(canvas, task, { bar }).then(again));
         return box;
     }

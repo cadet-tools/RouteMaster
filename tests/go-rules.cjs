@@ -5,7 +5,8 @@ const assert = require('node:assert/strict');
 const { run } = require('./map-flow.cjs'), { createServer } = require('./remote-server.cjs');
 const later = '2031-05-01T10:00', NEXT = {
     mode: 'free', check: 'gps', radiusM: 45, accuracyM: 25, durationMin: 42, limitMin: 55, penalty: 7, dqMin: 33, who: 'team', startBy: 'code', finishBy: 'button', tools: 'compass', showNames: false, showLegend: false, showRoute: false, showPosition: true,
-    codeOk: false, wrongOrder: 'block', orderPenalty: 6, earlyFinish: false, attempts: 4, openFrom: '2030-05-01T10:00', openTo: later, graceMin: 8, penaltyEach: 9, missPenalty: 3, dqMissing: 2, showPoints: false, showClock: false, showResult: 'time', rank: 'controls', map: 'none' };
+    codeOk: false, wrongOrder: 'block', orderPenalty: 6, earlyFinish: false, attempts: 4, openFrom: '2030-05-01T10:00', openTo: later, graceMin: 8, penaltyEach: 9, missPenalty: 3, dqMissing: 2, showPoints: false, showClock: false, showResult: 'time', rank: 'controls', map: 'none',
+    sensorCompass: true, showNext: true, showVisited: true, mapTurn: true, autoGps: true, sound: true, vibrate: false, latePenalty: 6, declination: 9.5 };
 module.exports = async ({ browser, site }) => {
     const errors = [], server = createServer(), open = async options => { const c = await browser.newContext(options); await server.mock(c); c.setDefaultTimeout(+process.env.GO_WAIT || 15000); const p = await c.newPage(); p.on('pageerror', e => errors.push(e.message)); return p; };
     const leader = await open({ viewport: { width: 1280, height: 800 } });
@@ -37,7 +38,8 @@ module.exports = async ({ browser, site }) => {
     const plain = await issue(), keys = await leader.evaluate(() => Object.keys(routeGoModel.DEFAULTS));
     assert.deepEqual([...keys].sort(), Object.keys(NEXT).sort(), 'katram noteikumam ir pārbaude');
     // Lauki, kas pazūd līdz ar izvēli, ir pirms tās.
-    const last = ['wrongOrder', 'mode', 'map'], order = [...keys.filter(k => !last.includes(k)), ...last], early = {};
+    // RoutePlay noteikumi ir atsevišķi beigās: ar tiem distance vairs neatveras agrākajā RouteGo lapā.
+    const last = ['wrongOrder', 'mode', 'map'], fresh = await leader.evaluate(() => Object.keys(routeGoModel.BASE2)), order = [...keys.filter(k => !last.includes(k) && !fresh.includes(k)), ...last], early = {};
     for (const key of order) {
         const before = (await course()).rules; if (key === 'mode') Object.assign(early, await issue());
         await change(key, NEXT[key]); await save(); await leader.reload(); await leader.locator('[data-rule=mode]').waitFor();
@@ -65,6 +67,19 @@ module.exports = async ({ browser, site }) => {
     await save(); const third = await issue(); await join(third.link); await sign('pS'); await phone.getByText('Starts atzīmēts').waitFor(); assert.equal(await phone.locator('.go-clock').isVisible(), false);
     assert.equal(await phone.locator('[data-run=code]').count(), 0); await phone.getByRole('button', { name: 'Atvērt karti' }).click(); await phone.locator('[data-tool=compass]').waitFor(); assert.equal(await phone.locator('[data-tool]').count(), 1);
     await phone.getByRole('button', { name: 'Beigt agrāk' }).click(); await phone.getByRole('dialog').getByRole('button', { name: 'Beigt agrāk' }).click(); await phone.getByRole('heading', { name: 'Distance beigta agrāk' }).waitFor(); assert.equal(await phone.locator('.go-progress').count(), 0, 'pēc finiša tikai laiks un skaits');
+    // Katrs RoutePlay noteikums pa vienam: mainās tikai tas, distance kļūst par 2. versiju, un pēc atcelšanas ieraksts ir tāds pats kā iepriekš.
+    await change('check', 'any'); await change('showPoints', true); await save(); const base = await course(); assert.equal(base.v, 1); assert.ok(!fresh.some(k => k in base.rules), 'bez jaunajām iespējām ieraksts paliek agrākajā formātā');
+    const full = rules => leader.evaluate(r => ({ ...routeGoModel.DEFAULTS, ...r }), rules);
+    for (const key of fresh) {
+        const before = await full(base.rules); await change(key, NEXT[key]); await save(); const next = await course();
+        assert.equal(next.v, 2, key); assert.deepEqual(next.rules, { ...before, [key]: NEXT[key] }, key + ': mainās tikai šis noteikums'); assert.ok(await leader.locator('[data-go=play-only]').isVisible());
+        await change(key, before[key]); await save(); assert.deepEqual((await course()).rules, base.rules, key + ': atcelts');
+    }
+    for (const key of fresh) await change(key, NEXT[key]);
+    await leader.locator('[data-stop-neutral=s2]').fill('3'); await leader.locator('[data-stop-neutral=s2]').press('Tab'); await leader.locator('[data-stop-by=s2]').fill('20'); await leader.locator('[data-stop-by=s2]').press('Tab'); await leader.locator('[data-stop-action=s2]').selectOption('demo-scale/1'); await leader.locator('[data-stop-action-must=s2]').check(); await save();
+    const last2 = (await course()).stops[1]; assert.deepEqual([last2.neutralMin, last2.byMin, last2.action], [3, 20, { id: 'demo-scale', revision: 1, must: true }]);
+    const play = await issue(); assert.match(play.link, /\/routeplay\/#go=1&task=/); for (const key of fresh) assert.deepEqual(play.value.task.r[key], NEXT[key], 'uzdevumā: ' + key);
+    assert.deepEqual([play.value.task.nt, play.value.task.lt, play.value.task.ac, play.value.task.mp.i?.toSorted().join()], [{ 1: 3 }, { 1: 20 }, { 1: ['demo-scale', 1, 1] }, '0,1,2,3'], 'katram distances punktam ir savs kartes punkts');
     assert.deepEqual(errors, []);
     console.log('go-rules: OK (' + keys.length + ' noteikumi)');
 };

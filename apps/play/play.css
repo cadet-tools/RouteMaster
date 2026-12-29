@@ -14,9 +14,11 @@
 .go-run .play-dock button{flex:1;max-width:300px;min-height:60px;font-size:18px}
 .play-running .foot{margin-bottom:92px}
 .play-running .go-status{bottom:96px}
-.play-map .go-map{height:max(320px,calc(100dvh - 430px));margin:10px 0}
-.play-mapbar{flex-wrap:wrap;gap:8px}
-.play-mapbar button{min-height:48px;flex:1 1 auto}
+.play-map .go-map{height:max(320px,calc(100dvh - 470px));margin:10px 0}
+.play-mapbar,.play-map .go-tools{flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none}
+.play-mapbar button,.play-map .go-tools :is(button,select){min-height:48px;flex:1 0 auto;white-space:nowrap}
+.play-map .go-tools select{max-width:220px}
+.play-running .top{position:static}
 .play-map.full{position:fixed;inset:0 0 81px;z-index:20;display:flex;flex-direction:column;gap:8px;padding:8px;background:var(--bg)}
 .play-map.full .play-frame{flex:1;min-height:0;display:flex}
 .play-map.full .go-map{flex:1;height:auto;min-height:0;margin:0}

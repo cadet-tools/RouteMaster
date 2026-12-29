@@ -8,6 +8,7 @@ const routeGoAnalysis = (model => {
     /**
      * Posmu salīdzināšana. Salīdzina tikai vienu un to pašu posmu (no tās pašas pieturas uz to pašu): brīvā secībā citāds ceļš ir cits posms.
      * `entries`: [{ id, result, s }]. Posms ar nepierādītu atzīmi galā nav salīdzināms.
+     * Posmā ar neitrālo laiku (`calm`) labākā nav: tajā laiku apzināti neskaita.
      */
     function legs(course, entries) {
         const all = new Map(), at = id => course.stops.findIndex(s => s.stopId === id);
@@ -16,10 +17,10 @@ const routeGoAnalysis = (model => {
             list.forEach((x, i) => {
                 const from = list[i - 1]; if (!from || !x.ok || !from.ok || x.leg - x.neutral < 0) return;
                 const key = from.stopId + '>' + x.stopId; if (!all.has(key)) all.set(key, { from: from.stopId, to: x.stopId, times: {} });
-                all.get(key).times[id] = x.leg - x.neutral;
+                all.get(key).times[id] = x.leg - x.neutral; if (x.neutral) all.get(key).calm = true;
             });
         }
-        return [...all.values()].map(x => ({ ...x, best: Math.min(...Object.values(x.times)), count: Object.keys(x.times).length })).sort((a, b) => at(a.from) - at(b.from) || at(a.to) - at(b.to));
+        return [...all.values()].map(x => ({ ...x, calm: !!x.calm, best: x.calm ? null : Math.min(...Object.values(x.times)), count: Object.keys(x.times).length })).sort((a, b) => at(a.from) - at(b.from) || at(a.to) - at(b.to));
     }
     const last = s => ['dq', 'retired', 'unfinished'].includes(s.status) ? 1 : 0;
     // Vietas tikai pabeigtiem; vienādam rezultātam vienāda vieta.

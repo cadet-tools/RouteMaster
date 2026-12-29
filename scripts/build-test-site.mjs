@@ -590,6 +590,13 @@ async function buildGoPages() {
     await writeFile(join(play, 'kit.js'), kit(true, here));
     await writeFile(join(play, 'manifest.webmanifest'), JSON.stringify({ ...JSON.parse(await readFile(new URL('apps/play/manifest.webmanifest', root), 'utf8')), icons: manifestIcons() }, null, 2) + '\n');
     await edit(play, 'index.html', html => stamp(html).replace('manifest.webmanifest"', 'manifest.webmanifest' + at + '"'));
+    // Ready-made courses and the simulated GPS are only in a build that asks for them (docs/ROUTEPLAY-STATUS.md); an ordinary build has neither.
+    if (process.env.ROUTE_PLAY_DEMO === '1') {
+        const sim = await readFile(new URL('test-env/routego/sim.js', root), 'utf8'), demo = join(play, 'demo');
+        await edit(play, 'index.html', html => replace(html, '<script src="kit.js', '<script>' + sim + '</script>\n  <script src="kit.js'));
+        await cp(new URL('test-env/routeplay/demo/', root), demo, { recursive: true });
+        await edit(demo, 'index.html', stamp);
+    }
     await offline(play, '../', ['../routego/jsQR.js' + at, 'assets/icon-192.png' + at, 'assets/icon-512.png' + at], '../routemap/engine.js',
         code => replace(replace(replace(code, "'route-go-run:'", "'route-play-run:'"), "'route-go-engine:'", "'route-play-engine:'"), '/^route-go-(run|engine):/', '/^route-play-(run|engine):/'));
     await addGuide(dir, '<script src="../routemap/engine.js' + at + '"></script>');

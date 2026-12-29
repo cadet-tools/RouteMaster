@@ -116,6 +116,12 @@
 .go-tools select{flex:1 1 220px;width:auto;min-width:0}
 .go-tools+.go-map{margin-top:10px}
 /* Rezultātu tabulas, posmi un druka */
+.go-actions .go-check input{flex:none}
+.go-actions+.notice{margin-top:14px}
+.go-board td:nth-last-child(2){min-width:130px;max-width:210px;white-space:normal}
+.go-board .go-wrap{min-width:120px;white-space:normal}
+.go-rows [type=number]{flex:0 0 90px;width:90px}
+.go-board td .chip{margin:2px 4px 2px 0}
 .go-board table,.go-legs table{width:100%}
 .go-legs{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 .go-legs :is(td,th){white-space:nowrap}
