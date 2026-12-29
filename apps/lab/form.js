@@ -17,7 +17,7 @@ const labForm = (() => {
     // Apzīmējumu sistēma, izdevums un grupas no kopīgās bibliotēkas; redzams tikai, kad izvēlēta apzīmējumu tēma (lab.css).
     function signs(c) {
         const all = routeSymbols.systems(), k = english ? 1 : 0, now = all.find(x => x.id === c.symbols.system && x.version === c.symbols.version), key = x => x.id + '@' + x.version, box2 = h('div', { class: 'lab-checks' }), note = h('p', { class: 'muted' });
-        const paint = (system, chosen) => { box2.replaceChildren(h('b', {}, t('Grupas', 'Groups')), ...system.categories.map(({ id, title }) => box('categories', id, !chosen || chosen.includes(id), title[k]))); note.textContent = [system.confirmed ? '' : system.note?.[k], t('Avots: ', 'Source: ') + system.source.title[k] + '.'].filter(Boolean).join(' '); };
+        const paint = (system, chosen) => { box2.replaceChildren(h('b', {}, t('Grupas', 'Groups')), ...system.categories.map(({ id, title }) => box('categories', id, !chosen || chosen.includes(id), title[k]))); note.textContent = [system.confirmed ? '' : system.note?.[k] || system.terms?.[k], t('Avots: ', 'Source: ') + system.source.title[k] + '.'].filter(Boolean).join(' '); };
         const select = pick('symbols', key(now), all.map(x => [key(x), x.title[k]]), t('Sistēma un izdevums', 'System and edition')); select.querySelector('select').addEventListener('change', event => paint(all.find(x => key(x) === event.target.value), null)); paint(now, c.symbols.categories);
         const node = group(t('Apzīmējumi', 'Symbols'), select, box2, note); node.classList.add('lab-signs'); return node;
     }

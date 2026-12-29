@@ -58,6 +58,36 @@ function symbols() {
     assert.throws(() => S.get('nav'), { code: 'symbol' }); assert.throws(() => S.list({ system: 'nav' }), { code: 'symbol-system' });
 }
 
+// Studio bibliotēka kā sistēmas. Zīmējumi te ir izdomāti: īstie nāk tikai no dzinēja, LĢIA grafiku publiskajā repozitorijā neliek.
+function studio() {
+    const T = require('../apps/learning-content/symbols-studio.js'), where = { system: 'lgia-topo50', version: '3' };
+    const frozen = () => require('crypto').createHash('sha256').update(JSON.stringify(S.list(where).map(x => [x.id, x.title, x.category, x.colour, x.alike, S.markup(x.id, where)]))).digest('hex').slice(0, 12);
+    const tasks = () => JSON.stringify(Array.from({ length: 300 }, (_, i) => X.create('symbol-name', i, { params: { ...where, level: 1 + i % 3 } })));
+    assert.equal(frozen(), '464e81b5e136', '3. versiju nemaina: no tās atjauno izdotus uzdevumus'); const before = tasks(), current = { ...S.DEFAULT };
+    assert.equal(T.connect(S, undefined), false); assert.deepEqual({ ...S.DEFAULT }, current, 'bez Studio bibliotēkas nekas nemainās');
+    // Katra vecā zīme ir vai nu kartēta, vai trūkstošo sarakstā, bet ne abās.
+    for (const { id } of S.list(where)) assert.equal(!!T.match(id), !T.missing.includes(id), id);
+    assert.deepEqual([S.list(where).length, Object.keys(T.same).length, Object.keys(T.near).length, T.missing.length], [85, 51, 17, 17]); assert.equal(T.match('constructor'), null);
+    const colours = ['#000000', '#aa262a', '#00a0e0', '#40b040', '#e02020'], codes = [...new Set([...Object.values(T.same), ...Object.values(T.near)])];
+    const set = (id, licence, translation) => ({ id, field: 'topography', name: { lv: 'Izdomāts ' + id, en: 'Made-up ' + id }, scale: 50000, translation, version: id === 'cits' ? '1' : '2007', standard: { title: 'Paraugs', publisher: 'Tests', year: 2024, url: 'https://example.org/' }, geometry: { licence, notice: 'Tests' } });
+    const sets = [set('lgia-topo50', 'unclear', { lv: 'official', en: 'official' }), set('cits', 'MIT', { lv: 'working' })];
+    const data = Object.fromEntries(sets.map(({ id }) => [id, codes.map((code, i) => ({ set: id, code, kind: 'point', name: { lv: 'Zīme ' + code, en: 'Symbol ' + code }, group: { id: 'g' }, at: i }))]));
+    const fake = {
+        symbolSets: () => sets, searchSymbols: ({ sets: [id] }) => data[id], symbolGroups: () => [{ id: 'g', lv: 'Grupa', en: 'Group' }], standardSizeMm: () => 2,
+        sampleMarks: symbol => [{ fill: colours[symbol.at % 5], r: symbol.at + 1 }], symbolPicture: ([m], w, h) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" aria-hidden="true"><circle r="${m.r}" fill="${m.fill}"/></svg>`
+    };
+    try {
+        assert.equal(T.connect(S, fake), true); assert.deepEqual({ ...S.DEFAULT }, T.NEW); assert.equal(S.systems().length, 3);
+        assert.equal(frozen(), '464e81b5e136'); assert.equal(tasks(), before, 'izdotie uzdevumi nemainās');
+        for (const { id } of S.list(where)) { const to = T.match(id); if (to) assert.equal(S.get(to.id, to).id, to.id); }
+        const now = S.list(T.NEW); assert.deepEqual([...new Set(now.map(x => x.colour))].sort(), ['black', 'blue', 'brown', 'green', 'red']);
+        for (const x of now) { assert.ok(!('svg' in x)); for (const other of x.alike) assert.ok(S.get(other, T.NEW).alike.includes(x.id)); const svg = S.markup(x.id, T.NEW); assert.ok(!svg.includes(x.title[0]) && !/aria-hidden|\bid=|href/.test(svg)); }
+        assert.equal(S.systems().find(x => x.id === 'cits').confirmed, true); assert.equal(S.systems().find(x => x.version === '2007').confirmed, false);
+        const e = X.create('symbol-name', 5); assert.equal(e.given.systemVersion, '2007'); X.answer(e);
+        T.connect(S, fake); assert.equal(S.systems().length, 3, 'atkārtota pieslēgšana neko nedublē');
+    } finally { S.connect([], current); }
+}
+
 async function learning({ open }) {
     const LATVIAN = /[āčēģīķļņšūž]/i, english = page => page.addInitScript(() => localStorage.setItem('route-suite:v1:ui-language', 'en'));
     const { page, context } = await open('learning/?topic=scale&part=demo');
@@ -187,7 +217,7 @@ async function demo({ open, outside }) {
 module.exports = async remote => { await withSite(learning, {}, remote); await withSite(demo, {}, remote); };
 
 if (require.main === module) (async () => {
-    generators(); symbols();
+    generators(); symbols(); studio();
     const pack = process.env.ROUTE_DEMO_PACK && existsSync(process.env.ROUTE_DEMO_PACK);
     // Divas neatkarīgas daļas vienlaikus; katrai ir sava būve un pārlūks.
     const [page] = await Promise.all([withSite(learning), pack && withSite(demo)]);

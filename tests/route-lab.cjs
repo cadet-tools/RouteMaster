@@ -8,7 +8,7 @@ const Module = require('node:module');
 const X = require('../apps/learning-content/practical.js'), L = require('../apps/lab/model.js'), A = require('../apps/lab/access.js'), S = require('../apps/learning-content/symbols.js');
 const { withSite, installable } = require('./route-tools.cjs');
 const NOW = 1767000000000, at = n => ({ at: NOW + n });
-const wrong = exercise => { const k = X.key(exercise); return k.input === 'choice' ? (k.right + 1) % X.options(exercise).length : k.input === 'coordinates' ? { e: k.right.e + 9000, n: k.right.n } : k.input === 'place' ? { x: k.right.x + 9000, y: k.right.y } : k.right + (k.circular ? 90 : 9000); };
+const wrong = (exercise, k = X.key(exercise), count = k.input === 'choice' && X.options(exercise).length) => { return k.input === 'choice' ? (k.right + 1) % count : k.input === 'coordinates' ? { e: k.right.e + 9000, n: k.right.n } : k.input === 'place' ? { x: k.right.x + 9000, y: k.right.y } : k.right + (k.circular ? 90 : 9000); };
 
 function generators() {
     assert.equal(L.GENERATORS.length, 19); assert.equal(new Set(L.GENERATORS).size, 19);
@@ -64,6 +64,24 @@ function flow() {
     assert.deepEqual(L.answer(t, 0, X.answer(t.items[0].exercise), at(1)).missing, ['coordinateScale']); assert.equal(L.answer(t, 0, X.answer(t.items[0].exercise), { ...at(1), tools: ['coordinateScale'], reader: 10000 }).state, 'right');
     assert.equal(t.items[0].reader, 10000, 'izvēlēto mērogu saglabā, nevis izlabo'); assert.deepEqual(L.visible(t, t.items[0]), { verdict: false, solution: false }); assert.equal(L.answer(t, 1, 1, at(60001)).state, 'closed'); L.finish(t, NOW + 60000, true); assert.equal(L.visible(t, t.items[0]).solution, true);
 }
+// Studio komplekts (izdomāts paraugs): vadītāja ierīce izdod ar dzinēju, RouteMaster vērtē bez tā; mainītu saturu nevērtē kā kļūdu.
+function studio() {
+    // Katrai «ierīcei» sava moduļu kopija, kā atsevišķās lapās.
+    const device = sets => { const dir = path.join(__dirname, '../apps'), drop = () => Object.keys(require.cache).filter(k => k.startsWith(dir + path.sep)).forEach(k => delete require.cache[k]), kept = Object.entries(require.cache).filter(([k]) => k.startsWith(dir + path.sep));
+        drop(); const S = require('../apps/learning-content/symbols.js'); if (sets) S.connect([sets], { system: sets.id, version: sets.version }); const X = require('../apps/learning-content/practical.js'), L = require('../apps/lab/model.js'); drop(); for (const [k, v] of kept) require.cache[k] = v; return { S, X, L }; };
+    const set = extra => ({ id: 'paraugs', version: '1', studio: true, title: ['P', 'P'], scales: [50000], kind: 'topographic', confirmed: false, note: ['', ''], source: { title: ['P', 'P'] }, categories: ['1', '2', '3'].map(id => ({ id, title: ['G' + id, 'G' + id] })),
+        items: Array.from({ length: 24 + extra }, (_, i) => ({ id: 'z' + i, title: ['Zīme ' + i % 22, 'Sign ' + i % 22], kind: 'point', category: String(1 + i % 3), colour: ['red', 'black', 'yellow', 'blue'][i % 4], alike: [], svg: () => '<svg/>' })) });
+    const lead = device(set(0)), same = device(set(0)), other = device(set(1)), master = device(null), rules = { ...lead.L.MODES.train, topics: ['topo-symbols'], count: 40 };
+    const record = JSON.parse(JSON.stringify(lead.L.issue({ title: 'Darbs', rules, at: NOW, ek: 'k' }))); assert.equal(record.task.rules.symbols.system, 'paraugs'); assert.ok(record.task.rules.symbols.mark); assert.equal(record.signs.items.length, 24); assert.ok(!('signs' in record.task) && !JSON.stringify(record.signs).includes('svg'));
+    for (const wrong of [other, master]) assert.throws(() => wrong.L.readTask(record.task), { code: 'newer' });
+    const s = same.L.start({ mode: 'assigned', person: 'p', at: NOW, task: same.L.readTask(record.task) }); s.items.forEach((x, i) => same.L.answer(s, i, same.X.answer(x.exercise), at(i))); same.L.finish(s, NOW + 99); const sent = JSON.parse(JSON.stringify(same.L.result(s, 'Anna')));
+    for (const { exercise } of s.items) if (exercise.generator === 'symbol-pick') { const names = exercise.given.choices.map(id => same.S.get(id, { system: 'paraugs', version: '1' }).title[0]); assert.equal(new Set(names).size, names.length, 'viens nosaukums variantos tikai reizi'); }
+    assert.deepEqual([lead, master].map(d => d.L.grade(record, sent).right), [40, 40]); const lost = other.L.grade(record, sent); assert.deepEqual([lost.unknown, lost.wrong], [40, 0]);
+    // Darbam bez apzīmējumiem un kontrolētam darbam komplekts dalībnieka un RouteMaster ierīcē nav vajadzīgs.
+    const plain = lead.L.issue({ title: 'Darbs', rules: { ...lead.L.MODES.train, topics: ['scale'], practical: false, count: 3 }, at: NOW, ek: 'k' }); assert.ok(!('signs' in plain));
+    const p = master.L.start({ mode: 'assigned', person: 'p', at: NOW, task: master.L.readTask(plain.task) }); p.items.forEach((x, i) => master.L.answer(p, i, master.X.answer(x.exercise), at(i))); master.L.finish(p, NOW + 9); assert.equal(device(null).L.grade(plain, master.L.result(p, 'Anna')).right, 3);
+    assert.ok(!('mark' in L.config().symbols)); assert.ok(!('signs' in issued({ topics: ['topo-symbols'] })));
+}
 const issued = (rules, more = {}) => L.issue({ title: 'Darbs', rules, at: NOW, ek: 'k', activity: 'a', group: 'g', ...more });
 function assigned() {
     const record = issued({ ...L.MODES.train, topics: ['scale', 'norths'], practical: false, count: 4, attempts: 1 }), task = L.readTask(JSON.parse(JSON.stringify(record.task)));
@@ -116,10 +134,10 @@ async function pages({ open, outside }) {
         const { page } = await open('routelab/'); assert.equal(await page.locator('[data-topic]').count(), 9);
         await page.evaluate(() => { const s = routeLab.start({ mode: 'train', rules: { topics: routeLab.TOPICS.map(x => x.id), count: 19, tries: 2 }, person: labStore.person().id, at: Date.now() }); labStore.saveSession(s); location.hash = 'run=' + s.id; });
         for (let n = 0; n < 19; n++) {
-            await page.waitForSelector('[data-check]'); const { exercise } = await page.evaluate(n => labStore.sessions()[0].items[n], n), right = X.answer(exercise), map = L.TOPICS.some(x => x.practical.includes(exercise.generator));
+            await page.waitForSelector('[data-check]'); const { exercise, key, count } = await page.evaluate(n => { const { exercise } = labStore.sessions()[0].items[n]; return { exercise, key: routeExercises.key(exercise), count: routeExercises.options(exercise)?.length }; }, n), right = key.right, map = L.TOPICS.some(x => x.practical.includes(exercise.generator));
             if (map) await page.waitForSelector('.lab-map[data-ready]');
-            const put = async v => { const { input } = X.key(exercise); if (input === 'choice') await page.locator('.learn-choices label').nth(v).click(); else if (input === 'coordinates') { await page.fill('#lab-e', String(v.e)); await page.fill('#lab-n', String(v.n)); } else if (input === 'place') await page.evaluate(v => document.querySelector('.lab-map').dispatchEvent(new CustomEvent('place', { detail: v })), v); else await page.fill('#lab-value', String(v).replace('.', ',')); await page.click('[data-check]'); };
-            await put(wrong(exercise)); assert.match(await page.locator('.learn-result').innerText(), /Vēl nav pareizi/, exercise.generator);
+            const put = async v => { const { input } = key; if (input === 'choice') await page.locator('.learn-choices label').nth(v).click(); else if (input === 'coordinates') { await page.fill('#lab-e', String(v.e)); await page.fill('#lab-n', String(v.n)); } else if (input === 'place') await page.evaluate(v => document.querySelector('.lab-map').dispatchEvent(new CustomEvent('place', { detail: v })), v); else await page.fill('#lab-value', String(v).replace('.', ',')); await page.click('[data-check]'); };
+            await put(wrong(exercise, key, count)); assert.match(await page.locator('.learn-result').innerText(), /Vēl nav pareizi/, exercise.generator);
             if (n === 4) { await page.reload(); await page.waitForSelector('[data-check]'); assert.equal(await page.evaluate(() => labStore.sessions()[0].items[4].tries.length), 1); }
             await put(right); await page.waitForSelector('.learn-solution'); assert.match(await page.locator('.learn-result').innerText(), /^Pareizi/, exercise.generator); await page.click('[data-next]');
         }
@@ -167,7 +185,7 @@ async function pages({ open, outside }) {
     assert.deepEqual(outside.filter(host => host !== 'accounts.google.com'), []); // Google poga ir tikai RouteMaster ieejas lapā
 }
 async function run() {
-    generators(); rules(); flow(); assigned(); secret(); access(); await master(); console.log('RouteLab rules: ok');
+    generators(); rules(); flow(); assigned(); studio(); secret(); access(); await master(); console.log('RouteLab rules: ok');
     if (await withSite(pages, { ROUTE_LAB: '1' })) console.log('RouteLab: ok');
 }
 module.exports = { run };

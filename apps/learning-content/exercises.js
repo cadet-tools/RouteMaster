@@ -58,7 +58,8 @@ const routeExercises = (() => {
                 if (!pool.length) throw Object.assign(Error('symbol-category'), { code: 'symbol-category' });
                 // Vienu pašu bez salīdzinājuma neatšķir zīmes, kas atšķiras tikai ar platumu vai svītras garumu, tāpēc tās kopā variantos neliek.
                 const symbol = pick(random, pool), fits = x => x.id !== symbol.id && !symbol.alike.includes(x.id), near = shuffle(random, pool.filter(fits)), close = p.level === 3 ? near.filter(x => x.category === symbol.category) : near;
-                const others = [...new Set([...close, ...near, ...shuffle(random, all.filter(fits))].map(x => x.id))].slice(0, p.level === 1 ? 2 : p.level === 3 ? 5 : 3);
+                // Vienam nosaukumam komplektā var būt punkta un laukuma zīme; variantos nosaukums ir tikai vienreiz.
+                const names = new Set([symbol.title[0]]), others = [...close, ...near, ...shuffle(random, all.filter(fits))].filter(x => !names.has(x.title[0]) && names.add(x.title[0])).map(x => x.id).slice(0, p.level === 1 ? 2 : p.level === 3 ? 5 : 3);
                 return { system, systemVersion, symbol: symbol.id, choices: shuffle(random, [symbol.id, ...others]) };
             },
             answer: g => g.choices.indexOf(g.symbol), options: (g, en) => g.choices.map(id => sign(g, id).title[en ? 1 : 0]),

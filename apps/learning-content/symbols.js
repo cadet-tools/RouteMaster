@@ -1,4 +1,4 @@
-// Kopīgā karšu apzīmējumu bibliotēka visai Route saimei (docs/MAP-SYMBOLS.md). Dati ir bez lapas un strādā arī Node; zīmē tikai `draw`.
+// Kopīgā karšu apzīmējumu bibliotēka visai Route saimei (docs/LEARNING-SYMBOLS.md). Dati ir bez lapas un strādā arī Node; zīmē tikai `draw`.
 // Noteikums: zīmi ieliek tikai pēc oficiāla avota. Kas avotā nav salasāms, to neizdomā, bet ieraksta trūkstošajos dokumentos.
 // ID un sistēmas versija ir uzdevumu ierakstos: izdotu ID nemaina, jauna izdevuma zīmes ir jauna versija blakus vecajai.
 const routeSymbols = (() => {
@@ -104,7 +104,7 @@ const routeSymbols = (() => {
         ['border-park', 'Nacionālā parka robeža', 'National park boundary', 'borders', 'line', 'green', () => [line(FULL, LEAF, 3, { 'stroke-dasharray': '32 6 5 6 5 6' })], ['border-reserve']],
         ['border-range', 'Militārā poligona robeža', 'Military training area boundary', 'borders', 'line', 'orange', () => [line('M6 46H114M7 46V35M42 46V35M78 46V35M113 46V35', '#f3914c', 3)]]
     ];
-    const KINDS = { area: ['Laukuma zīme: robeža un platība ir kartes mērogā.', 'Area symbol: outline and extent are to scale.'], line: ['Līnijas zīme: garums ir mērogā, platums ne.', 'Line symbol: the length is to scale, the width is not.'], point: ['Punkta zīme: tā ir lielāka par objektu kartes mērogā.', 'Point symbol: it is larger than the object at map scale.'] };
+    const KINDS = { area: ['Laukuma zīme: robeža un platība ir kartes mērogā.', 'Area symbol: outline and extent are to scale.'], line: ['Līnijas zīme: garums ir mērogā, platums ne.', 'Line symbol: the length is to scale, the width is not.'], point: ['Punkta zīme: tā ir lielāka par objektu kartes mērogā.', 'Point symbol: it is larger than the object at map scale.'], description: ['Kontrolpunkta apraksta zīme: tā ir leģendā, nevis kartē.', 'Control description symbol: it is in the description sheet, not on the map.'] };
     const SYSTEMS = [{
         id: 'lgia-topo50', version: '3', title: ['LĢIA topogrāfiskā karte 1:50 000, 3. izdevums', 'LGIA topographic map 1:50 000, 3rd edition'], scales: [50000], kind: 'topographic',
         // Uz īpašnieka atsūtītā leģendas attēla izdevuma nav; 3. izdevums un mērogs nolasīts no tā paša attēla faila nosaukuma V2 repozitorijā (topo503izd).
@@ -119,14 +119,16 @@ const routeSymbols = (() => {
     // Bez versijas dod jaunāko; uzdevumā vienmēr ieraksta konkrēto.
     function find({ system = DEFAULT.system, version = null } = {}) { const found = SYSTEMS.filter(item => item.id === system && (version === null || item.version === version)).at(-1); if (!found) throw fail('symbol-system'); return found; }
     const latest = system => find({ system }).version;
+    // Pieslēdz Studio komplektus (symbols-studio.js). Esošu versiju nepārraksta, tāpēc izdotie uzdevumi rāda to pašu zīmi.
+    function connect(more, main) { for (const system of more) if (!SYSTEMS.some(x => x.id === system.id && x.version === system.version)) SYSTEMS.push({ ...system, items: system.items.map(x => ({ explain: KINDS[x.kind], ...x })) }); if (main) { find(main); Object.assign(DEFAULT, main); } }
     const open = ({ items, ...rest }) => JSON.parse(JSON.stringify(rest));
     const item = (id, where) => { const found = find(where).items.find(x => x.id === id); if (!found) throw fail('symbol'); return found; };
-    const plain = ({ shapes, ...rest }) => JSON.parse(JSON.stringify(rest));
+    const plain = ({ shapes, svg, ...rest }) => JSON.parse(JSON.stringify(rest));
     const list = ({ scale = null, categories = null, ...where } = {}) => { const system = find(where); return scale && !system.scales.includes(scale) ? [] : system.items.filter(x => !categories || categories.includes(x.category)).map(plain); };
     const escape = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     // Zīmējumā nav nosaukuma vai ID, lai kontrolētā darbā to varētu pārvērst attēlā un atbilde neaizietu līdzi.
-    const markup = (id, where) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80"><rect width="120" height="80" fill="#ffffff"/>' + item(id, where).shapes().map(([tag, attributes, text = '']) => `<${tag}${Object.entries(attributes).map(([k, v]) => ` ${k}="${escape(v)}"`).join('')}>${escape(text)}</${tag}>`).join('') + '</svg>';
+    const markup = (id, where) => item(id, where).svg ? item(id, where).svg().replace(' aria-hidden="true"', '').replace(/viewBox="(\S+) (\S+) (\S+) (\S+)"[^>]*>/, (all, x, y, w, h) => `${all}<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff"/>`) : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80"><rect width="120" height="80" fill="#ffffff"/>' + item(id, where).shapes().map(([tag, attributes, text = '']) => `<${tag}${Object.entries(attributes).map(([k, v]) => ` ${k}="${escape(v)}"`).join('')}>${escape(text)}</${tag}>`).join('') + '</svg>';
     const draw = (id, where) => document.importNode(new DOMParser().parseFromString(markup(id, where), 'image/svg+xml').documentElement, true);
-    return { DEFAULT, KINDS, latest, systems: () => SYSTEMS.map(open), list, get: (id, where) => plain(item(id, where)), draw, markup };
+    return { DEFAULT, KINDS, latest, connect, systems: () => SYSTEMS.map(open), list, get: (id, where) => plain(item(id, where)), draw, markup };
 })();
 if (typeof module !== 'undefined') module.exports = routeSymbols;

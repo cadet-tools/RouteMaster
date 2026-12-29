@@ -134,7 +134,7 @@ Piemēri nāk no īpašnieka attīstības plāna. Tie nav importa faili.
 | `grid-bearing-measure` | `grid-bearing` | `from`, `to` | grādi, 2° |
 | `north-convert` | `grid-bearing` | `value`, `from`, `to`, `convergence`, `declination` | grādi, 0,05° |
 | `coordinates-read` | `coordinates` | `point` | `{ e, n }`, 25 m |
-| `symbol-name` (versija 3) | `topo-symbols` | `system`, `systemVersion`, `symbol`, `choices` no [apzīmējumu bibliotēkas](MAP-SYMBOLS.md) | varianta numurs |
+| `symbol-name` (versija 3) | `topo-symbols` | `system`, `systemVersion`, `symbol`, `choices` no [apzīmējumu bibliotēkas](LEARNING-SYMBOLS.md) | varianta numurs |
 | `contour-height` | `topo-maps` | `label`, `step`, `lines`, `kind` | metri, precīzi |
 
 Pielaides tabulā ir tikai **sākotnējais noklusējums** (īpašnieka lēmums 2026-12-29). Vadītājs drīkst noteikt savu: `create(…, { tolerance })` to ieraksta uzdevumā kā neobligātu lauku `tolerance`, un `check`, `key` un `explain` pieņem `{ tolerance }`. Secība: padotā vērtība, uzdevumā ierakstītā, ģeneratora noklusējums (`generators[id].tolerance`; skaitlis, `null` vai funkcija no `given`). Nederīga vērtība ir kļūda `tolerance`. Neobligātais `params` (`level`, `scales`, `system`, `version`, `categories`) maina uzdevumu un tāpēc ir ierakstā.
@@ -197,7 +197,7 @@ Izstrādāts zarā `claude/project-thread-vvah3j`; formāti ir **priekšlikums**
 | Ieraksts | Kur | Saturs |
 |---|---|---|
 | `lab.exercise` | sesijā un rezultātā | kā 2. sadaļā; klāt neobligāts `params` (`level`, `scales`, `sim`): sēkla, versija un `params` kopā dod to pašu uzdevumu |
-| `lab.task` | saite `#lab=` vai datne `.routelab` | `id`, `revision`, `title`, `rules` (arī `symbols {system, version, categories}`), `rulesId` (noteikumu kontrolsumma), `activity`, `group`, `from`, `until`, `ek` (publiskā atslēga), `access`; kontrolētam darbam `sheets[]` |
+| `lab.task` | saite `#lab=` vai datne `.routelab` | `id`, `revision`, `title`, `rules` (arī `symbols {system, version, categories, mark}`; `mark` ir Studio komplekta satura kontrolzīme), `rulesId` (noteikumu kontrolsumma), `activity`, `group`, `from`, `until`, `ek` (publiskā atslēga), `access`; kontrolētam darbam `sheets[]` |
 | `sheets[]` | tikai kontrolētā darbā | `prompt` un `options` LV un EN, `unit`, `tools`, `spec` (ievades veids un pielaide), `picture`; atbilžu, sēklas un `given` nav |
 | `lab.result` | šifrēts `lab=1&submit=<kods>` | `id`, `task`, `revision`, `rulesId`, `activity`, `group`, `person {id, name}`, `attempt`, laiki, `answers[]` ar visiem mēģinājumiem, instrumentiem, noteicēja mērogu un padomiem; ierīces vērtējuma nav |
 | `lab.summary` | saite `#summary=` | tikai vadītāja atļautais: punkti un, ja atļauts, katra uzdevuma stāvoklis; pareizo atbilžu nav |

@@ -39,8 +39,13 @@ const routeLab = (() => {
     // Apzīmējumu sistēma vienmēr ar konkrētu izdevumu, lai jauna versija jau izdotu darbu nemaina. `categories: null` ir visas grupas.
     function signs(raw) {
         const all = SIGNS.systems(), system = all.find(x => x.id === raw?.system && x.version === raw.version) || all.find(x => x.id === SIGNS.DEFAULT.system && x.version === SIGNS.latest(SIGNS.DEFAULT.system)), ids = system.categories.map(c => c.id), list = some(raw?.categories, ids, ids);
-        return { system: system.id, version: system.version, categories: list.length === ids.length ? null : list };
+        const mark = markOf(system); return { system: system.id, version: system.version, categories: list.length === ids.length ? null : list, ...(mark && { mark }) };
     }
+    // Studio komplektu uztur dzinējs, un tas var augt tajā pašā izdevumā. Uzdevumu rada no sēklas, tāpēc cits saturs dotu citu uzdevumu: kontrolzīme to atklāj.
+    // Iesaldētajai lgia-topo50@3 kontrolzīmes nav, jo to nemaina.
+    const catalogue = ({ system, version }) => { const own = SIGNS.systems().find(x => x.id === system && x.version === version); return own?.studio ? { ...own, items: SIGNS.list({ system, version }).map(({ id, title, kind, category, colour, alike }) => ({ id, title, kind, category, colour, alike })) } : null; };
+    const markOf = ({ id, version, studio }) => studio ? digest([SIGNS.systems().find(x => x.id === id && x.version === version).categories.map(c => c.id), SIGNS.list({ system: id, version }).map(x => [x.id, x.title[0], x.category, x.colour, x.alike])]) : '';
+    const sameSigns = set => { const own = SIGNS.systems().find(x => x.id === set.system && x.version === set.version); return !!own && markOf(own) === (set.mark || ''); };
     // Jebkurus iestatījumus pārvērš derīgos. Nezināmos laukus atmet, tāpēc svešs fails neko lieku neienes.
     function config(raw = {}) {
         const c = raw && typeof raw === 'object' ? raw : {}, d = DEFAULTS, strict = c.control === 'strict';
@@ -57,10 +62,12 @@ const routeLab = (() => {
         if (Array.isArray(c.generators)) { const own = GENERATORS.filter(id => c.generators.includes(id)); if (own.length) out.generators = own; }
         return out;
     }
+    // Bibliotēka vajadzīga tikai apzīmējumu uzdevumiem; citu darbu izpilda un vērtē arī tad, ja ierīcē šī komplekta nav.
+    const usesSigns = c => c.generators ? c.generators.some(id => topicOf(id) === 'topo-symbols') : c.topics.includes('topo-symbols');
     function generatorsOf(c) {
         const list = c.generators || TOPICS.filter(topic => c.topics.includes(topic.id)).flatMap(topic => [...topic.generators, ...(c.practical ? topic.practical : [])]);
         // Uzdevumu ar instrumentu nedod, ja neviens tam derīgs instruments nav atļauts.
-        const signs = c.symbols && SIGNS.list({ system: c.symbols.system, version: c.symbols.version }), few = key => new Set(signs.map(x => x[key])).size < 3; // sistēmā ar vienu grupu vai krāsu nav, ko jautāt
+        const signs = usesSigns({ ...c, generators: list }) && c.symbols && SIGNS.list({ system: c.symbols.system, version: c.symbols.version }), few = key => signs && new Set(signs.map(x => x[key])).size < 3; // sistēmā ar vienu grupu vai krāsu nav, ko jautāt
         return list.filter(id => !(id === 'symbol-category' && few('category') || id === 'symbol-colour' && few('colour'))).filter(id => (c.control !== 'strict' || !REVEALING.includes(id)) && (!X.generators[id].practical || X.generators[id].tools.some(tool => c.tools.includes(tool))));
     }
     // Pielaide dilst no konkrētā uz vispārīgo: šis uzdevumu veids, tad leņķi vai karte kopā, tad bibliotēkas noklusējums (`null`).
@@ -165,6 +172,8 @@ const routeLab = (() => {
         const c = resolved(rules, simulation); if (!generatorsOf(c).length) throw Object.assign(Error('empty'), { code: 'empty' });
         const task = { kind: 'lab.task', version: 1, id, revision: 1, title: String(title || '').trim().slice(0, 120), rules: c, rulesId: digest(c), activity, group, from, until, ek, issuedAt: at, ...(access && { access }) };
         const record = { v: 1, task, answers: null };
+        // RouteMaster vērtē bez kartes dzinēja, tāpēc komplekta saraksts (bez zīmējumiem) paliek vadītāja ierakstā.
+        if (c.control !== 'strict' && usesSigns(c)) { const kept = catalogue(c.symbols); if (kept) record.signs = kept; }
         if (c.control === 'strict') { const items = Array.from({ length: c.count }, (_, n) => make(c, n, crypto.getRandomValues(new Uint32Array(1))[0], 'assigned')); record.exercises = items.map(item => item.exercise); record.crops = items.map(({ exercise }) => X.generators[exercise.generator].practical ? crop(exercise) : null);
             // Punkta vietu dalībnieka ierīce zina tikai izgriezuma metros, tāpēc arī atbilde ir tajos.
             record.answers = items.map(({ exercise }, n) => { const key = X.key(exercise, { tolerance: toleranceFor(c, exercise) }), cut = record.crops[n]; return { ...key, ...(key.input === 'place' && { right: { x: (key.right.x - cut.from[0]) * cut.factor, y: (key.right.y - cut.from[1]) * cut.factor }, tolerance: key.tolerance * cut.factor }), generator: exercise.generator }; }); }
@@ -185,8 +194,9 @@ const routeLab = (() => {
     function readTask(value) {
         const bad = code => { throw Object.assign(Error(code), { code }); };
         if (value?.kind !== 'lab.task') bad('not-task'); if (value.version !== 1) bad('newer'); if (!TASK_ID.test(value.id || '') || !value.rules || typeof value.ek !== 'string') bad('not-task');
-        const set = value.rules.symbols; if (set && !SIGNS.systems().some(x => x.id === set.system && x.version === set.version)) bad('newer');
-        const rules = resolved(value.rules, value.rules.simulation);
+        const set = value.rules.symbols; if (set && (typeof set.system !== 'string' || typeof set.version !== 'string')) bad('not-task');
+        const rules = resolved({ ...value.rules, symbols: undefined }, value.rules.simulation); if (set) rules.symbols = set; // izdoto komplektu neaizstāj ar citu
+        if (set && rules.control !== 'strict' && usesSigns(rules) && !sameSigns(set)) bad('newer');
         if (value.rulesId !== digest(value.rules) || digest(rules) !== value.rulesId) bad('changed');
         if (rules.control === 'strict' && !(Array.isArray(value.sheets) && value.sheets.length === rules.count)) bad('not-task');
         return { ...value, rules, title: String(value.title || '').slice(0, 120) };
@@ -202,7 +212,7 @@ const routeLab = (() => {
     }
     // Vērtē vadītāja ierīce pēc izdotajiem noteikumiem. Atklātam darbam uzdevumu rada no jauna un salīdzina ar atsūtīto.
     function grade(record, sent) {
-        const { task } = record, c = task.rules, flags = [];
+        const { task } = record, c = task.rules, flags = []; if (record.signs) SIGNS.connect([record.signs]); const signsOk = !c.symbols || sameSigns(c.symbols);
         if (sent?.kind !== 'lab.result' || sent.version !== 1 || sent.task !== task.id || !Array.isArray(sent.answers)) throw Object.assign(Error('not-result'), { code: 'not-result' });
         if (sent.revision !== task.revision || sent.rulesId !== task.rulesId) flags.push('rules');
         if (c.attempts && sent.attempt > c.attempts) flags.push('attempts');
@@ -213,6 +223,7 @@ const routeLab = (() => {
             try {
                 if (record.answers) { key = record.answers[n]; exercise = record.exercises?.[n] || null; }
                 else {
+                    if (!signsOk && topicOf(generatorsOf(c)[n % generatorsOf(c).length]) === 'topo-symbols') throw Error('symbols'); // godīgāk «nevar novērtēt» nekā kļūda dalībniekam
                     const own = make(c, n, seedFor(task, sent.person?.id, sent.attempt, n), 'assigned').exercise; exercise = got?.exercise || own;
                     const older = exercise.generatorVersion !== own.generatorVersion; altered = !older && (exercise.generator !== own.generator || stable(exercise.given) !== stable(own.given)); if (altered) exercise = own;
                     key = X.key(exercise, { tolerance: toleranceFor(c, exercise) });

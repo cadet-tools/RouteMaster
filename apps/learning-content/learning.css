@@ -96,6 +96,7 @@ path.learn-index{fill:#0b57d0}.learn-compass line.learn-index{stroke:#0b57d0;str
  .learn-methods{grid-template-columns:minmax(0,1fr)}.learn-slider{grid-template-columns:110px minmax(0,1fr) 60px}
 }
 .learn-theory>.learn-wide{break-inside:auto}
+.learn-groups>.learn-card{margin:0 0 16px}
 .learn-n-mgrs line{stroke:#a3470b;stroke-width:3}.learn-figure .learn-n-mgrs text{fill:#a3470b}
 [data-theme=dark] .learn-n-mgrs line{stroke:#f6ad6b}[data-theme=dark] .learn-figure .learn-n-mgrs text{fill:#f6ad6b}
 .learn-fan .learn-n-true circle{fill:#2e7d32}.learn-fan .learn-n-grid circle{fill:#0b57d0}.learn-fan .learn-n-mgrs circle{fill:#a3470b}.learn-fan>circle{fill:currentColor}
@@ -110,3 +111,4 @@ i.learn-n-true{background:#2e7d32}i.learn-n-grid{background:#0b57d0}i.learn-n-mg
 .learn-norths text{paint-order:stroke;stroke:var(--surface);stroke-width:4px}
 .learn-scroll{overflow-x:auto}.learn-scroll svg{min-width:480px}
 .learn-theory>.learn-wide{margin-top:16px}.learn-pair+:is(p,h3){margin-top:16px}
+.learn-card>.learn-field select{width:100%;max-width:420px}

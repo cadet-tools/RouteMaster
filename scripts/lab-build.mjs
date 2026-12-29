@@ -3,7 +3,7 @@
 import { readFile } from 'node:fs/promises';
 
 export const labFiles = {
-    ...Object.fromEntries(['symbols', 'exercises', 'practical', 'symbols-train', 'pictures', 'terrain', 'trainer', 'topics', 'topics-more'].map(name => [name + '.js', 'apps/learning-content/' + name + '.js'])), 'learning.css': 'apps/learning-content/learning.css',
+    ...Object.fromEntries(['symbols', 'symbols-studio', 'exercises', 'practical', 'symbols-train', 'pictures', 'terrain', 'trainer', 'topics', 'topics-more'].map(name => [name + '.js', 'apps/learning-content/' + name + '.js'])), 'learning.css': 'apps/learning-content/learning.css',
     ...Object.fromEntries(['calc.js', 'calculators.js', 'kit.js', 'tools.css'].map(name => [name, 'apps/route-tools/' + name])), 'qrcode.js': 'baseline/routecheck/js/vendor/qrcode.js'
 };
 export const leadFiles = Object.fromEntries(['packets.js', 'model.js', 'access.js', 'task.js', 'form.js', 'lab.css'].map(name => [name, 'apps/lab/' + name]));
