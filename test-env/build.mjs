@@ -15,14 +15,14 @@ const script = await readFile(join(root, 'scripts/build-test-site.mjs'), 'utf8')
 const [major, minor, patch] = script.match(/const release = '(\d+\.\d+\.\d+)'/)[1].split('.').map(Number);
 const version = [major, minor, patch * 100000 + count].join('.');
 
-// TEST_ENV=routego: the separate RouteGo address, always with the built-in server and without V2 (docs/TEST-ENV.md).
-const routeGo = process.env.TEST_ENV === 'routego';
-const server = routeGo ? '' : JSON.parse(await readFile(join(root, 'test-env/server.json'), 'utf8')).url;
+// TEST_ENV=routego or routeplay: a module's separate address, always with the built-in server and without V2 (docs/TEST-ENV.md).
+const routeGo = process.env.TEST_ENV === 'routego', routePlay = process.env.TEST_ENV === 'routeplay';
+const server = routeGo || routePlay ? '' : JSON.parse(await readFile(join(root, 'test-env/server.json'), 'utf8')).url;
 
 await rm(out, { recursive: true, force: true });
 await mkdir(site, { recursive: true });
 execFileSync(process.execPath, [join(root, 'scripts/build-test-site.mjs'), join(site, 'RouteMaster')], {
-    stdio: 'inherit', env: { ...process.env, ROUTE_MAP: '1', ROUTE_MAP_ENGINE: engine, ROUTE_TEST_SITE: '1', ROUTE_TEST_SERVER: server, ROUTE_BUILD_VERSION: version } });
+    stdio: 'inherit', env: { ...process.env, ROUTE_MAP: '1', ROUTE_MAP_ENGINE: engine, ROUTE_TEST_SITE: '1', ROUTE_TEST_SERVER: server, ROUTE_BUILD_VERSION: version, ...(routePlay && { ROUTE_PLAY_DEMO: '1' }) } });
 
 // Ready-made courses and the simulated GPS (docs/ROUTEGO-STATUS.md, 11) exist only at the RouteGo test address, before the marks below.
 if (routeGo) {
@@ -60,5 +60,5 @@ await writeFile(join(out, 'code-gs.mjs'), 'export function createServer({ Spread
 
 const lock = JSON.parse(await readFile(join(root, 'engine.lock.json'), 'utf8'));
 await writeFile(join(site, 'versija.json'), JSON.stringify({ version, commit, engine: lock.version, built: new Date().toISOString() }));
-await writeFile(join(site, 'index.html'), (await readFile(join(root, routeGo ? 'test-env/routego/start.html' : 'test-env/start.html'), 'utf8')));
+await writeFile(join(site, 'index.html'), (await readFile(join(root, routeGo || routePlay ? 'test-env/' + process.env.TEST_ENV + '/start.html' : 'test-env/start.html'), 'utf8')));
 console.log('Test environment ' + version + ' (' + commit + '), engine ' + lock.version);

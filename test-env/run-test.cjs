@@ -13,7 +13,7 @@ const stop = error => { console.error(error); process.exit(1); };
 process.on('uncaughtException', stop); process.on('unhandledRejection', stop);
 (async () => {
     const site = process.argv[2].replace(/\/$/, ''), test = require(path.resolve(process.argv[3]));
-    const own = process.env.TEST_ENV === 'routego' ? '' : require('./server.json').url, real = !!own && process.env.TEST_REAL_SERVER === '1';
+    const own = ['routego', 'routeplay'].includes(process.env.TEST_ENV) ? '' : require('./server.json').url, real = !!own && process.env.TEST_REAL_SERVER === '1';
     // The usual arguments close the way to Google's servers altogether; the real server needs it open.
     const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: require('../tests/browser-args.cjs').filter(arg => !real || !arg.startsWith('--host-resolver-rules')) });
     const newContext = browser.newContext.bind(browser);
@@ -23,7 +23,8 @@ process.on('uncaughtException', stop); process.on('unhandledRejection', stop);
     const files = new Map();
     const take = (method, address) => {
         const url = new URL(address), key = method + ' ' + url.pathname;
-        if (!files.has(key)) {
+        // HEAD asks for the server's time (RoutePlay), so an old answer would be wrong.
+        if (method === 'HEAD' || !files.has(key)) {
             fetched++;
             files.set(key, fetch(url, { method, headers: { cookie }, redirect: 'manual' }).then(async answer => {
                 if (answer.status === 429) stop(Error('Cloudflare refuses requests (429): ' + (await answer.text()).slice(0, 80)));

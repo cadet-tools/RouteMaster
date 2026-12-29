@@ -54,6 +54,8 @@ async function file(request, env, url) {
     response = new Response(response.body, response);
     response.headers.set('cache-control', 'private, no-cache');
     response.headers.set('x-robots-tag', 'noindex, nofollow');
+    // RoutePlay compares the phone's clock with this; Cloudflare adds it online, wrangler dev does not.
+    response.headers.set('date', new Date().toUTCString());
     return response;
 }
 
