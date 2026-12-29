@@ -1,5 +1,11 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-29 · Koplietot var arī publicētu nodarbību (5.19.511)
+
+- Publicētas nodarbības lapā «Vērtēšana un laiks» poga «Koplietot kartīti ar vērtējumu» bija pelēka, tāpēc nodarbību kolēģim no turienes nevarēja nodot un ceļvedis tur apstājās. Tagad poga ir paziņojuma rindā un darbojas; iestatījumi paliek fiksēti. Kļūda bija arī 5.19.509.
+- Ceļveža pamācība «Režģa krāsa un kartes izskats» atver karti, kurā režģis var būt; ja tā nav, pasaka, ko darīt. Līdz šim tā varēja apstāties pie kartes, kurai ir tikai mērogs.
+- Pārbaude: `guide` pa daļām (vadītāja soļi, kartes, telefons, logs), `own-session`.
+
 ## 2026-12-29 · Jebkurš mērogs un koordinātu noteicējs; noteicēja un lineāla jaunais izskats (5.19.510)
 
 Īpašnieka prasība: rīku nedrīkst ierobežot trīs noteicēji, matemātikai jābūt dzinējā, visam jābūt konfigurējamam, un līdzšinējā lietošana nemainās. Dzinējs 0.37.0.

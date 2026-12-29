@@ -10,6 +10,9 @@ const edits = {
         `if ((publishedGroup() && groupSettingInput(t) && !${own}) || (activeRecord()?.cardId && !standalone && !previewMode && (t.id === 'title' || d.ref !== undefined && !${own}))) return;`, 2]],
     'js/ui/instructor.js': [
         ["return publishedGroup() ? uiText`<div class=\"notice\"><span>Publicētās", `return ${own} ? \`<div class="notice"><span>\${uiText('${NOTE}')}</span>\${btn(uiText('Grupas'), 'page', 'qr', '', 'sm')}</div>\` : publishedGroup() ? uiText\`<div class="notice"><span>Publicētās`],
+        // Giving a session to a colleague changes no setting, so its button stands outside the fixed fields.
+        ["Publicētās nodarbības iestatījumi ir fiksēti.</span>${btn(uiText('Grupas'), 'page', 'qr', '', 'sm')}</div>`", "Publicētās nodarbības iestatījumi ir fiksēti.</span>${btn(uiText('Grupas'), 'page', 'qr', '', 'sm')}${page === 'settings' ? btn(icon('share') + uiText('Koplietot kartīti ar vērtējumu'), 'shareCard', '', 'sm') : ''}</div>`"],
+        ["${btn(icon('share') + uiText('Koplietot kartīti ar vērtējumu'), 'shareCard', '', 'sm')}</div><p class=\"muted\">Šie", `\${publishedGroup() && !${own} ? '' : btn(icon('share') + uiText('Koplietot kartīti ar vērtējumu'), 'shareCard', '', 'sm')}</div><p class="muted">Šie`],
         ["<fieldset class=\"session-settings\" ${publishedGroup() ? 'disabled' : ''}>", `<fieldset class="session-settings" \${publishedGroup() && !${own} ? 'disabled' : ''}>`],
         ["data-k=\"${k}\" ${activeRecord()?.cardId ? 'readonly' : ''}", `data-k="\${k}" \${activeRecord()?.cardId && !${own} ? 'readonly' : ''}`]
     ],
