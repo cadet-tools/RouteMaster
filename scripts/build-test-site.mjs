@@ -542,7 +542,7 @@ async function addTaskMap(dir) {
 async function buildGoPages() {
     const dir = join(target, 'routego'), run = join(dir, 'run'), at = '?v=' + version, engineAt = '?v=' + createHash('sha256').update(mapEngineCode).digest('hex').slice(0, 12);
     await mkdir(join(dir, 'assets'), { recursive: true }); await mkdir(run);
-    for (const name of ['index.html', 'go.css', 'ui.js', 'model.js', 'store.js', 'leader.js', 'run/index.html', 'run/run.js', 'run/sw.js']) await cp(new URL('apps/go/' + name, root), join(dir, name));
+    for (const name of ['index.html', 'go.css', 'ui.js', 'model.js', 'store.js', 'leader.js', 'run/index.html', 'run/session.js', 'run/run.js', 'run/sw.js']) await cp(new URL('apps/go/' + name, root), join(dir, name));
     await cp(new URL('apps/tools/context.js', root), join(dir, 'context.js'));
     await cp(new URL('js/vendor/qrcode.js', source), join(dir, 'qrcode.js'));
     await cp(new URL('js/vendor/jsQR.js', source), join(dir, 'jsQR.js'));
