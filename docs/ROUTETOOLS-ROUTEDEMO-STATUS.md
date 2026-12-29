@@ -50,9 +50,9 @@ V2 funkciju salīdzinājums pa rindām: [ROUTEDEMO-ROUTETOOLS.md, 2. sadaļa](RO
 | Tie paši un `smoke.mjs` pret lokālu testa vidi (`wrangler dev`) | zaļi |
 | `tests/guide.cjs`: visi esošie un 9 jaunie scenāriji, telefons, logs visos rīkos | zaļi; «colleague» vienreiz krita, kad paralēli gāja četri testi, atkārtoti divreiz zaļš |
 | V2 `route.browser.js` 5/5; V2 pārlūka komplekts pēc kopīgo failu izmaiņām | zaļi |
-| Testa vide tiešsaistē: `smoke.mjs`, `route-tools`, `route-demo` | zaļi |
-| RouteMaster [PR 97](https://github.com/cadet-tools/RouteMaster/pull/97) `baseline` | zaļš |
-| V2 [PR 48](https://github.com/cadet-tools/virtual-compass-v2/pull/48) ātrie testi | **viens krīt**: «kalibrēšanas kļūda sakrīt ar roku izrēķināto» (gaida 10, ir 4,45). Tas pats krīt arī bāzē `b1b03a6`; šis zars dzinēju un šo testu nav mainījis, tāpēc to izlemj dzinēja zars |
+| Testa vide tiešsaistē: `smoke.mjs`, `route-tools`, `route-demo` (12-29, `f0aa968`) | zaļi |
+| RouteMaster [PR 97](https://github.com/cadet-tools/RouteMaster/pull/97) `baseline` | zaļš commit `10c77d9`; pēc tam nav palaists (13. sadaļa) |
+| V2 [PR 48](https://github.com/cadet-tools/virtual-compass-v2/pull/48) ātrie testi | **viens krīt**: «kalibrēšanas kļūda sakrīt ar roku izrēķināto» (gaida 10, ir 4,45). Tas pats krīt arī bāzē `b1b03a6`; šis zars dzinēju un šo testu nav mainījis, tāpēc to izlemj dzinēja zars. No 12-29 krīt arī «līnijas: vidējā izmērā kā zīmējumā»: dzinēja zars pa to laiku ir 0.37.0, un tests krīt arī tajā pašā (`bd988b6`) |
 | `tests/branding.cjs` parastajai būvei un būvei ar abiem moduļiem | zaļi |
 | Būve bez `ROUTE_TOOLS_DEMO` pret bāzi | atšķiras tikai ceļveža faili `guide.js` un `guide-content.js` |
 
@@ -125,11 +125,16 @@ Atver testa adresi datorā pie tāfeles vai projektora, pēc tam 9. punktu atkā
 
 ## 12. Atvērtie īpašnieka lēmumi
 
-- Četru jauno tēmu metodika un seši jautājumi [auditā](ROUTETOOLS-ROUTEDEMO-AUDIT.md#4-mācību-tēmu-metodiskā-pašpārbaude) (L10 vairs neattiecas: nenoskaidroti attēli nav lietoti).
+- Seši metodikas jautājumi ir atbildēti un ieviesti ([lēmumi](LEARNING-MATERIALS.md#1-tēmas)).
+- Apzīmējumu avoti un tiesības: [trūkstošie dokumenti](MAP-SYMBOLS.md#5-avoti-tiesības-un-trūkstošie-dokumenti). Bez tiem nākamās sistēmas nesāk.
 - Kad slēgt V2 vidi (L13) un kur pastāvīgi dzīvo tāfeles pirmkods (L14).
 
 ## 13. Nākamā darbība
 
 PR melnraksti: RouteMaster [97](https://github.com/cadet-tools/RouteMaster/pull/97) (bāze ir Studio zars) un V2 [48](https://github.com/cadet-tools/virtual-compass-v2/pull/48) (bāze ir dzinēja zars). Neapvienot pirms aprobācijas.
+
+PR 97 no 12-29 ir konflikts ar jaunāko Studio zaru (`7c627d6`) tikai failā `docs/WORK-LOG.md`: patur abu pušu ierakstus. Kamēr konflikts ir, GitHub šim PR nepalaiž `baseline`; pēdējais zaļais ir commit `10c77d9`. Bāzi zarā neiepludina bez īpašnieka ziņas.
+
+RouteLab izstrādā atsevišķā zarā no commit `f0aa968` (V2 `bfd2672`); tā formas `exercises.js`, `trainer.js` un `terrain.js` (`633d291`) ir pārņemtas šeit. Par izmaiņām `apps/learning-content` jāpaziņo tam zaram.
 
 Sagaidīt aprobācijas piezīmes un labot tās šajā pašā zarā. Citu darbu bez jauna uzdevuma nesākt.

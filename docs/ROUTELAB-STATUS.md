@@ -6,7 +6,7 @@ Atjaunots 2026-12-29. Zars `claude/project-thread-vvah3j`. Uzdevums: RouteLab pa
 
 | Kas | Vērtība |
 |---|---|
-| RouteMaster | `f0aa9684ab0d35deabcc22a2384ee2920ae025b0` (zars `claude/project-thread-8yfqub`, PR 97) |
+| RouteMaster | `f0aa9684ab0d35deabcc22a2384ee2920ae025b0` (zars `claude/project-thread-8yfqub`, PR 97); 2026-12-29 saskaņoti pārņemts `00f26b2` (apzīmējumi, teorija, pielaides) |
 | virtual-compass-v2 | `bfd2672f4a63523c47553495f25a0c0d4459ef94` (PR 48) |
 | Dzinējs | 0.32.0, SHA-256 kā `engine.lock.json`; no avota pārbūvēts un sakrīt |
 | Tāfeles pakotne | kā `demo.lock.json`; pārbūvēta un sakrīt |
@@ -35,12 +35,12 @@ Tikai demonstrācijai paliek: tāfele, kamera un projektora režīms, nolasījum
 | Posms | Kas ir |
 |---|---|
 | L2 | Dalībnieka lapa `routelab/`: sākums, deviņas tēmas, teorija, demonstrācija, ceļvedis, gaišs un tumšs, LV un EN, telefons, instalēšana un darbs bez interneta |
-| L3 | 16 ģeneratori (8 esošie un 8 jauni `practical.js`), četri režīmi, padomi, risinājumi, progress no īstām atbildēm, turpināšana pēc pārlādes |
+| L3 | 19 ģeneratori (8 esošie, 8 jauni `practical.js`, 3 jauni `symbols-train.js`), četri režīmi, padomi, risinājumi, progress no īstām atbildēm, turpināšana pēc pārlādes |
 | L4 | Četri uzdevumu veidi darba kartē ar dzinēja kompasu, noteicēju, lineālu un transportieri; mērogi 1:10 000–1:50 000; simulētais režģis; noteicēja mērogu un kompasu var pielāgot pats |
 | L5 | Vadītāja lapa `routelab-lead/`: noteikumi, profili, izdošana ar saiti, QR vai datni, rezultāti, tēmu salīdzinājums, CSV, atkārtots treniņš, piekļuves koda paraugs |
 | L6 | `lab.result`, vērtēšana vadītāja ierīcē, kontrolēts darbs bez atbildēm, saņemšana RouteMaster, kopija un Drive apvienošana (būves ielāps) |
 
-Vadītāja iestatījumi: tēmas, skaits, grūtība, kartes mērogi, režģis, atļautie un obligātie instrumenti, noteicēja mērogs un kompass (automātiski vai pats), vai drīkst mainīt instrumentu iestatījumus, kalkulators, padomi, kļūdas, risinājums, mēģinājumi uzdevumā un darbā, laiks, termiņš, punkti, gaitas un kopsavilkuma rādīšana.
+Vadītāja iestatījumi: tēmas, apzīmējumu sistēma, izdevums un grupas, skaits, grūtība, kartes mērogi, režģis, atļautie un obligātie instrumenti, noteicēja mērogs un kompass (automātiski vai pats), vai drīkst mainīt instrumentu iestatījumus, kalkulators, padomi, kļūdas, risinājums, mēģinājumi uzdevumā un darbā, laiks, termiņš, punkti, gaitas un kopsavilkuma rādīšana.
 
 **Pielaides** ir noklusējumi, ko vadītājs maina (īpašnieka lēmums 2026-12-29). Secība: uzdevumu veids, tad visi leņķi vai visa karte, tad bibliotēkas noklusējums. Kartes pielaidi raksta mm kartē un pārrēķina pēc uzdevuma mēroga. Grūtības pakāpei saglabā savu profilu. Dalībnieka atsūtītu pielaidi nelieto.
 
@@ -49,6 +49,7 @@ Vadītāja iestatījumi: tēmas, skaits, grūtība, kartes mērogi, režģis, at
 | Fails | Uzdevums |
 |---|---|
 | `apps/learning-content/practical.js`, `topics-more.js` | jaunie ģeneratori un tēmas `norths`, `relief`, `movement` kopīgajā bibliotēkā; RouteDemo tos vēl neielādē |
+| `apps/learning-content/symbols-train.js` | apzīmējumu ģeneratori no `routeSymbols`; sistēma, versija un grupas ir parametri |
 | `apps/lab/model.js` | visi noteikumi bez lapas: norise, vērtēšana, progress, izdošana, rezultāts |
 | `apps/lab/task.js`, `run.js`, `form.js`, `store.js`, `main.js` | dalībnieka saskarne un krātuve |
 | `apps/lab/packets.js`, `access.js` | saites un šifrēšana; piekļuves noteikumi |
@@ -69,8 +70,7 @@ Visi formāti ir **priekšlikums** (L8 vēl atvērts); lauki aprakstīti [ROUTE-
 
 ## 7. Nav izdarīts
 
-- **Oficiālie apzīmējumi** (īpašnieka lēmums 2026-12-29): izdomātās zīmes nav mācību standarts. Kopīgo bibliotēku `routeSymbols` veido RouteTools un RouteDemo pavediens; RouteLab uz tās būvēs `symbols-train.js` (attēls uz nosaukumu, nosaukums uz zīmi, zīme un objekts dabā, LĢIA un sporta kartes salīdzinājums, kontrolpunktu leģendas, karšu krāsas) un vadītāja izvēli: sistēma, izdevums, kategorijas. Līdz tam tēmā ir redzams brīdinājums.
-- **Teorijas papildinājumi** (LKS-92 un MGRS režģa ziemeļi, MGRS ciparu nogriešana, X un Y apzīmējumi): raksta tas pats pavediens, šeit pārņem commit.
+- **Apzīmējumi:** ir treniņi no kopīgās bibliotēkas ([MAP-SYMBOLS.md](MAP-SYMBOLS.md)): nosaukums pēc zīmes, zīme pēc nosaukuma, grupa, krāsa; vadītājs izvēlas sistēmu, izdevumu un grupas. Pagaidām ir tikai LĢIA 1:50 000, un tās izdevums vēl jāapstiprina īpašniekam. Nav: zīme un objekts dabā (vajag fotogrāfijas ar tiesībām), LĢIA un sporta kartes salīdzinājums un kontrolpunktu leģendas (vajag IOF un LOF sistēmas). Jauna sistēma bibliotēkā izvēlē parādās pati.
 - **Studio karte uzdevumā:** pagaidām tikai izdomātā lapa. Nākamais solis ir `routeSurfaces.studio` lasīšanai ar noteiktu versiju; Studio oriģinālu nemaina.
 - **Attālināta nodošana caur serveri:** rezultātu nodod ar QR, tekstu vai datni. Serverim vajag jaunu `Code.gs` versiju.
 - **RouteAction:** paplašinājuma vieta ir `extend()` ģeneratoriem un `lab.result.answers[]`; pats modulis nav sākts.
@@ -135,6 +135,6 @@ Vajag vadītāja ierīci un dalībnieka ierīci (telefonu).
 
 ## 13. Nākamie soļi
 
-1. Pārņemt `apps/learning-content` commit no RouteTools un RouteDemo zara (pielaides lauks, apzīmējumi, teorija) un uzbūvēt apzīmējumu treniņus.
+1. Jaunas apzīmējumu sistēmas (IOF, LOF, LĢIA 1:10 000), kad tās ir bibliotēkā: salīdzinājuma un kontrolpunktu leģendu ģeneratori.
 2. Testa adrese pēc atļaujas un praktiskā aprobācija (11. sadaļa).
 3. Studio karte uzdevumā; universālais noteicējs, kad tas ir dzinējā.

@@ -1,10 +1,10 @@
 // RouteLab noteikumi bez lapas un bez pārlūka: treniņa iestatījumi, norise, progress, piešķirts uzdevums, rezultāts un vērtēšana.
 // To pašu lieto dalībnieka lapa, vadītāja lapa un RouteMaster. Datu apraksts: docs/ROUTELAB-STATUS.md.
 const routeLab = (() => {
-    const X = typeof routeExercises !== 'undefined' ? routeExercises : require('../learning-content/practical.js');
+    const X = typeof routeExercises !== 'undefined' ? routeExercises : (require('../learning-content/practical.js'), require('../learning-content/symbols-train.js')), SIGNS = typeof routeSymbols !== 'undefined' ? routeSymbols : require('../learning-content/symbols.js');
     // Tēmas mācīšanās secībā. `practical` ir uzdevumi kartē ar instrumentiem.
     const TOPICS = [
-        ['topo-maps', ['grid-square']], ['topo-symbols', ['symbol-name']], ['relief', ['contour-height', 'slope-percent']], ['scale', ['scale-length'], ['map-distance']],
+        ['topo-maps', ['grid-square']], ['topo-symbols', ['symbol-name', 'symbol-pick', 'symbol-category', 'symbol-colour']], ['relief', ['contour-height', 'slope-percent']], ['scale', ['scale-length'], ['map-distance']],
         ['azimuth', ['azimuth-object', 'azimuth-find']], ['grid-bearing', ['grid-bearing-measure'], ['map-bearing']], ['norths', ['north-convert']],
         ['coordinates', ['coordinates-read'], ['map-coordinates', 'map-plot']], ['movement', ['pace-count', 'march-time']]
     ].map(([id, generators, practical = []]) => ({ id, generators, practical }));
@@ -36,13 +36,18 @@ const routeLab = (() => {
     const flag = (value, otherwise) => typeof value === 'boolean' ? value : otherwise;
     // Pielaide atsevišķam uzdevumu veidam: kartes uzdevumiem mm kartē, pārējiem atbildes vienībās. Tukšs lauks nozīmē noklusējumu.
     const own = raw => { const out = {}; for (const id of GENERATORS) { const v = X.generators[id].input === 'choice' ? null : num(raw?.[id], 0, 1000, null); if (v !== null) out[id] = v; } return Object.keys(out).length ? { own: out } : {}; };
+    // Apzīmējumu sistēma vienmēr ar konkrētu izdevumu, lai jauna versija jau izdotu darbu nemaina. `categories: null` ir visas grupas.
+    function signs(raw) {
+        const all = SIGNS.systems(), system = all.find(x => x.id === raw?.system && x.version === raw.version) || all.find(x => x.id === SIGNS.DEFAULT.system && x.version === SIGNS.latest(SIGNS.DEFAULT.system)), ids = system.categories.map(c => c.id), list = some(raw?.categories, ids, ids);
+        return { system: system.id, version: system.version, categories: list.length === ids.length ? null : list };
+    }
     // Jebkurus iestatījumus pārvērš derīgos. Nezināmos laukus atmet, tāpēc svešs fails neko lieku neienes.
     function config(raw = {}) {
         const c = raw && typeof raw === 'object' ? raw : {}, d = DEFAULTS, strict = c.control === 'strict';
         const out = {
             v: 1, topics: some(c.topics, TOPICS.map(topic => topic.id), d.topics), practical: flag(c.practical, d.practical), count: Math.round(num(c.count, 1, 50, d.count)), level: Math.round(num(c.level, 1, 3, d.level)), scales: some(c.scales, MAP_SCALES, d.scales),
             sim: c.sim && REAL_SCALES.includes(c.sim.realScale) && SCALES.includes(c.sim.scale) && c.sim.scale > c.sim.realScale ? { realScale: c.sim.realScale, scale: c.sim.scale } : null,
-            tools: Array.isArray(c.tools) ? TOOLS.filter(id => c.tools.includes(id)) : [...TOOLS], required: [], reader: c.reader === 'choose' ? 'choose' : 'auto', compass: c.compass === 'manual' ? 'manual' : 'auto', changeTools: flag(c.changeTools, d.changeTools),
+            symbols: signs(c.symbols), tools: Array.isArray(c.tools) ? TOOLS.filter(id => c.tools.includes(id)) : [...TOOLS], required: [], reader: c.reader === 'choose' ? 'choose' : 'auto', compass: c.compass === 'manual' ? 'manual' : 'auto', changeTools: flag(c.changeTools, d.changeTools),
             calculator: flag(c.calculator, d.calculator), hints: !strict && flag(c.hints, d.hints), showErrors: !strict && flag(c.showErrors, d.showErrors), solution: strict ? 'never' : ['never', 'each', 'end'].includes(c.solution) ? c.solution : d.solution,
             tries: Math.round(num(c.tries, 1, 10, d.tries)), attempts: Math.round(num(c.attempts, 0, 20, d.attempts)), limitMin: Math.round(num(c.limitMin, 0, 480, d.limitMin)),
             tolerance: { angle: num(c.tolerance?.angle, .1, 30, null), mapMm: num(c.tolerance?.mapMm, .1, 10, null), ...own(c.tolerance?.own) }, points: num(c.points, .5, 100, d.points), progress: flag(c.progress, d.progress), summary: ['none', 'score', 'detail'].includes(c.summary) ? c.summary : d.summary, control: strict ? 'strict' : 'open', same: strict || flag(c.same, d.same)
@@ -76,7 +81,7 @@ const routeLab = (() => {
     // ---------- Norise ----------
     function make(c, n, seed, mode) {
         const list = generatorsOf(c); if (!list.length) throw Object.assign(Error('empty'), { code: 'empty' });
-        const generator = list[n % list.length], params = { level: c.level, scales: c.scales, ...(c.simulation && { sim: c.simulation }) };
+        const generator = list[n % list.length], params = { level: c.level, scales: c.scales, ...(c.simulation && { sim: c.simulation }), ...(topicOf(generator) === 'topo-symbols' && { system: c.symbols.system, version: c.symbols.version, ...(c.symbols.categories && { categories: c.symbols.categories }) }) };
         const exercise = X.create(generator, seed, { mode, params }), { right, ...spec } = X.key(exercise, { tolerance: toleranceFor(c, exercise) });
         return { exercise, spec };
     }
@@ -179,6 +184,7 @@ const routeLab = (() => {
     function readTask(value) {
         const bad = code => { throw Object.assign(Error(code), { code }); };
         if (value?.kind !== 'lab.task') bad('not-task'); if (value.version !== 1) bad('newer'); if (!TASK_ID.test(value.id || '') || !value.rules || typeof value.ek !== 'string') bad('not-task');
+        const set = value.rules.symbols; if (set && !SIGNS.systems().some(x => x.id === set.system && x.version === set.version)) bad('newer');
         const rules = resolved(value.rules, value.rules.simulation);
         if (value.rulesId !== digest(value.rules) || digest(rules) !== value.rulesId) bad('changed');
         if (rules.control === 'strict' && !(Array.isArray(value.sheets) && value.sheets.length === rules.count)) bad('not-task');

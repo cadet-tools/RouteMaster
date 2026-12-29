@@ -3,7 +3,7 @@
 import { readFile } from 'node:fs/promises';
 
 export const labFiles = {
-    ...Object.fromEntries(['exercises', 'practical', 'pictures', 'terrain', 'trainer', 'topics', 'topics-more'].map(name => [name + '.js', 'apps/learning-content/' + name + '.js'])), 'learning.css': 'apps/learning-content/learning.css',
+    ...Object.fromEntries(['symbols', 'exercises', 'practical', 'symbols-train', 'pictures', 'terrain', 'trainer', 'topics', 'topics-more'].map(name => [name + '.js', 'apps/learning-content/' + name + '.js'])), 'learning.css': 'apps/learning-content/learning.css',
     ...Object.fromEntries(['calc.js', 'calculators.js', 'kit.js', 'tools.css'].map(name => [name, 'apps/route-tools/' + name])), 'qrcode.js': 'baseline/routecheck/js/vendor/qrcode.js'
 };
 export const leadFiles = Object.fromEntries(['packets.js', 'model.js', 'access.js', 'task.js', 'form.js', 'lab.css'].map(name => [name, 'apps/lab/' + name]));
@@ -53,6 +53,6 @@ export const patch = {
 };
 // Viss, kas RouteMaster vajadzīgs vērtēšanai, vienā slēgtā gabalā, lai nosaukumi nesajūk ar RouteMaster kodu.
 export async function masterBundle(root, packets) {
-    const parts = await Promise.all(['apps/route-tools/calc.js', 'apps/learning-content/terrain.js', 'apps/learning-content/exercises.js', 'apps/learning-content/practical.js', 'apps/lab/packets.js', 'apps/lab/model.js', 'apps/lab-lead/master.js'].map(path => source(root, path)));
+    const parts = await Promise.all(['apps/route-tools/calc.js', 'apps/learning-content/terrain.js', 'apps/learning-content/symbols.js', 'apps/learning-content/exercises.js', 'apps/learning-content/practical.js', 'apps/learning-content/symbols-train.js', 'apps/lab/packets.js', 'apps/lab/model.js', 'apps/lab-lead/master.js'].map(path => source(root, path)));
     return 'const { routeLab, routeLabMaster } = (() => {\n' + once(parts.join('\n'), '/* ROUTE_PACKETS */', packets) + '\nreturn { routeLab, routeLabMaster };\n})();\n';
 }

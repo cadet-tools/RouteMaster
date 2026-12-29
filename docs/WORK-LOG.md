@@ -4,11 +4,19 @@
 
 Virs RouteTools un RouteDemo zara (`f0aa968`); publiskajā būvē nav, ieslēdz tikai `ROUTE_LAB=1`. Stāvoklis, riski un aprobācijas instrukcija: [ROUTELAB-STATUS.md](ROUTELAB-STATUS.md).
 
-- **Dalībniekam**: deviņas tēmas, 16 ģeneratori, mācīšanās, treniņš, pašpārbaude, darbs kartē ar instrumentiem, progress, ceļvedis, bezsaiste.
+- **Dalībniekam**: deviņas tēmas, 19 ģeneratori, mācīšanās, treniņš, pašpārbaude, darbs kartē ar instrumentiem, progress, ceļvedis, bezsaiste.
 - **Vadītājam**: noteikumi un profili, pielaides katram uzdevumu veidam (īpašnieka lēmums: tās ir noklusējumi), izdošana, saņemšana RouteMaster, salīdzinājums, CSV, piekļuves koda paraugs.
 - **Kontrolēts darbs**: dalībnieka datnē nav atbilžu; vērtē vadītāja ierīce.
 - **Tests** `tests/route-lab.cjs`; ceļvedī trīs scenāriji.
-- **Atvērts**: oficiālo apzīmējumu bibliotēka un treniņi, Studio karte uzdevumā, universālais noteicējs, praktiskā aprobācija.
+- **Apzīmējumi**: pārņemta kopīgā LĢIA bibliotēka (`00f26b2`), trīs jauni uzdevumu veidi, vadītājs izvēlas sistēmu un grupas.
+- **Atvērts**: citas apzīmējumu sistēmas, Studio karte uzdevumā, universālais noteicējs, praktiskā aprobācija.
+
+## 2026-12-29 · Metodikas lēmumi un oficiālie karšu apzīmējumi (zars `claude/project-thread-8yfqub`)
+
+- **Jauna kopīga bibliotēka** `apps/learning-content/symbols.js`: 85 LĢIA 1:50 000 zīmes pārzīmētas no leģendas. Izdomātās mācību zīmes izņemtas no tēmas, uzdevumiem (`symbol-name` 3) un mācību kartes. Sistēmas, avoti, tiesības un trūkstošie dokumenti: [MAP-SYMBOLS.md](MAP-SYMBOLS.md).
+- **Teorija**: LKS-92 un MGRS režģa ziemeļi ar shēmu un demonstrāciju; MGRS ciparu nogriešana; oficiālie x un y; LKS-2020. Noteicēja zīmējuma iedaļas nāk no dzinēja.
+- **Pielaides** ir maināms noklusējums. No RouteLab zara (`633d291`) pārņemtas `exercises.js`, `trainer.js` un `terrain.js` formas, lai būtu viens variants.
+- **Pārbaudīts** automātiski: `route-demo`, `route-tools`, `tools-matrix`, 160 000 uzdevumu pārrēķins, ekrāni datoram un telefonam. **Atvērts**: leģendas izdevuma apstiprinājums, izmantošanas tiesības, praktiskā aprobācija.
 
 ## 2026-12-29 · RouteTools un RouteDemo: funkcionālais audits (zars `claude/project-thread-8yfqub`)
 

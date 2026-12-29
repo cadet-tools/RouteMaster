@@ -3,6 +3,7 @@
 const routeExercises = (() => {
     const C = typeof routeCalc !== 'undefined' ? routeCalc : require('../route-tools/calc.js');
     const terrain = typeof routeTerrain !== 'undefined' ? routeTerrain : require('./terrain.js');
+    const S = typeof routeSymbols !== 'undefined' ? routeSymbols : require('./symbols.js'), sign = (g, id) => S.get(id, { system: g.system, version: g.systemVersion });
     // Izdomātās lapas kreisais apakšējais stūris LKS-92; tāds pats kā RouteTools demonstrācijas lapai.
     const ORIGIN = { e: 501000, n: 302000 };
     const pick = (random, list) => list[Math.floor(random() * list.length)];
@@ -11,14 +12,6 @@ const routeExercises = (() => {
     function generator(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
     const n = (value, en, digits = 2) => C.format(value, { digits, en }), say = (en, lv, english) => en ? english : lv;
 
-    // Zīmes ir šīs bibliotēkas izdomātajai kartei; īstā kartē nozīmi nosaka tās leģenda.
-    const SYMBOLS = {
-        forest: ['Mežs', 'Forest'], marsh: ['Purvs', 'Marsh'], lake: ['Ezers', 'Lake'], river: ['Upe', 'River'], stream: ['Strauts', 'Stream'],
-        road: ['Autoceļš', 'Road'], track: ['Meža ceļš', 'Forest track'], path: ['Taka', 'Path'], power: ['Elektrolīnija', 'Power line'], bridge: ['Tilts', 'Bridge'],
-        building: ['Ēka', 'Building'], church: ['Baznīca', 'Church'], tower: ['Tornis', 'Tower'], contour: ['Horizontāle', 'Contour line'], height: ['Augstuma punkts', 'Spot height']
-    };
-    // Šīs zīmes atšķiras tikai ar līnijas platumu vai svītras garumu. Vienu pašu bez salīdzinājuma tās neatšķir, tāpēc kopā variantos neliek.
-    const ALIKE = { river: 'stream', stream: 'river', track: 'path', path: 'track' };
     const NORTHS = { grid: ['direkcijas leņķis', 'grid bearing'], true: ['īstais azimuts', 'true azimuth'], magnetic: ['magnētiskais azimuts', 'magnetic azimuth'] };
     const bearing = ({ from, to }) => C.turn(Math.atan2(to[0] - from[0], to[1] - from[1]) * 180 / Math.PI);
 
@@ -58,11 +51,19 @@ const routeExercises = (() => {
             prompt: (g, en) => say(en, 'Nosakiet punkta A LKS-92 koordinātas metros.', 'Find the LKS-92 coordinates of point A in metres.'),
             hint: (g, en) => say(en, 'Vispirms nolasiet kreiso režģa līniju (E) un apakšējo režģa līniju (N), tad pieskaitiet metrus kvadrāta iekšienē.', 'First read the grid line on the left (E) and the grid line below (N), then add the metres inside the square.'),
             explain(g, en, tolerance) { const a = GENERATORS['coordinates-read'].answer(g), line = v => Math.floor(v / 1000) * 1000; return [`E: ${n(line(a.e))} + ${n(a.e - line(a.e))} = ${n(a.e)} m.`, `N: ${n(line(a.n))} + ${n(a.n - line(a.n))} = ${n(a.n)} m.`, say(en, `Atbilde der, ja katra koordināta kļūdās ne vairāk par ${n(tolerance, en)} m: kartē 1:25 000 tas ir ${n(tolerance / 25, en)} mm.`, `Each coordinate may be off by up to ${n(tolerance, en)} m: that is ${n(tolerance / 25, en)} mm on a 1:25 000 map.`)]; } },
-        'symbol-name': { topic: 'topo-symbols', version: 2, input: 'choice', tools: [], title: ['Ko nozīmē zīme', 'What a symbol means'],
-            make(random, p) { const symbol = pick(random, Object.keys(SYMBOLS)); return { symbol, choices: shuffle(random, [symbol, ...shuffle(random, Object.keys(SYMBOLS).filter(id => id !== symbol && id !== ALIKE[symbol])).slice(0, p.level === 1 ? 2 : p.level === 3 ? 5 : 3)]) }; },
-            answer: g => g.choices.indexOf(g.symbol), options: (g, en) => g.choices.map(id => SYMBOLS[id][en ? 1 : 0]),
+        // Zīmes ir no kopīgās apzīmējumu bibliotēkas (symbols.js). Uzdevumā ir sistēma un tās versija, tāpēc vecs uzdevums rāda to pašu zīmi.
+        'symbol-name': { topic: 'topo-symbols', version: 3, input: 'choice', tools: [], title: ['Ko nozīmē zīme', 'What a symbol means'],
+            make(random, p) {
+                const system = p.system || S.DEFAULT.system, systemVersion = p.version || S.latest(system), all = S.list({ system, version: systemVersion }), pool = all.filter(x => !p.categories || p.categories.includes(x.category));
+                if (!pool.length) throw Object.assign(Error('symbol-category'), { code: 'symbol-category' });
+                // Vienu pašu bez salīdzinājuma neatšķir zīmes, kas atšķiras tikai ar platumu vai svītras garumu, tāpēc tās kopā variantos neliek.
+                const symbol = pick(random, pool), fits = x => x.id !== symbol.id && !symbol.alike.includes(x.id), near = shuffle(random, pool.filter(fits)), close = p.level === 3 ? near.filter(x => x.category === symbol.category) : near;
+                const others = [...new Set([...close, ...near, ...shuffle(random, all.filter(fits))].map(x => x.id))].slice(0, p.level === 1 ? 2 : p.level === 3 ? 5 : 3);
+                return { system, systemVersion, symbol: symbol.id, choices: shuffle(random, [symbol.id, ...others]) };
+            },
+            answer: g => g.choices.indexOf(g.symbol), options: (g, en) => g.choices.map(id => sign(g, id).title[en ? 1 : 0]),
             prompt: (g, en) => say(en, 'Ko nozīmē šī zīme?', 'What does this symbol mean?'),
-            explain: (g, en) => [say(en, `Šī zīme ir: ${SYMBOLS[g.symbol][0].toLowerCase()}.`, `This symbol is: ${SYMBOLS[g.symbol][1].toLowerCase()}.`)] },
+            explain(g, en) { const at = sign(g, g.symbol), system = S.systems().find(x => x.id === g.system && x.version === g.systemVersion), k = en ? 1 : 0; return [`${at.title[k]}. ${at.explain[k]}`, `${system.title[k]}, ${say(en, 'grupa', 'group')} «${system.categories.find(c => c.id === at.category).title[k]}».`]; } },
         'contour-height': { topic: 'topo-maps', version: 2, input: 'number', unit: 'm', tolerance: 0, tools: [], title: ['Augstums pēc horizontālēm', 'Height from contour lines'],
             // Parakstītā horizontāle ir galvenā (resnā), tātad tās augstums dalās ar pieciem soļiem.
             make(random, p) { const step = pick(random, p.level === 1 ? [5, 10] : [2, 5, 10]); return { label: whole(random, 50, 200, step * 5), step, lines: whole(random, p.level === 3 ? 3 : 1, p.level === 1 ? 2 : 4), kind: pick(random, ['hill', 'hollow']) }; },
@@ -79,17 +80,19 @@ const routeExercises = (() => {
     // Uzdevuma ieraksts `lab.exercise`: ar to pašu ierakstu uzdevumu var atkārtot un pārbaudīt vēlāk. Atbildes tajā nav.
     // `params` ir neobligāti (grūtība, mērogi, režģis); bez tiem uzdevums ir tieši tāds pats kā RouteDemo. Ar tiem tos ieraksta uzdevumā,
     // jo tikai sēkla, ģeneratora versija un parametri kopā dod to pašu uzdevumu.
-    function create(id, seed = Math.floor(Math.random() * 2 ** 32), { mode = 'demo', params = null } = {}) {
+    function create(id, seed = Math.floor(Math.random() * 2 ** 32), { mode = 'demo', params = null, tolerance = null } = {}) {
         const g = GENERATORS[id];
         if (!g) throw Object.assign(Error('generator'), { code: 'generator' });
-        return { kind: 'lab.exercise', version: 1, id: id + '-' + (seed >>> 0).toString(36), revision: 1, topic: g.topic, generator: id, generatorVersion: g.version, seed: seed >>> 0, given: g.make(generator(seed), params || {}), expectedUnit: g.unit || null, tools: g.tools, mode, ...(params && { params }) };
+        if (tolerance !== null) usable(tolerance);
+        return { kind: 'lab.exercise', version: 1, id: id + '-' + (seed >>> 0).toString(36), revision: 1, topic: g.topic, generator: id, generatorVersion: g.version, seed: seed >>> 0, given: g.make(generator(seed), params || {}), expectedUnit: g.unit || null, tools: g.tools, mode, ...(params && { params }), ...(tolerance !== null && { tolerance }) };
     }
     // `off` ir kļūda atbildes vienībās; tukša vai nesaprotama atbilde nav kļūda, bet `empty`.
     const check = (exercise, answer, options) => judge(key(exercise, options), answer);
     // Pareizā atbilde ar visu, kas vajadzīgs vērtēšanai. Kontrolētā darbā to glabā tikai vadītāja ierīcē.
-    function key(exercise, { tolerance = null } = {}) { const g = of(exercise); return { input: g.input, circular: !!g.circular, tolerance: allowed(g, exercise.given, tolerance), right: g.answer(exercise.given) }; }
-    // Pielaide var būt atkarīga no kartes mēroga; vadītājs drīkst noteikt savu.
-    const allowed = (g, given, own) => own ?? (typeof g.tolerance === 'function' ? g.tolerance(given) : g.tolerance ?? null);
+    function key(exercise, { tolerance = null } = {}) { const g = of(exercise); return { input: g.input, circular: !!g.circular, tolerance: allowed(g, exercise, tolerance), right: g.answer(exercise.given) }; }
+    // Ģeneratora pielaide ir tikai sākotnējais noklusējums. Secība: padotā vērtība, uzdevumā ierakstītā, noklusējums (tas drīkst būt atkarīgs no kartes mēroga).
+    const usable = value => { if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw Object.assign(Error('tolerance'), { code: 'tolerance' }); return value; };
+    const allowed = (g, { given, tolerance }, own) => { const set = own ?? tolerance ?? null; return set !== null ? usable(set) : typeof g.tolerance === 'function' ? g.tolerance(given) : g.tolerance ?? null; };
     function judge({ input, circular, tolerance, right }, answer) {
         if (input === 'choice') return Number.isInteger(answer) ? { state: answer === right ? 'right' : 'wrong', off: null } : { state: 'empty', off: null };
         const off = input === 'coordinates' ? Math.max(Math.abs(answer?.e - right.e), Math.abs(answer?.n - right.n)) : input === 'place' ? Math.hypot(answer?.x - right.x, answer?.y - right.y) : circular ? (Number.isFinite(answer) ? C.difference(answer, right) : NaN) : Math.abs(answer - right);
@@ -98,11 +101,11 @@ const routeExercises = (() => {
     }
     // Papildu ģeneratori šai pašai bibliotēkai (practical.js). Esošu pārrakstīt nevar.
     function extend(more) { for (const [id, g] of Object.entries(more)) { if (GENERATORS[id]) throw Error('generator ' + id); GENERATORS[id] = g; api.generators[id] = info(id, g); } }
-    const info = (id, g) => ({ id, topic: g.topic, version: g.version, title: g.title, input: g.input, unit: g.unit || null, tools: g.tools, ...(g.practical && { practical: true }) });
+    const info = (id, g) => ({ id, topic: g.topic, version: g.version, title: g.title, input: g.input, unit: g.unit || null, tolerance: g.tolerance ?? null, tools: g.tools, ...(g.practical && { practical: true }) });
     const api = {
-        extend, key, judge, tools: { pick, whole, shuffle, n, say }, ORIGIN, SYMBOLS, OBJECTS, NORTHS, generators: Object.fromEntries(Object.entries(GENERATORS).map(([id, g]) => [id, info(id, g)])), create, check, bearing, terrain,
+        extend, key, judge, tools: { pick, whole, shuffle, n, say }, ORIGIN, OBJECTS, NORTHS, generators: Object.fromEntries(Object.entries(GENERATORS).map(([id, g]) => [id, info(id, g)])), create, check, bearing, terrain,
         answer: exercise => of(exercise).answer(exercise.given), prompt: (exercise, en = false) => of(exercise).prompt(exercise.given, en), hint: (exercise, en = false) => of(exercise).hint?.(exercise.given, en) || '',
-        explain: (exercise, en = false, { tolerance = null } = {}) => of(exercise).explain(exercise.given, en, allowed(of(exercise), exercise.given, tolerance)), options: (exercise, en = false) => of(exercise).options?.(exercise.given, en) || null
+        explain: (exercise, en = false, { tolerance = null } = {}) => of(exercise).explain(exercise.given, en, allowed(of(exercise), exercise, tolerance)), options: (exercise, en = false) => of(exercise).options?.(exercise.given, en) || null
     };
     return api;
 })();

@@ -18,9 +18,9 @@ const routeTrainer = (() => {
             m.svg.append(P.coordinateScale(m, [west, south]));
             if (solved) { const [x, y] = m.at(g.point), [x0] = m.at([west, 0]), [, y0] = m.at([0, south]); m.svg.append(P.s('path', { d: `M${x} ${y0}V${y}H${x0}`, class: 'learn-helper', 'stroke-width': 6 })); }
             m.svg.append(P.point(m, g.point, 'A'));
-            return { node: figure(m.svg, t('Noteicēja nulle ir kvadrāta kreisajā apakšējā stūrī; viena iedaļa ir 50 m.', 'The zero of the scale is in the lower left corner of the square; one division is 50 m.')) };
+            return { node: figure(m.svg, t('Noteicēja nulle ir kvadrāta kreisajā apakšējā stūrī; šim instrumentam viena iedaļa ir ', 'The zero of the scale is in the lower left corner of the square; on this instrument one division is ') + P.division() + ' m.') };
         },
-        'symbol-name': g => ({ node: figure(P.symbol(g.symbol, { named: false })) }),
+        'symbol-name': g => ({ node: figure(P.symbol(g.symbol, { named: false, system: g.system, version: g.systemVersion })) }),
         'contour-height': g => ({ node: figure(P.contours(g)) }),
         'azimuth-object': g => sight([{ object: g.object, azimuth: g.azimuth }], C0(g.azimuth)),
         'azimuth-find': g => sight(g.targets.map((azimuth, i) => ({ object: ['church', 'tower', 'house'][i], azimuth })), 0, true)

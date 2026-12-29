@@ -30,7 +30,7 @@ const labSheets = (() => {
         for (const [n, exercise] of record.exercises.entries()) {
             let picture = null;
             if (record.crops[n]) picture = map(exercise, record.crops[n]);
-            else { const view = routeTrainer.views[exercise.generator]?.(exercise.given, false), svg = view?.node.querySelector('svg'); if (svg) picture = { src: await drawing(svg, exercise.generator === 'symbol-name' ? 480 : exercise.generator === 'contour-height' ? 760 : 1200) }; view?.destroy?.(); }
+            else { const view = routeTrainer.views[exercise.generator]?.(exercise.given, false), svg = view?.node.querySelector('svg'); if (svg) picture = { src: await drawing(svg, ['symbol-name', 'symbol-category'].includes(exercise.generator) ? 480 : exercise.generator === 'symbol-pick' ? 900 : exercise.generator === 'contour-height' ? 760 : 1200) }; view?.destroy?.(); }
             out.push(routeLab.sheetOf(exercise, record.answers[n], picture));
         }
         return out;
