@@ -171,6 +171,8 @@ Koordinētā integrācijas posmā, kad moduļu zari ir savesti kopā:
 - Makets: 3–4 varianti uz īstas kartes, katrs taisns, pagriezts un telefona izmērā.
 - Pirms ieviešanas pārbauda, ka iedaļas un nolasījums sakrīt ar tagadējo kompasu.
 - **Īpašnieka norādījumi 2026-12-29 (K1–K4 noraidīti):** līnijas kompasa vidū ir tumšas, jo baltas neder salikšanai ar koordinātu tīklu; zem grādu skalas vajag fonu; skalas ziemeļu bulta nav zaļa; panelī «Izskats» lietotājs regulē to pašu, ko noteicējam un lineālam (caurspīdīgums, ciparu krāsa, kontūras krāsa), un vēl ciparu soli un mērvienību: grādi (10, 20, 30) vai milēmas (6400 aplī; 200, 400, 800); jāturas pie tagadējā kompasa uzbūves.
+- **Zīme visiem instrumentiem pielāgojas fonam** (īpašnieka norādījums 2026-12-29): uz gaiša fona tumša ar baltu kontūru, uz tumša balta ar tumšu; ņem vērā karti un materiāla caurspīdīgumu. Attiecas arī uz esošo noteicēju; ievieš kopā ar kompasu.
+- Ieviešot jārisina: uz satelītattēla melnās līnijas un debespušu burti ir grūti saskatāmi.
 - **Stāvoklis:** jauns makets ar variantiem K5–K7 gaida īpašnieka izvēli. Zīmējumi un pārbaude: privātais dzinēja repozitorijs, `engine/mockups/compass/`, zars `claude/project-thread-ahz3y2`. Iedaļas ik pa 2°, kā tagad, vai ik pa 25 milēmām; nobīde līdz 0,15° (tagadējā attēlā līdz 0,57°).
 
 ### 1F. Kartogrāfisko apzīmējumu sistēma
