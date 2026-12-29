@@ -6,7 +6,7 @@ export const labFiles = {
     ...Object.fromEntries(['exercises', 'practical', 'pictures', 'terrain', 'trainer', 'topics', 'topics-more'].map(name => [name + '.js', 'apps/learning-content/' + name + '.js'])), 'learning.css': 'apps/learning-content/learning.css',
     ...Object.fromEntries(['calc.js', 'calculators.js', 'kit.js', 'tools.css'].map(name => [name, 'apps/route-tools/' + name])), 'qrcode.js': 'baseline/routecheck/js/vendor/qrcode.js'
 };
-export const leadFiles = Object.fromEntries(['packets.js', 'model.js', 'access.js', 'task.js', 'form.js', 'master.js', 'lab.css'].map(name => [name, 'apps/lab/' + name]));
+export const leadFiles = Object.fromEntries(['packets.js', 'model.js', 'access.js', 'task.js', 'form.js', 'lab.css'].map(name => [name, 'apps/lab/' + name]));
 
 // Tie paši šifrēšanas fragmenti, ko lieto RouteWrite; vienīgā atšķirība: atslēgu padod, nevis ņem no atvērtā uzdevuma.
 export function packetCode(crypto, excerpt, replace) {
@@ -16,3 +16,43 @@ export function packetCode(crypto, excerpt, replace) {
 }
 export const qrCode = (scanner, excerpt) => excerpt(scanner, 'function drawQR(', 'function qrCanvas(') + excerpt(scanner, 'const QR_SPLIT_AT', 'const qrSplitIn');
 export const source = (root, path) => readFile(new URL(path, root), 'utf8');
+
+// ---------- Integrācijas ielāps ----------
+// Vienīgā vieta, kur RouteLab skar RouteMaster kopīgos failus. Ja teksts tajos mainās, būve apstājas, nevis klusi izlaiž.
+const once = (code, old, updated) => { if (code.split(old).length !== 2) throw Error('RouteLab patch: expected one occurrence of ' + old); return code.replace(old, () => updated); };
+export const patch = {
+    family: code => once(code, "['RouteLab', null,", "['RouteLab', 'routelab-lead/',"),
+    // Pilnā kopija un Google Drive: vadītāja uzdevumi ar atslēgām, rezultāti, profili un piekļuves kodi.
+    backup: (code, records) => records + '\n' + once(once(code, 'maps.test(id) || /^managed-draft', 'maps.test(id) || routeLabRecords.test(id) || /^managed-draft'), "} else if (id === 'inbox') {", "} else if (routeLabRecords.test(id)) {\n            routeLabRecords.validate(id,item,raw.length);\n        } else if (id === 'inbox') {"),
+    // Izdots uzdevums nemainās; abu ierīču rezultāti, profili un kodi paliek visi.
+    merge: code => once(code, "case 'master-profile': return", `case 'lab-lead': return ids[0] === 'results' ? [fields({entries:list('digest',atom,inside('work'))}),{kind:'work',id:ids[1],refs:[ids[1]]}]
+                    : ids[0] === 'profiles' ? [list('id',atom,named('setting')),{kind:'setting',id:ids[0],refs:[]}]
+                    : ids[0] === 'desk' ? [fields({grants:list('id',atom,named('setting'))}),{kind:'setting',id:ids[0],refs:[]}] : [atom,{kind:'card',id:ids[1],refs:[ids[1]]}];
+                case 'master-profile': return`),
+    intake: code => once(code, 'acceptStart(match) : acceptCard(match, token, screen)\n    }];', `acceptStart(match) : acceptCard(match, token, screen)
+    }, {
+        // RouteLab rezultāts (docs/ROUTELAB-STATUS.md): atver tikai ar šajā ierīcē izdota darba atslēgu; saglabā pirms apstiprināšanas.
+        parse: value => value.match(/(?:^|#)lab=1&submit=([\\w-]+)$/)?.[1],
+        match: async token => { try { const found = await routeLabMaster.match(token), {task} = found.record; return {...found, title:task.title, activity:task.activity && typeof routeData !== 'undefined' ? routeData.activityName(task.activity) : '', group:task.group && typeof routeData !== 'undefined' ? routeData.groupName(task.group) : ''}; } catch (error) { throw fail(error?.code || 'bad-packet'); } },
+        accept: async match => { let got; try { got = routeLabMaster.accept(match); } catch (error) { throw fail('save-failed'); }
+            return {kind:'submission', duplicate:got.kind === 'duplicate', name:match.sent.person.name, pct:routeLabMaster.pct(got.graded), href:'routelab-lead/#task=' + match.record.task.id}; }
+    }];`),
+    entry(code) {
+        const start = code.indexOf("            dev('RouteLab', 'sliders'"), end = code.indexOf("            '</div>');", start); if (start < 0 || end < 0) throw Error('RouteLab patch: module overview');
+        code = code.slice(0, start) + `            card('RouteLab', 'routelab-lead/', 'sliders', t('Topogrāfijas treniņi: uzdod darbu, saņem un salīdzini rezultātus.','Topography training: assign work, receive and compare results.'),
+                (() => { const list = routeLabMaster.tasks(); return \`<div class="mod-figures">\${figure(list.length, t('uzdotie darbi','assigned works'), 'routelab-lead/')}\${figure(list.reduce((n, x) => n + routeLabMaster.results(x.task.id).length, 0), t('saņemti rezultāti','results received'), 'routelab-lead/')}</div>\`; })() +
+                links([[t('Uzdot darbu','Assign work'),'routelab-lead/#new'],[t('Dalībnieka skats','Participant view'),'routelab/']])) +
+` + code.slice(end);
+        const from = code.indexOf("            ${block('RouteLab', 'settings'"), to = code.indexOf('}</div>`;', from); if (from < 0 || to < 0) throw Error('RouteLab patch: results');
+        return code.slice(0, from) + "            ${block('RouteLab', 'settings', t('Topogrāfijas treniņi un pārbaudes','Topography training and checks'), labResults())" + once(code.slice(to), '    function dataPage() {', `    function labResults() {
+        const list = routeLabMaster.tasks().map(record => ({record, entries:routeLabMaster.results(record.task.id)})).filter(x => x.entries.length);
+        return list.length ? \`<div id="lab-results">\${list.map(({record, entries}) => { const marks = entries.map(e => routeLabMaster.pct(routeLab.grade(record, e.result))); return \`<p><a href="routelab-lead/#task=\${escape(record.task.id)}">\${escape(record.task.title)}</a> · \${entries.length} \${t('rezultāti','results')} · \${t('vidēji','avg')} \${Math.round(marks.reduce((a, b) => a + b, 0) / marks.length)}%</p>\`; }).join('')}</div>\` : \`<p class="muted">\${t('Rezultātu vēl nav.','No results yet.')} <a href="routelab-lead/#new">\${t('Uzdot darbu','Assign work')}</a></p>\`;
+    }
+    function dataPage() {`);
+    }
+};
+// Viss, kas RouteMaster vajadzīgs vērtēšanai, vienā slēgtā gabalā, lai nosaukumi nesajūk ar RouteMaster kodu.
+export async function masterBundle(root, packets) {
+    const parts = await Promise.all(['apps/route-tools/calc.js', 'apps/learning-content/terrain.js', 'apps/learning-content/exercises.js', 'apps/learning-content/practical.js', 'apps/lab/packets.js', 'apps/lab/model.js', 'apps/lab-lead/master.js'].map(path => source(root, path)));
+    return 'const { routeLab, routeLabMaster } = (() => {\n' + once(parts.join('\n'), '/* ROUTE_PACKETS */', packets) + '\nreturn { routeLab, routeLabMaster };\n})();\n';
+}

@@ -34,6 +34,8 @@ const routeLab = (() => {
     const num = (value, low, high, otherwise) => Number.isFinite(+value) && value !== '' && value !== null ? Math.min(high, Math.max(low, +value)) : otherwise;
     const some = (value, allowed, otherwise) => { const list = Array.isArray(value) ? allowed.filter(x => value.includes(x)) : []; return list.length ? list : otherwise; };
     const flag = (value, otherwise) => typeof value === 'boolean' ? value : otherwise;
+    // Pielaide atsevišķam uzdevumu veidam: kartes uzdevumiem mm kartē, pārējiem atbildes vienībās. Tukšs lauks nozīmē noklusējumu.
+    const own = raw => { const out = {}; for (const id of GENERATORS) { const v = X.generators[id].input === 'choice' ? null : num(raw?.[id], 0, 1000, null); if (v !== null) out[id] = v; } return Object.keys(out).length ? { own: out } : {}; };
     // Jebkurus iestatījumus pārvērš derīgos. Nezināmos laukus atmet, tāpēc svešs fails neko lieku neienes.
     function config(raw = {}) {
         const c = raw && typeof raw === 'object' ? raw : {}, d = DEFAULTS, strict = c.control === 'strict';
@@ -43,7 +45,7 @@ const routeLab = (() => {
             tools: Array.isArray(c.tools) ? TOOLS.filter(id => c.tools.includes(id)) : [...TOOLS], required: [], reader: c.reader === 'choose' ? 'choose' : 'auto', compass: c.compass === 'manual' ? 'manual' : 'auto', changeTools: flag(c.changeTools, d.changeTools),
             calculator: flag(c.calculator, d.calculator), hints: !strict && flag(c.hints, d.hints), showErrors: !strict && flag(c.showErrors, d.showErrors), solution: strict ? 'never' : ['never', 'each', 'end'].includes(c.solution) ? c.solution : d.solution,
             tries: Math.round(num(c.tries, 1, 10, d.tries)), attempts: Math.round(num(c.attempts, 0, 20, d.attempts)), limitMin: Math.round(num(c.limitMin, 0, 480, d.limitMin)),
-            tolerance: { angle: num(c.tolerance?.angle, .1, 30, null), mapMm: num(c.tolerance?.mapMm, .1, 10, null) }, points: num(c.points, .5, 100, d.points), progress: flag(c.progress, d.progress), summary: ['none', 'score', 'detail'].includes(c.summary) ? c.summary : d.summary, control: strict ? 'strict' : 'open', same: strict || flag(c.same, d.same)
+            tolerance: { angle: num(c.tolerance?.angle, .1, 30, null), mapMm: num(c.tolerance?.mapMm, .1, 10, null), ...own(c.tolerance?.own) }, points: num(c.points, .5, 100, d.points), progress: flag(c.progress, d.progress), summary: ['none', 'score', 'detail'].includes(c.summary) ? c.summary : d.summary, control: strict ? 'strict' : 'open', same: strict || flag(c.same, d.same)
         };
         out.required = out.tools.filter(id => Array.isArray(c.required) && c.required.includes(id));
         if (!out.showErrors) out.tries = 1; // bez kļūdas paziņojuma otrs mēģinājums pats pateiktu, ka pirmais nebija pareizs
@@ -55,7 +57,15 @@ const routeLab = (() => {
         // Uzdevumu ar instrumentu nedod, ja neviens tam derīgs instruments nav atļauts.
         return list.filter(id => (c.control !== 'strict' || !REVEALING.includes(id)) && (!X.generators[id].practical || X.generators[id].tools.some(tool => c.tools.includes(tool))));
     }
-    const toleranceFor = (c, exercise) => { const { generator, given } = exercise; return ANGLE.includes(generator) ? c.tolerance.angle : MAP.includes(generator) && c.tolerance.mapMm !== null ? c.tolerance.mapMm * (generator === 'coordinates-read' ? 25 : (generator === 'map-plot' ? given.mapScale : X.taskScale(given)) / 1000) : null; };
+    // Pielaide dilst no konkrētā uz vispārīgo: šis uzdevumu veids, tad leņķi vai karte kopā, tad bibliotēkas noklusējums (`null`).
+    // mm kartē pārvērš metros pēc uzdevuma mēroga, tāpēc viens skaitlis der visiem mērogiem.
+    function toleranceFor(c, { generator, given }) {
+        const v = c.tolerance.own?.[generator] ?? (ANGLE.includes(generator) ? c.tolerance.angle : MAP.includes(generator) ? c.tolerance.mapMm : null);
+        return v === null || !MAP.includes(generator) ? v : v * (generator === 'coordinates-read' ? 25000 : generator === 'map-plot' ? given.mapScale : X.taskScale(given)) / 1000;
+    }
+
+    // Noklusējums tajās pašās vienībās, kādās vadītājs to maina: kartes uzdevumiem mm kartē.
+    const defaultTolerance = id => { const e = X.create(id, 1, { params: { level: 2, scales: [25000] } }), v = X.key(e).tolerance; return MAP.includes(id) ? v / 25 : v; };
 
     // Vienkārša īsa kontrolsumma dublikātu atpazīšanai un sēklām. Tā nav drošības līdzeklis.
     function hash(text) { let a = 0x811c9dc5, b = 0x1000193; for (const ch of String(text)) { const code = ch.codePointAt(0); a = Math.imul(a ^ code, 16777619); b = Math.imul(b + code, 0x5bd1e995) ^ b >>> 13; } return [a >>> 0, b >>> 0]; }
@@ -149,8 +159,16 @@ const routeLab = (() => {
         const c = resolved(rules, simulation); if (!generatorsOf(c).length) throw Object.assign(Error('empty'), { code: 'empty' });
         const task = { kind: 'lab.task', version: 1, id, revision: 1, title: String(title || '').trim().slice(0, 120), rules: c, rulesId: digest(c), activity, group, from, until, ek, issuedAt: at, ...(access && { access }) };
         const record = { v: 1, task, answers: null };
-        if (c.control === 'strict') { const items = Array.from({ length: c.count }, (_, n) => make(c, n, crypto.getRandomValues(new Uint32Array(1))[0], 'assigned')); record.exercises = items.map(item => item.exercise); record.answers = items.map(({ exercise }) => ({ ...X.key(exercise, { tolerance: toleranceFor(c, exercise) }), generator: exercise.generator })); }
+        if (c.control === 'strict') { const items = Array.from({ length: c.count }, (_, n) => make(c, n, crypto.getRandomValues(new Uint32Array(1))[0], 'assigned')); record.exercises = items.map(item => item.exercise); record.crops = items.map(({ exercise }) => X.generators[exercise.generator].practical ? crop(exercise) : null);
+            // Punkta vietu dalībnieka ierīce zina tikai izgriezuma metros, tāpēc arī atbilde ir tajos.
+            record.answers = items.map(({ exercise }, n) => { const key = X.key(exercise, { tolerance: toleranceFor(c, exercise) }), cut = record.crops[n]; return { ...key, ...(key.input === 'place' && { right: { x: (key.right.x - cut.from[0]) * cut.factor, y: (key.right.y - cut.from[1]) * cut.factor }, tolerance: key.tolerance * cut.factor }), generator: exercise.generator }; }); }
         return record;
+    }
+    // Kontrolēta kartes uzdevuma izgriezums: metri no lapas stūra. Uzlikšanas uzdevumā logs nav ap punktu, lai vieta nav uzvedināta.
+    function crop(exercise) {
+        const g = exercise.given, wide = g.mapScale <= 5000 ? 1250 : g.mapScale <= 10000 ? 2500 : 5000, size = [wide, wide * .8], points = g.from ? [g.from, g.to] : [g.point], factor = g.sim ? g.sim.scale / g.sim.realScale : 1, chance = crypto.getRandomValues(new Uint32Array(2));
+        const from = [0, 1].map(i => { const all = [5000, 4000][i], edge = size[i] * .08, low = Math.max(0, Math.max(...points.map(p => p[i])) + edge - size[i]), high = Math.min(all - size[i], Math.min(...points.map(p => p[i])) - edge); return Math.round(low + (Math.max(low, high) - low) * chance[i] / 2 ** 32); });
+        return { from, size, factor };
     }
     // Kontrolēta uzdevuma lapa: tikai teksts, varianti un attēls, ko sagatavo vadītāja lapa (`picture`). Sēklas, `given` un ģeneratora nosaukuma nav.
     function sheetOf(exercise, answerKey, picture = null) {
@@ -217,6 +235,6 @@ const routeLab = (() => {
         for (const entry of entries) for (const item of grade(record, entry.result).items) { const id = topicOf(item.generator); if (!id) continue; const t = out[id] ||= { topic: id, count: 0, right: 0, people: {} }, p = t.people[entry.result.person.id] ||= { count: 0, right: 0 }; t.count += 1; p.count += 1; t.right += item.state === 'right'; p.right += item.state === 'right'; }
         return Object.values(out).map(t => ({ ...t, pct: Math.round(100 * t.right / t.count) }));
     }
-    return { TOPICS, GENERATORS, TOOLS, SCALES, MAP_SCALES, REAL_SCALES, REVEALING, DEFAULTS, MODES, PROFILES, RULE, topicOf, config, generatorsOf, resolved, digest, newId, start, over, answer, hint, giveUp, finish, visible, summary, missingTools, progress, issue, sheetOf, readTask, mayStart, result, grade, receive, reply, compare };
+    return { TOPICS, GENERATORS, TOOLS, SCALES, MAP_SCALES, REAL_SCALES, REVEALING, MAP, defaultTolerance, DEFAULTS, MODES, PROFILES, RULE, topicOf, config, generatorsOf, resolved, digest, newId, start, over, answer, hint, giveUp, finish, visible, summary, missingTools, progress, issue, sheetOf, readTask, mayStart, result, grade, receive, reply, compare };
 })();
 if (typeof module !== 'undefined') module.exports = routeLab;
