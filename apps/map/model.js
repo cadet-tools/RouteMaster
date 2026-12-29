@@ -8,7 +8,7 @@ const routeMapModel = (handoff => {
         fields: Object.freeze({ from: 'grade', to: 'grade', angle: 'grade', distance: 'grade', legend: 'given', notes: 'off', mark: 'off' })
     });
     const { MapError, fail, need, copy, isObject, isId, text, count, within, time, sha, shape, list, parse, checkSimulation, MAX_LEGS, MAX_JSON, DIGITS } = handoff.kit;
-    const VERSION = 8, MAX_POINTS = 500, GRIDS = ['none', 'lks92', 'mgrs'];
+    const VERSION = 9, MAX_POINTS = 500, GRIDS = ['none', 'lks92', 'mgrs'];
 
     function checkSource(source) {
         need(isObject(source) && ['online', 'image', 'pdf'].includes(source.kind), 'source.kind');
@@ -123,6 +123,66 @@ const routeMapModel = (handoff => {
             }
         });
     }
+    // Apzīmējumu slāņi `overlay` (v9, docs/MAP-SYMBOLS.md). Robežas ir tās pašas, kas dzinējā (cartography/overlay.js).
+    const MARKS = Object.freeze({
+        layers: 20, items: 500, corners: 200, allCorners: 8000, name: 60, label: 80, text: 200, title: 80, factor: [.5, 4], sizeMm: [.5, 60], textMm: [1, 30], widthMm: [.1, 10],
+        dashes: ['solid', 'dash', 'dot', 'dash-dot'], arrows: ['none', 'end', 'both'], heads: ['solid', 'open', 'wide'], columns: ['C', 'D', 'E', 'F', 'G', 'H']
+    });
+    const MARK_KEYS = { symbol: ['set', 'code', 'at', 'sizeMm', 'turnDeg', 'color', 'label'], line: ['set', 'code', 'points', 'color', 'widthMm', 'dash', 'arrow', 'head', 'curved', 'label'], area: ['set', 'code', 'points', 'color', 'widthMm', 'dash', 'opacity', 'curved', 'label'], text: ['at', 'text', 'sizeMm', 'color', 'bold'] };
+    const blankOverlay = () => ({ factor: 1, layers: [], items: [], legend: { title: '', names: {}, hidden: [] }, descriptions: { title: '', course: '', lengthM: null, climbM: null, rows: {} } });
+    function checkOverlay({ overlay, points, source }, raw) {
+        shape(overlay, ['factor', 'layers', 'items', 'legend', 'descriptions'], 'overlay');
+        const { layers, items, legend, descriptions } = overlay, code = v => typeof v === 'string' && /^[\w.-]{1,40}$/.test(v), key = v => v.length <= 120 && v !== '__proto__';
+        const place = (pos, at) => {
+            need(isObject(pos), at);
+            if (pos.space === 'wgs84') { shape(pos, ['space', 'lat', 'lng'], at); need(!raw && within(pos.lat, -90, 90) && within(pos.lng, -180, 180), at); }
+            else { shape(pos, ['space', 'x', 'y'], at); need(pos.space === 'image' && source.kind !== 'online' && within(pos.x, -1e6, 1e6) && within(pos.y, -1e6, 1e6), at); }
+        };
+        need(within(overlay.factor, ...MARKS.factor), 'overlay.factor');
+        const known = list(layers, MARKS.layers, 'overlay.layers');
+        layers.forEach((x, i) => {
+            const at = 'overlay.layers[' + i + ']';
+            shape(x, ['id', 'name', 'visible', 'print', 'participant'], at);
+            need(text(x.name, MARKS.name) && x.name.trim(), at + '.name');
+            for (const flag of ['visible', 'print', 'participant']) need(typeof x[flag] === 'boolean', at + '.' + flag);
+        });
+        list(items, MARKS.items, 'overlay.items');
+        need(items.reduce((n, x) => n + (x.points?.length ?? 1), 0) <= MARKS.allCorners, 'overlay.items');
+        items.forEach((x, i) => {
+            const at = 'overlay.items[' + i + ']';
+            need(Object.hasOwn(MARK_KEYS, x.type), at + '.type');
+            shape(x, ['id', 'layerId', 'type', ...MARK_KEYS[x.type]], at);
+            need(known.has(x.layerId), at + '.layerId');
+            if ('at' in x) place(x.at, at + '.at');
+            if ('points' in x) { need(Array.isArray(x.points) && x.points.length >= (x.type === 'area' ? 3 : 2) && x.points.length <= MARKS.corners, at + '.points'); x.points.forEach(pos => place(pos, at + '.points')); }
+            if ('code' in x) need(x.type !== 'symbol' && x.set === null && x.code === null || code(x.set) && code(x.code), at + '.code');
+            if ('label' in x) need(text(x.label, MARKS.label), at + '.label');
+            need(x.color === null && x.type !== 'text' || hex(x.color), at + '.color');
+            if (x.type === 'text') { need(text(x.text, MARKS.text) && x.text.trim(), at + '.text'); need(within(x.sizeMm, ...MARKS.textMm), at + '.sizeMm'); need(typeof x.bold === 'boolean', at + '.bold'); }
+            else if (x.type === 'symbol') { need(x.sizeMm === null || within(x.sizeMm, ...MARKS.sizeMm), at + '.sizeMm'); need(within(x.turnDeg, -360, 360), at + '.turnDeg'); }
+            else {
+                need(x.widthMm === null || within(x.widthMm, ...MARKS.widthMm), at + '.widthMm');
+                need(MARKS.dashes.includes(x.dash), at + '.dash');
+                need(typeof x.curved === 'boolean', at + '.curved');
+                if (x.type === 'line') need(MARKS.arrows.includes(x.arrow) && MARKS.heads.includes(x.head), at + '.arrow'); else need(within(x.opacity, 0, 1), at + '.opacity');
+            }
+        });
+        shape(legend, ['title', 'names', 'hidden'], 'overlay.legend');
+        need(text(legend.title, MARKS.title), 'overlay.legend.title');
+        need(isObject(legend.names) && Object.keys(legend.names).length <= 200 && Object.entries(legend.names).every(([k, v]) => key(k) && text(v, MARKS.label)), 'overlay.legend.names');
+        need(Array.isArray(legend.hidden) && legend.hidden.length <= 200 && legend.hidden.every(k => typeof k === 'string' && key(k)), 'overlay.legend.hidden');
+        shape(descriptions, ['title', 'course', 'lengthM', 'climbM', 'rows'], 'overlay.descriptions');
+        for (const k of ['title', 'course']) need(text(descriptions[k], MARKS.title), 'overlay.descriptions.' + k);
+        for (const k of ['lengthM', 'climbM']) need(descriptions[k] === null || within(descriptions[k], 0, 1e6), 'overlay.descriptions.' + k);
+        need(isObject(descriptions.rows), 'overlay.descriptions.rows');
+        for (const [id, row] of Object.entries(descriptions.rows)) {
+            const at = 'overlay.descriptions.rows.' + id;
+            need(points.some(x => x.id === id), at);
+            shape(row, [...MARKS.columns, 'size', 'after'], at);
+            for (const k of [...MARKS.columns, 'after']) need(row[k] === null || code(row[k]), at + '.' + k);
+            need(text(row.size, 12), at + '.size');
+        }
+    }
     // Kopīgā daļa projektam un publicētās versijas momentuzņēmumam.
     function checkContent(p) {
         need(text(p.name, 120) && p.name.trim(), 'name');
@@ -168,16 +228,18 @@ const routeMapModel = (handoff => {
         need(Array.isArray(p.participantView.instruments) && p.participantView.instruments.length <= 10 && p.participantView.instruments.every(x => ['compass', 'protractor', 'ruler'].includes(x)), 'participantView.instruments');
         if ('look' in p) checkLook(p.look, points);
         if ('plan' in p) checkPlan(p, raw);
+        if ('overlay' in p) checkOverlay(p, raw);
         // Drukas profila saturu nosaka drukas dzinējs; šeit pārbauda tikai to, kas vajadzīgs sarakstam.
         list(p.printProfiles, 30, 'printProfiles');
         p.printProfiles.forEach((x, i) => need(text(x.name, 120) && ['instructor', 'participant'].includes(x.audience), 'printProfiles[' + i + ']'));
     }
     const CONTENT = ['name', 'source', 'grid', 'layers', 'points', 'groups', 'routes', 'participantView', 'printProfiles'];
-    const contentKeys = p => [...CONTENT, ...['look', 'plan'].filter(key => key in p)];
+    const contentKeys = p => [...CONTENT, ...['look', 'plan', 'overlay'].filter(key => key in p)];
     // No v4 noformējums drīkst būt vai nebūt; v2 un v3 to nozīmē. v6 nozīmē plānu un pieļauj arī simulāciju un karti tikai ar mērogu.
-    const versionOf = p => p.look?.scaleAt ? 8 : p.look?.gridColor || p.plan?.paths ? 7 : p.plan ? 6 : p.source.georef === 'scaled' ? 5 : p.grid.simulation ? 4 : p.look?.scaleWithMap ? 3 : 'look' in p ? 2 : 1;
+    const versionOf = p => p.overlay ? 9 : p.look?.scaleAt ? 8 : p.look?.gridColor || p.plan?.paths ? 7 : p.plan ? 6 : p.source.georef === 'scaled' ? 5 : p.grid.simulation ? 4 : p.look?.scaleWithMap ? 3 : 'look' in p ? 2 : 1;
     const lookIn = (v, p) => v > 3 ? 'look' in p : v > 1;
     const planIn = (v, p) => v > 6 ? 'plan' in p : v === 6;
+    const overlayIn = (v, p) => v > 9 ? 'overlay' in p : v === 9;
     function header(value, schema) {
         need(isObject(value) && value.schema === schema, 'schema');
         need(count(value.v), 'v');
@@ -185,7 +247,7 @@ const routeMapModel = (handoff => {
     }
     function validateProject(p) {
         header(p, 'map.project');
-        shape(p, ['schema', 'v', 'id', 'status', 'revision', 'created', 'updated', 'copiedFrom', 'view', ...CONTENT, ...(lookIn(p.v, p) ? ['look'] : []), ...(planIn(p.v, p) ? ['plan'] : [])], 'project');
+        shape(p, ['schema', 'v', 'id', 'status', 'revision', 'created', 'updated', 'copiedFrom', 'view', ...CONTENT, ...(lookIn(p.v, p) ? ['look'] : []), ...(planIn(p.v, p) ? ['plan'] : []), ...(overlayIn(p.v, p) ? ['overlay'] : [])], 'project');
         need(isId(p.id), 'id');
         need(['active', 'archived'].includes(p.status), 'status');
         need(count(p.revision), 'revision');
@@ -205,7 +267,7 @@ const routeMapModel = (handoff => {
         need(time(p.publishedAt), 'publishedAt');
         need(p.engine === null || text(p.engine, 60), 'engine');
         need(isObject(p.snapshot), 'snapshot');
-        shape(p.snapshot, [...CONTENT, ...(lookIn(p.v, p.snapshot) ? ['look'] : []), ...(planIn(p.v, p.snapshot) ? ['plan'] : [])], 'snapshot');
+        shape(p.snapshot, [...CONTENT, ...(lookIn(p.v, p.snapshot) ? ['look'] : []), ...(planIn(p.v, p.snapshot) ? ['plan'] : []), ...(overlayIn(p.v, p.snapshot) ? ['overlay'] : [])], 'snapshot');
         checkContent(p.snapshot);
         need(p.v === versionOf(p.snapshot), 'v');
         need(p.participantSha256 === null || sha(p.participantSha256), 'participantSha256');
@@ -217,7 +279,7 @@ const routeMapModel = (handoff => {
     // Projekts ar citu saturu (atsaukšana, atgriešanās pie versijas): tukšu noformējumu izņem, un `v` atbilst laukiem.
     function withContent(project, source) {
         const next = { ...copy(project), ...copy(content(source)) };
-        for (const key of ['look', 'plan']) if (!(key in source)) delete next[key];
+        for (const key of ['look', 'plan', 'overlay']) if (!(key in source)) delete next[key];
         return tidy(next);
     }
     function tidy(p) {
@@ -228,6 +290,12 @@ const routeMapModel = (handoff => {
         if (p.plan?.paths) p.plan.paths = p.plan.paths.filter(x => placed(p.source) && p.routes.some(r => r.id === x.routeId));
         if (p.plan?.paths && !p.plan.paths.length) delete p.plan.paths;
         if (p.plan && !p.plan.timings.length && !p.plan.zones.length && !p.plan.paths) delete p.plan;
+        if (p.overlay) {
+            // Aprakstu rinda bez neviena simbola un leģendas ieraksti bez zīmes nav jāglabā
+            const { overlay: o } = p, rows = o.descriptions.rows;
+            for (const [id, row] of Object.entries(rows)) if (!p.points.some(x => x.id === id) || Object.values(row).every(v => !v)) delete rows[id];
+            if (!o.layers.length && !o.items.length && !Object.keys(rows).length && !o.descriptions.title && !o.descriptions.course && o.descriptions.lengthM === null && o.descriptions.climbM === null) delete p.overlay;
+        }
         p.v = versionOf(p);
         return p;
     }
@@ -333,6 +401,6 @@ const routeMapModel = (handoff => {
         return english ? { mark: 'Simulated training grid 1:' + n(scale), note: '1 km on the map = ' + n(1000 * realScale / scale) + ' m on the ground', real: 'Real map scale 1:' + n(realScale) }
             : { mark: 'Simulēts mācību režģis 1:' + n(scale), note: '1 km kartē = ' + n(1000 * realScale / scale) + ' m dabā', real: 'Īstais kartes mērogs 1:' + n(realScale) };
     }
-    return { accuracy, placed, measured, simulationText, answerGrid, withContent, tidy, versionOf, STYLE, LOOK, PLAN, TIMING, DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, sameMap, blankProject, publishedFrom, gridDigits, buildHandoff };
+    return { MARKS, blankOverlay, accuracy, placed, measured, simulationText, answerGrid, withContent, tidy, versionOf, STYLE, LOOK, PLAN, TIMING, DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, sameMap, blankProject, publishedFrom, gridDigits, buildHandoff };
 })(typeof module !== 'undefined' ? require('./handoff.js') : routeMapHandoff);
 if (typeof module !== 'undefined') module.exports = routeMapModel;

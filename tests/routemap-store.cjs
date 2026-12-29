@@ -34,6 +34,29 @@ let tick = 0, serial = 0;
 const make = storage => routeMapStore.create({ storage, now: () => new Date(Date.UTC(2026, 11, 22) + ++tick * 1000).toISOString(), newId: kind => kind + '-' + ++serial });
 const storage = memory(), store = make(storage), example = json('examples/project.json');
 
+// 1a. Apzīmējumu slāņi (v9): tukšs slānis pazūd un karte paliek vecajā versijā; kļūdaini dati netiek saglabāti; dalībniekam slāni nenodod.
+{
+    const marks = require('../apps/map/marks.js'), copy = v => JSON.parse(JSON.stringify(v)), base = copy(example), spot = base.points[0].pos;
+    const d = copy(base), id = marks.addItem(d, { ...marks.DRAFTS.arrow(), points: [spot, base.points[1].pos] }, null, 'Mācība');
+    marks.addItem(d, { ...marks.draftOf({ set: 'lgia-topo50', code: '6.24', kind: 'point' }), at: spot }, null, 'Mācība');
+    marks.addItem(d, { ...marks.DRAFTS.text('Pulcēšanās'), at: spot }, null, 'Mācība');
+    marks.setRow(d, base.points[1].id, 'D', '1.1');
+    const saved = model.validateProject(model.tidy(copy(d)));
+    assert.deepEqual([saved.v, saved.overlay.layers.length, saved.overlay.items.length], [9, 1, 3]);
+    assert.equal(saved.overlay.layers[0].participant, false, 'dalībniekam slānis sākumā nav redzams');
+    const bad = [o => { o.items[0].points.length = 1; }, o => { o.items[1].layerId = 'cits'; }, o => { o.items[2].color = 'red'; }, o => { o.items[0].html = '<b>'; }, o => { o.descriptions.rows.nav = o.descriptions.rows[base.points[1].id]; }, o => { o.layers[0].print = 1; }, o => { o.factor = 9; }];
+    for (const work of bad) { const x = copy(saved); work(x.overlay); code(() => model.validateProject(x), 'invalid'); }
+    const published = model.publishedFrom(saved, { id: 'pub-9', number: 1, now: '2026-12-29T00:00:00.000Z' });
+    model.validatePublished(published);
+    assert.equal(published.v, 9);
+    global.routeMapModel ??= model;
+    const participant = require('../apps/map/participant.js'), sent = JSON.stringify(participant.from(published));
+    assert.ok(!('overlay' in participant.from(published).data) && !sent.includes('Mācība') && !sent.includes('Pulcēšanās') && !sent.includes('lgia'), 'dalībnieka datos apzīmējumu nav');
+    marks.removeItem(d, id); marks.removeLayer(d, d.overlay.layers[0].id); d.overlay.descriptions.rows = {};
+    const empty = model.validateProject(model.tidy(d));
+    assert.deepEqual(['overlay' in empty, empty.v], [false, base.v]);
+}
+
 // 2. Izveide, saglabāšana, redakcija.
 let p = store.create({ name: ' Mežs ', source: example.source });
 assert.equal(p.name, 'Mežs');
@@ -80,7 +103,7 @@ code(() => store.remove(p.id), 'has-versions');
 store.setStatus(p.id, 'active');
 
 // 6. Bojāts un jaunākas programmas ieraksts ir redzams, bet netiek aiztikts.
-const newer = JSON.stringify({ ...example, id: 'map-new', v: 9, future: true });
+const newer = JSON.stringify({ ...example, id: 'map-new', v: 10, future: true });
 storage.setItem('route-suite:v1:map:map-new', newer);
 storage.setItem('route-suite:v1:map:map-bad', '{nav json');
 storage.setItem('route-suite:v1:master', '{}');

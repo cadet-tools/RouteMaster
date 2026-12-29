@@ -1,5 +1,19 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-29 · Kartogrāfiskie apzīmējumi Studio kartē un drukā (5.19.513)
+
+Plāna posms 1F.1. Dzinējs 0.38.0. Apraksts un datu līgums: [MAP-SYMBOLS.md](MAP-SYMBOLS.md).
+
+- **Jauna Studio sadaļa «Apzīmējumi»**: bibliotēka ar meklēšanu un filtriem (LĢIA 1:50 000, NATO APP-6(D) mācībām), brīvas līnijas, taisnas un liektas bultas, laukumi un teksts. Objektu kartē var pavilkt, mainīt stūrus, krāsu, izmēru, biezumu un formu, dublēt un dzēst.
+- **Slāņi**: katram atsevišķi «Redzams Studio», «Vadītāja drukā», «Dalībniekam» (sākumā izslēgts).
+- **Leģenda** veidojas pati; nosaukumus var mainīt un ierakstus paslēpt. **IOF kontrolpunktu apraksti** pēc ISCD 2024 seko maršrutam.
+- **Druka**: jauna daļa «Apzīmējumi un leģenda» ar vietu lapas stūrī. Bez izvēles lapa ir kā agrāk.
+- **Vecās kartes** nemainās: v 9 ir tikai kartei ar apzīmējumiem.
+- **Ceļvedis**: jauna pamācība; funkciju meklētājs atrod bibliotēku, bultas, slāņus, leģendu un aprakstus.
+- Pa ceļam atrasts un izlabots: no v 9 kartes nevarēja izveidot dalībnieka karti.
+- Nav izdarīts: zīmes RouteWrite kartē (1F.2), ISOM un citi komplekti (1F.3 līdz 1F.6). LĢIA zīmējumu nosacījumi pirms publiskas izdošanas jāsaskaņo ar LĢIA.
+- Pārbaudes: dzinējs 177 un pārlūkā 90; `map-symbols` (jauns), `routemap-store`, `guide` (kartes daļa), `map-integration`, `map-print-plain`, `map-remarks`, `map-crop`, `map-plan`, `map-replace`, `map-under`, `map-print-hand`, `map-calibrate`, `map-scales`, `map-grid-area`, `map-group`. Uz papīra un īstā telefonā nav pārbaudīts.
+
 ## 2026-12-29 · Koplietot var arī publicētu nodarbību (5.19.511)
 
 - Publicētas nodarbības lapā «Vērtēšana un laiks» poga «Koplietot kartīti ar vērtējumu» bija pelēka, tāpēc nodarbību kolēģim no turienes nevarēja nodot un ceļvedis tur apstājās. Tagad poga ir paziņojuma rindā un darbojas; iestatījumi paliek fiksēti. Kļūda bija arī 5.19.509.

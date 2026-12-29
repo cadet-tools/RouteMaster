@@ -66,7 +66,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 | Sinhronizācija | `sync-merge.cjs` (bez pārlūka), `sync-devices.cjs`, `drive-sync.cjs`, `notices-devices.cjs` |
 | Rezultāti un kopsavilkums | `result-status.cjs`, `v51210-flow.cjs`, `v5116-flow.cjs`, `v5117-flow.cjs` |
 | Paziņojumi un iesniegumi | `v5127-notices.cjs`, `intake-recovery.cjs`, `v5129-flow.cjs` |
-| Kartes | `map-integration.cjs`, `map-flow.cjs`, `map-to-grade.cjs`, `map-remote.cjs`, `map-group.cjs`, `map-calibrate.cjs`, `map-plan.cjs`, `map-under.cjs`, `map-replace.cjs`, `map-grid-area.cjs`, `map-grid-truth.cjs`, `map-print-plain.cjs`, `map-remarks.cjs`, `map-crop.cjs`, `map-small.cjs`, `map-print-hand.cjs`, `map-scales.cjs` un `map-printer-test.cjs` (tikai ar īsto dzinēju), `write-map-*.cjs`, `routemap-*.cjs` |
+| Kartes | `map-integration.cjs`, `map-flow.cjs`, `map-to-grade.cjs`, `map-remote.cjs`, `map-group.cjs`, `map-calibrate.cjs`, `map-plan.cjs`, `map-under.cjs`, `map-replace.cjs`, `map-grid-area.cjs`, `map-grid-truth.cjs`, `map-print-plain.cjs`, `map-remarks.cjs`, `map-symbols.cjs`, `map-crop.cjs`, `map-small.cjs`, `map-print-hand.cjs`, `map-scales.cjs` un `map-printer-test.cjs` (tikai ar īsto dzinēju), `write-map-*.cjs`, `routemap-*.cjs` |
 | Kartītes | `card-columns*.cjs`, `card-prepare.cjs`, `own-session.cjs`, `activity-modes.cjs` |
 | Izskats | `layout-zoom.cjs`, `visual-quality.cjs`, `branding.cjs` |
 
@@ -132,6 +132,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 - RouteMap un interaktīvā karte ir tikai būvē ar `ROUTE_MAP=1` un `ROUTE_MAP_ENGINE=<engine.js>`. Dzinēja versiju un SHA-256 fiksē `engine.lock.json`. Pēc dzinēja maiņas atkārto karšu testus ar īsto dzinēju: CI aizstājējam nav instrumentu.
 - `mapLink` un `mapUse` nav vērtēšanas lauki; tos neliek `refs` vai `cfg`. Izdots uzdevums patur savu kartes versiju.
 - Atbildes vienmēr ir LKS-92. Precīzās vērtības paliek pie vadītāja.
+- Kartogrāfiskās zīmes ir tikai dzinējā (`mapEngine.cartography`, [MAP-SYMBOLS.md](docs/MAP-SYMBOLS.md)); citu bibliotēku neveido un zīmes neizdomā.
 - Darbs ar kartēm: [MAP-INTEGRATION.md](docs/MAP-INTEGRATION.md), [ROUTEMAP-MODEL.md](docs/ROUTEMAP-MODEL.md), [ROUTEWRITE-MAP.md](docs/ROUTEWRITE-MAP.md).
 
 ## 6. Kā turpināt

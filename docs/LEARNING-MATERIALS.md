@@ -84,3 +84,5 @@ Izcelsme nav dokumentēta nevienam no šiem attēliem. Pirms publicēšanas Rout
 | `pannellum.js`, `pannellum.css` | Azimuts | Trešās puses bibliotēka, MIT; licences fails blakus | Pārnest kopā ar licenci |
 
 Tiešsaistes karšu rādīšana publiski ir atsevišķs jautājums: LVM un LĢIA nosacījumi tam nav viennozīmīgi, Esri vajag licenci.
+
+**Zīmes un vektori mācību materiāliem.** Kopīgais katalogs, Word dokuments un 522 SVG faili ir privātajā dzinēja repozitorijā, `engine/cartography/export/`. Apraksts, fiksētais commit un ID kartējums: [MAP-SYMBOLS.md](MAP-SYMBOLS.md). LĢIA zīmējumu izmantošanas nosacījumi nav noskaidroti, tāpēc publiskajā repozitorijā tos neliek.

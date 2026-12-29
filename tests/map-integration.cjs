@@ -33,7 +33,7 @@ async function main() {
     const check = (id, value) => () => api.validate(prefix + id, typeof value === 'string' ? value : JSON.stringify(value));
     check('map:map-1', project)();
     check('map-pub:pub-1', published)();
-    check('map:map-1', { ...project, v: 9, later: true })();
+    check('map:map-1', { ...project, v: 10, later: true })();
     for (const [id, value] of [['map:map-2', project], ['map:map-1', published], ['map-pub:pub-1', { ...published, schema: 'map.participant' }],
         ['map:map-1', { ...project, v: '1' }], ['map:map-1', 'null'], ['map:map-1', '{"schema":"map.project","v":1,"id":"map-1","__proto__":{}}'],
         ['map:map-1', { ...project, notes: 'x'.repeat(2e6) }]]) assert.throws(check(id, value), undefined, id);

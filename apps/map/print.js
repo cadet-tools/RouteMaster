@@ -23,11 +23,15 @@ const routeMapPrint = (() => {
     const zonesShown = p => p.zones ?? true;
     // Ceļš, kas aprēķināts pa ceļiem un takām, pēc noklusējuma ir tikai vadītāja lapā, jo tas ir atbilde.
     const pathShown = p => p.path ?? p.audience === 'instructor';
+    // Apzīmējumu slāņi (project.overlay): lapā ir, kamēr tos neizslēdz; leģendas un aprakstu vieta ir lapas izvēle.
+    const marksShown = p => p.symbols ?? true, legsOf = (engine, project, id) => { try { return engine.measureRoute(project, id).legs; } catch (e) { if (!e.code) throw e; return []; } };
     const pathsOf = (engine, project) => typeof routeMapPath === 'undefined' || !engine.placeToLatLng ? [] : routeMapPath.valid(engine, project);
     const optionsFor = (engine, project, id) => {
         const p = project.printProfiles.find(x => x.id === id);
-        return { ...marks(), areas: engine.planAreas && zonesShown(p) ? engine.planAreas(project) : [], tracks: pathShown(p) ? pathsOf(engine, project).map(x => ({ line: x.line, color: '#1565c0', widthMm: 0.9 })) : [] };
+        return { ...marks(), areas: engine.planAreas && zonesShown(p) ? engine.planAreas(project) : [], tracks: pathShown(p) ? pathsOf(engine, project).map(x => ({ line: x.line, color: '#1565c0', widthMm: 0.9 })) : [],
+            ...(engine.cartography && project.overlay && { overlay: { audience: marksShown(p) ? p.audience === 'participant' ? 'participant' : 'print' : 'none', legend: marksShown(p) ? p.legendAt || 'none' : 'none', sheet: p.sheetAt || 'none', routeId: sheetRoute(project, p)?.id, legs: p.sheetAt && p.sheetAt !== 'none' && sheetRoute(project, p) ? legsOf(engine, project, sheetRoute(project, p).id) : [], lang: document.documentElement.lang === 'en' ? 'en' : 'lv' } }) };
     };
+    const sheetRoute = (project, p) => project.routes.find(r => r.id === p.sheetRoute) || project.routes.find(r => r.pointIds.length > 1);
     const marks = () => routeMapParticipant.marks(); // logo un avota uzraksti; tos nosaka vienā vietā visām kartēm
     // Simulēts mācību režģis: numurus un instrumentus skaita simulētajos metros. Reizinātājs vienmēr ir no datiem,
     // tāpēc citā lapas mērogā mainās arī simulētais mērogs: 1:5 000 kā 1:25 000 ir tas pats, kas 1:10 000 kā 1:50 000.
@@ -615,6 +619,19 @@ const routeMapPrint = (() => {
                 say(t('Profils saglabāts.', 'Profile saved.')); paint();
             });
         }
+        // Apzīmējumi lapā: zīmes no slāņiem, leģenda un IOF kontrolpunktu apraksti ar vietu lapas stūrī.
+        const CORNERS = [['none', t('Nedrukāt', 'Do not print')], ['top-left', t('Augšā pa kreisi', 'Top left')], ['top-right', t('Augšā pa labi', 'Top right')], ['bottom-left', t('Apakšā pa kreisi', 'Bottom left')], ['bottom-right', t('Apakšā pa labi', 'Bottom right')]];
+        function marksSection(p) {
+            const { overlay } = project(), learner = p.audience === 'participant', routes = project().routes.filter(r => r.pointIds.length > 1), open = overlay.layers.some(l => l[learner ? 'participant' : 'print'] && overlay.items.some(x => x.layerId === l.id)), sheet = p.sheetAt && p.sheetAt !== 'none';
+            return section('marks', t('Apzīmējumi un leģenda', 'Symbols and legend'),
+                h('div', { class: 'map-checks' }, tick(t('Apzīmējumi kartē', 'Symbols on the map'), marksShown(p), (x, v) => { x.symbols = v; })),
+                overlay.items.length > 0 && marksShown(p) && !open && h('p', { class: 'map-warn' }, learner ? t('Nevienam slānim nav atzīmes «Dalībniekam», tāpēc šajā lapā apzīmējumu nav.', 'No layer is marked “For participant”, so this page has no symbols.') : t('Nevienam slānim nav atzīmes «Vadītāja drukā», tāpēc šajā lapā apzīmējumu nav.', 'No layer is marked “Instructor print”, so this page has no symbols.')),
+                h('div', { class: 'fields' }, choose(t('Leģenda', 'Legend'), p.legendAt || 'none', CORNERS, (x, v) => { x.legendAt = v; if (v !== 'none' && x.sheetAt === v) x.sheetAt = 'none'; }),
+                    choose(t('Kontrolpunktu apraksti', 'Control descriptions'), p.sheetAt || 'none', CORNERS, (x, v) => { x.sheetAt = v; if (v !== 'none' && x.legendAt === v) x.legendAt = 'none'; }),
+                    sheet && routes.length > 1 && choose(t('Aprakstu maršruts', 'Route for descriptions'), sheetRoute(project(), p)?.id, routes.map(r => [r.id, r.name]), (x, v) => { x.sheetRoute = v; })),
+                sheet && !routes.length && h('p', { class: 'map-warn' }, t('Aprakstiem vajag maršrutu ar kontrolpunktiem.', 'Descriptions need a route with control points.')),
+                h('p', { class: 'muted' }, t('Slāņus, leģendas tekstus un aprakstus maina sadaļā «Apzīmējumi».', 'Change layers, legend texts and descriptions in “Symbols”.')));
+        }
         const section = (key, name, ...content) => h('details', { class: 'card map-section', 'data-key': key, open: !!opened[key], ontoggle: e => { opened[key] = e.currentTarget.open; } }, h('summary', {}, h('h2', {}, name)), content);
         // Ja drukai ir savi slāņi, kas atšķiras no redaktora, tas ir redzams virs lapas, nevis tikai aizvērtā iestatījumu grupā.
         function ownLayers(p) {
@@ -963,6 +980,7 @@ const routeMapPrint = (() => {
             const sim = simulationOf(project()), other = sim && !fitted && plan.scale !== sim.realScale;
             // Kas ir kartē, bet šajā lapā izslēgts: to pasaka pie lapas, lai nav jāmeklē iestatījumos.
             const hidden = readOnly ? [] : [
+                !!engine.cartography && project().overlay?.items.length > 0 && !marksShown(p) && [t('Rādīt apzīmējumus', 'Show symbols'), x => { x.symbols = true; }],
                 !!engine.planAreas && project().plan?.zones.length > 0 && !zonesShown(p) && [t('Rādīt zonas', 'Show zones'), x => { x.zones = true; }],
                 pathsOf(engine, project()).length > 0 && !pathShown(p) && [t('Rādīt ceļu', 'Show the path'), x => { x.path = true; }]].filter(Boolean);
             const hiddenNote = hidden.length > 0 && h('div', { class: 'map-hidden-note' }, h('span', {}, h('b', {}, t('Kartē ir, bet šajā lapā paslēpts. ', 'On the map, but hidden on this page. ')), p.audience === 'participant' && !pathShown(p) && pathsOf(engine, project()).length > 0 && t('Ceļš dalībniekam parādītu maršrutu.', 'The path would show the route to the participant.')), hidden.map(([name, show]) => button(name, () => change(show), 'sm')));
@@ -1077,6 +1095,7 @@ areaChoice(p, fit), wholeMap() && button(t('Visa karte lapā', 'Whole map on the
                         !!engine.planAreas && project().plan?.zones.length > 0 && tick(t('Zonas', 'Zones'), zonesShown(p), (x, v) => { x.zones = v; }),
                         pathsOf(engine, project()).length > 0 && tick(t('Ceļš pa ceļiem un takām', 'Path along roads and trails'), pathShown(p), (x, v) => { x.path = v; })),
                     p.audience === 'participant' && p.routes.ids.length > 0 && h('p', { class: 'map-warn' }, t('Dalībnieks redzēs maršruta līniju.', 'The participant will see the route line.'))),
+                !!ctx.engine.cartography && project().overlay && marksSection(p),
                 section('texts', t('Teksti', 'Texts'), h('div', { class: 'fields' }, textFields(p))),
                 advanced(p, { geo: placed, gridOn, sim }));
             const seenAt = [sheet.scrollLeft, sheet.scrollTop], mainTop = box.querySelector('.map-print-main')?.scrollTop || 0;
@@ -1107,6 +1126,6 @@ areaChoice(p, fit), wholeMap() && button(t('Visa karte lapā', 'Whole map on the
             if (hand && !ctx.fixed && saved()) { const p = current(); byHand(hand)(p); setTrial(p); }
             closed = true; turn++; clearTimeout(waiting); watch?.disconnect(); clearTimeout(handTimer); cancelAnimationFrame(frameId); clearTimeout(timer); clearTimeout(saving); } };
     }
-    return { open, profile, fieldsOf, setFields, setCenter, setArea, resetArea, setScale, setFit, setSimulated, simulationOf, stepFor, stepOn, readerFor, matchReader, printable, shownPoints, alternatives, mismatches };
+    return { open, profile, fieldsOf, setFields, setCenter, setArea, resetArea, setScale, setFit, setSimulated, simulationOf, stepFor, stepOn, readerFor, matchReader, printable, shownPoints, alternatives, mismatches, optionsFor };
 })();
 if (typeof module !== 'undefined') module.exports = routeMapPrint;

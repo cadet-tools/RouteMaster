@@ -298,7 +298,9 @@ Dalībnieka kartē nav ne `plan.paths`, ne režģa krāsas.
 
 **Shēma `v` 8** ir tad, kad ir `look.scaleAt` (tikai kopā ar `scaleWithMap`): mērogs no 10 līdz 10 000 000, kurā simboli ekrānā ir savā izmērā. Bez tā 1:25 000. Dalībnieka kartē lauks paliek; druku tas nemaina.
 
-**Savietojamība.** Publiskā 5.18.0 karti ar v4 līdz v8 rāda kā jaunāku un neatver. Karti ar pārbaudes punktiem tā atver, bet interaktīvu dalībnieka karti no tās neizveido, jo tur lieki kalibrēšanas lauki ir kļūda. Tas skar tikai kartes, kas ar Drive sinhronizāciju vai failu nonāk no jaunākas versijas vecākā.
+**Shēma `v` 9** ir tad, kad ir `overlay`: apzīmējumu slāņi, leģenda un IOF kontrolpunktu apraksti. Līgums: [MAP-SYMBOLS.md](MAP-SYMBOLS.md), 5. sadaļa. Dalībnieka kartes datos lauka nav.
+
+**Savietojamība.** Publiskā 5.18.0 karti ar v4 līdz v9 rāda kā jaunāku un neatver. Karti ar pārbaudes punktiem tā atver, bet interaktīvu dalībnieka karti no tās neizveido, jo tur lieki kalibrēšanas lauki ir kļūda. Tas skar tikai kartes, kas ar Drive sinhronizāciju vai failu nonāk no jaunākas versijas vecākā.
 
 ### Saites no citiem moduļiem
 

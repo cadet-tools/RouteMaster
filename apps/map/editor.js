@@ -114,12 +114,15 @@ const routeMapEditor = (() => {
     const SCALES = [5000, 10000, 25000, 50000, 75000, 100000];
     // Uzdevuma mērogs: ctx.taskScale(), ctx.taskScales(), ctx.setTaskScale(n); izdotas versijas skatā to nav.
     // ctx: { h, t, button, field, edit, commit, undo, canUndo, say, explain, engine, assets, tab, go, routePanel, project(), route(), readOnly() }
-    let panel = null, styleTarget = 'all'; // panelis paliek, kā atstāts, arī pārejot starp režīmiem
+    let panel = null, styleTarget = 'all', marksState = null; // panelis paliek, kā atstāts, arī pārejot starp režīmiem
     function open(ctx) {
         const { h, t, button, field, edit, commit, say, engine } = ctx, edits = routeMapEdits, icon = routeMapIcon;
         const p = () => ctx.project(), readOnly = ctx.readOnly();
-        let view = ctx.tab, mode = 'select', byHand = false, panelBefore = false, selected = null, inRoute = true, cross = null, gridBox = null, cropBox = null, cropBack = false, map = null, closed = false, pairs = [], target = 10, mounted = '', draft = null, clicked = 0, role = null, popup = '', placed = 0, under = null, spotAt = null, busyPath = '';
+        let view = ctx.tab, mode = 'select', byHand = false, panelBefore = false, selected = null, inRoute = true, cross = null, gridBox = null, cropBox = null, cropBack = false, map = null, closed = false, pairs = [], target = 10, mounted = '', draft = null, clicked = 0, role = null, popup = '', placed = 0, under = null, spotAt = null, busyPath = '', markDraft = null, markName = '', markId = null;
         panel ??= innerWidth > 900;
+        const marks = routeMapMarks, marking = () => !!engine.cartography && view === 'symbols';
+        marksState ??= marks.fresh();
+        const markView = () => ({ overlayEdit: marking() && mode === 'select' && !readOnly, overlaySelected: markId, overlayDraft: markDraft, ...(ctx.taskScale && { overlayScale: ctx.taskScale() }) });
         const sourceKey = () => { const { gridArea, mapCrop, ...tie } = p().source.calibration || {}; return JSON.stringify([p().source.assetId, p().source.page, p().source.georef, tie]); };
         const canvas = h('div', { class: 'map-canvas', role: 'application', 'aria-label': t('Karte', 'Map') });
         const tools = h('div', { class: 'studio-rail', role: 'toolbar', 'aria-label': t('Kartes rīki', 'Map tools') }), readout = h('p', { class: 'map-readout mono' }), scale = h('p', { class: 'studio-task' }), mark = h('p', { class: 'map-sim studio-sim', hidden: true });
@@ -141,15 +144,16 @@ const routeMapEditor = (() => {
             gridBox = next === 'gridarea' ? engine.gridAreaOf(p().source) || wholeMap() : null;
             cropBox = next === 'mapcrop' ? engine.mapCropOf(p().source) || cropBox || wholeMap() : null;
             if (['gridarea', 'mapcrop'].includes(next) && innerWidth <= 900) togglePanel(false);
+            if (next !== 'mark') markDraft = null;
             draft = next === 'zone' ? { type: draft?.type || 'restricted', points: [] } : null;
             if (next === 'calibrate') togglePanel(!choosing());
             // Telefonā panelis aizsedz karti, tāpēc zīmējot zonu tas pazūd.
-            if (next === 'zone' && innerWidth <= 900) togglePanel(false);
+            if (['zone', 'mark'].includes(next) && innerWidth <= 900) togglePanel(false);
             canvas.classList.toggle('adding', placing());
-            map?.update({ project: shown(), mode: placing() ? 'add' : 'select', selectedId: selected, zoneDraft: draft, under: underMap(), gridFrame: gridBox, cropFrame: cropBox, track: track() });
+            map?.update({ project: shown(), mode: placing() ? 'add' : 'select', selectedId: selected, zoneDraft: draft, under: underMap(), gridFrame: gridBox, cropFrame: cropBox, track: track(), ...markView() });
             paint();
         }
-        const placing = () => ['add', 'zone', 'printed'].includes(mode) || (mode === 'calibrate' && byHand);
+        const placing = () => ['add', 'zone', 'mark', 'printed'].includes(mode) || (mode === 'calibrate' && byHand);
         // Vēl nav neviena kalibrēšanas punkta: veidu izvēlas lielā kartītē kartes vidū, un panelis netraucē.
         const choosing = () => mode === 'calibrate' && !byHand && !pairs.length;
         const setDraft = next => { draft = next; map?.update({ zoneDraft: draft }); paintHint(); };
@@ -160,6 +164,43 @@ const routeMapEditor = (() => {
             if (again && draft.points.length > 2) finishZone();
             else if (!again && draft.points.length < routeMapModel.PLAN.corners) setDraft({ ...draft, points: [...draft.points, pos] });
         }
+        // ---- Apzīmējumi: zīmi vai tekstu liek ar vienu klikšķi, līniju un laukumu – stūri pa stūrim.
+        const markLayer = () => p().overlay?.layers.some(x => x.id === marksState.layer) ? marksState.layer : p().overlay?.layers.at(-1)?.id ?? null;
+        function startMark(item, name) {
+            markDraft = item; markName = name; markId = null; placed = 0;
+            const kept = item; setMode('mark'); markDraft = kept;
+            map?.update(markView()); paintHint();
+        }
+        const setMarkDraft = next => { markDraft = next; map?.update({ overlayDraft: next }); paintHint(); };
+        function markAt(pos) {
+            if (!markDraft.points) {
+                const { points, ...item } = markDraft;
+                if (change(d => marks.addItem(d, { ...item, at: pos }, markLayer(), t('Apzīmējumi', 'Symbols')))) { placed++; paintHint(); }
+                return;
+            }
+            const again = performance.now() - clicked < 350;
+            clicked = performance.now();
+            if (again && marks.ready(markDraft)) finishMark();
+            else if (!again && markDraft.points.length < routeMapModel.MARKS.corners) setMarkDraft({ ...markDraft, points: [...markDraft.points, pos] });
+        }
+        function finishMark() {
+            if (!markDraft?.points || !marks.ready(markDraft)) return;
+            let id;
+            if (!change(d => { id = marks.addItem(d, markDraft, markLayer(), t('Apzīmējumi', 'Symbols')); })) return;
+            setMode('select');
+            if (innerWidth <= 900) togglePanel(true);
+            selectMark(id);
+        }
+        function selectMark(id) { markId = id; if (id && selected) select(null); map?.update({ overlaySelected: id }); body.scrollTop = 0; paintPanel(); if (id) body.scrollTop = 0; }
+        function removeMark(id) { markId = null; if (change(d => marks.removeItem(d, id))) say(t('Objekts izdzēsts. To var atsaukt.', 'Object deleted. You can undo this.')); }
+        const symbolPanel = () => marks.panel({ h, t, button, field, engine, english: ctx.english(), project: p, route: ctx.route, readOnly, fixed: ctx.fixed, change, say, state: marksState, repaint: paintPanel, draft: startMark, layer: markLayer, selected: markId, select: selectMark, remove: removeMark,
+            show: id => { if (innerWidth <= 900) togglePanel(false); map?.showItem?.(id); selectMark(id); },
+            duplicate: x => {
+                // Kopija ir nedaudz blakus, citādi to neredz
+                const { id: _, layerId, ...item } = JSON.parse(JSON.stringify(x)), move = pos => pos.space === 'image' ? { ...pos, x: pos.x + p().source.widthPx / 60, y: pos.y + p().source.widthPx / 60 } : { ...pos, lat: pos.lat - .0012, lng: pos.lng + .002 };
+                if (item.at) item.at = move(item.at); else item.points = item.points.map(move);
+                let id; if (change(d => { id = marks.addItem(d, item, layerId, ''); })) selectMark(id);
+            } });
         function finishZone() {
             const zone = draft;
             if (zone.points.length < 3) return;
@@ -171,11 +212,11 @@ const routeMapEditor = (() => {
         function shown(all) {
             // Uzdevuma mērogs projekta skatā ir Studio pašas atzīme; dzinējam nodod tikai skatu.
             const { taskScale, under: below, ...seen } = p().view || {}, project = { ...p(), view: seen.center ? seen : null };
-            if (mode === 'printed') return { ...project, v: project.v, grid: { type: 'none' }, routes: [], groups: [], plan: undefined, look: undefined, points: cross ? [{ id: 'cross', name: '', role: 'control', symbol: 'cross', legend: '', code: '', notes: '', pos: cross.pos }] : [] };
+            if (mode === 'printed') return { ...project, v: project.v, grid: { type: 'none' }, routes: [], groups: [], plan: undefined, look: undefined, overlay: undefined, points: cross ? [{ id: 'cross', name: '', role: 'control', symbol: 'cross', legend: '', code: '', notes: '', pos: cross.pos }] : [] };
             // Kad ceļš ir atrasts, taisnes starp punktiem kartē rāda tikai tad, ja vadītājs tās ieslēdz; izslēgt tās var vienmēr.
             const found = foundPath()?.routeId, hidden = x => !all && !ctx.fixed && mode !== 'link' && !routeMapPath.lineShown('straight', x.id === found);
             if (mode !== 'calibrate') return project.routes.some(hidden) ? { ...project, routes: project.routes.map(x => hidden(x) ? { ...x, pointIds: [] } : x) } : project;
-            const { look, plan, ...rest } = project, { simulation, ...grid } = rest.grid;
+            const { look, plan, overlay, ...rest } = project, { simulation, ...grid } = rest.grid;
             if (scaled()) rest.source = bare();
             return { ...rest, grid, v: 1, routes: [], groups: [], points: pairs.map((x, i) => ({ id: 'cal-' + i, name: String(i + 1), role: 'control', symbol: x.check ? 'triangle' : 'cross', legend: '', code: '', notes: '', pos: { space: 'image', x: x.x, y: x.y } })) };
         }
@@ -266,6 +307,7 @@ const routeMapEditor = (() => {
                 // Punkts, kas likts pēc koordinātām, paliek savā vietā attēlā.
                 for (const x of d.points) if (x.pos.space !== 'image') x.pos = engine.placeToImage(old, x.pos);
                 for (const x of d.plan?.zones || []) x.points = x.points.map(pos => pos.space === 'image' ? pos : engine.placeToImage(old, pos));
+                for (const x of d.overlay?.items || []) if (x.at) x.at = x.at.space === 'image' ? x.at : engine.placeToImage(old, x.at); else x.points = x.points.map(pos => pos.space === 'image' ? pos : engine.placeToImage(old, pos));
                 const crop = engine.mapCropOf?.(d.source);
                 d.source = crop ? engine.setMapCrop(result.source, crop) : result.source; d.grid = { type: 'none' }; d.participantView.grid = false;
                 for (const x of d.printProfiles) { x.grid = { type: 'none' }; x.frame.coordinates = false; x.legend.north = false; delete x.extent.center; if (x.extent.area === 'center') x.extent.area = 'route'; }
@@ -293,7 +335,8 @@ const routeMapEditor = (() => {
             spotAt = null;
             if (selected && !p().points.some(x => x.id === selected)) selected = null;
             if (map && mounted !== sourceKey()) { map.destroy(); map = null; remount(); }
-            else map?.update({ project: shown(), selectedId: selected, track: track() });
+            if (markId && !marks.itemOf(p(), markId)) markId = null;
+            if (map && mounted === sourceKey()) map.update({ project: shown(), selectedId: selected, track: track(), ...markView() });
             paintTools(); paintHint(); paintQuick(); paintReadout(); paintTask(); paintSearch(); panelSoon();
             if (engine.placeToLatLng) routeMapPath.follow(pathCtx());
         }
@@ -336,6 +379,11 @@ const routeMapEditor = (() => {
                 hint.replaceChildren(h('b', {}, placed ? t('Pievienoti: ', 'Added: ') + placed + '. ' : '', full ? t('Kartē jau ir 500 punktu.', 'The map already has 500 points.') : t('Klikšķini kartē: nākamais ir ', 'Click the map: next is ') + edits.nextName(p().points, next)),
                     h('div', { class: 'seg', role: 'group', 'aria-label': t('Nākamā punkta veids', 'Type of the next point') }, pick('start', t('Starts', 'Start')), pick('control', 'KP'), pick('finish', t('Finišs', 'Finish'))),
                     button(t('Pabeigt', 'Done'), () => setMode('select'), 'primary'));
+            } else if (mode === 'mark') {
+                const n = markDraft?.points?.length, line = markDraft?.type === 'line', least = line ? 2 : 3;
+                hint.replaceChildren(h('b', {}, markName + ': ' + (n === undefined ? (placed ? t('ielikti ', 'placed ') + placed + '. ' : '') + t('klikšķini kartē, kur to likt.', 'click the map where it goes.') : line && !n ? t('klikšķini sākumu.', 'click the start.') : line ? t('klikšķini nākamo vietu. Punkti: ', 'click the next place. Points: ') + n + '.' : t('klikšķini laukuma stūrus. Ir ', 'click the corners of the area. Now ') + n + '.')),
+                    n === undefined ? button(t('Pabeigt', 'Done'), () => { setMode('select'); if (innerWidth <= 900) togglePanel(true); }, 'primary') : button(t('Pabeigt', 'Done'), finishMark, 'primary', { disabled: n < least }),
+                    n !== undefined && button(t('Noņemt pēdējo', 'Remove last'), () => setMarkDraft({ ...markDraft, points: markDraft.points.slice(0, -1) }), '', { disabled: !n }), n !== undefined && button(t('Atcelt', 'Cancel'), () => { setMode('select'); if (innerWidth <= 900) togglePanel(true); }));
             } else if (mode === 'link') hint.replaceChildren(h('b', {}, t('Klikšķini uz punktiem tādā secībā, kādā tie jāapmeklē.', 'Click the points in the order they are visited.')), button(t('Pabeigt', 'Done'), () => setMode('select'), 'primary'));
             else if (mode === 'zone') {
                 const n = draft.points.length, names = routeMapPlan.zoneNames(ctx.english());
@@ -351,7 +399,7 @@ const routeMapEditor = (() => {
             else if (choosing()) hint.replaceChildren(...chooser());
             else if (mode === 'calibrate' && !byHand) hint.replaceChildren(h('b', {}, t('Punktu pievieno, izvēloties veidu panelī.', 'To add a point, choose a method in the panel.')), button(t('Atcelt', 'Cancel'), () => setMode('select')));
             else if (mode === 'calibrate') hint.replaceChildren(h('b', {}, t('Klikšķini vietās, kurām zini koordinātu.', 'Click places whose coordinates you know.')), button(t('Atcelt', 'Cancel'), () => setMode('select')));
-            else if (!p().points.length && !readOnly) {
+            else if (!p().points.length && !readOnly && !marking()) {
                 // Tikko ielikta karte: vispirms piesaiste, bet punktus var likt arī bez tās.
                 const loose = !!engine.calibrate && !geo() && !scaled();
                 hint.replaceChildren(...[h('b', {}, loose ? t('Karte vēl nav kalibrēta.', 'The map is not calibrated yet.') : t('Kartē vēl nav punktu.', 'The map has no points yet.')), loose && button(t('Kalibrēt karti', 'Calibrate the map'), () => setMode('calibrate'), 'primary'), button(t('Sākt likt punktus', 'Start placing points'), () => setMode('add'), loose ? '' : 'primary')].filter(Boolean));
@@ -584,6 +632,12 @@ const routeMapEditor = (() => {
                 live && [t('Maršruts un punktu secība', 'Route and point order'), 'maršruts secība posmi leņķis attālums savienot route order legs bearing distance connect', tab('route', to('.map-side h3'))],
                 live && routes().length > 0 && [t('Maršruta līnijas: rādīt vai paslēpt', 'Route lines: show or hide'), 'līnija līnijas taisne taisnes maršruts maršrutu noņemt paslēpt izslēgt ieslēgt raustīta sarkana hide show lines remove straight dashed', tab('style', to('.map-line-choice'))],
                 live && [t('Punktu forma, krāsa un izmērs', 'Point shape, colour and size'), 'noformējums simbols simboli krāsa forma izmērs punkti style symbol shape colour size', tab('style', to('.map-side h3'))],
+                ...(live && engine.cartography ? [
+                    [t('Apzīmējumu bibliotēka', 'Symbol library'), 'apzīmējumi apzīmējums simboli zīme zīmes lģia iof nato taktiskie militārie bibliotēka likt symbols symbol library military tactical', () => { marksState.tab = 'add'; tab('symbols', to('[name=mark-search]'))(); }],
+                    [t('Bultas, līnijas, laukumi un teksts kartē', 'Arrows, lines, areas and text on the map'), 'bulta bultas zīmēt līnija laukums teksts piezīme anotācija uzraksts draw arrow line area text note annotation', () => { marksState.tab = 'add'; tab('symbols', to('[name=mark-arrow]'))(); }],
+                    [t('Apzīmējumu slāņi', 'Symbol layers'), 'slānis slāņi apzīmējumu redzams dalībniekam layers visible participant', () => { marksState.tab = 'layers'; tab('symbols')(); }],
+                    [t('Kartes leģenda', 'Map legend'), 'leģenda apzīmējumi nozīme legend key', () => { marksState.tab = 'legend'; tab('symbols')(); }],
+                    [t('IOF kontrolpunktu apraksti', 'IOF control descriptions'), 'kontrolpunktu apraksti leģenda iof distance orientēšanās simboli control descriptions orienteering course', () => { marksState.tab = 'cards'; tab('symbols')(); }]] : []),
                 live && engine.planPrint && [t('Drukāt karti', 'Print the map'), 'druka drukāt pdf lapa izdruka mērogs a4 a3 print page', tab('print')],
                 live && [t('Punktu tabula un grupas', 'Point table and groups'), 'tabula saraksts grupas punkti table list groups', tab('points')],
                 live && [t('Versijas un dalībnieka skats', 'Versions and participant view'), 'versija publicēt dalībnieks redz version publish participant', tab('versions')],
@@ -644,7 +698,7 @@ const routeMapEditor = (() => {
         function paintPanel() {
             clearTimeout(waiting); waiting = 0;
             const focus = controls().indexOf(document.activeElement), tag = document.activeElement?.tagName;
-            const views = { '': [t('Punkti', 'Points') + ' (' + p().points.length + ')', pointPanel], route: [t('Maršruts', 'Route'), routePanel], style: [t('Noformējums', 'Style'), stylePanel] };
+            const views = { '': [t('Punkti', 'Points') + ' (' + p().points.length + ')', pointPanel], route: [t('Maršruts', 'Route'), routePanel], style: [t('Noformējums', 'Style'), stylePanel], symbols: [t('Apzīmējumi', 'Symbols'), symbolPanel] };
             const [name, draw] = mode === 'calibrate' ? [t('Kalibrēšana', 'Calibration'), tiePanel] : views[view], top = body.scrollTop;
             const open = [...body.querySelectorAll('details')].map(d => d.open);
             title.textContent = name;
@@ -802,15 +856,21 @@ const routeMapEditor = (() => {
                 assets = { [p().source.assetId]: blob };
             }
             mounted = sourceKey();
-            map = engine.createMap(canvas, { project: shown(), mode: placing() ? 'add' : 'select', zoneDraft: draft, selectedId: selected, readOnly, assets, under: underMap(), track: track(), gridFrame: gridBox, cropFrame: cropBox, scaleBar: geo() || scaled(), ...routeMapParticipant.marks(), lang: ctx.english() ? 'en' : 'lv' });
+            map = engine.createMap(canvas, { project: shown(), mode: placing() ? 'add' : 'select', zoneDraft: draft, selectedId: selected, readOnly, assets, under: underMap(), track: track(), gridFrame: gridBox, cropFrame: cropBox, scaleBar: geo() || scaled(), ...markView(), ...routeMapParticipant.marks(), lang: ctx.english() ? 'en' : 'lv' });
             map.on('click', ({ pos }) => {
                 if (popup) openPop('');
                 if (mode === 'calibrate') { if (!byHand) return; if (pairs.length < 20) { pairs.push({ x: pos.x, y: pos.y, e: '', n: '', check: false, off: false }); map.update({ project: shown() }); paintPanel(); if (!touched) [...body.querySelectorAll('.map-tie tr:has(.map-tie-error) td:nth-child(2) input')].at(-1)?.focus({ preventScroll: true }); } return; }
                 if (mode === 'zone') { addCorner(pos); return; }
+                if (mode === 'mark') { markAt(pos); return; }
+                if (markId) selectMark(null);
                 if (mode === 'printed') { cross = { e: '', n: '', ...cross, pos }; map.update({ project: shown() }); paintHint(); const spot = canvas.querySelector('.vce-point-icon')?.getBoundingClientRect(), bar = hint.getBoundingClientRect(); if (spot && spot.bottom > bar.top && spot.right > bar.left && spot.left < bar.right) map.showPoint('cross'); if (!touched) hint.querySelector('input')?.focus({ preventScroll: true }); return; }
                 if (readOnly || mode !== 'add') { if (selected) select(null); return; }
                 place(pos);
             });
+            if (engine.cartography) {
+                map.on('itemSelected', ({ id }) => { selectMark(id); togglePanel(true); });
+                map.on('itemMoved', ({ id, ...place }) => { if (!change(d => Object.assign(marks.itemOf(d, id), place))) map.update({ project: shown() }); });
+            }
             map.on('gridFrameChanged', ({ area }) => { gridBox = area; });
             map.on('cropFrameChanged', ({ area }) => { cropBox = area; });
             if (routeMapCrop.asked(p().id) && canCrop()) startCrop(true);
@@ -818,6 +878,8 @@ const routeMapEditor = (() => {
             map.on('pointSelected', ({ id }) => {
                 if (['calibrate', 'printed', 'gridarea', 'mapcrop'].includes(mode)) return;
                 if (mode === 'zone') { addCorner(p().points.find(x => x.id === id).pos); return; }
+                if (mode === 'mark') { markAt(p().points.find(x => x.id === id).pos); return; }
+                markId = null;
                 if (mode !== 'link') { select(id); if (view !== 'route') togglePanel(true); return; }
                 const route = ctx.route();
                 if (route?.pointIds.at(-1) === id) return;
@@ -842,8 +904,10 @@ const routeMapEditor = (() => {
         const remount = () => requestAnimationFrame(() => { if (!closed && !map) mount().catch(e => { console.error(e); if (!closed) say(t('Karti neizdevās parādīt.', 'The map could not be shown.'), true); }); });
         const key = e => {
             if (e.defaultPrevented || document.querySelector('dialog[open]') || (e.target.closest?.('input,select,textarea') && !(e.key === 'Escape' && pop.contains(e.target)))) return;
-            if (e.key === 'Escape') { if (popup) openPop(''); else if (mode !== 'select') setMode('select'); else if (selected) select(null); }
+            if (e.key === 'Escape') { if (popup) openPop(''); else if (mode !== 'select') setMode('select'); else if (markId) selectMark(null); else if (selected) select(null); }
             else if (mode === 'zone' && e.key === 'Enter' && !e.target.closest?.('button')) finishZone();
+            else if (mode === 'mark' && e.key === 'Enter' && !e.target.closest?.('button')) finishMark();
+            else if (!readOnly && e.key === 'Delete' && markId && mode === 'select') removeMark(markId);
             else if (!readOnly && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
             else if (!readOnly && e.key === 'Delete' && selected && mode !== 'calibrate') remove(selected);
         };
@@ -861,7 +925,7 @@ const routeMapEditor = (() => {
             node: h('div', { class: 'studio map-editor' }, tools, h('div', { class: 'studio-stage' }, canvas, search, quick, pop, hint, mark, h('div', { class: 'studio-foot' }, readout, scale)), side),
             sync,
             fit: () => map?.fit(),
-            show(next) { if (next !== view) { view = next; popup = ''; if (mode !== 'select') setMode('select'); if (innerWidth <= 900) panel = next !== ''; togglePanel(panel); } if (view === 'style') styleTarget = selected ? 'id:' + selected : styleTarget.startsWith('id:') ? 'all' : styleTarget; sync(); },
+            show(next) { if (next !== view) { view = next; popup = ''; markId = null; if (mode !== 'select') setMode('select'); if (innerWidth <= 900) panel = next !== ''; togglePanel(panel); } if (view === 'style') styleTarget = selected ? 'id:' + selected : styleTarget.startsWith('id:') ? 'all' : styleTarget; sync(); },
             // Cita karte: skats un kalibrēšanas rindas sākas no jauna; nekalibrētai uzreiz piedāvā kalibrēšanu.
             replaced() { under = null; pairs = []; popup = ''; setMode(!online() && p().source.georef === 'none' && engine.calibrate ? 'calibrate' : 'select'); if (map) map.fit?.(); paintQuick(); },
             close() { closed = true; watch.disconnect(); document.removeEventListener('keydown', key); for (const type of ['pointerdown', 'pointerup', 'pointercancel']) document.removeEventListener(type, press, true); map?.destroy(); map = null; }

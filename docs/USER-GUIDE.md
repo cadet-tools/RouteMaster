@@ -58,6 +58,7 @@ Statusi ir skaidroti [plānā](ROUTE-ROADMAP.md). Šeit papildus: **Testa vidē*
 | 7 | Mācību režģis: simulēts vai kartē iedrukāts | RouteMap Studio, RouteCards, RouteWrite | Testa vidē |
 | 8 | Maršruta laika plāns, zonas, GPX un Excel; punkti no citas kartes vai faila | RouteMap Studio | Testa vidē |
 | 9 | Drukāta karte precīzā mērogā | RouteMap Studio | Publicēts; kartes kustināšana lapā, druka bez punktiem, jebkurš mērogs un noteicējs: testa vidē |
+| 9a | Apzīmējumi: LĢIA, IOF un NATO zīmes, bultas, laukumi, teksts, slāņi, leģenda, kontrolpunktu apraksti | RouteMap Studio | Testa vidē |
 | 10 | Printera pārbaude ar testa lapām | RouteMap Studio | Testa vidē |
 | 11 | Kartes versija un nodošana kartītei | RouteMap Studio, RouteCards | Publicēts |
 | 12 | Maršruta kartīte: posmi, kolonnas, pareizās atbildes | RouteCards | Publicēts |

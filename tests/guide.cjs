@@ -160,7 +160,7 @@ module.exports = async ({ browser, site }) => {
             await page.locator('[data-part=done]').click(); await page.getByText('Kartes mērogs ir noteikts').first().waitFor();
             await run('map-crop');
         }
-        await run('map-plan'); await run('map-path'); await run('map-look'); await run('map-lines'); await run('map-print'); await run('printer'); await run('map-card'); await run('map-simgrid');
+        await run('map-plan'); await run('map-symbols', { type: { 2: 'baznīca' } }); await run('map-path'); await run('map-look'); await run('map-lines'); await run('map-print'); await run('printer'); await run('map-card'); await run('map-simgrid');
     }
     await ctx.close();
 

@@ -184,6 +184,8 @@ Viena bibliotēka dzinējā (`mapEngine.cartography`). RouteTools, RouteDemo un 
 | 1F.5 | Mācību situācijas: varianti vienai kartei, soļi pa kārtai, nodošana RouteDemo un RouteLab; uzdevumi «atpazīsti apzīmējumu» |
 | 1F.6 | Taktiskie līnijveida un laukuma apzīmējumi pēc APP-6(D) kontroles pasākumu daļas |
 
+**Stāvoklis:** 1F.1 ir izstrādāts un testa vidē (5.19.513, dzinējs 0.38.0), gaida aprobāciju A01 un A02 [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100). Pārējie posmi nav sākti.
+
 **Gatavs (1F.1), kad** vadītājs kartē atrod un uzliek punktu, līniju, bultu un laukumu, izdrukā ar leģendu, izslēdz slāni dalībniekam, saglabā un atver vēlreiz; vecās kartes atveras bez izmaiņām.
 
 ### 2A. RouteGo: pirmā pilnā distance

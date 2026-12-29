@@ -322,8 +322,8 @@ const routeMapUI = (() => {
             return input;
         }
         // Karte, maršruts un noformējums ir vienas atvērtas kartes darba režīmi; pārējie ir atsevišķas lapas.
-        const STUDIO = ['', 'route', 'style'];
-        const TABS = () => [['', t('Karte', 'Map')], ['route', t('Maršruts', 'Route')], ['style', t('Noformējums', 'Style')], ...(engine.planPrint ? [['print', t('Druka', 'Print')]] : []), ['versions', t('Versijas', 'Versions')], ['cards', t('Nodot RouteCards', 'Send to RouteCards')]];
+        const STUDIO = ['', 'route', 'style', ...(engine.cartography ? ['symbols'] : [])];
+        const TABS = () => [['', t('Karte', 'Map')], ['route', t('Maršruts', 'Route')], ['style', t('Noformējums', 'Style')], ...(engine.cartography ? [['symbols', t('Apzīmējumi', 'Symbols')]] : []), ...(engine.planPrint ? [['print', t('Druka', 'Print')]] : []), ['versions', t('Versijas', 'Versions')], ['cards', t('Nodot RouteCards', 'Send to RouteCards')]];
         // Telefonā galvene kartes skatā ir paslēpta, tāpēc ceļvedis ir arī kartes joslā.
         const guide = () => typeof routeGuide !== 'undefined' && routeGuide && h('button', { type: 'button', class: 'iconbtn ghost map-guide', 'data-guide-open': '', 'aria-label': t('Ceļvedis', 'Guide'), title: t('Ceļvedis', 'Guide') }, '?');
         const allMaps = () => h('a', { href: '#', class: 'map-back' }, routeMapIcon('back'), t('Visas kartes', 'All maps'));
