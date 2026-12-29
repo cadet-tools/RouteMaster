@@ -70,7 +70,7 @@ Visi formāti ir **priekšlikums** (L8 vēl atvērts); lauki aprakstīti [ROUTE-
 
 ## 7. Nav izdarīts
 
-- **Apzīmējumi:** ir treniņi no kopīgās bibliotēkas ([MAP-SYMBOLS.md](MAP-SYMBOLS.md)): nosaukums pēc zīmes, zīme pēc nosaukuma, grupa, krāsa; vadītājs izvēlas sistēmu, izdevumu un grupas. Pagaidām ir tikai LĢIA 1:50 000, un tās izdevums vēl jāapstiprina īpašniekam. Nav: zīme un objekts dabā (vajag fotogrāfijas ar tiesībām), LĢIA un sporta kartes salīdzinājums un kontrolpunktu leģendas (vajag IOF un LOF sistēmas). Jauna sistēma bibliotēkā izvēlē parādās pati.
+- **Apzīmējumi:** ir treniņi no kopīgās bibliotēkas ([MAP-SYMBOLS.md](MAP-SYMBOLS.md)): nosaukums pēc zīmes, zīme pēc nosaukuma, grupa, krāsa; vadītājs izvēlas sistēmu, izdevumu un grupas. Pagaidām ir tikai LĢIA 1:50 000, un tās izdevums vēl jāapstiprina īpašniekam. Nav: zīme un objekts dabā (vajag fotogrāfijas ar tiesībām), LĢIA un sporta kartes salīdzinājums un kontrolpunktu leģendas (vajag IOF un LOF sistēmas). Jauna sistēma bibliotēkā izvēlē parādās pati. Zīmju grafiku RouteLab nezīmē. Pēc koordinācijas žurnāla kopīgo katalogu turpmāk uztur Studio; pāreja uz to notiek tikai saskaņotā integrācijā. RouteLab vajag `systems`, `list`, `get`, `latest`, `draw`, `markup` un tos pašus ID, sistēmu un versiju, citādi izdotie uzdevumi vairs neatveras.
 - **Studio karte uzdevumā:** pagaidām tikai izdomātā lapa. Nākamais solis ir `routeSurfaces.studio` lasīšanai ar noteiktu versiju; Studio oriģinālu nemaina.
 - **Attālināta nodošana caur serveri:** rezultātu nodod ar QR, tekstu vai datni. Serverim vajag jaunu `Code.gs` versiju.
 - **RouteAction:** paplašinājuma vieta ir `extend()` ģeneratoriem un `lab.result.answers[]`; pats modulis nav sākts.
@@ -110,6 +110,8 @@ ROUTE_LAB_ONLY=strict node tests/route-lab.cjs # viena daļa
 
 ## 11. Aprobācijas instrukcija
 
+Kopīgais aprobācijas žurnāls visiem moduļiem ir [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100): L01 ir 1.–3. solis, L02 4.–6. un 8., L03 7. solis. Ķeksīšus liek tikai īpašnieks. Pirms labojuma izlasi žurnālu un tā komentārus.
+
 Vajag vadītāja ierīci un dalībnieka ierīci (telefonu).
 
 1. **Mācīšanās.** Telefonā atver RouteLab, tēmu «Mērogs un attālumi», izlasi teoriju un izpildi uzdevumus ar skaidrojumu.
@@ -119,7 +121,7 @@ Vajag vadītāja ierīci un dalībnieka ierīci (telefonu).
 5. **Patstāvīga izvēle.** Profils «Patstāvīga instrumentu izvēle»: izvēlies nepareizu noteicēja mērogu. Tas nedrīkst izlaboties pats.
 6. **Kontrolēts darbs.** Profils «Kontrolēts vērtējams darbs»: nodod datni, izpildi; dalībnieks nedrīkst redzēt, kas ir pareizi.
 7. **Rezultāti.** Salīdzini tēmas, eksportē CSV, uzdod atkārtošanu, aizsūti kopsavilkumu.
-8. **Piekļuves kods.** Izsniedz uz 5 dienām, atver telefonā, pagarini un atsauc.
+8. **Piekļuves kods.** Izsniedz uz 5 dienām, atver telefonā, pagarini un atsauc. Termiņa beigas var redzēt, izsniedzot kodu uz 0,001 dienu (ap pusotru minūti).
 
 ## 12. Īpašnieka lēmumi
 
