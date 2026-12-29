@@ -131,7 +131,7 @@ Nenoapaļotās vērtības nepazūd: aploksnē tās ir `payload.planar` un `paylo
 
 **Kas nenonāk pie dalībnieka.** Tiešsaistes kartes robežas noapaļo uz āru līdz tīklam 0,02° × 0,03°, lai no tām nevarētu izrēķināt slēpto malējo punktu koordinātas. Importētam JPEG, PNG un WebP attēlam `routeMapFile.clean` izņem uzņemšanas vietu, ierīci, laiku un komentārus, nepārkodējot pikseļus. No EXIF paliek tikai pagrieziens; failu, kura uzbūvi nesaprot, neatver. `from(published, {show, routeId})` ar kartītes `mapLink.routeId` dod tikai šīs kartītes maršrutu; bez `routeId` dod visus, lai agrāk izsniegto uzdevumu kontrolsummas nemainītos. Izslēdzot punktus, izslēdzas arī maršruta līnija, jo tā iet caur visiem punktiem. Attēlus, kas importēti pirms šīs izmaiņas, tas neattīra; tie jāimportē no jauna.
 
-**Mērogs, režģa solis un instrumenti.** Likumus nosaka dzinēja `checkInstruments`: uz papīra koordinātu noteicējam vajag 40 mm kvadrātu (1:5000 ar 200 m, 1:25 000 ar 1000 m, 1:50 000 ar 2000 m), ekrānā soli līdz 1000 m. Redaktors, drukas studija un nodošanas cilne nesaderību parāda un piedāvā derīgu vērtību, bet paši neko nemaina. Noklusējums ir 1:25 000 ar 1000 m soli.
+**Mērogs, režģa solis un instrumenti.** Likumus nosaka dzinēja `checkInstruments`: uz papīra kvadrātam jābūt tikpat lielam, cik ir 1 km izvēlētajā noteicēja skalā: 1:25 000 ir 40 mm, 1:50 000 ir 20 mm, 1:100 000 ir 10 mm. Skala ir neobligātais lauks `printProfile.grid.reader` (25000, 50000 vai 100000); ja tā nav, der 1:25 000 kā līdz šim. To izmanto tikai druka, dalībnieka atbildes tas nemaina, ekrānā soli līdz 1000 m. Redaktors, drukas studija un nodošanas cilne nesaderību parāda un piedāvā derīgu vērtību, bet paši neko nemaina. Noklusējums ir 1:25 000 ar 1000 m soli.
 
 ### Trīs riski, kas jāievēro
 

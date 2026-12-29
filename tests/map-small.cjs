@@ -49,6 +49,30 @@ module.exports = async ({ browser, site }) => {
             await choice.getByRole('button', { name: 'Aizvērt' }).click(); await choice.waitFor({ state: 'detached' });
             await page.getByLabel('Drukas iestatījums').selectOption({ index: 0 }); await page.waitForTimeout(700); assert.equal(await choice.count(), 0); await back(); await choice.waitFor(); await drawn();
         }
+        // The guide hidden in the corner does not stop the question; an open guide card is not interrupted: the question comes once the card is hidden.
+        const steps = { q: ['map-print'], i: 0, s: 1 };
+        for (const hide of [true, false]) {
+            await choice.getByRole('button', { name: 'Aizvērt' }).click(); await choice.waitFor({ state: 'detached' });
+            await page.evaluate(v => sessionStorage.setItem('route-suite:guide-tour', JSON.stringify(v)), { ...steps, hide }); await page.reload();
+            await page.locator(hide ? '[data-rg=unhide]' : '[data-rg=hide]').waitFor();
+            if (!hide) { await page.waitForTimeout(1200); assert.equal(await choice.count(), 0); await page.locator('[data-rg=hide]').click(); }
+            await choice.waitFor(); await drawn();
+        }
+        await page.evaluate(() => sessionStorage.removeItem('route-suite:guide-tour')); await page.reload(); await choice.waitFor(); await drawn();
+        // Every scale of the coordinate reader: the square, the grid and the words on the page follow the choice.
+        for (const [scale, cm, by] of [[50000, "2 × 2 cm", 10], [100000, "1 × 1 cm", 20], [25000, "4 × 4 cm", 5]]) {
+            await choice.locator(`[data-reader="${scale}"]`).click(); await choice.locator(`[data-reader="${scale}"][aria-pressed=true]`).waitFor(); await drawn();
+            assert.match(await choice.innerText(), new RegExp(cm)); assert.equal(await choice.locator('.is-off').count(), 0); assert.ok(await choice.evaluate(x => x.scrollWidth <= x.clientWidth + 1));
+            assert.match(await option('real').innerText(), new RegExp('nolasījumu dali ar ' + by)); assert.match(await option('fitted').innerText(), new RegExp('skalu 1:' + (scale / 1000) + '\\s000\\s'));
+        }
+        const before = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+        for (const [scale, step] of [[100000, 50], [50000, 100]]) {
+            await choice.locator(`[data-reader="${scale}"]`).click(); await option('real').getByRole('button', { name: 'Izvēlēties šo' }).click(); await choice.waitFor({ state: 'detached' }); await page.waitForTimeout(500);
+            const q = (await saved()).printProfiles[0]; assert.deepEqual([q.extent.scale, q.grid.stepM, q.grid.reader], [5000, step, scale]);
+            assert.match((await page.locator('.map-sheet svg text').allTextContents()).join('|'), new RegExp('1:' + (scale / 1000) + ' 000, dalīt ar ' + scale / 5000));
+            await page.getByRole('button', { name: 'Pielāgot karti lapai' }).first().click(); await choice.waitFor(); assert.equal(await choice.locator('[aria-pressed=true][data-reader]').getAttribute('data-reader'), String(scale));
+        }
+        await page.evaluate(all => { localStorage.clear(); Object.assign(localStorage, JSON.parse(all)); }, before); await page.reload(); await choice.waitFor(); await drawn();
         // Closed with the cross, it opens again from the button above the page, as often as needed.
         const content = () => choice.evaluate(x => x.innerText.replace(/\s+/g, ' ')), byItself = await content();
         for (let i = 0; i < 2; i++) { await choice.getByRole('button', { name: 'Aizvērt' }).click(); await choice.waitFor({ state: 'detached' }); const again = page.getByRole('button', { name: 'Pielāgot karti lapai' }).first(); await page.waitForTimeout(300); assert.ok(await again.isVisible()); await again.click(); await choice.waitFor(); assert.equal(await content(), byItself, 'the same options as when it opened by itself'); }

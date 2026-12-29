@@ -111,6 +111,15 @@ module.exports = async ({ browser, site }) => {
             assert.match(await panel.locator('.path-tell').textContent(), /km · (5|6)\d m/);
             assert.equal(await page.locator('.vce-track-spot').count(), 1, 'grafika vieta ir kartē');
             await look('augstums');
+            // Pavelkot rokturi, grafiks aizņem visu paneļa platumu, bet burti un augstums nepieaug.
+            const handle = page.locator('[role=separator]');
+            if (page.viewportSize().width > 900) {
+                const tall = chart.height, at = await handle.boundingBox();
+                await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2); await page.mouse.down(); await page.mouse.move(at.x - 420, at.y + at.height / 2, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(400);
+                const [wide, room, svg] = [await panel.locator('.path-heights').boundingBox(), await panel.boundingBox(), await panel.locator('.path-chart').boundingBox()];
+                assert.ok(room.width > 640 && Math.abs(wide.width - room.width) < 3 && svg.width > wide.width - 40 && svg.height < tall * 1.6, JSON.stringify([wide, room, svg, tall]));
+                await look('augstums-plats'); await handle.dblclick(); await page.waitForTimeout(300);
+            }
             // Taisnes ir paslēptas, un tās var ieslēgt.
             assert.equal(await straights.count(), 0);
             await panel.getByLabel('Taisnes starp punktiem').check(); assert.equal(await straights.count(), 1);

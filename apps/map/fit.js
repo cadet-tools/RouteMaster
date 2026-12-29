@@ -1,7 +1,7 @@
 // Izvēle drukai, ja sava karte lapā neietilpst vai režģis neder koordinātu noteicējam: katrs variants ir īsta lapa ar lietotāja karti,
 // un uz tās noliktais 4 × 4 cm kvadrāts rāda, vai režģis sakrīt ar noteicēju. Variantus sagatavo print.js, šeit tikai rāda.
 const routeMapFit = (() => {
-    const NS = 'http://www.w3.org/2000/svg', READER = 40; // noteicēja kvadrāts, mm
+    const NS = 'http://www.w3.org/2000/svg'; // noteicēja kvadrāts milimetros (40, 20 vai 10) ir katra varianta `edgeMm`
     // No plaknes metriem uz vietu lapā: apgriež to, ko dod dzinēja `pagePlace`.
     function toPage(engine, plan) {
         const place = engine.pagePlace(plan), o = place({ x: 0, y: 0 }), i = place({ x: 1, y: 0 }), j = place({ x: 0, y: 1 }), [a, c, b, d] = [i.e - o.e, i.n - o.n, j.e - o.e, j.n - o.n], det = a * d - b * c;
@@ -21,25 +21,26 @@ const routeMapFit = (() => {
             make('rect', { class: 'fit-frame', x: frame.x, y: frame.y, width: frame.w, height: frame.h }));
     }
     // Tuvākais režģa krustpunkts lapas vidum: no tā kvadrāts iet pa režģa līnijām pa labi un uz augšu.
-    function corner(engine, plan, base) {
+    function corner(engine, plan, base, READER = 40) {
         const { frame, stepM } = plan, mid = { x: frame.x + frame.w / 2 - READER / 2, y: frame.y + frame.h / 2 + READER / 2 }, place = engine.pagePlace(plan), at = place(mid), right = place({ x: mid.x + 1, y: mid.y }), down = place({ x: mid.x, y: mid.y + 1 });
         const [a, c, b, d] = [right.e - at.e, right.n - at.n, down.e - at.e, down.n - at.n], det = a * d - b * c;
         const near = (v, from) => from + Math.round((v - from) / stepM) * stepM, e = near(at.e, base.e) - at.e, n = near(at.n, base.n) - at.n;
         return { x: mid.x + (d * e - b * n) / det, y: mid.y + (a * n - c * e) / det, deg: Math.atan2(-c, a) * -180 / Math.PI };
     }
-    function reader(engine, plan, base, fits) {
+    function reader(engine, plan, base, fits, READER) {
         const make = (tag, attributes, ...inside) => { const node = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, v); node.append(...inside); return node; };
-        const { x, y, deg } = corner(engine, plan, base), ticks = [];
-        for (let i = 1; i < 10; i++) { const long = i === 5 ? 5 : 3, k = i * READER / 10; ticks.push(make('path', { d: `M${k} 0v${-long}M0 ${-k}h${long}` })); }
+        const { x, y, deg } = corner(engine, plan, base, READER), ticks = [];
+        for (let i = 1; i < 10; i++) { const long = (i === 5 ? 5 : 3) * Math.max(.4, READER / 40), k = i * READER / 10; ticks.push(make('path', { d: `M${k} 0v${-long}M0 ${-k}h${long}` })); }
         return make('svg', { class: 'fit-reader' + (fits ? '' : ' is-off'), viewBox: `0 0 ${plan.page.widthMm} ${plan.page.heightMm}`, 'aria-hidden': 'true' },
             make('g', { transform: `translate(${x} ${y}) rotate(${deg})` }, make('rect', { x: 0, y: -READER, width: READER, height: READER }), ...ticks));
     }
     // `variants`: { title, plan, base, fits, best, facts: [[labi, teksts]], note, run }
-    function open({ h, t, button, engine, files, variants, square, crop, edges: found }) {
+    function open({ h, t, button, engine, files, variants, square, crop, edges: found, reader: scale = 25000, readers = [], scaleText = String, onReader }) {
+        const cm = (readers.find(([x]) => x === scale)?.[1] ?? 40) / 10;
         const cards = variants.map(v => {
             const page = h('div', { class: 'fit-page fit-real' }), size = v.plan.page.widthMm + ' / ' + v.plan.page.heightMm;
             // Slaidrāde: tā pati lapa kā shēma un ar īsto karti. Bultas, pogas ar nosaukumiem vai pavilkt ar pirkstu.
-            const slides = [[t('Shēma', 'Diagram'), h('div', { class: 'fit-page fit-diagram' }, diagram(engine, v))], [t('Tava karte', 'Your map'), page]], sheet = h('div', { class: 'fit-sheet' }, slides.map(x => x[1]), reader(engine, v.plan, v.base, v.fits));
+            const slides = [[t('Shēma', 'Diagram'), h('div', { class: 'fit-page fit-diagram' }, diagram(engine, v))], [t('Tava karte', 'Your map'), page]], sheet = h('div', { class: 'fit-sheet' }, slides.map(x => x[1]), reader(engine, v.plan, v.base, v.fits, v.edgeMm));
             sheet.style.aspectRatio = size; sheet.style.setProperty('--ratio', v.plan.page.widthMm / v.plan.page.heightMm);
             let at = 0, from = null;
             const names = slides.map(([name], i) => button(name, () => go(i), 'fit-name')), go = i => { at = (i + slides.length) % slides.length; slides.forEach(([, x], n) => { x.hidden = n !== at; }); names.forEach((x, n) => { x.classList.toggle('on', n === at); x.setAttribute('aria-pressed', String(n === at)); }); };
@@ -60,10 +61,12 @@ const routeMapFit = (() => {
         const title = t('Kā izdrukāt tavu karti?', 'How should your map be printed?');
         const box = h('dialog', { class: 'map-dialog fit-dialog', 'aria-label': title, onclose: () => box.remove() }, h('div', { class: 'row fit-head' }, h('h2', {}, title), h('span', { class: 'spacer' }), button('×', () => box.close(), 'iconbtn', { 'aria-label': t('Aizvērt', 'Close') })),
             h('p', {}, h('b', {}, t('Karte ir laba, un to var lietot. ', 'The map is fine and can be used. ')), square),
-            h('p', { class: 'fit-key' }, h('i', { 'aria-hidden': 'true' }), t('Krāsainais kvadrāts ir koordinātu noteicējs: uz papīra tas vienmēr ir 4 × 4 cm. Zaļš sakrīt ar režģi, sarkans nesakrīt.', 'The coloured square is the coordinate reader: on paper it is always 4 × 4 cm. Green matches the grid, red does not.')),
+            h('p', { class: 'fit-key' }, h('i', { 'aria-hidden': 'true' }), t('Krāsainais kvadrāts ir koordinātu noteicējs: uz papīra šai skalai tas ir ', 'The coloured square is the coordinate reader: on paper this scale is ') + cm + ' × ' + cm + t(' cm. Zaļš sakrīt ar režģi, sarkans nesakrīt.', ' cm. Green matches the grid, red does not.')),
+            readers.length > 1 && h('div', { class: 'fit-scales' }, h('b', {}, t('Ar kuru noteicēja skalu mērīsi?', 'Which reader scale will you use?')), h('div', { class: 'seg', role: 'group', 'aria-label': t('Noteicēja skala', 'Reader scale') },
+                readers.map(([x, mm]) => button(scaleText(x) + ' · ' + mm / 10 + ' cm', () => { if (x === scale) return; box.close(); onReader(x); }, x === scale ? 'on' : '', { 'aria-pressed': String(x === scale), 'data-reader': x })))),
             edges, h('div', { class: 'fit-cards' }, cards),
             h('details', {}, h('summary', {}, t('Kāpēc tā ir un ko nozīmē koordinātas?', 'Why is that, and what do the coordinates mean?')),
-                h('p', {}, t('Koordinātu noteicēja iedaļas ir veidotas režģa kvadrātam, kas uz papīra ir 4 cm. Ja karti samazina, lai tā ietilptu lapā, kopā ar to sarūk arī kvadrāts, un iedaļas vairs nesakrīt.', 'The coordinate reader is made for a grid square that is 4 cm on paper. When the map is made smaller to fit the page, the square shrinks with it and the reader no longer matches.')),
+                h('p', {}, t('Koordinātu noteicēja skalai 1:25 000 režģa kvadrāts uz papīra ir 4 cm, skalai 1:50 000 tas ir 2 cm, skalai 1:100 000 tas ir 1 cm. Ja karti samazina, lai tā ietilptu lapā, kopā ar to sarūk arī kvadrāts, un iedaļas vairs nesakrīt.', 'For the reader scale 1:25,000 the grid square is 4 cm on paper, for 1:50,000 it is 2 cm and for 1:100,000 it is 1 cm. When the map is made smaller to fit the page, the square shrinks with it and the reader no longer matches.')),
                 h('p', {}, t('Mācību režģa numuri ir izdomāti: GPS tos nerādīs, un attālums uzdevumā nav attālums dabā. Leņķi atbilst dabai. Mērīšanas mācībām tas der. Iešanai ar GPS izvēlies variantu ar īstajām koordinātām.', 'Training grid numbers are made up: a GPS will not show them, and a distance in the task is not the distance on the ground. Bearings match the ground. This is fine for learning to measure. For walking with a GPS choose an option with real coordinates.')),
                 h('p', {}, t('Karti un punktus neviens variants nepārvieto. Izvēli vari mainīt jebkurā brīdī: virs lapas ir poga «Pielāgot karti lapai».', 'No choice moves the map or the points. You can change your choice at any time with “Fit the map to the page” above the page.'))));
         box.style.setProperty('--count', Math.max(1.6, cards.length));

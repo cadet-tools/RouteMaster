@@ -1,7 +1,7 @@
 // RouteMap saskarne: bibliotēka, maršruta secība, versijas un nodošana RouteCards. Kartes skats ir editor.js.
 // `engine` ir kopīgais kartes dzinējs, `assets` lokālo karšu failu glabātuve.
 const routeMapUI = (() => {
-    const SCALES = [5000, 10000, 15000, 20000, 25000, 50000];
+    const SCALES = [5000, 10000, 15000, 20000, 25000, 50000, 100000];
     const ENGLISH = {
         invalid: 'The map data is damaged or incomplete.', newer: 'This map was made in a newer version. Reload the page and try again.',
         damaged: 'This map record is damaged and cannot be opened.', missing: 'The map was not found on this device.',

@@ -1,5 +1,16 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-29 · Noteicēja skalas 1:50 000 un 1:100 000, grafiks visā platumā (5.19.505)
+
+Atkārtotās aprobācijas (5.19.503) piezīmes. Dzinējs 0.33.0.
+
+- Koordinātu noteicējam ir trīs skalas: 1:25 000 (1 km ir 4 cm), 1:50 000 (2 cm) un 1:100 000 (1 cm). Skalu izvēlas logā «Kā izdrukāt tavu karti?» vai sadaļā «Lapa un mērogs»; režģis, visi varianti un krāsainais kvadrāts pielāgojas. Izdrukas apakšā ir rakstīts, ar kuru skalu mērīt un ar ko dalīt vai reizināt. Lauks `printProfile.grid.reader` nav obligāts; vecās izdrukas nemainās.
+- Mācību režģis ar 1:50 000 vai 1:100 000 noteicēju iegūst šo pašu mērogu, tāpēc nolasījums nav jārēķina. Uzdevuma mērogam pievienots 1:100 000.
+- Režģim ik pēc 50 m numuri ir tikai pie pilniem simtiem, jo trīs cipari 50 m nepasaka.
+- Variantu logs, ieejot sadaļā «Druka», neatvērās, ja ceļvedis bija paslēpts stūrī. Tagad paslēpts ceļvedis netraucē; ja ceļvedis ir atvērts, logs atveras, kad to paslēpj vai aizver.
+- Augstuma un stāvuma grafiks aizņem visu paneļa platumu; burti nepieaug.
+- Pārbaudes: `map-small`, `map-path`, dzinēja `compatibility.test.js` un `print.test.js`. Uz īsta papīra nav mērīts.
+
 ## 2026-12-28 · Režģis pie lapas rāmja, visi varianti, spiežami padomi (5.19.502)
 
 Īpašnieka piezīmes par 5.19.501. Dzinējs 0.32.0.

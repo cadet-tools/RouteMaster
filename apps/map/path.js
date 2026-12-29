@@ -134,9 +134,24 @@ const routeMapPath = (() => {
         const f = v => v.toFixed(1);
         return dots.map(([x, y], i) => { if (!i) return 'M' + f(x) + ' ' + f(y); const [x0, y0] = dots[i - 1], d = (x - x0) / 3; return 'C' + [x0 + d, y0 + lean[i - 1] * d, x - d, y - lean[i] * d, x, y].map(f).join(' '); }).join('');
     }
-    function chart({ h, t, english, path, names, view = 'height', spot }) {
+    // Grafiku zīmē tik platu, cik paneļa: pavelkot rokturi, tas aizņem visu vietu, bet burti un augstums paliek lasāmi.
+    function chart(options) {
+        const box = plot(options, 320);
+        if (typeof ResizeObserver === 'undefined') return box;
+        let drawn = 320;
+        new ResizeObserver(([entry]) => {
+            const W = Math.max(320, Math.round(entry.contentRect.width / 1.25));
+            if (!entry.contentRect.width || Math.abs(W - drawn) < 4) return;
+            drawn = W;
+            const old = box.querySelector('.path-chart'), next = plot(options, W).querySelector('.path-chart'), focus = document.activeElement === old;
+            old.replaceWith(next);
+            if (focus) next.focus({ preventScroll: true });
+        }).observe(box);
+        return box;
+    }
+    function plot({ h, t, english, path, names, view = 'height', spot }, W) {
         const s = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text !== undefined) n.textContent = text; return n; };
-        const W = 320, H = 186, L = 34, R = 14, T = 38, B = 26, fill = 'path-fill-' + ++charts, length = total(path) || 1, slope = view === 'slope', heights = slope ? slopes(path.heights, length) : path.heights, info = climbs(path.heights), unit = slope ? ' %' : ' m';
+        const H = 186, L = 34, R = 14, T = 38, B = 26, fill = 'path-fill-' + ++charts, length = total(path) || 1, slope = view === 'slope', heights = slope ? slopes(path.heights, length) : path.heights, info = climbs(path.heights), unit = slope ? ' %' : ' m';
         const top = Math.max(...heights), bottom = Math.min(...heights), steps = [2, 5, 10, 20, 50, 100, 200, 500, 1000].slice(slope ? 0 : 1), span = Math.max(slope ? 4 : 10, top - bottom), step = steps.find(x => span / x <= 4) || 2000;
         const low = Math.floor((slope ? Math.min(0, bottom) : bottom) / step) * step, high = Math.max(low + step, Math.ceil((slope ? Math.max(0, top) : top) / step) * step), floor = slope ? 0 : low;
         const x = k => L + k * (W - L - R), y = v => T + (high - v) / (high - low) * (H - T - B), km = m => (m / 1000).toLocaleString(english ? 'en' : 'lv-LV', { maximumFractionDigits: length < 3000 ? 2 : 1 }) + ' km';
