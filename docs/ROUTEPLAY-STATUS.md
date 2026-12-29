@@ -1,6 +1,6 @@
 # RoutePlay stāvoklis
 
-Datums: 2026-12-29. **Izstrādāts zarā un pārbaudīts pārlūkā; praktiski nav pārbaudīts, nekas nav publicēts.** Koncepts ir `docs/ROUTEPLAY.md` zarā `main`.
+Datums: 2026-12-29. **Izstrādāts zarā, pārbaudīts pārlūkā un izvietots atsevišķā testa adresē; praktiski nav pārbaudīts, publiski nekas nav publicēts.** Koncepts ir `docs/ROUTEPLAY.md` zarā `main`.
 
 ## 1. Bāze
 
@@ -9,7 +9,8 @@ Datums: 2026-12-29. **Izstrādāts zarā un pārbaudīts pārlūkā; praktiski n
 | Zars | `claude/project-thread-kjxsnr`, melnraksta [PR 98](https://github.com/cadet-tools/RouteMaster/pull/98) uz RouteGo zaru |
 | Fiksētā bāze | RouteGo `claude/project-thread-ul0i95`, commit `ab74537` (PR 94 šis darbs nemaina) |
 | Dzinējs | virtual-compass-v2 `b1b03a6`, 0.32.0; `engine.lock.json` nav mainīts |
-| Testa adrese | Nav. Vajag īpašnieka atļauju (9. sadaļa) |
+| Testa adrese | <https://routeplay-tests.cadet-latvia.workers.dev>, īpašnieka atļauja 2026-12-29, piekļuves frāze kā citām testa vidēm ([TEST-ENV.md](TEST-ENV.md)) |
+| Aprobācijas punkti | [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100), P01 līdz P04 |
 
 ## 2. Kas darbojas
 
@@ -61,7 +62,7 @@ ROUTE_MAP=1 ROUTE_PLAY_DEMO=1 ROUTE_MAP_ENGINE=<engine.js> node scripts/build-te
 python3 -m http.server 3036 --directory /tmp/s
 ```
 
-Atver `http://127.0.0.1:3036/RouteMaster/routeplay/demo/` un nospied «Sagatavot paraugus». Ir trīs distances: pilnā ar visām iespējām un četriem izdomātiem rezultātiem, rogainings komandai un agrākā RouteGo distance. Simulētais GPS ir tikai šajā būvē, tikai pēc ķekša, un dalībnieka lapā to redz pārtrauktā rāmī. Telefonā pārlūks kameru, GPS un darbu bez interneta dod tikai `https` adresē, tāpēc aprobācijai dabā vajag testa adresi.
+Atver `http://127.0.0.1:3036/RouteMaster/routeplay/demo/` un nospied «Sagatavot paraugus». Ir trīs distances: pilnā ar visām iespējām un četriem izdomātiem rezultātiem, rogainings komandai un agrākā RouteGo distance. Simulētais GPS ir tikai šajā būvē, tikai pēc ķekša, un dalībnieka lapā to redz pārtrauktā rāmī. Telefonā pārlūks kameru, GPS un darbu bez interneta dod tikai `https` adresē, tāpēc telefonam ir testa adrese; to pēc katras koda izmaiņas atjauno `routeplay-env.yml`.
 
 ## 6. Izpildītie testi
 
@@ -76,6 +77,9 @@ Pārlūks Chromium, īstais dzinējs, servera kopija atmiņā, izdomāti dati, 2
 | `sync-merge`, `sync-devices`, `intake-recovery`, `result-status`, `v5127-notices`, `v5131-auto`, `map-integration`, `card-prepare`, `own-session`, `write-map-choice`, `write-map-panel`, `write-map-none` | sekmīgi |
 | `guide` daļas `map-online`, `go-course` (ceļvedī viens jauns solis) | sekmīgi |
 | Būve bez kartes: RoutePlay tajā nav | sekmīgi |
+| Testa adresē ar tās iebūvēto serveri (GitHub darbplūsma): piekļuve, `play-flow`, `go-flow`, `go-modes`, `go-settings`, `go-rules` | sekmīgi |
+
+Testu adresē palaižot, `go-rules` atrada īstu kļūdu: ja lapa pārzīmējās tieši zīmes nolasīšanas brīdī, atzīme pazuda vai nonāca citā tās pašas distances versijā. Izlabots (`804176b`), tests ir `play-flow`. Tas pats kods ir RouteGo `ab74537`; RouteGo zars nav mainīts.
 
 `write-map-panel` vienreiz neizgāja, kad vienlaikus skrēja daudz testu; atsevišķi palaists, izgāja. Pilnais komplekts šim zaram **nav palaists**; pirms integrācijas to vajag, jo mainīti kopīgie `apps/go` faili un būve. Tā zināmās bāzes neveiksmes: [ROUTEGO-STATUS.md](ROUTEGO-STATUS.md).
 
@@ -98,13 +102,14 @@ Pārlūks Chromium, īstais dzinējs, servera kopija atmiņā, izdomāti dati, 2
 
 ## 9. Īpašnieka lēmumi
 
-1. Testa adrese `routeplay-tests`: atsevišķs Worker pēc `routego-tests` parauga.
-2. Datu formāts `v` 2 un RoutePlay zīme (`apps/play/brand`, tikai priekšlikums).
-3. Attēli kā pierādījums, izsekošana un RouteAction saturs.
+1. Datu formāts `v` 2 un RoutePlay zīme (`apps/play/brand`, tikai priekšlikums).
+2. Attēli kā pierādījums, izsekošana un RouteAction saturs.
 
-## 10. Aprobācija (kad būs `https` adrese)
+## 10. Aprobācija
 
-1. Datorā atver paraugus, nospied «Sagatavot paraugus».
+Pirms iziešanas ārā telefonā vienreiz atver testa adresi un ievadi piekļuves frāzi.
+
+1. Datorā atver `https://routeplay-tests.cadet-latvia.workers.dev/RouteMaster/routeplay/demo/`, nospied «Sagatavot paraugus».
 2. Telefonā noskenē pirmās distances starta kodu no vadītāja lapas un izvēlies kartes failu.
 3. Pārbaudi kameru, ieslēdz lidmašīnas režīmu un sāc.
 4. Noskenē 31 un 32, pārlādē lapu, apskati neitrālo laiku, karti un abus kompasus.
@@ -119,4 +124,4 @@ Pārlūks Chromium, īstais dzinējs, servera kopija atmiņā, izdomāti dati, 2
 2. Palaiž pilno komplektu un `play-*`, `go-*` ar tā brīža dzinēju.
 3. Atgriešanās: apvienošanas commit atsauc. `v` 1 dati paliek lasāmi. `v` 2 distances agrākā versija neatvērs, bet neizdzēsīs; tāpēc pirms atsaukšanas pabeidz iesāktās.
 
-**Nākamais solis:** testa adrese un aprobācija telefonos.
+**Nākamais solis:** īpašnieka aprobācija telefonos (P01 līdz P04).

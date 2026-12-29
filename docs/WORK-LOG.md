@@ -8,7 +8,8 @@ Bāze ir RouteGo `ab74537`, dzinējs 0.32.0 bez izmaiņām. Pilns stāvoklis: [R
 - **Vadītājam**: neitrālais laiks, KP termiņi, praktiskie uzdevumi, kartes nodošana ar šifrētu failu un saiti, posmu salīdzinājums, filtri, druka, CSV, darbību vērtēšana, savāktās zīmes.
 - **Dati**: `go.*` `v` 2 tikai jaunajām iespējām; agrākās distances, saites un QR strādā kā iepriekš.
 - **Pārbaudīts** pārlūkā ar imitētu serveri: `play-model`, `play-flow`, visi `go-*` testi. **Nav pārbaudīts**: īsts telefons, iPhone, GPS un kompass dabā, īsta Google Drive saite.
-- **Atvērts**: praktiskā aprobācija, testa adrese, zīme, RouteAction.
+- **Testa adrese**: atsevišķs `routeplay-tests` ar īpašnieka atļauju; citas vides nav aiztiktas. Tur atrasta un izlabota kļūda: lapas pārzīmēšana zīmes nolasīšanas brīdī varēja pazaudēt atzīmi.
+- **Atvērts**: praktiskā aprobācija, zīme, RouteAction.
 
 ## 2026-12-28 · RouteGo: distances dabā, G1 līdz G3 (atsevišķs zars un testa adrese)
 
