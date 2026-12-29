@@ -1,5 +1,15 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-29 · RouteGo: paraugi un patstāvīga aprobācija (RouteGo zars un testa adrese)
+
+Dzinējs 0.32.0 bez izmaiņām. Stāvoklis, testi un soļi: [ROUTEGO-STATUS.md](ROUTEGO-STATUS.md).
+
+- **Paraugi** testa adresē: sešas gatavas distances ar kartēm, KP zīmēm un rezultātiem, arī ap savu vietu; simulēts GPS un laiks; 19 aprobācijas soļi ar atzinumu. Tikai testa vides būvē.
+- **Izlabots**: RouteMaster atvērtā rezultātu lapa neatjaunojās, kad RouteGo rezultāts pienāca automātiski; dalībnieka kartē nebija pogu atļautajiem instrumentiem.
+- **Testi**: jauni `go-rules` (32 noteikumi) un `go-demo`; pilnais komplekts izpildīts. Četras neveiksmes ir arī Studio bāzē bez RouteGo (`visual-quality`, `map-to-grade` un `map-mgrs` ar aizstājēju, divi `guide` scenāriji); `card-columns-remote` šajā mašīnā nav pabeigts.
+- **RoutePlay**: gatavības pārskats ROUTEGO-STATUS 12. sadaļā; izstrāde ir citā zarā.
+- **Nav pārbaudīts**: īsts telefons, GPS dabā, papīrs, īsts Google Drive.
+
 ## 2026-12-28 · RouteGo: distances dabā, G1 līdz G3 (atsevišķs zars un testa adrese)
 
 Bāze ir Studio `a939561` (5.19.503), dzinējs 0.32.0 bez izmaiņām. Pilns stāvoklis: [ROUTEGO-STATUS.md](ROUTEGO-STATUS.md).

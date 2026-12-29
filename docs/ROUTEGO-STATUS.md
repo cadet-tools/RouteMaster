@@ -2,7 +2,7 @@
 
 Šo lapu atjauno kopā ar katru saglabāto soli. Ar to pietiek, lai Claude, Codex vai cits AI turpinātu bez vecajām sarunām. Noteikumi: [AGENTS.md](../AGENTS.md). Moduļa apraksts: [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md). Formāti: [ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md), 2. sadaļa.
 
-**Atjaunots:** 2026-12-28. **Posms:** G1, G2 un G3 izstrādāti un pārbaudīti pārlūkā ar imitētu serveri un simulētu GPS. **Dabā ar īstu telefonu nav pārbaudīts. Ir atsevišķa testa adrese; publiski nekas nav izlikts.**
+**Atjaunots:** 2026-12-29. **Posms:** G1, G2 un G3 izstrādāti un pārbaudīti pārlūkā ar imitētu serveri un simulētu GPS. **Dabā ar īstu telefonu nav pārbaudīts.** Testa adresē ir gatavi paraugi aprobācijai bez kartes sagatavošanas Studio ([11. sadaļa](#11-praktiskā-aprobācija)). Publiski nekas nav izlikts.
 
 ## 1. Kur ir darbs
 
@@ -10,10 +10,10 @@
 |---|---|
 | Izstrādes zars | RouteMaster `claude/project-thread-ul0i95` (tikai RouteGo; izvieto tikai uz `routego-tests`) |
 | Bāze | Studio zars `claude/project-thread-yow1nj`, commit `a939561` (5.19.503) |
-| Pēdējais saglabātais | koda commit `cb62644`; jaunākais: `git log -1 origin/claude/project-thread-ul0i95`. [PR 94](https://github.com/cadet-tools/RouteMaster/pull/94) (melnraksts, neapvienot Studio zarā: tas izvietotu RouteGo Studio testa vidē) |
-| Dzinējs | `virtual-compass-v2` `b1b03a6`, **0.32.0**; būve sakrīt ar `engine.lock.json`. RouteGo dzinēju nemaina |
+| Pēdējais saglabātais | koda commit `ab74537`; jaunākais: `git log -1 origin/claude/project-thread-ul0i95`. [PR 94](https://github.com/cadet-tools/RouteMaster/pull/94) (melnraksts, neapvienot Studio zarā: tas izvietotu RouteGo Studio testa vidē) |
+| Dzinējs | `virtual-compass-v2` `b1b03a6`, **0.32.0**; būve sakrīt ar `engine.lock.json`. RouteGo dzinēju nemaina. Studio zarā top jauna versija ar vairāku mērogu noteicējiem; to pārņem kopīgā integrācijas posmā |
 | Saderība | Kartes projekts `map.project` līdz v4, dalībnieka karte `map.participant`. Apps Script V12 bez izmaiņām |
-| `main` | `067201a`, 5.18.0; RouteGo to nav mainījis |
+| `main` | `8eb55cf`, 5.18.0; RouteGo to nav mainījis |
 | Kopīgā kārtība | Īpašnieka norādījums 2026-12-28 ([PR 95](https://github.com/cadet-tools/RouteMaster/pull/95)), kas ir `main`, bet vēl nav šajā zarā: jaunākie `AGENTS.md`, `RELEASE.md`, `ROUTE-ROADMAP.md` un `TEST-ENV.md` jālasa tur. Cloudflare ir Workers Paid, repozitorijs pagaidām publisks, dzinēja pārcelšana atlikta, zaru tagad neapvieno un nepārbāzē |
 | Datu līgumi | RouteGo formāti pievienoti [ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md); `engine.lock.json` nav mainīts |
 | Testa adrese | <https://routego-tests.cadet-latvia.workers.dev>, tā pati piekļuves frāze ([TEST-ENV.md](TEST-ENV.md#routego-adrese)) |
@@ -39,6 +39,8 @@ RouteGo ir tikai būvē ar karti (`ROUTE_MAP=1` un `ROUTE_MAP_ENGINE`). Būvē b
 | Brīva secība, rogainings, KP vērtības, kavējuma sods, diskvalifikācija, komanda ar dalībnieku sarakstu | G3 | Pārbaudīts pārlūkā un modelī |
 | Visi distances iestatījumi maināmi, sk. [2.1.](#21-iestatījumi); nederīgu skaitli izlabo ar paziņojumu | G1–G3 | Pārbaudīts pārlūkā un modelī |
 | Iestatījumu sagataves; visu noteikumu paņemšana no citas distances vai sākuma vērtībām | G3 | Pārbaudīts pārlūkā |
+| Instrumenti dalībnieka kartē: poga katram atļautajam, koordinātu noteicēja precīzie novietojumi, vieta paliek pēc atzīmes un pārzīmēšanas | G2 | Pārbaudīts pārlūkā |
+| Testa adresē: sešas gatavas distances, simulēts GPS un laiks, aprobācijas soļi ar atzinumu | – | Pārbaudīts pārlūkā |
 | Ceļvedis: scenārijs «Distance dabā» ar vadīšanu pa pogām, LV un EN | G1 | Pārbaudīts pārlūkā |
 
 ### 2.1. Iestatījumi
@@ -81,7 +83,8 @@ Tabula ar avotiem ir [ROUTE-TAKEOVER.md](ROUTE-TAKEOVER.md#5-routego). MISIJA (`
 | `apps/go/run/` | Dalībnieka un izvietotāja lapa `/routego/run/`, darbs bez interneta (`sw.js`) |
 | `apps/go/master.js` | Rezultāti un grupas bloks RouteMaster |
 | `apps/go/ui.js`, `go.css` | Kopīgie elementi |
-| `tests/go-model.cjs`, `go-flow.cjs`, `go-modes.cjs`, `go-settings.cjs` | Testi |
+| `tests/go-model.cjs`, `go-flow.cjs`, `go-modes.cjs`, `go-settings.cjs`, `go-rules.cjs`, `go-demo.cjs` | Testi |
+| `test-env/routego/paraugi/`, `sim.js` | Paraugi un simulēts GPS. Tikai būvē ar `TEST_ENV=routego`; RouteGo pašā to nav |
 
 | Mainīti kopīgie | Kas |
 |---|---|
@@ -104,12 +107,26 @@ Visi ar īsto dzinēju 0.32.0, izdomātiem datiem un servera kopiju atmiņā.
 | `guide` daļas `map-online`, `go-course` | sekmīgi |
 | Studio: `routemap-ui`, `map-context`, `map-group`, `map-nav`, `map-remote` | sekmīgi |
 | RouteMaster: `intake-recovery`, `wipe-all`, `sync-devices` | sekmīgi |
-| `remote-submit` | iziet līdz loga izmēra maiņai (133. rinda), kur šī vide pārlūku aptur; tas pats notiek ar bāzi `a939561`, tāpēc **nav pabeigts** |
-| Rezerves kopija ar RouteGo datiem uz citu ierīci | sekmīgi (`go-settings`) |
-| Testa adresē ar tās serveri: `go-flow`, `go-modes`, `go-settings` | sekmīgi |
-| Būve bez kartes: `map-flow`, `v5127-notices`, `result-status`, `branding-browser` | sekmīgi |
+| `go-rules`: visi 32 noteikumi pa vienam (saglabājas, nonāk izdotajā versijā un telefonā), pieturu iestatījumi, izdotā versija nemainās | sekmīgi |
+| `go-demo`: paraugu lapa, sešas distances, simulēts GPS un laiks (testa vides būve) | sekmīgi |
+| Pieci pārlūka `go-*` testi arī tiešsaistē, routego-tests adresē (`routego-env`, `ab74537`) | sekmīgi |
 
-**Nav palaisti:** `full-backup` (vajag pilnā komplekta datus), pilnais komplekts (`baseline/routecheck/tests/run.cjs`, `module-flow.cjs`), pārējās `guide` daļas, `drive-sync`. Pirms apvienošanas ieteicams palaist arī tos.
+### Pilnais kopīgais komplekts, 2026-12-29, commit `ab74537`
+
+Palaists GitHub darbplūsmā «RouteCheck baseline» ar `full`; daļa pēc tās apstāšanās palaista atsevišķi. «Bāze» ir Studio `a939561` bez RouteGo.
+
+| Pārbaude | Iznākums |
+|---|---|
+| RouteCheck `run.cjs`, sintakse, Apps Script un vērtēšana, būve, zīmols | sekmīgi (GitHub) |
+| `module-flow` līdz izskata pārbaudei, arī `remote-submit`, `remote-flow` | sekmīgi (GitHub). `remote-submit` gaidīja novecojušu paziņojumu skaitu; tagad tam precīzi jāsakrīt ar nelasītajiem |
+| `visual-quality` | **neveiksmīgs**, un tāpēc visa darbplūsma ir sarkana. Bāzē tieši tas pats saraksts; piemēram, 320 px platumā galvenes pogas ir 28 px platas. RouteGo tur neko nav pievienojis |
+| `module-flow` pēc tās: `full-backup`, vecie dati, audits, telefons | sekmīgi (lokāli, izlaižot `visual-quality` un GitHub jau izieto `remote-submit`) |
+| Pārējie darbplūsmas testi (`activity-plan`, `v51…`, kolonnas, izkārtojums, kartes ar aizstājēju, `write-*`) | sekmīgi lokāli, izņemot nākamās rindas |
+| `map-to-grade`, `map-mgrs` | ar īsto dzinēju sekmīgi; ar dzinēja aizstājēju **neveiksmīgi** arī bāzē (nav pogas «Ar koordinātām») |
+| `card-columns-remote` | **nav pabeigts**: šīs mašīnas pārlūkā apstājas pie darbvirsmas paziņojumiem, tāpat kā `remote-submit`, kas GitHub iziet |
+| `guide` | sekmīgi visi scenāriji, izņemot divus, kas **neiziet arī bāzē**: `colleague` 1. solis (pēc attālinātas grupas poga ir izslēgta; atsevišķi palaists, iziet) un `map-look` 2. solis (nav režģa krāsas izvēles) |
+
+Bāzes neveiksmes šeit nav labotas, jo tās ir kopīgajā vai Studio daļā. Testi nav izlaisti vai atviegloti.
 
 ## 7. Zināmās robežas
 
@@ -117,6 +134,7 @@ Visi ar īsto dzinēju 0.32.0, izdomātiem datiem un servera kopiju atmiņā.
 - **Ko redz dalībnieks.** GPS distances uzdevumā jābūt KP koordinātām, citādi telefons nevar pārbaudīt attālumu. Ja KP vietas jāslēpj, izvēlas QR.
 - **GPS precizitāte un kartes precizitāte ir divas dažādas kļūdas.** Telefona kļūda (`accuracy`) atklātā vietā parasti ir daži metri, mežā un pie ēkām lielāka; tā ir pie katras atzīmes. Kalibrētas kartes kļūda ir Studio aprēķinātais pārbaudes punktu novirzes lielums, un tā pārbīda KP vietu visiem dalībniekiem vienādi. Rādiusam jābūt lielākam par abu summu. Ar 15 m slieksni telefons mežā var ilgi nedot atzīmi; tad der rakstītais kods vai lielāks skaitlis. Karti bez ģeogrāfiskas piesaistes (tikai mērogs) GPS neļauj izvēlēties. Mācību režģa skaitļus GPS nelieto: attālumu rēķina no īstās vietas.
 - **Tiešsaistes karte bez interneta.** Kartes flīzes telefonā nesaglabā, jo to neļauj karšu serveru noteikumi. Dalībnieks to redz pirms starta. Bez interneta strādā papīra karte vai vadītāja kartes fails.
+- **Instrumentu mērogs.** Lineāls dalībnieka kartē vienmēr ir 1:25 000, un koordinātu noteicēja mala ir 1 km. Mazas teritorijas kartē (piemēram, 1:5 000) noteicējs ir lielāks par karti. To atrisina jaunā dzinēja versija; līdz tam mazām kartēm der simulētais mācību režģis.
 - iPhone var izdzēst vietnes datus, ja to ilgi neatver. Rezultātu jānodod tajā pašā dienā.
 
 ## 8. Lēmumi īpašniekam
@@ -171,22 +189,31 @@ Datorā atver `http://127.0.0.1:3036/routego/`. Dalībnieka lapu var izmēģinā
 
 ## 11. Praktiskā aprobācija
 
-Viena kopīga pārbaude, ap 60 minūtēm. Vajag datoru, divus telefonus (vēlams iPhone un Android), printeri un vietu ārā ar internetu. Atver <https://routego-tests.cadet-latvia.workers.dev>. Abos telefonos piekļuves frāzi ievadi jau iepriekš, kamēr ir internets. Pie katra soļa atzīmē «strādā» vai pieraksti, kas nav labi.
+Atver <https://routego-tests.cadet-latvia.workers.dev> un izvēlies **«Paraugi un aprobācija»** (`/RouteMaster/routego/paraugi/`). Studio nav vajadzīgs. Poga «Sagatavot paraugus» izveido kartes, maršrutus, sešas distances, divas grupas un izdotās versijas; «Sagatavot ap manu vietu» to pašu izdara ap vietu, kur stāvi.
 
-| Nr. | Ko dari | Kam jānotiek |
-|---|---|---|
-| 1 | Datorā RouteMap Studio atver karti ar maršrutu S, KP1, KP2, F un nospied «Izmantot RouteGo» | Atveras RouteGo ar šo maršrutu |
-| 2 | Izveido distanci, saglabā, nospied «Rediģēt karti RouteMap Studio», pārvieto KP2, atgriezies | Esi tajā pašā distancē, un tā piedāvā paņemt jauno karti |
-| 3 | Izdrukā KP zīmes | QR un kods ir skaidri, katrai zīmei ir nosaukums |
-| 4 | Izdod versiju grupai, otrā telefonā atver izvietotāja saiti un izliec zīmes | Pie katras var atzīmēt «Izvietots»; vadītājs pēc nodošanas redz skaitu |
-| 5 | Ar pirmo telefonu noskenē starta kodu, ievadi vārdu | Lapa pasaka, vai viss ir telefonā |
-| 6 | Ieslēdz lidmašīnas režīmu, sāc, noskenē KP1, tad vēlreiz KP1, tad finišu | Otrais KP1 neieskaitās; finišs brīdina, ka trūkst KP2 |
-| 7 | Aizver pārlūku, atver saiti vēlreiz, noskenē KP2 un finišu | Laiks un atzīmes ir saglabājušās |
-| 8 | Datorā RouteMaster «Iesniegumi» noskenē dalībnieka rezultāta kodu, tad vēlreiz | Viens rezultāts, otrā reize pasaka, ka tas jau ir |
-| 9 | Pārskati un apstiprini rezultātu | Redzams laiks, KP un kā katrs atzīmēts |
-| 10 | Izveido otru distanci ar GPS, izej ar abiem telefoniem | Piedāvā atzīmi tikai pie KP; pats neatzīmē. Pieraksti attālumu un precizitāti katrā KP |
-| 11 | Izveido rogainingu komandai ar īsu laiku un nokavē | Punkti saskaitīti, sods atņemts |
-| 12 | Distancē maini iestatījumus pēc savām vajadzībām, saglabā tos kā sagatavi, izveido citu distanci un paņem sagatavi | Visi noteikumi ir tādi paši; jau izdotā versija nav mainījusies |
-| 13 | Paskaties dalībnieka lapu saulē, tumšajā režīmā un angliski | Viss salasāms |
+| Distance | Ko ar to pārbauda |
+|---|---|
+| 1. Noteikta secība ar QR | Secība, atkārtota zīme, rakstīts kods, bez interneta, nodošana |
+| 2. GPS dabā | 30 m attālums, 15 m precizitāte, vieta kartē |
+| 3. Brīva secība, QR vai GPS | Jauktās atzīmes |
+| 4. Rogainings komandai | Vērtības, obligāts KP, vietas; jau ir seši izdomāti rezultāti |
+| 5. Laiks, sodi un diskvalifikācija | Ļoti īss laiks, visi sodu veidi |
+| 6. Karte no attēla, bez interneta | Kartes fails, instrumenti |
 
-Vissvarīgākais ir 6., 7. un 10. solis: tos dators pārbaudīt nevar.
+Soļu saraksts ar «Jānotiek» ir tajā pašā lapā (avots: `test-env/routego/paraugi/steps.js`), sadalīts trīs daļās: pie datora (9 soļi, ap 15 min), dators un telefons (5 soļi, ap 15 min), ārā (5 soļi, ap 30 min). Pie katra atzīmē «Strādā» vai «Nestrādā», pieraksti piezīmi; «Kopēt atzinumu» visu saliek vienā tekstā.
+
+Pie galda GPS un laiku var simulēt: ķeksis paraugu lapā. Tas darbojas tikai šajā ierīcē un tikai testa adresē; telefonā ārā tam jābūt izslēgtam. **Simulācija nepierāda, ka īsts GPS mežā strādā**: to pierāda tikai daļa «Ārā».
+
+## 12. Gatavība RoutePlay
+
+RoutePlay šajā zarā nav sākts; to izstrādā atsevišķā zarā `claude/project-thread-kjxsnr` no šī zara. Pārbaudīts pēc koda 2026-12-29:
+
+| Vajadzība (`docs/ROUTEPLAY.md` zarā `main`) | Stāvoklis |
+|---|---|
+| Dalībnieka daļa atdalāma no vadītāja daļas | Gatavs: dalībnieka lapa `apps/go/run/index.html` neielādē ne `store.js`, ne `leader.js` |
+| Viena distances un vērtēšanas loģika | Gatavs: `model.js` ir bez ekrāna un glabātuves, to var lietot cita lapa |
+| Vienots uzdevums un rezultāts | Gatavs: `go.task` un `go.result` ar `schema` un `v`; nezināmu versiju noraida ar paskaidrojumu |
+| Vecās saites un QR | Uzdevums ir pašā saitē (`#go=1&task=`), KP zīmē tikai `#kp=`. Adresei `/routego/run/` jāpaliek vai jāpāradresē, saglabājot daļu aiz `#` |
+| Iesākti darbi telefonā | Atslēga `routemaster:routego:v1:run:`; RoutePlay tajā pašā adresē (domēnā) tos var nolasīt |
+| RouteAction | Vieta ir (`stops[].action`, `result.actions`), bet uzdevumā dalībniekam (`go.task`) atsauces uz darbību vēl nav; tam vajag saskaņotu formāta papildinājumu |
+| Jāatdala | `run.js` vienā failā ir gan dalībnieka, gan izvietotāja skats; izvietotājs paliek RouteGo |
