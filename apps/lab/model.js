@@ -1,0 +1,222 @@
+// RouteLab noteikumi bez lapas un bez pārlūka: treniņa iestatījumi, norise, progress, piešķirts uzdevums, rezultāts un vērtēšana.
+// To pašu lieto dalībnieka lapa, vadītāja lapa un RouteMaster. Datu apraksts: docs/ROUTELAB-STATUS.md.
+const routeLab = (() => {
+    const X = typeof routeExercises !== 'undefined' ? routeExercises : require('../learning-content/practical.js');
+    // Tēmas mācīšanās secībā. `practical` ir uzdevumi kartē ar instrumentiem.
+    const TOPICS = [
+        ['topo-maps', ['grid-square']], ['topo-symbols', ['symbol-name']], ['relief', ['contour-height', 'slope-percent']], ['scale', ['scale-length'], ['map-distance']],
+        ['azimuth', ['azimuth-object', 'azimuth-find']], ['grid-bearing', ['grid-bearing-measure'], ['map-bearing']], ['norths', ['north-convert']],
+        ['coordinates', ['coordinates-read'], ['map-coordinates', 'map-plot']], ['movement', ['pace-count', 'march-time']]
+    ].map(([id, generators, practical = []]) => ({ id, generators, practical }));
+    const GENERATORS = TOPICS.flatMap(topic => [...topic.generators, ...topic.practical]), topicOf = generator => TOPICS.find(topic => [...topic.generators, ...topic.practical].includes(generator))?.id;
+    const TOOLS = ['compass', 'coordinateScale', 'ruler', 'protractor'], SCALES = [5000, 10000, 25000, 50000, 100000], MAP_SCALES = [10000, 25000, 50000], REAL_SCALES = [5000, 10000, 25000];
+    // Panorāmai vajag pašu azimutu, tāpēc kontrolētā darbā šos divus neizsniedz.
+    const REVEALING = ['azimuth-object', 'azimuth-find'], ANGLE = ['azimuth-object', 'grid-bearing-measure', 'map-bearing'], MAP = ['coordinates-read', 'map-distance', 'map-coordinates', 'map-plot'];
+
+    const DEFAULTS = {
+        v: 1, topics: ['scale'], practical: true, count: 10, level: 2, scales: [25000], sim: null, tools: [...TOOLS], required: [], reader: 'auto', compass: 'auto', changeTools: true,
+        calculator: true, hints: true, showErrors: true, solution: 'each', tries: 3, attempts: 0, limitMin: 0, tolerance: { angle: null, mapMm: null }, points: 1, progress: true, summary: 'detail', control: 'open', same: false
+    };
+    // Trīs režīmi pašam dalībniekam. Ceturto, piešķirto darbu, nosaka vadītājs.
+    const MODES = {
+        learn: { count: 5, hints: true, showErrors: true, solution: 'each', tries: 5 },
+        train: { count: 10, hints: true, showErrors: true, solution: 'each', tries: 3 },
+        test: { count: 10, hints: false, showErrors: false, solution: 'end', tries: 1 }
+    };
+    // Gatavi vadītāja profili; pēc izvēles visu var mainīt un saglabāt kā savu.
+    const PROFILES = [
+        { id: 'practice', name: ['Mācību darbs ar palīdzību', 'Learning work with help'], rules: { ...MODES.train } },
+        { id: 'self', name: ['Pārbaude bez palīdzības', 'Check without help'], rules: { ...MODES.test, calculator: false, attempts: 1, summary: 'score' } },
+        { id: 'tools', name: ['Patstāvīga instrumentu izvēle', 'Own choice of instruments'], rules: { ...MODES.train, topics: ['coordinates'], reader: 'choose', compass: 'manual', scales: [10000, 25000, 50000], tries: 2 } },
+        { id: 'strict', name: ['Kontrolēts vērtējams darbs', 'Controlled graded work'], rules: { control: 'strict', attempts: 1, summary: 'score', limitMin: 30, calculator: false } }
+    ];
+
+    const num = (value, low, high, otherwise) => Number.isFinite(+value) && value !== '' && value !== null ? Math.min(high, Math.max(low, +value)) : otherwise;
+    const some = (value, allowed, otherwise) => { const list = Array.isArray(value) ? allowed.filter(x => value.includes(x)) : []; return list.length ? list : otherwise; };
+    const flag = (value, otherwise) => typeof value === 'boolean' ? value : otherwise;
+    // Jebkurus iestatījumus pārvērš derīgos. Nezināmos laukus atmet, tāpēc svešs fails neko lieku neienes.
+    function config(raw = {}) {
+        const c = raw && typeof raw === 'object' ? raw : {}, d = DEFAULTS, strict = c.control === 'strict';
+        const out = {
+            v: 1, topics: some(c.topics, TOPICS.map(topic => topic.id), d.topics), practical: flag(c.practical, d.practical), count: Math.round(num(c.count, 1, 50, d.count)), level: Math.round(num(c.level, 1, 3, d.level)), scales: some(c.scales, MAP_SCALES, d.scales),
+            sim: c.sim && REAL_SCALES.includes(c.sim.realScale) && SCALES.includes(c.sim.scale) && c.sim.scale > c.sim.realScale ? { realScale: c.sim.realScale, scale: c.sim.scale } : null,
+            tools: Array.isArray(c.tools) ? TOOLS.filter(id => c.tools.includes(id)) : [...TOOLS], required: [], reader: c.reader === 'choose' ? 'choose' : 'auto', compass: c.compass === 'manual' ? 'manual' : 'auto', changeTools: flag(c.changeTools, d.changeTools),
+            calculator: flag(c.calculator, d.calculator), hints: !strict && flag(c.hints, d.hints), showErrors: !strict && flag(c.showErrors, d.showErrors), solution: strict ? 'never' : ['never', 'each', 'end'].includes(c.solution) ? c.solution : d.solution,
+            tries: Math.round(num(c.tries, 1, 10, d.tries)), attempts: Math.round(num(c.attempts, 0, 20, d.attempts)), limitMin: Math.round(num(c.limitMin, 0, 480, d.limitMin)),
+            tolerance: { angle: num(c.tolerance?.angle, .1, 30, null), mapMm: num(c.tolerance?.mapMm, .1, 10, null) }, points: num(c.points, .5, 100, d.points), progress: flag(c.progress, d.progress), summary: ['none', 'score', 'detail'].includes(c.summary) ? c.summary : d.summary, control: strict ? 'strict' : 'open', same: strict || flag(c.same, d.same)
+        };
+        out.required = out.tools.filter(id => Array.isArray(c.required) && c.required.includes(id));
+        if (!out.showErrors) out.tries = 1; // bez kļūdas paziņojuma otrs mēģinājums pats pateiktu, ka pirmais nebija pareizs
+        if (Array.isArray(c.generators)) { const own = GENERATORS.filter(id => c.generators.includes(id)); if (own.length) out.generators = own; }
+        return out;
+    }
+    function generatorsOf(c) {
+        const list = c.generators || TOPICS.filter(topic => c.topics.includes(topic.id)).flatMap(topic => [...topic.generators, ...(c.practical ? topic.practical : [])]);
+        // Uzdevumu ar instrumentu nedod, ja neviens tam derīgs instruments nav atļauts.
+        return list.filter(id => (c.control !== 'strict' || !REVEALING.includes(id)) && (!X.generators[id].practical || X.generators[id].tools.some(tool => c.tools.includes(tool))));
+    }
+    const toleranceFor = (c, exercise) => { const { generator, given } = exercise; return ANGLE.includes(generator) ? c.tolerance.angle : MAP.includes(generator) && c.tolerance.mapMm !== null ? c.tolerance.mapMm * (generator === 'coordinates-read' ? 25 : (generator === 'map-plot' ? given.mapScale : X.taskScale(given)) / 1000) : null; };
+
+    // Vienkārša īsa kontrolsumma dublikātu atpazīšanai un sēklām. Tā nav drošības līdzeklis.
+    function hash(text) { let a = 0x811c9dc5, b = 0x1000193; for (const ch of String(text)) { const code = ch.codePointAt(0); a = Math.imul(a ^ code, 16777619); b = Math.imul(b + code, 0x5bd1e995) ^ b >>> 13; } return [a >>> 0, b >>> 0]; }
+    const digest = value => hash(stable(value)).map(x => x.toString(36)).join('');
+    const stable = value => Array.isArray(value) ? '[' + value.map(stable).join() + ']' : value && typeof value === 'object' ? '{' + Object.keys(value).filter(k => value[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stable(value[k])).join() + '}' : JSON.stringify(value) ?? 'null';
+    const newId = (prefix = '') => prefix + Array.from(crypto.getRandomValues(new Uint8Array(9)), x => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join('');
+
+    // ---------- Norise ----------
+    function make(c, n, seed, mode) {
+        const list = generatorsOf(c); if (!list.length) throw Object.assign(Error('empty'), { code: 'empty' });
+        const generator = list[n % list.length], params = { level: c.level, scales: c.scales, ...(c.simulation && { sim: c.simulation }) };
+        const exercise = X.create(generator, seed, { mode, params }), { right, ...spec } = X.key(exercise, { tolerance: toleranceFor(c, exercise) });
+        return { exercise, spec };
+    }
+    // `simulation` ir dzinēja izveidotais mācību režģis (`simulatedGridFor(...).simulation`); mēroga pāris vien ir `config.sim`.
+    const resolved = (c, simulation) => ({ ...config(c), ...(c.sim && simulation && { simulation }) });
+    const seedFor = (task, person, attempt, n) => hash([task.id, task.revision, task.rules.same ? '' : person, task.rules.same ? '' : attempt, n].join('|'))[0];
+    const blank = extra => ({ ...extra, tries: [], hints: 0, state: 'open', ms: 0, tools: [], reader: null });
+    // Pilnu uzdevumu saglabā norisē, tāpēc vēlāka ģeneratora versija jau iesākto un pabeigto nemaina.
+    function start({ id = newId('s'), mode, rules, person, at, task = null, attempt = 1, seeds = null, simulation = null }) {
+        const c = task ? task.rules : resolved(rules, simulation), session = { kind: 'lab.session', version: 1, id, mode, rules: c, person, startedAt: at, endsAt: 0, index: 0, finishedAt: 0, timedOut: false, items: [] };
+        if (task) Object.assign(session, { task: { id: task.id, revision: task.revision, rulesId: task.rulesId, title: task.title, activity: task.activity, group: task.group, ek: task.ek }, attempt });
+        const limit = c.limitMin ? at + c.limitMin * 60000 : 0; session.endsAt = task?.until && (!limit || task.until < limit) ? task.until : limit;
+        session.items = task?.sheets ? task.sheets.map(sheet => blank({ sheet, spec: sheet.spec }))
+            : Array.from({ length: c.count }, (_, n) => blank(make(c, n, seeds ? seeds[n] : task ? seedFor(task, person, attempt, n) : crypto.getRandomValues(new Uint32Array(1))[0], mode)));
+        return session;
+    }
+    const over = (session, now) => session.finishedAt > 0 || session.endsAt > 0 && now >= session.endsAt;
+    // Uzdevumā prasītie instrumenti, kas šim uzdevumam vispār der un vēl nav lietoti.
+    const missingTools = (session, item, used = item.tools) => { const own = item.sheet ? item.sheet.tools : X.generators[item.exercise.generator].practical ? X.generators[item.exercise.generator].tools : []; return session.rules.required.filter(id => own.includes(id) && !used.includes(id)); };
+    function answer(session, n, value, { at, ms = 0, tools = [], reader = null }) {
+        const item = session.items[n], c = session.rules;
+        if (over(session, at)) return { state: 'closed' };
+        if (item.state !== 'open') return { state: 'done' };
+        item.tools = [...new Set([...item.tools, ...tools])];
+        const missing = missingTools(session, item); if (missing.length) return { state: 'tools', missing };
+        const strict = !!item.sheet, got = strict ? { state: X.judge({ ...item.spec, right: item.spec.input === 'coordinates' ? { e: 0, n: 0 } : item.spec.input === 'place' ? { x: 0, y: 0 } : 0 }, value).state === 'empty' ? 'empty' : 'sent', off: null } : X.check(item.exercise, value, { tolerance: item.spec.tolerance });
+        if (got.state === 'empty') return got;
+        item.ms += Math.max(0, Math.round(ms)); if (reader) item.reader = reader;
+        item.tries.push({ value, at, ms: Math.max(0, Math.round(ms)), ...(reader && { reader }), ...(!strict && { state: got.state, off: got.off }) });
+        if (strict || got.state === 'right' || item.tries.length >= c.tries) item.state = got.state;
+        return { ...got, final: item.state !== 'open', left: c.tries - item.tries.length };
+    }
+    const hint = (session, n) => { if (!session.rules.hints || session.items[n].state !== 'open') return false; session.items[n].hints += 1; return true; };
+    // Dalībnieks atsakās no uzdevuma un skatās risinājumu; tas nav pareizi atbildēts.
+    function giveUp(session, n) { const item = session.items[n]; if (item.state === 'open') item.state = 'shown'; return item; }
+    function finish(session, at, timedOut = false) { if (!session.finishedAt) { session.finishedAt = Math.max(at, session.startedAt); session.timedOut = timedOut; } return session; }
+    // Ko dalībniekam drīkst parādīt par šo uzdevumu. Kontrolētā darbā ierīcē nav, ko rādīt.
+    function visible(session, item) {
+        const c = session.rules, done = session.finishedAt > 0, closed = item.state !== 'open' || done;
+        if (item.sheet) return { verdict: false, solution: false };
+        return { verdict: closed ? c.showErrors || done && (session.mode !== 'assigned' || c.summary === 'detail') : c.showErrors, solution: closed && (c.solution === 'each' || c.solution === 'end' && done) };
+    }
+    const FIRST = item => item.state === 'right' && item.tries.length === 1 && !item.hints;
+    function summary(session) {
+        const items = session.items, right = items.filter(item => item.state === 'right'), points = session.rules.points;
+        return { count: items.length, answered: items.filter(item => item.tries.length).length, right: right.length, first: items.filter(FIRST).length, wrong: items.filter(item => item.tries.length && ['wrong', 'open', 'shown'].includes(item.state)).length, empty: items.filter(item => !item.tries.length).length,
+            points: right.length * points, max: items.length * points, tries: items.reduce((sum, item) => sum + item.tries.length, 0), ms: items.reduce((sum, item) => sum + item.ms, 0) };
+    }
+
+    // ---------- Progress ----------
+    const RULE = { last: 10, learned: 80, repeat: 60, least: 5 }; // priekšlikums: apgūts, ja no pēdējiem 10 uzdevumiem 80 % pareizi uzreiz un bez padoma
+    // Skaitļi tikai no īstām atbildēm. Kontrolētu darbu ierīce nevar novērtēt, tāpēc tas progresā neskaitās.
+    function progress(sessions, person) {
+        const own = sessions.filter(s => s.person === person).sort((a, b) => a.startedAt - b.startedAt), out = {};
+        for (const { id } of TOPICS) out[id] = { topic: id, sessions: 0, items: 0, right: 0, first: 0, tries: 0, ms: 0, series: [], errors: {}, recent: [], state: 'new', score: null, last: null, best: null };
+        for (const session of own) {
+            const part = {}, open = session.items.filter(item => item.exercise && (item.tries.length || item.state !== 'open'));
+            // Pabeigtā pārbaudē neatbildēts uzdevums ir neatbildēts, nevis neesošs.
+            for (const item of session.finishedAt && session.mode === 'test' ? session.items.filter(item => item.exercise) : open) {
+                const topic = out[topicOf(item.exercise.generator)]; if (!topic) continue;
+                topic.items += 1; topic.right += item.state === 'right'; topic.first += FIRST(item); topic.tries += item.tries.length; topic.ms += item.ms; topic.recent.push(FIRST(item));
+                const last = item.tries.findLast(x => x.off !== null && x.off !== undefined);
+                if (last) { const e = topic.errors[item.exercise.generator] ||= { sum: 0, count: 0, last: 0 }; e.sum += last.off; e.count += 1; e.last = last.off; }
+                const p = part[topic.topic] ||= { at: session.startedAt, id: session.id, mode: session.mode, count: 0, right: 0 }; p.count += 1; p.right += item.state === 'right';
+            }
+            for (const [id, p] of Object.entries(part)) { out[id].sessions += 1; if (session.finishedAt) out[id].series.push({ ...p, pct: Math.round(100 * p.right / p.count) }); }
+        }
+        for (const topic of Object.values(out)) {
+            const recent = topic.recent.slice(-RULE.last), pct = recent.length ? Math.round(100 * recent.filter(Boolean).length / recent.length) : null;
+            topic.score = pct; topic.last = topic.series.at(-1) || null; topic.best = topic.series.reduce((best, x) => !best || x.pct > best.pct || x.pct === best.pct && x.count > best.count ? x : best, null);
+            topic.state = !topic.items ? 'new' : recent.length >= RULE.last && pct >= RULE.learned ? 'learned' : recent.length >= RULE.least && pct < RULE.repeat ? 'repeat' : 'learning';
+            for (const e of Object.values(topic.errors)) e.mean = e.sum / e.count;
+        }
+        return out;
+    }
+
+    // ---------- Piešķirts darbs ----------
+    // `lab.task` ir viss, ko saņem dalībnieks. `record` paliek vadītājam: atslēgas un, kontrolētam darbam, atbildes.
+    function issue({ id = newId('t'), title, rules, activity = '', group = '', from = 0, until = 0, at, ek, simulation = null, access = '' }) {
+        const c = resolved(rules, simulation); if (!generatorsOf(c).length) throw Object.assign(Error('empty'), { code: 'empty' });
+        const task = { kind: 'lab.task', version: 1, id, revision: 1, title: String(title || '').trim().slice(0, 120), rules: c, rulesId: digest(c), activity, group, from, until, ek, issuedAt: at, ...(access && { access }) };
+        const record = { v: 1, task, answers: null };
+        if (c.control === 'strict') { const items = Array.from({ length: c.count }, (_, n) => make(c, n, crypto.getRandomValues(new Uint32Array(1))[0], 'assigned')); record.exercises = items.map(item => item.exercise); record.answers = items.map(({ exercise }) => ({ ...X.key(exercise, { tolerance: toleranceFor(c, exercise) }), generator: exercise.generator })); }
+        return record;
+    }
+    // Kontrolēta uzdevuma lapa: tikai teksts, varianti un attēls, ko sagatavo vadītāja lapa (`picture`). Sēklas, `given` un ģeneratora nosaukuma nav.
+    function sheetOf(exercise, answerKey, picture = null) {
+        const g = X.generators[exercise.generator], both = make => [make(false), make(true)], options = X.options(exercise);
+        return { topic: topicOf(exercise.generator), prompt: both(en => X.prompt(exercise, en)), ...(options && { options: both(en => X.options(exercise, en)) }), unit: g.unit, tools: g.practical ? g.tools : [], spec: { input: answerKey.input, circular: answerKey.circular, tolerance: answerKey.tolerance }, ...(picture && { picture }) };
+    }
+    const TASK_ID = /^[\w-]{1,60}$/;
+    function readTask(value) {
+        const bad = code => { throw Object.assign(Error(code), { code }); };
+        if (value?.kind !== 'lab.task') bad('not-task'); if (value.version !== 1) bad('newer'); if (!TASK_ID.test(value.id || '') || !value.rules || typeof value.ek !== 'string') bad('not-task');
+        const rules = resolved(value.rules, value.rules.simulation);
+        if (value.rulesId !== digest(value.rules) || digest(rules) !== value.rulesId) bad('changed');
+        if (rules.control === 'strict' && !(Array.isArray(value.sheets) && value.sheets.length === rules.count)) bad('not-task');
+        return { ...value, rules, title: String(value.title || '').slice(0, 120) };
+    }
+    const mayStart = (task, done, now) => task.from && now < task.from ? 'early' : task.until && now >= task.until ? 'late' : task.rules.attempts && done >= task.rules.attempts ? 'attempts' : 'yes';
+
+    // ---------- Rezultāts un vērtēšana ----------
+    // `lab.result`: atbildes, nevis dalībnieka ierīces vērtējums. Atklātam darbam klāt ir pats ģenerētais uzdevums.
+    function result(session, name) {
+        return { kind: 'lab.result', version: 1, id: session.id, task: session.task.id, revision: session.task.revision, rulesId: session.task.rulesId, activity: session.task.activity, group: session.task.group, person: { id: session.person, name: String(name || '').slice(0, 80) }, attempt: session.attempt,
+            startedAt: session.startedAt, finishedAt: session.finishedAt, timedOut: session.timedOut,
+            answers: session.items.map((item, n) => ({ n, ...(item.exercise && { exercise: item.exercise }), tries: item.tries.map(({ value, at, ms, reader }) => ({ value, at, ms, ...(reader && { reader }) })), unit: item.sheet ? item.sheet.unit : item.exercise.expectedUnit, hints: item.hints, shown: item.state === 'shown', ms: item.ms, tools: item.tools, reader: item.reader })) };
+    }
+    // Vērtē vadītāja ierīce pēc izdotajiem noteikumiem. Atklātam darbam uzdevumu rada no jauna un salīdzina ar atsūtīto.
+    function grade(record, sent) {
+        const { task } = record, c = task.rules, flags = [];
+        if (sent?.kind !== 'lab.result' || sent.version !== 1 || sent.task !== task.id || !Array.isArray(sent.answers)) throw Object.assign(Error('not-result'), { code: 'not-result' });
+        if (sent.revision !== task.revision || sent.rulesId !== task.rulesId) flags.push('rules');
+        if (c.attempts && sent.attempt > c.attempts) flags.push('attempts');
+        if (task.until && sent.finishedAt > task.until + 60000) flags.push('late');
+        if (c.limitMin && sent.finishedAt - sent.startedAt > c.limitMin * 60000 + 60000) flags.push('time');
+        const items = Array.from({ length: c.count }, (_, n) => {
+            const got = sent.answers.find(x => x?.n === n), tries = Array.isArray(got?.tries) ? got.tries.slice(0, c.tries) : []; let key, exercise = null, altered = false;
+            try {
+                if (record.answers) { key = record.answers[n]; exercise = record.exercises?.[n] || null; }
+                else {
+                    const own = make(c, n, seedFor(task, sent.person?.id, sent.attempt, n), 'assigned').exercise; exercise = got?.exercise || own;
+                    const older = exercise.generatorVersion !== own.generatorVersion; altered = !older && (exercise.generator !== own.generator || stable(exercise.given) !== stable(own.given)); if (altered) exercise = own;
+                    key = X.key(exercise, { tolerance: toleranceFor(c, exercise) });
+                }
+            } catch { return { n, state: 'unknown', off: null, points: 0, tries: tries.length, first: false, generator: got?.exercise?.generator || '', ms: +got?.ms || 0 }; }
+            const seen = tries.map(x => X.judge(key, x?.value)), hit = seen.findIndex(x => x.state === 'right'), last = hit >= 0 ? seen[hit] : seen.at(-1), state = hit >= 0 && !altered ? 'right' : seen.some(x => x.state !== 'empty') ? 'wrong' : 'empty';
+            return { n, generator: exercise?.generator || key.generator, state, off: last?.off ?? null, points: state === 'right' ? c.points : 0, tries: tries.length, first: state === 'right' && hit === 0 && !got.hints, hints: +got?.hints || 0, value: tries.at(hit >= 0 ? hit : -1)?.value ?? null, right: key.right, ms: +got?.ms || 0, tools: got?.tools || [], reader: got?.reader || null, ...(altered && { altered }) };
+        });
+        if (items.some(item => item.altered)) flags.push('altered');
+        const count = state => items.filter(item => item.state === state).length;
+        return { count: items.length, right: count('right'), wrong: count('wrong'), empty: count('empty'), unknown: count('unknown'), first: items.filter(item => item.first).length, points: items.reduce((sum, item) => sum + item.points, 0), max: items.length * c.points, ms: items.reduce((sum, item) => sum + item.ms, 0), flags, items };
+    }
+    // Tas pats rezultāts otrreiz nerada jaunu ierakstu. Tas pats mēģinājums ar citu saturu paliek blakus un gaida vadītāja lēmumu.
+    function receive(list, sent, at) {
+        const mark = digest(sent), same = list.find(x => x.digest === mark); if (same) return { kind: 'duplicate', list, entry: same };
+        const clash = list.some(x => x.result.person.id === sent.person.id && x.result.attempt === sent.attempt), entry = { digest: mark, receivedAt: at, result: sent, ...(clash && { conflict: true }) };
+        return { kind: clash ? 'conflict' : 'new', list: [...list, entry], entry };
+    }
+    // Kopsavilkums dalībniekam: tikai tas, ko vadītājs atļāva. Pareizās atbildes tajā nav nekad.
+    function reply(record, sent, graded) {
+        const mode = record.task.rules.summary; if (mode === 'none') return null;
+        return { kind: 'lab.summary', version: 1, task: record.task.id, title: record.task.title, person: sent.person.id, attempt: sent.attempt, count: graded.count, right: graded.right, empty: graded.empty, points: graded.points, max: graded.max, ...(mode === 'detail' && { items: graded.items.map(({ n, state, off }) => ({ n, state, off })) }) };
+    }
+    // Vadītāja skats: tēmu apguve grupā un ko atkārtot.
+    function compare(record, entries) {
+        const out = {};
+        for (const entry of entries) for (const item of grade(record, entry.result).items) { const id = topicOf(item.generator); if (!id) continue; const t = out[id] ||= { topic: id, count: 0, right: 0, people: {} }, p = t.people[entry.result.person.id] ||= { count: 0, right: 0 }; t.count += 1; p.count += 1; t.right += item.state === 'right'; p.right += item.state === 'right'; }
+        return Object.values(out).map(t => ({ ...t, pct: Math.round(100 * t.right / t.count) }));
+    }
+    return { TOPICS, GENERATORS, TOOLS, SCALES, MAP_SCALES, REAL_SCALES, REVEALING, DEFAULTS, MODES, PROFILES, RULE, topicOf, config, generatorsOf, resolved, digest, newId, start, over, answer, hint, giveUp, finish, visible, summary, missingTools, progress, issue, sheetOf, readTask, mayStart, result, grade, receive, reply, compare };
+})();
+if (typeof module !== 'undefined') module.exports = routeLab;

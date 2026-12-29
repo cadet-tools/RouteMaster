@@ -92,11 +92,11 @@ const routeTerrain = (() => {
             ctx.lineWidth = .7 * mm; ctx.strokeStyle = '#fbfaf4'; const top = height(...PLACES[0].at).toFixed(1).replace('.', ','); ctx.strokeText(top, x + mm, y); ctx.fillText(top, x + mm, y);
         }
     }
-    // Attēls kā fails: 1:25 000, 1 km ir 40 mm. `px` ir pikseļi uz kilometru.
-    function sheet(px = 600) {
+    // Attēls kā fails. `px` ir pikseļi uz kilometru; `scale` nosaka tikai zīmju biezumu (1:25 000: 1 km ir 40 mm).
+    function sheet(px = 600, scale = 25000) {
         const canvas = document.createElement('canvas');
         canvas.width = W / 1000 * px; canvas.height = H / 1000 * px;
-        draw(canvas.getContext('2d'), { scale: px / 1000, mm: px / 40 });
+        draw(canvas.getContext('2d'), { scale: px / 1000, mm: px * scale / 1e6 });
         return new Promise((done, fail) => canvas.toBlob(blob => blob ? done(new File([blob], 'demonstracija.png', { type: 'image/png' })) : fail(Error('canvas')), 'image/png'));
     }
     return { width: W, height: H, places: PLACES, elevation: height, draw, sheet, contourStep: 5 };

@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { scopeRouteWrite, scopedFiles } from './routewrite-scope.mjs';
 import { answerEditFiles, editAnswers } from './answer-edit.mjs';
@@ -8,6 +8,7 @@ import { readDemoPack } from './demo-pack.mjs';
 import { addColumns } from './columns-build.mjs';
 import { addResultGroups } from './result-groups.mjs';
 import { addOwnSession } from './own-session.mjs';
+import { labFiles, leadFiles, packetCode, qrCode } from './lab-build.mjs';
 
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
@@ -30,6 +31,9 @@ const demoPack = toolsDemo ? await readDemoPack({ dir: process.env.ROUTE_DEMO_PA
 const guideModules = toolsDemo ? ['RouteTools', ...(demoPack ? ['RouteDemo'] : [])] : [];
 if (toolsDemo && !demoPack) console.warn('No ROUTE_DEMO_PACK: RouteDemo is not in this build.');
 if (toolsDemo && !mapEngineCode) throw Error('ROUTE_TOOLS_DEMO needs ROUTE_MAP=1 and the map engine');
+// RouteLab (docs/ROUTELAB-STATUS.md): off unless ROUTE_LAB=1. It shares the instruments and the learning library with RouteTools and RouteDemo.
+const lab = process.env.ROUTE_LAB === '1';
+if (lab && !toolsDemo) throw Error('ROUTE_LAB needs ROUTE_TOOLS_DEMO=1');
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
 const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/merge.js',root),'utf8')+'\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
 const instructorCode = mapCode+'\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
@@ -504,7 +508,7 @@ await buildRole('test-instructor', false);
 await buildRole('routecards', false, 'cards');
 await buildRole('routecheck', false, 'check');
 if (mapEngineCode) await buildMapPage();
-if (mapEngineCode && toolsDemo) { await buildRouteTools(); await buildLearning(); if (demoPack) await buildRouteDemo(); }
+if (mapEngineCode && toolsDemo) { await buildRouteTools(); await buildLearning(); if (demoPack) await buildRouteDemo(); if (lab) await buildLab(); }
 
 // RouteMap next to the other tools. apps/map/index.html is the source page with a synthetic preview; here it becomes the real page.
 async function buildMapPage() {
@@ -559,6 +563,17 @@ async function buildRouteTools() {
 // The learning topics are one library for RouteDemo and RouteLab (docs/LEARNING-MATERIALS.md), so they are a page of their own.
 async function buildLearning() {
     await addOffline(await buildModulePage('learning', 'apps/learning-content/', { 'calc.js': 'apps/route-tools/calc.js' }), 'learning');
+}
+// The participant page and the leader page are two folders: the participant never gets the leader's code.
+async function buildLab() {
+    const packets = packetCode(cryptoCode, excerpt, replace), qr = qrCode(scanner, excerpt);
+    for (const [path, folder, extra, description] of [['routelab', 'apps/lab/', labFiles, 'Topogrāfijas teorija, treniņš un pašpārbaude.'], ['routelab-lead', 'apps/lab-lead/', { ...labFiles, ...leadFiles }, 'RouteLab uzdevumi, piekļuve un rezultāti vadītājam.']]) {
+        const dir = await buildModulePage(path, folder, extra, { name: 'RouteLab', description });
+        await writeFile(join(dir, 'qr.js'), qr);
+        await edit(dir, 'packets.js', code => replace(code, '/* ROUTE_PACKETS */', packets));
+        if (path === 'routelab') await rm(join(dir, 'master.js'), { force: true });
+        await addOffline(dir, path);
+    }
 }
 async function buildRouteDemo() {
     const tools = name => [name, 'apps/route-tools/' + name];

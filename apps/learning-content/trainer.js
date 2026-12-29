@@ -86,5 +86,5 @@ const routeTrainer = (() => {
         next();
         return stop;
     }
-    return { mount, progress, sight, figure };
+    return { mount, progress, sight, figure, views: VIEWS };
 })();

@@ -18,8 +18,8 @@ const routeTools = (() => {
     const ratio = value => '1:' + String(value).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
     const FREE = { base: false, scale: false, size: false, all: false };
 
-    function mount({ rail, options, canvas, map, engine, project, refresh = () => {}, allowed = IDS, scale = EDGE_SCALE, demo = false, saved = null, changed = () => {}, calculators = null }) {
-        let tools = engine.createInstruments(map, { allowed, scale }), offChange = null;
+    function mount({ rail, options, canvas, map, engine, project, refresh = () => {}, allowed = IDS, scale = EDGE_SCALE, demo = false, saved = null, changed = () => {}, calculators = null, compassStart }) {
+        let tools = engine.createInstruments(map, { allowed, scale, compassStart }), offChange = null;
         const hasScale = () => project().source.georef !== 'none', hasGrid = () => !['none', 'scaled'].includes(project().source.georef);
         const locks = Object.fromEntries(allowed.map(id => [id, { ...FREE, ...(saved?.locks?.[id] || {}) }]));
         let unit = saved?.unit === 'mil' ? 'mil' : 'deg', reading = saved?.reading !== false, twist = saved?.twist || 'both';
@@ -250,7 +250,7 @@ const routeTools = (() => {
             if (value === current) return;
             const kept = tools.getState();
             offChange?.(); tools.destroy();
-            current = value; tools = engine.createInstruments(map, { allowed, scale: value });
+            current = value; tools = engine.createInstruments(map, { allowed, scale: value, compassStart });
             tools.setState(kept); listen(); after();
         }
         const offView = map.on('viewChanged', placeBadge);
