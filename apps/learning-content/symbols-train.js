@@ -5,8 +5,8 @@
     const { pick, shuffle, say } = X.tools, where = g => ({ system: g.system, version: g.systemVersion }), sign = (g, id) => S.get(id, where(g)), systemOf = g => S.systems().find(x => x.id === g.system && x.version === g.systemVersion), size = level => level === 1 ? 3 : level === 3 ? 6 : 4;
     const COLOURS = { black: ['Melna', 'Black'], red: ['Sarkanbrūna', 'Red-brown'], blue: ['Zila', 'Blue'], green: ['Zaļa', 'Green'], yellow: ['Gaiši dzeltena', 'Pale yellow'], brown: ['Brūna', 'Brown'], orange: ['Oranža', 'Orange'], purple: ['Violeta', 'Purple'], grey: ['Pelēka', 'Grey'] };
     const WARM = ['red', 'brown', 'orange']; // blakus esošus toņus kopā variantos neliek: ekrānā tos viegli sajaukt
-    function choose(random, p) {
-        const system = p.system || S.DEFAULT.system, systemVersion = p.version || S.latest(system), all = S.list({ system, version: systemVersion }), pool = all.filter(x => !p.categories || p.categories.includes(x.category));
+    function choose(random, p, fits = () => true) {
+        const system = p.system || S.DEFAULT.system, systemVersion = p.version || S.latest(system), all = S.list({ system, version: systemVersion }), pool = all.filter(x => fits(x) && (!p.categories || p.categories.includes(x.category)));
         if (!pool.length) throw Object.assign(Error('symbol-category'), { code: 'symbol-category' });
         return { base: { system, systemVersion }, all, pool, symbol: pick(random, pool) };
     }
@@ -28,7 +28,7 @@
             answer: g => g.choices.indexOf(sign(g, g.symbol).category), options: (g, en) => g.choices.map(id => systemOf(g).categories.find(c => c.id === id).title[en ? 1 : 0]),
             prompt: (g, en) => say(en, 'Kurai apzīmējumu grupai pieder šī zīme?', 'Which group of symbols does this one belong to?'), explain: about },
         'symbol-colour': { topic: 'topo-symbols', version: 1, input: 'choice', tools: [], title: ['Kartes krāsas', 'Map colours'],
-            make(random, p) { const { base, all, symbol } = choose(random, p), colours = [...new Set(all.map(x => x.colour))]; return { ...base, symbol: symbol.id, choices: shuffle(random, [symbol.colour, ...shuffle(random, colours.filter(c => c !== symbol.colour && !(WARM.includes(c) && WARM.includes(symbol.colour)))).slice(0, size(p.level) - 1)]) }; },
+            make(random, p) { const { base, all, symbol } = choose(random, p, x => COLOURS[x.colour]), colours = [...new Set(all.map(x => x.colour))].filter(c => COLOURS[c]); return { ...base, symbol: symbol.id, choices: shuffle(random, [symbol.colour, ...shuffle(random, colours.filter(c => c !== symbol.colour && !(WARM.includes(c) && WARM.includes(symbol.colour)))).slice(0, size(p.level) - 1)]) }; },
             answer: g => g.choices.indexOf(sign(g, g.symbol).colour), options: (g, en) => g.choices.map(id => COLOURS[id][en ? 1 : 0]),
             prompt: (g, en) => say(en, `Kāda ir galvenā krāsa zīmei «${sign(g, g.symbol).title[0]}»?`, `What is the main colour of the symbol “${sign(g, g.symbol).title[1]}”?`),
             explain: (g, en) => [say(en, `Krāsa: ${COLOURS[sign(g, g.symbol).colour][0].toLowerCase()}.`, `Colour: ${COLOURS[sign(g, g.symbol).colour][1].toLowerCase()}.`), ...about(g, en)] }

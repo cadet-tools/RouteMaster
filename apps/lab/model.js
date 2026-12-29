@@ -60,7 +60,8 @@ const routeLab = (() => {
     function generatorsOf(c) {
         const list = c.generators || TOPICS.filter(topic => c.topics.includes(topic.id)).flatMap(topic => [...topic.generators, ...(c.practical ? topic.practical : [])]);
         // Uzdevumu ar instrumentu nedod, ja neviens tam derīgs instruments nav atļauts.
-        return list.filter(id => (c.control !== 'strict' || !REVEALING.includes(id)) && (!X.generators[id].practical || X.generators[id].tools.some(tool => c.tools.includes(tool))));
+        const signs = c.symbols && SIGNS.list({ system: c.symbols.system, version: c.symbols.version }), few = key => new Set(signs.map(x => x[key])).size < 3; // sistēmā ar vienu grupu vai krāsu nav, ko jautāt
+        return list.filter(id => !(id === 'symbol-category' && few('category') || id === 'symbol-colour' && few('colour'))).filter(id => (c.control !== 'strict' || !REVEALING.includes(id)) && (!X.generators[id].practical || X.generators[id].tools.some(tool => c.tools.includes(tool))));
     }
     // Pielaide dilst no konkrētā uz vispārīgo: šis uzdevumu veids, tad leņķi vai karte kopā, tad bibliotēkas noklusējums (`null`).
     // mm kartē pārvērš metros pēc uzdevuma mēroga, tāpēc viens skaitlis der visiem mērogiem.

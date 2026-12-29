@@ -27,6 +27,8 @@ function generators() {
         assert.ok(['water', 'transport'].includes(sign(g.symbol).category)); assert.equal(g.systemVersion, '3'); assert.equal(new Set(g.choices).size, g.choices.length); assert.ok(g.choices.length >= 3);
         if (id === 'symbol-pick') for (const a of g.choices) for (const b of g.choices) assert.ok(a === b || !sign(a).alike.includes(b), a + ' ' + b);
     }
+    // Izdotie uzdevumi paliek derīgi: vērtējot tos rada no jauna no sēklas, tāpēc izdota izdevuma ID, secību, grupu, krāsu un `alike` nemaina.
+    assert.equal(L.digest(S.list({ system: 'lgia-topo50', version: '3' }).map(x => [x.id, x.category, x.colour, x.alike])), 'e2jofn1khvh40');
     // Leņķa kļūda ir pa īsāko loku, arī pāri nullei.
     const north = { input: 'number', circular: true, tolerance: 2, right: 359 }; assert.deepEqual(X.judge(north, 1), { state: 'right', off: 2 }); assert.equal(X.judge(north, 2).off, 3); assert.equal(X.judge(north, 361).off, 2);
     for (const empty of [null, undefined, NaN, '']) assert.equal(X.judge({ ...north, circular: false }, empty === '' ? NaN : empty).state, 'empty');
