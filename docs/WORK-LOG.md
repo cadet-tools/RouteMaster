@@ -1,5 +1,15 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-29 · RoutePlay: dalībnieka praktiskās izpildes vide, P1 līdz P6 (atsevišķs zars)
+
+Bāze ir RouteGo `ab74537`, dzinējs 0.32.0 bez izmaiņām. Pilns stāvoklis: [ROUTEPLAY-STATUS.md](ROUTEPLAY-STATUS.md).
+
+- **Dalībniekam**: atsevišķa lapa `/routeplay/` ar savu bezsaistes darbu; distance, karte, automātiskais un manuālais kompass, instrumenti, praktiskie uzdevumi, neto laiks, finišs un nodošana. Izpildes loģika ir viena ar RouteGo (`apps/go/run/session.js`).
+- **Vadītājam**: neitrālais laiks, KP termiņi, praktiskie uzdevumi, kartes nodošana ar šifrētu failu un saiti, posmu salīdzinājums, filtri, druka, CSV, darbību vērtēšana, savāktās zīmes.
+- **Dati**: `go.*` `v` 2 tikai jaunajām iespējām; agrākās distances, saites un QR strādā kā iepriekš.
+- **Pārbaudīts** pārlūkā ar imitētu serveri: `play-model`, `play-flow`, visi `go-*` testi. **Nav pārbaudīts**: īsts telefons, iPhone, GPS un kompass dabā, īsta Google Drive saite.
+- **Atvērts**: praktiskā aprobācija, testa adrese, zīme, RouteAction.
+
 ## 2026-12-28 · RouteGo: distances dabā, G1 līdz G3 (atsevišķs zars un testa adrese)
 
 Bāze ir Studio `a939561` (5.19.503), dzinējs 0.32.0 bez izmaiņām. Pilns stāvoklis: [ROUTEGO-STATUS.md](ROUTEGO-STATUS.md).

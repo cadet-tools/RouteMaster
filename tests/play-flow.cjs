@@ -84,7 +84,8 @@ module.exports = async ({ browser, site }) => {
         // Vecā RouteGo distance: RouteGo saite paliek RouteGo; tā pati saite RoutePlay; iesākto turpina tur, kur tā sākta.
         await runner.goto(oldGo); await runner.locator('[data-run=name]').waitFor(); assert.match(runner.url(), /routego\/run/); assert.equal(await runner.locator('.play-page').count(), 0);
         await runner.goto(play + new URL(oldGo).hash); await runner.locator('[data-run=name]').fill('Testa Otrais'); await runner.getByRole('button', { name: 'Tālāk' }).click(); await runner.locator('[data-run=start]:enabled').click(); await runner.getByText('Starts atzīmēts').waitFor();
-        await runner.goto(oldGo); await runner.waitForURL(/routeplay/); await runner.locator('.play-next b', { hasText: '31' }).waitFor(); await mark(old.course, '31'); await mark(old.course, '32'); await mark(old.course, 'F'); await runner.getByRole('heading', { name: 'Distance pabeigta' }).waitFor();
+        await runner.goto(oldGo); await runner.waitForURL(/routeplay/); await runner.locator('.play-next b', { hasText: '31' }).waitFor(); // Divas zīmes tūlīt pēc kārtas: neviena nepazūd.
+        await runner.evaluate(([a, b]) => { location.hash = a; location.hash = b; }, [sign(old.course, '31'), sign(old.course, '32')]); await runner.getByText('32 ir atzīmēts').waitFor(); await mark(old.course, 'F'); await runner.getByRole('heading', { name: 'Distance pabeigta' }).waitFor();
         assert.equal((await runner.evaluate(id => JSON.parse(localStorage.getItem('routemaster:routego:v1:run:' + id)), old.id)).run.visits.length, 4);
         // Jauna distance no RouteGo adreses atveras RoutePlay.
         await runner.goto(site + 'routego/run/' + new URL(start).hash); await runner.waitForURL(/routeplay/); await runner.getByRole('heading', { name: 'Distance pabeigta' }).waitFor();

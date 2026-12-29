@@ -313,11 +313,13 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
         return h('ol', { class: 'go-progress' }, task.s.map(([id, point, role, points], i) => { const v = seen.get(id); return h('li', { class: v ? 'done' : '' }, h('b', {}, model.stopName(task, i)), h('span', {}, role === 2 && task.s[0][1] === point ? t('Finišs', 'Finish') : task.p[point].l), valued(task) && role === 1 && h('span', { class: 'muted' }, points + ' p.'), h('span', { class: 'go-when' }, v ? model.time(v.elapsedSec) + ' · ' + words(model.METHOD[v.method]) : '')); }));
     }
     // Starta vai KP kods adresē: to izmanto un adresi notīra, lai atkārtota atvēršana neko nepieliktu.
-    async function arrive() {
+    // Kodus izmanto pa vienam un pēc pašas adreses: ja divas zīmes nolasa tūlīt pēc kārtas, otrā nedrīkst pazust, kamēr pirmo vēl saglabā.
+    let queue = Promise.resolve();
+    const arrive = (hash = location.hash) => queue = queue.then(() => arriveAt(hash)).catch(e => console.error(e));
+    async function arriveAt(value) {
         message = null;
-        if (/^#(go=1&|kp=|code=)/.test(location.hash)) {
-            const value = location.hash;
-            history.replaceState(null, '', '#');
+        if (/^#(go=1&|kp=|code=)/.test(value)) {
+            if (location.hash === value) history.replaceState(null, '', '#');
             try { await take(value); } catch (e) { message = ['bad', explain(e)]; goTo(''); }
         } else await draw();
     }
@@ -325,7 +327,7 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
     function start() {
         // Divas cilnes ar vienu distanci: otras cilnes atzīmes nedrīkst pārrakstīt.
         addEventListener('storage', e => { if (current && e.key === PREFIX + 'run:' + current.task.id && e.newValue) { current = open(current.task.id); draw(); } });
-        addEventListener('hashchange', arrive);
+        addEventListener('hashchange', e => arrive(new URL(e.newURL).hash));
         worker('route-go:check');
         // KP zīmes ved uz RouteGo adresi. Lai telefona kameras nolasīta zīme atvērtos arī bez interneta, sagatavo arī to lapu; tā pāradresē uz šejieni.
         if (app === 'play') navigator.serviceWorker?.register(submitBase + 'routego/run/sw.js', { updateViaCache: 'none' }).catch(() => {});

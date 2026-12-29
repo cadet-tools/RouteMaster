@@ -32,6 +32,7 @@ flowchart LR
 | RouteCheck | Atšifrēšana, vērtēšana, salīdzināšana, rezultātu izsniegšana, eksports | `baseline/routecheck` + `apps/tools` | Darbojas |
 | RouteMap Studio | Kartes projekts, punkti, maršruti, noformējums, versijas, druka, nodošana RouteCards. Testa vidē arī kalibrēšana pret tiešsaistes karti, simulētais režģis, laika plāns un zonas, ceļš un augstuma grafiks, kartes maiņa, printera testa lapas | `apps/map` (`plan.js`, `path.js`, `printer.js`) | Darbojas būvē ar karšu dzinēju |
 | RouteGo | Orientēšanās dabā: distances, KP zīmes, atzīmes, rezultāti | `apps/go`; tikai būvē ar karti | Zarā, gaida aprobāciju, sk. [ROUTEGO-STATUS.md](ROUTEGO-STATUS.md) |
+| RoutePlay | Dalībnieka praktiskā izpilde: karte, kompass, atzīmes, uzdevumi, finišs | `apps/play`, kopīgā izpilde `apps/go/run/session.js` un `apps/go/model.js`; tikai būvē ar karti | Zarā, gaida aprobāciju, sk. [ROUTEPLAY-STATUS.md](ROUTEPLAY-STATUS.md) |
 | RouteLab | Vingrinājumi | tikai zīmes un vietas saskarnē | Plānots, sk. [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md) |
 | RouteTools, RouteDemo, RouteAction | Instrumenti; instruktora tāfele; uzdevumi pie KP | nav; instrumenti ir dzinējā | Plānoti, sk. [ROUTE-ROADMAP.md](ROUTE-ROADMAP.md) |
 
