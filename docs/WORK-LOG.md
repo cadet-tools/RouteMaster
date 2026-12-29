@@ -1,5 +1,9 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-29 · Kompasa izskata makets
+
+Četri varianti (K1–K4) uz īstas kartes: taisns, pagriezts, telefonā. Kods un testa vide nav mainīti. Nākamais solis ir īpašnieka izvēle; sīkāk plāna 1E. sadaļā.
+
 ## 2026-12-29 · Kartogrāfiskie apzīmējumi Studio kartē un drukā (5.19.513)
 
 Plāna posms 1F.1. Dzinējs 0.38.0. Apraksts un datu līgums: [MAP-SYMBOLS.md](MAP-SYMBOLS.md).

@@ -168,6 +168,7 @@ Koordinētā integrācijas posmā, kad moduļu zari ir savesti kopā:
 - Nemainās: griešanās centrs, bāze un skala, kas griežas atsevišķi, adata uz režģa ziemeļiem, malas mērogs 1:25 000, 1 km noteicēja stūris, abas metodes, bloķēšana.
 - Makets: 3–4 varianti uz īstas kartes, katrs taisns, pagriezts un telefona izmērā.
 - Pirms ieviešanas pārbauda, ka iedaļas un nolasījums sakrīt ar tagadējo kompasu.
+- **Stāvoklis 2026-12-29:** makets ar variantiem K1–K4 ir gatavs un gaida īpašnieka izvēli. Zīmējumi un pārbaude ir privātajā dzinēja repozitorijā, `engine/mockups/compass/`, zars `claude/project-thread-ahz3y2`. Iedaļu skaits visiem ir kā tagad; tagadējā attēlā grādu iedaļas vietām ir nobīdītas līdz 0,57°, jaunajā zīmējumā līdz 0,09°.
 
 ### 1F. Kartogrāfisko apzīmējumu sistēma
 
