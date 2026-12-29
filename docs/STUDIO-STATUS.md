@@ -43,7 +43,7 @@ Paziņojums RouteTools, RouteDemo un RouteGo: dzinējs ir zaros `claude/project-
 
 Ārpus Studio 5.19.510 mainīja: `apps/tools/map-choice.js` un `workspace.js` (vadītāja izvēle un tās kopija uzdevumā), `apps/write-map/panel.js` (noteicējs ievēro izvēli, poga «Izskats»), `apps/guide` (pamācība). Vecie uzdevumi bez jaunā lauka strādā kā līdz šim. RouteCheck un serveris nav mainīti: attāluma pielaide tur ir `mērogs × mm / 1000` un der jebkuram mērogam.
 
-**Nākamais:** īpašnieka pārbaude, tad pirmās piecas funkcijas no īpašnieka saraksta.
+**Nākamais:** īpašnieka izvēle no roktura maketa D, E, F (plāna 1E.) un pārbaude, tad pirmās piecas funkcijas no īpašnieka saraksta.
 
 ## Īpašnieka uzdevums (2026-12-26)
 
