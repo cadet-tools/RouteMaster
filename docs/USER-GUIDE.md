@@ -75,7 +75,7 @@ Statusi ir skaidroti [plānā](ROUTE-ROADMAP.md). Šeit papildus: **Testa vidē*
 
 22 un 23 ir nodaļā «Teorija un tāfele» (9 scenāriji latviski un angliski: kompass un bloķēšana, koordinātas, kalkulatori, tāfeles iekārtošana, karte tāfelē, instrumenti un maršruts, mācību tēma un atgriešanās, ģenerēts uzdevums). Tos rāda tikai būvē, kurā šie moduļi ir (`built` failā `content.js` ieraksta būve); citur «RouteDemo» paliek pie plānotā. Soļi iet arī uz pogām tāfeles rāmī (`board>`).
 
-Abus moduļus var instalēt kā lietotni no pārlūka izvēlnes («Instalēt lietotni», telefonā «Pievienot sākuma ekrānam»); pēc pirmās atvēršanas tie strādā bez interneta. / Both modules can be installed as an app from the browser menu (“Install app”, on a phone “Add to Home screen”); after the first visit they work offline.
+Abus moduļus var instalēt kā lietotni no pārlūka izvēlnes («Instalēt lietotni», telefonā «Pievienot sākuma ekrānam»); pēc pirmās atvēršanas tie strādā bez interneta, RouteDemo kopā ar visām mācību tēmām. Tāfelē karti bīda ar vienu pirkstu un tuvina ar diviem. / Both modules can be installed as an app from the browser menu (“Install app”, on a phone “Add to Home screen”); after the first visit they work offline, RouteDemo together with all learning topics. On the board, move the map with one finger and zoom with two.
 
 ### Vēl plānots
 

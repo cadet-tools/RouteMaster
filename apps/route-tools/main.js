@@ -83,7 +83,11 @@ document.addEventListener('DOMContentLoaded', () => {
         kit = routeTools.mount({ rail, options, canvas, map, engine: mapEngine, scale: ui.scale, demo: true, saved: state, project: undecorated, refresh: () => kit && map.update({ project: shown() }),
             changed: () => { if (!kit || current.kind === 'file') return; ui.kits[key()] = kit.state(); save(); }, calculators: () => panel(side.hidden) });
         map.on('viewChanged', ({ view: at }) => { if (current.kind !== 'file') { ui.views[key()] = at; save(); } paintScale(); });
-        map.on('layerError', ({ error }) => { if (error?.code !== 'tile-failed' && error?.message) kit.notice(error.message); });
+        let lost = 0; // viena trūkstoša daļa ir kartes mala; četras nozīmē, ka karte neatveras
+        map.on('layerError', ({ error }) => {
+            if (error?.code !== 'tile-failed') { if (error?.message) kit.notice(error.message); }
+            else if (++lost === 4) kit.notice(navigator.onLine === false ? t('Nav interneta, tāpēc tiešsaistes karte neielādējas. Demonstrācijas lapa un savs fails strādā arī bez interneta.', 'There is no internet, so the online map cannot load. The demonstration sheet and your own file work offline.') : t('Kartes serveris neatbild. Izvēlieties citu karti vai mēģiniet vēlāk.', 'The map server is not responding. Choose another map or try again later.'));
+        });
         paintBar();
     }
     const scaleNow = h('span', { class: 'rtool-fact', id: 'rtool-scale-now' });

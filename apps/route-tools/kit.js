@@ -19,7 +19,7 @@ const routeTools = (() => {
     const FREE = { base: false, scale: false, size: false, all: false };
 
     function mount({ rail, options, canvas, map, engine, project, refresh = () => {}, allowed = IDS, scale = EDGE_SCALE, demo = false, saved = null, changed = () => {}, calculators = null }) {
-        const tools = engine.createInstruments(map, { allowed, scale });
+        let tools = engine.createInstruments(map, { allowed, scale }), offChange = null;
         const hasScale = () => project().source.georef !== 'none', hasGrid = () => !['none', 'scaled'].includes(project().source.georef);
         const locks = Object.fromEntries(allowed.map(id => [id, { ...FREE, ...(saved?.locks?.[id] || {}) }]));
         let unit = saved?.unit === 'mil' ? 'mil' : 'deg', reading = saved?.reading !== false, twist = saved?.twist || 'both';
@@ -228,7 +228,7 @@ const routeTools = (() => {
                     [['both', t('visu', 'everything')], ['base', t('tikai pamatni', 'only the base')], ['scale', t('tikai skalu', 'only the dial')]].map(([id, label]) => h('option', { value: id, selected: id === twist }, label)))),
                 demo && button('eye', t('Nolasījums', 'Reading'), () => { reading = !reading; paint(); changed(); }, { class: 'sm' + (reading ? ' on' : ''), 'aria-pressed': String(reading), 'data-reading': true }), resetButton('compass')));
             if (open('coordinateScale')) list.push(group('coordinateScale', methodButton('coordinateScale'), lockButton('coordinateScale'), resetButton('coordinateScale')));
-            if (open('ruler')) list.push(group('ruler', hasScale() && h('span', { class: 'rtool-fact' }, '1 cm = ' + metres(current / 100)), lockButton('ruler'), resetButton('ruler')));
+            if (open('ruler')) list.push(group('ruler', hasScale() && h('span', { class: 'rtool-fact' }, '1 cm = ' + metres((project().grid?.simulation?.scale || current) / 100)), lockButton('ruler'), resetButton('ruler')));
             if (open('protractor')) list.push(group('protractor', lockButton('protractor'), resetButton('protractor')));
             if (demo && (measuring || points.length)) list.push(h('div', { class: 'rtool-group' }, h('b', {}, t('Mērījums', 'Measurement')),
                 button('reset', t('Notīrīt', 'Clear'), () => { points = []; refresh(); paint(); }, { class: 'sm', 'data-clear': true, disabled: !points.length })));
@@ -243,15 +243,24 @@ const routeTools = (() => {
             }
             placeBadge(); paintReading();
         }
-        const offChange = tools.on('change', () => { if (dead) return; holdSize(); watch(); paint(); changed(); });
+        const listen = () => { offChange = tools.on('change', () => { if (dead) return; holdSize(); watch(); paint(); changed(); }); };
+        listen();
+        // Lineāla mērogu dzinējs pieņem tikai izveidojot instrumentus, tāpēc tos izveido no jauna tajā pašā stāvoklī.
+        function setScale(value) {
+            if (value === current) return;
+            const kept = tools.getState();
+            offChange?.(); tools.destroy();
+            current = value; tools = engine.createInstruments(map, { allowed, scale: value });
+            tools.setState(kept); listen(); after();
+        }
         const offView = map.on('viewChanged', placeBadge);
         const resize = new ResizeObserver(placeBadge); resize.observe(canvas);
         after();
         return {
-            tools, state, decorate, paint,
+            get tools() { return tools; }, state, decorate, paint,
             show: id => { if (!open(id)) toggle(id); }, hide: id => { if (open(id)) toggle(id); }, isOpen: open,
             lock: id => ({ ...locks[id] }), setLock, measured, notice: tell,
-            setScale(value) { current = value; tools.setScale(value); after(); },
+            setScale,
             destroy() {
                 dead = true; closeMenu(); clearTimeout(timer); notice?.remove(); badge?.remove(); reads.remove(); follow.disconnect(); resize.disconnect();
                 [offClick, offMoved, offChange, offView].forEach(off => typeof off === 'function' && off());

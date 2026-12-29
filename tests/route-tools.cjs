@@ -109,6 +109,11 @@ async function pageChecks({ open, outside }) {
     await page.selectOption('#rtool-grid', 'none'); assert.match(await page.locator('.rtool-warn').innerText(), /vajag režģi/);
     await page.selectOption('#rtool-grid', 'sim-5000-25000'); await page.locator('.vce-simulated').waitFor(); assert.equal(await page.locator('.rtool-warn').count(), 0);
     await page.selectOption('#rtool-grid', 'mgrs'); await page.selectOption('#rtool-grid', 'lks92'); await page.click('[data-tool=coordinateScale]');
+    // Lineāla mērogu var mainīt uzreiz: garums mainās, vieta, pagrieziens un bloķējums paliek.
+    await page.click('[data-tool=ruler]'); await page.locator('.vci-ruler .vci-body').focus(); await page.keyboard.press('ArrowRight'); await page.click('[data-rtool-lock=ruler]'); await page.locator('.rtool-menu [data-lock=base]').setChecked(true); await page.keyboard.press('Escape');
+    const ruler = async () => { const { at, rotation } = (await state(page)).instruments.ruler; return { at, rotation, lock: (await state(page)).locks.ruler.base }; }, wide = () => page.locator('.vci-ruler .vci-body').evaluate(e => new DOMMatrix(getComputedStyle(e).transform)).then(({ a, b }) => Math.hypot(a, b));
+    const kept = await ruler(), long = await wide(); await page.selectOption('#rtool-scale', '10000'); same((await wide()) / long, .4, 'lineāls 1:10 000'); assert.deepEqual(await ruler(), kept); assert.match(await page.locator('#rtool-options').innerText(), /1 cm = 100 m/);
+    await page.selectOption('#rtool-scale', '25000'); await page.click('[data-reset=ruler]'); await page.click('[data-tool=ruler]');
     // Mērījums: zināmā vieta lapā. Lapa ir 5 km plata.
     await page.click('#rtool-whole'); await page.click('[data-tool=measure]');
     // Rīka josla kartei atņem vietu; mēra, kad karte ir nostājusies.
@@ -134,6 +139,10 @@ async function pageChecks({ open, outside }) {
         assert.ok(await phone.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'lapa nav platāka par ekrānu');
         const canvas = await phone.page.locator('#rtool-canvas').boundingBox(); assert.ok(canvas.height > options.viewport.height * .4, 'kartei paliek vieta: ' + canvas.height); await headerFits(phone.page); await phone.context.close();
     }
+    // Tiešsaistes karte, kas neielādējas, pasaka, kāpēc ir pelēka; testā tās daļas nenāk.
+    const grey = await open('routetools/'); await grey.page.locator('#rtool-surface').waitFor(); const site = new URL(grey.page.url()).origin;
+    await grey.context.route(url => url.protocol.startsWith('http') && url.origin !== site, route => route.abort());
+    await grey.page.selectOption('#rtool-surface', 'online'); await grey.page.locator('.rm-note').getByText('Kartes serveris neatbild').waitFor(); await grey.context.close();
     await installable(open, 'routetools/', 'RouteTools');
     const english = await open('routetools/#calc=pace'); await english.page.evaluate(() => localStorage.setItem('route-suite:v1:ui-language', 'en')); await english.page.reload(); await english.page.locator('[data-tool=compass]').click();
     assert.equal(await english.page.locator('#rcalc-choice').inputValue(), 'pace');

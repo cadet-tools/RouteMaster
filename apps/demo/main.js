@@ -112,6 +112,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     root.append(h('div', { class: 'rdemo' }, frame, side), note, dialog);
     new MutationObserver(() => board?.setTheme(window.routeDemoHost.theme())).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    // Mācību tēmas ir atsevišķa lapa ar savu krātuvi. To sagatavo jau tagad, lai tāfelē tēmas atvērtos arī bez interneta.
+    navigator.serviceWorker?.ready.then(() => navigator.serviceWorker.register('../learning/sw.js')).catch(() => { });
     // `#topic=scale` atver mācību tēmu: saites no ceļveža.
     const topic = new URLSearchParams(location.hash.slice(1)).get('topic');
     if (topic) { const wait = setInterval(() => { if (!('ready' in root.dataset)) return; clearInterval(wait); board.openTopic(topic); }, 100); }

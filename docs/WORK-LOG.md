@@ -1,5 +1,13 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-29 · RouteTools un RouteDemo: funkcionālais audits (zars `claude/project-thread-8yfqub`)
+
+Pilns ziņojums: [ROUTETOOLS-ROUTEDEMO-AUDIT.md](ROUTETOOLS-ROUTEDEMO-AUDIT.md) (V1 un V2 salīdzinājums, instrumentu matrica, metodika, tāfele, bezsaiste, pārejas saraksts, gatavība jaunajam dzinējam).
+
+- **Izlabots**: RouteTools lineāla mēroga maiņa un «1 cm =» simulētā režģī; RouteDemo attēla kartes tuvināšana ar diviem pirkstiem; mācību tēmas tāfelē bez interneta; paziņojums, ja tiešsaistes karte neielādējas; horizontāļu un apzīmējumu uzdevumi (`contour-height` un `symbol-name` versija 2); izvēlētā tēma telefonā ir redzama.
+- **Jauns tests** `tests/tools-matrix.cjs` un gadījumi `route-tools`, `route-demo`, V2 `route.browser`.
+- **Nav mainīts**: dizains, dzinējs, V2 kods, citas testa vides. **Atvērts**: praktiskā aprobācija un seši metodikas jautājumi.
+
 ## 2026-12-28 · RouteTools un RouteDemo: ikonas A un instalēšana (zars `claude/project-thread-8yfqub`)
 
 - **Īpašnieka lēmums**: A variants abiem. Pilnas zīmju kopas `apps/family/brand-assets/routetools` un `routedemo`; tās ir galvenē, pārlūka cilnē, RouteMaster lapā «Rīki» un rīku izvēlnē. Tikai būvē ar `ROUTE_TOOLS_DEMO=1`; parastā būve ir tieši tāda pati kā pirms šīs izmaiņas.

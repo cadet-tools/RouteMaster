@@ -17,6 +17,8 @@ const routeExercises = (() => {
         road: ['Autoceļš', 'Road'], track: ['Meža ceļš', 'Forest track'], path: ['Taka', 'Path'], power: ['Elektrolīnija', 'Power line'], bridge: ['Tilts', 'Bridge'],
         building: ['Ēka', 'Building'], church: ['Baznīca', 'Church'], tower: ['Tornis', 'Tower'], contour: ['Horizontāle', 'Contour line'], height: ['Augstuma punkts', 'Spot height']
     };
+    // Šīs zīmes atšķiras tikai ar līnijas platumu vai svītras garumu. Vienu pašu bez salīdzinājuma tās neatšķir, tāpēc kopā variantos neliek.
+    const ALIKE = { river: 'stream', stream: 'river', track: 'path', path: 'track' };
     const NORTHS = { grid: ['direkcijas leņķis', 'grid bearing'], true: ['īstais azimuts', 'true azimuth'], magnetic: ['magnētiskais azimuts', 'magnetic azimuth'] };
     const bearing = ({ from, to }) => C.turn(Math.atan2(to[0] - from[0], to[1] - from[1]) * 180 / Math.PI);
 
@@ -56,13 +58,14 @@ const routeExercises = (() => {
             prompt: (g, en) => say(en, 'Nosakiet punkta A LKS-92 koordinātas metros.', 'Find the LKS-92 coordinates of point A in metres.'),
             hint: (g, en) => say(en, 'Vispirms nolasiet kreiso režģa līniju (E) un apakšējo režģa līniju (N), tad pieskaitiet metrus kvadrāta iekšienē.', 'First read the grid line on the left (E) and the grid line below (N), then add the metres inside the square.'),
             explain(g, en) { const a = GENERATORS['coordinates-read'].answer(g), line = v => Math.floor(v / 1000) * 1000; return [`E: ${n(line(a.e))} + ${n(a.e - line(a.e))} = ${n(a.e)} m.`, `N: ${n(line(a.n))} + ${n(a.n - line(a.n))} = ${n(a.n)} m.`, say(en, 'Atbilde der, ja katra koordināta kļūdās ne vairāk par 25 m: kartē 1:25 000 tas ir 1 mm.', 'Each coordinate may be off by up to 25 m: that is 1 mm on a 1:25 000 map.')]; } },
-        'symbol-name': { topic: 'topo-symbols', version: 1, input: 'choice', tools: [], title: ['Ko nozīmē zīme', 'What a symbol means'],
-            make(random) { const symbol = pick(random, Object.keys(SYMBOLS)); return { symbol, choices: shuffle(random, [symbol, ...shuffle(random, Object.keys(SYMBOLS).filter(id => id !== symbol)).slice(0, 3)]) }; },
+        'symbol-name': { topic: 'topo-symbols', version: 2, input: 'choice', tools: [], title: ['Ko nozīmē zīme', 'What a symbol means'],
+            make(random) { const symbol = pick(random, Object.keys(SYMBOLS)); return { symbol, choices: shuffle(random, [symbol, ...shuffle(random, Object.keys(SYMBOLS).filter(id => id !== symbol && id !== ALIKE[symbol])).slice(0, 3)]) }; },
             answer: g => g.choices.indexOf(g.symbol), options: (g, en) => g.choices.map(id => SYMBOLS[id][en ? 1 : 0]),
             prompt: (g, en) => say(en, 'Ko nozīmē šī zīme?', 'What does this symbol mean?'),
             explain: (g, en) => [say(en, `Šī zīme ir: ${SYMBOLS[g.symbol][0].toLowerCase()}.`, `This symbol is: ${SYMBOLS[g.symbol][1].toLowerCase()}.`)] },
-        'contour-height': { topic: 'topo-maps', version: 1, input: 'number', unit: 'm', tolerance: 0, tools: [], title: ['Augstums pēc horizontālēm', 'Height from contour lines'],
-            make: random => ({ label: whole(random, 40, 180, 20), step: pick(random, [2, 5, 10]), lines: whole(random, 1, 4), kind: pick(random, ['hill', 'hollow']) }),
+        'contour-height': { topic: 'topo-maps', version: 2, input: 'number', unit: 'm', tolerance: 0, tools: [], title: ['Augstums pēc horizontālēm', 'Height from contour lines'],
+            // Parakstītā horizontāle ir galvenā (resnā), tātad tās augstums dalās ar pieciem soļiem.
+            make(random) { const step = pick(random, [2, 5, 10]); return { label: whole(random, 50, 200, step * 5), step, lines: whole(random, 1, 4), kind: pick(random, ['hill', 'hollow']) }; },
             answer: g => g.label + (g.kind === 'hill' ? 1 : -1) * g.step * g.lines,
             prompt: (g, en) => say(en, `Horizontāļu solis ir ${g.step} m. Cik augstu ir punkts A, kas atrodas uz horizontāles?`, `The contour interval is ${g.step} m. How high is point A, which lies on a contour line?`),
             hint: (g, en) => say(en, 'Īsās svītriņas (berģstrihi) rāda lejup. Saskaitiet, cik horizontāles ir no parakstītās līdz punktam.', 'The short ticks point downhill. Count the contour lines from the labelled one to the point.'),

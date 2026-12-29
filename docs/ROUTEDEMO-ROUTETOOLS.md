@@ -52,7 +52,7 @@ RouteDemo parādīts atrisinājums nekad nav dalībnieka iesniegums.
 | Bez interneta | Tāfele, demonstrācijas lapa, savi faili, instrumenti, tēmas, druka pēc pirmās atvēršanas | jā | jā | V2 |
 | Instalēšana kā lietotnei | RouteDemo un RouteTools, katrs ar savu ikonu | jā | pārlūks atzīst par instalējamu | – |
 
-Neviena būtiska V2 tāfeles funkcija nav izlaista.
+Neviena būtiska V2 tāfeles funkcija nav izlaista. Salīdzinājums arī ar V1, pa rindām: [audits](ROUTETOOLS-ROUTEDEMO-AUDIT.md#2-funkciju-salīdzinājums).
 
 Ceļu maršrutēšana un augstuma profils, kā V2 nebija, ir RouteMap Studio; RouteDemo atver gatavu Studio karti. Atšķirības no V2: simulētais režģis tāfelē rāda izdomātās koordinātas un attālumus; drukātās lapas uzraksti ir latviski arī angļu saskarnē, jo tos drukā dzinējs.
 

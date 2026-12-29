@@ -2,7 +2,7 @@
 
 Šo lapu atjauno kopā ar katru saglabāto soli. Ar to un [AGENTS.md](../AGENTS.md) pietiek, lai turpinātu bez vecajām sarunām.
 
-**Atjaunots:** 2026-12-28. **Posms:** T1–T2 un D1–D7 izstrādāti; **gaida vienu kopīgu praktisko aprobāciju** (11. sadaļa). Nekas nav publicēts.
+**Atjaunots:** 2026-12-29 ([funkcionālais audits](ROUTETOOLS-ROUTEDEMO-AUDIT.md): V1 un V2 salīdzinājums, atrastās kļūdas, pārejas saraksts, gatavība jaunajam dzinējam). **Posms:** T1–T2 un D1–D7 izstrādāti; **gaida vienu kopīgu praktisko aprobāciju** (11. sadaļa). Nekas nav publicēts.
 
 ## 1. Kur ir darbs
 
@@ -41,14 +41,15 @@ V2 funkciju salīdzinājums pa rindām: [ROUTEDEMO-ROUTETOOLS.md, 2. sadaļa](RO
 
 - RouteLab lapa un rezultāts, RouteGo iegulšana: citu moduļu darbs, saskarnes ir gatavas.
 
-## 5. Testu rezultāti (2026-12-28)
+## 5. Testu rezultāti (2026-12-28 un 29)
 
 | Pārbaude | Rezultāts |
 |---|---|
+| `tests/tools-matrix.cjs`: instrumentu izmēri pret karti, 221 mērījums (12-29) | zaļš |
 | `tests/route-tools.cjs`, `tests/route-demo.cjs` ar īsto dzinēju un tāfeli | zaļi |
 | Tie paši un `smoke.mjs` pret lokālu testa vidi (`wrangler dev`) | zaļi |
 | `tests/guide.cjs`: visi esošie un 9 jaunie scenāriji, telefons, logs visos rīkos | zaļi; «colleague» vienreiz krita, kad paralēli gāja četri testi, atkārtoti divreiz zaļš |
-| V2 `route.browser.js` 4/4; V2 pārlūka komplekts pēc kopīgo failu izmaiņām | zaļi |
+| V2 `route.browser.js` 5/5; V2 pārlūka komplekts pēc kopīgo failu izmaiņām | zaļi |
 | Testa vide tiešsaistē: `smoke.mjs`, `route-tools`, `route-demo` | zaļi |
 | RouteMaster [PR 97](https://github.com/cadet-tools/RouteMaster/pull/97) `baseline` | zaļš |
 | V2 [PR 48](https://github.com/cadet-tools/virtual-compass-v2/pull/48) ātrie testi | **viens krīt**: «kalibrēšanas kļūda sakrīt ar roku izrēķināto» (gaida 10, ir 4,45). Tas pats krīt arī bāzē `b1b03a6`; šis zars dzinēju un šo testu nav mainījis, tāpēc to izlemj dzinēja zars |
@@ -59,7 +60,7 @@ Nav palaists: pilnais RouteMaster komplekts (tikai pēc īpašnieka pieprasījum
 
 ## 6. Praktiski nav pārbaudīts
 
-Īsta interaktīvā tāfele un projektors, planšete ar diviem pirkstiem, kamera azimuta tēmā, izdruka uz papīra no tāfeles, Safari un Firefox, ilgs darbs bez interneta, instalēšana īstā ierīcē.
+Īsta interaktīvā tāfele un projektors, planšete ar diviem pirkstiem (imitēti pirksti strādā), kamera azimuta tēmā, izdruka uz papīra no tāfeles, Safari un Firefox, ilgs darbs bez interneta, instalēšana īstā ierīcē.
 
 ## 7. Zināmie ierobežojumi
 
@@ -99,7 +100,7 @@ node v2/scripts/build-route-demo.mjs /tmp/pack
 # publiskais repozitorijs; engine.js ir būve pēc engine.lock.json, paka pēc demo.lock.json
 export ROUTE_MAP_ENGINE=/ceļš/engine.js ROUTE_DEMO_PACK=/tmp/pack
 ROUTE_MAP=1 ROUTE_TOOLS_DEMO=1 node scripts/build-test-site.mjs /tukša/mape/RouteMaster
-node tests/route-tools.cjs; node tests/route-demo.cjs
+node tests/route-tools.cjs; node tests/route-demo.cjs; node tests/tools-matrix.cjs
 GUIDE_ONLY=tools-compass,demo-board,demo-topic node tests/guide.cjs http://localhost:PORT/RouteMaster/
 ```
 
@@ -124,7 +125,7 @@ Atver testa adresi datorā pie tāfeles vai projektora, pēc tam 9. punktu atkā
 
 ## 12. Atvērtie īpašnieka lēmumi
 
-- Četru jauno tēmu metodika (L10 vairs neattiecas: nenoskaidroti attēli nav lietoti).
+- Četru jauno tēmu metodika un seši jautājumi [auditā](ROUTETOOLS-ROUTEDEMO-AUDIT.md#4-mācību-tēmu-metodiskā-pašpārbaude) (L10 vairs neattiecas: nenoskaidroti attēli nav lietoti).
 - Kad slēgt V2 vidi (L13) un kur pastāvīgi dzīvo tāfeles pirmkods (L14).
 
 ## 13. Nākamā darbība

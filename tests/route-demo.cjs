@@ -17,6 +17,8 @@ function generators() {
         assert.ok(!('answer' in exercise) && !('expected' in exercise), 'atbilde nav uzdevuma ierakstā');
         for (const en of [false, true]) { assert.ok(X.prompt(exercise, en)); assert.ok(X.explain(exercise, en).every(Boolean)); assert.doesNotMatch(X.prompt(exercise, en) + X.explain(exercise, en).join(), /undefined|NaN/); }
         assert.doesNotMatch(X.prompt(exercise, true) + X.explain(exercise, true).join() + (X.options(exercise, true) || []).join(), /[āčēģīķļņšūž]/i, id);
+        if (id === 'contour-height') { const { label, step } = exercise.given; assert.equal(label % (step * 5), 0, 'parakstītā horizontāle ir galvenā: ' + JSON.stringify(exercise.given)); }
+        if (id === 'symbol-name') for (const [one, other] of [['river', 'stream'], ['track', 'path']]) { const { symbol, choices } = exercise.given; assert.ok(!([one, other].includes(symbol) && choices.includes(one) && choices.includes(other)), 'variantos ir zīmes, ko bez salīdzinājuma neatšķirt'); }
         if (X.options(exercise)) { assert.equal(new Set(X.options(exercise)).size, X.options(exercise).length); assert.equal(X.check(exercise, (right + 1) % X.options(exercise).length).state, 'wrong'); }
         assert.equal(X.check(exercise, id === 'coordinates-read' ? { e: NaN, n: 1 } : id === 'azimuth-find' || id === 'symbol-name' ? null : NaN).state, 'empty');
     }
@@ -149,7 +151,9 @@ async function demo({ open, outside }) {
     assert.ok(await phone.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await headerFits(phone.page); await phone.page.click('#rdemo-maps'); assert.doesNotMatch(await phone.page.locator('dialog[open]').innerText(), /[āčēģīķļņšūž]/i); await phone.context.close();
     await installable(open, 'routedemo/', 'RouteDemo');
     // Bez interneta: tāfele, karte un pakas faili nāk no krātuves.
-    const away = await open('routedemo/'); await ready(away.page); await away.page.evaluate(() => navigator.serviceWorker.ready); await away.page.waitForFunction(() => navigator.serviceWorker.controller); await away.context.setOffline(true); await away.page.reload(); await ready(away.page); assert.equal((await board(away.page)).mode, 'local'); await away.context.close();
+    const away = await open('routedemo/'); await ready(away.page); await away.page.evaluate(() => navigator.serviceWorker.ready); await away.page.waitForFunction(() => navigator.serviceWorker.controller); await away.page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration('../learning/'))?.active); await away.page.waitForTimeout(500); await away.context.setOffline(true); await away.page.reload(); await ready(away.page); assert.equal((await board(away.page)).mode, 'local');
+    // Tēma, kas ar internetu nav atvērta ne reizi.
+    await away.page.evaluate(() => document.getElementById('rdemo-board').contentWindow.routeBoard.openTopic('coordinates')); await away.page.frameLocator('#rdemo-board').frameLocator('iframe[src*="topic=coordinates"]').locator('.learn-methods section').first().waitFor(); await away.context.close();
 }
 
 // test-env/run-test.cjs: tās pašas pārbaudes izvietotai lapai.

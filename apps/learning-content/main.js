@@ -16,6 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const done = routeTrainer.progress().topics;
         topics.replaceChildren(...Object.values(routeTopics).map(item => h('button', { type: 'button', class: item === topic ? 'on' : '', 'aria-current': item === topic ? 'page' : null, 'data-topic': item.id, onclick: () => show(item, part) }, icon(item.icon), h('span', {}, name(item), done[item.id] && h('small', {}, t('pašpārbaude ', 'self-test ') + done[item.id].best + '/' + done[item.id].count)))));
         parts.replaceChildren(...PARTS.map(([id, label, sign]) => h('button', { type: 'button', class: 'sm' + (id === part ? ' on' : ''), 'aria-pressed': String(id === part), 'data-part': id, onclick: () => show(topic, id) }, icon(sign), h('span', {}, label))));
+        for (const row of [topics, parts]) { const on = row.querySelector('.on'); if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2; } // telefonā rinda ir garāka par ekrānu
         const box = h('div', { class: 'learn-' + part }); body.replaceChildren(box); body.scrollTop = 0;
         stop = part === 'theory' ? (box.append(...topic.theory().filter(Boolean)), null) : part === 'demo' ? topic.demo(box) : routeTrainer.mount(box, { topic: topic.id, generators: topic.generators, mode: { examples: 'demo', practice: 'practice', test: 'test' }[part] });
     }
