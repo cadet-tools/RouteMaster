@@ -1,0 +1,66 @@
+/* RoutePlay: viena roka, saule, kustība. Krāsas un pogas no css/main.css, kopīgie elementi no go.css. */
+.play-page main{max-width:640px}
+.play-now{position:sticky;top:0;z-index:15;margin-bottom:12px;padding:12px 16px}
+.play-now .go-clock{font-size:36px}
+.play-neutral{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:var(--ok-soft);color:var(--ok);font-weight:700}
+.play-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:0 0 12px;padding:4px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
+.play-tabs button{min-height:52px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-size:17px;font-weight:700}
+.play-tabs button[aria-selected=true]{background:var(--accent);color:var(--accent-ink)}
+.play-next .go-next{margin:0;padding:0;border:0}
+.play-next .go-next b{font-size:44px}
+.play-next .go-next span{font-size:18px}
+.play-dock{position:fixed;inset:auto 0 0;z-index:25;display:flex;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line-strong);box-shadow:var(--shadow);justify-content:center}
+.play-dock[hidden]{display:none}
+.go-run .play-dock button{flex:1;max-width:300px;min-height:60px;font-size:18px}
+.play-running .foot{margin-bottom:92px}
+.play-running .go-status{bottom:96px}
+.play-map .go-map{height:max(320px,calc(100dvh - 430px));margin:10px 0}
+.play-mapbar{flex-wrap:wrap;gap:8px}
+.play-mapbar button{min-height:48px;flex:1 1 auto}
+.play-map.full{position:fixed;inset:0 0 81px;z-index:20;display:flex;flex-direction:column;gap:8px;padding:8px;background:var(--bg)}
+.play-map.full .play-frame{flex:1;min-height:0;display:flex}
+.play-map.full .go-map{flex:1;height:auto;min-height:0;margin:0}
+.play-full .top,.play-full .play-now{z-index:1}
+.play-full{overflow:hidden}
+/* Pagriezta karte: kvadrāts, kas pagriežot nosedz logu; tajā laikā to nebīda. */
+.play-map.turned .play-frame{position:relative;overflow:hidden;height:min(92vw,60dvh);border:1px solid var(--line-strong);border-radius:12px;margin:10px 0}
+.play-map.turned .go-map{position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;max-width:1100px;max-height:1100px;margin:0;translate:-50% -50%;border:0;pointer-events:none;transition:transform .15s linear}
+.play-compass{display:grid;justify-items:center;gap:12px;text-align:center}
+.play-compass>button{width:100%}
+.play-face{width:min(100%,320px)}
+.play-dial{display:block;width:100%;height:auto}
+.play-dial circle{fill:var(--surface-2);stroke:var(--line-strong);stroke-width:2}
+.play-dial line{stroke:var(--ink);stroke-width:1.6}
+.play-dial text{fill:var(--ink);font:700 18px/1 system-ui,sans-serif;text-anchor:middle}
+.play-dial text.small{font-size:10px;font-weight:600}
+.play-dial .north{fill:var(--bad)}
+.play-dial .south{fill:var(--muted)}
+.play-dial .sight{fill:var(--accent)}
+.play-compass.dead [data-rose]{opacity:.25}
+.play-heading{font:700 48px/1 'IBM Plex Mono',ui-monospace,monospace}
+.play-compass .notice{margin:0;width:100%}
+.play-prompt{font-size:19px;margin:10px 0 16px}
+.play-limit{font-weight:700}
+.play-options{display:grid;gap:8px}
+.play-options label{display:flex;align-items:center;gap:12px;min-height:56px;margin:0;padding:8px 14px;border:1px solid var(--line-strong);border-radius:12px;font-size:18px;color:var(--ink)}
+.play-options input{width:24px;height:24px;flex:none}
+.play-options label:has(:checked){border-color:var(--accent);background:var(--accent-soft)}
+.play-order{display:grid;gap:8px;padding:0;margin:0;list-style:none;counter-reset:n}
+.play-order li{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line-strong);border-radius:12px;counter-increment:n}
+.play-order li::before{content:counter(n) '.';font-weight:700}
+.play-order span{flex:1}
+.go-run .play-order button{width:48px;min-height:48px}
+.play-action>button.lg{margin-top:14px}
+.play-splits td,.play-splits th{padding:8px 10px 8px 0;text-align:left}
+.go-ready li button{margin-left:8px}
+/* Telefons guļus un planšete: karte blakus pogām. */
+@media(orientation:landscape) and (max-height:520px){
+ .play-now{position:static}
+ .play-map .go-map{height:calc(100dvh - 100px)}
+ .play-dock{inset:0 0 0 auto;width:150px;flex-direction:column;border-top:0;border-left:1px solid var(--line-strong);padding:10px}
+ .go-run .play-dock button{flex:0 1 auto;font-size:16px}
+ .play-running main,.play-running .top,.play-running .foot{margin-right:150px}
+ .play-running .foot{margin-bottom:0}
+ .play-map.full{inset:0 150px 0 0}
+}
+@media(min-width:900px){.play-page main{max-width:820px}}

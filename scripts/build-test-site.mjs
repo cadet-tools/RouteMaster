@@ -43,10 +43,10 @@ const manifestIcons = () => [[192,'any'],[512,'any'],[512,'maskable']].map(([siz
     src: 'assets/icon-' + (purpose === 'maskable' ? 'maskable-' : '') + size + '.png?v=' + version,
     sizes: size + 'x' + size, type: 'image/png', purpose
 }));
-async function installBrand(dir, name) {
-    for (const asset of brandIcons) await cp(new URL(asset, brandSource(name)), join(dir, 'assets', asset));
+async function installBrand(dir, name, from = brandSource(name)) {
+    for (const asset of brandIcons) await cp(new URL(asset, from), join(dir, 'assets', asset));
     // Keep the historical URL compatible, but never serve the old mark in the Route family.
-    await cp(new URL('maskable.svg', brandSource(name)), join(dir, 'assets', 'home-icon.svg'));
+    await cp(new URL('maskable.svg', from), join(dir, 'assets', 'home-icon.svg'));
 }
 function brandLinks(html) {
     return html.replace(/(href="(?:assets\/logo\.svg|assets\/icon-180\.png|manifest\.webmanifest))(?:\?v=[^"]+)?"/g, '$1?v=' + version + '"');
@@ -542,7 +542,9 @@ async function addTaskMap(dir) {
 async function buildGoPages() {
     const dir = join(target, 'routego'), run = join(dir, 'run'), at = '?v=' + version, engineAt = '?v=' + createHash('sha256').update(mapEngineCode).digest('hex').slice(0, 12);
     await mkdir(join(dir, 'assets'), { recursive: true }); await mkdir(run);
-    for (const name of ['index.html', 'go.css', 'ui.js', 'model.js', 'store.js', 'leader.js', 'run/index.html', 'run/session.js', 'run/run.js', 'run/sw.js']) await cp(new URL('apps/go/' + name, root), join(dir, name));
+    for (const name of ['index.html', 'go.css', 'ui.js', 'model.js', 'store.js', 'analysis.js', 'leader.js', 'run/index.html', 'run/session.js', 'run/run.js', 'run/sw.js']) await cp(new URL('apps/go/' + name, root), join(dir, name));
+    // The leader sets practical tasks, checks the answers and prepares the map link; RouteGo participants get none of this.
+    for (const [from, to] of [['apps/action-demo/tasks.js', 'action-tasks.js'], ['apps/action-demo/answers.js', 'action-answers.js'], ['apps/play/map-link.js', 'map-link.js']]) await cp(new URL(from, root), join(dir, to));
     await cp(new URL('apps/tools/context.js', root), join(dir, 'context.js'));
     await cp(new URL('js/vendor/qrcode.js', source), join(dir, 'qrcode.js'));
     await cp(new URL('js/vendor/jsQR.js', source), join(dir, 'jsQR.js'));
@@ -552,7 +554,8 @@ async function buildGoPages() {
     await writeFile(join(dir, 'map.js'), mapCode);
     await installBrand(dir, 'RouteGo');
     const footer = excerpt(familyCode, 'footer(name, en, browser', 'usesPanels()');
-    const kit = learner => [
+    // `at` is where the page is: RouteGo's leader and participant pages, and RoutePlay beside them.
+    const kit = (learner, place = { jsQR: '../jsQR.js', engine: '../../routemap/engine.js', links: { play: '../../routeplay/' } }) => [
         // theme.js already gives uiText.
         'const routeDev = { on: () => false, log() { } };', 'function stopAlarm() { }',
         testSite ? 'const ROUTE_TEST_SITE = true;' : '', 'const ROUTE_SHORTCODE_URL = ' + JSON.stringify(shortcodeUrl) + ';',
@@ -560,16 +563,34 @@ async function buildGoPages() {
         // The same packet as a RouteWrite submission; only the key and the address come from the course.
         replace(replace(replace(excerpt(cryptoCode, 'async function encryptPacket(', '// Mēģina'), 'encryptPacket(data)', 'encryptPacket(data, t)'), 'const t = task();', ''), "return link('submit', b64(out));", 'return b64(out);'),
         excerpt(scanner, 'function drawQR(', 'function qrCanvas()'), excerpt(scanner, 'const QR_SPLIT_AT', '// Izglītojamā ekrānā'),
-        replace(excerpt(scanner, 'let jsQRLoading', 'async function decodeImageFile'), "'js/vendor/jsQR.js'", "'../jsQR.js" + at + "'"),
+        replace(excerpt(scanner, 'let jsQRLoading', 'async function decodeImageFile'), "'js/vendor/jsQR.js'", "'" + place.jsQR + at + "'"),
         excerpt(familyCode, 'const routeShortcode =', '/* V5.9.0: a new tool notice'), learner ? '' : excerpt(familyCode, 'const routeInbox =', '// V9: bind a personal code'),
-        'const routeGoKit = { version: ' + JSON.stringify(version) + ', engine: ' + JSON.stringify('../../routemap/engine.js' + engineAt) + ', b64, packObj, unpackObj, encryptPacket, takeSplitPart, startScanner,\n    ' + (learner ? replace(footer, 'Dati paliek tavā ierīcē', 'Dati paliek Jūsu ierīcē') : footer) + '};', ''
+        'const routeGoKit = { version: ' + JSON.stringify(version) + ', engine: ' + JSON.stringify(place.engine + engineAt) + ', ' + Object.entries(place.links).map(([k, v]) => k + ': new URL(' + JSON.stringify(v) + ', location.href).href').join(', ') + ', b64, packObj, unpackObj, encryptPacket, takeSplitPart, startScanner,\n    ' + (learner ? replace(footer, 'Dati paliek tavā ierīcē', 'Dati paliek Jūsu ierīcē') : footer) + '};', ''
     ].join('\n');
-    await writeFile(join(dir, 'kit.js'), kit(false)); await writeFile(join(run, 'kit.js'), kit(true));
+    await writeFile(join(dir, 'kit.js'), kit(false, { jsQR: '../jsQR.js', engine: '../../routemap/engine.js', links: { play: '../routeplay/' } })); await writeFile(join(run, 'kit.js'), kit(true));
     const stamp = html => html.replace(/((?:src|href)="[^"?#]+\.(?:js|css|svg|png))"/g, '$1' + at + '"');
     await edit(dir, 'index.html', html => replace(stamp(html), 'href="#"', 'href="../"'));
     await edit(run, 'index.html', stamp);
-    const html = await readFile(join(run, 'index.html'), 'utf8'), fonts = [...(await readFile(join(target, 'css/main.css'), 'utf8')).matchAll(/url\(\.\.\/(assets\/fonts\/[^)]+)\)/g)].map(m => '../../' + m[1]);
-    const files = [...new Set([...[...html.matchAll(/(?:src|href)="([^"#]+)"/g)].map(m => m[1]), '../jsQR.js' + at, ...fonts])];
-    await edit(run, 'sw.js', code => replace(replace(replace(code, '/* ROUTE_VERSION */', version), '/* ROUTE_FILES */', files.map(f => JSON.stringify(f)).join(', ')), '/* ROUTE_ENGINE */', '../../routemap/engine.js' + engineAt));
+    const css = await readFile(join(target, 'css/main.css'), 'utf8');
+    // Everything the participant page needs without internet; the paths are as the page itself writes them.
+    async function offline(page, up, more, engine, names = code => code) {
+        const html = await readFile(join(page, 'index.html'), 'utf8'), fonts = [...css.matchAll(/url\(\.\.\/(assets\/fonts\/[^)]+)\)/g)].map(m => up + m[1]);
+        const files = [...new Set([...[...html.matchAll(/(?:src|href)="([^"#]+)"/g)].map(m => m[1]), ...more, ...fonts])];
+        await edit(page, 'sw.js', code => names(replace(replace(replace(code, '/* ROUTE_VERSION */', version), '/* ROUTE_FILES */', files.map(f => JSON.stringify(f)).join(', ')), '/* ROUTE_ENGINE */', engine + engineAt)));
+    }
+    await offline(run, '../../', ['../jsQR.js' + at], '../../routemap/engine.js');
+
+    // RoutePlay: a separate participant page with its own address, manifest and service worker (docs/ROUTEPLAY-STATUS.md). The course logic is RouteGo's own files.
+    const play = join(target, 'routeplay'), here = { jsQR: '../routego/jsQR.js', engine: '../routemap/engine.js', links: { home: '../' } };
+    await mkdir(join(play, 'assets'), { recursive: true });
+    for (const name of ['index.html', 'play.css', 'play.js', 'action.js', 'compass.js', 'map-link.js']) await cp(new URL('apps/play/' + name, root), join(play, name));
+    await cp(new URL('apps/action-demo/tasks.js', root), join(play, 'action-tasks.js'));
+    await cp(new URL('apps/go/run/sw.js', root), join(play, 'sw.js'));
+    await installBrand(play, 'RoutePlay', new URL('apps/play/brand/', root));
+    await writeFile(join(play, 'kit.js'), kit(true, here));
+    await writeFile(join(play, 'manifest.webmanifest'), JSON.stringify({ ...JSON.parse(await readFile(new URL('apps/play/manifest.webmanifest', root), 'utf8')), icons: manifestIcons() }, null, 2) + '\n');
+    await edit(play, 'index.html', html => stamp(html).replace('manifest.webmanifest"', 'manifest.webmanifest' + at + '"'));
+    await offline(play, '../', ['../routego/jsQR.js' + at, 'assets/icon-192.png' + at, 'assets/icon-512.png' + at], '../routemap/engine.js',
+        code => replace(replace(replace(code, "'route-go-run:'", "'route-play-run:'"), "'route-go-engine:'", "'route-play-engine:'"), '/^route-go-(run|engine):/', '/^route-play-(run|engine):/'));
     await addGuide(dir, '<script src="../routemap/engine.js' + at + '"></script>');
 }

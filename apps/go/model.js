@@ -16,7 +16,7 @@ const routeGoModel = (() => {
     };
     // `v` 2 (RoutePlay, docs/ROUTEPLAY-STATUS.md): lauki, kurus raksta tikai tad, ja vadītājs tos lieto. Bez tiem ieraksts paliek `v` 1, tāpēc
     // iepriekšējā versija to lasa kā agrāk, bet jauno godīgi atpazīst kā jaunāku. Arī šīs vērtības nemaina nekad.
-    const BASE2 = { sensorCompass: false, showNext: false, showVisited: false, mapTurn: false, autoGps: false, sound: false, vibrate: true, latePenalty: 1 };
+    const BASE2 = { sensorCompass: false, showNext: false, showVisited: false, mapTurn: false, autoGps: false, sound: false, vibrate: true, latePenalty: 1, declination: 0 };
     const STOP2 = { neutralMin: 0, byMin: 0 };
     Object.assign(BASE, BASE2);
     // Jaunas distances sākuma vērtības (īpašnieka lēmums 2026-12-28): 30 m, 15 m, 1 punkts minūtē. Vadītājs maina katrai distancei.
@@ -88,7 +88,7 @@ const routeGoModel = (() => {
         need(whole(r.orderPenalty, 0, 1000) && whole(r.missPenalty, 0, 1000) && whole(r.graceMin, 0, 2880) && whole(r.penaltyEach, 1, 1440) && whole(r.dqMissing, 0, MAX_STOPS) && whole(r.attempts, 0, 20) && whole(r.openFrom, 0, 1e14) && whole(r.openTo, 0, 1e14), at);
         need(within(r.radiusM, 5, 500) && within(r.accuracyM, 5, 500) && whole(r.durationMin, 1, 2880) && whole(r.limitMin, 0, 2880) && whole(r.dqMin, 0, 2880) && whole(r.penalty, 0, 1000), at);
         need(Array.isArray(r.tools) && r.tools.length <= TOOLS.length && r.tools.every((x, i) => TOOLS.includes(x) && r.tools.indexOf(x) === i), at + '.tools');
-        need(whole(r.latePenalty, 0, 1000), at + '.latePenalty');
+        need(whole(r.latePenalty, 0, 1000) && within(r.declination, -60, 60), at + '.latePenalty');
         for (const key of ['showNames', 'showLegend', 'showRoute', 'showPosition', 'codeOk', 'earlyFinish', 'showPoints', 'showClock', 'sensorCompass', 'showNext', 'showVisited', 'mapTurn', 'autoGps', 'sound', 'vibrate']) need(typeof r[key] === 'boolean', at + '.' + key);
     }
     function checkStops(stops) {
@@ -282,6 +282,15 @@ const routeGoModel = (() => {
         let sum = 0;
         visits.forEach((v, i) => { const max = limitOf(v.stopId) * 60, next = visits[i + 1]?.elapsedSec ?? until; if (max && next > v.elapsedSec) sum += Math.min(max, next - v.elapsedSec); });
         return sum;
+    }
+    /** Atzīmes ar starplaikiem: `leg` no iepriekšējās, `neutral` tā neskaitītā daļa, `net` no starta bez neitrālā laika. */
+    function legs(visits, limitOf) {
+        let sum = 0;
+        return visits.map((visit, i) => {
+            const from = visits[i - 1], leg = from ? visit.elapsedSec - from.elapsedSec : 0, neutral = from ? Math.max(0, Math.min(limitOf(from.stopId) * 60, leg)) : 0;
+            sum += neutral;
+            return { visit, stopId: visit.stopId, at: visit.elapsedSec, leg, neutral, net: visit.elapsedSec - sum };
+        });
     }
     const taskLimit = (task, key) => stopId => task[key]?.[task.s.findIndex(s => s[0] === stopId)] || 0;
     /** Dalībnieka pulkstenis: kopējais, neitrālais un neto laiks; `left` ir vēl atlikušais neitrālais laiks šajā posmā. */
@@ -477,7 +486,7 @@ const routeGoModel = (() => {
         return x;
     }
 
-    return { VERSION, BASE2, STOP2, seal, sealTask, clock, neutralSec, clockCheck, actionAt, triesOf, openActions, beginAction, closeAction, noteClock, STOP, checkOf, usesGps, taskGps, taskCheck, compactTask, required, reusable, validatePreset, DEFAULTS, MODES, CHECKS, TOOLS, STATUS, METHOD, MODE, MAX_STOPS, GoError, fail, explain, copy, isId, newId, newCode, isObject, version, shape, need, whole, text, validateCourse, stopsFromRoute, nextStopId, withSecrets, newCourse, lostStops, setRoles, useMap, problems, buildPlacing, checkPlacing, validatePlaced, courseMap,
+    return { VERSION, BASE2, STOP2, seal, sealTask, clock, legs, taskLimit, neutralSec, clockCheck, actionAt, triesOf, openActions, beginAction, closeAction, noteClock, STOP, checkOf, usesGps, taskGps, taskCheck, compactTask, required, reusable, validatePreset, DEFAULTS, MODES, CHECKS, TOOLS, STATUS, METHOD, MODE, MAX_STOPS, GoError, fail, explain, copy, isId, newId, newCode, isObject, version, shape, need, whole, text, validateCourse, stopsFromRoute, nextStopId, withSecrets, newCourse, lostStops, setRoles, useMap, problems, buildPlacing, checkPlacing, validatePlaced, courseMap,
         signText, readSign, cleanCode, tokenHash, buildTask, checkTask, stopName, newRun, nextIndex, missing, mark, stop, pointOf, distance, near, resultOf, validateResult, score, time, digest };
 })();
 if (typeof module !== 'undefined') module.exports = routeGoModel;
