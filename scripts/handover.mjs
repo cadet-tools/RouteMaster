@@ -2,7 +2,8 @@
 //   node scripts/handover.mjs check          the cards of this branch: complete, true and not older than the code (CI runs this)
 //   node scripts/handover.mjs check --all    every module, read from its own branch; the private repository only where it is available
 //   node scripts/handover.mjs stamp <file>   writes the present commit, engine version and date into handover/<file>.json
-//   node scripts/handover.mjs table          the overview of all modules
+//   node scripts/handover.mjs table          the overview of all modules: branch, commit, PR, engine, what the joint build still lacks, who works, next task
+// What could not be read from GitHub now is «??  », never «ok»: exit code 1 = something is wrong, 2 = nothing is wrong but not everything was compared.
 // A module's card lives in its own branch. A card with "draft": true was prepared elsewhere until that branch has its own.
 // ROUTE_V2=<folder> names the checkout of the private repository (otherwise ../virtual-compass-v2).
 import { execFileSync } from 'node:child_process';
@@ -32,25 +33,47 @@ const isNote = name => /^(docs|handover)\//.test(name) || /\.md$/.test(name);
 
 const branchNow = process.env.GITHUB_REF_NAME || tryGit(root, 'branch', '--show-current') || '';
 const cards = readdirSync(folder).filter(name => name.endsWith('.json')).sort().map(name => ({ name, card: JSON.parse(readFileSync(join(folder, name), 'utf8')) }));
+// The joint build: which of a module's code commits it does not have yet. Its card names the branch.
+const JOINT = cards.find(x => x.name === 'integration.json')?.card.branch, fetched = new Map();
+// Always the branch by name: in a clone of one branch `git fetch` alone leaves the others as they were. A failed fetch leaves an old copy, so it counts.
+function fetchBranch(dir, branch) {
+    const key = dir + ' ' + branch;
+    if (!fetched.has(key)) {
+        const tip = 'refs/remotes/origin/' + branch, got = tryGit(dir, 'fetch', '-q', 'origin', `+refs/heads/${branch}:${tip}`) !== null, there = got ? 'there' : tryGit(dir, 'ls-remote', 'origin', 'refs/heads/' + branch);
+        fetched.set(key, got ? 'ok' : there === null ? 'offline' : there ? 'offline' : 'gone');
+    }
+    return fetched.get(key);
+}
+// null: nothing to compare; -1: could not be read; otherwise how many code files of the branch the joint build still lacks.
+function missingInJoint(dir, tip, card) {
+    if (!JOINT || card.branch === JOINT) return null;
+    const joint = branchNow === JOINT && dir === root ? 'HEAD' : fetchBranch(dir, JOINT) === 'ok' ? 'refs/remotes/origin/' + JOINT : null;
+    if (!joint) return -1;
+    const scope = card.paths?.length ? ['--', ...card.paths] : [], base = tryGit(dir, 'merge-base', joint, tip);
+    if (!base) return -1;
+    return git(dir, 'diff', '--name-only', base, tip, ...scope).split('\n').filter(file => file && !isNote(file) && tryGit(dir, 'rev-parse', joint + ':' + file) !== tryGit(dir, 'rev-parse', tip + ':' + file)).length;
+}
 const mine = card => !card.draft && card.repository === PUBLIC && [card.branch, card.deployBranch].includes(branchNow);
 
 function inspect({ name, card: local }) {
     let card = local, dir = root, tip = 'HEAD';
-    const errors = [], notes = [], own = mine(local);
+    const errors = [], notes = [], unread = [], own = mine(local);
     if (card.repository !== PUBLIC) {
-        if (!existsSync(join(PRIVATE, '.git'))) return { name, card, errors: complete(card), notes: ['not compared: no access to ' + card.repository + ' here'] };
+        if (!existsSync(join(PRIVATE, '.git'))) return { name, card, errors: complete(card), unread: ['NOT COMPARED: ' + card.repository + ' is not available here (ask the owner for read access, clone it next to this folder or set ROUTE_V2)'], notes };
         dir = PRIVATE;
     }
     if (!own) {
-        tryGit(dir, 'fetch', '-q', 'origin', `+refs/heads/${card.branch}:refs/remotes/origin/${card.branch}`);
+        const state = fetchBranch(dir, card.branch);
+        if (state === 'gone') return { name, card, errors: ['branch ' + card.branch + ' was not found on GitHub'], unread, notes };
+        if (state !== 'ok') return { name, card, errors: complete(card), unread: ['NOT COMPARED: ' + card.branch + ' could not be read from GitHub now; an older local copy is not used'], notes };
         tip = 'refs/remotes/origin/' + card.branch;
-        if (!tryGit(dir, 'rev-parse', tip)) return { name, card, errors: ['branch ' + card.branch + ' was not found on GitHub'], notes };
         const theirs = card.repository === PUBLIC && tryGit(dir, 'show', tip + ':handover/' + name);
         if (theirs && !JSON.parse(theirs).draft) card = JSON.parse(theirs);
         else if (card.draft) notes.push('draft: this module’s own branch has no card yet');
     } else {
         // Another agent pushed to this branch meanwhile: do not write over them.
-        const remote = tryGit(dir, 'ls-remote', 'origin', 'refs/heads/' + branchNow)?.split(/\s/)[0];
+        const answer = tryGit(dir, 'ls-remote', 'origin', 'refs/heads/' + branchNow), remote = answer?.split(/\s/)[0];
+        if (answer === null) unread.push('NOT COMPARED: GitHub did not answer, so newer work of others in ' + branchNow + ' is unknown');
         if (remote && !process.env.CI && tryGit(dir, 'merge-base', '--is-ancestor', remote, 'HEAD') === null) errors.push('GitHub has newer commits in ' + branchNow + ': someone else works here. Fetch and agree first');
     }
     errors.push(...complete(card));
@@ -71,7 +94,7 @@ function inspect({ name, card: local }) {
         if (!status.includes(card.engine)) errors.push(`${card.status} does not mention engine ${card.engine}`);
         if (SECRETS.some(rule => rule.test(status))) errors.push(card.status + ' seems to hold a key or password');
     }
-    return { name, card, errors, notes };
+    return { name, card, errors, unread, notes, missing: all ? missingInJoint(dir, tip, card) : null };
 }
 function complete(card) {
     const out = Object.entries(FIELDS).filter(([key, ok]) => !ok(card[key])).map(([key]) => 'missing or empty: ' + key);
@@ -92,10 +115,15 @@ if (action === 'stamp') {
     const chosen = all ? cards : cards.filter(x => mine(x.card));
     if (!chosen.length) { console.error('No handover card for branch ' + (branchNow || '?') + '. Create handover/<module>.json (docs/HANDOVER.md).'); process.exit(1); }
     const results = chosen.map(inspect);
+    const joint = x => x.missing === undefined || x.missing === -1 ? 'nav salīdzināts' : x.missing === null ? 'šis ir kopīgais zars' : x.missing ? `vēl jāpārņem: ${x.missing} koda faili` : 'viss kods iekļauts', first = list => list.join('; ').replace(/\|/g, '/');
     if (action === 'table') {
-        console.log('| Modulis | Zars | Commit | Dzinējs | Darbs | Nākamais |\n|---|---|---|---|---|---|');
-        for (const { card } of results) console.log(`| ${card.module} | \`${card.branch}\` | \`${card.commit}\` | ${card.engine} | ${card.work === 'active' ? 'notiek' : 'brīvs'} | ${card.next} |`);
+        console.log(`Nolasīts no GitHub ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC. Kopīgā būve: \`${JOINT}\`. «Dzinējs» ir versija moduļa paša zarā; kopīgajā būvē visiem ir tās dzinējs.\n`);
+        console.log('| Modulis | Zars | Commit | PR | Dzinējs | Kopīgajā būvē | Darbs | Testa vide | Atlicis | Nākamais |\n|---|---|---|---|---|---|---|---|---|---|');
+        for (const x of results) { const { card } = x; console.log(`| ${card.module} | \`${card.branch}\` | \`${card.commit}\` | ${card.pr} | ${card.engine} | ${joint(x)} | ${card.work === 'active' ? 'notiek' : 'brīvs'} | ${card.testEnvironment?.url} | ${first(card.open)} | ${first([card.next])} |`); }
+        console.log();
     }
-    for (const { card, errors, notes } of results) console.log(`${errors.length ? 'FAIL' : 'ok  '} ${card.module}${[...errors, ...notes].map(x => '\n       ' + x).join('')}`);
-    if (action === 'check' && results.some(x => x.errors.length)) process.exit(1);
+    for (const x of results) console.log(`${x.errors.length ? 'FAIL' : x.unread.length ? '??  ' : 'ok  '} ${x.card.module}${[...x.errors, ...x.unread, ...x.notes, ...(x.missing > 0 ? [`the joint build lacks ${x.missing} code files of this branch`] : [])].map(t => '\n       ' + t).join('')}`);
+    const bad = results.filter(x => x.errors.length).length, open = results.filter(x => !x.errors.length && x.unread.length).length;
+    if (all) console.log(`\n${results.length} cards: ${results.length - bad - open} ok, ${bad} failed, ${open} not compared. ${bad || open ? 'READY FOR TAKEOVER: NOT CONFIRMED.' : 'Ready for takeover from GitHub.'}`);
+    if (action === 'check') process.exitCode = bad ? 1 : open ? 2 : 0;
 } else { console.error('Use: check [--all], stamp <card> or table'); process.exit(1); }
