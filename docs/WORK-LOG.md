@@ -1,6 +1,6 @@
 # RouteMaster darbu žurnāls
 
-## 2026-12-30 · Jaunie instrumenti un viena dzinēja pārņemšanas kārtība · 5.19.525
+## 2026-12-30 · Jaunie instrumenti un viena dzinēja pārņemšanas kārtība · 5.19.526
 
 Dzinējs 0.41.0 (`a431eb1` privātajā repozitorijā). Kārtība: [ENGINE.md](ENGINE.md).
 
@@ -11,6 +11,7 @@ Dzinējs 0.41.0 (`a431eb1` privātajā repozitorijā). Kārtība: [ENGINE.md](EN
 - **Jauns instruments** vadītājam parādās pats, bet izslēgts; dalībniekam tikai pēc vadītāja izvēles (`tests/instrument-registry.cjs`).
 - **Atrasts ar īsto dzinēju**: telefonā septītā Studio cilne «Nodot» izgāja ārpus ekrāna. Aizstājējam nav cilnes «Apzīmējumi», tāpēc CI to neredzēja; salabots, `map-nav` tagad pārbauda abus.
 - `map-symbols` pašu palaižot apstājās ar kļūdu, bet `map-remarks` un `map-small` tieši palaisti neko nepārbaudīja; jaunais palaidējs to nepieļauj.
+- Pirmajā izvietošanā (5.19.525) CI vienu testu neizlaida un neko neizvietoja: `write-map-panel` lēnākā datorā klikšķināja jau izslēgtu tuvināšanas pogu. Tests salabots.
 - Pārbaudes: dzinējs 193, pārlūkā 92, V2 regresijas tests visiem instrumentiem un visa vadība datorā un telefona izmērā; `scripts/engine.mjs adopt` ar īsto dzinēju: Studio 29, RouteCards 11, RouteWrite 7, RouteCheck 6, visi iziet; aprēķini 0.39.1 un 0.41.0 sakrīt; tīši sabojātu dzinēju noraida. `sim-grid-flow` vienā skrējienā divreiz neizgāja (sākšanas logā 5 rindas 6 vietā), pēc tam 16 reizes izgāja; iemesls nav atrasts, tests tagad nosauc rindas. Īstā telefonā nav pārbaudīts.
 
 ## 2026-12-30 · RouteMaster zīme «R»: starts, finišs un bumbiņa · 5.19.524

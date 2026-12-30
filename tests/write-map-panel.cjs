@@ -196,7 +196,8 @@ async function main(dir) {
         if (finest.length) {
             const zoomIn = page.locator('#rwm-canvas .leaflet-control-zoom-in'), top = async max => page.waitForFunction(m => JSON.parse(Object.entries(sessionStorage).find(([k]) => k.includes('map-ui'))[1]).map.zoom === m && document.querySelector('#rwm-canvas .leaflet-tile-loaded'), max);
             await page.locator('#rwm-layer').selectOption(finest[0].id);
-            for (let i = 0; i < 40 && !await zoomIn.evaluate(e => e.classList.contains('leaflet-disabled')); i++) { await zoomIn.click(); await page.waitForTimeout(330); }
+            // Clicked in the page: on a slow computer the button may reach its limit, and switch off, between the question and the click.
+            for (let i = 0; i < 40 && !await zoomIn.evaluate(e => e.classList.contains('leaflet-disabled')); i++) { await zoomIn.evaluate(e => e.click()); await page.waitForTimeout(330); }
             await top(finest[0].maxZoom);
             await page.locator('#rwm-layer').selectOption(finest.at(-1).id);
             await top(finest.at(-1).maxZoom);
