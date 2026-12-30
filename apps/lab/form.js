@@ -7,7 +7,7 @@ const labForm = (() => {
     const group = (title, ...rest) => h('fieldset', { class: 'lab-group' }, h('legend', {}, title), ...rest);
     const sims = () => L.REAL_SCALES.flatMap(real => L.SCALES.filter(scale => scale > real).map(scale => [real + ':' + scale, t('Mācību režģis ', 'Training grid ') + ratio(scale) + t(' kartē ', ' on a map ') + ratio(real)])).filter(([id]) => { const [real, scale] = id.split(':').map(Number); return mapEngine.simulations().some(p => p.realScale === real && p.scale === scale); });
     const all = (form, name) => [...form.querySelectorAll(`[name="${name}"]:checked`)].map(x => x.value), on = (form, name) => !!form.querySelector(`[name="${name}"]`)?.checked, val = (form, name) => form.querySelector(`[name="${name}"]`)?.value;
-    const read = (form, name) => { const text = val(form, name); return text === undefined || !text.trim() ? null : routeCalc.read(text); };
+    const read = (form, name) => { const text = val(form, name); return text === undefined || !text.trim() ? null : routeCalc.read(text, english); };
     // Daļa, kas ir abās lapās: tēmas, skaits, grūtība, kartes mērogs, instrumenti.
     const common = c => [
         group(t('Tēmas', 'Topics'), h('div', { class: 'lab-checks' }, L.TOPICS.map(topic => box('topics', topic.id, c.topics.includes(topic.id), topicName(topic.id)))), box('practical', '1', c.practical, t('Arī uzdevumi kartē ar instrumentiem', 'Also tasks on the map with instruments'))),

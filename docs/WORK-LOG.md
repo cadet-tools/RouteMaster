@@ -2,7 +2,9 @@
 
 ## 2026-12-30 · RouteLab: pārbaude kopīgajā būvē (zars `claude/project-thread-vvah3j`)
 
-- Integrācijas būvē (`60addb0`, dzinējs 0.42.0) izieta kontrolētā darba un formālās pārbaudes plūsma kā lietotājam un RouteLab testi. RouteLab kļūdu nav, kods nav mainīts. Rezultāti: [ROUTELAB-STATUS.md](ROUTELAB-STATUS.md), 10. sadaļa.
+- Integrācijas būvē (`60addb0`, dzinējs 0.42.0) izieta kontrolētā darba un formālās pārbaudes plūsma kā lietotājam un RouteLab testi.
+- **Izlabots**: angļu saskarnē atbilde ar tūkstošu komatu («1,600») skaitījās nepareiza. Pārņemts RouteTools/RouteDemo `5020154` (`calc.js`).
+- Rezultāti: [ROUTELAB-STATUS.md](ROUTELAB-STATUS.md), 10. sadaļa.
 - Darbi, kas izdoti un sākti ar 0.32.0, pabeidzas un vērtējas ar 0.42.0. Izlabots tests `small`: tas angļu valodu patiesībā neieslēdza.
 - **Atvērts**: praktiskā aprobācija kopīgajā adresē.
 
