@@ -17,8 +17,7 @@
   "access": [
     "Rakstīšana repozitorijā RouteMaster (īpašnieks)",
     "Rakstīšana privātajā repozitorijā virtual-compass-v2 (īpašnieks): tāfeles pirmkods; dzinēja un pakas būvei pietiek ar lasīšanu",
-    "Testa vides piekļuves frāze (īpašnieks); darbplūsmās tā un Cloudflare atslēgas jau ir GitHub noslēpumos",
-    "Atļauja apvienot Studio kodu šajā zarā (īpašnieks): vajadzīga pārejai uz 0.42.0, vēl nav dota"
+    "Testa vides piekļuves frāze (īpašnieks); darbplūsmās tā un Cloudflare atslēgas jau ir GitHub noslēpumos"
   ],
   "status": "docs/ROUTETOOLS-ROUTEDEMO-STATUS.md",
   "done": [
@@ -26,25 +25,33 @@
     "RouteDemo: V2 tāfele kā privāta paka, Studio kartes, savs attēls un PDF, simulētais režģis, atjaunošana, darbs bez interneta",
     "Mācību bibliotēka: sešas tēmas, astoņi ģeneratori, 85 iesaldētas LĢIA zīmes un adapteris Studio bibliotēkai",
     "Ceļveža scenāriji, ikonas, instalēšana, sava testa vide",
-    "Pāreja uz dzinēju 0.42.0 sagatavota commit 444db61 (šī zara vēsturē, galotnē atcelts), izmēģināta ar Studio bd09189"
+    "Pāreja uz dzinēju 0.42.0: commit 444db61 (šī zara vēsturē, galotnē atcelts) ir integrācijas zarā integration/2027-01 kopā ar a91ac03; mūsu mapju kods tur sakrīt",
+    "Pārbaude kopīgajā būvē ar 0.42.0 (B05, B06, B09 datorā): STATUS sadaļa «Kopīgā būve»"
   ],
   "open": [
-    "Ieslēgt 0.42.0 kopā ar RouteLab pēc STATUS sadaļas «Vienotā pāreja»; gaida Studio apstiprinājumu un īpašnieka atļauju",
-    "Praktiskā aprobācija pēc docs/APROBACIJA-MACIBAS.md",
+    "Labojumus raksta šeit un nosauc Issue 100; integrācijas zarā tos pārņem Studio ar git merge. Šis zars paliek ar 0.32.0, Studio kodu te neapvieno (īpašnieka lēmums 2026-12-30)",
+    "Studio nomaina demo.lock.json uz cf2dff40… (V2 436746e): tāfelē «Koordinātu noteicējs», nevis «Protraktors»",
+    "Praktiskā aprobācija kopīgajā vidē: docs/APROBACIJA-KOPIGA.md integrācijas zarā un Issue 100 B05, B06, B09",
     "Trūkstošie materiāli, metodikas jautājumi un tiesības: docs/LEARNING-SYMBOLS.md, 5. sadaļa"
   ],
   "knownIssues": [
+    "Divas versijas: šis zars un routedemo-tests ir ar 0.32.0, integration/2027-01 un tās vide ar 0.42.0. Labojumu pārbauda abās būvēs",
     "Pilnais guide tests šajā zarā krīt scenārijā colleague (kartīšu koplietošana); Studio jaunākajā kodā tas ir izlabots un nāk ar integrāciju",
     "routemap-print-simulated krīt šajā zarā arī ar 0.32.0; Studio jaunākajā kodā iziet",
     "V2 PR 48 krīt viens tests «kalibrēšanas kļūda sakrīt ar roku izrēķināto»; Studio to izlaboja 7767c94",
     "V2 zara galotne ir ar dzinēju 0.41.1, bet demo.lock.json norāda paku no V2 a46f9ce ar 0.32.0",
-    "PR 97 ir konflikts ar jaunāko Studio zaru (5 faili, risinājums STATUS lapā)",
-    "Nav pārbaudīts: īsta tāfele, telefons, papīrs, kamera, Safari un Firefox"
+    "PR 97 ir konflikts ar jaunāko Studio zaru (6 faili, risinājums STATUS lapā)",
+    "Nav pārbaudīts: īsta tāfele, telefons, papīrs, kamera, Safari un Firefox; cits konts vai cits AI pārņemšanu vēl nav izmēģinājis"
   ],
   "tests": [
     {
-      "command": "node tests/route-demo.cjs (ar ROUTE_MAP_ENGINE un ROUTE_DEMO_PACK)",
-      "result": "sekmīgs ar 0.32.0",
+      "command": "Tukša mape tikai no GitHub: integration/2027-01 (60addb0), V2 f02f8d8 ar dzinēju 7767c94; route-tools, route-demo, tools-matrix, family",
+      "result": "nospiedumi sakrīt ar abiem lock failiem, visi četri sekmīgi (matricā 318 mērījumi), dzinējs 194, tāfele 5/5",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "node tests/route-tools.cjs; node tests/route-demo.cjs; node tests/tools-matrix.cjs",
+      "result": "visi trīs sekmīgi ar 0.32.0 (matricā 221 mērījums), jaunā klonā tikai no GitHub",
       "date": "2026-12-30"
     },
     {
@@ -58,7 +65,7 @@
       "date": "2026-12-30"
     }
   ],
-  "next": "Issue 100 pārbaudīt, vai Studio ir apstiprinājis 0.42.0 un nosaucis bāzes commit; ja jā, lūgt īpašniekam atļauju apvienot Studio kodu un izpildīt STATUS sadaļas «Vienotā pāreja» 2. soli. Līdz tam labot aprobācijas piezīmes T01, T02, D01–D03",
+  "next": "Issue 100 izlasīt jaunākās piezīmes par B05, B06, B09, T01, T02 un D01–D03; atkārtot kļūdu kopīgajā būvē, labot šajā zarā un ierakstīt Issue 100 commit",
   "work": "active",
   "updated": "2026-12-30"
 }

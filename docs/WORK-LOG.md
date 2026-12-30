@@ -1,5 +1,16 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · RouteTools un RouteDemo pārbaudīti kopīgajā būvē (zars `claude/project-thread-8yfqub`)
+
+- Kopīgā būve ar dzinēju 0.42.0 uzbūvēta tukšā mapē tikai no GitHub; moduļu testi iziet, četri instrumenti salīdzināti ar RouteWrite un V2, tāfele no 360 px līdz 4K. Labojamu kļūdu nav; kods nav mainīts ([stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#kopīgā-būve-ar-dzinēju-0420)).
+- **Tāfelē** «Protraktors» tagad ir «Koordinātu noteicējs», kā pārējā saimē (V2 436746e, paka `cf2dff40…`); kopīgajā būvē to ieslēdz Studio.
+- **Atvērts:** fiziskās ierīces.
+
+## 2026-12-30 · Gatavs Studio kopīgajai integrācijai (zars `claude/project-thread-8yfqub`)
+
+- **Īpašnieka lēmums:** integrāciju veic Studio aģents atsevišķā zarā; Studio kodu šeit neapvieno.
+- Integrācijas soļi izmēģināti vietēji ar Studio `42c4607` un dzinēju 0.42.0 un aprakstīti [stāvokļa lapā](ROUTETOOLS-ROUTEDEMO-STATUS.md). Tāfeles paku ar 0.42.0 uzbūvē V2 darbplūsma. Kods un testa vide nav mainīti.
+
 ## 2026-12-30 · RouteGo: datoraprobācijas labojumi (RouteGo zars un testa adrese)
 
 - **AI-INT-02**: izdotās distances poga «Saņemt rezultātu» atvēra RouteMaster pārskatu; tagad atver «Iesniegumi».
