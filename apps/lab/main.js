@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function done(id) {
         const session = S.session(id); if (!session) return go('home');
         const wrong = [...new Set(session.items.filter(item => item.exercise && item.state !== 'right').map(item => item.exercise.generator))];
-        page(heading(sessionTitle(session), h('small', { class: 'muted' }, labRun.modeName(session.mode) + ' · ' + date(session.startedAt))), session.task ? send(session) : '', ...labRun.report(session),
+        page(heading(sessionTitle(session), h('small', { class: 'muted' }, labRun.modeName(session.mode) + ' · ' + date(session.startedAt))), session.task ? send(session) : '', session.task ? formal(S.task(session.task.id)?.task) : '', ...labRun.report(session),
             session.task ? '' : h('div', { class: 'row' }, wrong.length ? button('reset', t('Trenēt kļūdas', 'Practise the mistakes'), () => begin('train', { ...session.rules, generators: wrong, count: Math.min(10, wrong.length * 3) }), { class: 'primary', 'data-again-wrong': true }) : '',
                 button('play', t('Vēl viens tāds pats treniņš', 'Another session like this'), () => begin(session.mode, session.rules), { 'data-again': true }), button('reset', t('Tieši tie paši uzdevumi', 'Exactly the same tasks'), () => begin(session.mode, session.rules, { seeds: session.items.map(item => item.exercise.seed) }), { 'data-same': true }), button('measure', t('Mans progress', 'My progress'), () => go('progress'))));
     }
@@ -94,8 +94,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const grant = task.access && S.access(), allowed = !task.access ? 'yes' : !grant || grant.id !== task.access ? 'none' : A.may(grant, { started: !!open }, Date.now());
         return h('div', { class: 'lab-task', 'data-task': task.id }, h('b', {}, task.title || t('Uzdots darbs', 'Assigned work')), h('small', {}, facts), h('div', { class: 'row' },
             allowed !== 'yes' ? button('lock', t('Vajag derīgu piekļuves kodu', 'Needs a valid access code'), () => go('access'), {}) : open ? button('play', t('Turpināt', 'Continue'), () => go('run=' + open.id), { class: 'primary' }) : may === 'yes' ? button('play', own.length ? t('Mēģināt vēlreiz', 'Try again') : t('Sākt', 'Start'), () => startTask(x), { class: 'primary', 'data-begin': true }) : h('span', { class: 'chip warn' }, WHY[may]),
-            own.filter(s => s.finishedAt).map(s => button(s.sentAt ? 'eye' : 'next', t('Mēģinājums ', 'Attempt ') + s.attempt + (s.sentAt ? '' : t(' · nodot', ' · hand in')), () => go('done=' + s.id), { class: s.sentAt ? '' : 'primary' }))), x.summaries?.length ? x.summaries.map(summaryBox) : '');
+            own.filter(s => s.finishedAt).map(s => button(s.sentAt ? 'eye' : 'next', t('Mēģinājums ', 'Attempt ') + s.attempt + (s.sentAt ? '' : t(' · nodot', ' · hand in')), () => go('done=' + s.id), { class: s.sentAt ? '' : 'primary' }))), x.summaries?.length ? x.summaries.map(summaryBox) : '', own.some(s => s.finishedAt) ? formal(task) : '');
     }
+    // Formālā pārbaude ir cits darbs RouteWrite. Treniņa rezultāts tur neskaitās, un tās rezultāts neparādās šeit.
+    const formal = task => L.formal(task?.next) ? h('section', { class: 'learn-card lab-formal' }, h('h2', {}, t('Formālā pārbaude', 'Formal check')), h('p', {}, t('Vadītājs ir sagatavojis pārbaudi RouteWrite. Tā ir atsevišķs darbs ar savu vērtējumu; šī treniņa rezultātu tajā neieskaita.', 'The leader has prepared a check in RouteWrite. It is separate work with its own grade; the result of this training is not counted in it.')), h('div', { class: 'row' }, h('a', { class: 'button primary', href: '../routewrite/' + task.next, 'data-formal': true }, t('Atvērt pārbaudi RouteWrite', 'Open the check in RouteWrite')))) : '';
     const summaryBox = r => h('p', { class: 'lab-summary' }, t('Vadītāja kopsavilkums, mēģinājums ', 'Summary from the leader, attempt ') + r.attempt + ': ' + t('pareizi ', 'right ') + r.right + ' / ' + r.count + ' · ' + n(r.points) + ' / ' + n(r.max) + t(' punkti', ' points'), r.items ? h('span', { class: 'lab-mini' }, r.items.map(item => h('span', { class: 'chip ' + labRun.tone(item.state) }, String(item.n + 1)))) : '');
     function startTask(x) { if (!person().name) { people(null, () => startTask(x)); return; } begin('assigned', x.task.rules, { task: x.task, attempt: attempts(x.task.id) + 1 }); }
     function tasks() {
@@ -110,9 +112,9 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const value = await source();
             if (value?.kind === 'lab.access') { S.saveAccess(A.merge(S.access(), A.open(A.read(value), Date.now()))); say(t('Piekļuve ir saglabāta šajā ierīcē.', 'The access is saved on this device.')); return go('access'); }
-            if (value?.kind === 'lab.summary') { const x = S.task(value.task); if (!x || value.person !== x.person) throw Error('other'); S.saveTask({ ...x, summaries: [...(x.summaries || []).filter(r => r.attempt !== value.attempt), value] }); say(t('Kopsavilkums ir saņemts.', 'The summary has been received.')); return go('tasks'); }
+            if (value?.kind === 'lab.summary') { const x = S.task(value.task); if (!x || value.person !== x.person) throw Error('other'); S.saveTask({ ...x, ...(L.formal(value.next) && { task: { ...x.task, next: value.next } }), summaries: [...(x.summaries || []).filter(r => r.attempt !== value.attempt), value] }); say(t('Kopsavilkums ir saņemts.', 'The summary has been received.')); return go('tasks'); }
             const task = L.readTask(value), old = S.task(task.id);
-            if (old && old.task.revision >= task.revision) { if (task.area || task.sheets) await labPictures.take(task); say(t('Šis uzdevums jau ir šajā ierīcē.', 'This task is already on this device.')); } else if (!S.saveTask({ v: 1, task: await labPictures.take(task), person: person().id, addedAt: Date.now() })) say(t('Ierīces krātuve ir pilna, uzdevums nav saglabāts.', 'The storage of this device is full, the task was not saved.'), 'bad'); else say(t('Uzdevums ir saņemts.', 'The task has been received.'));
+            if (old && old.task.revision >= task.revision) { if (task.area || task.sheets) await labPictures.take(task); if (task.next && task.next !== old.task.next) S.saveTask({ ...old, task: { ...old.task, next: task.next } }); say(t('Šis uzdevums jau ir šajā ierīcē.', 'This task is already on this device.')); } else if (!S.saveTask({ v: 1, task: await labPictures.take(task), person: person().id, addedAt: Date.now() })) say(t('Ierīces krātuve ir pilna, uzdevums nav saglabāts.', 'The storage of this device is full, the task was not saved.'), 'bad'); else say(t('Uzdevums ir saņemts.', 'The task has been received.'));
         } catch (error) { say(PROBLEM[error?.code] || t('Šo saiti vai datni neizdevās nolasīt. Pārbaudiet, vai tā ir pilna un no RouteLab.', 'This link or file could not be read. Check that it is complete and from RouteLab.'), 'bad'); }
         go('tasks');
     }
@@ -124,10 +126,23 @@ document.addEventListener('DOMContentLoaded', () => {
             const count = h('small', { class: 'muted' }), paint = () => { if (!canvas.isConnected && at) return clearInterval(timer); drawQR(frames[at % frames.length], canvas); count.textContent = frames.length > 1 ? t('Kods mainās pats: ', 'The code changes by itself: ') + (at % frames.length + 1) + ' / ' + frames.length : ''; at += 1; };
             const mark = () => { session.sentAt = Date.now(); S.saveSession(session); status.textContent = t('Atzīmēts kā nodots. Vajadzības gadījumā varat nodot vēlreiz.', 'Marked as handed in. You can hand it in again if needed.'); }, status = h('p', { role: 'status', class: 'muted' }, session.sentAt ? t('Nodots ', 'Handed in ') + date(session.sentAt) : '');
             box.append(...(frames.length ? [canvas, count] : []), h('div', { class: 'row' }, button('book', t('Kopēt tekstu', 'Copy the text'), async () => { try { await navigator.clipboard.writeText(text); mark(); } catch { area.hidden = false; area.select(); } }, { 'data-copy-result': true }), button('next', t('Saglabāt datni', 'Save the file'), () => { labForm.save(text, 'routelab-rezultats.txt', 'text/plain'); mark(); }), button('eye', t('Vadītājs nolasīja', 'The leader has read it'), mark, { class: 'primary', 'data-sent': true })), status);
+            if (session.task.ib && routeInbox.ready()) box.querySelector('.row').prepend(remote(session, text, mark, status));
             const area = h('textarea', { rows: 3, readonly: true, hidden: true, id: 'lab-result-text' }, text); area.value = text; box.append(area);
             if (frames.length) { paint(); if (frames.length > 1) timer = setInterval(paint, 800); }
         }).catch(() => box.append(h('p', { class: 'rtool-warn' }, t('Rezultātu neizdevās sagatavot. Darbs ir saglabāts šajā ierīcē, mēģiniet vēlreiz.', 'The result could not be prepared. The work is saved on this device, try again.'))));
         return box;
+    }
+
+    // Attālināta nodošana: tas pats šifrētais teksts RouteMaster iesūtnē. Atkārtota sūtīšana dublikātu nerada, un QR vienmēr paliek kā rezerve.
+    function remote(session, text, mark, status) {
+        const time = at => date(at), b = button('next', session.receipt ? t('Pārbaudīt, vai saņemts', 'Check whether it was received') : t('Nosūtīt vadītājam', 'Send to the leader'), async () => {
+            b.disabled = true;
+            try {
+                if (session.receipt) { const got = await routeInbox.status(session.task.ib, session.receipt.id); status.textContent = got?.delivered ? t('Vadītājs darbu ir saņēmis.', 'The leader has received the work.') : t('Darbs ir serverī un gaida vadītāju.', 'The work is on the server and waits for the leader.'); }
+                else { const got = await routeInbox.put(session.task.ib, text, { hint: 'work' }); if (!got?.ok) throw Error(got?.error); session.receipt = { id: got.id, at: got.receipt.at }; mark(); status.textContent = t('Nosūtīts. Serveris darbu saņēma ', 'Sent. The server received the work ') + time(got.receipt.at) + '.'; b.lastChild.textContent = t('Pārbaudīt, vai saņemts', 'Check whether it was received'); }
+            } catch (error) { console.warn(error); status.textContent = error?.message === 'not-found' ? t('Vadītāja iesūtne vairs nav atvērta. Nododiet darbu ar QR kodu, tekstu vai datni.', 'The leader’s inbox is no longer open. Hand in with the QR code, the text or the file.') : t('Nosūtīt neizdevās. Darbs ir saglabāts; mēģiniet vēlreiz vai nododiet ar QR kodu, tekstu vai datni.', 'Sending failed. The work is saved; try again or hand it in with the QR code, the text or the file.'); }
+            b.disabled = false;
+        }, { class: 'primary', 'data-remote': true }); return b;
     }
 
     // ---------- Progress ----------

@@ -12,8 +12,8 @@ const routeLabMaster = (() => {
         throw fail('no-task');
     }
     // Vispirms saglabā, tad apstiprina saņemšanu. Atkārtots kods neko nepievieno.
-    function accept({ record, sent }) {
-        const graded = L.grade(record, sent), got = L.receive(results(record.task.id), sent, Date.now());
+    function accept({ record, sent, serverAt = 0 }) {
+        const graded = L.grade(record, sent, { serverAt }), got = L.receive(results(record.task.id), sent, Date.now(), serverAt);
         if (got.kind !== 'duplicate' && !write('results:' + record.task.id, { v: 1, task: record.task.id, entries: got.list })) throw fail('save-failed');
         return { kind: got.kind, graded, entry: got.entry };
     }

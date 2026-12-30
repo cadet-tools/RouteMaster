@@ -8,7 +8,7 @@ import { readDemoPack } from './demo-pack.mjs';
 import { addColumns } from './columns-build.mjs';
 import { addResultGroups } from './result-groups.mjs';
 import { addOwnSession } from './own-session.mjs';
-import { labFiles, leadFiles, masterBundle, packetCode, patch, qrCode } from './lab-build.mjs';
+import { labFiles, leadFiles, masterBundle, labServer, packetCode, patch, qrCode } from './lab-build.mjs';
 
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
@@ -579,6 +579,7 @@ async function buildLab() {
     for (const [path, folder, extra, description] of [['routelab', 'apps/lab/', labFiles, 'Topogrāfijas teorija, treniņš un pašpārbaude.'], ['routelab-lead', 'apps/lab-lead/', { ...labFiles, ...leadFiles }, 'RouteLab uzdevumi, piekļuve un rezultāti vadītājam.']]) {
         const dir = await buildModulePage(path, folder, extra, { name: 'RouteLab', description });
         await writeFile(join(dir, 'qr.js'), qr);
+        await writeFile(join(dir, 'server.js'), labServer(familyCode, shortcodeUrl, testSite, excerpt));
         await edit(dir, 'packets.js', code => replace(code, '/* ROUTE_PACKETS */', packets));
         if (path === 'routelab-lead') await rm(join(dir, 'records.js'));
         await addOffline(dir, path);

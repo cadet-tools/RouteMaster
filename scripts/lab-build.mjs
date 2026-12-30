@@ -14,6 +14,9 @@ export function packetCode(crypto, excerpt, replace) {
     seal = replace(replace(replace(seal, 'encryptPacket(data)', 'encryptPacket(data, t)'), "    const t = task();\n", ''), "return link('submit', b64(out));", 'return b64(out);');
     return [excerpt(crypto, 'function b64(', '// Objekts'), excerpt(crypto, 'const encodeObj =', 'const EC ='), excerpt(crypto, 'const EC =', 'async function checkPrivateKey('), excerpt(crypto, 'async function aesFromShared(', '// Šifrē'), seal, excerpt(crypto, 'async function decryptPacket(', 'function link(')].join('\n');
 }
+// Iesūtnes klients ir tas pats, ko lieto RouteWrite un RouteCards; RouteLab savu servera kodu neraksta.
+export const labServer = (family, url, testSite, excerpt) => (testSite ? 'const ROUTE_TEST_SITE = true;\n' : '') + 'const ROUTE_SHORTCODE_URL = ' + JSON.stringify(url) + ', routeDev = { on: () => false, log() { } };\n' +
+    excerpt(family, 'const routeShortcode = (() => {', '/* V5.9.0: a new tool notice') + excerpt(family, 'const routeInbox = (() => {', '// V9: bind a personal code');
 export const qrCode = (scanner, excerpt) => excerpt(scanner, 'function drawQR(', 'function qrCanvas(') + excerpt(scanner, 'const QR_SPLIT_AT', 'const qrSplitIn');
 export const source = (root, path) => readFile(new URL(path, root), 'utf8');
 
@@ -25,7 +28,7 @@ export const patch = {
     // Pilnā kopija un Google Drive: vadītāja uzdevumi ar atslēgām, rezultāti, profili un piekļuves kodi.
     backup: (code, records) => records + '\n' + once(once(code, 'maps.test(id) || /^managed-draft', 'maps.test(id) || routeLabRecords.test(id) || /^managed-draft'), "} else if (id === 'inbox') {", "} else if (routeLabRecords.test(id)) {\n            routeLabRecords.validate(id,item,raw.length);\n        } else if (id === 'inbox') {"),
     // Izdots uzdevums nemainās; abu ierīču rezultāti, profili un kodi paliek visi.
-    merge: code => once(code, "case 'master-profile': return", `case 'lab-lead': return ids[0] === 'results' ? [fields({entries:list('digest',atom,inside('work'))}),{kind:'work',id:ids[1],refs:[ids[1]]}]
+    merge: code => once(code, "case 'master-profile': return", `case 'lab-lead': return ids[0] === 'results' ? [fields({entries:list('digest',(o,a,b) => { const {conflict,...x} = {...a,...b}; return {...x,receivedAt:Math.min(a.receivedAt,b.receivedAt),...(a.conflict && b.conflict && {conflict})}; },inside('work'))}),{kind:'work',id:ids[1],refs:[ids[1]]}]
                     : ids[0] === 'profiles' ? [list('id',atom,named('setting')),{kind:'setting',id:ids[0],refs:[]}]
                     : ids[0] === 'desk' ? [fields({grants:list('id',atom,named('setting'))}),{kind:'setting',id:ids[0],refs:[]}] : [atom,{kind:'card',id:ids[1],refs:[ids[1]]}];
                 case 'master-profile': return`),
@@ -34,7 +37,7 @@ export const patch = {
         // RouteLab rezultāts (docs/ROUTELAB-STATUS.md): atver tikai ar šajā ierīcē izdota darba atslēgu; saglabā pirms apstiprināšanas.
         parse: value => value.match(/(?:^|#)lab=1&submit=([\\w-]+)$/)?.[1],
         match: async token => { try { const found = await routeLabMaster.match(token), {task} = found.record; return {...found, title:task.title, activity:task.activity && typeof routeData !== 'undefined' ? routeData.activityName(task.activity) : '', group:task.group && typeof routeData !== 'undefined' ? routeData.groupName(task.group) : ''}; } catch (error) { throw fail(error?.code || 'bad-packet'); } },
-        accept: async match => { let got; try { got = routeLabMaster.accept(match); } catch (error) { throw fail('save-failed'); }
+        accept: async (match, token, screen) => { let got; try { got = routeLabMaster.accept({...match, serverAt:+screen?.remoteItem?.at || 0}); } catch (error) { throw fail('save-failed'); }
             return {kind:'submission', duplicate:got.kind === 'duplicate', name:match.sent.person.name, pct:routeLabMaster.pct(got.graded), href:'routelab-lead/#task=' + match.record.task.id}; }
     }];`),
     entry(code) {

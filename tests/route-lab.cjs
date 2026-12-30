@@ -97,6 +97,19 @@ function assigned() {
     let box = L.receive([], sent, NOW); assert.equal(box.kind, 'new'); assert.equal(L.receive(box.list, JSON.parse(JSON.stringify(sent)), NOW + 5).list.length, 1); box = L.receive(box.list, easy, NOW); assert.deepEqual([box.kind, box.list.length], ['conflict', 2]);
     const reply = L.reply(record, sent, g); assert.ok(!/"right":\{|exercise|given/.test(JSON.stringify(reply))); assert.equal(L.reply({ task: { ...record.task, rules: { ...record.task.rules, summary: 'none' } } }, sent, g), null); assert.equal(L.compare(record, [{ result: sent }]).reduce((n, x) => n + x.count, 0), 4);
 }
+// Pāreja uz RouteWrite: saite nekad neved uz citu vietni, un treniņa rezultāts pārbaudē nenonāk.
+function formal() {
+    for (const bad of ['https://x.lv/#task=a', '//x.lv', '#task=', 'javascript:1', '#task=a b', '?c=a&view=x', '../#task=a', null]) assert.equal(L.formal(bad), '', String(bad)); for (const good of ['#task=aB-_1', '#c=ABC123', '?c=ABC123']) assert.equal(L.formal(good), good);
+    const record = { ...issued({ topics: ['norths'], practical: false, count: 5 }), next: '#task=abc' }, task = L.readTask(JSON.parse(JSON.stringify(L.deliver(record)))); assert.equal(task.next, '#task=abc'); assert.ok(!('next' in L.readTask({ ...task, next: 'https://x.lv' })));
+    const run = (id, right, attempt) => { const s = L.start({ mode: 'assigned', person: id, at: NOW, task, attempt }); s.items.forEach((x, i) => L.answer(s, i, X.answer(x.exercise) + (i < right ? 0 : 90), at(i))); L.finish(s, NOW + 9); const result = L.result(s, id); assert.ok(!JSON.stringify(result).includes('#task')); return { result }; };
+    const entries = [run('anna', 2, 1), run('anna', 4, 2), run('janis', 3, 1)]; assert.deepEqual(L.readiness(record, entries).map(x => [x.name, x.pct, x.ready]), [['janis', 60, false], ['anna', 80, true]]); assert.equal(L.reply(record, entries[0].result, L.grade(record, entries[0].result)).next, '#task=abc');
+}
+// Servera saņemšanas laiks: ierīces pulkstenis var melot, servera nevar. Divās ierīcēs saņemts viens un tas pats darbs nav konflikts.
+async function clock() {
+    const record = L.issue({ rules: { topics: ['norths'], practical: false, count: 1 }, at: NOW, ek: 'k', until: NOW + 1000, ib: 'a'.repeat(20) }), task = L.readTask(JSON.parse(JSON.stringify(L.deliver(record)))), s = L.start({ mode: 'assigned', person: 'p', at: NOW, task }); assert.equal(s.task.ib, 'a'.repeat(20)); assert.ok(!('ib' in L.readTask({ ...task, ib: 'slikts' }))); L.finish(s, NOW + 500); const sent = L.result(s, 'A');
+    assert.deepEqual([{}, { serverAt: NOW + 900 }, { serverAt: NOW + 9e5 }, { serverAt: NOW - 9e5 }].map(x => L.grade(record, sent, x).flags), [[], [], ['serverLate'], ['clock']]); assert.equal(L.receive([], sent, NOW, NOW + 7).entry.serverAt, NOW + 7);
+    const { patch } = await import('../scripts/lab-build.mjs'), made = new Module('merge'); made._compile(patch.merge(readFileSync(path.join(__dirname, '../apps/master/merge.js'), 'utf8')), path.join(__dirname, 'merge-lab.cjs')); const K = 'route-suite:v1:lab-lead:results:t1', box = entry => [[K, JSON.stringify({ v: 1, task: 't1', entries: entry ? [{ digest: 'a', result: { person: { id: 'p' } }, ...entry }] : [] })]], out = made.exports.merge(box(), box({ receivedAt: 5, serverAt: 3 }), box({ receivedAt: 9 })); assert.deepEqual(out.conflicts, []); const [one, ...more] = JSON.parse(out.entries[0][1]).entries; assert.deepEqual([one.receivedAt, one.serverAt, more.length], [5, 3, 0]);
+}
 function secret() {
     const topics = L.TOPICS.map(topic => topic.id), record = issued({ control: 'strict', topics, count: 32, scales: [10000, 25000, 50000], level: 3, points: 7, tolerance: { angle: 4, mapMm: 3, own: { 'scale-length': 11 } } });
     const given = L.deliver(record, { sheets: record.exercises.map((exercise, n) => L.sheetOf(exercise, record.answers[n], { src: 'x' })) }), packet = JSON.stringify(given);
@@ -164,7 +177,9 @@ async function pages({ open, outside }) {
         const text = await learnerDone(page); assert.ok(!text.includes('Anna'));
         for (const [value, reply] of [[text, /Saņemts/], [text, /Jau saņemts/], ['lab=1&submit=AAAA', /nav atrasts/]]) { await lead.goto(site + '#overview'); await lead.goto(site + '#inbox'); await lead.fill('[name=code]', value); await lead.press('[name=code]', 'Enter'); await lead.getByText(reply).first().waitFor(); }
         assert.equal(await lead.evaluate(() => routeLabMaster.results(routeLabMaster.tasks()[0].task.id).length), 1); await lead.goto(site + '#results'); assert.match(await lead.locator('#lab-results').innerText(), /Mēroga darbs · 1 rezultāti · vidēji 100%/);
-        await lead.goto(site + 'routelab-lead/'); await lead.click('[data-task]'); await lead.click('[data-review]'); await lead.waitForSelector('[data-copy-summary]'); const summary = await lead.inputValue('[data-link]'); await page.goto('about:blank'); await page.goto(summary); assert.match(await page.locator('.lab-summary').innerText(), /pareizi 2 \/ 2/);
+        await lead.goto(site + 'routelab-lead/'); await lead.click('[data-task]'); assert.match(await lead.locator('[data-ready]').innerText(), /sasnieguši 1 no 1/);
+        for (const [link, reply] of [['https://example.com/routewrite/#task=abc', /Šī nav RouteWrite/], [site + 'routewrite/#task=abc_DEF-1', /Saite ir saglabāta/]]) { await lead.fill('#lead-formal', link); await lead.click('[data-save-formal]'); await lead.getByText(reply).waitFor(); }
+        await lead.click('[data-review]'); await lead.waitForSelector('[data-copy-summary]'); const summary = await lead.inputValue('[data-link]'); await page.goto('about:blank'); await page.goto(summary); assert.match(await page.locator('.lab-summary').innerText(), /pareizi 2 \/ 2/); assert.equal(await page.locator('[data-formal]').evaluate(a => a.href), site + 'routewrite/#task=abc_DEF-1');
         await lead.goto(site + 'routelab-lead/#access'); await lead.click('[data-grant-new]'); await lead.click('[data-grant-link]'); await page.goto('about:blank'); await page.goto(await lead.inputValue('[data-link]')); await page.waitForSelector('[data-grant=active]');
     };
     // Kontrolēts darbs: datnē nav atbilžu, dalībnieks tās neredz, instrumenti darbojas uz attēla.
@@ -223,10 +238,25 @@ async function pages({ open, outside }) {
     const failed = (await Promise.all(Object.entries({ training, reader, cycle, strict, maps, small, offline }).filter(([name]) => !process.env.ROUTE_LAB_ONLY || process.env.ROUTE_LAB_ONLY.split(',').includes(name)).map(async ([name, run]) => { try { await run(); console.log('RouteLab ' + name + ': ok'); } catch (error) { console.log('RouteLab ' + name + ': KĻŪDA'); return error; } }))).filter(Boolean); if (failed.length) throw failed.length > 1 ? new AggregateError(failed) : failed[0];
     assert.deepEqual(outside.filter(host => host !== 'accounts.google.com'), []); // Google poga ir tikai RouteMaster ieejas lapā
 }
+// Attālināta nodošana ar īsto servera kodu (vietējā pārbaudē atmiņā, testa adresē tās iebūvētais serveris). Servera kods nav mainīts.
+const SERVER = 'https://script.google.com/macros/s/TESTTESTTEST/exec';
+const online = local => async ({ open }) => {
+    const server = local && require('./remote-server.cjs').createServer(), enter = async address => { const got = await open('routelab/' + (address || '')); if (server) await server.mock(got.context); return got; };
+    const { page: lead } = await enter('#home'), base = lead.url().split('routelab/')[0]; await lead.evaluate(() => sessionStorage.setItem('route-suite:entry', '{"mode":"local","remember":false}'));
+    await lead.goto(base + 'routelab-lead/#new'); await lead.fill('[name=title]', 'Attālināts darbs'); await lead.uncheck('[name=practical]'); await lead.fill('[name=count]', '1'); await lead.check('[name=remote]'); await lead.click('[data-issue]'); const link = await lead.inputValue('[data-link]'), key = await lead.evaluate(() => routeInbox.current().key), task = await lead.evaluate(() => routeLabMaster.tasks()[0].task);
+    const { page } = await enter(link.split('/routelab/')[1]); assert.ok(await page.evaluate(({ key, ib }) => { const all = JSON.stringify(localStorage); return all.includes(ib) && !all.includes(key); }, { key, ib: task.ib }), 'dalībniekam ir tikai iesūtnes numurs'); await page.click('[data-begin]'); await page.fill('#lab-name', 'Anna Paraugs'); await page.click('[data-name-ok]'); await page.waitForSelector('[data-check]');
+    const e = await page.evaluate(() => labStore.sessions()[0].items[0].exercise); await page.fill('#lab-value', String(X.answer(e)).replace('.', ',')); await page.click('[data-check]'); await page.click('[data-next]'); await page.locator('[data-remote]').waitFor();
+    // Bez interneta nosūtīt nevar, un to pasaka; darbs paliek, QR un teksts strādā.
+    await page.context().setOffline(true); await page.click('[data-remote]'); await page.getByText('Nosūtīt neizdevās').waitFor(); assert.ok(await page.inputValue('#lab-result-text')); await page.context().setOffline(false);
+    await page.click('[data-remote]'); await page.getByText('Serveris darbu saņēma').waitFor(); await page.click('[data-remote]'); await page.getByText('gaida vadītāju').waitFor(); if (server) assert.ok(!JSON.stringify(server.requests).includes('Anna'), 'serveris neredz vārdu');
+    await lead.goto(base + '#inbox'); await lead.waitForFunction(() => routeLabMaster.results(routeLabMaster.tasks()[0].task.id).length === 1); const entry = await lead.evaluate(() => routeLabMaster.results(routeLabMaster.tasks()[0].task.id)[0]); assert.ok(Math.abs(entry.serverAt - Date.now()) < 120000);
+    await page.waitForFunction(async () => { document.querySelector('[data-remote]').click(); await new Promise(done => setTimeout(done, 500)); return /ir saņēmis/.test(document.querySelector('.lab-send').innerText); }); console.log('RouteLab remote: ok');
+};
 async function run() {
-    generators(); rules(); flow(); assigned(); studio(); secret(); access(); await master(); console.log('RouteLab rules: ok');
-    if (await withSite(pages, { ROUTE_LAB: '1' })) console.log('RouteLab: ok');
+    generators(); rules(); flow(); assigned(); formal(); studio(); secret(); access(); await clock(); await master(); console.log('RouteLab rules: ok');
+    const only = process.env.ROUTE_LAB_ONLY?.split(','), parts = [(!only || only.some(x => x !== 'remote')) && withSite(pages, { ROUTE_LAB: '1' }), (!only || only.includes('remote')) && withSite(online(true), { ROUTE_LAB: '1', ROUTE_SHORTCODE_URL: SERVER })].filter(Boolean);
+    if ((await Promise.all(parts)).every(Boolean)) console.log('RouteLab: ok');
 }
 // test-env/run-test.cjs lieto lapu pārbaudes izvietotai adresei.
-module.exports = remote => withSite(pages, {}, remote);
+module.exports = async remote => await withSite(pages, {}, remote) && withSite(online(false), {}, remote);
 if (require.main === module) run().catch(error => { console.error(error); process.exitCode = 1; });

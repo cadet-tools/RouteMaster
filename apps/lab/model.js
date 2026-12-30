@@ -110,7 +110,7 @@ const routeLab = (() => {
     // Pilnu uzdevumu saglabā norisē, tāpēc vēlāka ģeneratora versija jau iesākto un pabeigto nemaina.
     function start({ id = newId('s'), mode, rules, person, at, task = null, attempt = 1, seeds = null, simulation = null }) {
         const c = task ? task.rules : resolved(rules, simulation), session = { kind: 'lab.session', version: 1, id, mode, rules: c, person, startedAt: at, endsAt: 0, index: 0, finishedAt: 0, timedOut: false, items: [] };
-        if (task) Object.assign(session, { task: { id: task.id, revision: task.revision, rulesId: task.rulesId, title: task.title, activity: task.activity, group: task.group, ek: task.ek }, attempt });
+        if (task) Object.assign(session, { task: { id: task.id, revision: task.revision, rulesId: task.rulesId, title: task.title, activity: task.activity, group: task.group, ek: task.ek, ...(task.ib && { ib: task.ib }) }, attempt });
         const limit = c.limitMin ? at + c.limitMin * 60000 : 0; session.endsAt = task?.until && (!limit || task.until < limit) ? task.until : limit;
         session.items = task?.sheets ? task.sheets.map(sheet => blank({ sheet, spec: sheet.spec }))
             : Array.from({ length: c.count }, (_, n) => blank(make(c, n, seeds ? seeds[n] : task ? seedFor(task, person, attempt, n) : crypto.getRandomValues(new Uint32Array(1))[0], mode)));
@@ -178,9 +178,11 @@ const routeLab = (() => {
 
     // ---------- Piešķirts darbs ----------
     // `lab.task` ir viss, ko saņem dalībnieks. `record` paliek vadītājam: atslēgas un, kontrolētam darbam, atbildes.
-    function issue({ id = newId('t'), title, rules, activity = '', group = '', from = 0, until = 0, at, ek, simulation = null, access = '' }) {
+    // `ib` ir RouteMaster iesūtnes publiskais numurs (docs/APPS-SCRIPT.md); tās atslēga paliek vadītājam.
+    const INBOX = /^[a-f0-9]{20}$/;
+    function issue({ id = newId('t'), title, rules, activity = '', group = '', from = 0, until = 0, at, ek, simulation = null, access = '', ib = '' }) {
         const c = resolved(rules, simulation); if (!generatorsOf(c).length) throw Object.assign(Error('empty'), { code: 'empty' });
-        const task = { kind: 'lab.task', version: 1, id, revision: 1, title: String(title || '').trim().slice(0, 120), rules: c, rulesId: digest(c), activity, group, from, until, ek, issuedAt: at, ...(access && { access }) };
+        const task = { kind: 'lab.task', version: 1, id, revision: 1, title: String(title || '').trim().slice(0, 120), rules: c, rulesId: digest(c), activity, group, from, until, ek, issuedAt: at, ...(access && { access }), ...(INBOX.test(ib) && { ib }) };
         const record = { v: 1, task, answers: null };
         // RouteMaster vērtē bez kartes dzinēja, tāpēc komplekta saraksts (bez zīmējumiem) paliek vadītāja ierakstā.
         if (c.control !== 'strict' && usesSigns(c)) { const kept = catalogue(c.symbols); if (kept) record.signs = kept; }
@@ -203,9 +205,15 @@ const routeLab = (() => {
     // Kontrolētā darbā dalībnieks saņem tikai norises noteikumus. Tēmas, grūtība, pielaides, punkti, kartes vieta un mācību režģis paliek vadītājam.
     const PUBLIC = ['count', 'tools', 'required', 'reader', 'compass', 'changeTools', 'calculator', 'tries', 'attempts', 'limitMin', 'progress', 'summary', 'control'];
     const publicRules = c => { const out = config(Object.fromEntries(PUBLIC.map(key => [key, c[key]]))); return { ...out, symbols: { system: 'lgia-topo50', version: '3', categories: null } }; };
+    // Pāreja uz formālo pārbaudi: tikai RouteWrite uzdevuma daļa no saites (`#task=`, `#c=`, `?c=`), nekad pilna adrese, tāpēc uz citu vietni tā aizvest nevar.
+    // Pārbaude ir atsevišķs RouteWrite darbs ar savu rezultātu; treniņa punktus tajā neieskaita.
+    const formal = value => typeof value === 'string' && value.length <= 60000 && /^(?:#task=[\w.~-]+|[#?]c=[\w-]{3,40})$/.test(value) ? value : '';
+    const READY = 80; // priekšlikums, tāds pats kā treniņa «Apgūts»
+    // Kurš treniņu ir apguvis: katram dalībniekam labākais mēģinājums. Tas ir ieteikums vadītājam, nevis pielaide pārbaudei.
+    function readiness(record, entries) { const best = new Map(); for (const { result } of entries) { const g = grade(record, result), pct = g.max ? Math.round(100 * g.points / g.max) : 0, old = best.get(result.person.id); if (!old || pct > old.pct) best.set(result.person.id, { id: result.person.id, name: result.person.name, pct, ready: pct >= READY }); } return [...best.values()].sort((a, b) => a.pct - b.pct); }
     // Tieši tas, ko nodod dalībniekam: `sheets` kontrolētam darbam, `picture` (attēla adrese) darbam Studio kartē.
-    function deliver({ task }, { sheets = null, picture = null } = {}) {
-        if (task.rules.control !== 'strict') return { ...task, ...(task.rules.area && { area: { src: picture } }) };
+    function deliver({ task: own, next }, { sheets = null, picture = null } = {}) {
+        const task = { ...own, ...(formal(next) && { next }) }; if (task.rules.control !== 'strict') return { ...task, ...(task.rules.area && { area: { src: picture } }) };
         const rules = publicRules(task.rules); return { ...task, rules, rulesId: digest(rules), sheets };
     }
     const TASK_ID = /^[\w-]{1,60}$/;
@@ -219,7 +227,7 @@ const routeLab = (() => {
         if (value.rulesId !== digest(value.rules) || digest(rules) !== value.rulesId) bad('changed');
         if (rules.control === 'strict' && !(Array.isArray(value.sheets) && value.sheets.length === rules.count)) bad('not-task');
         if (rules.area && !(typeof value.area?.src === 'string' && /^data:image\/(?:webp|jpeg|png);base64,/.test(value.area.src))) bad('not-task');
-        return { ...value, rules, title: String(value.title || '').slice(0, 120) };
+        const { next, ib, ...rest } = value; return { ...rest, ...(formal(next) && { next }), ...(INBOX.test(ib) && { ib }), rules, title: String(value.title || '').slice(0, 120) };
     }
     const mayStart = (task, done, now) => task.from && now < task.from ? 'early' : task.until && now >= task.until ? 'late' : task.rules.attempts && done >= task.rules.attempts ? 'attempts' : 'yes';
 
@@ -231,13 +239,16 @@ const routeLab = (() => {
             answers: session.items.map((item, n) => ({ n, ...(item.exercise && { exercise: item.exercise }), tries: item.tries.map(({ value, at, ms, reader }) => ({ value, at, ms, ...(reader && { reader }) })), unit: item.sheet ? item.sheet.unit : item.exercise.expectedUnit, hints: item.hints, shown: item.state === 'shown', ms: item.ms, tools: item.tools, reader: item.reader })) };
     }
     // Vērtē vadītāja ierīce pēc izdotajiem noteikumiem. Atklātam darbam uzdevumu rada no jauna un salīdzina ar atsūtīto.
-    function grade(record, sent) {
+    // `serverAt` ir laiks, kad darbu saņēma serveris. Tas ir vienīgais pulkstenis, ko dalībnieks nevar pagriezt; bez tā zināms ir tikai ierīces laiks.
+    function grade(record, sent, { serverAt = 0 } = {}) {
         const { task } = record, c = task.rules, flags = []; if (record.signs) SIGNS.connect([record.signs]); const signsOk = !c.symbols || sameSigns(c.symbols);
         if (sent?.kind !== 'lab.result' || sent.version !== 1 || sent.task !== task.id || !Array.isArray(sent.answers)) throw Object.assign(Error('not-result'), { code: 'not-result' });
         if (sent.revision !== task.revision || sent.rulesId !== task.rulesId && !(c.control === 'strict' && sent.rulesId === digest(publicRules(c)))) flags.push('rules');
         if (c.attempts && sent.attempt > c.attempts) flags.push('attempts');
         if (task.until && sent.finishedAt > task.until + 60000) flags.push('late');
         if (c.limitMin && sent.finishedAt - sent.startedAt > c.limitMin * 60000 + 60000) flags.push('time');
+        if (serverAt && task.until && serverAt > task.until + 60000) flags.push('serverLate');
+        if (serverAt && sent.finishedAt > serverAt + 120000) flags.push('clock');
         const items = Array.from({ length: c.count }, (_, n) => {
             const got = sent.answers.find(x => x?.n === n), tries = Array.isArray(got?.tries) ? got.tries.slice(0, c.tries) : []; let key, exercise = null, altered = false;
             try {
@@ -257,15 +268,15 @@ const routeLab = (() => {
         return { count: items.length, right: count('right'), wrong: count('wrong'), empty: count('empty'), unknown: count('unknown'), first: items.filter(item => item.first).length, points: items.reduce((sum, item) => sum + item.points, 0), max: items.length * c.points, ms: items.reduce((sum, item) => sum + item.ms, 0), flags, items };
     }
     // Tas pats rezultāts otrreiz nerada jaunu ierakstu. Tas pats mēģinājums ar citu saturu paliek blakus un gaida vadītāja lēmumu.
-    function receive(list, sent, at) {
+    function receive(list, sent, at, serverAt = 0) {
         const mark = digest(sent), same = list.find(x => x.digest === mark); if (same) return { kind: 'duplicate', list, entry: same };
-        const clash = list.some(x => x.result.person.id === sent.person.id && x.result.attempt === sent.attempt), entry = { digest: mark, receivedAt: at, result: sent, ...(clash && { conflict: true }) };
+        const clash = list.some(x => x.result.person.id === sent.person.id && x.result.attempt === sent.attempt), entry = { digest: mark, receivedAt: at, ...(serverAt && { serverAt }), result: sent, ...(clash && { conflict: true }) };
         return { kind: clash ? 'conflict' : 'new', list: [...list, entry], entry };
     }
     // Kopsavilkums dalībniekam: tikai tas, ko vadītājs atļāva. Pareizās atbildes tajā nav nekad.
     function reply(record, sent, graded) {
         const mode = record.task.rules.summary; if (mode === 'none') return null;
-        return { kind: 'lab.summary', version: 1, task: record.task.id, title: record.task.title, person: sent.person.id, attempt: sent.attempt, count: graded.count, right: graded.right, empty: graded.empty, points: graded.points, max: graded.max, ...(mode === 'detail' && { items: graded.items.map(({ n, state, off }) => ({ n, state, off })) }) };
+        return { kind: 'lab.summary', version: 1, task: record.task.id, title: record.task.title, person: sent.person.id, attempt: sent.attempt, count: graded.count, right: graded.right, empty: graded.empty, points: graded.points, max: graded.max, ...(formal(record.next) && { next: record.next }), ...(mode === 'detail' && { items: graded.items.map(({ n, state, off }) => ({ n, state, off })) }) };
     }
     // Vadītāja skats: tēmu apguve grupā un ko atkārtot.
     function compare(record, entries) {
@@ -273,6 +284,6 @@ const routeLab = (() => {
         for (const entry of entries) for (const item of grade(record, entry.result).items) { const id = topicOf(item.generator); if (!id) continue; const t = out[id] ||= { topic: id, count: 0, right: 0, people: {} }, p = t.people[entry.result.person.id] ||= { count: 0, right: 0 }; t.count += 1; p.count += 1; t.right += item.state === 'right'; p.right += item.state === 'right'; }
         return Object.values(out).map(t => ({ ...t, pct: Math.round(100 * t.right / t.count) }));
     }
-    return { TOPICS, GENERATORS, TOOLS, REGISTRY, SCALES, MAP_SCALES, REAL_SCALES, REVEALING, MAP, defaultTolerance, DEFAULTS, MODES, PROFILES, RULE, topicOf, config, generatorsOf, resolved, digest, newId, start, over, answer, hint, giveUp, finish, visible, summary, missingTools, progress, issue, sheetOf, deliver, areaFits, readTask, mayStart, result, grade, receive, reply, compare };
+    return { TOPICS, GENERATORS, TOOLS, REGISTRY, SCALES, MAP_SCALES, REAL_SCALES, REVEALING, MAP, defaultTolerance, DEFAULTS, MODES, PROFILES, RULE, topicOf, config, generatorsOf, resolved, digest, newId, start, over, answer, hint, giveUp, finish, visible, summary, missingTools, progress, issue, sheetOf, deliver, areaFits, formal, readiness, READY, readTask, mayStart, result, grade, receive, reply, compare };
 })();
 if (typeof module !== 'undefined') module.exports = routeLab;
