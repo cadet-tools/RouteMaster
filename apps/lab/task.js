@@ -31,9 +31,15 @@ const labTask = (() => {
         const placed = mapEngine.calibrate({ ...source, rights }, [at(0, 0), at(w, 0), at(w, high), at(0, high)]).source, made = mapEngine.createProject({ name: t('Mācību lapa', 'Training sheet'), source: placed });
         return { project: JSON.parse(JSON.stringify(made)), assets: { [source.assetId]: blob }, w, h: high, perM: w / routeTerrain.width };
     }
+    // Studio kartes apgabals: uzdevumam līdzi atnākušais attēls ar zināmiem stūriem LKS-92.
+    async function areaMap({ id, e, n, w: wide, h: tall, name, credit }) {
+        const blob = await labPictures.load('idb:area:' + id), { source } = await mapEngine.openFile(new File([blob], 'karte.' + blob.type.split('/')[1], { type: blob.type }), { page: 1 }), w = source.widthPx, high = source.heightPx, rights = { display: 'unknown', print: 'unknown', export: 'unknown', attribution: credit };
+        const at = (x, y) => ({ x, y, e: e + x / w * wide, n: n + (high - y) / high * tall }), placed = mapEngine.calibrate({ ...source, rights }, [at(0, 0), at(w, 0), at(w, high), at(0, high)]).source;
+        return { project: JSON.parse(JSON.stringify(mapEngine.createProject({ name: name || t('Karte', 'Map'), source: placed }))), assets: { [source.assetId]: blob }, w, h: high, perM: w / wide };
+    }
     // Kontrolēta lapa: attēls ar režģi un punktiem jau iekšā; zināms tikai mērogs, tāpēc koordinātu kartes datos nav.
     async function image(picture) {
-        const blob = await (await fetch(picture.src)).blob(), file = new File([blob], 'lapa.' + (blob.type.split('/')[1] || 'png'), { type: blob.type }), opened = await mapEngine.openFile(file, { page: 1 }), w = opened.source.widthPx, high = opened.source.heightPx, rights = { display: 'unknown', print: 'unknown', export: 'unknown', attribution: '' };
+        const blob = await labPictures.load(picture.src), file = new File([blob], 'lapa.' + (blob.type.split('/')[1] || 'png'), { type: blob.type }), opened = await mapEngine.openFile(file, { page: 1 }), w = opened.source.widthPx, high = opened.source.heightPx, rights = { display: 'unknown', print: 'unknown', export: 'unknown', attribution: '' };
         const { source } = mapEngine.calibrateScale({ ...opened.source, rights }, [{ a: { x: 0, y: 0 }, b: { x: w, y: 0 }, lengthM: picture.widthM }]), made = JSON.parse(JSON.stringify(mapEngine.createProject({ name: t('Mācību lapa', 'Training sheet'), source: { ...opened.source, rights } })));
         return { project: { ...made, v: Math.max(made.v, 5), source }, assets: { [source.assetId]: opened.blob }, w, h: high, perM: w / picture.widthM };
     }
@@ -45,9 +51,9 @@ const labTask = (() => {
      */
     function workbench(root, { l, rules, place = null, reader = null, used = () => {}, readerChanged = () => {} }) {
         const scale = X.taskScale(l.map) || 25000, rail = h('div', { class: 'rtool-rail', role: 'toolbar', 'aria-label': t('Instrumenti', 'Instruments') }), options = h('div', { class: 'rtool-options' + (rules.changeTools ? '' : ' lab-fixed') }), canvas = h('div', { class: 'rtool-canvas' }), wait = h('p', { class: 'lab-wait', role: 'status' }, t('Atver karti…', 'Opening the map…'));
-        const allowed = L.TOOLS.filter(id => rules.tools.includes(id)), choose = rules.reader === 'choose' && allowed.includes('coordinateScale'); let map = null, kit = null, dead = false, base = null, own = reader, placed = place, project = null, follow = null, settled = false;
+        const allowed = L.TOOLS.filter(id => rules.tools.includes(id)), choose = rules.reader === 'choose' && allowed.includes('coordinateScale'); let map = null, kit = null, dead = false, base = null, own = reader, placed = place, project = null, follow = null, settled = false; const credit = l.map.src ? l.map.credit : l.map.area ? rules.area?.credit : '';
         const pick = choose && h('div', { class: 'lab-reader' });
-        root.replaceChildren(h('div', { class: 'rtool lab-bench' + (l.map.src ? ' lab-raster' : '') }, rail, h('div', { class: 'rtool-stage' }, pick, options, h('div', { class: 'rtool-area' }, canvas, wait))));
+        root.replaceChildren(h('div', { class: 'rtool lab-bench' + (l.map.src ? ' lab-raster' : '') }, rail, h('div', { class: 'rtool-stage' }, pick, options, h('div', { class: 'rtool-area' }, canvas, wait), credit && h('small', { class: 'lab-credit' }, credit))));
         function paintPick() {
             if (!pick) return;
             const known = L.SCALES.includes(own), select = h('select', { id: 'lab-reader', disabled: !!reader && !rules.changeTools, onchange: event => { const v = event.target.value; if (v === 'own') { other.hidden = false; other.querySelector('input').focus(); } else choose2(+v || null); } }, h('option', { value: '', selected: !own }, t('Izvēlieties mērogu', 'Choose a scale')), L.SCALES.map(s => h('option', { value: String(s), selected: s === own }, routeTools.ratio(s))), h('option', { value: 'own', selected: !!own && !known }, t('Cits mērogs…', 'Another scale…')));
@@ -72,7 +78,7 @@ const labTask = (() => {
         const shown = () => { const points = [...project.points]; if (placed) points.push(dot('own', '1', { space: 'image', x: placed.x * base.perM, y: base.h - placed.y * base.perM })); const now = { ...project, points }; return kit ? kit.decorate(now) : now; };
         const put = pos => { if (l.input !== 'place' || dead || root.dataset.closed) return; placed = { x: Math.min(Math.max(pos.x, 0), base.w) / base.perM, y: (base.h - Math.min(Math.max(pos.y, 0), base.h)) / base.perM }; map.update({ project: shown() }); root.dispatchEvent(new CustomEvent('place', { detail: placed })); };
         (async () => {
-            const given = l.map; base = given.src ? await image(given) : await terrain(given.mapScale); if (dead) return;
+            const given = l.map; base = given.src ? await image(given) : given.area ? await areaMap(rules.area) : await terrain(given.mapScale); if (dead) return;
             project = base.project; const at = ([x, y]) => ({ space: 'image', x: x * base.perM, y: base.h - y * base.perM });
             if (!given.src) {
                 if (given.sim) { const { realScale, scale: task } = given.sim, step = mapEngine.simulations().find(p => p.realScale === realScale && p.scale === task)?.stepM; project = { ...project, v: Math.max(project.v, 4), grid: { type: 'lks92', stepM: step, simulation: given.sim } }; }

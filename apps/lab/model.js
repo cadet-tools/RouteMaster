@@ -59,10 +59,18 @@ const routeLab = (() => {
             tries: Math.round(num(c.tries, 1, 10, d.tries)), attempts: Math.round(num(c.attempts, 0, 20, d.attempts)), limitMin: Math.round(num(c.limitMin, 0, 480, d.limitMin)),
             tolerance: { angle: num(c.tolerance?.angle, .1, 30, null), mapMm: num(c.tolerance?.mapMm, .1, 10, null), ...own(c.tolerance?.own) }, points: num(c.points, .5, 100, d.points), progress: flag(c.progress, d.progress), summary: ['none', 'score', 'detail'].includes(c.summary) ? c.summary : d.summary, control: strict ? 'strict' : 'open', same: strict || flag(c.same, d.same)
         };
+        const own2 = area(c.area); if (own2) { out.area = own2; if (out.sim && out.sim.realScale !== own2.mapScale) out.sim = null; }
         out.required = out.tools.filter(id => Array.isArray(c.required) && c.required.includes(id));
         if (!out.showErrors) out.tries = 1; // bez kļūdas paziņojuma otrs mēģinājums pats pateiktu, ka pirmais nebija pareizs
         if (Array.isArray(c.generators)) { const own = GENERATORS.filter(id => c.generators.includes(id)); if (own.length) out.generators = own; }
         return out;
+    }
+    // Studio kartes apgabals (area.js): vieta LKS-92 metros, mērogs un attēla kontrolsumma `id`. Pats attēls ir blakus noteikumiem, `task.area.src`.
+    // Uzdevumā ir sava attēla kopija, tāpēc vēlākas izmaiņas Studio izdotu darbu neskar.
+    const areaFits = ({ w, h, mapScale }) => w >= 1500 && w <= 20000 && h >= w * .6 && h <= w && w * .6 >= mapScale * .025; // mazākā ietilpst 25 mm posms un viena režģa līnija
+    function area(raw) {
+        const whole = (v, low, high) => Number.isInteger(v) && v >= low && v <= high, text = (v, max) => typeof v === 'string' ? v.trim().slice(0, max) : '';
+        return raw && /^[0-9a-f]{64}$/.test(raw.id) && whole(raw.e, 1, 1e6) && whole(raw.n, 1, 1e6) && whole(raw.w, 1, 20000) && whole(raw.h, 1, 20000) && [...REAL_SCALES, ...MAP_SCALES].includes(raw.mapScale) && areaFits(raw) ? { id: raw.id, e: raw.e, n: raw.n, w: raw.w, h: raw.h, mapScale: raw.mapScale, name: text(raw.name, 120), credit: text(raw.credit, 300) } : null;
     }
     // Bibliotēka vajadzīga tikai apzīmējumu uzdevumiem; citu darbu izpilda un vērtē arī tad, ja ierīcē šī komplekta nav.
     const usesSigns = c => c.generators ? c.generators.some(id => topicOf(id) === 'topo-symbols') : c.topics.includes('topo-symbols');
@@ -91,12 +99,12 @@ const routeLab = (() => {
     // ---------- Norise ----------
     function make(c, n, seed, mode) {
         const list = generatorsOf(c); if (!list.length) throw Object.assign(Error('empty'), { code: 'empty' });
-        const generator = list[n % list.length], params = { level: c.level, scales: c.scales, ...(c.simulation && { sim: c.simulation }), ...(topicOf(generator) === 'topo-symbols' && { system: c.symbols.system, version: c.symbols.version, ...(c.symbols.categories && { categories: c.symbols.categories }) }) };
+        const generator = list[n % list.length], params = { level: c.level, scales: c.scales, ...(c.simulation && { sim: c.simulation }), ...(c.area && X.generators[generator].practical && { area: { e: c.area.e, n: c.area.n, w: c.area.w, h: c.area.h, mapScale: c.area.mapScale } }), ...(topicOf(generator) === 'topo-symbols' && { system: c.symbols.system, version: c.symbols.version, ...(c.symbols.categories && { categories: c.symbols.categories }) }) };
         const exercise = X.create(generator, seed, { mode, params }), { right, ...spec } = X.key(exercise, { tolerance: toleranceFor(c, exercise) });
         return { exercise, spec };
     }
     // `simulation` ir dzinēja izveidotais mācību režģis (`simulatedGridFor(...).simulation`); mēroga pāris vien ir `config.sim`.
-    const resolved = (c, simulation) => ({ ...config(c), ...(c.sim && simulation && { simulation }) });
+    const resolved = (raw, simulation) => { const c = config(raw); return { ...c, ...(c.sim && simulation && { simulation }) }; };
     const seedFor = (task, person, attempt, n) => hash([task.id, task.revision, task.rules.same ? '' : person, task.rules.same ? '' : attempt, n].join('|'))[0];
     const blank = extra => ({ ...extra, tries: [], hints: 0, state: 'open', ms: 0, tools: [], reader: null });
     // Pilnu uzdevumu saglabā norisē, tāpēc vēlāka ģeneratora versija jau iesākto un pabeigto nemaina.
@@ -183,14 +191,22 @@ const routeLab = (() => {
     }
     // Kontrolēta kartes uzdevuma izgriezums: metri no lapas stūra. Uzlikšanas uzdevumā logs nav ap punktu, lai vieta nav uzvedināta.
     function crop(exercise) {
-        const g = exercise.given, wide = g.mapScale <= 5000 ? 1250 : g.mapScale <= 10000 ? 2500 : 5000, size = [wide, wide * .8], points = g.from ? [g.from, g.to] : [g.point], factor = g.sim ? g.sim.scale / g.sim.realScale : 1, chance = crypto.getRandomValues(new Uint32Array(2));
-        const from = [0, 1].map(i => { const all = [5000, 4000][i], edge = size[i] * .08, low = Math.max(0, Math.max(...points.map(p => p[i])) + edge - size[i]), high = Math.min(all - size[i], Math.min(...points.map(p => p[i])) - edge); return Math.round(low + (Math.max(low, high) - low) * chance[i] / 2 ** 32); });
+        const g = exercise.given, sheet = g.area ? g.area.slice(2) : [5000, 4000], wide = Math.min(g.mapScale <= 5000 ? 1250 : g.mapScale <= 10000 ? 2500 : 5000, sheet[0], sheet[1] / .8), size = [wide, wide * .8], points = g.from ? [g.from, g.to] : [g.point], factor = g.sim ? g.sim.scale / g.sim.realScale : 1, chance = crypto.getRandomValues(new Uint32Array(2));
+        const from = [0, 1].map(i => { const all = sheet[i], edge = size[i] * .08, low = Math.max(0, Math.max(...points.map(p => p[i])) + edge - size[i]), high = Math.min(all - size[i], Math.min(...points.map(p => p[i])) - edge); return Math.round(low + (Math.max(low, high) - low) * chance[i] / 2 ** 32); });
         return { from, size, factor };
     }
     // Kontrolēta uzdevuma lapa: tikai teksts, varianti un attēls, ko sagatavo vadītāja lapa (`picture`). Sēklas, `given` un ģeneratora nosaukuma nav.
     function sheetOf(exercise, answerKey, picture = null) {
         const g = X.generators[exercise.generator], both = make => [make(false), make(true)], options = X.options(exercise);
-        return { topic: topicOf(exercise.generator), prompt: both(en => X.prompt(exercise, en)), ...(options && { options: both(en => X.options(exercise, en)) }), unit: g.unit, tools: g.practical ? g.tools : [], spec: { input: answerKey.input, circular: answerKey.circular, tolerance: answerKey.tolerance }, ...(picture && { picture }) };
+        return { topic: topicOf(exercise.generator), prompt: both(en => X.prompt(exercise, en)), ...(options && { options: both(en => X.options(exercise, en)) }), unit: g.unit, tools: g.practical ? g.tools : [], spec: { input: answerKey.input, circular: answerKey.circular }, ...(picture && { picture }) };
+    }
+    // Kontrolētā darbā dalībnieks saņem tikai norises noteikumus. Tēmas, grūtība, pielaides, punkti, kartes vieta un mācību režģis paliek vadītājam.
+    const PUBLIC = ['count', 'tools', 'required', 'reader', 'compass', 'changeTools', 'calculator', 'tries', 'attempts', 'limitMin', 'progress', 'summary', 'control'];
+    const publicRules = c => { const out = config(Object.fromEntries(PUBLIC.map(key => [key, c[key]]))); return { ...out, symbols: { system: 'lgia-topo50', version: '3', categories: null } }; };
+    // Tieši tas, ko nodod dalībniekam: `sheets` kontrolētam darbam, `picture` (attēla adrese) darbam Studio kartē.
+    function deliver({ task }, { sheets = null, picture = null } = {}) {
+        if (task.rules.control !== 'strict') return { ...task, ...(task.rules.area && { area: { src: picture } }) };
+        const rules = publicRules(task.rules); return { ...task, rules, rulesId: digest(rules), sheets };
     }
     const TASK_ID = /^[\w-]{1,60}$/;
     function readTask(value) {
@@ -202,6 +218,7 @@ const routeLab = (() => {
         if (set && rules.control !== 'strict' && usesSigns(rules) && !sameSigns(set)) bad('newer');
         if (value.rulesId !== digest(value.rules) || digest(rules) !== value.rulesId) bad('changed');
         if (rules.control === 'strict' && !(Array.isArray(value.sheets) && value.sheets.length === rules.count)) bad('not-task');
+        if (rules.area && !(typeof value.area?.src === 'string' && /^data:image\/(?:webp|jpeg|png);base64,/.test(value.area.src))) bad('not-task');
         return { ...value, rules, title: String(value.title || '').slice(0, 120) };
     }
     const mayStart = (task, done, now) => task.from && now < task.from ? 'early' : task.until && now >= task.until ? 'late' : task.rules.attempts && done >= task.rules.attempts ? 'attempts' : 'yes';
@@ -217,7 +234,7 @@ const routeLab = (() => {
     function grade(record, sent) {
         const { task } = record, c = task.rules, flags = []; if (record.signs) SIGNS.connect([record.signs]); const signsOk = !c.symbols || sameSigns(c.symbols);
         if (sent?.kind !== 'lab.result' || sent.version !== 1 || sent.task !== task.id || !Array.isArray(sent.answers)) throw Object.assign(Error('not-result'), { code: 'not-result' });
-        if (sent.revision !== task.revision || sent.rulesId !== task.rulesId) flags.push('rules');
+        if (sent.revision !== task.revision || sent.rulesId !== task.rulesId && !(c.control === 'strict' && sent.rulesId === digest(publicRules(c)))) flags.push('rules');
         if (c.attempts && sent.attempt > c.attempts) flags.push('attempts');
         if (task.until && sent.finishedAt > task.until + 60000) flags.push('late');
         if (c.limitMin && sent.finishedAt - sent.startedAt > c.limitMin * 60000 + 60000) flags.push('time');
@@ -256,6 +273,6 @@ const routeLab = (() => {
         for (const entry of entries) for (const item of grade(record, entry.result).items) { const id = topicOf(item.generator); if (!id) continue; const t = out[id] ||= { topic: id, count: 0, right: 0, people: {} }, p = t.people[entry.result.person.id] ||= { count: 0, right: 0 }; t.count += 1; p.count += 1; t.right += item.state === 'right'; p.right += item.state === 'right'; }
         return Object.values(out).map(t => ({ ...t, pct: Math.round(100 * t.right / t.count) }));
     }
-    return { TOPICS, GENERATORS, TOOLS, REGISTRY, SCALES, MAP_SCALES, REAL_SCALES, REVEALING, MAP, defaultTolerance, DEFAULTS, MODES, PROFILES, RULE, topicOf, config, generatorsOf, resolved, digest, newId, start, over, answer, hint, giveUp, finish, visible, summary, missingTools, progress, issue, sheetOf, readTask, mayStart, result, grade, receive, reply, compare };
+    return { TOPICS, GENERATORS, TOOLS, REGISTRY, SCALES, MAP_SCALES, REAL_SCALES, REVEALING, MAP, defaultTolerance, DEFAULTS, MODES, PROFILES, RULE, topicOf, config, generatorsOf, resolved, digest, newId, start, over, answer, hint, giveUp, finish, visible, summary, missingTools, progress, issue, sheetOf, deliver, areaFits, readTask, mayStart, result, grade, receive, reply, compare };
 })();
 if (typeof module !== 'undefined') module.exports = routeLab;

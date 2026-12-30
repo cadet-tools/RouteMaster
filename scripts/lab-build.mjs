@@ -6,7 +6,7 @@ export const labFiles = {
     ...Object.fromEntries(['symbols', 'symbols-studio', 'exercises', 'practical', 'symbols-train', 'pictures', 'terrain', 'trainer', 'topics', 'topics-more'].map(name => [name + '.js', 'apps/learning-content/' + name + '.js'])), 'learning.css': 'apps/learning-content/learning.css',
     ...Object.fromEntries(['calc.js', 'calculators.js', 'kit.js', 'tools.css'].map(name => [name, 'apps/route-tools/' + name])), 'qrcode.js': 'baseline/routecheck/js/vendor/qrcode.js'
 };
-export const leadFiles = Object.fromEntries(['packets.js', 'model.js', 'access.js', 'task.js', 'form.js', 'lab.css'].map(name => [name, 'apps/lab/' + name]));
+export const leadFiles = Object.fromEntries(['packets.js', 'model.js', 'access.js', 'pictures-db.js', 'task.js', 'form.js', 'lab.css'].map(name => [name, 'apps/lab/' + name]).concat([['surfaces.js', 'apps/route-tools/surfaces.js']]));
 
 // Tie paši šifrēšanas fragmenti, ko lieto RouteWrite; vienīgā atšķirība: atslēgu padod, nevis ņem no atvērtā uzdevuma.
 export function packetCode(crypto, excerpt, replace) {
@@ -38,6 +38,8 @@ export const patch = {
             return {kind:'submission', duplicate:got.kind === 'duplicate', name:match.sent.person.name, pct:routeLabMaster.pct(got.graded), href:'routelab-lead/#task=' + match.record.task.id}; }
     }];`),
     entry(code) {
+        // Pilnā notīrīšana dzēš arī uzdevumu attēlus.
+        code = once(code, '    function wipeLocal() {\n', "    function wipeLocal() {\n        try { indexedDB.deleteDatabase('route-lab'); } catch { }\n");
         const start = code.indexOf("            dev('RouteLab', 'sliders'"), end = code.indexOf("            '</div>');", start); if (start < 0 || end < 0) throw Error('RouteLab patch: module overview');
         code = code.slice(0, start) + `            card('RouteLab', 'routelab-lead/', 'sliders', t('Topogrāfijas treniņi: uzdod darbu, saņem un salīdzini rezultātus.','Topography training: assign work, receive and compare results.'),
                 (() => { const list = routeLabMaster.tasks(); return \`<div class="mod-figures">\${figure(list.length, t('uzdotie darbi','assigned works'), 'routelab-lead/')}\${figure(list.reduce((n, x) => n + routeLabMaster.results(x.task.id).length, 0), t('saņemti rezultāti','results received'), 'routelab-lead/')}</div>\`; })() +

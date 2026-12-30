@@ -9,3 +9,4 @@
 .lead-page .lab-form{display:block;columns:330px;column-gap:14px}.lead-page .lab-form>*{break-inside:avoid;margin:0 0 14px}.lead-page .lab-heading select{width:auto;min-width:220px;max-width:100%}
 .lab-exact{margin-top:10px}.lab-exact summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 .lead-share .row>*{align-self:center}
+.lead-page .lab-form>.lead-area{column-span:all}.lead-area-map{position:relative;height:min(52vh,460px);margin:10px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden}.lead-area-map[hidden]{display:none}

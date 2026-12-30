@@ -1,18 +1,21 @@
 // Papildu ģeneratori: praktiskie uzdevumi kartē ar instrumentiem un jaunās tēmas. Pievienojas exercises.js; RouteDemo tos šobrīd neielādē.
-// Vieta `from`, `to`, `point` ir metros no lapas kreisā apakšējā stūra. `sim` ir dzinēja `grid.simulation` (īstais un mācību mērogs, enkurs).
+// Vieta `from`, `to`, `point` ir metros no lapas kreisā apakšējā stūra. `area` [E, N, platums, augstums] ir Studio kartes apgabals; bez tā lapa ir izdomātais apvidus. `sim` ir dzinēja `grid.simulation` (īstais un mācību mērogs, enkurs).
 // Jauno tēmu metodika un pielaides ir priekšlikums, ko pārbauda īpašnieks (docs/ROUTELAB-STATUS.md).
 (() => {
     const X = typeof routeExercises !== 'undefined' ? routeExercises : require('./exercises.js'), C = typeof routeCalc !== 'undefined' ? routeCalc : require('../route-tools/calc.js');
     const { pick, whole, n, say } = X.tools, MAPS = [10000, 25000, 50000], W = 5000, H = 4000;
     // Kartes mērogs un, ja režģis ir simulēts, tā dati. Simulācijas mērogu lieto lineālam un noteicējam.
-    const sheet = (random, p) => p.sim ? { mapScale: p.sim.realScale, sim: p.sim } : { mapScale: pick(random, (p.scales || [25000]).filter(s => MAPS.includes(s)).concat((p.scales || []).some(s => MAPS.includes(s)) ? [] : [25000])) };
+    const sheet = (random, p) => p.area ? { mapScale: p.sim ? p.sim.realScale : p.area.mapScale, area: [p.area.e, p.area.n, p.area.w, p.area.h], ...(p.sim && { sim: p.sim }) } : p.sim ? { mapScale: p.sim.realScale, sim: p.sim } : { mapScale: pick(random, (p.scales || [25000]).filter(s => MAPS.includes(s)).concat((p.scales || []).some(s => MAPS.includes(s)) ? [] : [25000])) };
     const factor = g => g.sim ? g.sim.scale / g.sim.realScale : 1, taskScale = g => g.sim ? g.sim.scale : g.mapScale;
-    const grid = (g, [x, y]) => { const e = X.ORIGIN.e + x, north = X.ORIGIN.n + y, s = g.sim; return s ? { e: s.as.e + (e - s.anchor.e) * s.scale / s.realScale, n: s.as.n + (north - s.anchor.n) * s.scale / s.realScale } : { e, n: north }; };
+    const grid = (g, [x, y]) => { const e = (g.area ? g.area[0] : X.ORIGIN.e) + x, north = (g.area ? g.area[1] : X.ORIGIN.n) + y, s = g.sim; return s ? { e: s.as.e + (e - s.anchor.e) * s.scale / s.realScale, n: s.as.n + (north - s.anchor.n) * s.scale / s.realScale } : { e, n: north }; };
     const millimetre = g => taskScale(g) / 1000; // 1 mm uz papīra uzdevuma mērogā, metros
     // Divi punkti ar attālumu 25–110 mm uz papīra, bet ne garāku, nekā ietilpst lapā.
-    function pair(random, g) { const low = 25 * g.mapScale / 1000, high = Math.min(110 * g.mapScale / 1000, 3600), step = g.mapScale <= 5000 ? 5 : 25, at = () => [whole(random, 500, W - 500, step), whole(random, 500, H - 500, step)]; for (;;) { const from = at(), to = at(), far = Math.hypot(to[0] - from[0], to[1] - from[1]); if (far >= low && far <= high) return { from, to }; } }
+    function pair(random, g) { const [w, high2] = g.area ? g.area.slice(2) : [W, H], edge = g.area ? Math.round(w / 1000) * 100 : 500, low = 25 * g.mapScale / 1000, high = Math.min(110 * g.mapScale / 1000, g.area ? w * .7 : 3600, 3600), step = g.mapScale <= 5000 ? 5 : 25, at = () => [whole(random, edge, w - edge, step), whole(random, edge, high2 - edge, step)]; for (;;) { const from = at(), to = at(), far = Math.hypot(to[0] - from[0], to[1] - from[1]); if (far >= low && far <= high) return { from, to }; } }
     // Punkts nav uz režģa līnijas un nav lapas malā.
-    function spot(random, g, level) { const step = g.mapScale <= 5000 ? (level === 1 ? 20 : 5) : level === 1 ? 100 : level === 3 ? 10 : 25; return [whole(random, 1100, W - 1100, step), whole(random, 1100, H - 1100, step)]; }
+    function spot(random, g, level) { const step = g.mapScale <= 5000 ? (level === 1 ? 20 : 5) : level === 1 ? 100 : level === 3 ? 10 : 25;
+        // Studio kartē režģa līnijas nesākas lapas malā, tāpēc vieta der tikai tad, ja redzams sava kvadrāta kreisais apakšējais stūris un punkts nav uz līnijas.
+        if (g.area) { const [, , w, h] = g.area, edge = Math.ceil(w / 20 / step) * step, far = step / 2; for (;;) { const at = [whole(random, edge, w - edge, step), whole(random, edge, h - edge, step)], a = grid(g, at), left = [a.e % 1000, a.n % 1000].map(v => v / factor(g)); if (left.every((v, i) => v <= at[i] - edge / 2 && v >= far && v <= 1000 / factor(g) - far)) return at; } }
+        return [whole(random, 1100, W - 1100, step), whole(random, 1100, H - 1100, step)]; }
     const steps = (g, en, metres) => { const mm = metres * 1000 / taskScale(g); return [say(en, `Kartē attālums ir ${n(mm / 10, en)} cm. Mērogā 1:${n(taskScale(g))} viens centimetrs ir ${n(taskScale(g) / 100)} m.`, `On the map the distance is ${n(mm / 10, en)} cm. At 1:${n(taskScale(g))} one centimetre is ${n(taskScale(g) / 100)} m.`), `${n(mm / 10, en)} × ${n(taskScale(g) / 100)} m ≈ ${n(metres, en, 0)} m.`]; };
     const about = (g, en) => g.sim ? say(en, ` Lietojiet mācību režģi 1:${n(g.sim.scale)}.`, ` Use the training grid 1:${n(g.sim.scale)}.`) : say(en, ` Kartes mērogs ir 1:${n(g.mapScale)}.`, ` The map scale is 1:${n(g.mapScale)}.`);
     const within = (value, unit, en) => say(en, `Atbilde der ar kļūdu līdz ${n(value, en)}${unit === '°' ? '' : ' '}${unit}.`, `An error of up to ${n(value, en)}${unit === '°' ? '' : ' '}${unit} is accepted.`);
