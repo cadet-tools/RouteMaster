@@ -5,15 +5,16 @@
 | Solis | Avots | Commit integrācijas zarā |
 |---|---|---|
 | Pamats: Studio 5.19.536 | `42c4607` | – |
-| RouteGo | `52f85a9` | `f604419` |
-| RoutePlay | `0e3d9af` | `072fdad` |
-| RouteTools, RouteDemo, mācības | `a91ac03`, tad `444db61` | `e2f5466` un nākamais |
-| RouteLab | `26cdffb` | `124b51b` |
-| Dzinējs 0.42.0 un tāfele visiem reizē | `7767c94`; tāfele `b92c50a2…` | skat. `engine.lock.json` vēsturi |
+| RouteGo | `52f85a9`; labojumi `6115128` | `f604419`; `41e78dd` |
+| RoutePlay | `0e3d9af`; tests `2546ee9`, dokumenti `31e7887` | `072fdad`; `7178f06`, `b98a570` |
+| RouteTools, RouteDemo, mācības | `a91ac03`, tad `444db61`; labojumi `5020154` | `e2f5466` un nākamais; `f5ae40c`, `1a29eb1` |
+| RouteLab | `26cdffb`; labojumi `02aa2d1` | `124b51b`; `6d016de`, `d3895de` |
+| Dzinējs 0.42.0 un tāfele visiem reizē | `7767c94`; tāfele `cf2dff40…` (V2 `436746e`) | skat. `engine.lock.json` un `demo.lock.json` vēsturi |
+| Master labojumi (AI-INT-01, 03, 04) un pārņemšanas pārbaude | šis zars | `f420aea`, `5558116` |
 
 Privātajā repozitorijā tāds pats zars `integration/2027-01` satur dzinēju 0.42.0, V2 un RouteDemo tāfeli kopā. 1.–4. sadaļa zemāk ir plāns, pēc kura tas darīts.
 
-**Labojumi integrācijas laikā.** Moduļa kļūdu labo moduļa zarā, ne šeit; koordinators to pārņem ar `git merge origin/<zars>`. Šeit labo tikai to, kas rodas no savienošanas.
+**Labojumi integrācijas laikā.** Moduļa kļūdu labo moduļa zarā, ne šeit; koordinators to pārņem ar `git fetch origin +refs/heads/<zars>:refs/remotes/origin/<zars>` un `git merge origin/<zars>`. Ko kopīgajā būvē vēl trūkst, parāda `node scripts/handover.mjs table`. Šeit labo tikai to, kas rodas no savienošanas.
 
 **Atgriešana.** Pirms aprobācijas pietiek neizvietot: Studio un moduļu vides ir neskartas. Vienu moduli izņem ar `git revert -m 1 <commit>`. Dzinēju kopā ar tāfeli atgriež ar Git (`engine.lock.json` un `demo.lock.json` no commit pirms pieņemšanas), jo mācību materiāliem vajag 0.42.0 un 0.41.1 tāfeles paka nav būvēta.
 

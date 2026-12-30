@@ -1,5 +1,15 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-31 · Labojumi pēc datoraprobācijas un pārņemšanas pārbaude (kopīgā integrācija)
+
+- **AI-INT-04 bija īsta kļūda:** kad rezultātu tabula neietilpst platumā, pielipusī pēdējā aile ar «Posmi» aizsedza «Apstiprināt», un klikšķis trāpīja «Posmi». Tagad «Apstiprināt» ir tajā pašā vienmēr redzamajā ailē. Kļūda radās V5.13.1, tātad ir arī publiskajā versijā; publisko vidi nemaina bez īpašnieka atļaujas.
+- **AI-INT-01:** jaunas aktivitātes formā vairs nav nestrādājošās rīka izvēles; aprakstīts, ko grupai var dot. Grupas lapā blakus RouteGo ir arī RouteLab ar jau izvēlētu aktivitāti un grupu.
+- **AI-INT-03:** «Dati un kopija» parāda, kas kopijā ir un kā tajā nav, pēc tā, kādi moduļi ir būvē. Kopijas loģika nav mainīta.
+- **Pārņemšanas pārbaude (H03):** `handover.mjs` vairs netic vecai zara kopijai. Ja zaru vai privāto repozitoriju nevar nolasīt, raksta `??` un beidz ar kodu 2, nevis `ok`. `table` parāda, kas kopīgajā būvē vēl jāpārņem. Iemesls: šajā klonā `git fetch origin` atjaunoja tikai `main`.
+- **Pārņemti** visu četru aģentu labojumi un tāfeles paka `cf2dff40…`; saraksts: [INTEGRATION-PLAN](INTEGRATION-PLAN.md).
+- **Pārbaudīts:** 73 no 73 moduļu testiem ar 0.42.0; tukša mape tikai no GitHub; kopija no publiskās 5.18.0; PDF mērogs izmērīts failā. Jauns tests `master-modules`. Pilnā regresija un izvietošana: kartītē `handover/integration.json`.
+- **Atvērts:** telefons, daba, papīrs, projektors, Google Drive šajā adresē, pārņemšana ar citu AI kontu ([saraksts](APROBACIJA-KOPIGA.md)).
+
 ## 2026-12-31 · RouteTools un RouteDemo noslēdzošās pārbaudes (zars `claude/project-thread-8yfqub`)
 
 - **Izlabots** (`5020154`): tūkstošu atdalītājs mērogā un angliskajos skaitļos, mīnusa zīme, koordinātu secības paskaidrojums kalkulatorā. Testi: `tests/route-tools.cjs`.

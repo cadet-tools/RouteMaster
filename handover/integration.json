@@ -2,7 +2,7 @@
   "module": "Kopīgā integrācija",
   "repository": "cadet-tools/RouteMaster",
   "branch": "integration/2027-01",
-  "commit": "00b7da8",
+  "commit": "5da92e6",
   "pr": "nav; `main` ir atsevišķs īpašnieka lēmums",
   "engine": "0.42.0",
   "dependsOn": [
@@ -20,28 +20,36 @@
   ],
   "status": "docs/INTEGRATION-PLAN.md",
   "done": [
-    "Visi moduļu zari apvienoti, viena būve ar visiem moduļiem",
-    "Dzinējs 0.42.0 un tāfele visiem reizē",
-    "Kopīgais tests tests/family.cjs un kopīgā testa vide"
+    "Visi moduļu zari apvienoti, viena būve ar visiem moduļiem, dzinējs 0.42.0 un tāfele cf2dff40 visiem reizē",
+    "Datoraprobācijas labojumi AI-INT-01 līdz AI-INT-05 pārņemti un pārbaudīti; izvietots 5.19.672",
+    "Pārņemšanas pārbaude netic vecām zaru kopijām; kopīgais pārskats: handover.mjs table",
+    "Datora daļa no B01 līdz B10 pabeigta (docs/APROBACIJA-KOPIGA.md)"
   ],
   "open": [
-    "Īpašnieka kopīgā aprobācija pēc docs/APROBACIJA-KOPIGA.md",
-    "Moduļu zaru vēlāko labojumu pārņemšana ar git merge",
+    "Īpašnieka praktiskā aprobācija: telefons, daba, papīrs, projektors (docs/APROBACIJA-KOPIGA.md)",
+    "Google Drive šajā adresē: īpašnieks atļauj adresi Google klientā un izveido izolētu testa kontu",
+    "Pārņemšana ar citu AI kontu nav izmēģināta",
     "Publicēšana uz main: tikai ar atsevišķu īpašnieka atļauju"
   ],
   "knownIssues": [
     "Nav pārbaudīts uz īsta telefona, papīra un projektora",
+    "Publiskajā 5.18.0 šaurā logā «Posmi» joprojām aizsedz «Apstiprināt» (AI-INT-04); šeit izlabots",
     "engine.mjs back uz 0.41.1 šeit neder: mācību materiāliem vajag 0.42.0 (skat. INTEGRATION-PLAN, «Atgriešana»)"
   ],
   "tests": [
     {
-      "command": "node scripts/engine.mjs adopt <engine.js 0.42.0> --current <engine.js 0.41.1> --board <tāfeles paka>",
-      "result": "70 no 70, visi deviņi moduļi",
+      "command": "node scripts/engine.mjs check <engine.js 0.42.0> --current <engine.js 0.42.0> --board <tāfeles paka>",
+      "result": "73 no 73, visi moduļi",
       "date": "2026-12-30"
     },
     {
-      "command": "node tests/family.cjs <vietne ar visiem moduļiem>",
-      "result": "izdevās",
+      "command": "gh workflow run routecheck-baseline.yml --ref integration/2027-01 -f suite=full",
+      "result": "visi pieci darbi izdevās, d3895de (https://github.com/cadet-tools/RouteMaster/actions/runs/52862810484)",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "Darbplūsma «Kopīgā testa vide»",
+      "result": "visu moduļu testi, izvietošana un seši testi tiešsaistē izdevās, 5da92e6 = 5.19.672 (https://github.com/cadet-tools/RouteMaster/actions/runs/52863434011)",
       "date": "2026-12-30"
     },
     {
@@ -50,17 +58,12 @@
       "date": "2026-12-30"
     },
     {
-      "command": "gh workflow run routecheck-baseline.yml --ref integration/2027-01 -f suite=full",
-      "result": "visi pieci darbi izdevās (https://github.com/cadet-tools/RouteMaster/actions/runs/52816367100)",
-      "date": "2026-12-30"
-    },
-    {
-      "command": "Darbplūsma «Kopīgā testa vide»",
-      "result": "visu moduļu testi, izvietošana un pieci ceļi tiešsaistē izdevās, 5.19.636 (https://github.com/cadet-tools/RouteMaster/actions/runs/52817705158)",
+      "command": "Tukša mape tikai no GitHub pēc docs/HANDOVER.md",
+      "result": "dzinēja un tāfeles SHA-256 sakrīt, vietne uzbūvējas, family izdodas; tas pats konts",
       "date": "2026-12-30"
     }
   ],
-  "next": "Izlasīt Issue 100 jaunos komentārus par kopīgo vidi; kļūdu nodot moduļa zaram vai, ja tā radusies no savienošanas, labot šeit",
-  "work": "active",
+  "next": "Izlasīt Issue 100 jaunos komentārus ar īpašnieka praktiskās aprobācijas piezīmēm; moduļa kļūdu nodot moduļa zaram, savienošanas kļūdu labot šeit",
+  "work": "free",
   "updated": "2026-12-30"
 }

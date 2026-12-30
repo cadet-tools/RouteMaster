@@ -49,7 +49,7 @@ npx http-server ../site -p 3036
 export NODE_PATH=$(npm root -g); node tests/family.cjs http://127.0.0.1:3036/RouteMaster/ && node tests/master-modules.cjs http://127.0.0.1:3036/RouteMaster/
 ```
 
-Visu moduļu testi, katrs ar savu būvi (ap 30 minūtēm):
+Visu moduļu testi, katrs ar savu būvi (ap 15 minūtēm):
 
 ```bash
 node scripts/engine.mjs check ../virtual-compass-v2/engine/dist/engine.js --current ../virtual-compass-v2/engine/dist/engine.js --board ../pack
