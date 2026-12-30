@@ -1,5 +1,14 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30: darba pārņemšana neatkarīgi no AI konta
+
+Īpašnieka uzdevums: jebkurš pilnvarots aģents turpina jebkuru moduli tikai no GitHub.
+
+- Kārtība vienā vietā: [HANDOVER.md](HANDOVER.md); noteikums ir `AGENTS.md`. Katram modulim kartīte `handover/<modulis>.json`; esošās STATUS lapas paliek stāstījumam un netiek dublētas.
+- `scripts/handover.mjs` (`check`, `check --all`, `stamp`, `table`) un darbplūsma «Pārņemšana»: pilnīgums, commit, dzinējs, noslēpumi, cita aģenta jaunāki commit. Tests `tests/handover.cjs`.
+- RouteGo, RoutePlay, RouteTools/RouteDemo un RouteLab kartītes šeit ir melnraksti pēc viņu STATUS lapām; savos zaros tās pārņem paši aģenti. Citu zari nav mainīti.
+- Privātajā repozitorijā pievienota ieejas lapa `AGENTS.md`, kuras tur nebija.
+
 ## 2026-12-30 · Sagatavošana kopīgajai integrācijai · 5.19.531
 
 Dzinējs paliek 0.41.1: to pārņem visi moduļi. Nekas nav apvienots, publiskā versija nav mainīta. Plāns: [INTEGRATION-PLAN.md](INTEGRATION-PLAN.md).

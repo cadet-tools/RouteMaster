@@ -1,6 +1,6 @@
 # RouteMaster saimes kopīgās integrācijas plāns
 
-**Stāvoklis (2026-12-30):** plāns gatavs, **nekas nav apvienots**. Sākt drīkst tikai pēc īpašnieka atļaujas. Tehniskais koordinators: Studio aģents. Norises žurnāls: [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100).
+**Stāvoklis (2026-12-30):** plāns gatavs, **nekas nav apvienots**. Sākt drīkst tikai pēc īpašnieka atļaujas. Tehniskais koordinators: kas uztur Studio zaru (pašlaik Studio aģents; pārņem pēc [HANDOVER](HANDOVER.md)). Norises žurnāls: [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100).
 
 Konflikti zemāk nav minēti: tie ir no izmēģinājuma apvienošanas lokālā kopijā, kas nekur nav nosūtīta un ir izdzēsta.
 
@@ -10,8 +10,8 @@ Konflikti zemāk nav minēti: tie ir no izmēģinājuma apvienošanas lokālā k
 |---|---|---|---|
 | Studio `ahz3y2` = testa zars `yow1nj` | šis zars | 0.41.1 | – |
 | RouteGo `ul0i95` | `907c687`; tagad `f581f55` | **0.41.1** | Studio |
-| RoutePlay `kjxsnr` | `e2cb586` | 0.32.0 | RouteGo |
-| RouteTools un RouteDemo `8yfqub` | `9a83d8e`; pāreja uz 0.41.1 gatava kā `904b9dd` (integrējot `cherry-pick`) | 0.32.0 | Studio |
+| RoutePlay `kjxsnr` | `e2cb586`; tagad `cd79bff` | **0.41.1** | RouteGo |
+| RouteTools un RouteDemo `8yfqub` | `9a83d8e`; pāreja uz 0.42.0 gatava kā `444db61` (integrējot `cherry-pick`) | 0.32.0 | Studio |
 | RouteLab `vvah3j` | `46f8fdf`; tagad `e843c82` | 0.32.0, ar 0.41.1 pārbaudīts | RouteTools (viss viņu zars jau ir iekšā) |
 
 ## 2. Secība
@@ -27,7 +27,7 @@ flowchart LR
 2. No Studio testa zara izveido jaunu zaru `integration/2027-01`. Aģentu zarus nemaina un nedzēš.
 3. RouteGo → pilnais testu komplekts → RoutePlay → testi.
 4. RouteTools/RouteDemo un RouteLab kopā (RouteLab zars) → testi.
-5. `node scripts/engine.mjs check <0.41.1>` visiem moduļiem vienlaikus.
+5. `node scripts/engine.mjs adopt <0.42.0> --board <paka>` visiem moduļiem vienlaikus.
 6. Integrācijas testa vide, īpašnieka aprobācija. Studio testa vide paliek kā līdz šim.
 7. `main` un publiskā vide: atsevišķs īpašnieka lēmums ([RELEASE](RELEASE.md)).
 
@@ -35,7 +35,11 @@ Katrs solis ir viens apvienošanas commit. Ja testi neiziet, atgriež tikai to s
 
 ## 3. Kas jāizdara pirms apvienošanas
 
-**Stāvoklis pēc aģentu ziņām 2026-12-30 16:44:** RouteGo savu daļu izdarījis; RouteLab enkuri un moduļa fails izdarīti; RouteTools pāreja sagatavota. **Atlicis RoutePlay:** pārņemt jaunāko RouteGo un saskaņot `go.result`. Izmēģinājuma apvienošana pirms sākuma jāatkārto, jo zari ir mainījušies.
+**Stāvoklis pēc aģentu ziņām 2026-12-30 16:44:** RouteGo savu daļu izdarījis; RouteLab enkuri un moduļa fails izdarīti; RouteTools pāreja sagatavota. **Atlicis RoutePlay:** pārņemt jaunāko RouteGo un saskaņot `go.result`; pēc tam tas ziņojis, ka ir uz RouteGo `f581f55` un dzinēja 0.41.1 (`cd79bff`), un tas jāpārbauda izmēģinājuma apvienošanā.
+
+**Dzinējs integrācijā:** Studio, RouteGo un RoutePlay ir uz 0.41.1. RouteTools, RouteDemo un RouteLab sagatavotajai pārejai (`444db61`) vajag 0.42.0 (`instrumentPicture`). 0.42.0 tikai papildina 0.41.1, tāpēc secība ir: apvieno ar 0.41.1, un 4. solī visi vienlaikus pārņem 0.42.0 ar `engine.mjs adopt`. Līdz tam versiju neviens nemaina.
+
+Izmēģinājuma apvienošana pirms sākuma jāatkārto, jo zari ir mainījušies.
 
 | Kas | Kam | Kāpēc |
 |---|---|---|
@@ -43,7 +47,7 @@ Katrs solis ir viens apvienošanas commit. Ja testi neiziet, atgriež tikai to s
 | Pārbaudīt savu moduli ar dzinēju 0.41.1 | visi četri | `engine.mjs check`; pārņemšana pēc [ENGINE](ENGINE.md) |
 | Testu sarakstu ielikt `engine.modules/<modulis>.json` | visi četri | Lai `engine.modules.json` nebūtu konfliktu un paliktu viena komanda. `engine-update.mjs`, `engine-suites.json`, `engine.candidate.json`, `engine-check.mjs` un `tests/engine/*.json` integrējot izņem |
 | RouteLab būves ielāpam mainīt divus enkurus | RouteLab | Ar RouteGo failos `backup.js` (`maps.test(id) \|\| /^managed-draft`) un `intake.js` (`acceptStart(match) : acceptCard(match, token, screen)` ar masīva beigām) enkura teksts vairs nav tāds, un būve apstājas. Pārējie ielāpi (`family`, `merge`, `entry`) der |
-| Tāfeles paku uzbūvēt ar 0.41.1 | RouteDemo | Pakā ir sava dzinēja kopija; `demo.lock.json` maina kopā ar `engine.lock.json` (`engine.mjs --board`) |
+| Tāfeles paku uzbūvēt ar 0.42.0 | RouteDemo | Pakā ir sava dzinēja kopija; `demo.lock.json` maina kopā ar `engine.lock.json` (`engine.mjs --board`) |
 | `scripts/demo-pack.mjs` versiju salīdzināt ar būvē lietoto dzinēju, nevis `engine.lock.json` | RouteDemo | Citādi `check` ar jaunu dzinēju vienmēr apstājas |
 
 ## 4. Konfliktu saraksts
