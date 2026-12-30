@@ -1,5 +1,11 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · RouteLab: pārbaude kopīgajā būvē (zars `claude/project-thread-vvah3j`)
+
+- Integrācijas būvē (`60addb0`, dzinējs 0.42.0) izieta kontrolētā darba un formālās pārbaudes plūsma kā lietotājam un RouteLab testi. RouteLab kļūdu nav, kods nav mainīts. Rezultāti: [ROUTELAB-STATUS.md](ROUTELAB-STATUS.md), 10. sadaļa.
+- Darbi, kas izdoti un sākti ar 0.32.0, pabeidzas un vērtējas ar 0.42.0. Izlabots tests `small`: tas angļu valodu patiesībā neieslēdza.
+- **Atvērts**: praktiskā aprobācija kopīgajā adresē.
+
 ## 2026-12-30 · RouteTools un RouteDemo pārbaudīti kopīgajā būvē (zars `claude/project-thread-8yfqub`)
 
 - Kopīgā būve ar dzinēju 0.42.0 uzbūvēta tukšā mapē tikai no GitHub; moduļu testi iziet, četri instrumenti salīdzināti ar RouteWrite un V2, tāfele no 360 px līdz 4K. Labojamu kļūdu nav; kods nav mainīts ([stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#kopīgā-būve-ar-dzinēju-0420)).

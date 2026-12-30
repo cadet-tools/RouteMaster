@@ -3,7 +3,7 @@ name: RouteLab testa vide
 on:
   push:
     branches: [claude/project-thread-vvah3j]
-    paths-ignore: ['docs/**', '**.md']
+    paths-ignore: ['docs/**', 'handover/**', '**.md']
 permissions:
   contents: read
 concurrency:

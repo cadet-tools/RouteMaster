@@ -4,6 +4,8 @@ Atjaunots 2026-12-30. Zars `claude/project-thread-vvah3j`. Uzdevums: RouteLab pa
 
 **Pārņem darbu?** Kārtība visiem moduļiem: [HANDOVER.md](HANDOVER.md). Īsais stāvoklis un nākamais solis: kartīte `handover/route-lab.json`. Būve no nulles šim zaram: 10. sadaļa.
 
+**Integrēts 2026-12-30:** Studio aģents šo zaru (`26cdffb`; vēlāk šeit mainīti dokumenti, kartīte un darbplūsmas filtrs) pārņēma zarā `integration/2027-01`, 5.19.636, dzinējs 0.42.0, adrese https://routemaster-integration-tests.cadet-latvia.workers.dev. Aprobācija notiek tur. Šis zars un `routelab-tests` paliek ar 0.32.0 vēsturei un RouteLab labojumiem; labojumus pēc ziņas Issue 100 pārņem Studio.
+
 ## 1. Fiksētā bāze
 
 | Kas | Vērtība |
@@ -145,6 +147,11 @@ node tests/route-lab-guide.cjs                 # ceļvedis; vajag ROUTE_DEMO_PAC
 | Pilnais komplekts (`module-flow`, `baseline` testi) | **nav palaists** |
 | 2026-12-30: `route-tools`, `route-demo` ar tāfeli, `tools-matrix` (221 mērījums), `sync-merge` ar 0.32.0 | zaļi. `route-lab` daļa `strict` vienreiz neiekļāvās laikā, kad visi testi gāja vienlaikus; atsevišķi zaļa |
 | Testa adrese, 2026-12-30, commit `e843c82` | daļa `offline` pirmajā reizē neizgāja (`Failed to fetch`, `tests/route-tools.cjs:172`), atkārtojot zaļa, vietēji 16 no 16; cēlonis nav atrasts |
+| Kopīgā būve `60addb0`, 0.42.0, 2026-12-30, tukšā mapē tikai no GitHub: `engine.mjs check` RouteLab un `family` | zaļi (3 no 3) |
+| Turpat kā lietotājs: kontrolēts darbs (8 uzdevumi, tikai noteicējs un lineāls, viens nepareizs un viens tukšs) no datnes līdz RouteMaster, CSV, atkārtots un bojāts kods; pāreja uz RouteWrite un formālā darba atsevišķs rezultāts | strādā: 6 / 8, atkārtots kods ierakstu nedubultoja, bojāts noraidīts, datnē un ierīcē atbilžu, sēklas un ģeneratora nav |
+| Savietojamība, 2026-12-30: trīs darbi (vadīts, ar simulēto režģi, kontrolēts; visas tēmas) izdoti un līdz pusei izpildīti būvē ar 0.32.0, pabeigti un saņemti kopīgajā būvē ar 0.42.0 | 19 / 19, 19 / 19 un 17 / 17; neviena atbilde nav zudusi |
+| Kopīgā būve 360 px ekrānā latviski un angliski: 19 uzdevumu veidi un visu tēmu lapas; bezsaiste, turpināšana, piekļuves koda beigas | strādā, nekas netiek nogriezts, neiztulkotu tekstu nav |
+| `route-lab.cjs` daļa `small` | izlabota: agrāk angļu valodu neieslēdza (nepareiza atslēga), tāpēc pārbaudīja tikai latviešu; tagad pārbauda arī neiztulkotus tekstus |
 | Īsts telefons, papīrs, kamera ar QR, instalēta lietotne, Google Drive starp divām ierīcēm | **nav pārbaudīts** |
 
 ## 11. Aprobācijas instrukcija
@@ -183,9 +190,9 @@ Vajag vadītāja ierīci un dalībnieka ierīci (telefonu).
 
 1. Jaunas apzīmējumu sistēmas (IOF, LOF, LĢIA 1:10 000), kad tās ir bibliotēkā: salīdzinājuma un kontrolpunktu leģendu ģeneratori.
 2. Praktiskā aprobācija testa adresē (11. sadaļa).
-3. **Vienotā pāreja uz dzinēju 0.42.0.** Īpašnieka lēmums 2026-12-30: gaidīt Studio apstiprinātu 0.42.0 un kopīgo kļūdu labojumus, nesekmīgus testus neapiet; līdz tam testa adrese paliek ar 0.32.0. RouteLab secība:
+3. **Vienotā pāreja uz dzinēju 0.42.0.** Īpašnieka lēmums 2026-12-30: gaidīt Studio apstiprinātu 0.42.0 un kopīgo kļūdu labojumus, nesekmīgus testus neapiet; līdz tam testa adrese paliek ar 0.32.0. **Jaunākais lēmums (2026-12-30 vakarā):** kopīgo integrāciju veic Studio aģents atsevišķā integrācijas zarā; Studio kodu šajā zarā patstāvīgi neapvieno. Tāpēc zemāk ir norādes integrācijas zaram, un RouteLab aģents tur palīdz un labo savu moduli pēc Studio ziņas Issue 100:
    1. Studio apstiprina 0.42.0; RouteTools/RouteDemo nodod savu commit un tāfeles paku.
-   2. Apvieno to šajā zarā. Izmēģinājumā ar `444db61` konflikti bija tikai `docs/WORK-LOG.md` (paliek abas puses) un `test-env/build.mjs` (`versija.json` ar `engineSha256`, sākuma lapa pēc `TEST_ENV`). Pēc tam ar Studio `bd09189` ir septiņi vienas vietas konflikti: `guide.js` un `tests/guide.cjs` (abas puses, arī vieta `r:symbols`), `WORK-LOG.md`, `engine.modules.json` (Studio puse), `scripts/build-test-site.mjs`, `test-env/build.mjs` un `tests/engine-adopt.cjs` (šī zara puse).
+   2. Integrācijas zarā apvieno RouteTools/RouteDemo un šo zaru. **Uzmanību:** `444db61` ir viņu zara vēsturē, bet nākamais commit to atceļ, tāpēc ar zaru apvienošanu vien dzinēja 0.42.0 kods nenāk; pēc tam vajag `git cherry-pick 444db61`. Pārbaudīts 2026-12-30: abu zaru galotnes (`e321926` un `4f7668c`) konfliktē tikai `docs/WORK-LOG.md`, cherry-pick pēc tam tikai `test-env/build.mjs` un `tests/route-demo.cjs`; testi šai secībai nav palaisti. Agrākā izmēģinājumā ar pašu `444db61` konflikti bija tikai `docs/WORK-LOG.md` (paliek abas puses) un `test-env/build.mjs` (`versija.json` ar `engineSha256`, sākuma lapa pēc `TEST_ENV`). Pēc tam ar Studio `bd09189` ir septiņi vienas vietas konflikti: `guide.js` un `tests/guide.cjs` (abas puses, arī vieta `r:symbols`), `WORK-LOG.md`, `engine.modules.json` (Studio puse), `scripts/build-test-site.mjs`, `test-env/build.mjs` un `tests/engine-adopt.cjs` (šī zara puse).
    3. No `apps/lab/task.js` izdzēš `stretch()` un rindu, kas to izsauc; izdzēš `tests/engine/route-lab.json`. `engine.modules/route-lab.json` jau ir.
    4. `node scripts/engine.mjs adopt <engine.js> --current <pašreizējais> --board <paka>` ar visiem moduļiem, tad izmēģina `back`. Ja kāds tests neiziet, visi trīs moduļi paliek ar 0.32.0.
-   5. Izvieto `routelab-tests` un papildina Issue 100.
+   5. Izvieto kopīgajā integrācijas testa vidē un papildina Issue 100. `routelab-tests` paliek ar 0.32.0, kamēr par to nav lēmuma.
