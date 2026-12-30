@@ -2,7 +2,7 @@
 
 Šo lapu atjauno kopā ar katru saglabāto soli. Ar to un [AGENTS.md](../AGENTS.md) pietiek, lai turpinātu bez vecajām sarunām.
 
-**Atjaunots:** 2026-12-29 ([funkcionālais audits](ROUTETOOLS-ROUTEDEMO-AUDIT.md): V1 un V2 salīdzinājums, atrastās kļūdas, pārejas saraksts, gatavība jaunajam dzinējam). **Posms:** T1–T2 un D1–D7 izstrādāti; **gaida vienu kopīgu praktisko aprobāciju** (11. sadaļa). Nekas nav publicēts.
+**Atjaunots:** 2026-12-30. **Posms:** T1–T2 un D1–D7 izstrādāti un ir testa vidē ar dzinēju 0.32.0; vienotā pāreja uz 0.42.0 sagatavota un gaida Studio apstiprinājumu; praktiskā aprobācija vēl nav bijusi. Nekas nav publicēts. Pēdējais koda commit, testi un nākamais solis: `handover/route-tools-demo.json`; pārņemšanas kārtība: [HANDOVER.md](HANDOVER.md). Funkciju salīdzinājums ar V1 un V2: [audits](ROUTETOOLS-ROUTEDEMO-AUDIT.md).
 
 ## 1. Kur ir darbs
 
@@ -11,7 +11,17 @@
 | `RouteMaster` (publisks) | `claude/project-thread-8yfqub` | `a939561` (Studio testa zars `claude/project-thread-yow1nj`, 5.19.503) | Jaunrakstīts kods, integrācija, dokumentācija |
 | `virtual-compass-v2` (privāts) | `claude/project-thread-8yfqub` | `b1b03a6` (dzinēja zars `claude/project-thread-j83w82`) | RouteDemo tāfeles paka no V2 koda |
 
-**Fiksētā versija:** dzinējs **0.32.0** (`engine.lock.json`, nav mainīts) un tāfeles paka `demo.lock.json` (tilts 1). Pēdējais commit ir zara galā; testa vidē to rāda `versija.json`.
+**Fiksētā versija:** dzinējs **0.32.0** (`engine.lock.json`, nav mainīts) un tāfeles paka `demo.lock.json` (tilts 1). Testa vidē izvietoto commit rāda `versija.json`.
+
+**Uzmanību: V2 zara galotne jau ir ar 0.41.1**, bet RouteMaster lieto iepriekšējo pāri. No kura V2 commit ko būvē:
+
+| Kam | V2 commit | Nospiedums |
+|---|---|---|
+| Tagadējais `engine.js` 0.32.0 | `b1b03a6` | `9654a270…` (`engine.lock.json`) |
+| Tagadējā tāfeles paka | `a46f9ce` | `b580bd8c…` (`demo.lock.json`) |
+| Pārejas `engine.js` 0.42.0 un paka | `node v2/scripts/engine-trial.mjs 7767c94 <jauna mape>` no zara galotnes | `f2a714bd…` un `b92c50a2…` |
+
+Pirmās divas rindas pārbaudītas 2026-12-30 tukšā mapē tikai no GitHub: nospiedumi sakrīt.
 
 Testa adrese: <https://routedemo-tests.cadet-latvia.workers.dev> ([TEST-ENV.md](TEST-ENV.md#routetools-un-routedemo-adrese)), tā pati piekļuves frāze.
 
@@ -19,6 +29,7 @@ Testa adrese: <https://routedemo-tests.cadet-latvia.workers.dev> ([TEST-ENV.md](
 
 - Raksta tikai abos zaros augstāk. `main`, Studio un RouteGo zarus neaiztiek, neapvieno un neizmanto force push.
 - Izvieto tikai atļauto izolēto testa vidi (viens Worker, viena privāta krātuve). Publiskā vide, Studio, RouteGo un V2 testa vide, `route-map-engine` krātuve netiek mainīta.
+- **Īpašnieka atļaujas 2026-12-28:** viens Worker `routedemo-tests` ar `routedemo-env.yml`; V2 darba zarā `route-demo-pack.yml` ar privāto krātuvi `route-demo-pack`. Citai videi, krātuvei vai darbplūsmai vajag jaunu atļauju.
 - Privātais V2 un dzinēja kods, to būves un avota kartes publiskajā repozitorijā nenonāk.
 - PR 95 (`main`) vadlīnijas ir izlasītas un ievērotas, bet zarā nav iepludinātas.
 
@@ -60,18 +71,19 @@ V2 funkciju salīdzinājums pa rindām: [ROUTEDEMO-ROUTETOOLS.md, 2. sadaļa](RO
 
 **Atgriešanās:** `engine.mjs back` atgriež abus lock failus. Uz 0.32.0 ar to nepietiek, jo jaunajam kodam vajag dzinēja reģistru un mērogus: jāatceļ viss pārejas commit (izmēģināts ar 0.41.1).
 
-## 5. Testu rezultāti (2026-12-28 un 29)
+## 5. Testu rezultāti ar 0.32.0 (2026-12-28 līdz 30)
 
 | Pārbaude | Rezultāts |
 |---|---|
 | `tests/tools-matrix.cjs`: instrumentu izmēri pret karti, 221 mērījums (12-29) | zaļš |
+| `tests/route-demo.cjs` ar kameras izslēgšanas gadījumiem (12-30) | zaļš |
 | `tests/route-tools.cjs`, `tests/route-demo.cjs` ar īsto dzinēju un tāfeli | zaļi |
 | Tie paši un `smoke.mjs` pret lokālu testa vidi (`wrangler dev`) | zaļi |
 | `tests/guide.cjs`: visi esošie un 9 jaunie scenāriji, telefons, logs visos rīkos | zaļi; «colleague» vienreiz krita, kad paralēli gāja četri testi, atkārtoti divreiz zaļš |
 | V2 `route.browser.js` 5/5; V2 pārlūka komplekts pēc kopīgo failu izmaiņām | zaļi |
 | Testa vide tiešsaistē: `smoke.mjs`, `route-tools`, `route-demo` (12-29, `f0aa968`) | zaļi |
 | RouteMaster [PR 97](https://github.com/cadet-tools/RouteMaster/pull/97) `baseline` | zaļš commit `10c77d9`; pēc tam nav palaists (13. sadaļa) |
-| V2 [PR 48](https://github.com/cadet-tools/virtual-compass-v2/pull/48) ātrie testi | **viens krīt**: «kalibrēšanas kļūda sakrīt ar roku izrēķināto» (gaida 10, ir 4,45). Tas pats krīt arī bāzē `b1b03a6`; šis zars dzinēju un šo testu nav mainījis, tāpēc to izlemj dzinēja zars. No 12-29 krīt arī «līnijas: vidējā izmērā kā zīmējumā»: dzinēja zars pa to laiku ir 0.37.0, un tests krīt arī tajā pašā (`bd988b6`) |
+| V2 [PR 48](https://github.com/cadet-tools/virtual-compass-v2/pull/48) ātrie testi | **viens krīt**: «kalibrēšanas kļūda sakrīt ar roku izrēķināto» (gaida 10, ir 4,45). Tas pats krīt arī bāzē `b1b03a6`; šis zars dzinēju un šo testu nav mainījis, tāpēc to izlemj dzinēja zars. Studio to izlaboja dzinējā 0.42.0 (`7767c94`). Otrs krītošais tests par līniju platumu ar 0.41.1 iziet |
 | `tests/branding.cjs` parastajai būvei un būvei ar abiem moduļiem | zaļi |
 | Būve bez `ROUTE_TOOLS_DEMO` pret bāzi | atšķiras tikai ceļveža faili `guide.js` un `guide-content.js` |
 
@@ -85,7 +97,8 @@ Nav palaists: pilnais RouteMaster komplekts (tikai pēc īpašnieka pieprasījum
 
 - Drukātās lapas uzraksti ir latviski arī angļu saskarnē (tos raksta dzinējs).
 - Pirmajā skatā pēc kompasa atvēršanas 7 sekunžu paziņojums var uz brīdi aizsegt izvēlni «Metode».
-- RouteMaster «Dzēst datus» neaptver IndexedDB `route-demo-files`; RouteDemo to iztīra pats nākamajā atvēršanā. Apvienojot nosaukums jāpievieno dzēšanai.
+- RouteMaster «Dzēst datus» šajā zarā neaptver IndexedDB `route-demo-files`; RouteDemo to iztīra pats nākamajā atvēršanā. RouteLab būve (`e843c82`) to jau dzēš.
+- Mācību shēmās kompass, noteicējs un transportieris šeit vēl ir pašu zīmējumi; dzinēja zīmējumi ir pārejas commit `444db61`.
 - `given` ļauj izrēķināt atbildi; vērtētam RouteLab darbam to dalībniekam nesūta ([līgumi](ROUTE-DATA-CONTRACTS.md)).
 - Tāfeles paka četras dzinēja funkcijas ņem tieši no dzinēja failiem (`v2/route/engine.js`); tas jāņem vērā, dzinēju pārceļot.
 
@@ -104,7 +117,7 @@ Nav palaists: pilnais RouteMaster komplekts (tikai pēc īpašnieka pieprasījum
 
 ## 9. Integrācija ar Studio un RouteGo
 
-1. Pēc aprobācijas izvēlas jaunāko Studio versiju un dzinēju; ja dzinējs mainījies, privātajā zarā iepludina dzinēja zaru, pārbūvē paku un atjauno `demo.lock.json` (būve apstājas, ja versijas nesakrīt).
+1. Dzinēju un tāfeli maina pēc sadaļas «Vienotā pāreja» augstāk. Kopējā secība visiem moduļiem ir Studio zarā, `docs/INTEGRATION-PLAN.md`.
 2. Vispirms Studio un RouteGo, tad šis zars; konflikti ir tikai 8. sadaļas failos. RouteTools RouteGo pieslēdz caur `routeTools.mount` ar `demo: false`.
 3. Palaiž `route-tools`, `route-demo`, `guide`, `map-flow` un RouteGo testus, tad īpašnieka izvēlētu pilno komplektu.
 4. Pirms publicēšanas: `route-demo-files` pievienošana datu dzēšanai, `production/` būvei `ROUTE_TOOLS_DEMO=1` un tāfeles paka.
@@ -112,12 +125,12 @@ Nav palaists: pilnais RouteMaster komplekts (tikai pēc īpašnieka pieprasījum
 ## 10. Kā būvēt un pārbaudīt
 
 ```
-# privātais repozitorijs: dzinējs un tāfeles paka (vienāda no jebkuras mapes)
-npm ci --prefix engine && npm run build --prefix engine
-node v2/scripts/build-route-demo.mjs /tmp/pack
-(cd tests/behaviour && npm run test:route)
+# privātais repozitorijs: dzinējs un tāfeles paka (vienāda no jebkuras mapes); commit no 1. sadaļas
+git checkout b1b03a6 && npm ci --prefix engine && npm run build --prefix engine && cp engine/dist/engine.js /tmp/engine.js
+git checkout a46f9ce && npm ci --prefix engine && node v2/scripts/build-route-demo.mjs /tmp/pack
+(cd tests/behaviour && npm ci && npm run test:route)
 # publiskais repozitorijs; engine.js ir būve pēc engine.lock.json, paka pēc demo.lock.json
-export ROUTE_MAP_ENGINE=/ceļš/engine.js ROUTE_DEMO_PACK=/tmp/pack
+export NODE_PATH=$(npm root -g) ROUTE_MAP_ENGINE=/tmp/engine.js ROUTE_DEMO_PACK=/tmp/pack   # pārlūks: HANDOVER.md, «Tukša mašīna»
 ROUTE_MAP=1 ROUTE_TOOLS_DEMO=1 node scripts/build-test-site.mjs /tukša/mape/RouteMaster
 node tests/route-tools.cjs; node tests/route-demo.cjs; node tests/tools-matrix.cjs
 GUIDE_ONLY=tools-compass,demo-board,demo-topic node tests/guide.cjs http://localhost:PORT/RouteMaster/
@@ -125,28 +138,15 @@ GUIDE_ONLY=tools-compass,demo-board,demo-topic node tests/guide.cjs http://local
 
 Ja mainās tāfele: privāto zaru iesūta pirmo, tad jauno `demo.lock.json`. Bez `ROUTE_TOOLS_DEMO=1` moduļu būvē nav.
 
-## 11. Aprobācijas instrukcija (viena abiem moduļiem)
+## 11. Aprobācijas instrukcija
 
-Atver testa adresi datorā pie tāfeles vai projektora, pēc tam 9. punktu atkārto telefonā. Pieraksti punkta numuru un ko redzēji.
-
-1. **RouteDemo** atveras ar demonstrācijas lapu. Ar «+» un «−» iestati pogu izmēru tā, lai tās redz no telpas beigām; ieslēdz pilnekrānu.
-2. Pārvelc rīkjoslu uz citu malu, ieslēdz automātisku paslēpšanu un atgriez joslu.
-3. Atver kompasu, pagriez pamatni un skalu ar pirkstiem un ar peli, nofiksē, izmēģini «Metode» un «Pēc kartes». To pašu ar koordinātu noteicēju, lineālu un transportieri.
-4. RouteMap Studio šajā adresē izveido karti ar trim punktiem. RouteDemo «Kartes» atver to ar punktiem. Pārbaudi leņķus un attālumus un to, ka Studio karte nav mainījusies.
-5. Atver savu PDF ar vairākām lapām, nomaini lapu, pārlādē lapu: jābūt tai pašai lapai.
-6. Ieslēdz «Tiešsaiste», atrodi adresi, noskenē «Koplietot» QR ar telefonu.
-7. Izdrukā 1:25 000 ar kompasu un izmēri ar lineālu: 1 km ir 4 cm.
-8. «Mācību vide»: pārskati visas sešas tēmas, īpaši četras jaunās. Vai skaidrojumi ir metodiski pareizi? Azimuta tēmā izmēģini kameru un pārbaudi, ka pēc aizvēršanas tā izslēdzas.
-9. **RouteTools**: instrumenti, mērīšana un kalkulatori, latviski un angliski, gaišā un tumšā tēmā.
-10. Izslēdz internetu un pārlādē abas lapas: tām jāstrādā ar demonstrācijas lapu un savu failu.
-11. Instalē abus moduļus no pārlūka izvēlnes («Instalēt lietotni», telefonā «Pievienot sākuma ekrānam»): ikonai un nosaukumam jābūt pareizam, un lietotnei jāatveras arī bez interneta.
-12. Ceļvedī izej divus scenārijus no nodaļas «Teorija un tāfele».
+Viena visiem trim moduļiem: [APROBACIJA-MACIBAS.md](APROBACIJA-MACIBAS.md). Sāk pēc pārejas uz 0.42.0.
 
 ## 12. Atvērtie īpašnieka lēmumi
 
 - Seši metodikas jautājumi ir atbildēti un ieviesti ([lēmumi](LEARNING-MATERIALS.md#1-tēmas)).
-- **Kopīgā dzinēja maiņa** (tagad 0.32.0, Studio 0.39.1 izmēģināta sekmīgi): tikai koordinētā posmā, pēc [ENGINE-CHECK.md](ENGINE-CHECK.md).
-- **Pāreja uz Studio apzīmējumiem**: adapteris un ID kartējums gatavs, bet neaktīvs, līdz koordinēti nomaina dzinēju uz 0.38 ([kārtība](LEARNING-SYMBOLS.md)). Pēc maiņas atkārto `route-demo`, `route-tools`, `tools-matrix` un RouteLab testus.
+- **Atļauja apvienot Studio kodu** šajā zarā, kad Studio apstiprina 0.42.0. Bez tā pāreja neiziet Studio testus.
+- Studio apzīmējumi ieslēdzas līdz ar jauno dzinēju; adapteris gatavs ([kārtība](LEARNING-SYMBOLS.md)).
 - Apzīmējumu avoti un tiesības: [trūkstošie dokumenti](LEARNING-SYMBOLS.md#5-avoti-tiesības-un-trūkstošie-dokumenti). Bez tiem nākamās sistēmas nesāk.
 - Kad slēgt V2 vidi (L13) un kur pastāvīgi dzīvo tāfeles pirmkods (L14).
 
@@ -156,8 +156,9 @@ Kopīgais aprobācijas žurnāls ir [Issue 100](https://github.com/cadet-tools/R
 
 PR melnraksti: RouteMaster [97](https://github.com/cadet-tools/RouteMaster/pull/97) (bāze ir Studio zars) un V2 [48](https://github.com/cadet-tools/virtual-compass-v2/pull/48) (bāze ir dzinēja zars). Neapvienot pirms aprobācijas.
 
-PR 97 no 12-29 ir konflikts ar jaunāko Studio zaru (`7c627d6`) tikai failā `docs/WORK-LOG.md`: patur abu pušu ierakstus. Kamēr konflikts ir, GitHub šim PR nepalaiž `baseline`; pēdējais zaļais ir commit `10c77d9`. Bāzi zarā neiepludina bez īpašnieka ziņas.
+PR 97 ir konflikts ar jaunāko Studio zaru; saraksts un risinājums ir «Vienotajā pārejā». Kamēr konflikts ir, GitHub šim PR nepalaiž `baseline`; pēdējais zaļais ir commit `10c77d9`. Bāzi zarā neiepludina bez īpašnieka ziņas.
 
-RouteLab izstrādā atsevišķā zarā no commit `f0aa968` (V2 `bfd2672`); tā formas `exercises.js`, `trainer.js` un `terrain.js` (`633d291`) ir pārņemtas šeit. Par izmaiņām `apps/learning-content` jāpaziņo tam zaram.
+RouteLab izstrādā savā zarā uz šī zara bāzes. Kopīgo mācību saturu (`apps/learning-content`) maina tikai šeit, un par izmaiņām jāpaziņo tam zaram vai Issue 100.
 
-Sagaidīt aprobācijas piezīmes un labot tās šajā pašā zarā. Citu darbu bez jauna uzdevuma nesākt.
+1. Sagaidīt Issue 100 Studio apstiprinājumu 0.42.0 un bāzes commit, lūgt īpašniekam atļauju apvienot Studio kodu, tad izpildīt «Vienotās pārejas» 2. soli.
+2. Līdz tam labot tikai aprobācijas piezīmes T01, T02, D01–D03. Citu darbu bez jauna uzdevuma nesākt.

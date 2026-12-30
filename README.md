@@ -32,6 +32,7 @@ Sāc ar [AGENTS.md](AGENTS.md): kas ir apstiprināts, ko nedrīkst sabojāt, kā
 | Lietotāja ceļvedis: uzbūve, uzturēšana, kas realizēts un kas vēl plānots | [docs/USER-GUIDE.md](docs/USER-GUIDE.md) |
 | Savas kartes piesaiste | [docs/ROUTEMAP-CALIBRATION.md](docs/ROUTEMAP-CALIBRATION.md) |
 | Ko pārņemt no Virtual Compass, Misija un VK2 | [docs/ROUTE-TAKEOVER.md](docs/ROUTE-TAKEOVER.md), mācību saturs: [docs/LEARNING-MATERIALS.md](docs/LEARNING-MATERIALS.md) |
+| Darba pārņemšana citam izstrādātājam vai AI | [docs/HANDOVER.md](docs/HANDOVER.md) |
 | Aprobācijas instrukcija RouteTools, RouteDemo un RouteLab | [docs/APROBACIJA-MACIBAS.md](docs/APROBACIJA-MACIBAS.md) |
 | Kopīgā dzinēja jaunas versijas pārņemšana un pārbaude | [docs/ENGINE-CHECK.md](docs/ENGINE-CHECK.md) |
 | Karšu apzīmējumi: sistēmas, avoti, tiesības | [docs/LEARNING-SYMBOLS.md](docs/LEARNING-SYMBOLS.md) |

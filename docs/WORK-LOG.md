@@ -1,5 +1,11 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · Darba pārņemšanas sistēma (zars `claude/project-thread-8yfqub`)
+
+- No Studio `92ce0fd` bez izmaiņām: `scripts/handover.mjs`, `tests/handover.cjs`, `handover.yml`, [HANDOVER.md](HANDOVER.md) un AGENTS.md rindkopa «Pārņemšana». Kartīte: `handover/route-tools-demo.json`.
+- **STATUS lapa salīdzināta ar kodu.** Izlabots: no kura V2 commit būvēt dzinēju un tāfeli (V2 zara galotne jau ir ar 0.41.1), novecojušās dzinēja, PR un RouteLab norādes, divas aprobācijas instrukcijas vienas vietā.
+- **Pārbaudīts tukšā mapē tikai no GitHub**: dzinēja un tāfeles pakas nospiedumi sakrīt ar abiem lock failiem.
+
 ## 2026-12-30 · Vienotā pāreja uz dzinēju 0.42.0 sagatavota (zars `claude/project-thread-8yfqub`)
 
 - **Īpašnieka lēmums:** gaidīt Studio apstiprināto 0.42.0; RouteTools, RouteDemo un RouteLab pāriet kopā. Dzinējs nav mainīts, testa vide paliek ar 0.32.0.

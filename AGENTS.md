@@ -49,6 +49,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 - Ikdienas tehniskos lēmumus pieņem pats. Īpašniekam jautā par koncepciju, maksas pakalpojumiem, publisko serveri un neatgriezeniskiem soļiem.
 - Skaidri nošķir: izstrādāts, pārbaudīts ar imitāciju, pārbaudīts praktiski, publicēts. Neizpildītu testu nesauc par sekmīgu.
 - Katrā posmā tajā pašā zarā papildini [WORK-LOG.md](docs/WORK-LOG.md): datums, versija, paveiktais, testi, atvērtais. Ja mainās datu līgums vai standarts, izlabo arī tēmas dokumentu. Novecojušu dokumentu pārceļ uz `docs/archive/`.
+- **Pārņemšana.** Izstrāde nav piesaistīta nevienam AI kontam, aģentam vai sarunai. Katrā nozīmīgā posmā un pirms sesijas beigām, apstāšanās vai limita bez atgādinājuma saglabā GitHub kodu, nepabeigto un nākamo soli moduļa kartītē (`handover/<modulis>.json`) un STATUS lapā; `node scripts/handover.mjs check` jāiziet. Vienu zaru vienlaikus maina tikai viens. Trūkstošu piekļuvi prasa īpašniekam; vērtības nekur neraksta. Kārtība: [HANDOVER.md](docs/HANDOVER.md).
 - Repozitorijs ir publisks. Tajā neliek paroles, atslēgas, piekļuves frāzi, īstus darbus, vārdus, rezerves kopijas un karšu dzinēja būvi (`engine.js`). Testos ir tikai izdomāti dati.
 - Katru izmaiņu, ko lietotājs redz, tajā pašā zarā ieraksta [lietotāja ceļvedī](docs/USER-GUIDE.md#6-kā-uzturēt).
 - Licenču vai maksas ierobežojumus neievieš bez īpašnieka lēmuma.
