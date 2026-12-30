@@ -2,7 +2,7 @@
   "module": "RouteLab",
   "repository": "cadet-tools/RouteMaster",
   "branch": "claude/project-thread-vvah3j",
-  "commit": "d29cd98",
+  "commit": "17f073d",
   "pr": "PR 99 (melnraksts)",
   "engine": "0.32.0",
   "dependsOn": [
