@@ -2,13 +2,16 @@
 // Writes only record.mapUse = { mode, tools, controls, show, reader } (docs/MAP-INTEGRATION.md). A card from RouteMap without a mode has
 // no chosen map yet (toolMapKind in prepare-flow.js): the choice is on «Vērtēšana un laiks» and beside every group before «Sākt».
 addEventListener('DOMContentLoaded', () => {
-    const TOOLS = [['compass', 'Kompass', 'Compass'], ['coordinateScale', 'Koordinātu noteicējs', 'Coordinate scale'], ['ruler', 'Lineāls', 'Ruler'], ['protractor', 'Transportieris', 'Protractor']];
+    // Names come from the engine (ROUTE_INSTRUMENTS, scripts/map-engine.mjs). The four below are what a new digital map has at first; an instrument added to the
+    // engine later is offered, but the leader has to switch it on.
+    const USUAL = [['compass', 'Kompass', 'Compass'], ['coordinateScale', 'Koordinātu noteicējs', 'Coordinate scale'], ['ruler', 'Lineāls', 'Ruler'], ['protractor', 'Transportieris', 'Protractor']];
+    const TOOLS = typeof ROUTE_INSTRUMENTS === 'undefined' ? USUAL : ROUTE_INSTRUMENTS.map(({ id, lv, en }) => [id, lv, en]);
     const CONTROLS = [['zoom', 'Tuvināt un tālināt', 'Zoom'], ['pan', 'Pārvietot karti', 'Move the map'], ['grid', 'Ieslēgt un izslēgt režģi', 'Turn the grid on and off'], ['layers', 'Mainīt kartes veidu', 'Change the map type']];
     const SHOW = [['points', 'Kontrolpunktus', 'Control points'], ['names', 'Punktu nosaukumus', 'Point names'], ['route', 'Maršruta līniju', 'Route line'], ['grid', 'Koordinātu režģi', 'Coordinate grid']];
     const COMPASS_SCALE = 25000;
     const tr = (lv, en) => uiLanguage === 'en' ? en : lv;
     const mapOf = record => { const id = routeSuite.id(record?.mapLink?.publishedMapId); return id ? routeSuite.read('map-pub:' + id) : null; };
-    const fresh = map => ({ mode: 'digital', tools: TOOLS.map(([id]) => id), controls: { zoom: true, pan: true, grid: true, layers: false },
+    const fresh = map => ({ mode: 'digital', tools: USUAL.map(([id]) => id), controls: { zoom: true, pan: true, grid: true, layers: false },
         show: Object.fromEntries(SHOW.map(([key]) => [key, map.snapshot.participantView[key] === true && (key !== 'route' || map.snapshot.participantView.points === true)])) });
 
     // Fields left out in the record mean what RouteWrite and the publisher take them for: zoom and move on, the rest as set in RouteMap.

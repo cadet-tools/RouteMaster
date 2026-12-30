@@ -32,7 +32,7 @@ Ar vienu Google kontu abas adreses ir viena darba vide. Kamēr ir tikai parastas
 
 1. Integrācijas zarā palielini `release` failā `scripts/build-test-site.mjs` un papildini [WORK-LOG.md](WORK-LOG.md).
 2. Pārliecinies, ka testa vides darbplūsma ir zaļa un mainītās funkcijas ir pārbaudītas kā lietotājam. Pilno komplektu palaiž pēc īpašnieka pieprasījuma: darbplūsma «RouteCheck baseline», `suite: full`.
-3. Ja mainīts dzinējs, vispirms publicē to un fiksē jauno versiju un SHA-256 `engine.lock.json`.
+3. Ja mainīts dzinējs, vispirms publicē to un pārņem jauno versiju ar `node scripts/engine.mjs adopt` ([ENGINE](ENGINE.md)).
 4. Apvieno ar `main` un sagaidi darbplūsmu «Publicēšana».
 5. Pārbaudi publisko adresi: versija kājenē, visi rīki atveras, viens īss klātienes un viens attālināts uzdevums.
 6. Ja mainīts `Code.gs`, serveri izvieto īpašnieks **pēc** klienta: [APPS-SCRIPT.md](APPS-SCRIPT.md). Klients strādā arī ar iepriekšējo servera versiju. Izņēmums bija V12: to izvieto pirms 5.18.0, jo V5.13.3 ar V12 izgāja trīs attālinātā darba testus.
@@ -47,7 +47,7 @@ Pirms pirmās publicēšanas jaunā adresē tā jāpievieno Google klientam («A
 | Jaunā lietotnes versija | GitHub → Actions → «Publicēšana» → Run workflow → laukā `ref` agrākas versijas tags. Ātrais ceļš: Cloudflare → Workers & Pages → `routemaster` → Deployments → Rollback. Pēc tam `main` vajag labojumu ar jaunu versijas numuru |
 | 5.18.0 vai visa jaunā adrese | 5.18.0 ir pirmā versija šajā adresē, tāpēc no tās atgriežas uz veco adresi: <https://cadet-tools.github.io/RouteMaster/> (V5.13.3) |
 | Servera versija | Apps Script → Izvietot → Pārvaldīt izvietošanas → rediģēt → iepriekšējā versija → Izvietot. Adrese un tabula paliek |
-| Dzinējs | Atjauno iepriekšējo `engine.lock.json` ierakstu |
+| Dzinējs | `node scripts/engine.mjs back` |
 
 Atgriešanās ceļš tiešsaistē vēl nav izmēģināts.
 

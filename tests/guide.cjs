@@ -201,6 +201,7 @@ module.exports = async ({ browser, site }) => {
         await ctx.close();
     }
     assert.deepEqual(errors, []);
+    console.log('guide: OK');
 };
 let first = '';
 if (require.main === module) runAlone(module.exports);

@@ -161,12 +161,12 @@ Koordinētā integrācijas posmā, kad moduļu zari ir savesti kopā:
 
 ### 1E. Kompass jaunā izskatā
 
-Īpašnieka vēlme 2026-12-29. Makets apstiprināts un ieviests; zemāk ir lēmumi, pēc kuriem to dara.
+Īpašnieka vēlme 2026-12-29. Makets apstiprināts un ieviests; zemāk ir lēmumi, pēc kuriem to dara. 2026-12-30 ieviests arī otrais makets: rokturi stūru aizsargos, jauna adata, noteicēja rūtiņas (dzinējs 0.40.0), un Virtual Compass V2 lieto to pašu ([ENGINE](ENGINE.md)).
 
 - Tas pats noformējums, kas noteicējam un lineālam: tumšs, caurspīdīgs materiāls, balti cipari ar plānu tumšu kontūru, sarkanas tikai galvenās asis, RouteMaster zīme bez svešiem uzrakstiem.
 - Zīmējums SVG formā tagadējo attēlu vietā (`compass-base.png`, `compass-scale.png`, `compass-needle.png`), lai tuvinot tas ir ass un der tas pats izskata panelis.
 - Nemainās: griešanās centrs, bāze un skala, kas griežas atsevišķi, adata uz režģa ziemeļiem, bloķēšana.
-- **Īpašnieka lēmums 2026-12-29:** malas skalas (1 km noteicēja stūri, centimetrus un mēroga uzrakstu) noņem. Tās der tikai tad, kad kompass ir kartes mērogā, bet RouteWrite tas tā neatveras, tāpēc tās maldina; attālumu un koordinātas mēra lineāls un noteicējs. Rotējošā adata paliek.
+- **Īpašnieka lēmums 2026-12-29:** malas skalas (1 km noteicēja stūri, centimetrus un mēroga uzrakstu) noņem. Tās der tikai tad, kad kompass ir kartes mērogā, bet RouteWrite tas tā neatveras, tāpēc tās maldina; attālumu un koordinātas mēra lineāls un noteicējs. Rotējošā adata paliek; no 0.40.0 to var apturēt uz režģa ziemeļiem.
 - Ieviešot jāpārskata, kas līdz ar skalām zaudē jēgu: poga «Kompass kartes mērogā» un paziņojums par malas mērogu (`apps/write-map/panel.js`), kompasa metodes dzinējā, brīdinājums par kompasa centimetriem (`apps/tools/map-choice.js`, RouteTools zars; saskaņo ar tā uzturētāju).
 - Makets: 3–4 varianti uz īstas kartes, katrs taisns, pagriezts un telefona izmērā.
 - Pirms ieviešanas pārbauda, ka iedaļas un nolasījums sakrīt ar tagadējo kompasu.

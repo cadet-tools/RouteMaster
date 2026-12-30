@@ -4,20 +4,20 @@
 
 **Atjaunots:** 2026-12-30. **Stāvoklis:** īpašnieks aizpildīja īso aprobāciju (5.19.490) ar lēmumu «Vispirms jāizlabo»; atkārtotajā pārbaudē (5.19.503) seši soļi ir «Labi», divi labojumi un noteicēja skalas ir 5.19.505, logo un avota uzraksti kartē ir 5.19.507. Pēdējā īsā pārbaude (5.19.507) ir izpildīta, visi četri soļi «Labi»; tās piezīmes (zonas drukā, laukumu redzamība) ir 5.19.508, noteicēja skala pēc kartes mēroga ir 5.19.509. **5.19.510** (dzinējs 0.37.0): jebkurš mērogs un noteicējs, noteicēja izvēle RouteCards un RouteWrite, noteicēja un lineāla jaunais izskats; gaida īpašnieka pārbaudi. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
 
-**Pēdējais darbs (2026-12-30):** apstiprinātā RouteMaster zīme «R» (starts, finišs, bumbiņa) visur, versija 5.19.524, dzinējs 0.39.1 ([BRANDING](BRANDING.md)). Instrumentu makets ar jaunajiem rokturiem gaida apstiprinājumu.
+**Pēdējais darbs (2026-12-30):** apstiprinātā RouteMaster zīme «R» (starts, finišs, bumbiņa) visur, versija 5.19.524 ([BRANDING](BRANDING.md)). Pēc tam apstiprinātais instrumentu makets ieviests dzinējā (0.40.0, tagad 0.41.0), V2 pilnībā pieslēgta dzinējam un izveidota kopīga pārņemšanas kārtība: [ENGINE](ENGINE.md), versija 5.19.525.
 
 **Iepriekš (2026-12-29):** jaunais kompass ar trim skalas veidiem un lietotāja iestatījumiem, izskata panelis arī transportierim, RouteMaster zīme pielāgojas fonam (plāna 1E.), versija 5.19.520, dzinējs 0.39.0 (`a98ce2a`). Pirms tam: kartogrāfiskie apzīmējumi, 1F.1, 5.19.513: [MAP-SYMBOLS.md](MAP-SYMBOLS.md).
 
 **Aprobācija un kļūdu statuss:** kopīgais žurnāls [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100). Studio atbild par S01 līdz S05, M01, A01 un A02. Labojumu tur ieraksta komentārā ar ID, commit, versiju un testiem; ķeksīšus liek tikai īpašnieks. **Nākamais solis:** izlasīt jaunos komentārus un labot; pēc tam plāna 1F.2.
 
-**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.524**, dzinējs 0.39.1.
+**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.525**, dzinējs 0.41.0. V2: `/v2/`.
 
 ## Kur ir darbs
 
 | Repozitorijs | Zars | Kas tur ir |
 |---|---|---|
-| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.39.1` |
-| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` ir `067201a`: pēc `d1198dd` tur ir tikai dokumentācija ([PR 95](https://github.com/cadet-tools/RouteMaster/pull/95)) | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.520 |
+| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.41.0` |
+| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` ir `067201a`: pēc `d1198dd` tur ir tikai dokumentācija ([PR 95](https://github.com/cadet-tools/RouteMaster/pull/95)) | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.525 |
 
 ## Kopīgā kārtība no 2026-12-28
 
@@ -33,6 +33,8 @@ Studio dati kopš 5.19.505: `grid.reader` drukas iestatījumā (25000, 50000 vai
 Kopš 5.19.507 visas kartes rāda avota zīmes (logo un mazus uzrakstus), ko nosaka `routeMapParticipant.marks()`. Projekta un publicētās kartes dati nav mainīti. Abonēšanas plāni: [ACCOUNTS-LICENSING](ACCOUNTS-LICENSING.md), 6. punkts.
 
 Studio dati kopš 5.19.471: `grid.within` drukas iestatījumā (`map` vai `area`) nav obligāts; ja tā nav, režģis iet līdz lapas rāmim.
+
+Dzinēju tagad pārņem pēc [ENGINE](ENGINE.md); jaunākais ir 0.41.0.
 
 ## Dzinējs 0.37.0: gatavs pārņemšanai citos moduļos
 

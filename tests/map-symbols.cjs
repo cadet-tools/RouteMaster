@@ -167,4 +167,4 @@ module.exports = async ({ browser, site }) => {
         finally { await context.close(); }
     }
 };
-if (require.main === module) run(module.exports).catch(e => { console.error(e); process.exit(1); });
+if (require.main === module) run(module.exports);

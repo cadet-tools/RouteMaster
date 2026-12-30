@@ -20,7 +20,7 @@ flowchart LR
 | `ROUTE_MAP=1` | RouteCards pieņem maršrutu no RouteMap |
 | `ROUTE_MAP=1 ROUTE_MAP_ENGINE=<engine.js>` | Papildus `routemap/` lapa un karte RouteWrite |
 
-Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitorijā. `engine.lock.json` fiksē versiju un SHA-256; ja fails atšķiras vai trūkst, būve apstājas. Testa būvei ar citu dzinēju vai aizstājēju `tests/routemap-engine-stub.js` pievieno `ROUTE_MAP_ENGINE_UNPINNED=1`; publicējamā būvē to nelieto. Publicētā lapā dzinēja kods ir redzams ikvienam, tāpat kā jebkurai tīmekļa lietotnei.
+Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitorijā. `engine.lock.json` fiksē versiju un SHA-256 ([ENGINE](ENGINE.md)); ja fails atšķiras vai trūkst, būve apstājas. Testa būvei ar citu dzinēju vai aizstājēju `tests/routemap-engine-stub.js` pievieno `ROUTE_MAP_ENGINE_UNPINNED=1`; publicējamā būvē to nelieto. Publicētā lapā dzinēja kods ir redzams ikvienam, tāpat kā jebkurai tīmekļa lietotnei.
 
 ## Datu līgums
 

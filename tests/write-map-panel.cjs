@@ -257,7 +257,7 @@ async function main(dir) {
             await tool.click(); await tool.click();
             assert.equal((await state()).dial, first.dial, 'opened again');
             await page.locator('#rwm-canvas .leaflet-control-zoom-in').click(); await page.waitForTimeout(500);
-            await page.locator('[data-rwm="compass-size"]').click();
+            await page.locator('[data-rwm="look"]').click(); await page.locator('#rwm-look [aria-label="Sākuma izmērs"], #rwm-look [aria-label="Starting size"]').click(); await page.locator('#rwm-tools [data-rwm="look"]').click();
             assert.equal((await state()).dial, first.dial, 'in its usual size');
             await page.reload(); await ready(page); await mapReady(page);
             assert.equal((await state()).dial, first.dial, 'after a reload');
@@ -439,7 +439,7 @@ async function main(dir) {
             const capture = Element.prototype.setPointerCapture; Element.prototype.setPointerCapture = () => {};
             send('pointerdown', 11, -30); send('pointerdown', 12, 30); send('pointermove', 11, -55); send('pointermove', 12, 55); send('pointerup', 11, -55); send('pointerup', 12, 55); Element.prototype.setPointerCapture = capture; });
         assert.ok(await compass() > usualSize * 1.2, 'two fingers enlarge the compass');
-        await page.locator('[data-rwm="compass-size"]').click();
+        await page.locator('[data-rwm="look"]').click(); await page.locator('#rwm-look [aria-label="Sākuma izmērs"], #rwm-look [aria-label="Starting size"]').click(); await page.locator('#rwm-tools [data-rwm="look"]').click();
         assert.ok(Math.abs(await compass() / usualSize - 1) < .02, 'back to the usual size');
         const twist = await page.locator('#rwm-twist').count();
         if (twist) await page.locator('#rwm-twist').selectOption('base');
@@ -447,11 +447,12 @@ async function main(dir) {
         const lock = await page.locator('#rwm-lock').count();
         if (lock) {
             await page.locator('#rwm-lock').selectOption('base');
-            assert.deepEqual([await page.locator('#rwm-twist').count(), await page.locator('.vci-compass .vci-grip-body').isVisible(), await page.locator('.vci-compass .vci-grip-dial').isVisible()], [0, false, true]);
+            assert.deepEqual([await page.locator('#rwm-twist').count(), await page.locator('.vci-compass .vci-grip-body:visible').count(), await page.locator('.vci-compass .vci-grip-dial').isVisible()], [0, 0, true]);
             await page.reload(); await ready(page); await mapReady(page);
             assert.equal(await page.locator('#rwm-lock').inputValue(), 'base');
             await page.locator('#rwm-lock').selectOption('free');
-            assert.equal(await page.locator('.vci-compass .vci-grip:visible').count(), 2);
+            // Every corner that is on the map has a grip, and the dial has one.
+            assert.equal(await page.locator('.vci-compass .vci-grip-dial:visible').count(), 1); assert.ok(await page.locator('.vci-compass .vci-grip-body:visible').count() >= 1);
         }
         const state = (await saved(page)).tools;
         assert.ok(state && !/"(distance|bearing|azimuth|angle|lat|lng|e|n)\w*":/i.test(JSON.stringify(state)), JSON.stringify(state));
@@ -633,7 +634,7 @@ async function main(dir) {
             assert.ok(!(await kept()).method, 'unlocked, so it can be turned by hand');
             assert.equal(Math.abs(exact.point - exact.corner) % 360, 180, 'the two positions are half a turn apart');
             // Turned by hand and chosen again: back in the exact position.
-            const at = await page.locator('.vci-coordinateScale .vci-grip').boundingBox(), body = await page.locator('.vci-coordinateScale .vci-body').boundingBox();
+            const at = await page.locator('.vci-coordinateScale .vci-grip:visible').first().boundingBox(), body = await page.locator('.vci-coordinateScale .vci-body').boundingBox();
             await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2); await page.mouse.down(); await page.mouse.move(body.x + body.width / 2, body.y + 4, { steps: 5 }); await page.mouse.up();
             assert.notEqual((await kept()).rotation, exact.corner, 'turned by hand');
             await page.locator('[data-rwm="methods"]:not(#rwm-methods *)').click();
@@ -815,7 +816,8 @@ async function main(dir) {
         const right = await drawn(list.page);
         assert.match(right.text, /1:25 000/);
         assert.deepEqual(await work(list.page), before, 'the choice is not an incident and changes no answer');
-        await list.page.evaluate(key => { const k = Object.keys(sessionStorage).find(x => x.startsWith(key)), ui = JSON.parse(sessionStorage.getItem(k)); ui.reader = 'r50000'; sessionStorage.setItem(k, JSON.stringify(ui)); }, SAVED);
+        // Written before the page starts: a save of the page being closed could otherwise put the old choice back.
+        await list.page.addInitScript(key => { const k = Object.keys(sessionStorage).find(x => x.startsWith(key)), ui = k && JSON.parse(sessionStorage.getItem(k)); if (ui) { ui.reader = 'r50000'; sessionStorage.setItem(k, JSON.stringify(ui)); } }, SAVED);
         await list.page.reload(); await ready(list.page); await mapReady(list.page);
         assert.equal(await pick(list.page).inputValue(), '', 'not on the list');
         assert.equal(await drawn(list.page), null, 'closed until chosen again');
@@ -865,9 +867,9 @@ async function main(dir) {
             await box.getByRole('group', { name: 'Ciparu un iedaļu krāsa' }).getByRole('button', { name: 'Dzeltena' }).click();
             if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/look-' + name + '.png' });
             await box.getByRole('group', { name: 'Kontūras krāsa' }).locator('input[type=color]').fill('#ffe066');
-            assert.match(await box.locator('.vci-look-note').innerText(), /grūti izlasīt/);
+            assert.match(await box.locator('.vci-look-note[role=status]').innerText(), /grūti izlasīt/);
             await box.getByRole('group', { name: 'Kontūras krāsa' }).locator('input[type=color]').fill('#102a43');
-            assert.equal(await box.locator('.vci-look-note').innerText(), '');
+            assert.equal(await box.locator('.vci-look-note[role=status]').innerText(), '');
             const mine = await seen('coordinateScale');
             assert.deepEqual([mine.fill, mine.ink, mine.ticks, mine.edge, mine.axis], ['rgba(14, 22, 28, 0.5)', 'rgb(255, 212, 59)', 'rgb(255, 212, 59)', 'rgb(16, 42, 67)', 'rgb(255, 59, 48)']);
             assert.deepEqual(mine.size, usual.size, 'the size and the place stay');

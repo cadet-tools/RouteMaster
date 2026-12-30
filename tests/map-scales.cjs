@@ -133,6 +133,7 @@ module.exports = async ({ browser, site }) => {
         if (process.env.SHOTS) await small.screenshot({ path: process.env.SHOTS + '/ms-phone.png', fullPage: true });
         await dark.close();
         assert.deepEqual(errors, []);
+        console.log('map-scales: OK');
     } catch (e) { await shot('ms-fail'); throw e; } finally { await context.close(); }
 };
 if (require.main === module) run(module.exports);

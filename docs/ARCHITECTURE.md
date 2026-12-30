@@ -209,7 +209,7 @@ Kods `server/apps-script/Code.gs`, jaunākā versija **V12**. Klients strādā a
 | Kartes projekts un publicētā karte | lauks `v` | Atver savu un vecāku. Jaunāku parāda, bet nepārraksta |
 | Drive datne, kopija | `RouteMaster-v1-`, `RouteMaster-instructors-v1` | Formāts nemainīts |
 | Serveris | `VERSION` failā `Code.gs` | Klients atbalsta arī iepriekšējās |
-| Dzinējs | `engine.lock.json` | Versija un SHA-256; cits fails aptur būvi |
+| Dzinējs | `engine.lock.json` | Versija un SHA-256, arī iepriekšējā; cits fails aptur būvi. Pārņemšana: [ENGINE](ENGINE.md) |
 
 Vērtības, kas mainās ar saturu:
 

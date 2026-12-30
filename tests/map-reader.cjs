@@ -63,4 +63,5 @@ module.exports = async ({ browser, site }) => {
         await drawn('1:100 000');
         assert.deepEqual(errors, []); await ctx.close();
     }
+    console.log('map-reader: OK');
 };

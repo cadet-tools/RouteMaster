@@ -84,7 +84,12 @@ const DEVICES = { dators: { viewport: { width: 1280, height: 860 } }, telefons: 
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 
             if (real) {
-                const texts = await page.evaluate(id => mapEngine.planPrint(routeMapStore.create({ storage: sessionStorage, prefix: 'route-map-preview:' }).get(id), 'pp-vecs').plan.items.map(i => i.text).filter(Boolean).map(t => t.replace(/\u00a0/g, ' ')), id);
+                // Viss maršruts 1:5 000 lapā neietilpst, tāpēc lapa ir ap pirmo punktu, kā to novietotu ar roku.
+                const texts = await page.evaluate(id => {
+                    const project = structuredClone(routeMapStore.create({ storage: sessionStorage, prefix: 'route-map-preview:' }).get(id));
+                    routeMapPrint.setCenter(project.printProfiles[0], mapEngine.placeToGrid(project, project.points[0].pos, 'lks92'));
+                    return mapEngine.planPrint(project, 'pp-vecs').plan.items.map(i => i.text).filter(Boolean).map(t => t.replace(/\u00a0/g, ' '));
+                }, id);
                 assert.ok(texts.includes('Simulēts mācību režģis 1:25 000') && texts.includes('Īstais mērogs 1:5 000 · 1 km kartē = 200 m dabā'));
                 assert.ok(!texts.some(t => /LKS|500 000|300 000/.test(t)));
                 const saved = page.waitForEvent('download');

@@ -9,8 +9,10 @@
         ruler: ['Lineāls', 'Ruler', 'M3 9h18v6H3zM7 9v3M11 9v3M15 9v3M19 9v3'],
         protractor: ['Transportieris', 'Protractor', 'M3 17a9 9 0 0 1 18 0zM12 17v-3M7 12l1.5 1.5M17 12l-1.5 1.5']
     };
+    // The engine's own list, when the build has one: names, icons and any later instrument. The participant still gets only what the leader allowed (mp.t).
+    if (typeof ROUTE_INSTRUMENTS !== 'undefined') for (const { id, lv, en, icon } of ROUTE_INSTRUMENTS) TOOLS[id] = [lv, en, icon];
     const tr = (lv, en) => uiLanguage === 'en' ? en : lv;
-    const glyph = path => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
+    const glyph = path => path.startsWith('<svg') ? path : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
     const $id = id => document.getElementById(id);
 
     let session = null;     // { id, mp, status, error, data, image, project, map, tools, ui }
@@ -134,7 +136,7 @@
         if (!id) return;
         closeMethods(); closeLook();
         const box = $id('rwm-look'), open = Object.keys(TOOLS).filter(x => canLook(x) && isOpen(x));
-        fill(box, '<div class="rwm-methods-head"><h2 id="rwm-look-title">' + tr('Instrumenta izskats', 'Look of the instrument') + '</h2><button type="button" class="rwm-btn" data-rwm="look" aria-label="' + tr('Aizvērt', 'Close') + '">' + glyph('M6 6l12 12M18 6L6 18') + '</button></div>' +
+        fill(box, '<div class="rwm-methods-head"><h2 id="rwm-look-title">' + tr('Instrumenta izskats un izmērs', 'Look and size of the instrument') + '</h2><button type="button" class="rwm-btn" data-rwm="look" aria-label="' + tr('Aizvērt', 'Close') + '">' + glyph('M6 6l12 12M18 6L6 18') + '</button></div>' +
             (open.length > 1 ? '<div class="rwm-look-tabs" role="group">' + open.map(x => '<button type="button" class="rwm-btn" data-rwm="look-of:' + x + '" aria-pressed="' + (x === id) + '">' + tr(TOOLS[x][0], TOOLS[x][1]) + '</button>').join('') + '</div>' : '<p>' + tr(TOOLS[id][0], TOOLS[id][1]) + '</p>') + '<div class="rwm-look-body"></div>');
         lookPanel = mapEngine.createLookPanel(session.tools, id, { lang: uiLanguage === 'en' ? 'en' : 'lv' }); lookOf = id;
         box.querySelector('.rwm-look-body').append(lookPanel.element);
@@ -353,7 +355,6 @@
         else if (action === 'look-of') openLook(value);
         else if (action === 'fit') wholeMap();
         else if (action === 'grid') { session.ui.grid = !session.ui.grid; saveUi(); session.map.update({ project: shownProject() }); printedGrid(); paintTools(); }
-        else if (action === 'compass-size') { session.tools.resetSize('compass'); session.ui.tools = session.tools.getState(); saveUi(); paintTools(); }
         else if (action === 'retry') load();
         else if ((action === 'methods' || action === 'method' || action === 'tool' && value === 'coordinateScale') && !readerReady()) askForReader();
         else if (action === 'method' && session.tools) {
@@ -394,8 +395,6 @@
             if (lookOf && !isOpen(lookOf)) setTimeout(closeLook);
             if (Object.keys(TOOLS).some(id => canLook(id) && isOpen(id))) html += button('look', tr('Izskats', 'Look'), glyph('M4 7h9M17 7h3M4 17h3M11 17h9M15 9.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM9 19.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z'), !$id('rwm-look').hidden);
             if (isOpen('compass')) {
-                // Two fingers may enlarge the compass; this brings it back to the size it opens in. It has no scale of distance, so its size measures nothing.
-                if (tools.resetSize) html += button('compass-size', tr('Kompasa parastais izmērs', 'Usual compass size'), glyph('M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3M12 5v14'));
                 const held = tools.lock?.('compass'), lock = held?.base ? held.scale ? 'all' : 'base' : held?.scale ? 'scale' : 'free';
                 if (held) html += '<label class="rwm-layer' + (lock === 'free' ? '' : ' is-locked') + '"><span>' + tr('Kompasa griešana', 'Compass turning') + '</span><select id="rwm-lock">' +
                     [['free', 'Griešana brīva', 'Turning free'], ['base', 'Bāze bloķēta', 'Base locked'], ['scale', 'Skala bloķēta', 'Dial locked'], ['all', 'Griešana bloķēta', 'Turning locked']]

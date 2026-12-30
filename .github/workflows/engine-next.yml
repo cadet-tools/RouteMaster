@@ -1,0 +1,37 @@
+# Izmēģina jaunāko uzbūvēto dzinēju ar visiem moduļiem, pirms kāds to pārņem (docs/ENGINE.md). Neko neizvieto un nemaina;
+# pārņem ar `node scripts/engine.mjs adopt`, un tas ir atsevišķs commit.
+name: Jaunākais dzinējs
+on:
+  push:
+    branches: [claude/project-thread-yow1nj]
+permissions:
+  contents: read
+concurrency:
+  group: engine-next
+  cancel-in-progress: true
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - id: newest
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::notice::Testa vide vēl nav pieslēgta."; exit 0; fi
+          node test-env/engine.mjs "$RUNNER_TEMP/engine.js" newest
+          node test-env/engine.mjs "$RUNNER_TEMP/current.js"
+          if [ -f "$RUNNER_TEMP/engine.js" ]; then echo "other=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.newest.outputs.other
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium) node scripts/engine.mjs check "$RUNNER_TEMP/engine.js" --current "$RUNNER_TEMP/current.js"
+          echo "::notice::Jaunākais dzinējs iziet visu moduļu testus; to var pārņemt."

@@ -129,7 +129,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 
 ### Kartes
 
-- RouteMap un interaktīvā karte ir tikai būvē ar `ROUTE_MAP=1` un `ROUTE_MAP_ENGINE=<engine.js>`. Dzinēja versiju un SHA-256 fiksē `engine.lock.json`. Pēc dzinēja maiņas atkārto karšu testus ar īsto dzinēju: CI aizstājējam nav instrumentu.
+- RouteMap un interaktīvā karte ir tikai būvē ar `ROUTE_MAP=1` un `ROUTE_MAP_ENGINE=<engine.js>`. Dzinēja versiju un SHA-256 fiksē `engine.lock.json`. Dzinēju maina tikai ar `node scripts/engine.mjs adopt <engine.js>`: tas izpilda visu moduļu testus ar īsto dzinēju un ar roku lock failu nelabo ([ENGINE.md](docs/ENGINE.md)). Instrumentu sarakstu, nosaukumus un ikonas modulī neraksta: tie nāk no dzinēja.
 - `mapLink` un `mapUse` nav vērtēšanas lauki; tos neliek `refs` vai `cfg`. Izdots uzdevums patur savu kartes versiju.
 - Atbildes vienmēr ir LKS-92. Precīzās vērtības paliek pie vadītāja.
 - Kartogrāfiskās zīmes ir tikai dzinējā (`mapEngine.cartography`, [MAP-SYMBOLS.md](docs/MAP-SYMBOLS.md)); citu bibliotēku neveido un zīmes neizdomā.

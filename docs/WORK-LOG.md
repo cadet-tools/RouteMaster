@@ -1,5 +1,18 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · Jaunie instrumenti un viena dzinēja pārņemšanas kārtība · 5.19.525
+
+Dzinējs 0.41.0 (`a431eb1` privātajā repozitorijā). Kārtība: [ENGINE.md](ENGINE.md).
+
+- **Instrumenti**: apstiprinātais makets ir dzinējā: rokturi stūru aizsargos, jauns kompass un adata, noteicēja rūtiņas, izmērs panelī «Izskats». Adata parasti lēni griežas; ar slēdzi vai ierīces kustību ierobežojumu tā rāda režģa ziemeļus.
+- **Virtual Compass V2** visus instrumentus un vadību ņem no dzinēja reģistra. Agrāk kompass bija trīs V1 attēli lapā un rīku saraksts ierakstīts ar roku, tāpēc dzinēja uzlabojumi līdz tam nenonāca. Divu pirkstu vadība palika.
+- **`scripts/engine.mjs`** un `engine.modules.json`: viena komanda pārbauda un pārņem dzinēju; ja kāds modulis neiziet, paliek iepriekšējā versija. CI to pašu dara pirms izvietošanas.
+- RoutePlay zarā paralēli bija sākts līdzīgs palaidējs; no tā pārņemts matemātikas salīdzinājums ar iepriekšējo versiju (`tests/engine-contract.cjs`), un dzinējā pielikta skala telefona kompasam (`mapEngine.compassDial`), kā RoutePlay vajadzēja.
+- **Jauns instruments** vadītājam parādās pats, bet izslēgts; dalībniekam tikai pēc vadītāja izvēles (`tests/instrument-registry.cjs`).
+- **Atrasts ar īsto dzinēju**: telefonā septītā Studio cilne «Nodot» izgāja ārpus ekrāna. Aizstājējam nav cilnes «Apzīmējumi», tāpēc CI to neredzēja; salabots, `map-nav` tagad pārbauda abus.
+- `map-symbols` pašu palaižot apstājās ar kļūdu, bet `map-remarks` un `map-small` tieši palaisti neko nepārbaudīja; jaunais palaidējs to nepieļauj.
+- Pārbaudes: dzinējs 193, pārlūkā 92, V2 regresijas tests visiem instrumentiem un visa vadība datorā un telefona izmērā; `scripts/engine.mjs adopt` ar īsto dzinēju: Studio 29, RouteCards 11, RouteWrite 7, RouteCheck 6, visi iziet; aprēķini 0.39.1 un 0.41.0 sakrīt; tīši sabojātu dzinēju noraida. `sim-grid-flow` vienā skrējienā divreiz neizgāja (sākšanas logā 5 rindas 6 vietā), pēc tam 16 reizes izgāja; iemesls nav atrasts, tests tagad nosauc rindas. Īstā telefonā nav pārbaudīts.
+
 ## 2026-12-30 · RouteMaster zīme «R»: starts, finišs un bumbiņa · 5.19.524
 
 Īpašnieks zīmi apstiprināja maketā un lika ieviest visur; pilnie nosaukumi nemainās. Noteikumi: [BRANDING.md](BRANDING.md).

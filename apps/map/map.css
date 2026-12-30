@@ -324,6 +324,9 @@
     .map-return{font-size:0;gap:0;padding:0 8px}
 }
 @media (max-width:374px){.map-bar .map-tabs a{padding:8px 1px;font-size:12.5px;letter-spacing:-.01em}}
+/* With the symbols there are seven tabs; on a phone all of them still have to be in sight. */
+@media (max-width:430px){.map-bar .map-tabs:has(a:nth-child(7)) a{padding:8px 1px;font-size:12.5px;letter-spacing:-.01em}}
+@media (max-width:374px){.map-bar .map-tabs:has(a:nth-child(7)) a{padding:8px 0;font-size:11.5px;letter-spacing:-.02em}}
 .tab-rest{white-space:pre}
 @media (max-width:480px),(max-height:559px){.tab-rest{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 /* Telefons guļus vai ļoti zems logs: rīki šaurā slejā, panelis sānos. */
@@ -334,6 +337,7 @@
     .map-bar .map-title>.muted{display:none}
     .map-bar .map-tabs{flex:0 1 auto;min-width:0;gap:0}
     .map-bar .map-tabs a{padding:8px 6px;font-size:13.5px;display:flex;align-items:center}
+    .map-bar .map-tabs:has(a:nth-child(7)) a{padding:8px 3px;font-size:12.5px;letter-spacing:-.01em}
     .map-bar:has(~.studio) .map-home{display:inline-flex;padding:0 6px;font-size:14px}
     .studio{grid-template-columns:64px minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr)}
     .studio-stage,.studio-rail{grid-row:auto}

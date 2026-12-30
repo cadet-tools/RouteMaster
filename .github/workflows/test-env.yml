@@ -8,7 +8,53 @@ permissions:
 concurrency:
   group: test-env
 jobs:
+  # Ja dzinējs ir cits nekā izvietotais, vispirms pilni visu moduļu testi (docs/ENGINE.md). Ja tie neiziet, vidē paliek iepriekšējā versija.
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      modules: ${{ steps.modules.outputs.list }}
+    env:
+      TEST_PHRASE: ${{ secrets.TEST_PHRASE }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - id: modules
+        run: |
+          list='[]'
+          if [ -n "$TEST_PHRASE" ]; then list=$(node test-env/engine-modules.mjs https://routemaster-tests.cadet-latvia.workers.dev); fi
+          echo "Jāpārbauda: $list"; echo "list=$list" >> "$GITHUB_OUTPUT"
+  engine-tests:
+    needs: engine
+    if: needs.engine.outputs.modules != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        module: ${{ fromJSON(needs.engine.outputs.modules) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm install --no-save --no-package-lock playwright@1.58.2
+      - run: |
+          node test-env/engine.mjs "$RUNNER_TEMP/engine.js"
+          node test-env/engine.mjs "$RUNNER_TEMP/previous.js" previous
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - run: ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium) node scripts/engine.mjs check "$RUNNER_TEMP/engine.js" --current "$RUNNER_TEMP/previous.js" "${{ matrix.module }}"
   deploy:
+    needs: [engine, engine-tests]
+    if: ${{ !cancelled() && needs.engine.result == 'success' && (needs.engine-tests.result == 'success' || needs.engine-tests.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -69,7 +115,7 @@ jobs:
   # Īsts lietotāja ceļš izvietotajā vidē ar tās serveri: no kartes izveides līdz vērtējumam, klātienē un attālināti.
   path:
     needs: deploy
-    if: needs.deploy.outputs.url
+    if: ${{ !cancelled() && needs.deploy.result == 'success' && needs.deploy.outputs.url }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -90,7 +136,7 @@ jobs:
   # Tas pats ceļš ar īsto Apps Script serveri, ja test-env/server.json tas ir norādīts: klātiene, kopīgā saite, individuālās saites.
   apps-script:
     needs: deploy
-    if: needs.deploy.outputs.url
+    if: ${{ !cancelled() && needs.deploy.result == 'success' && needs.deploy.outputs.url }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

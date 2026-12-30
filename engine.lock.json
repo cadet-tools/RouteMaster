@@ -1,1 +1,8 @@
-{ "version": "0.39.1", "sha256": "a7a20b8cde9b12c8db4d96259b7ae841a5b65b6884a60801c3081a55d7a5e655" }
+{
+  "version": "0.41.0",
+  "sha256": "45719c4b5a5d46068c0088b7bcbc77f9fd2d50027fe7c507d94d7668e7aee429",
+  "previous": {
+    "version": "0.39.1",
+    "sha256": "a7a20b8cde9b12c8db4d96259b7ae841a5b65b6884a60801c3081a55d7a5e655"
+  }
+}

@@ -46,6 +46,6 @@ await writeFile(join(out, 'code-gs.mjs'), 'export function createServer({ Spread
     code + '\nreturn { doGet, doPost, install, cleanup };\n}\n');
 
 const lock = JSON.parse(await readFile(join(root, 'engine.lock.json'), 'utf8'));
-await writeFile(join(site, 'versija.json'), JSON.stringify({ version, commit, engine: lock.version, built: new Date().toISOString() }));
+await writeFile(join(site, 'versija.json'), JSON.stringify({ version, commit, engine: lock.version, engineSha256: lock.sha256, built: new Date().toISOString() }));
 await writeFile(join(site, 'index.html'), (await readFile(join(root, 'test-env/start.html'), 'utf8')));
 console.log('Test environment ' + version + ' (' + commit + '), engine ' + lock.version);

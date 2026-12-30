@@ -95,7 +95,7 @@ module.exports = async ({ browser, site }) => {
         await page.goto(site + '#overview'); await page.locator('#start-tasks').click();
         const dialog = page.locator('.start-dialog');
         const items = dialog.locator('.start-scroll [data-search]');
-        assert.equal(await items.count(), 6);
+        assert.equal(await items.count(), 6, (await items.allInnerTexts()).join(' | '));
         assert.equal(await items.filter({ has: page.locator('.sim-grid-chip') }).count(), 4, 'both simulated cards and both their sessions, not the ordinary ones');
         if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-start.png' });
         assert.deepEqual(errors, []);
