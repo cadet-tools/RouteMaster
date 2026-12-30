@@ -58,6 +58,8 @@ Kur kartējums atšķiras no Studio priekšlikuma, tas ir pēc zīmējumu salīd
 
 Jaunu zīmi pieprasa Studio (Issue 100), norādot izdevēju, izdevumu un mērogu. Šeit to nezīmē. Vienādus vai bez salīdzinājuma neatšķiramus zīmējumus ieraksta `ALIKE`.
 
+**Pēc ieslēgšanas** arī `ALIKE` un `colourOf` maiņa ir satura maiņa: RouteLab uzdevumus atjauno no sēklas, tāpēc izdotai versijai tos nemaina. Mainītam saturam, arī pieliktām zīmēm tajā pašā izdevumā, vajag jaunu `version`.
+
 ## 4. Metodika
 
 | Darbība | Stāvoklis |
