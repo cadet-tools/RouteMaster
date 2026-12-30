@@ -189,5 +189,6 @@ async function run() {
     generators(); rules(); flow(); assigned(); studio(); secret(); access(); await master(); console.log('RouteLab rules: ok');
     if (await withSite(pages, { ROUTE_LAB: '1' })) console.log('RouteLab: ok');
 }
-module.exports = { run };
+// test-env/run-test.cjs lieto lapu pārbaudes izvietotai adresei.
+module.exports = remote => withSite(pages, {}, remote);
 if (require.main === module) run().catch(error => { console.error(error); process.exitCode = 1; });
