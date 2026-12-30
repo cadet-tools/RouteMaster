@@ -151,6 +151,7 @@ node tests/route-lab-guide.cjs                 # ceļvedis; vajag ROUTE_DEMO_PAC
 | Turpat kā lietotājs: kontrolēts darbs (8 uzdevumi, tikai noteicējs un lineāls, viens nepareizs un viens tukšs) no datnes līdz RouteMaster, CSV, atkārtots un bojāts kods; pāreja uz RouteWrite un formālā darba atsevišķs rezultāts | strādā: 6 / 8, atkārtots kods ierakstu nedubultoja, bojāts noraidīts, datnē un ierīcē atbilžu, sēklas un ģeneratora nav |
 | Savietojamība, 2026-12-30: trīs darbi (vadīts, ar simulēto režģi, kontrolēts; visas tēmas) izdoti un līdz pusei izpildīti būvē ar 0.32.0, pabeigti un saņemti kopīgajā būvē ar 0.42.0 | 19 / 19, 19 / 19 un 17 / 17; neviena atbilde nav zudusi |
 | Kopīgā būve 360 px ekrānā latviski un angliski: 19 uzdevumu veidi un visu tēmu lapas; bezsaiste, turpināšana, piekļuves koda beigas | strādā, nekas netiek nogriezts, neiztulkotu tekstu nav |
+| Skaitļi angļu saskarnē (atrada RouteTools/RouteDemo pavediens) | **izlabots**: «1,600» un «503,825» tagad ir tūkstoši; agrāk tos lasīja kā 1,6 un 503,825, un pareiza atbilde skaitījās kļūda. Latviski komats paliek decimāldaļa. Kopīgais `calc.js` ir no `5020154` |
 | `route-lab.cjs` daļa `small` | izlabota: agrāk angļu valodu neieslēdza (nepareiza atslēga), tāpēc pārbaudīja tikai latviešu; tagad pārbauda arī neiztulkotus tekstus |
 | Īsts telefons, papīrs, kamera ar QR, instalēta lietotne, Google Drive starp divām ierīcēm | **nav pārbaudīts** |
 

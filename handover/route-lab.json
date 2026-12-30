@@ -2,7 +2,7 @@
   "module": "RouteLab",
   "repository": "cadet-tools/RouteMaster",
   "branch": "claude/project-thread-vvah3j",
-  "commit": "55a2997",
+  "commit": "02aa2d1",
   "pr": "PR 99 (melnraksts)",
   "engine": "0.32.0",
   "dependsOn": [
@@ -31,7 +31,7 @@
   ],
   "open": [
     "Īpašnieka praktiskā aprobācija kopīgajā integrācijas adresē (Issue 100, B06; soļi arī docs/ROUTELAB-STATUS.md 11. sadaļā)",
-    "Studio aģentam: pārņemt integrācijas zarā izlaboto tests/route-lab.cjs (daļa small); lietotnes kods nav mainīts",
+    "Studio aģentam: pārņemt integrācijas zarā RouteTools/RouteDemo 5020154 un RouteLab labojumu (apps/lab/task.js, apps/lab/form.js, tests/route-lab.cjs): tūkstošu komats angļu saskarnē un angļu valodas pārbaude",
     "Servera termiņu kontrole: priekšlikums docs/ROUTELAB-SERVER.md, šajā laidienā netiek darīts",
     "stretch() un tests/engine/route-lab.json paliek tikai šajā zarā, kamēr te ir 0.32.0; integrācijas zarā stretch() jau ir izņemts"
   ],

@@ -16,9 +16,9 @@ const labTask = (() => {
     function field(l, old) {
         const input = (id, label, was) => h('label', { class: 'learn-field' }, h('span', {}, label), h('input', { id, type: 'text', inputmode: l.unit === '°' || l.input === 'number' ? 'decimal' : 'decimal', autocomplete: 'off', value: was === undefined || was === null ? '' : String(was).replace('.', english ? '.' : ',') }));
         if (l.input === 'choice') { const node = h('div', { class: 'learn-choices', role: 'radiogroup', 'aria-label': t('Atbilde', 'Answer') }, l.options.map((text, i) => h('label', {}, h('input', { type: 'radio', name: 'lab-choice', value: String(i), checked: old === i }), h('span', {}, text)))); return { node, read: () => { const on = node.querySelector('input:checked'); return on ? +on.value : null; } }; }
-        if (l.input === 'coordinates') { const node = h('div', { class: 'learn-fields' }, input('lab-e', 'E, m', old?.e), input('lab-n', 'N, m', old?.n)); return { node, read: () => { const [e, north] = [...node.querySelectorAll('input')].map(x => routeCalc.read(x.value)); return { e, n: north }; } }; }
+        if (l.input === 'coordinates') { const node = h('div', { class: 'learn-fields' }, input('lab-e', 'E, m', old?.e), input('lab-n', 'N, m', old?.n)); return { node, read: () => { const [e, north] = [...node.querySelectorAll('input')].map(x => routeCalc.read(x.value, english)); return { e, n: north }; } }; }
         if (l.input === 'place') { let at = old || null; const text = h('p', { class: 'lab-place', role: 'status' }), paint = () => { text.textContent = at ? t('Punkts ir uzlikts. To var pārvilkt.', 'The point is placed. You can drag it.') : t('Klikšķiniet kartē, kur ir punkts.', 'Click on the map where the point is.'); }; paint(); return { node: text, read: () => at, set(next) { at = next; paint(); } }; }
-        const node = input('lab-value', t('Atbilde', 'Answer') + (l.unit ? ', ' + unit(l.unit) : ''), old); return { node, read: () => { const v = routeCalc.read(node.querySelector('input').value); return Number.isFinite(v) ? v : null; } };
+        const node = input('lab-value', t('Atbilde', 'Answer') + (l.unit ? ', ' + unit(l.unit) : ''), old); return { node, read: () => { const v = routeCalc.read(node.querySelector('input').value, english); return Number.isFinite(v) ? v : null; } };
     }
 
     // ---------- Darba karte ----------
