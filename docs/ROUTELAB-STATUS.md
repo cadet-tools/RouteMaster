@@ -163,4 +163,4 @@ Vajag vadītāja ierīci un dalībnieka ierīci (telefonu).
 
 1. Jaunas apzīmējumu sistēmas (IOF, LOF, LĢIA 1:10 000), kad tās ir bibliotēkā: salīdzinājuma un kontrolpunktu leģendu ģeneratori.
 2. Praktiskā aprobācija testa adresē (11. sadaļa).
-3. Pāreja uz dzinēju 0.41.1 kopā ar RouteTools un RouteDemo; pēc tās izdzēst `stretch()`.
+3. Pāreja uz dzinēju 0.41.1. Īpašnieka lēmums 2026-12-30: gaidīt Studio integrāciju; līdz zaru apvienošanai testa adrese paliek ar 0.32.0. Pēc pārejas RouteLab ierakstīt `engine.modules.json`, izdzēst `stretch()` un atkārtot pilnos testus.
