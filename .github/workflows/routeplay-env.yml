@@ -3,7 +3,7 @@ name: RoutePlay testa vide
 on:
   push:
     branches: [claude/project-thread-kjxsnr]
-    paths-ignore: ['docs/**', '**.md']
+    paths-ignore: ['docs/**', '**.md', 'handover/**']
 permissions:
   contents: read
 concurrency:

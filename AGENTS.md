@@ -7,7 +7,8 @@
 1. Izlasi [attīstības plānu](docs/ROUTE-ROADMAP.md) (vienīgais spēkā esošais nākotnes plāns: koncepts, moduļi, secība, nākamais uzdevums), [arhitektūru](docs/ARCHITECTURE.md), [standartus](docs/STANDARDS.md) un [darbu žurnāla](docs/WORK-LOG.md) augšējo ierakstu. Tēmas dokumentu atrodi [README](README.md) tabulā.
 2. Pārbaudi Git stāvokli: zaru, jaunākos commit, atvērtos PR. Ja repozitorijs un vecs teksts vai saruna atšķiras, pareizs ir repozitorijs.
 3. Atvērtie defekti, pieņemtie lēmumi un idejas ir [APROBACIJA.md](docs/APROBACIJA.md). Jau pieņemtu lēmumu nejautā otrreiz.
-4. Strādā atsevišķā zarā. Apvienošana ar `main` ar jaunu versijas numuru ir publicēšana ([RELEASE.md](docs/RELEASE.md)); to dara tikai ar īpašnieka atļauju.
+4. Pārņem cita aģenta darbu? Kārtība un piekļuves: [HANDOVER.md](docs/HANDOVER.md). Visu moduļu stāvoklis: `node scripts/handover.mjs table`.
+5. Strādā atsevišķā zarā. Apvienošana ar `main` ar jaunu versijas numuru ir publicēšana ([RELEASE.md](docs/RELEASE.md)); to dara tikai ar īpašnieka atļauju.
 
 | Mape | Kas tur ir | Drīkst mainīt |
 |---|---|---|
@@ -49,6 +50,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 - Ikdienas tehniskos lēmumus pieņem pats. Īpašniekam jautā par koncepciju, maksas pakalpojumiem, publisko serveri un neatgriezeniskiem soļiem.
 - Skaidri nošķir: izstrādāts, pārbaudīts ar imitāciju, pārbaudīts praktiski, publicēts. Neizpildītu testu nesauc par sekmīgu.
 - Katrā posmā tajā pašā zarā papildini [WORK-LOG.md](docs/WORK-LOG.md): datums, versija, paveiktais, testi, atvērtais. Ja mainās datu līgums vai standarts, izlabo arī tēmas dokumentu. Novecojušu dokumentu pārceļ uz `docs/archive/`.
+- **Pārņemšana.** Izstrāde nav piesaistīta nevienam AI kontam, aģentam vai sarunai. Katrā nozīmīgā posmā un pirms sesijas beigām, apstāšanās vai limita bez atgādinājuma saglabā GitHub kodu, nepabeigto un nākamo soli moduļa kartītē (`handover/<modulis>.json`) un STATUS lapā; `node scripts/handover.mjs check` jāiziet. Vienu zaru vienlaikus maina tikai viens. Trūkstošu piekļuvi prasa īpašniekam; vērtības nekur neraksta. Kārtība: [HANDOVER.md](docs/HANDOVER.md).
 - Repozitorijs ir publisks. Tajā neliek paroles, atslēgas, piekļuves frāzi, īstus darbus, vārdus, rezerves kopijas un karšu dzinēja būvi (`engine.js`). Testos ir tikai izdomāti dati.
 - Katru izmaiņu, ko lietotājs redz, tajā pašā zarā ieraksta [lietotāja ceļvedī](docs/USER-GUIDE.md#6-kā-uzturēt).
 - Licenču vai maksas ierobežojumus neievieš bez īpašnieka lēmuma.
@@ -68,6 +70,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 | Paziņojumi un iesniegumi | `v5127-notices.cjs`, `intake-recovery.cjs`, `v5129-flow.cjs` |
 | Kartes | `map-integration.cjs`, `map-flow.cjs`, `map-to-grade.cjs`, `map-remote.cjs`, `map-group.cjs`, `map-calibrate.cjs`, `map-plan.cjs`, `map-under.cjs`, `map-replace.cjs`, `map-grid-area.cjs`, `map-grid-truth.cjs`, `map-print-plain.cjs`, `map-remarks.cjs`, `map-crop.cjs`, `map-small.cjs`, `map-print-hand.cjs` un `map-printer-test.cjs` (tikai ar īsto dzinēju), `write-map-*.cjs`, `routemap-*.cjs` |
 | RouteGo | `go-model.cjs`, `go-analysis.cjs` (bez pārlūka), `go-flow.cjs`, `go-modes.cjs`, `go-settings.cjs`, `go-rules.cjs`, `go-tools.cjs` (ar īsto dzinēju), `go-demo.cjs` (testa vides būve ar `TEST_ENV=routego`) |
+| Darba pārņemšana | `scripts/handover.mjs`, `handover.cjs` (bez pārlūka) |
 | Dzinēja maiņa | `scripts/engine.mjs`, `engine-contract.cjs`, `engine.modules.json` ([ENGINE.md](docs/ENGINE.md)) |
 | RoutePlay | `play-model.cjs` (bez pārlūka), `play-flow.cjs` (būve ar `ROUTE_PLAY_DEMO=1` un īsto dzinēju) |
 | Kartītes | `card-columns*.cjs`, `card-prepare.cjs`, `own-session.cjs`, `activity-modes.cjs` |
@@ -141,7 +144,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 
 - Karti, KP vietas un maršrutu maina tikai Studio; RouteGo glabā atsauci uz kartes versiju. Stāvoklis: [ROUTEGO-STATUS.md](docs/ROUTEGO-STATUS.md).
 - Atzīmes pieder pieturai (`stopId`), nevis KP. Dalībnieka uzdevumu veido tikai `buildTask` ar nosauktiem laukiem; kodi un piezīmes tajā nenonāk.
-- GPS tuvums atzīmi tikai piedāvā. Punktus rēķina tikai `score` vadītāja ierīcē.
+- GPS tuvums atzīmi tikai piedāvā; pati KP atzīme pievienojas tikai tad, ja vadītājs ieslēdzis `autoGps` (noklusējums: izslēgts). Startu un finišu vienmēr apstiprina dalībnieks. Punktus rēķina tikai `score` vadītāja ierīcē.
 - Noteikumi ir vadītāja iestatījumi, nevis kodā ierakstīti skaitļi. Jaunam laukam vajag vērtību `BASE`, kas nozīmē iepriekšējo uzvedību; `BASE` vērtības nemaina.
 
 ## 6. Kā turpināt
