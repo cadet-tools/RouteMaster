@@ -1,5 +1,29 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · Darba pārņemšanas sistēma (zars `claude/project-thread-8yfqub`)
+
+- No Studio `92ce0fd` bez izmaiņām: `scripts/handover.mjs`, `tests/handover.cjs`, `handover.yml`, [HANDOVER.md](HANDOVER.md) un AGENTS.md rindkopa «Pārņemšana». Kartīte: `handover/route-tools-demo.json`.
+- **STATUS lapa salīdzināta ar kodu.** Izlabots: no kura V2 commit būvēt dzinēju un tāfeli (V2 zara galotne jau ir ar 0.41.1), novecojušās dzinēja, PR un RouteLab norādes, divas aprobācijas instrukcijas vienas vietā.
+- **Pārbaudīts tukšā mapē tikai no GitHub**: dzinēja un tāfeles pakas nospiedumi sakrīt ar abiem lock failiem.
+
+## 2026-12-30 · Vienotā pāreja uz dzinēju 0.42.0 sagatavota (zars `claude/project-thread-8yfqub`)
+
+- **Īpašnieka lēmums:** gaidīt Studio apstiprināto 0.42.0; RouteTools, RouteDemo un RouteLab pāriet kopā. Dzinējs nav mainīts, testa vide paliek ar 0.32.0.
+- **Sagatavots** commit `444db61`: mācību shēmās instrumenti no `instrumentPicture`; direkcijas leņķa treniņā karte ir izgriezums, lai transportieri var nolasīt telefonā; viena komanda dzinējam un tāfelei. Secība un konflikti: [stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#vienotā-pāreja-uz-dzinēju-0420-sagatavota-gaida-studio-apstiprinājumu).
+- **Neatkarīgi no dzinēja:** tests, ka mācību kamera izslēdzas ar pogu, pārejot citur un paslēpjot lapu; 17 zīmju lēmumi no Studio.
+
+## 2026-12-30 · Dzinējs 0.41.1 sagatavots, pāreja gaida Studio integrāciju (zars `claude/project-thread-8yfqub`)
+
+- **Sagatavots** commit `904b9dd`: RouteTools, RouteDemo un mācību tēmas ar 0.41.1 pēc Studio `engine.mjs` kārtības. Moduļu testi iziet; visas saimes sarakstā četri neiziet vecākajā Studio kodā ([stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#vienotā-pāreja-uz-dzinēju-0420-sagatavota-gaida-studio-apstiprinājumu)).
+- **Īpašnieka lēmums:** gaidīt Studio integrāciju. Kods zara galotnē atcelts, testa vide paliek ar 0.32.0.
+- **Viena aprobācijas instrukcija** trim moduļiem: [APROBACIJA-MACIBAS.md](APROBACIJA-MACIBAS.md).
+
+## 2026-12-30 · Vienots dzinējs: versijas pārbaude un pieņemšana (zars `claude/project-thread-8yfqub`)
+
+- **Jauns process** ([ENGINE-CHECK.md](ENGINE-CHECK.md)): V2 `engine-trial.mjs` uzbūvē, `scripts/engine-check.mjs` pārbauda un tikai pēc visu moduļu testiem pieņem. Moduļi pieslēdzas ar `tests/engine/<modulis>.json`. `routedemo-env.yml` mainītu dzinēju pārbauda pirms izvietošanas.
+- **RouteTools** strādā ar 0.32.0 un 0.39.1: izskata panelis, kompass bez malas mēroga; jauns instruments pats neparādās. Meridiānu konverģenci rēķina no dzinēja koordinātām.
+- **Pārbaudīts** automātiski ar abām versijām; sabojāta versija noraidīta. **Dzinējs nav mainīts.** **Atvērts**: mērogu saraksts un noteicēja izvēle no `mapEngine.scales`, mācību shēmu instrumentu attēli no dzinēja.
+
 ## 2026-12-30 · RoutePlay: darba pārņemšanas kārtība (RoutePlay zars)
 
 - Pārņemta Studio kārtība (`92ce0fd`): `scripts/handover.mjs`, tests, darbplūsma, [HANDOVER.md](HANDOVER.md) un `AGENTS.md` rindkopa. Kartīte `handover/routeplay.json` vairs nav melnraksts.
@@ -117,6 +141,29 @@ Kods un testa vide nav mainīti. Makets un visas īpašnieka prasības: dzinēja
 - Logo «R» apstiprināts un ieviests atsevišķi, sk. augstāk.
 - Pārbaudīts pārlūkā datora un telefona izmērā; īstā telefonā nav.
 
+## 2026-12-29 · Mācību apzīmējumi pāriet uz Studio bibliotēku (zars `claude/project-thread-8yfqub`)
+
+- **Īpašnieka lēmums**: Studio bibliotēka (522 zīmes) ir galvenā visai saimei; atsevišķus oficiālo zīmju zīmējumus vairs neveido.
+- **Adapteris** `apps/learning-content/symbols-studio.js`: Studio komplekti kļūst par `routeSymbols` sistēmām, līgums nemainās. Vecās 85 zīmes: 51 tā pati, 17 tuvākā, 17 Studio nav ([kartējums](LEARNING-SYMBOLS.md#3-vecie-id-un-studio-numuri)).
+- **Saderība**: `lgia-topo50@3` ir iesaldēta ar kontrolsummu; 9000 uzdevumi ir identiski `00f26b2`.
+- **Tēma**: sistēmas izvēle, ja to ir vairākas; avots, izdevums un tulkojuma statuss katrai. Dokuments pārsaukts par `LEARNING-SYMBOLS.md`, jo Studio zarā ir savs `MAP-SYMBOLS.md`.
+- **Pārbaudīts** automātiski: `route-demo` ar dzinēju 0.32.0; `route-demo` un `route-tools` ar Studio dzinēju 0.38.0 (`07c6184`). **Atvērts**: dzinēja maiņa (koordinēti), LĢIA saskaņojums pirms publiskas izdošanas, 17 trūkstošās zīmes.
+
+## 2026-12-29 · Metodikas lēmumi un oficiālie karšu apzīmējumi (zars `claude/project-thread-8yfqub`)
+
+- **Jauna kopīga bibliotēka** `apps/learning-content/symbols.js`: 85 LĢIA 1:50 000 zīmes pārzīmētas no leģendas. Izdomātās mācību zīmes izņemtas no tēmas, uzdevumiem (`symbol-name` 3) un mācību kartes. Sistēmas, avoti, tiesības un trūkstošie dokumenti: [LEARNING-SYMBOLS.md](LEARNING-SYMBOLS.md).
+- **Teorija**: LKS-92 un MGRS režģa ziemeļi ar shēmu un demonstrāciju; MGRS ciparu nogriešana; oficiālie x un y; LKS-2020. Noteicēja zīmējuma iedaļas nāk no dzinēja.
+- **Pielaides** ir maināms noklusējums. No RouteLab zara (`633d291`) pārņemtas `exercises.js`, `trainer.js` un `terrain.js` formas, lai būtu viens variants.
+- **Pārbaudīts** automātiski: `route-demo`, `route-tools`, `tools-matrix`, 160 000 uzdevumu pārrēķins, ekrāni datoram un telefonam. **Atvērts**: leģendas izdevuma apstiprinājums, izmantošanas tiesības, praktiskā aprobācija.
+
+## 2026-12-29 · RouteTools un RouteDemo: funkcionālais audits (zars `claude/project-thread-8yfqub`)
+
+Pilns ziņojums: [ROUTETOOLS-ROUTEDEMO-AUDIT.md](ROUTETOOLS-ROUTEDEMO-AUDIT.md) (V1 un V2 salīdzinājums, instrumentu matrica, metodika, tāfele, bezsaiste, pārejas saraksts, gatavība jaunajam dzinējam).
+
+- **Izlabots**: RouteTools lineāla mēroga maiņa un «1 cm =» simulētā režģī; RouteDemo attēla kartes tuvināšana ar diviem pirkstiem; mācību tēmas tāfelē bez interneta; paziņojums, ja tiešsaistes karte neielādējas; horizontāļu un apzīmējumu uzdevumi (`contour-height` un `symbol-name` versija 2); izvēlētā tēma telefonā ir redzama.
+- **Jauns tests** `tests/tools-matrix.cjs` un gadījumi `route-tools`, `route-demo`, V2 `route.browser`.
+- **Nav mainīts**: dizains, dzinējs, V2 kods, citas testa vides. **Atvērts**: praktiskā aprobācija un seši metodikas jautājumi.
+
 ## 2026-12-29 · RoutePlay: dalībnieka praktiskās izpildes vide, P1 līdz P6 (atsevišķs zars)
 
 Bāze ir RouteGo `ab74537`, dzinējs 0.32.0 bez izmaiņām. Pilns stāvoklis: [ROUTEPLAY-STATUS.md](ROUTEPLAY-STATUS.md).
@@ -232,6 +279,24 @@ Atkārtotās aprobācijas (5.19.503) piezīmes. Dzinējs 0.33.0.
 - Variantu logs, ieejot sadaļā «Druka», neatvērās, ja ceļvedis bija paslēpts stūrī. Tagad paslēpts ceļvedis netraucē; ja ceļvedis ir atvērts, logs atveras, kad to paslēpj vai aizver.
 - Augstuma un stāvuma grafiks aizņem visu paneļa platumu; burti nepieaug.
 - Pārbaudes: `map-small`, `map-path`, dzinēja `compatibility.test.js` un `print.test.js`. Uz īsta papīra nav mērīts.
+
+## 2026-12-28 · RouteTools un RouteDemo: ikonas A un instalēšana (zars `claude/project-thread-8yfqub`)
+
+- **Īpašnieka lēmums**: A variants abiem. Pilnas zīmju kopas `apps/family/brand-assets/routetools` un `routedemo`; tās ir galvenē, pārlūka cilnē, RouteMaster lapā «Rīki» un rīku izvēlnē. Tikai būvē ar `ROUTE_TOOLS_DEMO=1`; parastā būve ir tieši tāda pati kā pirms šīs izmaiņas.
+- **Instalēšana kā lietotnei** abiem moduļiem, ikonas un manifests ir arī bez interneta.
+- **Telefonā** RouteDemo galvenē paliek tikai zīme, citādi nosaukums aizsedza pogas.
+- **Pārbaudīts** automātiski: `branding` abām būvēm, `route-tools`, `route-demo`. **Nav pārbaudīts praktiski**: instalēšana īstā ierīcē.
+
+## 2026-12-28 · RouteTools un RouteDemo: aprobācijai gatava izstrāde (zars `claude/project-thread-8yfqub`)
+
+Jauni moduļi, publiskajā būvē nav; ieslēdz tikai `ROUTE_TOOLS_DEMO=1`. Pilns stāvoklis, testi, riski un aprobācijas instrukcija: [ROUTETOOLS-ROUTEDEMO-STATUS.md](ROUTETOOLS-ROUTEDEMO-STATUS.md).
+
+- **RouteTools** (`apps/route-tools`): kompass, koordinātu noteicējs, lineāls un transportieris no dzinēja, bloķēšana, mērīšana, desmit kalkulatori. Viena saskarne `routeTools.mount` arī citiem moduļiem.
+- **RouteDemo** (`apps/demo`): V2 tāfele kā privāta fiksēta būve (`demo.lock.json`), Studio kartes un versijas, savs attēls vai PDF, simulētais režģis, atjaunošana pēc pārlādes, darbs bez interneta.
+- **Mācību bibliotēka** (`apps/learning-content`): sešas tēmas, astoņi ģeneratori, demonstrācija, treniņš un pašpārbaude; visi attēli zīmēti ar kodu.
+- **Ceļvedis**: nodaļa «Teorija un tāfele», deviņi scenāriji; izcelšana strādā arī tāfeles rāmī.
+- **Testa vide** `routedemo-tests` ar īpašnieka atļauju; citas vides nav mainītas.
+- **Pārbaudīts** automātiski: `route-tools`, `route-demo`, `guide`. **Nav pārbaudīts praktiski**: tāfele, projektors, kamera, papīrs.
 
 ## 2026-12-28 · RouteGo: distances dabā, G1 līdz G3 (atsevišķs zars un testa adrese)
 

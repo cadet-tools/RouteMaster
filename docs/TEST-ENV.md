@@ -44,6 +44,16 @@ flowchart LR
 - Piekļuves frāze ir tā pati, bet jāievada atsevišķi, **pirms** iet ārā.
 - Atslēgšana: izdzēst darbplūsmu un Cloudflare panelī Worker `routeplay-tests`.
 
+## RouteTools un RouteDemo adrese
+
+<https://routedemo-tests.cadet-latvia.workers.dev>, īpašnieka atļauja 2026-12-28. Atsevišķs Worker `routedemo-tests`; ieeja ar to pašu piekļuves frāzi.
+
+- Izvieto tikai `.github/workflows/routedemo-env.yml` no zara `claude/project-thread-8yfqub`. `routemaster-tests`, `routego-tests`, V2 un publisko vidi tas neaiztiek.
+- Tas pats `test-env/` kods ar `TEST_ENV=demo`: savs `test-env/demo/wrangler.json` un sākumlapa, sava datu glabātuve, vienmēr iebūvētais serveris, bez V2.
+- Tāfeli ņem no privātas Cloudflare krātuves `route-demo-pack` (`test-env/demo/pack.mjs`) pēc `demo.lock.json`. To tur ieliek privātā repozitorija darbplūsma `route-demo-pack.yml`. Dzinēja krātuvi `route-map-engine` tikai lasa.
+- Pārbaude: `smoke.mjs` (bez frāzes viss, arī tāfele, ir slēgts), tad `tests/route-tools.cjs` un `tests/route-demo.cjs` pret izvietoto adresi.
+- Atslēgšana: izdzēst abas darbplūsmas, Worker `routedemo-tests` un krātuvi `route-demo-pack`.
+
 ## Cloudflare dienas limits
 
 Bezmaksas plānā ir 100 000 pieprasījumu dienā, un to skaita arī par katru lapas failu, jo viss iet caur piekļuves pārbaudi. Kad limits iztērēts, visa vide līdz 00:00 UTC atbild 429, arī īpašniekam. Tāpēc:

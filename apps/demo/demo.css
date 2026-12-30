@@ -1,0 +1,18 @@
+/* RouteDemo: galvene, tāfele visā atlikušajā vietā un kalkulatori malā. */
+.rdemo{height:100%;display:flex;min-height:0}
+.rdemo iframe{flex:1;min-width:0;height:100%;border:0;background:var(--surface-2)}
+.rdemo-actions{display:flex;align-items:center;gap:6px;min-width:0}
+.rdemo-actions>button{gap:6px;min-height:42px;padding:6px 12px;white-space:nowrap}
+.rdemo-size{display:flex;align-items:center}
+.rdemo-size-now{min-width:3.4em;text-align:center;font-size:14px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.rdemo-page .rm-dialog h3{margin:18px 0 6px}
+.rdemo-quick{display:flex;flex-wrap:wrap;gap:10px}
+.rdemo-maps ul{list-style:none;margin:10px 0 0;padding:0}
+.rdemo-maps li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.rdemo-maps li>div:first-child{min-width:0;overflow-wrap:anywhere}
+.rdemo-maps small{display:block;color:var(--muted)}
+.rdemo-maps .row{flex:none;margin:0}
+@media(max-width:900px){.rdemo-actions>button span:not(.rm-icon){display:none}.rdemo-side{position:absolute;inset:0;width:auto;z-index:6}.rdemo{position:relative}}
+@media(max-width:560px){.rdemo-size{display:none}.rdemo-actions{gap:0}.rdemo-actions>button{padding:6px 9px}.rdemo-maps li{flex-direction:column;align-items:flex-start}}
+/* Telefonā galvenē paliek zīme; nosaukums ir ekrānlasītājam, lai pogas nepārklātos. */
+@media(max-width:480px){.rdemo-page>.top .brand{position:relative}.rdemo-page>.top .brand b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}

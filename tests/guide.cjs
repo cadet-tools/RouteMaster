@@ -28,6 +28,10 @@ const PHRASES = [
     ['hide the route lines on the map', ['^map-online', 'map-lines']],
     ['sagatavot maršruta kartīti', ['card']],
     ['koordinātu noteicēja mērogs', ['^card', 'reader']],
+    ['aprēķināt pārsoļus', ['tools-calc']],
+    ['atvērt studio karti tāfelē', ['demo-map']],
+    ['lielas pogas projektoram', ['demo-board']],
+    ['izstāstīt teoriju par azimutu', ['demo-topic']],
     ['asdf qwer', []]
 ];
 
@@ -162,6 +166,13 @@ module.exports = async ({ browser, site }) => {
         }
         await run('map-plan'); await run('map-symbols', { type: { 2: 'baznīca' } }); await run('map-path'); await run('map-look'); await run('map-lines'); await run('map-print'); await run('printer'); await run('map-card'); await run('go-course', { type: { 2: 'Ceļveža distance' } }); await run('map-simgrid');
     }
+    // 4a. RouteTools, RouteDemo and the learning topics, when they are in the build. The board is a frame: the ring has to stand on its buttons too.
+    if (known.includes('tools-compass')) { await run('tools-compass'); await run('tools-coordinates'); await run('tools-calc'); }
+    if (known.includes('demo-board')) {
+        await run('demo-board'); await run('demo-map', { extra: { 2: async p => { if (await p.locator('dialog.rm-dialog[open]').count()) { await p.locator('.rg-card [data-rg=next]').click(); await p.locator('dialog.rm-dialog[open] .iconbtn').first().click(); } } } });
+        await run('demo-tools'); await run('demo-topic'); await run('learn-task');
+        assert.ok(await page.evaluate(() => !Object.keys(localStorage).some(k => /learning/.test(k))), 'demonstration examples are not stored');
+    }
     await ctx.close();
 
     // 5. Phone, dark, English: the card never covers what has to be pressed and nothing goes past the screen.
@@ -191,8 +202,8 @@ module.exports = async ({ browser, site }) => {
     // 6. The small window in every tool: the same field and what this page can do; it asks nothing from the network.
     if (!only || only.includes('dialog')) {
         const { ctx, page } = await open(); await page.goto(site + '#overview'); await page.locator('.hero').waitFor();
-        for (const [name, at] of [['master', '#results'], ['cards', 'routecards/?view=editor&return=overview'], ['check', 'routecheck/?view=transfer&return=overview'], ['map', 'routemap/']]) {
-            if (name === 'map' && !maps) continue;
+        for (const [name, at] of [['master', '#results'], ['cards', 'routecards/?view=editor&return=overview'], ['check', 'routecheck/?view=transfer&return=overview'], ['map', 'routemap/'], ['tools', 'routetools/'], ['demo', 'routedemo/']]) {
+            if (name === 'map' && !maps || !known.includes({ tools: 'tools-compass', demo: 'demo-board' }[name] || 'tour')) continue;
             await page.goto(site + at); await page.locator('.rg-btn').click(); await page.locator('.rg-dialog[open] #rg-q').waitFor(); await page.waitForTimeout(250);
             assert.ok(await page.locator('.rg-dialog .rg-list li').count(), name + ': scenarios of this page'); await shot(page, 'dialog-' + name);
             await page.locator('.rg-dialog #rg-q').fill('kamera nestrādā'); await page.keyboard.press('Enter'); await page.locator('.rg-dialog .rg-plan a[href$="#guide/no-camera"]').waitFor();

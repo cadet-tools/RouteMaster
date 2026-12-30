@@ -49,6 +49,8 @@ Saknes `app.js` un `style.css` ir agrākais prototips; no tiem neko nepārņem.
 **Uzdevums:** individuāls treniņš. Uzdevumu ģenerē, dalībnieks mēra ar RouteTools, saņem skaidrojumu un atkārto.
 
 - Tēmas, materiālu ID un ģeneratori ir tie paši, ko rāda RouteDemo ([inventārs](LEARNING-MATERIALS.md)).
+- Karšu apzīmējumu treniņi (atpazīt, izvēlēties pēc nosaukuma, sasaistīt ar objektu dabā, salīdzināt LĢIA un sporta karti, kontrolpunktu leģendas, krāsas) lieto [apzīmējumu bibliotēku](LEARNING-SYMBOLS.md); vadītājs nosaka sistēmu, kategorijas, sarežģītību, jautājumu skaitu, palīglīdzekļus un vērtēšanu.
+- Pielaides ir noklusējums, ko vadītājs maina.
 - Pirmais treniņš (priekšlikums): 1:25 000 un 36 mm → 900 m. Atbilde 850 m saņem skaidrojumu un kļūdu 50 m, pēc tam cits piemērs.
 - Saglabā konkrēto ģenerēto piemēru, visus mēģinājumus un ģeneratora versiju.
 - Brīvs treniņš paliek ierīcē; piešķirtu darbu saņem RouteMaster.

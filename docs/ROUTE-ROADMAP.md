@@ -7,6 +7,8 @@
 | Ko tieši pārņemt, no kura faila un kas vēl jāizdara | [ROUTE-TAKEOVER.md](ROUTE-TAKEOVER.md) |
 | V1 un V2 mācību materiālu inventārs | [LEARNING-MATERIALS.md](LEARNING-MATERIALS.md) |
 | Datu objekti un to versijas | [ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md) |
+| **Kopīgā dzinēja maiņa**: pārbaude, pieņemšana, atgriešanās | [ENGINE-CHECK.md](ENGINE-CHECK.md) |
+| **Karšu apzīmējumu bibliotēka**: sistēmas, avoti, tiesības | [LEARNING-SYMBOLS.md](LEARNING-SYMBOLS.md) |
 | RouteDemo (tāfele) un RouteTools (instrumenti) | [ROUTEDEMO-ROUTETOOLS.md](ROUTEDEMO-ROUTETOOLS.md) |
 | RouteGo, RouteLab un RouteAction | [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md) |
 | **Kur darbs apstājies un nākamais solis** | [STUDIO-STATUS.md](STUDIO-STATUS.md) |
@@ -79,13 +81,14 @@ Pārtrauktā līnija ir vienreizēja pirmkoda vai satura pārņemšana, nevis sa
 | RouteMaster | Aktivitātes, grupas, saņemšana, rezultāti, sinhronizācija | Publicēts, aprobēts | `apps/master` |
 | RouteCards, RouteWrite, RouteCheck | Maršruta kartīte: sagatavošana, izpilde, vērtēšana | Publicēts, aprobēts | `baseline/routecheck`, `apps/tools`, `apps/write-map` |
 | RouteMap Studio | Karšu bibliotēka, piesaiste, KP, maršruti, noformējums, druka, izdotas versijas, nodošana citiem | Publicēts; testa vidē: kalibrēšana pret tiešsaistes karti, tikai mērogs, simulētais režģis, plānotājs, kartes maiņa, režģa laukums, karte lapā, printera testa lapas | `apps/map` |
-| RouteTools | Kompass, koordinātu noteicējs, lineāls, transportieris, kalkulatori; brīvi un iegulti citos moduļos | Instrumenti publicēti RouteWrite kartē; atsevišķs modulis plānots | dzinējs; priekšlikums `apps/route-tools` |
-| RouteDemo | Instruktora tāfele un projektors: visa V2 tāfeles pieredze un V1/V2 materiāli | Plānots; avots ir V2 `v2/` | priekšlikums `apps/demo` |
+| RouteTools | Kompass, koordinātu noteicējs, lineāls, transportieris, kalkulatori; brīvi un iegulti citos moduļos | Instrumenti publicēti RouteWrite kartē; atsevišķs modulis izstrādāts, gaida aprobāciju | dzinējs; `apps/route-tools` |
+| RouteDemo | Instruktora tāfele un projektors: visa V2 tāfeles pieredze un V1/V2 materiāli | Izstrādāts, gaida aprobāciju ([stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md)) | `apps/demo`; tāfele ir privāta būve no V2 `v2/` |
 | RouteLab | Individuāli un piešķirti treniņi ar ģenerētiem uzdevumiem un skaidrojumiem | Plānots; ir zīme un vieta saskarnē | priekšlikums `apps/lab` |
 | RouteGo | Orientēšanās dabā: distance, KP, atzīmes, laiks, darbs bez tīkla | Izstrādāts zarā, gaida praktisko aprobāciju ([ROUTEGO-STATUS.md](ROUTEGO-STATUS.md)) | `apps/go` |
 | RouteAction | Uzdevums, jautājums, darbība vai stāsta solis pēc ierašanās vai cita notikuma | Plānots | priekšlikums `apps/action` |
 | Lietotāja ceļvedis | Viena pamācība visiem rīkiem: lauks «Ko gribi izdarīt?», scenāriji pa blokiem, vadīšana pa īstajām pogām, dokuments | Testa vidē, gaida aprobāciju ([USER-GUIDE.md](USER-GUIDE.md)) | `apps/guide` |
-| Mācību bibliotēka | Viens tēmu, materiālu un ģeneratoru avots RouteDemo un RouteLab | Plānots; divas tēmas gatavas V2 | priekšlikums `apps/learning-content` |
+| Mācību bibliotēka | Viens tēmu, materiālu un ģeneratoru avots RouteDemo un RouteLab | Sešas tēmas izstrādātas; metodikas lēmumi pieņemti 2026-12-29, gaida praktisko aprobāciju | `apps/learning-content` |
+| Karšu apzīmējumu bibliotēka | Viens oficiālo apzīmējumu avots visai saimei; tikai dokumentētas zīmes | Galvenā ir Studio bibliotēka (522 zīmes); mācību adapteris gatavs, ieslēdzas ar dzinēju 0.38 ([sistēmas](LEARNING-SYMBOLS.md#1-sistēmas-un-stāvoklis)) | Dzinēja `cartography`; mācībās `apps/learning-content/symbols-studio.js` |
 
 **Uzmanību:** esošā mape `apps/tools` ir RouteCards un RouteCheck integrācija, nevis RouteTools. To nepārdēvē.
 
@@ -208,9 +211,19 @@ Pavēles distance ar QR: S → KP1 → KP2 → F. Atzīmes glabā ierīcē, darb
 
 ### 2B. RouteTools, RouteDemo, RouteLab
 
+Stāvoklis 2026-12-28: 1. un 3. punkts izstrādāts zarā `claude/project-thread-8yfqub`, gaida praktisko aprobāciju ([ROUTETOOLS-ROUTEDEMO-STATUS.md](ROUTETOOLS-ROUTEDEMO-STATUS.md)). RouteLab pati lapa vēl nav sākta; ģeneratori un uzdevuma formāts tai ir gatavi.
+
 1. V2 instrumenti un tāfele ar V1/V2 repozitorijā esošajiem materiāliem kā RouteDemo.
 2. Viena kopīga tēma: demonstrācija RouteDemo un ģenerēts individuāls treniņš RouteLab. Priekšlikums ir «Mērogs un attālumi», jo tam jau ir ģenerators.
 3. Trūkstošās tēmas izstrādāt no jauna: direkcijas leņķis, koordinātes, topogrāfiskās kartes, topogrāfiskie apzīmējumi ([inventārs](LEARNING-MATERIALS.md#1-tēmas)).
+
+4. **Oficiālie karšu apzīmējumi** ([LEARNING-SYMBOLS.md](LEARNING-SYMBOLS.md), īpašnieka prasība 2026-12-29). Platforma aptver visu topogrāfiju, sporta orientēšanos, navigāciju un rekreāciju. Pakāpeniski, katru soli sāk tikai ar oficiālu avotu un skaidrām tiesībām:
+   1. LĢIA 1:50 000 (izstrādāts), tad 1:10 000 un citi mērogi un izdevumi.
+   2. Sporta orientēšanās: ISOM un ISSprOM, tad ISMTBOM, ISSkiOM, ISInOM; latviskie nosaukumi no LOF.
+   3. IOF kontrolpunktu apraksti un uzdevumi ar leģendām.
+   4. Salīdzinājums LĢIA karte pret sporta karti, krāsu nozīme, objektu fotogrāfijas un kartes fragmenti.
+   5. Militāro topogrāfisko karšu apzīmējumi; atsevišķi NATO militāro simbolu bibliotēka.
+   6. Civilās navigācijas, tūrisma un rekreācijas sistēmas.
 
 **Gatavs, kad** instruktors uz tāfeles atver V1 tēmu, ieslēdz kompasu uz Studio kartes un parāda aprēķinu; dalībnieks pēc tam to pašu tēmu trenē RouteLab, un aprēķina loģika ir viena.
 
@@ -241,6 +254,9 @@ Testa zaros tas nonāca ar dzinēja PR 47 un RouteMaster PR 93; `main` nav main�
 Līdz lēmumam darbs balstās uz ieteikumu, un to viegli mainīt.
 
 Pieņemts 2026-12-28: **L5, L20** sākuma vērtības ir rādiuss 30 m, precizitāte 15 m, sods 1 punkts minūtē; tie nav ierobežojumi, vadītājs maina visus distances iestatījumus; dalībnieka ceļu neglabā. **L21** RouteGo ir atsevišķa testa adrese `routego-tests` ([TEST-ENV.md](TEST-ENV.md#routego-adrese)).
+Pieņemts 2026-12-29 (metodika): mācībās tikai oficiāli karšu apzīmējumi; E un N paliek, oficiālos X un Y izskaidro; MGRS ciparus nogriež; pielaides ir noklusējums, ko vadītājs maina katram uzdevumam; koordinātu noteicēja iedaļas un mērogus nefiksē, bet ņem no dzinēja, un pēc jaunā universālā noteicēja integrācijas lieto to.
+
+Pieņemts 2026-12-28: **L9** daļa, RouteTools un RouteDemo zīme ir A variants ([BRANDING.md](BRANDING.md)).
 
 Pieņemts 2026-12-27: **L12** ceļš pa ceļiem un takām un augstuma grafiks ir jāpārņem no V1 un jāuzlabo (aprobācijas piezīme H1); ārējiem serveriem nosūta tikai punktu vietas un tikai pēc pogas nospiešanas.
 
@@ -253,9 +269,10 @@ Pieņemti 2026-12-26: **L1** kalibrēšana iet pirms simulētā režģa; **L2** 
 | L6 | Pirmā kopīgā RouteDemo un RouteLab tēma | 2B | Mērogs un attālumi |
 | L7 | Vai brīvā treniņa rezultāts paliek tikai ierīcē | 2B | Jā; RouteMaster saņem tikai piešķirtu darbu |
 | L8 | Jauno formātu nosaukumi un lauki | 2A, 2B, 3 | [Priekšlikumi](ROUTE-DATA-CONTRACTS.md) |
-| L9 | RouteTools, RouteDemo un RouteAction ikona un krāsa | Moduļa parādīšanas saskarnē | Vajag īpašnieka paraugu ([BRANDING.md](BRANDING.md)) |
+| L9 | RouteAction ikona un krāsa | Moduļa parādīšanas saskarnē | Pa trim variantiem, kad sāk moduli ([BRANDING.md](BRANDING.md)) |
 | L10 | Attēlu un karšu izmantošanas tiesības materiālos | RouteDemo publicēšanas | [Saraksts](LEARNING-MATERIALS.md#5-attēlu-un-karšu-tiesības) |
 | L19 | Kuras funkcijas no [plānotāju salīdzinājuma](ROUTE-PLANNING-GAPS.md) ieviest nākamās | Maršrutu plānotāja otrās kārtas | Ceļa pievilkšana, ar roku zīmēts ceļš, mērīšana, apgriešana, saules laiki |
+| L20 | Apzīmējumu izmantošanas tiesības: LĢIA leģendas, IOF (CC BY-ND), LOF, NATO | Katras sistēmas publicēšanas | [Trūkstošie dokumenti](LEARNING-SYMBOLS.md#5-avoti-tiesības-un-trūkstošie-dokumenti) |
 | L13 | V2 testa adrese, kad RouteDemo būs gatavs | 2B noslēguma | Atstāt līdz RouteDemo pieņemšanai |
 | L14 | Dzinēja pārcelšana uz Route repozitoriju | Nav steidzams | Pēc 1. posma, ja tas traucē |
 | L15, L16, L18 | Ceļvedis: vai rādīt plānoto, dokumenta veids, dalībnieka ceļvedis | 1C | [Īstenoti ieteikumi, gaida apstiprinājumu](USER-GUIDE.md#7-lēmumi-īpašniekam) |

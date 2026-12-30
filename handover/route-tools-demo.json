@@ -1,43 +1,64 @@
 {
   "module": "RouteTools un RouteDemo",
-  "draft": true,
   "repository": "cadet-tools/RouteMaster",
   "branch": "claude/project-thread-8yfqub",
-  "commit": "6f8adb1",
-  "pr": "PR 97 un V2 48 (melnraksti)",
+  "commit": "1be7a8e",
+  "pr": "PR 97 (melnraksts, bāze ir Studio testa zars) un V2 PR 48 (melnraksts, tāfeles pirmkods zarā ar to pašu nosaukumu)",
   "engine": "0.32.0",
   "dependsOn": [
-    "RouteMap Studio",
-    "V2 tāfeles pirmkods (V2 PR 48)"
+    "RouteMap Studio (bāzes kods un dzinēja apstiprinājums)",
+    "V2 tāfeles pirmkods: cadet-tools/virtual-compass-v2, zars claude/project-thread-8yfqub",
+    "RouteLab ņem no šejienes apps/learning-content un apps/route-tools: par izmaiņām jāpaziņo"
   ],
   "testEnvironment": {
     "url": "https://routedemo-tests.cadet-latvia.workers.dev",
-    "start": "Push uz šo pašu zaru; izvieto moduļa darbplūsma. Lokāli: dzinējs no privātā repozitorija commit, kas ir engine.lock.json, tad ROUTE_MAP=1 ROUTE_TOOLS_DEMO=1 ROUTE_MAP_ENGINE=<engine.js> node scripts/build-test-site.mjs <mape>/RouteMaster"
+    "start": "Push šajā zarā: routedemo-env.yml uzbūvē, izvieto un pārbauda. Commit ar [skip ci] vai tikai dokumentiem neizvieto. Lokāli: STATUS lapas 1. un 10. sadaļa pasaka, no kura V2 commit būvēt dzinēju un tāfeles paku"
   },
   "access": [
     "Rakstīšana repozitorijā RouteMaster (īpašnieks)",
-    "Lasīšana privātajā repozitorijā virtual-compass-v2 (īpašnieks): bez tā nevar uzbūvēt dzinēju",
-    "Testa vides piekļuves frāze (īpašnieks); GitHub darbplūsmās tā jau ir kā noslēpums"
+    "Rakstīšana privātajā repozitorijā virtual-compass-v2 (īpašnieks): tāfeles pirmkods; dzinēja un pakas būvei pietiek ar lasīšanu",
+    "Testa vides piekļuves frāze (īpašnieks); darbplūsmās tā un Cloudflare atslēgas jau ir GitHub noslēpumos",
+    "Atļauja apvienot Studio kodu šajā zarā (īpašnieks): vajadzīga pārejai uz 0.42.0, vēl nav dota"
   ],
   "status": "docs/ROUTETOOLS-ROUTEDEMO-STATUS.md",
   "done": [
-    "Tāfele, instrumenti, kalkulatori un mācību bibliotēka",
-    "Pāreja uz dzinēju 0.42.0 sagatavota commit 444db61"
+    "RouteTools: četri dzinēja instrumenti, izskats, bloķēšana, mērīšana, desmit kalkulatori; iegulšana citos moduļos ar routeTools.mount",
+    "RouteDemo: V2 tāfele kā privāta paka, Studio kartes, savs attēls un PDF, simulētais režģis, atjaunošana, darbs bez interneta",
+    "Mācību bibliotēka: sešas tēmas, astoņi ģeneratori, 85 iesaldētas LĢIA zīmes un adapteris Studio bibliotēkai",
+    "Ceļveža scenāriji, ikonas, instalēšana, sava testa vide",
+    "Pāreja uz dzinēju 0.42.0 sagatavota commit 444db61 (šī zara vēsturē, galotnē atcelts), izmēģināta ar Studio bd09189"
   ],
   "open": [
-    "Pāreju ieslēgt integrācijā kopā ar RouteLab"
+    "Ieslēgt 0.42.0 kopā ar RouteLab pēc STATUS sadaļas «Vienotā pāreja»; gaida Studio apstiprinājumu un īpašnieka atļauju",
+    "Praktiskā aprobācija pēc docs/APROBACIJA-MACIBAS.md",
+    "Trūkstošie materiāli, metodikas jautājumi un tiesības: docs/LEARNING-SYMBOLS.md, 5. sadaļa"
   ],
   "knownIssues": [
-    "Praktiski uz īstas tāfeles nav pārbaudīts"
+    "Pilnais guide tests šajā zarā krīt scenārijā colleague (kartīšu koplietošana); Studio jaunākajā kodā tas ir izlabots un nāk ar integrāciju",
+    "routemap-print-simulated krīt šajā zarā arī ar 0.32.0; Studio jaunākajā kodā iziet",
+    "V2 PR 48 krīt viens tests «kalibrēšanas kļūda sakrīt ar roku izrēķināto»; Studio to izlaboja 7767c94",
+    "V2 zara galotne ir ar dzinēju 0.41.1, bet demo.lock.json norāda paku no V2 a46f9ce ar 0.32.0",
+    "PR 97 ir konflikts ar jaunāko Studio zaru (5 faili, risinājums STATUS lapā)",
+    "Nav pārbaudīts: īsta tāfele, telefons, papīrs, kamera, Safari un Firefox"
   ],
   "tests": [
     {
-      "command": "node scripts/engine.mjs check <engine.js>",
-      "result": "57 no 57 vietējā kopijā ar Studio bd09189 un 0.42.0",
+      "command": "node tests/route-demo.cjs (ar ROUTE_MAP_ENGINE un ROUTE_DEMO_PACK)",
+      "result": "sekmīgs ar 0.32.0",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "node scripts/engine.mjs check <0.42.0> --board <paka>, vietējā kopijā ar Studio bd09189 un 444db61",
+      "result": "57 no 57",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "Dzinējs no V2 b1b03a6 un tāfeles paka no a46f9ce tukšā mapē",
+      "result": "abi nospiedumi sakrīt ar engine.lock.json un demo.lock.json",
       "date": "2026-12-30"
     }
   ],
-  "next": "Sagaidīt integrācijas sākumu; līdz tam labot aprobācijas piezīmes T01, T02, D01–D03",
+  "next": "Issue 100 pārbaudīt, vai Studio ir apstiprinājis 0.42.0 un nosaucis bāzes commit; ja jā, lūgt īpašniekam atļauju apvienot Studio kodu un izpildīt STATUS sadaļas «Vienotā pāreja» 2. soli. Līdz tam labot aprobācijas piezīmes T01, T02, D01–D03",
   "work": "active",
   "updated": "2026-12-30"
 }

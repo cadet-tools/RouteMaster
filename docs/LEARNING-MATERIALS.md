@@ -6,14 +6,26 @@ Galamērķis ir viena Route mācību bibliotēka: RouteDemo no tās rāda teorij
 
 ## 1. Tēmas
 
-| Tēma | Ieteiktais ID | Saturs Git | Avots | Statuss |
+Bibliotēka ir `apps/learning-content` (2026-12-28). Katrai tēmai ir teorija, interaktīva demonstrācija, piemēri ar atklājamu risinājumu, treniņš un 10 jautājumu pašpārbaude, latviski un angliski.
+
+| Tēma | ID | Demonstrācija | Avots | Statuss |
 |---|---|---|---|---|
-| Mērogs un attālumi | `scale` | Ir, pilns | `v2/materials/merogs-un-attalumi.html` | Automātiski pārbaudīts V2 |
-| Azimuts un direkcijas leņķis | `azimuth` | Ir azimuts; direkcijas leņķim atsevišķa satura nav | `v2/materials/azimuts.html` | Automātiski pārbaudīts V2 |
-| Direkcijas leņķis | `grid-bearing` | Nav; jāizstrādā | – | Izstrādāt RouteDemo un RouteLab posmā |
-| Koordinātes | `coordinates` | Nav; jāizstrādā | Koordinātu noteicēja skaidrojumi (zem tabulas) | Izstrādāt RouteDemo un RouteLab posmā |
-| Topogrāfiskās kartes | `topo-maps` | Nav; jāizstrādā | – | Izstrādāt RouteDemo un RouteLab posmā |
-| Topogrāfiskie apzīmējumi | `topo-symbols` | Nav; jāizstrādā; ir tikai trīs apzīmējumu attēli | `img/topo103…`, `topo502…`, `topo503…` | Izstrādāt RouteDemo un RouteLab posmā; attēliem vispirms [tiesības](#5-attēlu-un-karšu-tiesības) |
+| Mērogs un attālumi | `scale` | Lineāls uz kartes, kalkulators | V2 `v2/materials/merogs-un-attalumi.html`, saturs pārrakstīts | Automātiski pārbaudīts |
+| Azimuts | `azimuth` | 360° ainava, kompass, abi varianti pa 5 soļiem, kameras fons | V2 `v2/materials/azimuts.html`, saturs pārrakstīts, ainava zīmēta no jauna | Automātiski pārbaudīts; kamera vēl nav pārbaudīta |
+| Direkcijas leņķis | `grid-bearing` | Transportieris uz režģa, trīs ziemeļi, pārrēķins, LKS-92 un MGRS režģa ziemeļi | Jauns | Automātiski pārbaudīts, metodikas lēmumi ieviesti 2026-12-29 |
+| Koordinātas | `coordinates` | Kvadrāts un noteicējs; abu metožu dzinēja skaidrojumi | Jauns; dzinējs `method-slides.js` | Automātiski pārbaudīts, metodikas lēmumi ieviesti 2026-12-29 |
+| Topogrāfiskās kartes | `topo-maps` | Augstumlīknes un profils | Jauns | Automātiski pārbaudīts, metodikas lēmumi ieviesti 2026-12-29 |
+| Topogrāfiskie apzīmējumi | `topo-symbols` | LĢIA apzīmējumi, to vieta izdomātā kartē | Jauns | Automātiski pārbaudīts, metodikas lēmumi ieviesti 2026-12-29 |
+
+Tēmu saturu pirms publicēšanas pārskata īpašnieks. Apzīmējumi ir tikai no oficiāliem avotiem, no [kopīgās bibliotēkas](LEARNING-SYMBOLS.md); arī izdomātā mācību karte ir zīmēta ar LĢIA 1:50 000 leģendas zīmēm.
+
+Metodikas lēmumi (īpašnieks, 2026-12-29):
+
+- **Režģa ziemeļi.** LKS-92 vidusmeridiāns ir 24°, MGRS 34. un 35. zonai 21° un 27°. Konverģence `atan(tan(λ − λ₀) · sin φ)`, salīdzināta ar `pyproj`: Liepāja −2,5° un 0°, Rīga +0,1° un −2,4°, Rēzekne +2,8° un +0,3°. Avots: [EPSG:3059](https://epsg.io/3059).
+- **MGRS ciparus nogriež.** Avots: [FGDC režģa standarts](https://it.nc.gov/documents/files/us-national-grid-format-presenting-data/open).
+- **E un N paliek**; oficiāli x ir uz ziemeļiem, y uz austrumiem ([MK noteikumi Nr. 879](https://likumi.lv/ta/id/239759)). No 2026-10-01 oficiālā sistēma ir LKS-2020; starpība ar LKS-92 ir [7–12 cm](https://www.lgia.gov.lv/lv/biezak-uzdotie-jautajumi-par-lks-2020), kartē nemanāma.
+- **Koordinātu noteicēja iedaļas** zīmējums ņem no dzinēja (`checkInstruments`), tekstā tās neieraksta. Pēc universālā noteicēja integrācijas pārbauda, vai zīmējums tam atbilst.
+- **Pielaides** ir noklusējums; vadītājs tās maina ([līgums](ROUTE-DATA-CONTRACTS.md)).
 
 Papildu mācību saturs, kas jau ir Route pusē: koordinātu noteicēja divu metožu attēli un soļi dzinējā (`engine/instruments/methods.js`, `method-slides.js`) un RouteWrite metodiskie skaidrojumi pēc vērtējuma. Tie pieder tēmai `coordinates`.
 
@@ -70,6 +82,8 @@ Pārņem tikai materiālus, kas faktiski ir repozitorijā (2. sadaļa). Trūksto
 6. Vecās lapas V1 un V2 paliek savā vietā.
 
 ## 5. Attēlu un karšu tiesības
+
+**Neviens no šiem attēliem jaunajā bibliotēkā nav lietots** (izņemot dzinēja instrumentus): karte, ainava, apzīmējumi un shēmas ir zīmētas ar kodu (`terrain.js`, `pictures.js`), un `pannellum` vairs nav vajadzīgs. Tabula paliek vecajām V1 un V2 lapām.
 
 Izcelsme nav dokumentēta nevienam no šiem attēliem. Pirms publicēšanas RouteDemo tā jānoskaidro (`L10`) vai attēls jāaizstāj.
 

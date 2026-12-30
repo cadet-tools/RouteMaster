@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="RouteDemo">
+  <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="12" y="14" width="40" height="27" rx="3" stroke-width="3.5"/>
+    <path d="M32 41V46M24 51L32 46 40 51" stroke-width="3.5"/>
+    <path d="M19 34L27 25 34 30 44 20" stroke="currentColor" stroke-width="3.5"/>
+  </g>
+</svg>

@@ -1,7 +1,7 @@
 // Vienīgā Route vadītāja pamācība (docs/USER-GUIDE.md). Šo saturu izmanto lapa «Ceļvedis», soļi uz īstajām pogām un dokuments.
 // Solis: [vieta, mērķis, darbība, ko darīt LV, EN, ko tas dod LV, EN, papildu].
-//   vieta    m: RouteMaster, c: RouteCards, k: RouteCheck, r: RouteMap Studio, g: RouteGo; aiz kola lapa vai sadaļa
-//   mērķis   CSS; «a~Teksts|Text» meklē pēc pogas uzraksta; « || » atdala rezerves mērķus
+//   vieta    m: RouteMaster, c: RouteCards, k: RouteCheck, r: RouteMap Studio, g: RouteGo, t: RouteTools, d: RouteDemo, l: mācību tēmas; aiz kola lapa vai sadaļa
+//   mērķis   CSS; «a~Teksts|Text» meklē pēc pogas uzraksta; « || » atdala rezerves mērķus; «board>» meklē RouteDemo tāfelē
 //   darbība  click = nospiest izcelto, form = nosūtīt aizpildīto, fill = aizpildīt, see = apskatīt
 //   papildu  done: pogas nav, ja solis jau ir izdarīts
 const routeGuideContent = (() => {
@@ -16,6 +16,7 @@ const routeGuideContent = (() => {
         ['run', 'Nodarbība', 'Session', 'Sāc uzdevumu klātienē vai attālināti un tiec galā ar apturētu darbu.', 'Start the task in person or remotely and handle a stopped work.'],
         ['results', 'Rezultāti', 'Results', 'Saņem darbus, pārskati, apstiprini un parādi dalībniekiem.', 'Receive, review, approve and show the results.'],
         ['data', 'Ierīces un dati', 'Devices and data', 'Vairākas ierīces, rezerves kopija un iestatījumi.', 'Several devices, backup and settings.'],
+        ['lesson', 'Teorija un tāfele', 'Theory and board', 'Instrumenti, kalkulatori, tāfele un mācību tēmas.', 'Instruments, calculators, the board and learning topics.'],
         ['trouble', 'Ja kaut kas nestrādā', 'If something does not work', 'Biežākās situācijas un ko darīt.', 'Common situations and what to do.']
     ].map(([id, lv, en, aboutLv, aboutEn]) => ({ id, name: [lv, en], about: [aboutLv, aboutEn] }));
 
@@ -359,6 +360,81 @@ const routeGuideContent = (() => {
                 s('m:settings', '#language-pref', 'see', 'Šeit maini valodu un izskatu.', 'Change the language and appearance here.', 'Izvēle attiecas uz visiem Route rīkiem šajā pārlūkā.', 'It applies to all Route tools in this browser.')
             ] },
 
+        { id: 'tools-compass', block: 'lesson', tool: 'RouteTools', title: ['Atver kompasu, pagriez un nofiksē', 'Open the compass, turn it and lock it'],
+            goal: ['Kompass būs uz kartes, pagriezts vajadzīgajā virzienā un nofiksēts.', 'The compass will be on the map, turned as needed and locked.'],
+            words: 'kompass kompasu instruments instrumenti lineāls transportieris bloķēt nofiksēt griezt azimuts izmērīt leņķi', wordsEn: 'compass instrument instruments ruler protractor lock turn rotate azimuth measure angle',
+            steps: [
+                s('t:', '#rtool-rail [data-tool=compass]', 'click', 'Nospied «Kompass».', 'Press “Compass”.', 'Tāpat atver koordinātu noteicēju, lineālu un transportieri. Vienlaikus var būt atvērti vairāki.', 'The coordinate scale, ruler and protractor open the same way. Several can be open at once.'),
+                s('t:', '#rtool-canvas', 'see', 'Pārvelc kompasu un pagriez pamatni un skalu.', 'Drag the compass and turn the baseplate and the scale.', 'Apaļie rokturi griež pamatni un skalu. Uz tastatūras tos griež bultiņas, ar Shift smalkāk. Telefonā griež arī ar diviem pirkstiem.', 'The round handles turn the baseplate and the scale. Arrow keys turn them too, finer with Shift. On a phone you can also use two fingers.'),
+                s('t:', '[data-fit=compass]', 'click', 'Nospied «Pēc kartes».', 'Press “Fit to map”.', 'Kompasa mala kļūst tikpat gara kā kartē: 1 km uz kompasa ir 1 km kartē.', 'The compass edge matches the map: 1 km on the compass is 1 km on the map.', DONE),
+                s('t:', '[data-rtool-lock=compass]', 'click', 'Nospied «Bloķēt».', 'Press “Lock”.', 'Vari nofiksēt pamatni, skalu, vietu vai izmēru, lai tos nejauši neizkustinātu.', 'You can lock the baseplate, scale, place or size so that nothing moves by accident.'),
+                s('t:', '[data-reading]', 'see', '«Nolasījums» parāda azimutu ciparos.', '“Reading” shows the azimuth in numbers.', 'Rādot kompasu grupai, to vari paslēpt, lai dalībnieki nolasa paši. RouteWrite uzdevumā šādas pogas nav.', 'Hide it when you show the compass to a group, so that they read it themselves. A RouteWrite task has no such button.')
+            ] },
+        { id: 'tools-coordinates', block: 'lesson', tool: 'RouteTools', title: ['Nosaki koordinātas ar koordinātu noteicēju', 'Find coordinates with the coordinate scale'],
+            goal: ['Varēsi parādīt abas precīzās metodes uz jebkuras kartes ar režģi.', 'You can show both precise methods on any map with a grid.'],
+            words: 'koordinātas koordinātu noteicējs nolasīt noteikt metode režģis kvadrāts lks mgrs parādīt kā', wordsEn: 'coordinates coordinate scale read find method grid square lks mgrs show how',
+            steps: [
+                s('t:', '#rtool-rail [data-tool=coordinateScale]', 'click', 'Nospied «Koordinātu noteicējs».', 'Press “Coordinate scale”.', 'Tas atveras uz demonstrācijas lapas 1:25 000.', 'It opens on the 1:25 000 demonstration sheet.'),
+                s('t:', '#rtool-grid', 'fill', 'Izvēlies režģi.', 'Choose the grid.', 'LKS-92, MGRS vai simulēts mācību režģis nelielai teritorijai.', 'LKS-92, MGRS or a simulated training grid for a small area.', DONE),
+                s('t:', '[data-methods=coordinateScale]', 'click', 'Nospied «Metode».', 'Press “Method”.', 'Redzi abas metodes soli pa solim. Izvēlētā pati nofiksē instrumentu pareizā leņķī.', 'You see both methods step by step. The chosen one locks the instrument at the right angle.'),
+                s('t:', 'dialog[open]', 'see', 'Izvēlies metodi vai aizver logu.', 'Choose a method or close the window.', 'Tad pievelc instrumentu punktam un nolasi vispirms uz austrumiem, tad uz ziemeļiem.', 'Then drag the instrument to the point and read easting first, then northing.', DONE)
+            ] },
+        { id: 'tools-calc', block: 'lesson', tool: 'RouteTools', title: ['Aprēķini mērogu, pārsoļus, laiku un leņķus', 'Calculate scale, paces, time and angles'],
+            goal: ['Būs aprēķins ar formulu, ko vari parādīt grupai.', 'You will have a calculation with its formula to show the group.'],
+            words: 'kalkulators kalkulatori aprēķināt rēķināt pārsoļi soļi mērogs attālums dabā laiks ātrums mil grādi deklinācija konverģence pārrēķināt', wordsEn: 'calculator calculate paces steps scale ground distance time speed mils degrees declination convergence convert',
+            steps: [
+                s('t:', 'body:has(#rtool-side[hidden]) #rtool-rail [data-tool=calculators]', 'click', 'Nospied «Kalkulatori».', 'Press “Calculators”.', 'Panelis atveras blakus kartei. Vēlreiz nospiežot, tas aizveras. Tie paši kalkulatori ir arī RouteDemo.', 'The panel opens next to the map and closes when pressed again. RouteDemo has the same calculators.', DONE),
+                s('t:', '#rcalc-choice', 'fill', 'Izvēlies, kas jāaprēķina.', 'Choose what to calculate.', 'Attālumi un mērogs, pārsoļi, laiks, leņķa vienības, pretējais virziens, direkcijas leņķis, azimuts un koordinātas.', 'Distances and scale, paces, time, angle units, back bearing, grid bearing, azimuth and coordinates.'),
+                s('t:', '#rtool-side .rcalc-result || #rtool-side output || #rtool-side', 'see', 'Ieraksti skaitļus. Rezultāts parādās uzreiz.', 'Enter the numbers. The result appears at once.', 'Zem tā ir formula ar taviem skaitļiem.', 'Below it is the formula with your numbers.')
+            ] },
+        { id: 'demo-board', block: 'lesson', tool: 'RouteDemo', title: ['Iekārto tāfeli vai projektoru', 'Set up a board or projector'],
+            goal: ['Pogas būs labi redzamas no attāluma, un rīkjosla netraucēs kartei.', 'The buttons can be seen from a distance and the toolbar is out of the way.'],
+            words: 'tāfele tāfeli projektors interaktīvā ekrāns lielas pogas pilnekrāns rīkjosla teorija stāstīt demonstrēt klasē', wordsEn: 'board whiteboard projector interactive screen large buttons full screen toolbar theory demonstrate classroom',
+            steps: [
+                s('d:', '.rdemo-size', 'see', 'Ar «+» un «−» iestati pogu izmēru.', 'Set the button size with “+” and “−”.', 'Tāfelei parasti der 150 %. Izvēle paliek šajā ierīcē.', '150 % usually suits a board. The choice stays on this device.'),
+                s('d:', 'board>#dock-drag-handle', 'see', 'Pārvelc rīkjoslu, kur ērti.', 'Drag the toolbar where it suits you.', 'Velkot redzi, kur tā nolaidīsies. Vietu izvēlas arī ar bultiņām ekrāna malās. Tur var ieslēgt arī automātisku paslēpšanu.', 'While dragging you see where it will land. The arrows at the screen edges choose the place too, and can turn on auto-hide.'),
+                s('d:', 'board>#btn-dim-toggle', 'see', '«Tumšot» padara karti tumšāku.', '“Dim” makes the map darker.', 'Tad instrumenti ir labāk redzami. Drukā tas neparādās.', 'The instruments are then easier to see. It does not show in print.'),
+                s('d:', 'board>#toggleFullscreen', 'see', 'Ar «Pilnekr.» tāfele aizņem visu ekrānu.', '“Full scr.” gives the board the whole screen.', 'Ar Esc atgriezies. Pēc lapas pārlādes karte, skats un instrumenti ir tādi, kā atstāji.', 'Esc brings you back. After a reload the map, view and instruments are as you left them.')
+            ] },
+        { id: 'demo-map', block: 'lesson', tool: 'RouteDemo', title: ['Atver karti tāfelē', 'Open a map on the board'],
+            goal: ['Tāfelē būs tava karte ar koordinātām, režģi un, ja vajag, punktiem.', 'Your map will be on the board with coordinates, a grid and points if needed.'],
+            words: 'karte karti tāfelē atvērt studio saglabāta pdf attēls tiešsaistes slāņi parādīt projektorā', wordsEn: 'map board open studio saved pdf image online layers show projector',
+            steps: [
+                s('d:', '#rdemo-maps', 'click', 'Nospied «Kartes».', 'Press “Maps”.', 'Te ir tavas RouteMap Studio kartes un to publicētās versijas.', 'Your RouteMap Studio maps and their published versions are here.'),
+                s('d:', 'dialog[open] .rdemo-maps', 'see', 'Izvēlies «Ar punktiem» vai «Tikai karti».', 'Choose “With points” or “Map only”.', 'Tāfele atver kartes kopiju, tāpēc karte RouteMap Studio nemainās.', 'The board opens a copy, so the map in RouteMap Studio does not change.', DONE),
+                s('d:', 'dialog[open] .rdemo-quick', 'see', 'Var atvērt arī demonstrācijas lapu vai savu failu.', 'You can also open the demonstration sheet or your own file.', 'Attēls vai PDF paliek šajā ierīcē. Lai tam būtu koordinātas, kalibrē to RouteMap Studio vai tāfeles panelī «Lokālā karte». Tad aizver logu.', 'The image or PDF stays on this device. To give it coordinates, calibrate it in RouteMap Studio or in the board’s “Local map” panel. Then close the window.', DONE),
+                s('d:', 'board>#toggleOnlineMap', 'see', '«Tiešsaiste» ieslēdz karti no interneta.', '“Online” turns on an internet map.', 'Kartes veidu un takas izvēlas «Slāņos», vietu atrod ar lupu. Bez interneta strādā demonstrācijas lapa, tavi faili un visi instrumenti.', 'Choose the map type and trails in “Layers”, find a place with the magnifier. Without internet the demonstration sheet, your files and all instruments still work.')
+            ] },
+        { id: 'demo-tools', block: 'lesson', tool: 'RouteDemo', title: ['Rādi instrumentus un maršrutu tāfelē', 'Show instruments and a route on the board'],
+            goal: ['Grupa redzēs, kā mēra leņķi un attālumu un kā veidojas maršruts.', 'The group will see how to measure an angle and distance and how a route is built.'],
+            words: 'tāfele kompass protraktors lineāls rādīt kontrolpunkti posmi režģis drukāt koplietot qr zīmēt', wordsEn: 'board compass protractor ruler show control points legs grid print share qr draw',
+            steps: [
+                s('d:', 'board>#tools-picker [data-tool=compass]', 'click', 'Nospied «Kompass».', 'Press “Compass”.', 'Joslā parādās kompasa pogas. Ja instruments jau ir atvērts, citu izvēlas pie tā nosaukuma.', 'The bar shows the compass buttons. If an instrument is open already, choose another by its name.', DONE),
+                s('d:', 'board>#lockRotationMode', 'see', 'Pagriez kompasu un nospied «Bloķēt».', 'Turn the compass and press “Lock”.', 'Peles rullītis maina izmēru, Shift + rullītis griež pamatni, Ctrl + rullītis skalu. Uz skārienekrāna lieto divus pirkstus. Divi klikšķi uz «Bloķēt» nofiksē visu.', 'The wheel changes the size, Shift + wheel turns the baseplate, Ctrl + wheel the scale. Use two fingers on a touch screen. Double-click “Lock” to lock everything.', DONE),
+                s('d:', 'board>#fitCompass', 'see', '«Pēc kartes» pielāgo instrumentu kartes mērogam.', '“Fit to map” matches the instrument to the map scale.', 'Tad ar kompasa malu var mērīt attālumu ekrānā.', 'The compass edge then measures distance on the screen.', DONE),
+                s('d:', 'board>#btn-points-toggle', 'click', 'Nospied «Kontrolp.».', 'Press “Points”.', 'Panelī liec punktus, izvēlies simbolus un krāsas. Zemāk ir posmu leņķi, attālumi, laika plāns un zonas.', 'Place points and choose symbols and colours in the panel. Below are the leg angles, distances, time plan and zones.'),
+                s('d:', 'board>#btn-grid-toggle', 'see', '«Režģis» ieslēdz LKS-92, MGRS vai simulētu režģi.', '“Grid” turns on LKS-92, MGRS or a simulated grid.', 'Pie simulētā režģa tāfelē vienmēr ir zīme, ka koordinātas ir izdomātas.', 'With a simulated grid the board always shows a sign that the coordinates are made up.'),
+                s('d:', 'board>#btn-print', 'see', '«Drukāt» izveido PDF precīzā mērogā.', '“Print” makes a PDF at an exact scale.', 'Var pievienot punktus un kompasu. Blakus «Koplietot» ir saite un QR uz to pašu tiešsaistes kartes vietu.', 'Points and the compass can be included. “Share” next to it gives a link and QR to the same place on the online map.')
+            ] },
+        { id: 'demo-topic', block: 'lesson', tool: 'RouteDemo', title: ['Parādi mācību tēmu un atgriezies pie kartes', 'Show a learning topic and return to the map'],
+            goal: ['Teoriju un interaktīvo attēlu parādīsi tajā pašā tāfelē.', 'You will show the theory and the interactive picture on the same board.'],
+            words: 'teorija mācību tēma materiāls materiāli azimuts mērogs apzīmējumi direkcijas leņķis koordinātas stundā izskaidrot slaidi', wordsEn: 'theory learning topic material materials azimuth scale symbols grid bearing coordinates lesson explain slides',
+            steps: [
+                s('d:', 'board>#btn-macibu-vide', 'click', 'Nospied «Mācību vide».', 'Press “Learning”.', 'Te ir sešas tēmas: topogrāfiskās kartes, apzīmējumi, mērogs, azimuts, direkcijas leņķis un koordinātas.', 'There are six topics: topographic maps, symbols, scale, azimuth, grid bearing and coordinates.'),
+                s('d:', 'board>#macibu-vide-menu [data-topic=merogs-attalumi]', 'click', 'Izvēlies tēmu.', 'Choose a topic.', 'Katrā ir teorija, demonstrācija, piemēri, treniņš un pašpārbaude.', 'Each has theory, a demonstration, examples, practice and a self-test.', DONE),
+                s('d:', 'board>#btn-macibu-vide', 'click', 'Vēlreiz nospied pogu ar tēmas nosaukumu.', 'Press the button with the topic name again.', 'Izvēlnē var pāriet uz citu tēmu.', 'The menu can also switch to another topic.'),
+                s('d:', 'board>#macibu-menu-back', 'click', 'Nospied «Atgriezties pie kartes».', 'Press “Back to the map”.', 'Karte, punkti un instrumenti ir tādi, kā atstāji.', 'The map, points and instruments are as you left them.', DONE)
+            ] },
+        { id: 'learn-task', block: 'lesson', tool: 'RouteDemo', title: ['Ģenerē uzdevumu un parādi risinājumu', 'Generate a task and show the solution'],
+            goal: ['Grupai būs jauns piemērs, un risinājumu parādīsi tad, kad vajag.', 'The group gets a new example, and you reveal the solution when you want.'],
+            words: 'ģenerēt uzdevums piemērs piemēri demonstrēt risinājums atbilde pašpārbaude treniņš vingrinājums nejauši', wordsEn: 'generate task example examples demonstrate solution answer self-test practice exercise random',
+            steps: [
+                s('l:scale/examples', '.learn-prompt', 'see', 'Šeit ir jauns piemērs.', 'Here is a new example.', 'Skaitļi katru reizi ir citi. Tēmu maina kreisajā pusē, telefonā augšā.', 'The numbers differ every time. Change the topic on the left, or at the top on a phone.'),
+                s('l:scale/examples', '[data-reveal]', 'click', 'Kad grupa ir atbildējusi, nospied «Parādīt atbildi».', 'When the group has answered, press “Show the answer”.', 'Risinājums parādās pa soļiem.', 'The solution appears step by step.'),
+                s('l:scale/examples', '[data-next]', 'click', 'Nospied «Nākamais piemērs».', 'Press “Next example”.', 'Piemērus nekur nesaglabā, un tie nav dalībnieku rezultāti.', 'Examples are not saved anywhere and are not participant results.'),
+                s('l:scale/examples', '[data-part=test]', 'see', '«Pašpārbaudē» ir 10 jautājumi.', '“Self-test” has 10 questions.', 'Labākais rezultāts paliek tikai šajā ierīcē. Vadītājam to nesūta.', 'The best result stays on this device only. It is not sent to the instructor.')
+            ] },
+
         { id: 'no-camera', block: 'trouble', title: ['Kamera neieslēdzas', 'The camera does not start'], goal: ['Darbu varēsi saņemt arī bez kameras.', 'You can receive a work without a camera.'],
             words: 'kamera neieslēdzas nestrādā nevar noskenēt melns ekrāns atļauja qr nelasa', wordsEn: 'camera does not start not working cannot scan black permission',
             notes: [['Pārlūka adreses joslā atļauj kameru un spied «Sākt skenēšanu» vēlreiz. Ja kameru lieto cita programma, aizver to.', 'Allow the camera in the browser’s address bar and press “Start scanning” again. If another program uses the camera, close it.'],
@@ -417,5 +493,7 @@ const routeGuideContent = (() => {
     ];
     // Kas jau jābūt, pirms scenāriju var izpildīt, un kurš scenārijs to izveido.
     const needs = { card: 'card', map: 'map-online', works: 'receive' };
-    return { blocks, scenarios, planned, needs };
+    // Moduļi, kas šajā būvē ir, bet kopīgajā izvēlnē vēl nav (docs/ROUTETOOLS-ROUTEDEMO-STATUS.md). Vērtību ieraksta būve.
+    const built = [];
+    return { blocks, scenarios, planned: planned.filter(x => !built.includes(x.name)), needs, built };
 })();

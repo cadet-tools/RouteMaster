@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 
-const site = process.argv[2].replace(/\/$/, ''), phrase = process.env.TEST_PHRASE, routePlay = process.env.TEST_ENV === 'routeplay', separate = routePlay || process.env.TEST_ENV === 'routego';
-const play = routePlay ? ['/RouteMaster/routeplay/', '/RouteMaster/routeplay/demo/'] : [];
+const site = process.argv[2].replace(/\/$/, ''), phrase = process.env.TEST_PHRASE, which = process.env.TEST_ENV || '', separate = !!which;
+const play = which === 'routeplay' ? ['/RouteMaster/routeplay/', '/RouteMaster/routeplay/demo/'] : [], demo = which === 'demo';
+const board = demo ? ['/RouteMaster/routetools/', '/RouteMaster/routedemo/', '/RouteMaster/routedemo/board/', '/RouteMaster/learning/'] : [];
 // 429 comes from Cloudflare, not from worker.mjs (which gives it only for /ieeja): waiting or repeating does not help.
 // Every answer of worker.mjs has x-robots-tag. A 404 without it is Cloudflare's own: for the first minutes some of its servers
 // do not know a new address yet, so ask again, at most two minutes in all. A 404 from worker.mjs is never repeated.
@@ -32,7 +33,7 @@ for (let good = 0, tries = 0; good < 10 && tries < 90; tries++) {
     await new Promise(done => setTimeout(done, status === 401 ? 200 : 2000));
 }
 
-for (const path of ['/', '/versija.json', '/RouteMaster/', '/RouteMaster/routemap/engine.js', '/RouteMaster/routecards/', '/v2/', '/v2/versija.json', '/RouteMaster/routego/', '/RouteMaster/routego/run/', ...play, '/server/exec', '/pasts', '/pasts.json'])
+for (const path of ['/', '/versija.json', '/RouteMaster/', '/RouteMaster/routemap/engine.js', '/RouteMaster/routecards/', '/v2/', '/v2/versija.json', '/RouteMaster/routego/', '/RouteMaster/routego/run/', ...play, '/RouteMaster/routedemo/board/pack.json', '/RouteMaster/routedemo/board/index.html', '/server/exec', '/pasts', '/pasts.json'])
     assert.equal((await ask(path)).status, 401, path + ' must be closed');
 assert.equal((await ask('/server/exec', { method: 'POST', body: '{"action":"inbox.create"}' })).status, 401);
 assert.equal((await ask('/', { headers: { cookie: 'route_test=9999999999999.' + '0'.repeat(64) } })).status, 401, 'a made-up ticket');
@@ -42,7 +43,10 @@ const files = (await readdir(folder, { recursive: true, withFileTypes: true })).
     .map(f => '/' + (f.parentPath + '/' + f.name).split('/dist-test/site/')[1].replace(/^\/+/, ''));
 assert.ok(files.length > 300, 'the build is complete');
 for (let i = 0; i < files.length; i += 25) await Promise.all(files.slice(i, i + 25).map(async path => {
-    const { status } = await ask(path.split('/').map(encodeURIComponent).join('/'));
+    const read = async () => (await ask(path.split('/').map(encodeURIComponent).join('/'))).status;
+    let status = await read();
+    // An icon that is new in this version is missing (404) until the version reaches every server. A closed file is never asked twice.
+    for (let tries = 0; !local && open.test(path) && status === 404 && tries < 45; tries++) { await new Promise(done => setTimeout(done, 2000)); status = await read(); }
     assert.equal(status, open.test(path) ? 200 : 401, path);
 }));
 // Addresses made to look like an open file do not open a closed one.
@@ -67,17 +71,17 @@ const headers = { cookie: entered.headers.get('set-cookie').split(';')[0] };
 
 const { release, lock } = { release: (await readFile(new URL('../scripts/build-test-site.mjs', import.meta.url), 'utf8')).match(/const release = '(\d+\.\d+)/)[1], lock: JSON.parse(await readFile(new URL('../engine.lock.json', import.meta.url), 'utf8')) };
 const readVersion = async () => (await ask('/versija.json', { headers })).json();
-// The previous version answers the closed-door checks above just as well, so the new one needs its own wait: five answers
-// in a row, at most about two minutes. If it never arrives, the check below fails as before.
-if (process.env.EXPECT_COMMIT) for (let good = 0, tries = 0; good < 5 && tries < 60; tries++) {
+// The previous version answers the closed-door checks above just as well, so the new one needs its own wait: twenty answers
+// in a row (about eight seconds, because servers switch one by one), at most about two minutes. If it never arrives, the check below fails as before.
+if (process.env.EXPECT_COMMIT) for (let good = 0, end = Date.now() + 120e3; good < 20 && Date.now() < end;) {
     const now = await readVersion().catch(() => null);
     good = now?.commit && process.env.EXPECT_COMMIT.startsWith(now.commit) ? good + 1 : 0;
-    await new Promise(done => setTimeout(done, good ? 200 : 2000));
+    await new Promise(done => setTimeout(done, good ? 300 : 2000));
 }
 const version = await readVersion();
 assert.ok(version.version.startsWith(release + '.') && version.engine === lock.version, JSON.stringify(version));
 if (process.env.EXPECT_COMMIT) assert.ok(process.env.EXPECT_COMMIT.startsWith(version.commit), 'the newest commit is online');
-for (const path of ['/', '/RouteMaster/', '/RouteMaster/routemap/', '/RouteMaster/routecards/', '/RouteMaster/routecheck/', '/RouteMaster/routewrite/', '/RouteMaster/routego/', '/RouteMaster/routego/run/', ...play, ...(separate ? [] : ['/v2/'])]) {
+for (const path of ['/', '/RouteMaster/', '/RouteMaster/routemap/', '/RouteMaster/routecards/', '/RouteMaster/routecheck/', '/RouteMaster/routewrite/', '/RouteMaster/routego/', '/RouteMaster/routego/run/', ...play, ...board, ...(separate ? [] : ['/v2/'])]) {
     const page = await ask(path, { headers });
     assert.equal(page.status, 200, path); assert.match(await page.text(), /<html/, path);
 }
