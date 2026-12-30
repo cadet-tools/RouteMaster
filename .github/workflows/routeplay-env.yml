@@ -62,4 +62,4 @@ jobs:
           SITE: ${{ steps.deploy.outputs.url }}
         run: |
           export ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium)
-          for test in play-flow go-flow go-modes go-settings go-rules go-tools; do node test-env/run-test.cjs "$SITE" "tests/$test.cjs"; done
+          for test in play-flow play-checks go-flow go-modes go-settings go-rules go-tools go-check; do node test-env/run-test.cjs "$SITE" "tests/$test.cjs"; done
