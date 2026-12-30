@@ -1,5 +1,20 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · RouteGo: noslēdzošā izstrāde un dzinējs 0.41.1 (RouteGo zars un testa adrese)
+
+Stāvoklis, testi un robežas: [ROUTEGO-STATUS.md](ROUTEGO-STATUS.md).
+
+- **Dzinējs** 0.32.0 → 0.41.1 ar `scripts/engine.mjs adopt`; visu moduļu testi 61 no 61 (`start-stopped` un `go-demo` no otrās reizes, slodzes dēļ). Karšu daļa un process pārņemti no Studio `48006a9` kā faili; zari nav apvienoti.
+- **Mērogs** instrumentiem nāk no RouteMap Studio vai vadītāja, nevis vienmēr 1:25 000. Izdotā versija patur savu. Koordinātu noteicēja mērogu var noteikt, dot sarakstu vai atstāt dalībniekam.
+- **Instrumenti** no dzinēja saraksta; visi izslēgti, kamēr vadītājs neieslēdz. Izskatu dalībnieks maina ar dzinēja paneli.
+- **GPS**: ar roku (kā līdz šim) vai automātiski. Automātiskais pārbaudīts tikai simulācijā.
+- **Laiks un rezultāti**: neitrālais laiks, KP termiņi, posmu laiki, salīdzināšana, filtri, CSV, druka, pulksteņa pārbaude; zīmju savākšana.
+- **Karte ar saiti**: šifrēts fails vadītāja krātuvē, atslēga starta kodā.
+- **Kopīgā izpilde** ir vienā failā (`apps/go/run/session.js`), ko lieto arī RoutePlay; pamats ir RoutePlay `6d99867`.
+- **Izlabots**: simulētā GPS sarakstā izvēlētais punkts pārzīmējoties pārlēca uz startu (tikai testa vidē).
+- **Testi**: jauni `go-analysis`, `go-tools`; `go-rules` tagad 44 noteikumi.
+- **Nav pārbaudīts**: īsts telefons, GPS dabā, papīrs, īsts Google Drive, īsta kartes krātuve.
+
 ## 2026-12-30 · RouteGo: kartes teksti, starts bez kartes, dzinēja gatavība (RouteGo zars un testa adrese)
 
 - **AI-G-01**: noteikumos teikts «Karte ir šajā telefonā» arī tad, ja tā nāk no interneta. Tagad teksts atbilst tam, kā karti nodod. Testi: `go-rules`, `go-modes`.

@@ -101,7 +101,7 @@ const course = (routeId, rules) => m.newCourse({ name: 'Tests', published, route
     // `v` 2 tikai tad, ja noteikumu lieto; citādi ieraksts ir tāds pats kā agrāk. Citi `v` 2 lauki pieder jaunākai programmai.
     const raw = id => JSON.parse(storage.getItem('route-suite:v1:go-course:' + id)); assert.deepEqual([raw(gps.id).v, 'autoGps' in raw(gps.id).rules, raw(auto.id).v, raw(auto.id).rules.autoGps], [1, false, 2, true]);
     assert.deepEqual([m.compactTask(gi.task).v, m.compactTask(auT).v, m.compactTask(auT).r.autoGps, m.resultOf(gi.task, { ...gr, finishSec: 1 }, T).v], [1, 2, true, 1]);
-    for (const v of [1, 2]) assert.throws(() => m.validateCourse({ ...raw(auto.id), v, rules: { ...raw(auto.id).rules, showNext: true } }), e => e.code === (v > 1 ? 'newer' : 'invalid'));
+    for (const v of [1, 2]) assert.throws(() => m.validateCourse({ ...raw(auto.id), v, rules: { ...raw(auto.id).rules, velJaunaks: true } }), e => e.code === (v > 1 ? 'newer' : 'invalid'));
 
     // Izdotā versija nemainās, kods paliek, kopijai ir savi kodi.
     const edited = m.copy(base); edited.name = 'Cits'; edited.stops[1].points = 5;

@@ -18,8 +18,10 @@ const routeGoDemo = (() => {
             rules: { mode: 'score', who: 'team', check: 'any', map: 'digital', durationMin: 15, limitMin: 20, penalty: 5, dqMin: 10, showPosition: true }, points: { 31: 10, 32: 20, 33: 30, 34: 20, 35: 10 }, must: ['33'], note: 'Paraugs. Obligāts ir 33.' },
         { kind: 'time', name: '5. Laiks, sodi un diskvalifikācija', group: 0, stops: 'S 31 32 F', shows: 'Laiks ir 1 minūte. Sods: 1 punkts par kavējuma minūti, 2 par neapmeklētu KP, 1 par nepareizu secību; pēc 5 minūtēm diskvalificē.',
             rules: { map: 'digital', durationMin: 1, penalty: 1, missPenalty: 2, wrongOrder: 'penalty', orderPenalty: 1, dqMin: 5 }, points: { 31: 5, 32: 5 }, note: 'Paraugs ar tīšām īsu laiku.' },
-        { kind: 'file', name: '6. Karte no attēla, bez interneta', group: 1, stops: 'S 34 35 F', image: true, shows: 'Kartes fails paliek telefonā un strādā lidmašīnas režīmā. Instrumenti: kompass, koordinātu noteicējs, lineāls, transportieris.',
-            rules: { check: 'any', map: 'digital', durationMin: 30, showPosition: true, tools: ['compass', 'coordinateScale', 'ruler', 'protractor'] }, note: 'Paraugs. Kartes zīmējums ir izdomāts.' }
+        { kind: 'calm', name: '5A. Neitrālais laiks un KP termiņš', group: 0, stops: 'S 31 32 F', shows: 'Pēc 31 pulkstenis stāv līdz nākamajai atzīmei, bet ne ilgāk par 5 minūtēm. 32 jāatzīmē 3 minūtēs; vēlāk ieskaita ar 1 punkta sodu.',
+            rules: { map: 'digital', durationMin: 30 }, points: { 31: 5, 32: 5 }, neutral: { 31: 5 }, by: { 32: 3 }, note: 'Paraugs. Pie 31 ir pārtraukums.' },
+        { kind: 'file', name: '6. Karte no attēla, bez interneta', group: 1, stops: 'S 34 35 F', image: true, shows: 'Kartes fails paliek telefonā un strādā lidmašīnas režīmā. Četri instrumenti mērogā 1 : 5000; koordinātu noteicēja mērogu izvēlas dalībnieks.',
+            rules: { check: 'any', map: 'digital', durationMin: 30, showPosition: true, tools: ['compass', 'coordinateScale', 'ruler', 'protractor'], reader: 'list:5000,10000,25000' }, note: 'Paraugs. Kartes zīmējums ir izdomāts.' }
     ];
     const store = routeGoStore.create(localStorage), maps = routeMapStore.create({ storage: localStorage });
     const read = () => { try { const x = JSON.parse(localStorage.getItem(KEY)); return x && Array.isArray(x.sets) ? x : { sets: [], checks: {} }; } catch { return { sets: [], checks: {} }; } };
@@ -56,7 +58,7 @@ const routeGoDemo = (() => {
             source = { kind: 'image', assetId, sha256, fileName: 'paraugs.png', page: null, widthPx: 1000, heightPx: 800, georef: 'calibrated', rights: { ...rights, attribution: 'RouteGo paraugs' }, calibration: { grid: 'lks92', pairs: [at(0, 0), at(1000, 0), at(1000, 800), at(0, 800)], checks: [], residualM: 0 } };
         }
         const p = routeMapModel.blankProject({ id: 'demo-map-' + (picture ? 'file' : 'net') + '-' + stamp, name: picture ? 'Paraugs: karte no attēla' : 'Paraugs: karte ar GPS vietām', source, now });
-        if (picture) p.grid = { type: 'lks92', stepM: 100 };
+        if (picture) { p.grid = { type: 'lks92', stepM: 100 }; p.view = { ...p.view, taskScale: 5000 }; }
         const used = new Set(courses.flatMap(c => c.stops.split(' ')));
         p.points = Object.entries(PLACES).filter(([name]) => used.has(name)).map(([name, spot]) => ({ id: 'p' + name, name, role: name === 'S' ? 'start' : name === 'F' ? 'finish' : 'control', symbol: name === 'S' ? 'triangle' : name === 'F' ? 'double' : 'circle', legend: spot[2], code: '', notes: 'Izdomāta vieta',
             pos: picture ? { space: 'image', x: 500 + spot[0], y: 400 - spot[1] } : { space: 'wgs84', ...place(center, spot) } }));
@@ -69,7 +71,7 @@ const routeGoDemo = (() => {
         const snapshot = version.snapshot, r = course.rules;
         const places = Object.fromEntries(snapshot.points.filter(p => course.stops.some(s => s.pointId === p.id)).map(p => [p.id, mapEngine.placeToLatLng(snapshot, p.pos)]));
         const { data, text } = routeMapParticipant.from(model.courseMap(version, course), { show: { points: r.showPoints, names: r.showNames, route: r.showRoute && r.mode === 'order', grid: snapshot.participantView.grid }, routeId: 'go' });
-        return store.newIssue(course.id, { snapshot, context: { activity: ACTIVITY, group: GROUPS[group][0] }, inbox, places: model.usesGps(course) ? places : null, map: { id: data.id, h: await model.digest(text), c: ['zoom', 'pan'], s: 25000, ...(data.online && { m: data }) } });
+        return store.newIssue(course.id, { snapshot, context: { activity: ACTIVITY, group: GROUPS[group][0] }, inbox, places: model.usesGps(course) ? places : null, map: { id: data.id, h: await model.digest(text), c: ['zoom', 'pan'], s: maps.get(version.projectId).view?.taskScale || 25000, ...(data.online && { m: data }) } });
     }
     // Izdomāti rezultāti rogainingam, izgājuši cauri tai pašai atzīmju un vērtēšanas loģikai. Laiki minūtēs.
     async function results(item) {
@@ -91,7 +93,7 @@ const routeGoDemo = (() => {
         for (const c of COURSES) {
             const version = versions[+!!c.image], course = model.newCourse({ id: 'demo-' + c.kind + '-' + stamp, name: c.name, published: version, routeId: 'rt-' + c.kind, now: new Date(Date.now() - COURSES.indexOf(c) * 1000).toISOString(), rules: c.rules });
             course.note = c.note;
-            for (const s of course.stops) { const n = s.pointId.slice(1); if (c.points?.[n]) s.points = c.points[n]; s.must = !!c.must?.includes(n); }
+            for (const s of course.stops) { const n = s.pointId.slice(1); if (c.points?.[n]) s.points = c.points[n]; s.must = !!c.must?.includes(n); s.neutralMin = c.neutral?.[n] || 0; s.byMin = c.by?.[n] || 0; }
             store.add(course);
             const item = await issue(store.course(course.id), version, c.group, box?.id || null);
             if (c.kind === 'score') await results(item);

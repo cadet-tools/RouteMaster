@@ -30,7 +30,7 @@ flowchart LR
 - To izvieto tikai `.github/workflows/routego-env.yml` no zara `claude/project-thread-ul0i95`. `routemaster-tests` un publisko vidi tas neaiztiek.
 - Lieto to pašu `test-env/` kodu ar `TEST_ENV=routego`: savs `test-env/routego/wrangler.json` un sākumlapa, sava datu glabātuve, vienmēr iebūvētais serveris (īsto testa Apps Script nelieto), bez V2.
 - Piekļuves frāze ir tā pati, bet jāievada atsevišķi. Dalībnieki un izvietotāji to ievada vienreiz, **pirms** iet ārā: bez interneta ieejas lapa nestrādā.
-- Lapa `/RouteMaster/routego/paraugi/` sagatavo gatavas distances un rāda aprobācijas soļus; `sim.js` dalībnieka lapā simulē GPS, ja to ieslēdz paraugu lapā. Abus ieliek tikai `TEST_ENV=routego` būve.
+- Lapa `/RouteMaster/routego/paraugi/` sagatavo gatavas distances un rāda aprobācijas soļus; `sim.js` dalībnieka lapā simulē GPS, ja to ieslēdz paraugu lapā. Abus ieliek tikai būve ar `ROUTE_GO_DEMO=1`, ko ieslēdz `TEST_ENV=routego`.
 - Google sinhronizācija tur nestrādā, jo adrese nav Google klientā.
 - Pieprasījumu kvota ir kopīga visam kontam. Izmaiņas tikai dokumentos neko neizvieto.
 - Atslēgšana: izdzēst darbplūsmu un Cloudflare panelī Worker `routego-tests`.

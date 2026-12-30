@@ -6,7 +6,19 @@ const routeGoModel = (() => {
     // Bez viegli sajaucamām zīmēm, kā pārējos Route kodos.
     const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const MODES = ['order', 'free', 'score'], CHECKS = ['qr', 'gps', 'any'], ROLES = ['start', 'control', 'finish'], METHODS = ['qr', 'code', 'gps', 'button'];
-    const TOOLS = ['compass', 'coordinateScale', 'ruler', 'protractor'];
+    // Instrumentu sarakstu dod dzinējs (`mapEngine.instrumentRegistry`); te ir tikai tie, ko pazīst arī `v` 1. Jauns instruments distancē ir tikai tad, ja vadītājs to ieslēdzis.
+    const TOOLS = ['compass', 'coordinateScale', 'ruler', 'protractor'], isTool = x => typeof x === 'string' && /^[a-zA-Z][\w-]{0,39}$/.test(x), areTools = list => Array.isArray(list) && list.length <= 20 && list.every((x, i) => isTool(x) && list.indexOf(x) === i);
+    // RouteTools kalkulatori, ko vadītājs ļauj lietot; tos rāda RoutePlay.
+    const CALCS = ['ground', 'onmap', 'scale', 'pace', 'paces', 'paced', 'time', 'units', 'back', 'directions', 'place'];
+    // Mērogs, kas ir spēkā: 100 līdz 5 000 000, kā dzinēja noteicējiem.
+    const isScale = n => Number.isSafeInteger(n) && n >= 100 && n <= 5e6;
+    // Koordinātu noteicēja mērogu izvēlas: '' pats atbilst kartei, 'manual' dalībnieks ieraksta, 'fixed:25000' vadītājs, 'list:25000,50000' dalībnieks no saraksta.
+    function readerRule(text) {
+        if (text === '') return null;
+        if (text === 'manual') return { m: 'manual' };
+        const [, m, all] = /^(fixed|list):(\d+(?:,\d+)*)$/.exec(text) || [], a = (all || '').split(',').map(Number);
+        return m && a.every((n, i) => isScale(n) && a.indexOf(n) === i) && (m === 'fixed' ? a.length === 1 : a.length > 1 && a.length <= 12) ? { m, a } : undefined;
+    }
     // Saglabātā vai uzdevumā izlaista lauka nozīme. Šīs vērtības nemaina nekad, citādi mainītos jau izdotas distances.
     const BASE = {
         mode: 'order', check: 'qr', radiusM: 30, accuracyM: 35, durationMin: 60, limitMin: 0, penalty: 1, dqMin: 0, who: 'person',
@@ -14,13 +26,14 @@ const routeGoModel = (() => {
         codeOk: true, wrongOrder: 'block', orderPenalty: 0, earlyFinish: true, attempts: 0, openFrom: 0, openTo: 0, graceMin: 0, penaltyEach: 1, missPenalty: 0, dqMissing: 0,
         showPoints: true, showClock: true, showResult: 'full', rank: 'points'
     };
-    // `v` 2 (kopīgs ar RoutePlay, docs/ROUTE-DATA-CONTRACTS.md): lauks, ko raksta tikai tad, ja vadītājs to lieto. Bez tā ieraksts paliek `v` 1 un
-    // tieši tāds pats kā agrāk; iepriekšējā programma jauno godīgi atpazīst kā jaunāku. Arī šo vērtību nemaina nekad.
-    const BASE2 = { autoGps: false };
+    // `v` 2 (kopīgs ar RoutePlay, docs/ROUTE-DATA-CONTRACTS.md): lauki, kurus raksta tikai tad, ja vadītājs tos lieto. Bez tiem ieraksts paliek `v` 1, tāpēc
+    // iepriekšējā versija to lasa kā agrāk, bet jauno godīgi atpazīst kā jaunāku. Arī šīs vērtības nemaina nekad.
+    const BASE2 = { sensorCompass: false, showNext: false, showVisited: false, mapTurn: false, autoGps: false, sound: false, vibrate: true, latePenalty: 1, declination: 0, mapScale: 0, reader: '', calc: Object.freeze([]) };
+    const STOP2 = { neutralMin: 0, byMin: 0 };
     Object.assign(BASE, BASE2);
     // Jaunas distances sākuma vērtības (īpašnieka lēmums 2026-12-28): 30 m, 15 m, 1 punkts minūtē. Vadītājs maina katrai distancei.
     const DEFAULTS = { ...BASE, accuracyM: 15 };
-    const STOP = { check: '', radiusM: 0, must: false };
+    const STOP = { check: '', radiusM: 0, must: false, ...STOP2 };
     const MESSAGES = {
         invalid: ['Distances dati ir bojāti vai nepilnīgi.', 'The course data is damaged or incomplete.'],
         newer: ['Distance veidota jaunākā programmas versijā. Atjauno lapu un mēģini vēlreiz.', 'The course was made in a newer version. Reload the page and try again.'],
@@ -61,19 +74,21 @@ const routeGoModel = (() => {
         need(isObject(value) && value.schema === schema && whole(value.v, 1, 1e6), 'schema');
         if (value.v > VERSION) fail('newer', String(value.v));
     }
-    // Citi `v` 2 lauki pieder jaunākai programmai (RoutePlay): ieraksts nav bojāts, tikai šeit vēl nav lasāms.
+    // Nezināms lauks `v` 2 ierakstā ir no jaunākas programmas: ieraksts nav bojāts, tikai šeit vēl nav lasāms.
     const honest = check => x => { const v = x?.v; try { return check(x); } catch (e) { if (e.unknown && v > 1) fail('newer', e.detail); throw e; } };
-    const isNew = rules => Object.keys(BASE2).some(k => rules[k] !== BASE2[k]);
-    const strip = rules => Object.fromEntries(Object.entries(rules).filter(([k]) => !(k in BASE2)));
-    // Glabāšanai: bez jaunajiem laukiem ieraksts ir tāds pats kā iepriekšējā versijā.
+    const same = (a, b) => a === b || Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
+    const differs = (value, base) => Object.keys(base).some(k => !same(value[k], base[k]));
+    const isNew = (rules, stops = []) => differs(rules, BASE2) || (rules.tools || []).some(x => !TOOLS.includes(x)) || stops.some(s => differs(s, STOP2) || s.action !== null);
+    const strip = (value, base) => Object.fromEntries(Object.entries(value).filter(([k]) => !(k in base)));
+    // Glabāšanai: ja jauno iespēju nav, ieraksts ir tieši tāds pats kā iepriekšējā versijā.
     function seal(x) {
-        if (x.schema === 'go.issue') return { ...x, v: isNew(x.course.rules) ? 2 : 1, course: seal(x.course), task: sealTask(x.task) };
-        if (x.schema === 'go.results') return { ...x, v: x.results.some(r => [r.result, ...r.other.map(o => o.result)].some(y => y.v > 1)) ? 2 : 1 };
+        if (x.schema === 'go.issue') { const course = seal(x.course); return { ...x, v: course.v > 1 || x.task.v > 1 || 'link' in x ? 2 : 1, course, task: sealTask(x.task) }; }
+        if (x.schema === 'go.preset') return isNew(x.rules) ? { ...x, v: 2 } : { ...x, v: 1, rules: strip(x.rules, BASE2) };
+        if (x.schema === 'go.results') return { ...x, v: x.results.some(r => 'review' in r || [r.result, ...r.other.map(o => o.result)].some(y => y.v > 1)) ? 2 : 1 };
         if (x.schema === 'go.task') return sealTask(x);
-        if (x.schema !== 'go.course' && x.schema !== 'go.preset') return x;
-        return isNew(x.rules) ? { ...x, v: 2 } : { ...x, v: 1, rules: strip(x.rules) };
+        if (x.schema !== 'go.course') return x;
+        return isNew(x.rules, x.stops) ? { ...x, v: 2 } : { ...x, v: 1, rules: strip(x.rules, BASE2), stops: x.stops.map(s => strip(s, STOP2)) };
     }
-    const sealTask = t => isNew(t.r) ? { ...t, v: 2 } : { ...t, v: 1, r: strip(t.r) };
     const random = n => [...crypto.getRandomValues(new Uint8Array(n))];
     const newId = kind => kind + '-' + random(10).map(b => b.toString(16).padStart(2, '0')).join('');
     const newCode = n => random(n).map(b => ALPHABET[b % ALPHABET.length]).join('');
@@ -88,8 +103,9 @@ const routeGoModel = (() => {
         need(['block', 'penalty'].includes(r.wrongOrder) && ['full', 'time', 'none'].includes(r.showResult) && ['points', 'controls'].includes(r.rank), at);
         need(whole(r.orderPenalty, 0, 1000) && whole(r.missPenalty, 0, 1000) && whole(r.graceMin, 0, 2880) && whole(r.penaltyEach, 1, 1440) && whole(r.dqMissing, 0, MAX_STOPS) && whole(r.attempts, 0, 20) && whole(r.openFrom, 0, 1e14) && whole(r.openTo, 0, 1e14), at);
         need(within(r.radiusM, 5, 500) && within(r.accuracyM, 5, 500) && whole(r.durationMin, 1, 2880) && whole(r.limitMin, 0, 2880) && whole(r.dqMin, 0, 2880) && whole(r.penalty, 0, 1000), at);
-        need(Array.isArray(r.tools) && r.tools.length <= TOOLS.length && r.tools.every((x, i) => TOOLS.includes(x) && r.tools.indexOf(x) === i), at + '.tools');
-        for (const key of ['showNames', 'showLegend', 'showRoute', 'showPosition', 'codeOk', 'earlyFinish', 'showPoints', 'showClock', 'autoGps']) need(typeof r[key] === 'boolean', at + '.' + key);
+        need(areTools(r.tools), at + '.tools'); need(Array.isArray(r.calc) && r.calc.length <= CALCS.length && r.calc.every((x, i) => CALCS.includes(x) && r.calc.indexOf(x) === i), at + '.calc'); need(r.mapScale === 0 || isScale(r.mapScale), at + '.mapScale'); need(typeof r.reader === 'string' && readerRule(r.reader) !== undefined, at + '.reader');
+        need(whole(r.latePenalty, 0, 1000) && within(r.declination, -60, 60), at + '.latePenalty');
+        for (const key of ['showNames', 'showLegend', 'showRoute', 'showPosition', 'codeOk', 'earlyFinish', 'showPoints', 'showClock', 'sensorCompass', 'showNext', 'showVisited', 'mapTurn', 'autoGps', 'sound', 'vibrate']) need(typeof r[key] === 'boolean', at + '.' + key);
     }
     function checkStops(stops) {
         need(Array.isArray(stops) && stops.length <= MAX_STOPS, 'stops');
@@ -98,8 +114,9 @@ const routeGoModel = (() => {
             shape(s, ['stopId', 'pointId', 'role', 'points', 'note', 'action', ...Object.keys(STOP)], 'stops');
             need((s.check === '' || CHECKS.includes(s.check)) && (s.radiusM === 0 || within(s.radiusM, 5, 500)) && typeof s.must === 'boolean', 'stops');
             need(isId(s.stopId) && !ids.has(s.stopId) && isId(s.pointId) && ROLES.includes(s.role) && whole(s.points, 0, 1000) && text(s.note, 200), 'stops');
-            // `action` ir sagatavota atsauce uz RouteAction uzdevumu; pašlaik vienmēr null.
-            need(s.action === null || isObject(s.action) && isId(s.action.id) && whole(s.action.revision, 1, 1e9), 'stops.action');
+            need(whole(s.neutralMin, 0, 1440) && whole(s.byMin, 0, 2880), 'stops');
+            // `action` ir atsauce uz RouteAction uzdevumu, nevis pats uzdevums. `must`: bez atbildes nevar finišēt.
+            need(s.action === null || isObject(s.action) && Object.keys(s.action).every(k => ['id', 'revision', 'must'].includes(k)) && isId(s.action.id) && whole(s.action.revision, 1, 1e9) && [undefined, true, false].includes(s.action.must), 'stops.action');
             ids.add(s.stopId);
         }
         need(stops.every((s, i) => s.role === (i === 0 ? 'start' : i === stops.length - 1 ? 'finish' : 'control')), 'stops.role');
@@ -121,7 +138,7 @@ const routeGoModel = (() => {
         need(isObject(c.rules) && Array.isArray(c.stops) && c.stops.every(isObject), 'course');
         c.rules = { ...BASE, ...c.rules }; c.stops = c.stops.map(s => ({ ...STOP, ...s }));
         checkMap(c.map); checkRules(c.rules); checkStops(c.stops); checkSecrets(c.secrets, c.stops);
-        c.v = isNew(c.rules) ? 2 : 1;
+        c.v = isNew(c.rules, c.stops) ? 2 : 1;
         return c;
     }
     // Pieturas no Studio maršruta. Pirmais un pēdējais punkts ir starts un finišs; tas pats KP drīkst būt vairākas pieturas.
@@ -149,7 +166,7 @@ const routeGoModel = (() => {
     // Pirmā pietura ir starts, pēdējā finišs; pārējās kontrolpunkti. Pēc secības maiņas lomas vienmēr izriet no vietas.
     const setRoles = stops => stops.map((s, i) => {
         const role = i === 0 ? 'start' : i === stops.length - 1 ? 'finish' : 'control';
-        return { ...s, role, points: role === 'control' ? s.role === 'control' ? s.points : s.points || 1 : 0 };
+        return { ...s, role, ...(role === 'finish' && { neutralMin: 0, action: null }), ...(role === 'start' && { byMin: 0 }), points: role === 'control' ? s.role === 'control' ? s.points : s.points || 1 : 0 };
     });
     // Jauna kartes versija. `resync` paņem secību no Studio maršruta, bet pazīstamām pieturām patur punktus un piezīmes.
     function useMap(course, published, routeId, resync) {
@@ -157,7 +174,7 @@ const routeGoModel = (() => {
         out.map = { projectId: published.projectId, publishedMapId: published.id, routeId };
         if (resync) out.stops = setRoles(stopsFromRoute(published.snapshot, routeId).map(s => {
             const i = rest.findIndex(x => x.pointId === s.pointId), known = i < 0 ? null : rest.splice(i, 1)[0];
-            return { ...s, stopId: known?.stopId || '', ...(known && { role: known.role, points: known.points, note: known.note, action: known.action, check: known.check, radiusM: known.radiusM, must: known.must }) };
+            return { ...s, stopId: known?.stopId || '', ...(known && { role: known.role, points: known.points, note: known.note, action: known.action, check: known.check, radiusM: known.radiusM, must: known.must, neutralMin: known.neutralMin, byMin: known.byMin }) };
         })).map((s, i, all) => { if (!s.stopId) s.stopId = nextStopId([...course.stops, ...all]); return s; });
         return withSecrets(out);
     }
@@ -208,9 +225,12 @@ const routeGoModel = (() => {
             if (gps && !(within(at?.lat, -90, 90) && within(at?.lng, -180, 180))) fail('gps-map');
             return { n: r.showNames ? p.name : '', l: r.showLegend ? p.legend : '', q: await tokenHash(course.id, secret.token), c: await codeHash(course.id, secret.code), ...(gps && { g: [+at.lat.toFixed(6), +at.lng.toFixed(6)] }) };
         }));
-        const { tools, showNames, showLegend, showRoute, showPoints, rank, ...rules } = r;
-        return checkTask({ schema: 'go.task', v: VERSION, id: issue.id, cid: course.id, n: course.name, d: course.note, r: rules, p: points,
-            s: course.stops.map(s => [s.stopId, ids.indexOf(s.pointId), ROLES.indexOf(s.role), s.points, s.check, s.radiusM, +s.must]), ek: issue.keys.encPub, ...(issue.inbox && { ib: issue.inbox }), ...(map && { mp: { ...map, t: tools } }) });
+        const { tools, showNames, showLegend, showRoute, showPoints, rank, mapScale, reader, ...rules } = r, readerOf = tools.includes('coordinateScale') ? readerRule(reader) : null;
+        // Pieturas numurs → vērtība; tikai tām pieturām, kurām tā ir.
+        const by = pick => { const out = Object.fromEntries(course.stops.map((s, i) => [i, pick(s)]).filter(([, v]) => v)); return Object.keys(out).length ? out : null; };
+        const nt = by(s => s.neutralMin), lt = by(s => s.byMin), ac = by(s => s.action && [s.action.id, s.action.revision, +(s.action.must === true)]);
+        return checkTask({ schema: 'go.task', v: 2, ...(nt && { nt }), ...(lt && { lt }), ...(ac && { ac }), id: issue.id, cid: course.id, n: course.name, d: course.note, r: rules, p: points,
+            s: course.stops.map(s => [s.stopId, ids.indexOf(s.pointId), ROLES.indexOf(s.role), s.points, s.check, s.radiusM, +s.must]), ek: issue.keys.encPub, ...(issue.inbox && { ib: issue.inbox }), ...(map && { mp: { ...map, t: tools, ...(readerOf && { r: readerOf }) } }) });
     }
     // Izvietotāja pakete: KP apraksts, vadītāja piezīmes un marķējums dabā, bet ne atbildes vai kodu teksts. To dod tikai izvietotājam.
     async function buildPlacing({ issue, snapshot, map = null }) {
@@ -231,16 +251,18 @@ const routeGoModel = (() => {
     function validatePlaced(x) {
         version(x, 'go.placed');
         shape(x, ['schema', 'v', 'task', 'courseId', 'placed'], 'placed');
-        need(isId(x.task) && isId(x.courseId) && isObject(x.placed) && Object.entries(x.placed).length <= MAX_STOPS && Object.entries(x.placed).every(([id, p]) => isId(id) && whole(p?.at, 1, 1e14) && typeof p.checked === 'boolean'), 'placed');
+        need(isId(x.task) && isId(x.courseId) && isObject(x.placed) && Object.entries(x.placed).length <= MAX_STOPS && Object.entries(x.placed).every(([id, p]) => isId(id) && whole(p?.at, 1, 1e14) && typeof p.checked === 'boolean' && (!('got' in p) || whole(p.got, 1, 1e14))), 'placed');
         return x;
     }
-    const TASK_RULES = RULES.filter(k => !['tools', 'showNames', 'showLegend', 'showRoute', 'showPoints', 'rank'].includes(k)), TASK_BASE = Object.fromEntries(TASK_RULES.map(k => [k, BASE[k]]));
+    const TASK_RULES = RULES.filter(k => !['tools', 'showNames', 'showLegend', 'showRoute', 'showPoints', 'rank', 'mapScale', 'reader'].includes(k)), TASK_BASE = Object.fromEntries(TASK_RULES.map(k => [k, BASE[k]]));
     // Saitē un QR ir tikai tas, kas atšķiras no `BASE`; `checkTask` pārējo ieliek atpakaļ.
-    const compactTask = t => ({ ...sealTask(t), r: Object.fromEntries(Object.entries(t.r).filter(([k, v]) => v !== BASE[k])), s: t.s.map(s => s[4] || s[5] || s[6] ? s : s.slice(0, 4)) });
+    const sealTask = t => taskNew(t) ? { ...t, v: 2 } : { ...t, v: 1, r: strip(t.r, BASE2) };
+    const taskNew = t => Object.keys(BASE2).some(k => k in t.r && !same(t.r[k], BASE2[k])) || !!t.mp?.r || !!t.mp?.t?.some(x => !TOOLS.includes(x)) || ['nt', 'lt', 'ac'].some(k => k in t) || !!t.mp?.i;
+    const compactTask = t => ({ ...sealTask(t), r: Object.fromEntries(Object.entries(t.r).filter(([k, v]) => !same(v, BASE[k]))), s: t.s.map(s => s[4] || s[5] || s[6] ? s : s.slice(0, 4)) });
     const taskCheck = (t, s) => s[4] || t.r.check, taskGps = t => t.s.some(s => taskCheck(t, s) !== 'qr');
     function checkTask(t) {
         version(t, 'go.task');
-        shape(t, ['schema', 'v', 'id', 'cid', 'n', 'd', 'r', 'p', 's', 'ek'], 'task', ['ib', 'mp']);
+        shape(t, ['schema', 'v', 'id', 'cid', 'n', 'd', 'r', 'p', 's', 'ek'], 'task', ['ib', 'mp', 'nt', 'lt', 'ac']);
         need(isId(t.id) && isId(t.cid) && text(t.n, 120) && t.n && text(t.d, 1000) && /^[\w-]{80,100}$/.test(t.ek), 'task');
         need(isObject(t.r) && Array.isArray(t.s) && t.s.every(Array.isArray), 'task');
         t.r = { ...TASK_BASE, ...t.r }; t.s = t.s.map(s => s.length === 4 ? [...s, '', 0, 0] : s);
@@ -255,8 +277,14 @@ const routeGoModel = (() => {
         const ids = new Set();
         t.s.forEach((s, i) => { need(Array.isArray(s) && s.length === 7 && isId(s[0]) && !ids.has(s[0]) && whole(s[1], 0, t.p.length - 1) && s[2] === (i === 0 ? 0 : i === t.s.length - 1 ? 2 : 1) && whole(s[3], 0, 1000) && (s[4] === '' || CHECKS.includes(s[4])) && (s[5] === 0 || within(s[5], 5, 500)) && [0, 1].includes(s[6]), 'task.s'); ids.add(s[0]); });
         need(!('ib' in t) || /^[a-f0-9]{20}$/.test(t.ib), 'task.ib');
-        need(!('mp' in t) || isObject(t.mp) && text(t.mp.id, 100) && /^[a-f0-9]{64}$/.test(t.mp.h) && Array.isArray(t.mp.t) && t.mp.t.every(x => TOOLS.includes(x)), 'task.mp');
-        t.v = isNew(t.r) ? 2 : 1;
+        need(!('mp' in t) || isObject(t.mp) && text(t.mp.id, 100) && /^[a-f0-9]{64}$/.test(t.mp.h) && areTools(t.mp.t) && (!('s' in t.mp) || isScale(t.mp.s)), 'task.mp');
+        need(!t.mp?.r || isObject(t.mp.r) && readerRule(t.mp.r.m === 'manual' ? 'manual' : t.mp.r.m + ':' + t.mp.r.a) !== undefined, 'task.mp.r');
+        const byStop = (key, ok) => need(!(key in t) || isObject(t[key]) && Object.keys(t[key]).length > 0 && Object.entries(t[key]).every(([i, v]) => /^\d{1,2}$/.test(i) && +i < t.s.length && ok(v, +i)), 'task.' + key);
+        byStop('nt', (v, i) => whole(v, 1, 1440) && i < t.s.length - 1); byStop('lt', v => whole(v, 1, 2880));
+        byStop('ac', (v, i) => Array.isArray(v) && v.length === 3 && isId(v[0]) && whole(v[1], 1, 1e9) && [0, 1].includes(v[2]) && i < t.s.length - 1);
+        // `mp.i`: kurš kartes punkts ir kurš distances punkts (-1: kartē nav). Tikai, ja vadītājs ļauj izcelt nākamo vai apmeklētos.
+        need(!t.mp?.i || Array.isArray(t.mp.i) && t.mp.i.length === t.p.length && t.mp.i.every(x => whole(x, -1, 500)), 'task.mp.i');
+        t.v = taskNew(t) ? 2 : 1;
         return t;
     }
     const stopName = (task, index) => { const [, point, role] = task.s[index]; return task.p[point].n || (role === 0 ? 'S' : role === 2 ? 'F' : 'KP' + index); };
@@ -265,6 +293,29 @@ const routeGoModel = (() => {
     const newRun = (task, who, now) => ({ schema: 'go.run', v: 1, task: task.id, attempt: newId('try'), pid: newCode(5), name: who.name.trim().slice(0, 60), members: (who.members || []).map(x => x.trim().slice(0, 60)).filter(Boolean).slice(0, 20),
         started: 0, finishSec: null, status: 'ready', visits: [], events: [], created: now, sent: null });
     const seconds = (run, now) => Math.max(0, Math.round((now - run.started) / 1000));
+    // Neitrālais posms (piemēram, pāreja pār ceļu): laiku no šīs atzīmes līdz nākamajai neskaita, bet ne vairāk kā vadītājs atļāvis.
+    // To rēķina no atzīmēm, tāpēc dalībnieks pulksteni pats apturēt nevar. `limitOf(stopId)` ir atļautās minūtes.
+    function neutralSec(visits, limitOf, until) {
+        let sum = 0;
+        visits.forEach((v, i) => { const max = limitOf(v.stopId) * 60, next = visits[i + 1]?.elapsedSec ?? until; if (max && next > v.elapsedSec) sum += Math.min(max, next - v.elapsedSec); });
+        return sum;
+    }
+    /** Atzīmes ar starplaikiem: `leg` no iepriekšējās, `neutral` tā neskaitītā daļa, `net` no starta bez neitrālā laika. */
+    function legs(visits, limitOf) {
+        let sum = 0;
+        return visits.map((visit, i) => {
+            const from = visits[i - 1], leg = from ? visit.elapsedSec - from.elapsedSec : 0, neutral = from ? Math.max(0, Math.min(limitOf(from.stopId) * 60, leg)) : 0;
+            sum += neutral;
+            return { visit, stopId: visit.stopId, at: visit.elapsedSec, leg, neutral, net: visit.elapsedSec - sum };
+        });
+    }
+    const taskLimit = (task, key) => stopId => task[key]?.[task.s.findIndex(s => s[0] === stopId)] || 0;
+    /** Dalībnieka pulkstenis: kopējais, neitrālais un neto laiks; `left` ir vēl atlikušais neitrālais laiks šajā posmā. */
+    function clock(task, run, now) {
+        const gross = run.status === 'done' ? run.finishSec : seconds(run, now), neutral = neutralSec(run.visits, taskLimit(task, 'nt'), gross), last = run.visits.at(-1);
+        const max = last && run.status === 'running' ? taskLimit(task, 'nt')(last.stopId) * 60 : 0;
+        return { gross, neutral, net: gross - neutral, left: Math.max(0, max - (gross - (last?.elapsedSec || 0))) };
+    }
     const visited = run => new Set(run.visits.map(v => v.stopId));
     // Nākamā pietura noteiktā secībā; brīvā secībā tādas nav.
     function nextIndex(task, run) {
@@ -278,7 +329,7 @@ const routeGoModel = (() => {
     function log(run, now, k, point) { if (run.events.length < MAX_EVENTS) run.events.push({ t: run.started ? seconds(run, now) : 0, k, ...(point >= 0 && { p: point }) }); }
     /**
      * Atzīme punktā `point` (indekss `task.p`). Atbilde: { ok, code, index }.
-     * `auto`: ieskaitīts pēc GPS bez pogas (tikai, ja vadītājs to atļāvis).
+     * `auto`: ieskaitīts pēc GPS bez pogas (tikai, ja vadītājs to atļāvis). action: finišam trūkst obligātās darbības pie pieturas `index`.
      * code: start, visit, finish | not-started, over, duplicate, order, not-open, closed (ārpus starta laika), no-code, required, early (finišs ar neapmeklētiem KP; atkārto ar `confirmed`).
      */
     function mark(task, run, point, { method, proof = '', now, distance, accuracy, confirmed = false, auto = false }) {
@@ -307,6 +358,8 @@ const routeGoModel = (() => {
         if (task.r.mode === 'order' && open.includes(next)) index = next;
         if (index === finish) {
             if (!task.r.earlyFinish && required(task, run).length) return answer(false, 'required', required(task, run)[0]);
+            const owed = openActions(task, run).find(x => x.must);
+            if (owed) return answer(false, 'action', owed.index);
             if (left.length && !confirmed) return answer(false, 'early', finish);
             add(finish); run.finishSec = run.visits.at(-1).elapsedSec; run.status = 'done';
             return answer(true, 'finish', finish);
@@ -315,6 +368,27 @@ const routeGoModel = (() => {
         add(index);
         return answer(true, 'visit', index);
     }
+    // ---- Praktiskā darbība pie pieturas. Ierašanās jau ir saglabāta; atbilde ir atsevišķs ieraksts `run.actions`, viens katram mēģinājumam.
+    const actionAt = (task, index) => { const a = task.ac?.[index]; return a ? { index, stopId: task.s[index][0], id: a[0], revision: a[1], must: a[2] === 1 } : null; };
+    const triesOf = (run, stopId) => (run.actions || []).filter(a => a.stopId === stopId);
+    // Apmeklētās pieturas, kuru darbība vēl nav pabeigta.
+    const openActions = (task, run) => { const seen = visited(run); return task.s.map((s, i) => seen.has(s[0]) ? actionAt(task, i) : null).filter(a => a && !triesOf(run, a.stopId).some(x => x.status !== 'open')); };
+    function beginAction(run, action, now) {
+        run.actions ||= [];
+        const mine = triesOf(run, action.stopId), open = mine.find(a => a.status === 'open');
+        if (open) return open;
+        const entry = { stopId: action.stopId, id: action.id, revision: action.revision, try: mine.length + 1, elapsedSec: seconds(run, now), status: 'open', answer: '', startedSec: seconds(run, now) };
+        run.actions.push(entry);
+        return entry;
+    }
+    function closeAction(run, action, { status, answer }, now) {
+        if (run.status !== 'running') return null;
+        const entry = beginAction(run, action, now);
+        Object.assign(entry, { status, answer: String(answer).slice(0, 500), elapsedSec: seconds(run, now) });
+        return entry;
+    }
+    // Servera laika nobīde pret telefona pulksteni (sekundēs). Ja tā distances laikā mainās, telefona pulkstenis ir pārbīdīts.
+    function noteClock(run, now, offset) { if (run.status !== 'running' && run.status !== 'done' || run.events.length >= MAX_EVENTS || Math.abs(offset) > 1e9) return; const last = run.events.filter(e => e.k === 'time').at(-1); if (last && Math.abs(last.d - offset) < 3 && seconds(run, now) - last.t < 600) return; run.events.push({ t: seconds(run, now), k: 'time', d: Math.round(offset) }); }
     // Beigt bez finiša zīmes: ar pogu, ja tā atļauts, vai izstājoties.
     function stop(task, run, now, retired) {
         if (run.status !== 'running') return;
@@ -339,7 +413,6 @@ const routeGoModel = (() => {
         const hit = all.find(x => x.distance <= (task.s[x.index][5] || task.r.radiusM));
         return hit ? { code: 'ok', ...hit, accuracy: fix.accuracy } : { code: 'far', accuracy: fix.accuracy };
     }
-
     /**
      * Automātiskā GPS atzīme (`autoGps`): trīs derīgi mērījumi pēc kārtas vismaz 6 sekundēs pie viena KP. Startu un finišu vienmēr apstiprina dalībnieks.
      * Noteiktā secībā skaita tikai nākamo KP: garāmejot citam, sods nedrīkst rasties pats. `dwell` ir iepriekšējā atbilde; `hit` ir tad, kad jāatzīmē.
@@ -354,25 +427,29 @@ const routeGoModel = (() => {
     }
 
     // ---- Rezultāts
-    const resultOf = (task, run, now) => ({ schema: 'go.result', v: run.visits.some(v => v.auto) ? 2 : 1, task: task.id, courseId: task.cid, attempt: run.attempt, pid: run.pid, name: run.name, members: run.members, started: run.started, finishSec: run.finishSec,
+    const resultNew = x => x.actions.some(a => 'startedSec' in a) || x.events.some(e => 'd' in e) || x.visits.some(v => 'auto' in v);
+    const resultOf = (task, run, now) => { const x = resultBody(task, run, now); return { ...x, v: resultNew(x) ? 2 : 1 }; };
+    const resultBody = (task, run, now) => ({ schema: 'go.result', v: 1, task: task.id, courseId: task.cid, attempt: run.attempt, pid: run.pid, name: run.name, members: run.members, started: run.started, finishSec: run.finishSec,
         visits: run.visits, actions: run.actions || [], events: run.events.map(e => ({ ...e })), closed: run.closed || now });
     function validateResult(x) {
         version(x, 'go.result');
         shape(x, ['schema', 'v', 'task', 'courseId', 'attempt', 'pid', 'name', 'members', 'started', 'finishSec', 'visits', 'actions', 'events', 'closed'], 'result');
+        const v2 = keys => x.v > 1 ? keys : [];
         need(isId(x.task) && isId(x.courseId) && isId(x.attempt) && /^[A-Z2-9]{5}$/.test(x.pid) && text(x.name, 60) && Array.isArray(x.members) && x.members.length <= 20 && x.members.every(m => text(m, 60)), 'result');
-        need(whole(x.started, 1, 1e14) && whole(x.closed, 1, 1e14) && whole(x.finishSec, 0, 1e7) && Array.isArray(x.actions) && x.actions.length <= MAX_STOPS, 'result');
+        need(whole(x.started, 1, 1e14) && whole(x.closed, 1, 1e14) && whole(x.finishSec, 0, 1e7) && Array.isArray(x.actions) && x.actions.length <= MAX_STOPS * (x.v > 1 ? 5 : 1), 'result');
         need(Array.isArray(x.visits) && x.visits.length <= MAX_STOPS && Array.isArray(x.events) && x.events.length <= MAX_EVENTS, 'visits');
         for (const v of x.visits) {
-            shape(v, ['stopId', 'elapsedSec', 'method'], 'visits', ['proof', 'distanceM', 'accuracyM', ...(x.v > 1 ? ['auto'] : [])]);
+            shape(v, ['stopId', 'elapsedSec', 'method'], 'visits', ['proof', 'distanceM', 'accuracyM', ...v2(['auto'])]);
             need(!('auto' in v) || v.auto === true && v.method === 'gps', 'visits');
             need(isId(v.stopId) && whole(v.elapsedSec, 0, 1e7) && METHODS.includes(v.method) && (!('proof' in v) || /^[A-Z2-9]{6,14}$/.test(v.proof)) && ['distanceM', 'accuracyM'].every(k => !(k in v) || whole(v[k], 0, 1e6)), 'visits');
         }
-        // Vieta RouteAction atbildēm (docs/ROUTEGO-ROUTELAB.md, 4. sadaļa). Pašlaik saraksts vienmēr ir tukšs, un `score` to neskaita pie KP.
+        // Praktisko darbību atbildes (docs/ROUTEGO-ROUTELAB.md, 4. sadaļa). KP punktiem tās nepieskaita.
         for (const a of x.actions) {
-            shape(a, ['stopId', 'id', 'revision', 'try', 'elapsedSec', 'status', 'answer'], 'actions');
+            shape(a, ['stopId', 'id', 'revision', 'try', 'elapsedSec', 'status', 'answer'], 'actions', v2(['startedSec']));
+            need(!('startedSec' in a) || whole(a.startedSec, 0, a.elapsedSec), 'actions');
             need(isId(a.stopId) && isId(a.id) && whole(a.revision, 1, 1e9) && whole(a.try, 1, 99) && whole(a.elapsedSec, 0, 1e7) && ['open', 'answered', 'skipped'].includes(a.status) && text(a.answer, 500), 'actions');
         }
-        for (const e of x.events) { shape(e, ['t', 'k'], 'events', ['p']); need(whole(e.t, 0, 1e7) && text(e.k, 20) && (!('p' in e) || whole(e.p, 0, MAX_STOPS)), 'events'); }
+        for (const e of x.events) { shape(e, ['t', 'k'], 'events', ['p', ...v2(['d'])]); need(!('d' in e) || whole(e.d, -1e9, 1e9), 'events'); need(whole(e.t, 0, 1e7) && text(e.k, 20) && (!('p' in e) || whole(e.p, 0, MAX_STOPS)), 'events'); }
         return x;
     }
     // Vai atzīme tiešām ir no šīs zīmes. Kodus zina tikai vadītāja ierīce.
@@ -399,14 +476,28 @@ const routeGoModel = (() => {
         const controls = rows.filter(r => r.stop.role === 'control'), good = controls.filter(r => r.state === 'ok' || soft && r.state === 'order'), missed = controls.length - good.length;
         const swaps = controls.filter(r => soft && r.state === 'order').length;
         if (rules.openFrom && result.started < rules.openFrom || rules.openTo && result.started > rules.openTo) suspicious++;
+        const neutral = neutralSec(result.visits, id => stops.find(s => s.stopId === id)?.neutralMin || 0, result.finishSec), net = result.finishSec - neutral;
+        const netAt = visit => visit.elapsedSec - neutralSec(result.visits.slice(0, result.visits.indexOf(visit)), id => stops.find(s => s.stopId === id)?.neutralMin || 0, visit.elapsedSec);
+        // KP ar savu termiņu: ieskaita, bet par nokavētu noņem punktus. Termiņu mēra pēc tā paša neto laika, ko redz dalībnieks.
+        const tardy = rows.filter(r => r.visit && r.stop.byMin && netAt(r.visit) > r.stop.byMin * 60);
+        for (const r of tardy) r.tardy = true;
+        const time = clockCheck(result);
+        if (time.shifted) suspicious++;
         const raw = good.reduce((n, r) => n + r.stop.points, 0), max = controls.reduce((n, r) => n + r.stop.points, 0);
-        const limit = rules.limitMin || rules.durationMin, overMin = Math.max(0, Math.ceil(result.finishSec / 60 - limit - 1e-9));
+        const limit = rules.limitMin || rules.durationMin, overMin = Math.max(0, Math.ceil(net / 60 - limit - 1e-9));
         // Sodi: kavējums pēc brīvajām minūtēm, neapmeklētie KP un nepareizā secība.
-        const late = Math.ceil(Math.max(0, overMin - rules.graceMin) / rules.penaltyEach) * rules.penalty, penalty = late + missed * rules.missPenalty + swaps * rules.orderPenalty;
+        const late = Math.ceil(Math.max(0, overMin - rules.graceMin) / rules.penaltyEach) * rules.penalty, penalty = late + missed * rules.missPenalty + swaps * rules.orderPenalty + tardy.length * rules.latePenalty;
         const dq = rules.dqMin > 0 && overMin > rules.dqMin || rules.dqMissing > 0 && missed >= rules.dqMissing, total = dq ? 0 : Math.max(0, raw - penalty);
         const finished = rows.at(-1).state === 'ok', retired = result.events.some(e => e.k === 'retired');
         const status = dq ? 'dq' : retired ? 'retired' : !finished ? 'unfinished' : controls.some(r => !good.includes(r) && (rules.mode !== 'score' || r.stop.must)) ? 'incomplete' : overMin ? 'late' : 'ok';
-        return { rows, visited: good.length, controls: controls.length, raw, max, overMin, late, missed, swaps, penalty, total, percent: max ? Math.round(total / max * 100) : 0, status, suspicious, elapsedSec: result.finishSec };
+        return { rows, visited: good.length, controls: controls.length, raw, max, overMin, late, missed, swaps, penalty, total, percent: max ? Math.round(total / max * 100) : 0, status, suspicious, elapsedSec: net, grossSec: result.finishSec, neutralSec: neutral, tardy: tardy.length, time };
+    }
+    /** Ko zina par laiku: `checked` ir pārbaudīts ar serveri gan sākumā, gan beigās; `shifted` sekundes, par kurām telefona pulkstenis pa ceļam pārbīdīts. */
+    function clockCheck(result) {
+        const marks = result.events.filter(e => e.k === 'time');
+        if (marks.length < 2) return { checked: false, shifted: 0 };
+        const shift = marks.at(-1).d - marks[0].d;
+        return { checked: marks[0].t <= 120 && marks.at(-1).t >= result.finishSec - 120, shifted: Math.abs(shift) > 5 ? shift : 0 };
     }
     const STATUS = { ok: ['Pabeigts', 'Finished'], late: ['Pabeigts ar kavējumu', 'Finished late'], incomplete: ['Trūkst kontrolpunktu', 'Controls missing'], unfinished: ['Bez finiša atzīmes', 'No finish mark'], retired: ['Izstājās', 'Retired'], dq: ['Diskvalificēts', 'Disqualified'] };
     const METHOD = { qr: ['QR', 'QR'], code: ['Rakstīts kods', 'Typed code'], gps: ['GPS', 'GPS'], button: ['Poga', 'Button'] };
@@ -424,7 +515,7 @@ const routeGoModel = (() => {
         return x;
     }
 
-    return { VERSION, seal, honest, arrive, STOP, checkOf, usesGps, taskGps, taskCheck, compactTask, required, reusable, validatePreset: honest(validatePreset), DEFAULTS, MODES, CHECKS, TOOLS, STATUS, METHOD, MODE, MAX_STOPS, GoError, fail, explain, copy, isId, newId, newCode, isObject, version, shape, need, whole, text, validateCourse: honest(validateCourse), stopsFromRoute, nextStopId, withSecrets, newCourse, lostStops, setRoles, useMap, problems, buildPlacing, checkPlacing, validatePlaced, courseMap,
+    return { VERSION, honest, arrive, isNew, BASE2, STOP2, seal, sealTask, clock, legs, taskLimit, neutralSec, clockCheck, actionAt, triesOf, openActions, beginAction, closeAction, noteClock, readerRule, isScale, CALCS, STOP, checkOf, usesGps, taskGps, taskCheck, compactTask, required, reusable, validatePreset: honest(validatePreset), DEFAULTS, MODES, CHECKS, TOOLS, STATUS, METHOD, MODE, MAX_STOPS, GoError, fail, explain, copy, isId, newId, newCode, isObject, version, shape, need, whole, text, validateCourse: honest(validateCourse), stopsFromRoute, nextStopId, withSecrets, newCourse, lostStops, setRoles, useMap, problems, buildPlacing, checkPlacing, validatePlaced, courseMap,
         signText, readSign, cleanCode, tokenHash, buildTask, checkTask: honest(checkTask), stopName, newRun, nextIndex, missing, mark, stop, pointOf, distance, near, resultOf, validateResult: honest(validateResult), score, time, digest };
 })();
 if (typeof module !== 'undefined') module.exports = routeGoModel;

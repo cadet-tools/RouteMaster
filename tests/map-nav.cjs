@@ -16,6 +16,9 @@ module.exports = async ({ browser, site }) => {
             await page.getByRole('dialog').getByLabel('Nosaukums').fill('Garš kartes nosaukums navigācijas pārbaudei');
             await page.getByRole('button', { name: 'Izveidot', exact: true }).click();
             const tabs = page.locator('.map-tabs'), names = { lv: ['Karte', 'Maršruts', 'Noformējums', 'Druka', 'Versijas', 'Nodot RouteCards'], en: ['Map', 'Route', 'Style', 'Print', 'Versions', 'Send to RouteCards'] };
+            // The real engine has a seventh one, the symbols.
+            await tabs.waitFor();
+            if (await tabs.getByRole('link', { name: 'Apzīmējumi', exact: true }).count()) { names.lv.splice(3, 0, 'Apzīmējumi'); names.en.splice(3, 0, 'Symbols'); }
             for (const lang of ['lv', 'en']) {
                 for (const name of names[lang]) {
                     await tabs.getByRole('link', { name, exact: true }).click();
@@ -32,7 +35,7 @@ module.exports = async ({ browser, site }) => {
                     assert.ok(seen.low >= 43.5, where + ' ' + name + ': ' + seen.low);
                 }
                 await page.goBack();
-                await tabs.locator('[aria-current=page]', { hasText: names[lang][4] }).waitFor();
+                await tabs.locator('[aria-current=page]', { hasText: names[lang].at(-2) }).waitFor();
                 if (lang === 'lv') { await page.locator('#language').click(); await tabs.getByRole('link', { name: 'Map', exact: true }).waitFor(); }
             }
             await page.getByRole('link', { name: 'All maps', exact: true }).click();

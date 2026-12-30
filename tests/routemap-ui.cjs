@@ -344,7 +344,9 @@ const count = n => page.waitForFunction(n => document.querySelectorAll('.stub-po
             await page.locator('.stub-sheet').waitFor();
             assert.equal(await page.getByText('Viss maršruts lapā neietilpst').count(), 0);
             await sections();
-            await page.getByRole('button', { name: 'Iestatīt mērogu 1:25' }).waitFor();
+            // 1:10 000 der noteicēja skala 1:50 000 (2 cm = 200 m), tāpēc mērogs vairs nav jāmaina.
+            assert.equal(await page.locator('.map-print-side .map-field', { hasText: 'Noteicēja skala' }).locator('select').inputValue(), '50000');
+            assert.equal(await page.getByRole('button', { name: 'Iestatīt mērogu 1:25' }).count(), 0);
             await scale.selectOption('5000');
             await page.getByText('Viss maršruts lapā neietilpst').waitFor();
             assert.ok(await page.locator('.stub-sheet').count(), 'the page stays visible');

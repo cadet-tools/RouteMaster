@@ -76,6 +76,8 @@ async function flow({ browser, site }, pages) {
     await staff.goto(sign('p31')); await staff.getByText('kods pārbaudīts').waitFor();
     await staff.locator('.go-place').nth(1).getByRole('button', { name: 'Vieta kartē' }).click(); await staff.locator('.go-map .leaflet-marker-icon, .go-map svg').first().waitFor();
     await look(staff, 'izvietotajs');
+    // Pēc sacensībām to pašu sarakstu lieto zīmju savākšanai.
+    await staff.locator('[data-place=got]').first().click(); await staff.getByText('savāktas 1').waitFor();
     await staff.locator('[data-run=placed]').click(); await staff.waitForFunction(() => document.querySelector('[data-run=placed]').dataset.link);
     const placed = await staff.locator('[data-run=placed]').getAttribute('data-link');
 
@@ -110,7 +112,7 @@ async function flow({ browser, site }, pages) {
     // RouteMaster: izvietotāja ziņa un rezultāts ar kodu, tad tas pats no servera; dublikāta nav.
     await leader.goto(site + '#inbox');
     const give = async text => { await leader.locator('#intake [name=code]').fill(text); await leader.locator('#intake button').click(); };
-    await give(placed); await leader.getByText('KP zīmes izvietotas').first().waitFor();
+    await give(placed); await leader.getByText('KP zīmes izvietotas').first().waitFor(); assert.equal(await leader.evaluate(id => Object.values(JSON.parse(localStorage.getItem('route-suite:v1:go-results:' + id)).placed).filter(p => p.got).length, issueId), 1, 'savāktā zīme nonāk pie vadītāja');
     await give(result); await leader.getByText(/Testa Dalībnieks · 100%/).first().waitFor(); await look(leader, 'master-sanemts');
     const count = () => leader.evaluate(id => { const x = JSON.parse(localStorage.getItem('route-suite:v1:go-results:' + id)); return [x.results.length, x.results[0].other.length, Object.keys(x.placed).length]; }, issueId);
     assert.deepEqual(await count(), [1, 0, 2]);

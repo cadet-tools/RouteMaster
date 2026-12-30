@@ -5,7 +5,8 @@ const assert = require('node:assert/strict');
 const { run } = require('./map-flow.cjs'), { createServer } = require('./remote-server.cjs');
 const later = '2031-05-01T10:00', NEXT = {
     mode: 'free', check: 'gps', radiusM: 45, accuracyM: 25, durationMin: 42, limitMin: 55, penalty: 7, dqMin: 33, who: 'team', startBy: 'code', finishBy: 'button', tools: 'compass', showNames: false, showLegend: false, showRoute: false, showPosition: true,
-    codeOk: false, wrongOrder: 'block', orderPenalty: 6, earlyFinish: false, attempts: 4, openFrom: '2030-05-01T10:00', openTo: later, graceMin: 8, penaltyEach: 9, missPenalty: 3, dqMissing: 2, showPoints: false, showClock: false, showResult: 'time', rank: 'controls', map: 'none', autoGps: true };
+    codeOk: false, wrongOrder: 'block', orderPenalty: 6, earlyFinish: false, attempts: 4, openFrom: '2030-05-01T10:00', openTo: later, graceMin: 8, penaltyEach: 9, missPenalty: 3, dqMissing: 2, showPoints: false, showClock: false, showResult: 'time', rank: 'controls', map: 'none',
+    sensorCompass: true, showNext: true, showVisited: true, mapTurn: true, autoGps: true, sound: true, vibrate: false, latePenalty: 6, declination: 9.5, mapScale: 40000, reader: 'manual', calc: ['ground', 'time'] };
 module.exports = async ({ browser, site }) => {
     const errors = [], server = createServer(), open = async options => { const c = await browser.newContext(options); await server.mock(c); c.setDefaultTimeout(+process.env.GO_WAIT || 15000); const p = await c.newPage(); p.on('pageerror', e => errors.push(e.message)); return p; };
     const leader = await open({ viewport: { width: 1280, height: 800 } });
@@ -20,7 +21,8 @@ module.exports = async ({ browser, site }) => {
     const save = async () => { await leader.locator('[data-go=save]').click(); await leader.locator('.go-save').waitFor({ state: 'hidden' }); };
     // Cilvēka darbība: izvēle, ķeksis vai ierakstīts skaitlis.
     const change = async (key, value) => {
-        if (key === 'tools') return leader.getByLabel('Kompass').check();
+        if (key === 'tools') return leader.locator('[data-tool-on=compass]').check();
+        if (key === 'calc') { for (const box of await leader.locator('[data-calc]').all()) await box.setChecked(value.includes(await box.getAttribute('data-calc'))); return; }
         const field = leader.locator(`[data-rule=${key}]`); assert.equal(await field.count(), 1, key + ': ekrānā nav lauka');
         if (typeof value === 'boolean') return field.setChecked(value);
         if (await field.evaluate(e => e.tagName) === 'SELECT') return field.selectOption(value);
@@ -37,7 +39,10 @@ module.exports = async ({ browser, site }) => {
     const plain = await issue(), keys = await leader.evaluate(() => Object.keys(routeGoModel.DEFAULTS));
     assert.deepEqual([...keys].sort(), Object.keys(NEXT).sort(), 'katram noteikumam ir pārbaude');
     // Lauki, kas pazūd līdz ar izvēli, ir pirms tās.
-    const last = ['wrongOrder', 'mode', 'map'], order = [...keys.filter(k => !last.includes(k)), ...last], early = {};
+    // Vēlāk pieliktie noteikumi (`BASE2`) ir atsevišķi beigās: ar tiem ieraksts kļūst par 2. versiju.
+    const last = ['wrongOrder', 'mode', 'map'], play = await leader.evaluate(() => !!routeGoKit.play), PLAY = ['sensorCompass', 'mapTurn', 'declination', 'calc'], added = await leader.evaluate(() => Object.keys(routeGoModel.BASE2)), fresh = added.filter(k => play || !PLAY.includes(k));
+    if (!play) for (const key of PLAY) assert.equal(await leader.locator(`[data-rule=${key}]`).count(), 0, key + ': bez RoutePlay to nepiedāvā');
+    const order = [...keys.filter(k => !last.includes(k) && !added.includes(k)), ...last], early = {};
     for (const key of order) {
         const before = (await course()).rules; if (key === 'mode') Object.assign(early, await issue());
         await change(key, NEXT[key]); await save(); await leader.reload(); await leader.locator('[data-rule=mode]').waitFor();
@@ -73,6 +78,20 @@ module.exports = async ({ browser, site }) => {
     assert.equal(await phone.locator('.go-clock').isVisible(), false);
     assert.equal(await phone.locator('[data-run=code]').count(), 0); await phone.getByRole('button', { name: 'Atvērt karti' }).click(); await phone.locator('[data-tool=compass]').waitFor(); assert.equal(await phone.locator('[data-tool]').count(), 1);
     await phone.getByRole('button', { name: 'Beigt agrāk' }).click(); await phone.getByRole('dialog').getByRole('button', { name: 'Beigt agrāk' }).click(); await phone.getByRole('heading', { name: 'Distance beigta agrāk' }).waitFor(); assert.equal(await phone.locator('.go-progress').count(), 0, 'pēc finiša tikai laiks un skaits');
+    // Katrs vēlāk pieliktais noteikums pa vienam: mainās tikai tas, ieraksts kļūst par 2. versiju, un pēc atcelšanas ir tāds pats kā iepriekš.
+    await change('check', 'any'); await change('showPoints', true); await leader.locator('[data-tool-on=coordinateScale]').check(); await save(); const base = await course(); assert.equal(base.v, 1); assert.ok(!added.some(k => k in base.rules), 'bez jaunajām iespējām ieraksts paliek agrākajā formātā');
+    const full = rules => leader.evaluate(r => ({ ...routeGoModel.DEFAULTS, ...r }), rules);
+    for (const key of fresh) {
+        const before = await full(base.rules); await change(key, NEXT[key]); await save(); const next = await course();
+        assert.equal(next.v, 2, key); assert.deepEqual(next.rules, { ...before, [key]: NEXT[key] }, key + ': mainās tikai šis noteikums'); assert.equal(await leader.locator('[data-go=play-only]').count(), +play);
+        await change(key, before[key]); await save(); assert.deepEqual((await course()).rules, base.rules, key + ': atcelts');
+    }
+    for (const key of fresh) await change(key, NEXT[key]);
+    for (const [name, value] of [['neutral', '3'], ['by', '20']]) { const box = leader.locator(`[data-stop-${name}=s2]`); await box.fill(value); await box.press('Tab'); }
+    assert.equal(await leader.locator('[data-stop-action=s2]').count(), +play); await save(); const own = (await course()).stops[1]; assert.deepEqual([own.neutralMin, own.byMin], [3, 20]);
+    const newest = await issue(), { task } = newest.value; assert.match(newest.link, play ? /\/routeplay\/#go=1&task=/ : /\/routego\/run\/#go=1&task=/);
+    for (const key of fresh) if (!['mapScale', 'reader'].includes(key)) assert.deepEqual(task.r[key], NEXT[key], 'uzdevumā: ' + key);
+    assert.deepEqual([task.v, task.nt, task.lt, task.mp.s, task.mp.r, task.mp.i?.toSorted().join()], [2, { 1: 3 }, { 1: 20 }, 40000, { m: 'manual' }, '0,1,2,3'], 'mērogs, noteicējs un punktu kārtība ir uzdevumā'); assert.ok(!('mapScale' in task.r) && !('reader' in task.r));
     assert.deepEqual(errors, []);
     console.log('go-rules: OK (' + keys.length + ' noteikumi)');
 };

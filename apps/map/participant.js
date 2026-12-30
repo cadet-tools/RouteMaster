@@ -39,7 +39,7 @@ const routeMapParticipant = (() => {
         for (const key of ['anchor', 'as']) { shape(s[key], ['e', 'n'], at); need(['e', 'n'].every(k => Number.isSafeInteger(s[key][k]) && within(s[key][k], 0, 999999)), at); }
         if (grid.type === 'none') return;
         const step = grid.stepM * s.scale / s.realScale, on = (x, by) => Math.abs(x / by - Math.round(x / by)) < 1e-9;
-        need(on(step, 1) && ['e', 'n'].every(k => on(s.anchor[k], grid.stepM) && on(s.as[k], step)), at);
+        need(on(step, 1) && ['e', 'n'].every(k => (!Number.isInteger(grid.stepM) || on(s.anchor[k], grid.stepM)) && on(s.as[k], step)), at);
     }
     // Noformējums (tikai v2): stili pēc punkta kārtas numura sarakstā; vilkumi īsā pierakstā [krāsa, biezums, [x, y, x, y …]].
     const STYLE = ['color', 'labelColor', 'labelOutline', 'sizeMm', 'lineMm'], hex = v => v === null || typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
@@ -138,7 +138,7 @@ const routeMapParticipant = (() => {
     // `answers`: koordinātu sistēma, kurā ir kartītes dotie un vērtētie skaitļi. MGRS ir tikai vadītāja kartes slānis,
     // tāpēc uzdevumā dalībnieks redz to režģi, kurā viņu vērtē. Bez šīs izvēles režģis paliek kā versijā (agrāk izdotiem uzdevumiem).
     function from(published, { show = {}, routeId = null, answers = null } = {}) {
-        need(isObject(published) && published.schema === 'map.published' && [1, 2, 3, 4, 5, 6, 7, 8].includes(published.v), 'published');
+        need(isObject(published) && published.schema === 'map.published' && [1, 2, 3, 4, 5, 6, 7, 8, 9].includes(published.v), 'published');
         const { snapshot: s } = published, view = { ...s.participantView, ...show }, { source } = s, online = source.kind === 'online';
         for (const key of ['points', 'names', 'route', 'grid']) need(typeof view[key] === 'boolean', 'show.' + key);
         // PDF failā var būt arī citas lapas, tāpēc oriģinālu dalībniekam nedod.
@@ -219,6 +219,9 @@ const routeMapParticipant = (() => {
         const type = bytes[0] === 0x89 && bytes[1] === 0x50 ? 'image/png' : bytes[0] === 0xff && bytes[1] === 0xd8 ? 'image/jpeg' : bytes[0] === 0x52 && bytes[8] === 0x57 ? 'image/webp' : fail('file-damaged');
         return { data, blob: new Blob([bytes], { type }) };
     }
-    return { VERSION, MAX_TEXT, ParticipantMapError, from, validate, toProject, packFile, openFile };
+    // Avota zīmes visās kartēs, ekrānā un drukā: vienīgā vieta, kur tās nosaka. Logo un nosaukums lapas apakšā paliek vienmēr;
+    // mazos uzrakstus pa karti varēs izslēgt ar abonementu Premium+ (docs/ACCOUNTS-LICENSING.md). Kamēr abonementu nav, tie ir visiem.
+    const marks = ({ texts = true } = {}) => ({ brand: 'RouteMaster · RouteMap Studio · cadet.lv', brandTexts: texts, logo: 'routemap' });
+    return { VERSION, MAX_TEXT, ParticipantMapError, marks, from, validate, toProject, packFile, openFile };
 })();
 if (typeof module !== 'undefined') module.exports = routeMapParticipant;

@@ -4,7 +4,7 @@ import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { scopeRouteWrite, scopedFiles } from './routewrite-scope.mjs';
 import { answerEditFiles, editAnswers } from './answer-edit.mjs';
-import { readMapEngine } from './map-engine.mjs';
+import { instrumentsScript, readMapEngine } from './map-engine.mjs';
 import { addColumns } from './columns-build.mjs';
 import { addResultGroups } from './result-groups.mjs';
 import { addOwnSession } from './own-session.mjs';
@@ -313,7 +313,7 @@ async function specialize(dir, tool, brand) {
     if (tool === 'cards') await cp(new URL('apps/tools/migration.js', root), join(dir, 'js/ui/route-migration.js'));
     await cp(new URL('apps/tools/context.js', root), join(dir, 'js/core/route-context.js'));
     await cp(new URL('apps/tools/workspace.js', root), join(dir, 'js/ui/route-tool.js'));
-    if (routeMap && tool === 'cards') await edit(dir, 'js/ui/route-tool.js', code => 'const ROUTE_MAP = true;\n' + code);
+    if (routeMap && tool === 'cards') await edit(dir, 'js/ui/route-tool.js', code => 'const ROUTE_MAP = true;\n' + instrumentsScript(mapEngineCode) + code);
     // V5.9.5: group rows count the work received in RouteMaster for that group (not only this tool's own copy).
     await edit(dir, 'js/ui/instructor.js', code => code
         .replace('${r.subs?.length || 0} darbi', '${routeWorkCount(r)} darbi')
@@ -527,6 +527,7 @@ async function addTaskMap(dir) {
         .filter(([from]) => existsSync(new URL(from, root)));
     for (const [from, to] of scripts) await cp(new URL(from, root), join(dir, to));
     await writeFile(join(dir, 'js/vendor/map-engine.js'), mapEngineCode);
+    await edit(dir, 'js/ui/write-map.js', code => instrumentsScript(mapEngineCode) + code);
     // Available offline like the QR reader.
     await edit(dir, 'sw.js', code => replace(code, "new URL('js/vendor/jsQR.js', root).href]", "new URL('js/vendor/jsQR.js', root).href, new URL('js/vendor/map-engine.js', root).href]"));
     const app = '<script src="js/app.js?v=' + version + '"></script>', style = existsSync(new URL('apps/write-map/panel.css', root));
@@ -542,7 +543,7 @@ async function addTaskMap(dir) {
 async function buildGoPages() {
     const dir = join(target, 'routego'), run = join(dir, 'run'), at = '?v=' + version, engineAt = '?v=' + createHash('sha256').update(mapEngineCode).digest('hex').slice(0, 12);
     await mkdir(join(dir, 'assets'), { recursive: true }); await mkdir(run);
-    for (const name of ['index.html', 'go.css', 'ui.js', 'model.js', 'store.js', 'leader.js', 'run/index.html', 'run/run.js', 'run/sw.js']) await cp(new URL('apps/go/' + name, root), join(dir, name));
+    for (const name of ['index.html', 'go.css', 'ui.js', 'model.js', 'store.js', 'analysis.js', 'map-link.js', 'leader.js', 'run/index.html', 'run/session.js', 'run/run.js', 'run/sw.js']) await cp(new URL('apps/go/' + name, root), join(dir, name));
     await cp(new URL('apps/tools/context.js', root), join(dir, 'context.js'));
     await cp(new URL('js/vendor/qrcode.js', source), join(dir, 'qrcode.js'));
     await cp(new URL('js/vendor/jsQR.js', source), join(dir, 'jsQR.js'));
@@ -568,6 +569,14 @@ async function buildGoPages() {
     const stamp = html => html.replace(/((?:src|href)="[^"?#]+\.(?:js|css|svg|png))"/g, '$1' + at + '"');
     await edit(dir, 'index.html', html => replace(stamp(html), 'href="#"', 'href="../"'));
     await edit(run, 'index.html', stamp);
+    // Ready-made courses and the simulated GPS (docs/ROUTEGO-STATUS.md, 11) are only in a build that asks for them; an ordinary build has neither.
+    // The script goes into the page itself, so that its service worker keeps it for work without internet.
+    if (process.env.ROUTE_GO_DEMO === '1') {
+        const sim = await readFile(new URL('test-env/routego/sim.js', root), 'utf8'), demo = join(dir, 'paraugi');
+        await edit(run, 'index.html', html => replace(html, '<script src="kit.js', '<script>' + sim + '</script>\n  <script src="kit.js'));
+        await cp(new URL('test-env/routego/paraugi/', root), demo, { recursive: true });
+        await edit(demo, 'index.html', html => replace(stamp(html), '<html lang="lv">', '<html lang="lv" data-build="' + version + (process.env.ROUTE_BUILD_COMMIT ? ' (' + process.env.ROUTE_BUILD_COMMIT + ')' : '') + '">'));
+    }
     const html = await readFile(join(run, 'index.html'), 'utf8'), fonts = [...(await readFile(join(target, 'css/main.css'), 'utf8')).matchAll(/url\(\.\.\/(assets\/fonts\/[^)]+)\)/g)].map(m => '../../' + m[1]);
     const files = [...new Set([...[...html.matchAll(/(?:src|href)="([^"#]+)"/g)].map(m => m[1]), '../jsQR.js' + at, ...fonts])];
     await edit(run, 'sw.js', code => replace(replace(replace(code, '/* ROUTE_VERSION */', version), '/* ROUTE_FILES */', files.map(f => JSON.stringify(f)).join(', ')), '/* ROUTE_ENGINE */', '../../routemap/engine.js' + engineAt));

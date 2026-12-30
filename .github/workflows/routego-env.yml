@@ -11,7 +11,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       TEST_ENV: routego
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -30,6 +30,7 @@ jobs:
         run: |
           [ "${#TEST_PHRASE}" -ge 12 ] || { echo "::error::TEST_PHRASE jābūt vismaz 12 zīmēm."; exit 1; }
           node tests/go-model.cjs
+          node tests/go-analysis.cjs
           node tests/sync-merge.cjs
       # Dzinēju glabā tikai šajā darbā; to neliek ne artefaktos, ne žurnālā.
       - name: Būve
@@ -55,4 +56,4 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2
           export ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium)
-          for test in go-flow go-modes go-settings go-rules go-demo; do node test-env/run-test.cjs "$SITE" "tests/$test.cjs"; done
+          for test in go-flow go-modes go-settings go-rules go-tools go-demo; do node test-env/run-test.cjs "$SITE" "tests/$test.cjs"; done

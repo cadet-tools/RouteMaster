@@ -71,7 +71,7 @@ const routeGuide = (() => {
         if (later.length && laterBest >= first * .8) { for (const id of later[0][0].instead) if (byId(id)) picked.push({ id, why: [] }); words.forEach((_, i) => { if (later[0][2][i]) left[i] = false; }); }
         while (picked.length < 5) {
             const [best, h, v] = main.filter(([x]) => !picked.some(p => p.id === x.id)).map(([x, h]) => [x, h, score(h, left)]).sort((a, b) => b[2] - a[2])[0] || [];
-            if (!best || v < (picked.length ? 5.2 : 3.4)) break;
+            if (!best || v < (picked.length ? 5.3 : 3.4)) break;
             picked.push({ id: best.id, why: words.filter((_, i) => left[i] && h[i]).map(w => w.word) });
             words.forEach((_, i) => { if (h[i] >= (h.some(q => q > 1) ? 2 : 1)) left[i] = false; });
         }
@@ -185,7 +185,7 @@ const routeGuide = (() => {
     }
     const PLACES = { 'm:overview': ['Pārskats', 'Overview'], 'm:activities': ['Aktivitātes', 'Activities'], 'm:activity': ['Aktivitāte', 'Activity'], 'm:inbox': ['Iesniegumi', 'Submissions'], 'm:results': ['Rezultāti', 'Results'], 'm:settings': ['Iestatījumi', 'Settings'], 'm:data': ['Dati un kopija', 'Data and backup'],
         'c:editor': ['Maršruta kartīte', 'Route card'], 'c:settings': ['Vērtēšana un laiks', 'Grading and time'], 'c:qr': ['Uzdevumu sākšana', 'Starting assignments'], 'c:student': ['Izglītojamā skats', 'Participant view'], 'c:transfer': ['Skenēt pieprasījumus', 'Scan requests'], 'c:incidents': ['Pārkāpumi', 'Incidents'], 'c:permissions': ['Atļaujas', 'Permissions'], 'c:move': ['Pārsūtīšana', 'Transfer'], 'c:retake': ['Pārkārtot darbu', 'Retake'],
-        'k:transfer': ['Saņemt darbus', 'Receive works'], 'k:review': ['Rezultātu pārskats', 'Results review'], 'r:': ['Kartes', 'Maps'], 'g:': ['Distances', 'Courses'], 'g:new': ['Karte un maršruts', 'Map and route'], 'g:course': ['Distance', 'Course'], 'g:signs': ['KP zīmes', 'Control signs'], 'g:issue': ['Izdošana', 'Issue'], 'g:issued': ['Izdotā distance', 'Issued course'], 'r:points': ['Karte', 'Map'], 'r:route': ['Maršruts', 'Route'], 'r:style': ['Noformējums', 'Style'], 'r:print': ['Druka', 'Print'], 'r:versions': ['Versijas', 'Versions'], 'r:cards': ['Nodot RouteCards', 'Send to RouteCards'] };
+        'k:transfer': ['Saņemt darbus', 'Receive works'], 'k:review': ['Rezultātu pārskats', 'Results review'], 'r:': ['Kartes', 'Maps'], 'g:': ['Distances', 'Courses'], 'g:new': ['Karte un maršruts', 'Map and route'], 'g:course': ['Distance', 'Course'], 'g:signs': ['KP zīmes', 'Control signs'], 'g:issue': ['Izdošana', 'Issue'], 'g:issued': ['Izdotā distance', 'Issued course'], 'r:points': ['Karte', 'Map'], 'r:route': ['Maršruts', 'Route'], 'r:style': ['Noformējums', 'Style'], 'r:symbols': ['Apzīmējumi', 'Symbols'], 'r:print': ['Druka', 'Print'], 'r:versions': ['Versijas', 'Versions'], 'r:cards': ['Nodot RouteCards', 'Send to RouteCards'] };
 
     // ---------- Vadīšana pa īstajām pogām ----------
     const seen = e => e.checkVisibility ? e.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }) : !!e.getClientRects().length;

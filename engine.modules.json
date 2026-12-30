@@ -1,0 +1,39 @@
+{
+  "about": "Kurš modulis kur lieto kopīgo dzinēju un kuri testi jāiziet pirms jaunas versijas. Kārtība: docs/ENGINE.md. Vietnes (sites) ir būves ar saviem mainīgajiem: map ar dzinēju, plain bez tā; tests saņem adresi (url) vai mapi (dir).",
+  "sites": { "map": { "ROUTE_MAP": "1" }, "plain": { "ROUTE_MAP": "" }, "go": { "ROUTE_MAP": "1", "ROUTE_GO_DEMO": "1" } },
+  "modules": {
+    "RouteMap Studio": {
+      "code": ["apps/map"],
+      "tests": {
+        "guide": ["map:url"], "map-integration": [], "routemap-contract": [], "routemap-store": [], "map-simulated": [], "map-reader": ["map:url"], "map-plan": ["map:url"], "map-printer-test": ["map:url"],
+        "map-same-version": [], "map-simulated-ui": [], "routemap-ui": [], "routemap-print-ui": [], "routemap-print-simulated": [],
+        "map-calibrate": ["map:url"], "map-crop": ["map:url"], "map-grid-area": ["map:url"], "map-grid-truth": ["map:url"], "map-mgrs": ["map:url"],
+        "map-nav": ["map:url"], "map-path": ["map:url"], "map-print-hand": ["map:url"], "map-print-plain": ["map:url"], "map-remarks": ["map:url"], "map-replace": ["map:url"],
+        "map-scales": ["map:url"], "map-small": ["map:url"], "map-symbols": ["map:url"], "map-under": ["map:url"], "sim-grid-path": ["map:url"]
+      }
+    },
+    "RouteCards": {
+      "code": ["apps/tools"],
+      "tests": {
+        "own-session": ["map:url"], "activity-modes": ["map:url"], "card-prepare": ["plain:url"],
+        "write-map-choice": ["map:dir"], "instrument-registry": ["map:dir"], "map-flow": ["plain:url"], "map-context": ["map:url"], "map-group": ["map:url"], "map-remote": ["map:url"], "sim-grid-flow": ["map:url"], "sim-grid-remote": ["map:url"]
+      }
+    },
+    "RouteWrite": {
+      "code": ["apps/write-map"],
+      "tests": {
+        "write-map-panel": ["map:dir"], "write-start-boot": ["map:dir"], "write-map-none": ["plain:dir", "map:dir"], "write-simulation": ["map:dir"], "write-stopped-code": ["map:dir"], "write-answer-edit": ["plain:dir"], "start-stopped": ["map:url"]
+      }
+    },
+    "RouteGo": {
+      "code": ["apps/go"],
+      "tests": {
+        "go-model": [], "go-analysis": [], "go-flow": ["map:url"], "go-modes": ["map:url"], "go-settings": ["map:url"], "go-rules": ["map:url"], "go-tools": ["map:url"], "go-demo": ["go:url"]
+      }
+    },
+    "RouteCheck": {
+      "code": [],
+      "tests": { "map-to-grade": ["map:url"], "server-grading": [], "apps-script": [], "intake-recovery": ["map:url"], "result-status": ["plain:url"], "sync-merge": [] }
+    }
+  }
+}
