@@ -183,9 +183,9 @@ Vajag vadītāja ierīci un dalībnieka ierīci (telefonu).
 
 1. Jaunas apzīmējumu sistēmas (IOF, LOF, LĢIA 1:10 000), kad tās ir bibliotēkā: salīdzinājuma un kontrolpunktu leģendu ģeneratori.
 2. Praktiskā aprobācija testa adresē (11. sadaļa).
-3. **Vienotā pāreja uz dzinēju 0.42.0.** Īpašnieka lēmums 2026-12-30: gaidīt Studio apstiprinātu 0.42.0 un kopīgo kļūdu labojumus, nesekmīgus testus neapiet; līdz tam testa adrese paliek ar 0.32.0. RouteLab secība:
+3. **Vienotā pāreja uz dzinēju 0.42.0.** Īpašnieka lēmums 2026-12-30: gaidīt Studio apstiprinātu 0.42.0 un kopīgo kļūdu labojumus, nesekmīgus testus neapiet; līdz tam testa adrese paliek ar 0.32.0. **Jaunākais lēmums (2026-12-30 vakarā):** kopīgo integrāciju veic Studio aģents atsevišķā integrācijas zarā; Studio kodu šajā zarā patstāvīgi neapvieno. Tāpēc zemāk ir norādes integrācijas zaram, un RouteLab aģents tur palīdz un labo savu moduli pēc Studio ziņas Issue 100:
    1. Studio apstiprina 0.42.0; RouteTools/RouteDemo nodod savu commit un tāfeles paku.
-   2. Apvieno to šajā zarā. Izmēģinājumā ar `444db61` konflikti bija tikai `docs/WORK-LOG.md` (paliek abas puses) un `test-env/build.mjs` (`versija.json` ar `engineSha256`, sākuma lapa pēc `TEST_ENV`). Pēc tam ar Studio `bd09189` ir septiņi vienas vietas konflikti: `guide.js` un `tests/guide.cjs` (abas puses, arī vieta `r:symbols`), `WORK-LOG.md`, `engine.modules.json` (Studio puse), `scripts/build-test-site.mjs`, `test-env/build.mjs` un `tests/engine-adopt.cjs` (šī zara puse).
+   2. Integrācijas zarā apvieno RouteTools/RouteDemo un šo zaru. Vietējā izmēģinājumā ar `444db61` konflikti bija tikai `docs/WORK-LOG.md` (paliek abas puses) un `test-env/build.mjs` (`versija.json` ar `engineSha256`, sākuma lapa pēc `TEST_ENV`). Pēc tam ar Studio `bd09189` ir septiņi vienas vietas konflikti: `guide.js` un `tests/guide.cjs` (abas puses, arī vieta `r:symbols`), `WORK-LOG.md`, `engine.modules.json` (Studio puse), `scripts/build-test-site.mjs`, `test-env/build.mjs` un `tests/engine-adopt.cjs` (šī zara puse).
    3. No `apps/lab/task.js` izdzēš `stretch()` un rindu, kas to izsauc; izdzēš `tests/engine/route-lab.json`. `engine.modules/route-lab.json` jau ir.
    4. `node scripts/engine.mjs adopt <engine.js> --current <pašreizējais> --board <paka>` ar visiem moduļiem, tad izmēģina `back`. Ja kāds tests neiziet, visi trīs moduļi paliek ar 0.32.0.
-   5. Izvieto `routelab-tests` un papildina Issue 100.
+   5. Izvieto kopīgajā integrācijas testa vidē un papildina Issue 100. `routelab-tests` paliek ar 0.32.0, kamēr par to nav lēmuma.

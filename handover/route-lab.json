@@ -29,8 +29,8 @@
     "Sagatavots vienotajai pārejai: engine.modules/route-lab.json, būves ielāps der arī RouteGo un RoutePlay failiem, vietējs izmēģinājums ar 0.42.0"
   ],
   "open": [
-    "Vienotā pāreja uz dzinēju 0.42.0 kopā ar RouteTools un RouteDemo: gaida Studio apstiprinājumu un īpašnieka atļauju apvienot Studio kodu; soļi docs/ROUTELAB-STATUS.md 13. sadaļā",
-    "Pēc pārejas izdzēst stretch() failā apps/lab/task.js un tests/engine/route-lab.json",
+    "Vienotā pāreja uz dzinēju 0.42.0: dara Studio aģents atsevišķā integrācijas zarā (īpašnieks atļāva 2026-12-30); šajā zarā Studio kodu neapvieno. Norādes par konfliktiem un soļiem: docs/ROUTELAB-STATUS.md 13. sadaļa",
+    "Integrācijas zarā pēc pārejas izdzēst stretch() failā apps/lab/task.js un tests/engine/route-lab.json",
     "Īpašnieka praktiskā aprobācija: 11 soļi docs/ROUTELAB-STATUS.md 11. sadaļā",
     "Servera termiņu kontrole: priekšlikums docs/ROUTELAB-SERVER.md, šajā laidienā netiek darīts"
   ],
@@ -68,7 +68,7 @@
       "date": "2026-12-30"
     }
   ],
-  "next": "Kad Studio Issue 100 ir apstiprinājis 0.42.0 un īpašnieks atļāvis apvienot Studio kodu: izpildīt docs/ROUTELAB-STATUS.md 13. sadaļas 3. punktu pēc kārtas. Līdz tam: labot īpašnieka aprobācijas piezīmes par L01–L03 no Issue 100",
+  "next": "Sekot Issue 100: atbildēt Studio par RouteLab integrāciju un labot RouteLab kļūdas, ko atrod integrācijas zarā, kā arī īpašnieka piezīmes par L01–L03. Studio kodu šajā zarā neapvienot",
   "work": "active",
   "updated": "2026-12-30"
 }
