@@ -14,6 +14,15 @@
 
 RouteTools, RouteDemo un RouteAction apstiprinātas ikonas un krāsas **vēl nav**. Līdz īpašnieka lēmumam tos saskarnē nerāda un cita rīka zīmi neaizņemas.
 
+## RouteMaster «R»: maršruts, nevis burts
+
+Īpašnieka norādījums 2026-12-30. **Bez īpašnieka piekrišanas zīmi nepārzīmē, nevienkāršo un neaizstāj neviens modulis vai aģents.**
+
+- R ir stilizēts maršruts no starta līdz finišam. Līnija visur ir viena: `M19 46V18H34L44 28 34 38H28L45 46` (laukums 64 × 64).
+- Jaunais izskats: starts ir **trīsstūris**, finišs **dubults aplis**, kā orientēšanās kartē; pa līniju no starta līdz finišam staigā **bumbiņa**. Ja ierīcē kustības izslēgtas, bumbiņas nav.
+- Uz gaiša fona līnija ir tumša ar baltu kontūru, uz tumša balta ar tumšu.
+- **Stāvoklis:** jaunais izskats ir tikai instrumentu maketā un gaida īpašnieka apstiprinājumu. Līdz tam aktīvā zīme visur ir līdzšinējā (divi zaļi punkti); to nemaina. Pēc apstiprinājuma zīmi maina Studio kopīgajā avotā (`apps/family/brand-assets/routemaster/` un dzinēja `instruments/mark.js`), un moduļi to saņem no turienes. Mazajām ikonām (16–48 px) tad atsevišķi jāpārbauda, vai trīsstūris un aplis ir salasāmi.
+
 ## Pirmkods un būve
 - `apps/family/brand-assets/<rīks>/` (mazie burti) ir vienīgais aktīvo zīmju avots. Zīmei ir SVG, vienkrāsas glyph, maskable SVG, ICO un PNG 16/32/48/180/192/512, maskable 512.
 - `scripts/build-test-site.mjs` ģenerē `ROUTE_BRAND_ICONS` no septiņiem SVG un kopē katram izplatītajam rīkam pareizos aktīvus; `test-instructor` ir Master zīme. `routeFamily.brandIcon(name)` atlasa pēc pilna nosaukuma, `routeFamily.brand()` veido galveni ar vārdu. Darbību ikonas `routeFamily.icon()` ir atsevišķas. Dev panelī Master logo.

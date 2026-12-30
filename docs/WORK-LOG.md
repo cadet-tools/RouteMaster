@@ -1,5 +1,16 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · Instrumentu makets: rokturi, aizsargi, adata un logo (tikai makets)
+
+Kods un testa vide nav mainīti. Makets un visas īpašnieka prasības: dzinēja repozitorijā `engine/mockups/grips/README.md`.
+
+- Rokturi ir iestrādāti slīpi nogrieztos stūru aizsargos, griež aiz katra stūra (lineālam aiz abiem galiem), maigi mirgo un pēc 15 s bez pieskāriena pavibrē; bultiņas ir roktura rievu turpinājums.
+- Kompasa skalu griež arī aiz paša gredzena. Kompass un transportieris tuvinās atsevišķi, lineāls un noteicējs kopā ar karti.
+- Noteicējam rūtiņas; iekšējie cipari ir tām priekšā.
+- Jauna adata. **Gaida lēmumu:** vai tā rāda režģa ziemeļus (kā tagad dzinējā) vai dekoratīvi griežas (kā V1).
+- Logo «R»: starts trīsstūris, finišs dubults aplis, pa līniju staigā bumbiņa. Noteikumi: [BRANDING.md](BRANDING.md).
+- Pārbaudīts pārlūkā datora un telefona izmērā; īstā telefonā nav.
+
 ## 2026-12-29 · Jaunais kompass, transportiera izskats un zīme, kas pielāgojas fonam (5.19.520)
 
 Plāna 1E., dzinējs 0.39.0. Viss ir dzinējā, tāpēc der visai Route saimei.

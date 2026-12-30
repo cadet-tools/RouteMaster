@@ -175,6 +175,7 @@ Koordinētā integrācijas posmā, kad moduļu zari ir savesti kopā:
 - Noklusējums ir melnas līnijas un sarkanas bultas; uz satelītattēla melnās ir grūti saskatāmas, tur lietotājs izvēlas gaišas.
 - **Īpašnieka lēmums 2026-12-29:** ievieš visus trīs variantus dzinējā, lietotājs izvēlas pats; to pašu izskata paneli saņem arī transportieris; adata kustas kā līdz šim.
 - **Nākamais izskata solis (īpašnieks, 2026-12-29), tikai makets:** trīskārša virzienbulta, zīme pa vidu, garā līnija pazūd un tās vietā skalu neliek; rokturi iestrādāti visu instrumentu malā, nevis atsevišķas pogas, un paliek ekrānā, kad instruments ir daļēji ārpus tā. Īpašnieks izvēlējās D (rievota mala) ar rociņu, bultiņu animāciju, kas pazūd, kad attiecīgo daļu pakustina, un rūtiņām noteicējam pa lielajām iedaļām; interaktīvais makets gaida apstiprinājumu ieviešanai: privātais dzinēja repozitorijs, `engine/mockups/grips/`.
+- **Maketa papildinājumi 2026-12-30:** stūru aizsargi ar rokturi katrā stūrī, jauna adata, tālummaiņa un logo «R» ar startu, finišu un bumbiņu ([BRANDING.md](BRANDING.md)). Ievieš tikai pēc īpašnieka apstiprinājuma.
 - **Stāvoklis:** ieviests 5.19.520, dzinējs 0.39.0 (`a98ce2a`), testa vidē, gaida aprobāciju (S03). Pārējie moduļi to saņem, kad koordinēti pāriet uz šo dzinēju; paneli pieslēdz ar `mapEngine.createLookPanel` un `lookIds`. Atliek: RouteTools zarā noņemt brīdinājumu par kompasa centimetriem.
 
 ### 1F. Kartogrāfisko apzīmējumu sistēma
