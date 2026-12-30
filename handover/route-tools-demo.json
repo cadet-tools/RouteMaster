@@ -17,8 +17,7 @@
   "access": [
     "Rakstīšana repozitorijā RouteMaster (īpašnieks)",
     "Rakstīšana privātajā repozitorijā virtual-compass-v2 (īpašnieks): tāfeles pirmkods; dzinēja un pakas būvei pietiek ar lasīšanu",
-    "Testa vides piekļuves frāze (īpašnieks); darbplūsmās tā un Cloudflare atslēgas jau ir GitHub noslēpumos",
-    "Atļauja apvienot Studio kodu šajā zarā (īpašnieks): vajadzīga pārejai uz 0.42.0, vēl nav dota"
+    "Testa vides piekļuves frāze (īpašnieks); darbplūsmās tā un Cloudflare atslēgas jau ir GitHub noslēpumos"
   ],
   "status": "docs/ROUTETOOLS-ROUTEDEMO-STATUS.md",
   "done": [
@@ -26,10 +25,10 @@
     "RouteDemo: V2 tāfele kā privāta paka, Studio kartes, savs attēls un PDF, simulētais režģis, atjaunošana, darbs bez interneta",
     "Mācību bibliotēka: sešas tēmas, astoņi ģeneratori, 85 iesaldētas LĢIA zīmes un adapteris Studio bibliotēkai",
     "Ceļveža scenāriji, ikonas, instalēšana, sava testa vide",
-    "Pāreja uz dzinēju 0.42.0 sagatavota commit 444db61 (šī zara vēsturē, galotnē atcelts), izmēģināta ar Studio bd09189"
+    "Pāreja uz dzinēju 0.42.0 gatava integrācijai: commit 444db61 (šī zara vēsturē, galotnē atcelts), izmēģināta ar Studio bd09189 un 42c4607"
   ],
   "open": [
-    "Ieslēgt 0.42.0 kopā ar RouteLab pēc STATUS sadaļas «Vienotā pāreja»; gaida Studio apstiprinājumu un īpašnieka atļauju",
+    "Integrāciju ar 0.42.0 veic Studio aģents atsevišķā integrācijas zarā (īpašnieks atļāva 2026-12-30); šajā zarā Studio kodu neapvieno. Soļi un konflikti: STATUS sadaļa «Vienotā pāreja»",
     "Praktiskā aprobācija pēc docs/APROBACIJA-MACIBAS.md",
     "Trūkstošie materiāli, metodikas jautājumi un tiesības: docs/LEARNING-SYMBOLS.md, 5. sadaļa"
   ],
@@ -38,7 +37,7 @@
     "routemap-print-simulated krīt šajā zarā arī ar 0.32.0; Studio jaunākajā kodā iziet",
     "V2 PR 48 krīt viens tests «kalibrēšanas kļūda sakrīt ar roku izrēķināto»; Studio to izlaboja 7767c94",
     "V2 zara galotne ir ar dzinēju 0.41.1, bet demo.lock.json norāda paku no V2 a46f9ce ar 0.32.0",
-    "PR 97 ir konflikts ar jaunāko Studio zaru (5 faili, risinājums STATUS lapā)",
+    "PR 97 ir konflikts ar jaunāko Studio zaru (6 faili, risinājums STATUS lapā)",
     "Nav pārbaudīts: īsta tāfele, telefons, papīrs, kamera, Safari un Firefox"
   ],
   "tests": [
@@ -58,7 +57,7 @@
       "date": "2026-12-30"
     }
   ],
-  "next": "Issue 100 pārbaudīt, vai Studio ir apstiprinājis 0.42.0 un nosaucis bāzes commit; ja jā, lūgt īpašniekam atļauju apvienot Studio kodu un izpildīt STATUS sadaļas «Vienotā pāreja» 2. soli. Līdz tam labot aprobācijas piezīmes T01, T02, D01–D03",
+  "next": "Issue 100 izlasīt Studio ziņas par integrācijas zaru un palīdzēt tur ar RouteTools un RouteDemo; ja tādu nav, labot aprobācijas piezīmes T01, T02, D01–D03 šajā zarā",
   "work": "active",
   "updated": "2026-12-30"
 }

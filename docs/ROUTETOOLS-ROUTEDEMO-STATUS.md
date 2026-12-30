@@ -2,7 +2,7 @@
 
 Šo lapu atjauno kopā ar katru saglabāto soli. Ar to un [AGENTS.md](../AGENTS.md) pietiek, lai turpinātu bez vecajām sarunām.
 
-**Atjaunots:** 2026-12-30. **Posms:** T1–T2 un D1–D7 izstrādāti un ir testa vidē ar dzinēju 0.32.0; vienotā pāreja uz 0.42.0 sagatavota un gaida Studio apstiprinājumu; praktiskā aprobācija vēl nav bijusi. Nekas nav publicēts. Pēdējais koda commit, testi un nākamais solis: `handover/route-tools-demo.json`; pārņemšanas kārtība: [HANDOVER.md](HANDOVER.md). Funkciju salīdzinājums ar V1 un V2: [audits](ROUTETOOLS-ROUTEDEMO-AUDIT.md).
+**Atjaunots:** 2026-12-30. **Posms:** T1–T2 un D1–D7 izstrādāti un ir testa vidē ar dzinēju 0.32.0; pāreja uz 0.42.0 gatava Studio integrācijai; praktiskā aprobācija vēl nav bijusi. Nekas nav publicēts. Pēdējais koda commit, testi un nākamais solis: `handover/route-tools-demo.json`; pārņemšanas kārtība: [HANDOVER.md](HANDOVER.md). Funkciju salīdzinājums ar V1 un V2: [audits](ROUTETOOLS-ROUTEDEMO-AUDIT.md).
 
 ## 1. Kur ir darbs
 
@@ -52,22 +52,22 @@ V2 funkciju salīdzinājums pa rindām: [ROUTEDEMO-ROUTETOOLS.md, 2. sadaļa](RO
 
 - RouteLab lapa un rezultāts, RouteGo iegulšana: citu moduļu darbs, saskarnes ir gatavas.
 
-## Vienotā pāreja uz dzinēju 0.42.0: sagatavota, gaida Studio apstiprinājumu
+## Vienotā pāreja uz dzinēju 0.42.0: gatava Studio integrācijai
 
-**Īpašnieka lēmums 2026-12-30:** sagaidīt Studio apstiprināto 0.42.0 un kopīgo kļūdu labojumus; nesekmīgus testus neapiet; RouteTools, RouteDemo un RouteLab pāriet kopā. Zara galotne un testa vide paliek ar 0.32.0.
+**Īpašnieka lēmums 2026-12-30 vakarā:** kopīgo integrāciju veic Studio aģents atsevišķā integrācijas zarā. Studio kodu šajā zarā neapvieno. Šī zara galotne un testa vide paliek ar 0.32.0; mēs palīdzam un labojam savus moduļus pēc Studio ziņas Issue 100. Nesekmīgus testus neapiet.
 
 **Gatavais kods** ir commit `444db61` šī zara vēsturē (aizstāj `904b9dd`); nākamais commit to atceļ. Tajā ir: instrumentu saraksts, mērogi, soļi un noteicēji no dzinēja; mācību shēmās kompass, noteicējs un transportieris no `mapEngine.instrumentPicture`; Studio `engine.mjs` ar `--board`; mūsu testi `engine.modules/route-tools-demo.json`.
 
-**Secība** (saskaņota ar RouteLab):
+**Soļi integrācijas zarā** (izmēģināti vietējā kopijā ar Studio `42c4607`, nekur nav nosūtīti):
 
-1. Studio apstiprina 0.42.0 (kandidāts: V2 `7767c94`, SHA-256 `f2a714bd…`) un nosauc bāzes commit.
-2. V2 zarā 0.42.0 un tāfeles paka, tad Studio bāzes kods un `git cherry-pick 444db61` RouteMaster zarā (Studio koda apvienošanai vajag **īpašnieka atļauju**; bez tā četri Studio testi šeit neiziet) un `node scripts/engine.mjs adopt <engine.js> --current <pašreizējais> --board <paka>`.
-3. RouteLab apvieno šo commit, izņem `stretch()` un palaiž to pašu `adopt`.
-4. Abas testa vides. Ja kāds tests neiziet, abas paliek uz 0.32.0.
+1. Apvieno šī zara galotni. Konflikti: `apps/guide/guide.js` (vietu saraksts: abu ieraksti, arī `r:symbols`), `tests/guide.cjs` un `docs/WORK-LOG.md` (abas puses), `scripts/build-test-site.mjs` un `test-env/build.mjs` (mūsu rindas, Studio daļa tajās jau ir), `handover/route-tools-demo.json` (mūsu).
+2. `git cherry-pick 444db61`. Konflikti: `engine.modules.json` un `tests/engine-adopt.cjs` (Studio puse), `tests/route-demo.cjs` (paliek abas puses). **Bez šī soļa** moduļi strādā ar vecajiem mērogu un noteicēju sarakstiem un pašu zīmētām shēmām.
+3. RouteLab zars un `stretch()` izņemšana: `docs/ROUTELAB-STATUS.md`, 13. sadaļa.
+4. `node scripts/engine.mjs adopt <0.42.0> --current <0.41.1> --board <paka>` visiem moduļiem. Paka ar 0.42.0 ir `b92c50a21ddb1c7690851589d1afeefd220d00b8017bf505e1d0fdbe0dd9c5c7`: privātajā krātuvē `route-demo-pack` to ieliek V2 `route-demo-pack.yml`, vietēji uzbūvē `engine-trial.mjs`.
 
-**Konflikti ar Studio `bd09189`** (vietējs izmēģinājums, nekur nav nosūtīts): `apps/guide/guide.js` (vietu saraksts: abu ieraksti), `tests/guide.cjs`, `docs/WORK-LOG.md` (abas puses), `scripts/build-test-site.mjs`, `test-env/build.mjs` (mūsu rindas, tajās Studio daļa jau ir).
+Ar 0.41.1 commit `444db61` nestrādā, jo `instrumentPicture` ir tikai no 0.42.0. Ja dzinējs paliek 0.41.1, tā vietā der `904b9dd` un paka `cbe41596…`.
 
-**Pārbaudīts** (vietējā kopijā: Studio `bd09189`, šis commit un dzinējs 0.42.0 no `7767c94`): `engine.mjs check` **57 no 57** (Studio 29, RouteCards 11, RouteWrite 7, RouteCheck 7, RouteTools 2, RouteDemo 1). Arī četri testi, kas agrāk šī zara vecākajā Studio kodā neizgāja, tur iziet. Tāpat iziet `branding`, `engine-adopt`, astoņi RouteTools, RouteDemo un mācību ceļveža scenāriji un tāfeles `test:route` 5/5. RouteLab šajā kopijā nebija. Papīrs, īsts telefons, tāfele un kamera nav pārbaudīti.
+**Pārbaudīts** ar Studio `42c4607` pēc šiem soļiem: `route-tools`, `route-demo`, `tools-matrix`, `publish-link` un `engine-adopt`. Pilnais saraksts (vietējā kopijā: Studio `bd09189`, šis commit un dzinējs 0.42.0 no `7767c94`): `engine.mjs check` **57 no 57** (Studio 29, RouteCards 11, RouteWrite 7, RouteCheck 7, RouteTools 2, RouteDemo 1). Arī četri testi, kas agrāk šī zara vecākajā Studio kodā neizgāja, tur iziet. Tāpat iziet `branding`, `engine-adopt`, astoņi RouteTools, RouteDemo un mācību ceļveža scenāriji un tāfeles `test:route` 5/5. RouteLab šajā kopijā nebija. Papīrs, īsts telefons, tāfele un kamera nav pārbaudīti.
 
 **Atgriešanās:** `engine.mjs back` atgriež abus lock failus. Uz 0.32.0 ar to nepietiek, jo jaunajam kodam vajag dzinēja reģistru un mērogus: jāatceļ viss pārejas commit (izmēģināts ar 0.41.1).
 
@@ -145,7 +145,6 @@ Viena visiem trim moduļiem: [APROBACIJA-MACIBAS.md](APROBACIJA-MACIBAS.md). Sā
 ## 12. Atvērtie īpašnieka lēmumi
 
 - Seši metodikas jautājumi ir atbildēti un ieviesti ([lēmumi](LEARNING-MATERIALS.md#1-tēmas)).
-- **Atļauja apvienot Studio kodu** šajā zarā, kad Studio apstiprina 0.42.0. Bez tā pāreja neiziet Studio testus.
 - Studio apzīmējumi ieslēdzas līdz ar jauno dzinēju; adapteris gatavs ([kārtība](LEARNING-SYMBOLS.md)).
 - Apzīmējumu avoti un tiesības: [trūkstošie dokumenti](LEARNING-SYMBOLS.md#5-avoti-tiesības-un-trūkstošie-dokumenti). Bez tiem nākamās sistēmas nesāk.
 - Kad slēgt V2 vidi (L13) un kur pastāvīgi dzīvo tāfeles pirmkods (L14).
@@ -156,9 +155,9 @@ Kopīgais aprobācijas žurnāls ir [Issue 100](https://github.com/cadet-tools/R
 
 PR melnraksti: RouteMaster [97](https://github.com/cadet-tools/RouteMaster/pull/97) (bāze ir Studio zars) un V2 [48](https://github.com/cadet-tools/virtual-compass-v2/pull/48) (bāze ir dzinēja zars). Neapvienot pirms aprobācijas.
 
-PR 97 ir konflikts ar jaunāko Studio zaru; saraksts un risinājums ir «Vienotajā pārejā». Kamēr konflikts ir, GitHub šim PR nepalaiž `baseline`; pēdējais zaļais ir commit `10c77d9`. Bāzi zarā neiepludina bez īpašnieka ziņas.
+PR 97 ir konflikts ar jaunāko Studio zaru; risinājums ir «Vienotajā pārejā». Kamēr konflikts ir, GitHub šim PR nepalaiž `baseline`; pēdējais zaļais ir commit `10c77d9`. Bāzi zarā neiepludina bez īpašnieka ziņas.
 
 RouteLab izstrādā savā zarā uz šī zara bāzes. Kopīgo mācību saturu (`apps/learning-content`) maina tikai šeit, un par izmaiņām jāpaziņo tam zaram vai Issue 100.
 
-1. Sagaidīt Issue 100 Studio apstiprinājumu 0.42.0 un bāzes commit, lūgt īpašniekam atļauju apvienot Studio kodu, tad izpildīt «Vienotās pārejas» 2. soli.
-2. Līdz tam labot tikai aprobācijas piezīmes T01, T02, D01–D03. Citu darbu bez jauna uzdevuma nesākt.
+1. Sekot Issue 100 un palīdzēt Studio integrācijas zarā: atbildēt uz jautājumiem un labot RouteTools, RouteDemo un mācību saturu.
+2. Labot aprobācijas piezīmes T01, T02, D01–D03. Citu darbu bez jauna uzdevuma nesākt.

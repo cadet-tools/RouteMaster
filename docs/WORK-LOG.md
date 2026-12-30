@@ -1,5 +1,10 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · Gatavs Studio kopīgajai integrācijai (zars `claude/project-thread-8yfqub`)
+
+- **Īpašnieka lēmums:** integrāciju veic Studio aģents atsevišķā zarā; Studio kodu šeit neapvieno.
+- Integrācijas soļi izmēģināti vietēji ar Studio `42c4607` un dzinēju 0.42.0 un aprakstīti [stāvokļa lapā](ROUTETOOLS-ROUTEDEMO-STATUS.md). Tāfeles paku ar 0.42.0 uzbūvē V2 darbplūsma. Kods un testa vide nav mainīti.
+
 ## 2026-12-30 · Darba pārņemšanas sistēma (zars `claude/project-thread-8yfqub`)
 
 - No Studio `92ce0fd` bez izmaiņām: `scripts/handover.mjs`, `tests/handover.cjs`, `handover.yml`, [HANDOVER.md](HANDOVER.md) un AGENTS.md rindkopa «Pārņemšana». Kartīte: `handover/route-tools-demo.json`.
@@ -9,12 +14,12 @@
 ## 2026-12-30 · Vienotā pāreja uz dzinēju 0.42.0 sagatavota (zars `claude/project-thread-8yfqub`)
 
 - **Īpašnieka lēmums:** gaidīt Studio apstiprināto 0.42.0; RouteTools, RouteDemo un RouteLab pāriet kopā. Dzinējs nav mainīts, testa vide paliek ar 0.32.0.
-- **Sagatavots** commit `444db61`: mācību shēmās instrumenti no `instrumentPicture`; direkcijas leņķa treniņā karte ir izgriezums, lai transportieri var nolasīt telefonā; viena komanda dzinējam un tāfelei. Secība un konflikti: [stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#vienotā-pāreja-uz-dzinēju-0420-sagatavota-gaida-studio-apstiprinājumu).
+- **Sagatavots** commit `444db61`: mācību shēmās instrumenti no `instrumentPicture`; direkcijas leņķa treniņā karte ir izgriezums, lai transportieri var nolasīt telefonā; viena komanda dzinējam un tāfelei. Secība un konflikti: [stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#vienotā-pāreja-uz-dzinēju-0420-gatava-studio-integrācijai).
 - **Neatkarīgi no dzinēja:** tests, ka mācību kamera izslēdzas ar pogu, pārejot citur un paslēpjot lapu; 17 zīmju lēmumi no Studio.
 
 ## 2026-12-30 · Dzinējs 0.41.1 sagatavots, pāreja gaida Studio integrāciju (zars `claude/project-thread-8yfqub`)
 
-- **Sagatavots** commit `904b9dd`: RouteTools, RouteDemo un mācību tēmas ar 0.41.1 pēc Studio `engine.mjs` kārtības. Moduļu testi iziet; visas saimes sarakstā četri neiziet vecākajā Studio kodā ([stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#vienotā-pāreja-uz-dzinēju-0420-sagatavota-gaida-studio-apstiprinājumu)).
+- **Sagatavots** commit `904b9dd`: RouteTools, RouteDemo un mācību tēmas ar 0.41.1 pēc Studio `engine.mjs` kārtības. Moduļu testi iziet; visas saimes sarakstā četri neiziet vecākajā Studio kodā ([stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#vienotā-pāreja-uz-dzinēju-0420-gatava-studio-integrācijai)).
 - **Īpašnieka lēmums:** gaidīt Studio integrāciju. Kods zara galotnē atcelts, testa vide paliek ar 0.32.0.
 - **Viena aprobācijas instrukcija** trim moduļiem: [APROBACIJA-MACIBAS.md](APROBACIJA-MACIBAS.md).
 
