@@ -62,7 +62,7 @@ module.exports = async ({ browser, site }) => {
     const join = async link => { await phone.goto(link); await phone.locator('[data-run=name]').fill('Testa Komanda'); await phone.locator('[data-run=members]').fill('Pirmais\nOtrais'); await phone.getByRole('button', { name: 'Tālāk' }).click(); await phone.getByRole('heading', { name: 'Gatavība' }).waitFor(); };
     await join(early.link); assert.equal(await phone.locator('[data-run=start]').innerText(), 'Skenēt starta zīmi'); await sign('pS'); await phone.getByText('Startēt varēs no').first().waitFor();
     for (const [key, value] of [['openFrom', ''], ['map', 'digital'], ['mode', 'order']]) await change(key, value);
-    await save(); const third = await issue(); await join(third.link); await phone.locator('[data-run=start]:enabled').waitFor();
+    await save(); const third = await issue(); await join(third.link); await phone.locator('[data-run=start]:enabled').waitFor(); await phone.getByText('tā nāk no interneta').waitFor(); assert.equal(await phone.getByText('Karte ir šajā telefonā').count(), 0);
     // Lapa pārzīmējas tieši tad, kad apstrādā starta zīmi (piemēram, beidzas gatavības pārbaude): atzīme nepazūd un nenonāk citā versijā.
     await phone.evaluate(([id, hash]) => {
         const key = 'routemaster:routego:v1:run:' + id, again = () => dispatchEvent(new StorageEvent('storage', { key, newValue: '1' })), real = routeGoModel.pointOf;

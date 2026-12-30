@@ -219,3 +219,20 @@ RoutePlay šajā zarā nav sākts; to izstrādā atsevišķā zarā `claude/proj
 | Iesākti darbi telefonā | Atslēga `routemaster:routego:v1:run:`; RoutePlay tajā pašā adresē (domēnā) tos var nolasīt |
 | RouteAction | Vieta ir (`stops[].action`, `result.actions`), bet uzdevumā dalībniekam (`go.task`) atsauces uz darbību vēl nav; tam vajag saskaņotu formāta papildinājumu |
 | Jāatdala | `run.js` vienā failā ir gan dalībnieka, gan izvietotāja skats; izvietotājs paliek RouteGo |
+
+## 13. Kopīgais dzinējs
+
+Īpašnieka norādījums 2026-12-30: dzinējs ir vienīgais instrumentu, aprēķinu, mērogu un apzīmējumu avots. Jaunu versiju pārņem tikai Studio koordinētā posmā un tikai tad, ja iziet viss saraksts zemāk; citādi paliek iepriekšējā. Pārņemšanas procesu gatavo RoutePlay zarā, šeit otru neveido.
+
+| Ko lieto RouteGo | No kurienes |
+|---|---|
+| Karte, instrumenti, to izskats, vadība, precīzie novietojumi | `mapEngine.createMap`, `createInstruments`, `coordinateMethods`; savas grafikas vai matemātikas RouteGo nav |
+| Vietas koordinātas | `mapEngine.placeToLatLng` vadītāja pusē |
+| Kas atļauts dalībniekam | `model.TOOLS` (zināmie) un distances `rules.tools` → `createInstruments({ allowed })`. Jauns dzinēja instruments pats neparādās: tas jāieliek `TOOLS`, `TOOL` nosaukumos un jāatļauj vadītājam |
+| Attālums starp GPS vietu un KP | `model.distance`, paša RouteGo noteikums. Tas nav kartes instruments un strādā arī bez kartes un dzinēja |
+
+**Izmēģinājums 2026-12-30, tikai vietēji:** dzinējs 0.39.1 (`virtual-compass-v2` `73303f6`, no pirmkoda būvētā faila SHA-256 sakrīt ar Studio `engine.lock.json`). `go-flow`, `go-modes`, `go-settings`, `go-rules` iziet bez izmaiņām RouteGo kodā. `engine.lock.json` šeit paliek 0.32.0.
+
+**Jādara koordinētajā posmā:** `leader.js` kartei vienmēr ieraksta mērogu 1:25 000 (`s: 25000`); jāņem uzdevuma mērogs no Studio kartes. Pēc izvēles: izskata panelis `mapEngine.createLookPanel`. Vecās izdotās distances paliek ar savu mērogu.
+
+**Regresijas saraksts pēc katras dzinēja maiņas:** `go-model`, `go-flow`, `go-modes`, `go-settings`, `go-rules` (kartes būve ar jauno dzinēju), `go-demo` (`TEST_ENV=routego` būve), `sync-merge`, `intake-recovery`, `map-context`, `map-group`, `map-nav`, `map-remote`, `map-to-grade`, `map-mgrs`, `write-map-panel`.

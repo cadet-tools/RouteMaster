@@ -1,5 +1,11 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · RouteGo: kartes teksti, starts bez kartes, dzinēja gatavība (RouteGo zars un testa adrese)
+
+- **AI-G-01**: noteikumos teikts «Karte ir šajā telefonā» arī tad, ja tā nāk no interneta. Tagad teksts atbilst tam, kā karti nodod. Testi: `go-rules`, `go-modes`.
+- **Starts bez kartes faila**: starta poga bija izslēgta, bet zīme, rakstīts kods vai GPS distanci tomēr sāka. Tagad visi starta veidi vispirms prasa karti. Tests: `go-modes`.
+- **Kopīgais dzinējs**: saskarne, izmēģinājums ar 0.39.1 un regresijas saraksts ir ROUTEGO-STATUS 13. sadaļā. Dzinējs nav mainīts.
+
 ## 2026-12-29 · RouteGo: paraugi un patstāvīga aprobācija (RouteGo zars un testa adrese)
 
 Dzinējs 0.32.0 bez izmaiņām. Stāvoklis, testi un soļi: [ROUTEGO-STATUS.md](ROUTEGO-STATUS.md).

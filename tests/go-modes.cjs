@@ -58,6 +58,10 @@ module.exports = async ({ browser, site }) => {
     const team = await open({ ...phone, permissions: ['geolocation'], geolocation: { latitude: real[0][0], longitude: real[0][1], accuracy: 5 } });
     await team.goto(start); await team.locator('[data-run=name]').fill('Lūši'); await team.locator('[data-run=members]').fill('Anna P.\nJānis P.'); await team.getByRole('button', { name: 'Tālāk' }).click();
     await team.getByText('Vajag kartes failu').waitFor({ timeout: 60000 }); assert.equal(await team.locator('[data-run=start]').isDisabled(), true);
+    // Arī starta zīme bez kartes faila distanci nesāk; noteikumos un gatavībā par karti ir teikts tas pats.
+    await team.getByText('Tā ir failā, ko nosūta vadītājs').waitFor();
+    await team.evaluate(h => { location.hash = h; }, '#kp=' + rog + '.' + secrets.pA.token); await team.getByText('Vispirms izvēlieties kartes failu').waitFor();
+    assert.equal(await team.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('routemaster:routego:v1:run:')).map(k => JSON.parse(localStorage.getItem(k)).run?.status).join()), 'ready');
     await team.locator('input[type=file]').setInputFiles({ name: 'cits.json', mimeType: 'application/json', buffer: Buffer.from('{}') }); await team.getByText('neatbilst šim uzdevumam').waitFor();
     await team.locator('input[type=file]').setInputFiles({ name: 'karte.routemap.json', mimeType: 'application/json', buffer: require('node:fs').readFileSync(mapFile) });
     await team.getByText('Karte ir telefonā').waitFor({ timeout: 60000 }); await look(team, 'komanda-gatava');
