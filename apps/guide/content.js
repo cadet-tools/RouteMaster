@@ -347,10 +347,10 @@ const routeGuideContent = (() => {
             words: 'rezerves kopija saglabāt atjaunot fails jauns dators pazaudēt dati parole dzēst izdzēst visus notīrīt kopīgs dators', wordsEn: 'backup save restore file new computer lost data password delete clear',
             steps: [
                 s('m:data', '#archive [name=password]', 'fill', 'Ieraksti kopijas paroli, vismaz 12 rakstzīmes.', 'Enter a backup password of at least 12 characters.', 'Paroli atjaunot nevar, tāpēc glabā to atsevišķi no faila.', 'The password cannot be recovered, so keep it apart from the file.'),
-                s('m:data', '#archive button[type=submit]', 'click', 'Nospied «Lejupielādēt pilno kopiju».', 'Press “Download full backup”.', 'Failā ir kartītes, atslēgas un rezultāti.', 'The file holds cards, keys and results.'),
+                s('m:data', '#archive button[type=submit]', 'click', 'Nospied «Lejupielādēt pilno kopiju».', 'Press “Download full backup”.', 'Failā ir visu moduļu dati: kartītes, kartes, distances, treniņu darbi, atslēgas un rezultāti.', 'The file holds the data of all modules: cards, maps, courses, training work, keys and results.'),
                 s('m:data', '[name=archiveFile]', 'see', 'Atjauno šeit, tukšā darba vidē.', 'Restore here, in an empty workspace.', 'Tā datus pārnes uz jaunu datoru.', 'This is how you move to a new computer.')
             ],
-            notes: [['Kopīgā datorā pēc darba šajā lapā spied «Notīrīt visus datus».', 'On a shared computer press “Clear all data” on this page when you finish.'], ['Karšu attēli kopijā nav.', 'Map images are not in the backup.']] },
+            notes: [['Kopīgā datorā pēc darba šajā lapā spied «Notīrīt visus datus».', 'On a shared computer press “Clear all data” on this page when you finish.'], ['Paša ielādēto karšu attēlu un PDF kopijā nav. Glabā failu un pēc atjaunošanas pievieno to kartei no jauna. Lapa «Dati un kopija» parāda visu sarakstu.', 'Map images and PDFs you loaded are not in the backup. Keep the file and add it to the map again after restoring. The page “Data and backup” shows the whole list.']] },
         { id: 'settings', block: 'data', title: ['Iestati profilu, valodu un paziņojumus', 'Set your profile, language and notifications'],
             goal: ['Rīks būs pielāgots tev.', 'The tool will suit you.'],
             words: 'iestatījumi valoda angļu latviešu izskats tumšs gaišs stils krāsa profils vārds paziņojumi e-pasts skaņa', wordsEn: 'settings language english latvian appearance dark light style colour profile name notifications email sound',

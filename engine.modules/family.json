@@ -3,7 +3,7 @@
   "modules": {
     "Kopīgā būve": {
       "code": [],
-      "tests": { "family": ["family:url"] }
+      "tests": { "family": ["family:url"], "master-modules": ["family:url"] }
     }
   }
 }

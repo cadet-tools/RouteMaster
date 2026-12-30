@@ -266,7 +266,7 @@ const routeDrive = (() => {
         document.head.append(script);
     }
     function panel(t) {
-        return `<div id="drive"><p>${t('Savieno savas ierīces ar vienu Google kontu. RouteMaster, Cards un Check vadītāja dati un atslēgas tiks šifrēti un glabāti tavā Drive. Dalībnieku melnraksti paliek ierīcēs.','Use one Google account across devices. Master, Cards and Check instructor data and keys are encrypted in your Drive. Participant drafts stay on their devices.')}</p>
+        return `<div id="drive"><p>${t('Savieno savas ierīces ar vienu Google kontu. Visu moduļu vadītāja dati un atslēgas tiks šifrēti un glabāti tavā Drive. Dalībnieku melnraksti paliek ierīcēs.','Use one Google account across devices. The instructor data and keys of all modules are encrypted in your Drive. Participant drafts stay on their devices.')}</p>
         <strong></strong><output aria-live="polite"></output>
         <button id="drive-connect" type="button" class="primary">Google Drive</button>
         <div id="drive-password"><label>${t('Sinhronizācijas parole (vismaz 12 rakstzīmes)','Sync password (12 characters minimum)')}<input type="password" autocomplete="new-password" id="drive-secret" name="route-sync-secret"></label>
