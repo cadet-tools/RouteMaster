@@ -1,14 +1,15 @@
 # RoutePlay stāvoklis
 
-Datums: 2026-12-30. **Izstrādāts zarā, pārbaudīts pārlūkā un izvietots atsevišķā testa adresē; praktiski nav pārbaudīts, publiski nekas nav publicēts.** Koncepts ir `docs/ROUTEPLAY.md` zarā `main`.
+Datums: 2026-12-31. **Izstrādāts zarā, pārbaudīts pārlūkā un izvietots atsevišķā testa adresē; praktiski nav pārbaudīts, publiski nekas nav publicēts.** Koncepts ir `docs/ROUTEPLAY.md` zarā `main`.
 
 ## 1. Bāze
 
 | | |
 |---|---|
 | Zars | `claude/project-thread-kjxsnr`, melnraksta [PR 98](https://github.com/cadet-tools/RouteMaster/pull/98) uz RouteGo zaru |
-| Fiksētā bāze | RouteGo `claude/project-thread-ul0i95`, commit `ab74537`; kopīgā daļa pārņemta kā faili no `f581f55` (PR 94 šis darbs nemaina) |
+| Fiksētā bāze | RouteGo `claude/project-thread-ul0i95`, commit `ab74537`; kopīgā daļa pārņemta kā faili no `6115128` (PR 94 šis darbs nemaina) |
 | Dzinējs | 0.41.1, SHA-256 `7976dc8b…645556`, virtual-compass-v2 `0b9115e`; iepriekšējais 0.32.0 ir `engine.lock.json` laukā `previous` |
+| Kopīgā būve | `integration/2027-01`, dzinējs 0.42.0: tur šis zars ir iekļauts ar `0e3d9af`; vēlākos labojumus pārņem Studio. Šajā zarā dzinējs paliek 0.41.1 |
 | Testa adrese | <https://routeplay-tests.cadet-latvia.workers.dev>, īpašnieka atļauja 2026-12-29, piekļuves frāze kā citām testa vidēm ([TEST-ENV.md](TEST-ENV.md)) |
 | Pārņemšana | Kārtība un piekļuves: [HANDOVER.md](HANDOVER.md); kartīte: [`handover/routeplay.json`](../handover/routeplay.json) |
 | Aprobācijas punkti | [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100), P01 līdz P04 |
@@ -81,8 +82,8 @@ Atver `http://127.0.0.1:3036/RouteMaster/routeplay/demo/` un nospied «Sagatavot
 | Modulis | Izgājuši |
 |---|---|
 | Dzinēja līgums 0.32.0 → 0.41.1 | jā |
-| RoutePlay: `play-model`, `play-flow` | 2 no 2 |
-| RouteGo: `go-model`, `go-analysis`, `go-flow`, `go-modes`, `go-settings`, `go-rules`, `go-tools`, `go-demo` | 8 no 8 |
+| RoutePlay: `play-model`, `play-flow`, `play-checks` | 3 no 3 |
+| RouteGo: `go-model`, `go-analysis`, `go-flow`, `go-modes`, `go-settings`, `go-rules`, `go-tools`, `go-demo`, `go-check` | 9 no 9 |
 | Saņemšana, sinhronizācija, serveris, vērtēšana (`RouteCheck`) | 6 no 6 |
 | RouteMap Studio, RouteCards, RouteWrite | 47 no 47 |
 
@@ -90,11 +91,17 @@ Pirmajā reizē neizgāja divi. `go-demo`: RouteGo testa vides būvē bija arī 
 
 `play-flow` pārbauda: šifrētu karti ar saiti otrā ierīcē (arī trūkstošu un bojātu failu); startu tikai ar karti; darbu bez interneta un pārlādi vidū; nepareizu, svešu un atkārtotu zīmi; QR, kodu, GPS (vāju, tālu) un automātisko GPS atzīmi; simulētu kompasu (atļauja liegta, neabsolūts, pazudis); instrumentu izskatu; kalkulatorus; uzdevumus; veco RouteGo distanci un adresi; rogainingu komandai; vadītāja rezultātus. Lapas platumu pārbauda 390 un 320 px.
 
+`play-checks` (Issue 100, B07 un B08 datora daļa) pārbauda: bez vadītāja atļaujas GPS pie punkta pati neatzīmē; ar atļauju neatzīmē pie vāja signāla un garāmejot, bet stāvot atzīmē tieši vienreiz; liegts GPS un kamera, tad rakstīts kods; nepareizs un atkārtots KP kods bez interneta; sods par katru iesākto minūti vadītāja rezultātos; bojātu rezultāta kodu nepieņem, un tas pats rezultāts ar kodu divreiz un vēl internetā dod vienu ierakstu; «Saņemt rezultātu» un atpakaļceļš; katrai izvēles rūtiņai un dalībnieka vadīklai savs nosaukums, rūtiņas ar tastatūru; starta kodā un uzdevumā nav KP kodu.
+
+2026-12-31 pēc RouteGo `6115128` pārņemšanas atkārtoti RoutePlay un RouteGo testi (12 no 12); pārējās rindas ir no 2026-12-30, jo to kods nav mainīts. Kopīgajā būvē (`integration/2027-01` `60addb0` ar šī zara failiem, dzinējs 0.42.0, vietējā kopija bez RouteDemo tāfeles) iziet tie paši 12, `family`, `intake-recovery` un `sync-merge`.
+
+Testa adresē izvietots `fc9fa66`; tiešsaistē izgāja `play-flow`, `play-checks`, `go-flow`, `go-modes`, `go-settings`, `go-rules`, `go-tools`, `go-check`.
+
 Tiešsaistes pārbaude tūlīt pēc izvietošanas vienreiz saņēma veco failu (`routeGoMapLink is not defined`) un, atkārtota bez izmaiņām, izgāja. Pirms kļūdas meklēšanas darbu palaid vēlreiz.
 
-Tukša mašīna, 2026-12-30: no GitHub klonēti abi repozitoriji, uzbūvēts dzinējs 0.41.1 ar to pašu SHA-256, uzbūvēta vietne, un `engine.mjs check <engine.js> RoutePlay` izgāja.
+Tukša mašīna, 2026-12-30: no GitHub klonēti abi repozitoriji, uzbūvēts dzinējs 0.41.1 ar to pašu SHA-256, uzbūvēta vietne, un `engine.mjs check <engine.js> RoutePlay` izgāja. 2026-12-31 atkārtots ar `2546ee9` un arī RouteGo: 12 no 12. Mape bija tukša, bet GitHub konts tas pats; ar citu kontu nav mēģināts.
 
-RouteMaster pilnais komplekts (`run.cjs`, `module-flow`) šim zaram **nav palaists**; to vajag pirms integrācijas.
+RouteMaster pilnais komplekts (`run.cjs`, `module-flow`) šajā zarā nav palaists; Studio to palaida kopīgajā būvē pirms šiem labojumiem, un tas izgāja.
 
 ## 7. Praktiski nav pārbaudīts
 
@@ -142,10 +149,10 @@ Pirms iziešanas ārā telefonā vienreiz atver testa adresi un ievadi piekļuve
 
 ## 11. Integrācija un atgriešanās
 
-Secību visiem moduļiem nosaka Studio: [INTEGRATION-PLAN](https://github.com/cadet-tools/RouteMaster/blob/claude/project-thread-ahz3y2/docs/INTEGRATION-PLAN.md). To sāk tikai ar īpašnieka atļauju. Līdz tam paliek dzinējs 0.41.1; uz 0.42.0 visi moduļi pāriet kopā.
+Secību visiem moduļiem nosaka Studio: [INTEGRATION-PLAN](https://github.com/cadet-tools/RouteMaster/blob/claude/project-thread-ahz3y2/docs/INTEGRATION-PLAN.md). Kopīgais zars `integration/2027-01` ar dzinēju 0.42.0 jau ir izveidots; to maina tikai Studio.
 
-1. Šo zaru savieno pēc RouteGo. `apps/go` abos zaros ir vienāds, Studio faili ir `48006a9` versijā. Ar roku jāsaskaņo `build-test-site.mjs`, `test-env/build.mjs`, `engine.modules.json` un dokumenti.
-2. Palaiž pilno komplektu un `play-*`, `go-*` ar tā brīža dzinēju.
+1. Labo šajā zarā un Issue 100 nosauc commit; Studio to pārņem. `apps/go` abos zaros ir vienāds (`6115128`).
+2. Kopīgajā zarā testu saraksti ir `engine.modules/routeplay.json` un `routego.json`: tur jāpieliek `play-checks` (`play:url`) un `go-check` (`map:url`).
 3. Atgriešanās: apvienošanas commit atsauc. `v` 1 dati paliek lasāmi. `v` 2 distances agrākā versija neatvērs, bet neizdzēsīs; tāpēc pirms atsaukšanas pabeidz iesāktās.
 
 **Nākamais solis:** īpašnieka aprobācija telefonos (P01 līdz P04).

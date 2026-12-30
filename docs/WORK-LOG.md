@@ -1,5 +1,12 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-31 · RoutePlay: labojumi pēc datoraprobācijas (RoutePlay zars un testa adrese)
+
+- **AI-INT-02, AI-INT-05**: labots RouteGo zarā (`6115128`) un pārņemts kā faili. «Saņemt rezultātu» ved uz «Iesniegumi»; katrai instrumenta un kalkulatora rūtiņai ir savs nosaukums.
+- **Jauns tests** `play-checks`: GPS, sodi, bezsaiste, bojāts un atkārtots rezultāts, pieejamība. Citu kļūdu RoutePlay lapā neatrada.
+- **Testi**: RoutePlay un RouteGo 12 no 12 ar 0.41.1, tukšā mapē tikai no GitHub un kopīgajā būvē ar 0.42.0.
+- **Nav pārbaudīts**: īsts telefons, kamera, GPS un kompass dabā.
+
 ## 2026-12-30 · RouteLab: pārbaude kopīgajā būvē (zars `claude/project-thread-vvah3j`)
 
 - Integrācijas būvē (`60addb0`, dzinējs 0.42.0) izieta kontrolētā darba un formālās pārbaudes plūsma kā lietotājam un RouteLab testi. RouteLab kļūdu nav, kods nav mainīts. Rezultāti: [ROUTELAB-STATUS.md](ROUTELAB-STATUS.md), 10. sadaļa.
