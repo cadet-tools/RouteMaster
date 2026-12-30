@@ -1,7 +1,5 @@
 // Fetches the pinned map engine from the private Cloudflare storage, where the private repository puts every build.
-//   node test-env/engine.mjs <new file>           the one in engine.lock.json
-//   node test-env/engine.mjs <new file> previous  the one before it, to compare with
-//   node test-env/engine.mjs <new file> newest    the last one built, if it is another; for trying it out before adopting it (docs/ENGINE.md)
+//   node test-env/engine.mjs <new file>
 // The file is checked against engine.lock.json. It must never be printed, committed or kept as an Actions artifact.
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -18,15 +16,9 @@ const get = async path => {
 const { result } = await (await get('?per_page=100')).json();
 const store = result.find(item => item.title === 'route-map-engine');
 if (!store) throw Error('No engine storage yet: run the test environment workflow in the private engine repository first');
-if (process.argv[3] === 'previous') Object.assign(lock, lock.previous || {});
-if (process.argv[3] === 'newest') {
-    const newest = await (await get(`/${store.id}/values/jaunakais`))?.json();
-    if (!newest || newest.sha256 === lock.sha256) { console.log(`Engine ${lock.version} is the newest`); process.exit(); }
-    Object.assign(lock, newest);
-}
 const response = await get(`/${store.id}/values/${lock.sha256}`);
-if (!response) throw Error(`Engine ${lock.version} is not in the storage: push it in the private engine repository first`);
+if (!response) throw Error(`Engine ${lock.version} from engine.lock.json is not in the storage: push it in the private engine repository first`);
 const code = Buffer.from(await response.arrayBuffer());
-if (createHash('sha256').update(code).digest('hex') !== lock.sha256) throw Error('The stored engine differs from its SHA-256');
+if (createHash('sha256').update(code).digest('hex') !== lock.sha256) throw Error('The stored engine differs from engine.lock.json');
 await writeFile(process.argv[2], code);
 console.log('Engine ' + lock.version + ' ready');

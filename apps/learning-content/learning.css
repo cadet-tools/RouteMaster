@@ -31,6 +31,8 @@
 .learn-helper{stroke:#0b57d0;stroke-dasharray:20 14;fill:none}
 .learn-arc{stroke:#0b57d0;fill:none}
 .learn-spot{fill:none;stroke:#d0127a}
+.learn-protractor circle{fill:rgb(255 255 255/.45);stroke:#111}.learn-protractor line{stroke:#111}.learn-protractor text{fill:#111;font-weight:700}
+.learn-scale path{fill:rgb(255 255 255/.8);stroke:#111}.learn-scale line{stroke:#111}.learn-scale text{fill:#111;font-weight:700}
 .learn-handle{cursor:grab;touch-action:none;outline:none}
 .learn-handle circle{fill:#fff;stroke:#b3261e;stroke-width:.12em}.learn-handle .learn-dot{fill:#b3261e}.learn-handle line{stroke:#b3261e;stroke-dasharray:14 10}.learn-handle text{fill:#b3261e}
 .learn-handle:focus-visible circle:first-of-type{stroke:#0b57d0;stroke-width:.3em}
@@ -64,9 +66,11 @@
 .learn-view>*{position:absolute;inset:0;width:100%;height:100%}.learn-camera{object-fit:cover}
 .learn-pano{cursor:grab;touch-action:none}.learn-pano:focus-visible,.learn-compass:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 .learn-instruments{width:260px;display:flex;flex-direction:column;align-items:center;gap:8px}
-.learn-compass{width:240px;cursor:grab;touch-action:none;border-radius:12px;background:#fff}
-.learn-ring{fill:#fff;stroke:#333}
-.learn-radar .learn-north{fill:#b3261e}
+.learn-compass{width:240px;cursor:grab;touch-action:none;border-radius:16px}
+.learn-plate{fill:#dfe6ea;stroke:#6b7a86}.learn-ring{fill:#fff;stroke:#333}.learn-compass line,.learn-lens line{stroke:#222}.learn-compass text,.learn-lens text{fill:#222}
+.learn-compass .learn-north,.learn-radar .learn-north{fill:#b3261e}.learn-gate{fill:none;stroke:#b3261e;stroke-width:1.6}
+.learn-needle-n{fill:#c62828}.learn-needle-s{fill:#37474f}.learn-needle circle{fill:#fff;stroke:#333}
+path.learn-index{fill:#0b57d0}.learn-compass line.learn-index{stroke:#0b57d0;stroke-width:2.5}
 .learn-lens-box{display:grid;gap:2px;text-align:center;color:var(--muted)}.learn-lens{width:200px;border:2px solid var(--line-strong);border-radius:10px;background:#fff}
 .learn-radar{width:120px}.learn-radar text{fill:#222}.learn-cone{fill:rgb(11 87 208/.25)}.learn-blip circle{fill:#b3261e}.learn-radar .learn-blip text{fill:#fff}
 .learn-task{display:grid;grid-template-columns:minmax(300px,2fr) minmax(0,3fr);gap:22px;align-items:start}

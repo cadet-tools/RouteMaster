@@ -1,14 +1,20 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · Vienotā pāreja uz dzinēju 0.42.0 sagatavota (zars `claude/project-thread-8yfqub`)
+
+- **Īpašnieka lēmums:** gaidīt Studio apstiprināto 0.42.0; RouteTools, RouteDemo un RouteLab pāriet kopā. Dzinējs nav mainīts, testa vide paliek ar 0.32.0.
+- **Sagatavots** commit `444db61`: mācību shēmās instrumenti no `instrumentPicture`; direkcijas leņķa treniņā karte ir izgriezums, lai transportieri var nolasīt telefonā; viena komanda dzinējam un tāfelei. Secība un konflikti: [stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#vienotā-pāreja-uz-dzinēju-0420-sagatavota-gaida-studio-apstiprinājumu).
+- **Neatkarīgi no dzinēja:** tests, ka mācību kamera izslēdzas ar pogu, pārejot citur un paslēpjot lapu; 17 zīmju lēmumi no Studio.
+
 ## 2026-12-30 · Dzinējs 0.41.1 sagatavots, pāreja gaida Studio integrāciju (zars `claude/project-thread-8yfqub`)
 
-- **Sagatavots** commit `904b9dd`: RouteTools, RouteDemo un mācību tēmas ar 0.41.1 pēc Studio `engine.mjs` kārtības. Moduļu testi iziet; visas saimes sarakstā četri neiziet vecākajā Studio kodā ([stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#pāreja-uz-dzinēju-0411-gatava-gaida-studio-integrāciju)).
+- **Sagatavots** commit `904b9dd`: RouteTools, RouteDemo un mācību tēmas ar 0.41.1 pēc Studio `engine.mjs` kārtības. Moduļu testi iziet; visas saimes sarakstā četri neiziet vecākajā Studio kodā ([stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#vienotā-pāreja-uz-dzinēju-0420-sagatavota-gaida-studio-apstiprinājumu)).
 - **Īpašnieka lēmums:** gaidīt Studio integrāciju. Kods zara galotnē atcelts, testa vide paliek ar 0.32.0.
 - **Viena aprobācijas instrukcija** trim moduļiem: [APROBACIJA-MACIBAS.md](APROBACIJA-MACIBAS.md).
 
 ## 2026-12-30 · Vienots dzinējs: versijas pārbaude un pieņemšana (zars `claude/project-thread-8yfqub`)
 
-- **Jauns process** ([ENGINE-CHECK.md](archive/ENGINE-CHECK.md)): V2 `engine-trial.mjs` uzbūvē, `scripts/engine-check.mjs` pārbauda un tikai pēc visu moduļu testiem pieņem. Moduļi pieslēdzas ar `tests/engine/<modulis>.json`. `routedemo-env.yml` mainītu dzinēju pārbauda pirms izvietošanas.
+- **Jauns process** ([ENGINE-CHECK.md](ENGINE-CHECK.md)): V2 `engine-trial.mjs` uzbūvē, `scripts/engine-check.mjs` pārbauda un tikai pēc visu moduļu testiem pieņem. Moduļi pieslēdzas ar `tests/engine/<modulis>.json`. `routedemo-env.yml` mainītu dzinēju pārbauda pirms izvietošanas.
 - **RouteTools** strādā ar 0.32.0 un 0.39.1: izskata panelis, kompass bez malas mēroga; jauns instruments pats neparādās. Meridiānu konverģenci rēķina no dzinēja koordinātām.
 - **Pārbaudīts** automātiski ar abām versijām; sabojāta versija noraidīta. **Dzinējs nav mainīts.** **Atvērts**: mērogu saraksts un noteicēja izvēle no `mapEngine.scales`, mācību shēmu instrumentu attēli no dzinēja.
 

@@ -7,11 +7,10 @@ const routeTrainer = (() => {
     // Attēls uzdevumam; `solved` drīkst parādīt atbildi. `destroy` atlaiž panorāmu.
     const VIEWS = {
         'grid-bearing-measure'(g, solved) {
-            // Izgriezums ap abiem punktiem, lai transportiera skaitļus var nolasīt; līnija līdz B vienmēr šķērso skalu.
-            const R = Math.hypot(g.to[0] - g.from[0], g.to[1] - g.from[1]) * .93, low = [0, 1].map(i => Math.min(g.from[i] - R - 60, g.to[i] - 250)), high = [0, 1].map(i => Math.max(g.from[i] + R + 60, g.to[i] + 250)), wide = Math.max(high[0] - low[0], (high[1] - low[1]) * 1.25), size = [wide, wide * .8];
-            const m = P.map({ from: size.map((v, i) => (low[i] + high[i] - v) / 2), size, grid: 1000 }), [ax, ay] = m.at(g.from), [bx, by] = m.at(g.to), tool = P.protractor(m, g.from, R);
+            const m = P.map({ from: [0, 0], size: [5000, 4000], grid: 1000 }), [ax, ay] = m.at(g.from), [bx, by] = m.at(g.to);
+            const tool = P.protractor(m, g.from, 700);
             m.svg.append(P.s('line', { x1: ax, y1: ay, x2: bx, y2: by, class: 'learn-line', 'stroke-width': m.unit * .35 }), tool, P.point(m, g.from, 'A'), P.point(m, g.to, 'B'));
-            if (solved) m.svg.append(P.text(ax, ay + R * .4, P.n(X.bearing(g), 1) + '°', { class: 'learn-answer-text', 'font-size': m.unit * 4 }));
+            if (solved) m.svg.append(P.text(ax, ay + 860, P.n(X.bearing(g), 1) + '°', { class: 'learn-answer-text', 'font-size': m.unit * 4 }));
             return { node: figure(m.svg) };
         },
         'coordinates-read'(g, solved) {

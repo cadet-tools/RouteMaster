@@ -1,4 +1,4 @@
-// Mācību tēmu attēli un kustīgās demonstrācijas. Viss ir zīmēts ar programmu, svešu attēlu te nav; instrumentus un zīmes dod kopīgais dzinējs.
+// Mācību tēmu attēli un kustīgās demonstrācijas. Viss ir zīmēts ar programmu, svešu attēlu te nav.
 const routePictures = (() => {
     const { t, h } = routeModule, C = routeCalc, X = routeExercises, english = routeModule.english, n = (value, digits = 2) => C.format(value, { digits, en: english });
     const RAD = Math.PI / 180;
@@ -38,28 +38,26 @@ const routePictures = (() => {
     }
     const point = (m, place, name) => { const [x, y] = m.at(place), u = m.unit; return s('g', { class: 'learn-point' }, s('circle', { cx: x, cy: y, r: u * 1.1, 'stroke-width': u * .4 }), s('circle', { cx: x, cy: y, r: u * .22, class: 'learn-dot' }), text(x + u * 2.6, y - u * 2.2, name, { 'font-size': u * 3.6, 'stroke-width': u * .7 })); };
 
-    // ---------- Instrumenti: kopīgā dzinēja zīmējums, tāds pats kā kartē; savu instrumentu te nezīmē ----------
-    const made = new Map();
-    function instrument(id, options = {}) {
-        const key = id + JSON.stringify(options);
-        if (!made.has(key)) made.set(key, mapEngine.instrumentPicture(id, { guards: false, ...options }));
-        const { svg, ...sizes } = made.get(key), holder = document.createElement('div'); holder.innerHTML = svg;
-        return { svg: holder.firstElementChild, ...sizes };
-    }
-    // Uzliek attēlu kartei: `from` (attēla vieta) nonāk punktā `to`, garumi reizināti ar `kx`, `ky`.
-    const lay = (tool, name, [x, y], [kx, ky], from = { x: 0, y: 0 }) => s('g', { class: name, transform: `translate(${x} ${y}) scale(${kx} ${ky}) translate(${-from.x} ${-from.y})` }, ...tool.svg.childNodes);
+    // ---------- Transportieris un koordinātu noteicējs izdomātajā kartē ----------
     function protractor(m, center, radius) {
-        const tool = instrument('protractor', { width: 260 }), k = radius / tool.radius;
-        return lay(tool, 'learn-protractor', m.at(center), [k, k]);
+        const [cx, cy] = m.at(center), lines = [];
+        for (let a = 0; a < 360; a += 2) { const major = a % 10 === 0; lines.push(s('line', { x1: polar(cx, cy, radius, a)[0], y1: polar(cx, cy, radius, a)[1], x2: polar(cx, cy, radius * (major ? .9 : .95), a)[0], y2: polar(cx, cy, radius * (major ? .9 : .95), a)[1], 'stroke-width': m.unit * (major ? .16 : .08) })); }
+        for (let a = 0; a < 360; a += 30) { const [x, y] = polar(cx, cy, radius * .8, a); lines.push(text(x, y, a, { 'font-size': m.unit * 2.4 })); }
+        return s('g', { class: 'learn-protractor' }, s('circle', { cx, cy, r: radius, 'stroke-width': m.unit * .15 }), s('line', { x1: cx, y1: cy - radius * .72, x2: cx, y2: cy + radius, 'stroke-width': m.unit * .1 }), lines);
     }
     // Iedaļas ir tādas, kādas šim mērogam ir dzinēja noteicējam; skaitli te neieraksta, lai attēls nemelotu, kad instruments mainās.
     function division(scale = 25000) {
         try { const [check] = mapEngine.checkInstruments({ medium: 'paper', scale, stepM: 1000, instruments: ['coordinateScale'] }); if (check?.divisionM > 0) return check.divisionM; } catch { /* dzinēja nav vai tas šo mērogu neatbalsta */ }
         return 20;
     }
-    function coordinateScale(m, corner, reader = 25000) {
-        const tool = instrument('coordinateScale', { width: 520, reader }), { x, y, metres } = tool.range;
-        return lay(tool, 'learn-scale', m.at(corner), [metres / x, metres / y], tool.zero);
+    function coordinateScale(m, corner, side = 1000) {
+        const [x, y] = m.at(corner), u = m.unit, marks = [], step = division();
+        for (let v = 0; v <= side; v += step) {
+            const long = v % 100 === 0 ? u * 1.8 : u * .8;
+            marks.push(s('line', { x1: x + v, y1: y, x2: x + v, y2: y + long, 'stroke-width': u * .12 }), s('line', { x1: x, y1: y - v, x2: x - long, y2: y - v, 'stroke-width': u * .12 }));
+            if (v % 100 === 0 && v) marks.push(text(x + v, y + u * 3, v / 100, { 'font-size': u * 2 }), text(x - u * 3, y - v, v / 100, { 'font-size': u * 2 }));
+        }
+        return s('g', { class: 'learn-scale' }, s('path', { d: `M${x} ${y - side}V${y}H${x + side}V${y + u * 4.4}H${x - u * 4.4}V${y - side}z`, 'stroke-width': u * .15 }), marks, text(x - u * 2.2, y + u * 2.2, '0', { 'font-size': u * 2 }));
     }
 
     // ---------- Kartes zīme no kopīgās bibliotēkas ----------
@@ -116,20 +114,25 @@ const routePictures = (() => {
     // ---------- Kompass ar griežamu skalu ----------
     // `heading` ir virziens, kurā skatās; `dial` ir skaitlis pie rādītāja. Adata vienmēr rāda uz magnētiskajiem ziemeļiem.
     function compass({ dial = 0, changed = () => { } } = {}) {
-        // Pamatne ir pagriezta tā, ka rādītājs ir augšā; no garās pamatnes redzama tikai daļa pie skalas.
-        const tool = instrument('compass', { width: 440, rotation: 90 }), svg = tool.svg, r = tool.radius, lens = svg.cloneNode(true);
-        for (const [name, v] of Object.entries({ viewBox: `${-r * 1.09} ${-r * 1.5} ${r * 2.18} ${r * 2.6}`, class: 'learn-compass', tabindex: 0, role: 'slider', 'aria-label': t('Kompasa skala', 'Compass dial'), 'aria-valuemin': 0, 'aria-valuemax': 359 })) svg.setAttribute(name, v);
-        svg.removeAttribute('aria-hidden');
+        const ring = s('g', {}), needle = s('g', { class: 'learn-needle' }, s('path', { d: 'M150 78l9 72h-18z', class: 'learn-needle-n' }), s('path', { d: 'M150 222l9-72h-18z', class: 'learn-needle-s' }), s('circle', { cx: 150, cy: 150, r: 5 }));
+        for (let a = 0; a < 360; a += 2) { const long = a % 10 === 0 ? 14 : 8, [x1, y1] = polar(150, 150, 118, a), [x2, y2] = polar(150, 150, 118 - long, a); ring.append(s('line', { x1, y1, x2, y2, 'stroke-width': a % 10 === 0 ? 1.8 : 1 })); }
+        for (let a = 0; a < 360; a += 30) { const [x, y] = polar(150, 150, 92, a); ring.append(text(x, y, a === 0 ? t('Z', 'N') : a, { 'font-size': a === 0 ? 20 : 13, 'font-weight': 700, transform: `rotate(${a} ${x} ${y})`, class: a === 0 ? 'learn-north' : '' })); }
+        ring.append(s('path', { d: 'M150 84l8 16h-5v98h-6v-98h-5z', class: 'learn-gate' }));
+        const near = ring.cloneNode(true); // palielinātājam; skaitļus tur raksta atsevišķi
+        near.querySelectorAll('text').forEach(label => label.remove());
+        const svg = s('svg', { viewBox: '0 0 300 300', class: 'learn-compass', tabindex: 0, role: 'slider', 'aria-label': t('Kompasa skala', 'Compass dial'), 'aria-valuemin': 0, 'aria-valuemax': 359 },
+            s('rect', { x: 14, y: 4, width: 272, height: 292, rx: 18, class: 'learn-plate' }), s('circle', { cx: 150, cy: 150, r: 122, class: 'learn-ring' }), ring, needle, s('path', { d: 'M150 6l9 20h-18z', class: 'learn-index' }), s('line', { x1: 150, y1: 26, x2: 150, y2: 44, class: 'learn-index' }));
         // Palielinātājs: tā pati skala pie rādītāja, trīsreiz lielāka.
-        lens.setAttribute('viewBox', `${-r * .3} ${-r * 1.2} ${r * .6} ${r * .46}`); lens.setAttribute('class', 'learn-lens');
-        const part = name => [svg, lens].map(x => x.querySelector(`[data-part="${name}"]`)), rings = part('dial'), needles = part('needle');
+        const lens = s('svg', { viewBox: '118 22 64 36', class: 'learn-lens', 'aria-hidden': 'true' }, s('rect', { x: 100, y: 0, width: 100, height: 80, class: 'learn-ring' }), near, s('path', { d: 'M150 31l-3-9h6z', class: 'learn-index' }));
+        const numbers = s('g', {}); lens.append(numbers);
         let heading = 0, value = C.turn(dial), grip = null;
         function paint() {
-            for (const x of rings) x.setAttribute('transform', `rotate(${-value})`); for (const x of needles) x.setAttribute('transform', `rotate(${-heading})`);
+            for (const dial of [ring, near]) dial.setAttribute('transform', `rotate(${-value} 150 150)`); needle.setAttribute('transform', `rotate(${-heading} 150 150)`);
+            numbers.replaceChildren(...[-10, 0, 10].map(by => { const at = C.turn(Math.round(value / 10) * 10 + by), [x, y] = polar(150, 150, 98.5, at - value); return text(x, y, at, { 'font-size': 6, 'font-weight': 700 }); }));
             svg.setAttribute('aria-valuenow', Math.round(value) % 360);
         }
         const set = next => { value = C.turn(next); paint(); changed(value); };
-        const angle = event => { const [x, y] = spot(svg, event); return Math.atan2(x, -y) / RAD; };
+        const angle = event => { const [x, y] = spot(svg, event); return Math.atan2(x - 150, 150 - y) / RAD; };
         svg.addEventListener('pointerdown', event => { event.preventDefault(); svg.focus({ preventScroll: true }); svg.setPointerCapture(event.pointerId); grip = angle(event); });
         svg.addEventListener('pointermove', event => { if (grip === null) return; const now = angle(event); set(value - (now - grip)); grip = now; });
         for (const name of ['pointerup', 'pointercancel']) svg.addEventListener(name, () => { grip = null; });

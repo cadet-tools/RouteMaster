@@ -54,6 +54,8 @@ Vienota bibliotēka visai Route saimei. Īpašnieka lēmums 2026-12-29: mācīb�
 
 **Studio komplektā nav (17), pieprasīts Issue 100:** `street` (Iela) · `built-industrial` (Industriālā apbūve) · `tower-control` (Kontroles vai vadības tornis) · `radar` (Radars) · `dish` (Paraboliskā antena) · `helipad` (Helikopteru nosēšanās laukums) · `shore` (Krasta līnija) · `bridge-road` (Autoceļa tilts) · `bridge-rail` (Dzelzceļa tilts) · `bridge-foot` (Gājēju tilts) · `hollow-index` (Iedobuma uzsvērtā horizontāle) · `hollow` (Iedobuma pamathorizontāle) · `hollow-half` (Iedobuma pushorizontāle) · `cutting` (Ierakums) · `grass-trees` (Zālājs ar kokiem) · `heath` (Virsājs) · `heath-trees` (Virsājs ar kokiem). Kamēr nav, mācību kartē šiem objektiem paliek 3. versijas zīme.
 
+**Studio atbilde 2026-12-30** (viņu `MAP-SYMBOLS.md`, 7. sadaļa): kartējums pieņemts. Nākamajā bibliotēkas versijā pievienos `street`, `bridge-road`, `bridge-rail`, `bridge-foot`, `cutting`, `shore` un krituma rādītāju iedobumiem (`hollow…`). `built-industrial`, `tower-control`, `radar`, `dish`, `helipad`, `grass-trees`, `heath`, `heath-trees` 4. izdevumā nav; tās paliek 3. versijā, līdz ir oficiāls avots. Bibliotēkas maiņa būs jauna komplekta versija, izdotie uzdevumi nemainās.
+
 Kur kartējums atšķiras no Studio priekšlikuma, tas ir pēc zīmējumu salīdzinājuma: `earth-road` ir 5.4a (tas pats nosaukums «Zemesceļš»); `tower` ir 3.7b (tukšs aplis) un `water-tower` 3.7a (pildīts); `embankment` ir 6.19b (viena līnija); `bog` ir 9.24a un `fen` 9.24c (tas pats raksts). Purviem nozīme atšķiras: 4. izdevumā dala pēc caurejamības, 3. izdevuma leģendā pēc purva veida.
 
 Jaunu zīmi pieprasa Studio (Issue 100), norādot izdevēju, izdevumu un mērogu. Šeit to nezīmē. Vienādus vai bez salīdzinājuma neatšķiramus zīmējumus ieraksta `ALIKE`.
@@ -84,9 +86,8 @@ Vadītājs nosaka sistēmu, kategorijas, sarežģītību, jautājumu skaitu, pal
 | [TOPO10 4. izdevuma dokumentācija](https://www.lgia.gov.lv/lv/topografiskas-kartes-m-110-000-4-izdevuma-dokumentacija) | Tas pats | `Katalogs_ar_apzimejumiem_1.6.7z` |
 | [IOF kartēšana](https://orienteering.sport/iof/mapping/), [OMapWiki](https://omapwiki.orienteering.sport/) | ISOM 2017-2 ir CC BY-ND 4.0: pārveidotu versiju izplatīt nedrīkst | IOF atļauja pārzīmēt zīmes interaktīvam mācību rīkam |
 | [LOF](https://lof.lv/karsu-apzimejumi) | Automātiska lasīšana liegta | Fails un atļauja |
-| 17 vecās zīmes | Studio komplektā nav; izdotajos darbos paliek 3. versija | Studio agents pievieno kopīgajai bibliotēkai |
+| 17 vecās zīmes | Deviņas Studio pievienos nākamajā bibliotēkas versijā, astoņām 4. izdevumā avota nav | Oficiāls avots astoņām zīmēm ([saraksts](#3-vecie-id-un-studio-numuri)) |
 | Tēmas `norths`, `relief`, `movement` | Teksts un uzdevumi ir, atbildes pārbaudītas automātiski | Īpašnieka metodikas pārbaude |
-| Noteicēja un transportiera attēls teorijā | Vienkāršota shēma; dzinējs ārpus kartes dod tikai kompasa skalu | Studio saskarne instrumenta attēlam |
 | NATO | Karšu apzīmējumi un APP-6 militārie simboli ir divi dažādi standarti | Kurš izdevums un vai to drīkst lietot publiski |
 
 Leģendu attēlus, Studio SVG paku un dzinēja būvi publiskajā repozitorijā neliek.

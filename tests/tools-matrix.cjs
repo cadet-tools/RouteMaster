@@ -46,21 +46,8 @@ async function tools({ open }) {
             if (zoom) { await page.locator('.leaflet-control-zoom-in').click(); await page.waitForTimeout(350); }
             await settle(page); const k = await pxPerM(), where = `RouteTools, ${screen}, tuvinājums +${zoom}`;
             judge(where, 'noteicējs 1 km', await span(page, 'coordinateScale', SPOTS.coordinateScale), 1000 * k);
-            judge(where, 'kompass pēc kartes', await compassKm(page), 1000 * k);
-            for (const scale of screen === 'dators 1366×768' && !zoom ? await page.locator('#rtool-scale option').evaluateAll(list => list.map(x => +x.value)) : [5000, 10000, 25000, 50000, 100000]) { await page.selectOption('#rtool-scale', String(scale)); await settle(page); judge(where, `lineāls 1:${scale}, 10 cm`, await span(page, 'ruler', SPOTS.ruler), scale / 10 * k); }
-            await page.selectOption('#rtool-scale', '25000');
-        }
-        // Katrs dzinēja noteicējs dažādos mērogos: mala aptver diapazonu × kartes mērogs ÷ noteicēja mērogs. «Pēc kartes» ir 1 km, pārskata kartēs 10 km.
-        if (screen === 'dators 1366×768') {
-            const readers = await page.evaluate(() => mapEngine.scales.listReaders().map(({ id, scale, rangeM }) => ({ id, scale, rangeM })));
-            await page.click('#rtool-whole'); await settle(page); const k = await pxPerM();
-            for (const scale of [10000, 25000, 40000, 250000]) {
-                await page.selectOption('#rtool-scale', String(scale)); await settle(page);
-                judge('RouteTools, noteicējs pēc kartes', `1:${scale}`, await span(page, 'coordinateScale', SPOTS.coordinateScale), (scale < 200000 ? 1000 : 10000) * k);
-                for (const { id, scale: own, rangeM } of readers) { await page.selectOption('#rtool-reader', id); await settle(page); judge('RouteTools, noteicējs 1:' + own, `kartē 1:${scale}`, await span(page, 'coordinateScale', SPOTS.coordinateScale), rangeM * scale / own * k); }
-                await page.selectOption('#rtool-reader', '');
-            }
-            await page.selectOption('#rtool-scale', '25000');
+            judge(where, 'kompasa mala 1 km', await compassKm(page), 1000 * k);
+            for (const scale of [5000, 10000, 25000, 50000, 100000]) { await page.selectOption('#rtool-scale', String(scale)); await settle(page); judge(where, `lineāls 1:${scale}, 10 cm`, await span(page, 'ruler', SPOTS.ruler), scale / 10 * k); }
         }
         // Simulētie režģi: uzdevuma 1 km dabā ir realScale / scale kilometri.
         for (const [real, task] of [[5000, 25000], [10000, 50000], [2000, 10000]]) {
@@ -94,7 +81,7 @@ async function board({ open }) {
                 await inside.locator(fit).evaluate(button => button.click()); await page.waitForTimeout(150);
                 const keep = inside.locator('#instrument-fit-menu [data-fit=keep]'); if (await keep.isVisible()) await keep.click();
                 await settle(page); const k = await pxPerM(), where = `RouteDemo, ${screen}${size ? ', pogas ' + size * 100 + ' %' : ''}`;
-                if (id === 'compass') judge(where, 'kompass pēc kartes', await compassKm(inside), 1000 * k);
+                if (id === 'compass') judge(where, 'kompasa mala 1 km', await compassKm(inside), 1000 * k);
                 else judge(where, id === 'ruler' ? 'lineāls 10 cm' : 'noteicējs 1 km', await span(inside, id, SPOTS[id]), (id === 'ruler' ? 2500 : 1000) * k);
             }
         }

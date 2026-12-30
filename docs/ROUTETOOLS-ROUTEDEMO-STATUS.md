@@ -41,15 +41,24 @@ V2 funkciju salīdzinājums pa rindām: [ROUTEDEMO-ROUTETOOLS.md, 2. sadaļa](RO
 
 - RouteLab lapa un rezultāts, RouteGo iegulšana: citu moduļu darbs, saskarnes ir gatavas.
 
-## Pāreja uz dzinēju 0.41.1: gatava, gaida Studio integrāciju
+## Vienotā pāreja uz dzinēju 0.42.0: sagatavota, gaida Studio apstiprinājumu
 
-**Īpašnieka lēmums 2026-12-30:** gaidīt Studio integrāciju. Zara galotne un testa vide paliek ar 0.32.0.
+**Īpašnieka lēmums 2026-12-30:** sagaidīt Studio apstiprināto 0.42.0 un kopīgo kļūdu labojumus; nesekmīgus testus neapiet; RouteTools, RouteDemo un RouteLab pāriet kopā. Zara galotne un testa vide paliek ar 0.32.0.
 
-- **Gatavais kods** ir commit `904b9dd` šī zara vēsturē; nākamais commit to atceļ. Integrējot, kad zarā ir Studio `48006a9` vai jaunāks kods: `git cherry-pick 904b9dd`, tad `docs/ENGINE.md` kārtība (`engine.mjs adopt`, `demo-pack.mjs adopt`). Konfliktos ar Studio `engine.mjs`, `map-engine.mjs` un `engine.modules.json` ņem Studio variantu un pieliek mūsu moduļus.
-- **V2** `38b4c3a` jau ir ar 0.41.1; tāfeles paka `cbe41596…`. Testa vide lieto iepriekšējo paku pēc `demo.lock.json`.
-- **Iziet ar 0.41.1:** `route-tools`, `route-demo`, `tools-matrix` (318 mērījumi), `sync-merge`, septiņi ceļveža scenāriji, V2 `test:route` 5/5 un dzinējs 194/194.
-- **Visas saimes saraksts:** 48 no 52. Neiziet `guide` (`colleague`) un `routemap-print-simulated`, kas krīt arī ar 0.32.0, un `map-path` un `write-map-panel`, kas krīt tikai ar jauno dzinēju. Visi četri iziet Studio `48006a9` kodā; šī zara bāze ir vecāka (5.19.503).
-- **Atgriešanās izmēģināta:** abi `back` atgriež lock failus, bet jaunajam kodam vajag dzinēju 0.40 vai jaunāku, tāpēc uz 0.32.0 atgriežas ar visa commit `git revert`.
+**Gatavais kods** ir commit `444db61` šī zara vēsturē (aizstāj `904b9dd`); nākamais commit to atceļ. Tajā ir: instrumentu saraksts, mērogi, soļi un noteicēji no dzinēja; mācību shēmās kompass, noteicējs un transportieris no `mapEngine.instrumentPicture`; Studio `engine.mjs` ar `--board`; mūsu testi `engine.modules/route-tools-demo.json`.
+
+**Secība** (saskaņota ar RouteLab):
+
+1. Studio apstiprina 0.42.0 (kandidāts: V2 `7767c94`, SHA-256 `f2a714bd…`) un nosauc bāzes commit.
+2. V2 zarā 0.42.0 un tāfeles paka, tad RouteMaster zarā `git cherry-pick 444db61` uz Studio bāzes un `node scripts/engine.mjs adopt <engine.js> --current <pašreizējais> --board <paka>`.
+3. RouteLab apvieno šo commit, izņem `stretch()` un palaiž to pašu `adopt`.
+4. Abas testa vides. Ja kāds tests neiziet, abas paliek uz 0.32.0.
+
+**Konflikti ar Studio `bd09189`** (vietējs izmēģinājums, nekur nav nosūtīts): `apps/guide/guide.js` (vietu saraksts: abu ieraksti), `tests/guide.cjs`, `docs/WORK-LOG.md` (abas puses), `scripts/build-test-site.mjs`, `test-env/build.mjs` (mūsu rindas, tajās Studio daļa jau ir).
+
+**Pārbaudīts** (vietējā kopijā: Studio `bd09189`, šis commit un dzinējs 0.42.0 no `7767c94`): `engine.mjs check` **57 no 57** (Studio 29, RouteCards 11, RouteWrite 7, RouteCheck 7, RouteTools 2, RouteDemo 1). Arī četri testi, kas agrāk šī zara vecākajā Studio kodā neizgāja, tur iziet. Tāpat iziet `branding`, `engine-adopt`, astoņi RouteTools, RouteDemo un mācību ceļveža scenāriji un tāfeles `test:route` 5/5. RouteLab šajā kopijā nebija. Papīrs, īsts telefons, tāfele un kamera nav pārbaudīti.
+
+**Atgriešanās:** `engine.mjs back` atgriež abus lock failus. Uz 0.32.0 ar to nepietiek, jo jaunajam kodam vajag dzinēja reģistru un mērogus: jāatceļ viss pārejas commit (izmēģināts ar 0.41.1).
 
 ## 5. Testu rezultāti (2026-12-28 un 29)
 

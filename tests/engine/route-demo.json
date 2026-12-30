@@ -1,0 +1,6 @@
+{
+  "module": "RouteDemo un mācības",
+  "needs": ["createMap", "checkInstruments", "coordinateMethods", "createMethodSlides", "openFile", "toGrid", "toMgrs"],
+  "wants": ["cartography.symbolSets", "cartography.searchSymbols", "cartography.symbolPicture"],
+  "tests": ["tests/route-demo.cjs"]
+}
