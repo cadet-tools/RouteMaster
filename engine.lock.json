@@ -1,8 +1,12 @@
 {
-  "version": "0.41.1",
-  "sha256": "7976dc8b202d9102ee453fd4808db2a0600932765bfba87e9af9395641645556",
+  "version": "0.42.0",
+  "sha256": "f2a714bd3ce52d6bc00c59a4f35db7857e497fb67c2b6396424a15c97d91289a",
   "previous": {
-    "version": "0.41.0",
-    "sha256": "45719c4b5a5d46068c0088b7bcbc77f9fd2d50027fe7c507d94d7668e7aee429"
+    "version": "0.41.1",
+    "sha256": "7976dc8b202d9102ee453fd4808db2a0600932765bfba87e9af9395641645556",
+    "board": {
+      "bridge": 1,
+      "sha256": "b580bd8c2483eb4df1b03068aceaae230b08e1b7668369f0fa5ddedad61ebef7"
+    }
   }
 }
