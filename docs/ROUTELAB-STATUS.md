@@ -82,7 +82,7 @@ Visi formāti ir **priekšlikums** (L8 vēl atvērts); lauki aprakstīti [ROUTE-
 
 **Noteikums** (īpašnieka lēmums 2026-12-30): kopīgais dzinējs ir vienīgais avots instrumentu grafikai, aprēķiniem, mērogiem un apzīmējumiem. RouteLab ir tikai konfigurācija un adapteri. `engine.lock.json` RouteLab zarā nemaina; pāreja notiek Studio koordinētajā posmā, un to pārbauda ar kopīgo procesu.
 
-**Gatavība.** `tests/route-lab.cjs` un `route-lab-guide.cjs` pilnībā iziet ar 0.32.0 (pašreizējais) un vietējā izmēģinājumā ar 0.41.1 (SHA-256 `7976dc8b…`) kopā ar RouteTools/RouteDemo sagatavoto kodu `904b9dd` un tāfeles paku `cbe41596…`, palaižot `engine.mjs check … RouteLab`. Ar 0.42.0 vēl nav pārbaudīts.
+**Gatavība.** `tests/route-lab.cjs` un `route-lab-guide.cjs` pilnībā iziet ar 0.32.0 (pašreizējais) un vietējā izmēģinājumā ar 0.41.1 (SHA-256 `7976dc8b…`) kopā ar RouteTools/RouteDemo sagatavoto kodu `904b9dd` un tāfeles paku `cbe41596…`, palaižot `engine.mjs check … RouteLab`. Ar **0.42.0 kandidātu** (V2 `7767c94`, SHA-256 `f2a714bd…`, paka `b92c50a2…`) vietējā izmēģinājumā iziet RouteLab, RouteTools un `sync-merge` gan uz RouteTools/RouteDemo commit `444db61`, gan kopā ar Studio `bd09189`; `route-demo` pārbaudīts tikai pirmajā, `intake-recovery` tikai otrajā.
 
 | Ko lieto | Kur | Piezīme |
 |---|---|---|
@@ -165,7 +165,7 @@ Vajag vadītāja ierīci un dalībnieka ierīci (telefonu).
 2. Praktiskā aprobācija testa adresē (11. sadaļa).
 3. **Vienotā pāreja uz dzinēju 0.42.0.** Īpašnieka lēmums 2026-12-30: gaidīt Studio apstiprinātu 0.42.0 un kopīgo kļūdu labojumus, nesekmīgus testus neapiet; līdz tam testa adrese paliek ar 0.32.0. RouteLab secība:
    1. Studio apstiprina 0.42.0; RouteTools/RouteDemo nodod savu commit un tāfeles paku.
-   2. Apvieno to šajā zarā. Izmēģinājumā ar `904b9dd` konflikti bija tikai `docs/WORK-LOG.md` (paliek abas puses) un `test-env/build.mjs` (`versija.json` ar `engineSha256`, sākuma lapa pēc `TEST_ENV`).
+   2. Apvieno to šajā zarā. Izmēģinājumā ar `444db61` konflikti bija tikai `docs/WORK-LOG.md` (paliek abas puses) un `test-env/build.mjs` (`versija.json` ar `engineSha256`, sākuma lapa pēc `TEST_ENV`). Pēc tam ar Studio `bd09189` ir septiņi vienas vietas konflikti: `guide.js` un `tests/guide.cjs` (abas puses, arī vieta `r:symbols`), `WORK-LOG.md`, `engine.modules.json` (Studio puse), `scripts/build-test-site.mjs`, `test-env/build.mjs` un `tests/engine-adopt.cjs` (šī zara puse).
    3. No `apps/lab/task.js` izdzēš `stretch()` un rindu, kas to izsauc; izdzēš `tests/engine/route-lab.json`. `engine.modules/route-lab.json` jau ir.
-   4. `node scripts/engine.mjs adopt` ar visiem moduļiem, tad izmēģina `back`. Ja kāds tests neiziet, visi trīs moduļi paliek ar 0.32.0.
+   4. `node scripts/engine.mjs adopt <engine.js> --current <pašreizējais> --board <paka>` ar visiem moduļiem, tad izmēģina `back`. Ja kāds tests neiziet, visi trīs moduļi paliek ar 0.32.0.
    5. Izvieto `routelab-tests` un papildina Issue 100.
