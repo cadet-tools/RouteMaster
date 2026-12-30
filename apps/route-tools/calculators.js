@@ -3,7 +3,7 @@ const routeCalculators = (() => {
     const { t, h, icon, english: en } = routeModule, C = routeCalc;
     const n = (value, digits = 2) => C.format(value, { digits, en }), ratio = value => '1:' + n(value, 0);
     const far = metres => metres >= 1000 ? n(metres, 1) + ' m = ' + n(metres / 1000, 3) + ' km' : n(metres, 2) + ' m';
-    const SCALES = typeof mapEngine === 'undefined' ? [] : mapEngine.scales.MAP_SCALES.map(value => String(value).replace(/\B(?=(\d{3})+$)/g, ' '));
+    const SCALES = ['10 000', '25 000', '50 000', '75 000', '100 000'];
     const LENGTH = [['cm', 10], ['mm', 1]], GROUND = [['m', 1], ['km', 1000]];
     const scale = { id: 'scale', label: ['Kartes mērogs 1:', 'Map scale 1:'], kind: 'scale', value: '25 000', list: SCALES };
     const step = { id: 'pace', label: ['Pārsoļa garums, m', 'Pace length, m'], value: en ? '1.5' : '1,5' };

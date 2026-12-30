@@ -114,18 +114,21 @@ const routePictures = (() => {
     // ---------- Kompass ar griežamu skalu ----------
     // `heading` ir virziens, kurā skatās; `dial` ir skaitlis pie rādītāja. Adata vienmēr rāda uz magnētiskajiem ziemeļiem.
     function compass({ dial = 0, changed = () => { } } = {}) {
-        // Skala ir kopīgā dzinēja zīmējums, tāds pats kā kompasam kartē; otras skalas mācībām nav.
-        const ring = s('g', { class: 'learn-dial' }), needle = s('g', { class: 'learn-needle' }, s('path', { d: 'M150 78l9 72h-18z', class: 'learn-needle-n' }), s('path', { d: 'M150 222l9-72h-18z', class: 'learn-needle-s' }), s('circle', { cx: 150, cy: 150, r: 5 }));
-        ring.innerHTML = mapEngine.compassDial();
-        for (const [key, value] of Object.entries({ x: 28, y: 28, width: 244, height: 244 })) ring.firstElementChild.setAttribute(key, value);
-        const near = ring.cloneNode(true); // palielinātājam
+        const ring = s('g', {}), needle = s('g', { class: 'learn-needle' }, s('path', { d: 'M150 78l9 72h-18z', class: 'learn-needle-n' }), s('path', { d: 'M150 222l9-72h-18z', class: 'learn-needle-s' }), s('circle', { cx: 150, cy: 150, r: 5 }));
+        for (let a = 0; a < 360; a += 2) { const long = a % 10 === 0 ? 14 : 8, [x1, y1] = polar(150, 150, 118, a), [x2, y2] = polar(150, 150, 118 - long, a); ring.append(s('line', { x1, y1, x2, y2, 'stroke-width': a % 10 === 0 ? 1.8 : 1 })); }
+        for (let a = 0; a < 360; a += 30) { const [x, y] = polar(150, 150, 92, a); ring.append(text(x, y, a === 0 ? t('Z', 'N') : a, { 'font-size': a === 0 ? 20 : 13, 'font-weight': 700, transform: `rotate(${a} ${x} ${y})`, class: a === 0 ? 'learn-north' : '' })); }
+        ring.append(s('path', { d: 'M150 84l8 16h-5v98h-6v-98h-5z', class: 'learn-gate' }));
+        const near = ring.cloneNode(true); // palielinātājam; skaitļus tur raksta atsevišķi
+        near.querySelectorAll('text').forEach(label => label.remove());
         const svg = s('svg', { viewBox: '0 0 300 300', class: 'learn-compass', tabindex: 0, role: 'slider', 'aria-label': t('Kompasa skala', 'Compass dial'), 'aria-valuemin': 0, 'aria-valuemax': 359 },
             s('rect', { x: 14, y: 4, width: 272, height: 292, rx: 18, class: 'learn-plate' }), s('circle', { cx: 150, cy: 150, r: 122, class: 'learn-ring' }), ring, needle, s('path', { d: 'M150 6l9 20h-18z', class: 'learn-index' }), s('line', { x1: 150, y1: 26, x2: 150, y2: 44, class: 'learn-index' }));
         // Palielinātājs: tā pati skala pie rādītāja, trīsreiz lielāka.
-        const lens = s('svg', { viewBox: '118 24 64 40', class: 'learn-lens', 'aria-hidden': 'true' }, s('rect', { x: 100, y: 0, width: 100, height: 80, class: 'learn-ring' }), near, s('path', { d: 'M150 31l-3-9h6z', class: 'learn-index' }));
+        const lens = s('svg', { viewBox: '118 22 64 36', class: 'learn-lens', 'aria-hidden': 'true' }, s('rect', { x: 100, y: 0, width: 100, height: 80, class: 'learn-ring' }), near, s('path', { d: 'M150 31l-3-9h6z', class: 'learn-index' }));
+        const numbers = s('g', {}); lens.append(numbers);
         let heading = 0, value = C.turn(dial), grip = null;
         function paint() {
             for (const dial of [ring, near]) dial.setAttribute('transform', `rotate(${-value} 150 150)`); needle.setAttribute('transform', `rotate(${-heading} 150 150)`);
+            numbers.replaceChildren(...[-10, 0, 10].map(by => { const at = C.turn(Math.round(value / 10) * 10 + by), [x, y] = polar(150, 150, 98.5, at - value); return text(x, y, at, { 'font-size': 6, 'font-weight': 700 }); }));
             svg.setAttribute('aria-valuenow', Math.round(value) % 360);
         }
         const set = next => { value = C.turn(next); paint(); changed(value); };

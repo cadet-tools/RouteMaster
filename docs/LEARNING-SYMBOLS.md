@@ -9,15 +9,15 @@ Vienota bibliotēka visai Route saimei. Īpašnieka lēmums 2026-12-29: mācīb�
 | `apps/learning-content/symbols.js` (`routeSymbols`) | Vienīgā saskarne mācību uzdevumiem. Satur iesaldētu `lgia-topo50@3`, lai atjaunotu jau izdotus uzdevumus |
 | `apps/learning-content/symbols-studio.js` (`routeSymbolsStudio`) | Adapteris un ID kartējums. Zīmējumu tajā nav |
 
-**Kā ieslēdzas.** Lapa ielādē abus failus pēc dzinēja. Ja dzinējā ir `cartography`, adapteris pievieno Studio komplektus un noklusējums kļūst `lgia-topo50@2007`. **Ieslēgts 2026-12-30** ar dzinēju 0.41.1. Kods bez `cartography` turpina strādāt ar 3. versiju.
+**Kā ieslēdzas.** Lapa ielādē abus failus pēc dzinēja. Ja dzinējā ir `cartography`, adapteris pievieno Studio komplektus un noklusējums kļūst `lgia-topo50@2007`. Šī zara dzinējs vēl ir 0.32.0, kur bibliotēkas nav, tāpēc pagaidām redzama 3. versija. Pāreja ir viena koordinēta `engine.lock.json` maiņa kopā ar Studio karšu kodu; mācību kodā nekas nav jāmaina.
 
-**Lietotā Studio versija:** V2 `0b9115e`, dzinējs 0.41.1, SHA-256 `7976dc8b…`. `route-demo` pārbauda, ka visas 510 Studio zīmes trīs komplektos uzzīmējas un vecās 85 paliek nemainītas; publiskajā repozitorijā nav ne dzinēja, ne LĢIA zīmējumu.
+**Pārbaudītā Studio versija:** V2 `07c6184`, dzinējs 0.38.0, SHA-256 `8cc5e006…` (no pirmkoda uzbūvēts tas pats, kas Studio `engine.lock.json`). Ar to iziet `route-demo` un `route-tools`; publiskajā repozitorijā nav ne dzinēja, ne LĢIA zīmējumu.
 
 ## 1. Sistēmas un stāvoklis
 
 | Sistēma | ID | Stāvoklis | Kas trūkst |
 |---|---|---|---|
-| LĢIA 1:50 000, 4. izdevums (2007, civilā versija) | `lgia-topo50@2007` | Studio, 173 zīmes; ieslēgts, noklusējums | **LĢIA saskaņojums pirms publiskas izdošanas** |
+| LĢIA 1:50 000, 4. izdevums (2007, civilā versija) | `lgia-topo50@2007` | Studio, 173 zīmes; adapteris gatavs | **LĢIA saskaņojums pirms publiskas izdošanas**; ieslēgšana |
 | LĢIA 1:50 000, 3. izdevuma leģenda | `lgia-topo50@3` | 85 zīmes, iesaldētas; jaunas neliek | Paliek tikai saderībai |
 | NATO taktiskie simboli APP-6(D) | `app6d@D` | Studio, 39 veidi × 4 piederības (MIT); **atsevišķa** izvēle | Latvisko nosaukumu pārskats |
 | IOF kontrolpunktu apraksti 2024 | `iscd-2024@2024` | Studio, 181 zīme (BSD-3); atsevišķa izvēle | Latvisko nosaukumu pārskats |
@@ -84,8 +84,8 @@ Vadītājs nosaka sistēmu, kategorijas, sarežģītību, jautājumu skaitu, pal
 | [TOPO10 4. izdevuma dokumentācija](https://www.lgia.gov.lv/lv/topografiskas-kartes-m-110-000-4-izdevuma-dokumentacija) | Tas pats | `Katalogs_ar_apzimejumiem_1.6.7z` |
 | [IOF kartēšana](https://orienteering.sport/iof/mapping/), [OMapWiki](https://omapwiki.orienteering.sport/) | ISOM 2017-2 ir CC BY-ND 4.0: pārveidotu versiju izplatīt nedrīkst | IOF atļauja pārzīmēt zīmes interaktīvam mācību rīkam |
 | [LOF](https://lof.lv/karsu-apzimejumi) | Automātiska lasīšana liegta | Fails un atļauja |
-| 17 vecās zīmes | Studio komplektā nav ([saraksts](#3-vecie-id-un-studio-numuri)); izdotajos darbos paliek 3. versija | Studio agents pievieno kopīgajai bibliotēkai |
-| Tēmas `norths`, `relief`, `movement` | Teksts un uzdevumi ir, atbildes pārbaudītas automātiski | Īpašnieka metodikas pārbaude ([17. solis](APROBACIJA-MACIBAS.md)) |
+| 17 vecās zīmes | Studio komplektā nav; izdotajos darbos paliek 3. versija | Studio agents pievieno kopīgajai bibliotēkai |
+| Tēmas `norths`, `relief`, `movement` | Teksts un uzdevumi ir, atbildes pārbaudītas automātiski | Īpašnieka metodikas pārbaude |
 | Noteicēja un transportiera attēls teorijā | Vienkāršota shēma; dzinējs ārpus kartes dod tikai kompasa skalu | Studio saskarne instrumenta attēlam |
 | NATO | Karšu apzīmējumi un APP-6 militārie simboli ir divi dažādi standarti | Kurš izdevums un vai to drīkst lietot publiski |
 

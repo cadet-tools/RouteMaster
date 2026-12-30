@@ -1,0 +1,6 @@
+{
+  "module": "RouteTools",
+  "needs": ["createMap", "createInstruments", "createProject", "checkInstruments", "coordinateMethods", "layers", "geo", "measureRoute", "simulateRoute", "simulations", "simulatedGridFor", "placeToGrid", "placeToLatLng", "toGrid", "measureScale", "calibrateScale"],
+  "instruments": ["compass", "coordinateScale", "ruler", "protractor"],
+  "tests": ["tests/route-tools.cjs", "tests/tools-matrix.cjs"]
+}

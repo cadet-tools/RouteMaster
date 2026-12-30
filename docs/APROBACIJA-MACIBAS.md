@@ -7,6 +7,8 @@ Viena īsa instrukcija visiem trim moduļiem. Pieraksti soļa numuru un ko redz�
 | RouteTools, RouteDemo, mācību tēmas | <https://routedemo-tests.cadet-latvia.workers.dev> | T01, T02, D01–D03 |
 | RouteLab | <https://routelab-tests.cadet-latvia.workers.dev> | L01–L03 |
 
+**Kad sākt:** pēc integrācijas ar Studio, kad testa vidēs ir dzinējs 0.41.1 (īpašnieka lēmums 2026-12-30: ar pāreju gaida). Līdz tam adresēs ir 0.32.0, un 1., 2. un 6. soļa jauno rokturu, izmēra un mēroga izvēles tur nav.
+
 Piekļuves frāze visur ir tā pati. Dati testa adresēs ir atsevišķi no īstā RouteMaster.
 
 ## 1. Dators
