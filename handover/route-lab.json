@@ -26,13 +26,13 @@
     "Rezultāta nosūtīšana caur esošo RouteMaster iesūtni, serveris V12 nav mainīts",
     "Pāreja uz formālo RouteWrite pārbaudi",
     "Atsevišķa testa adrese ar automātisku izvietošanu",
-    "Sagatavots vienotajai pārejai: engine.modules/route-lab.json, būves ielāps der arī RouteGo un RoutePlay failiem, vietējs izmēģinājums ar 0.42.0"
+    "Sagatavots vienotajai pārejai: engine.modules/route-lab.json, būves ielāps der arī RouteGo un RoutePlay failiem, vietējs izmēģinājums ar 0.42.0",
+    "Integrēts zarā integration/2027-01 (26cdffb, 5.19.636, dzinējs 0.42.0) un pārbaudīts tur kā lietotājam"
   ],
   "open": [
-    "Vienotā pāreja uz dzinēju 0.42.0: dara Studio aģents atsevišķā integrācijas zarā (īpašnieks atļāva 2026-12-30); šajā zarā Studio kodu neapvieno. Norādes par konfliktiem un soļiem: docs/ROUTELAB-STATUS.md 13. sadaļa",
-    "Integrācijas zarā pēc pārejas izdzēst stretch() failā apps/lab/task.js un tests/engine/route-lab.json",
-    "Īpašnieka praktiskā aprobācija: 11 soļi docs/ROUTELAB-STATUS.md 11. sadaļā",
-    "Servera termiņu kontrole: priekšlikums docs/ROUTELAB-SERVER.md, šajā laidienā netiek darīts"
+    "Īpašnieka praktiskā aprobācija kopīgajā integrācijas adresē (Issue 100, B06; soļi arī docs/ROUTELAB-STATUS.md 11. sadaļā)",
+    "Servera termiņu kontrole: priekšlikums docs/ROUTELAB-SERVER.md, šajā laidienā netiek darīts",
+    "stretch() un tests/engine/route-lab.json paliek tikai šajā zarā, kamēr te ir 0.32.0; integrācijas zarā stretch() jau ir izņemts"
   ],
   "knownIssues": [
     "Piekļuves kods ir demonstrācija: termiņu pārbauda ierīce, nevis serveris",
@@ -58,8 +58,8 @@
       "date": "2026-12-30"
     },
     {
-      "command": "node scripts/engine.mjs check <engine.js 0.42.0> --board <paka> RouteLab RouteTools sync-merge",
-      "result": "Iziet vietējā izmēģinājumā kopā ar 444db61 un Studio bd09189; šajā zarā skripta vēl nav",
+      "command": "node scripts/engine.mjs check <engine.js 0.42.0> --board <paka> RouteLab family (zarā integration/2027-01)",
+      "result": "3 no 3 tukšā mapē tikai no GitHub",
       "date": "2026-12-30"
     },
     {
@@ -68,7 +68,7 @@
       "date": "2026-12-30"
     }
   ],
-  "next": "Sekot Issue 100: atbildēt Studio par RouteLab integrāciju un labot RouteLab kļūdas, ko atrod integrācijas zarā, kā arī īpašnieka piezīmes par L01–L03. Studio kodu šajā zarā neapvienot",
-  "work": "active",
+  "next": "Labot RouteLab kļūdas no īpašnieka aprobācijas (Issue 100, B06 un L01–L03) šajā zarā un paziņot commit Studio aģentam, kas to pārņem integrācijas zarā. Studio kodu šajā zarā neapvienot",
+  "work": "free",
   "updated": "2026-12-30"
 }

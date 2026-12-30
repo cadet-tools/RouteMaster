@@ -4,6 +4,8 @@ Atjaunots 2026-12-30. Zars `claude/project-thread-vvah3j`. Uzdevums: RouteLab pa
 
 **Pārņem darbu?** Kārtība visiem moduļiem: [HANDOVER.md](HANDOVER.md). Īsais stāvoklis un nākamais solis: kartīte `handover/route-lab.json`. Būve no nulles šim zaram: 10. sadaļa.
 
+**Integrēts 2026-12-30:** Studio aģents šo zaru (`26cdffb`; vēlāk šeit mainīti dokumenti, kartīte un darbplūsmas filtrs) pārņēma zarā `integration/2027-01`, 5.19.636, dzinējs 0.42.0, adrese https://routemaster-integration-tests.cadet-latvia.workers.dev. Aprobācija notiek tur. Šis zars un `routelab-tests` paliek ar 0.32.0 vēsturei un RouteLab labojumiem; labojumus pēc ziņas Issue 100 pārņem Studio.
+
 ## 1. Fiksētā bāze
 
 | Kas | Vērtība |
@@ -145,6 +147,8 @@ node tests/route-lab-guide.cjs                 # ceļvedis; vajag ROUTE_DEMO_PAC
 | Pilnais komplekts (`module-flow`, `baseline` testi) | **nav palaists** |
 | 2026-12-30: `route-tools`, `route-demo` ar tāfeli, `tools-matrix` (221 mērījums), `sync-merge` ar 0.32.0 | zaļi. `route-lab` daļa `strict` vienreiz neiekļāvās laikā, kad visi testi gāja vienlaikus; atsevišķi zaļa |
 | Testa adrese, 2026-12-30, commit `e843c82` | daļa `offline` pirmajā reizē neizgāja (`Failed to fetch`, `tests/route-tools.cjs:172`), atkārtojot zaļa, vietēji 16 no 16; cēlonis nav atrasts |
+| Kopīgā būve `60addb0`, 0.42.0, 2026-12-30, tukšā mapē tikai no GitHub: `engine.mjs check` RouteLab un `family` | zaļi (3 no 3) |
+| Turpat kā lietotājs: kontrolēts darbs (8 uzdevumi, tikai noteicējs un lineāls, viens nepareizs un viens tukšs) no datnes līdz RouteMaster, CSV, atkārtots un bojāts kods; pāreja uz RouteWrite un formālā darba atsevišķs rezultāts | strādā: 6 / 8, atkārtots kods ierakstu nedubultoja, bojāts noraidīts, datnē un ierīcē atbilžu, sēklas un ģeneratora nav |
 | Īsts telefons, papīrs, kamera ar QR, instalēta lietotne, Google Drive starp divām ierīcēm | **nav pārbaudīts** |
 
 ## 11. Aprobācijas instrukcija

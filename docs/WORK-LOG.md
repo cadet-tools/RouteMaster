@@ -1,5 +1,10 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · RouteLab: pārbaude kopīgajā būvē (zars `claude/project-thread-vvah3j`)
+
+- Integrācijas būvē (`60addb0`, dzinējs 0.42.0) izieta kontrolētā darba un formālās pārbaudes plūsma kā lietotājam un RouteLab testi. RouteLab kļūdu nav, kods nav mainīts. Rezultāti: [ROUTELAB-STATUS.md](ROUTELAB-STATUS.md), 10. sadaļa.
+- **Atvērts**: praktiskā aprobācija kopīgajā adresē.
+
 ## 2026-12-30 · RouteLab: darba pārņemšanas sistēma (zars `claude/project-thread-vvah3j`)
 
 - No Studio `92ce0fd` bez izmaiņām pārņemts `scripts/handover.mjs`, tests, darbplūsma un [HANDOVER.md](HANDOVER.md); `AGENTS.md` rindkopa «Pārņemšana». RouteLab kartīte: `handover/route-lab.json`.
