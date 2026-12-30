@@ -14,7 +14,9 @@ const write = (name, value) => { const to = path.join(dir, name); fs.mkdirSync(p
 const read = name => JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')), sha = text => createHash('sha256').update(text).digest('hex');
 const code = (version, more = '') => { const about = { version, instruments: [{ id: 'x', name: { lv: 'Rīks', en: 'Tool' }, icon: '', controls: [] }] };
     return `/*! route-engine ${JSON.stringify(about)} */\nvar mapEngine = { version: '${version}', instruments: ['x'], needed() {} ${more} };\n`; };
-const start = (...args) => { const out = spawnSync(process.execPath, ['scripts/engine.mjs', ...args], { cwd: dir, encoding: 'utf8', timeout: 60000 }); return { ok: out.status === 0, text: out.stdout + out.stderr }; };
+// The copy has no node_modules of its own.
+const env = { ...process.env, NODE_PATH: [path.join(root, 'node_modules'), process.env.NODE_PATH].filter(Boolean).join(path.delimiter) };
+const start = (...args) => { const out = spawnSync(process.execPath, ['scripts/engine.mjs', ...args], { cwd: dir, encoding: 'utf8', timeout: 60000, env }); return { ok: out.status === 0, text: out.stdout + out.stderr }; };
 
 try {
     for (const name of ['engine.mjs', 'map-engine.mjs']) write('scripts/' + name, fs.readFileSync(path.join(root, 'scripts', name), 'utf8'));
