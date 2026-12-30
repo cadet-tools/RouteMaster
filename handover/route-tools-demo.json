@@ -43,8 +43,8 @@
   ],
   "tests": [
     {
-      "command": "node tests/route-demo.cjs (ar ROUTE_MAP_ENGINE un ROUTE_DEMO_PACK)",
-      "result": "sekmīgs ar 0.32.0",
+      "command": "node tests/route-tools.cjs; node tests/route-demo.cjs; node tests/tools-matrix.cjs",
+      "result": "visi trīs sekmīgi ar 0.32.0 (matricā 221 mērījums), jaunā klonā tikai no GitHub",
       "date": "2026-12-30"
     },
     {
