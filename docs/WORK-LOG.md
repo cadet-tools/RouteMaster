@@ -1,5 +1,12 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · RouteGo: datoraprobācijas labojumi (RouteGo zars un testa adrese)
+
+- **AI-INT-02**: izdotās distances poga «Saņemt rezultātu» atvēra RouteMaster pārskatu; tagad atver «Iesniegumi».
+- **AI-INT-05**: pirmā instrumentu un kalkulatoru rūtiņa ekrāna lasītājam nosauca visu grupu, un klikšķis uz virsraksta to pārslēdza. Tagad katrai rūtiņai un grupai ir savs nosaukums. Pēc izvēles, kas pārzīmē lapu, tastatūras fokuss paliek vietā.
+- **Testi**: jauns `go-check`; `go-model` pārbauda arī ar agrāko versiju izdotus datus. RouteGo 9 no 9 ar 0.41.1; kopīgajā būvē ar 0.42.0 pārbaudīts lokāli.
+- **Nav pārbaudīts**: īsts telefons, kamera, GPS ārā, papīrs; pārņemšana ar citu kontu.
+
 ## 2026-12-30 · RouteGo: darba pārņemšanas kārtība (RouteGo zars)
 
 - No Studio `92ce0fd` pārņemts `scripts/handover.mjs`, tā tests, darbplūsma, [HANDOVER.md](HANDOVER.md) un `AGENTS.md` rindkopa. RouteGo kartīte `handover/routego.json` vairs nav melnraksts.
