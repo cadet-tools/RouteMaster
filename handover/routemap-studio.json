@@ -47,7 +47,7 @@
     },
     {
       "command": "gh workflow run routecheck-baseline.yml --ref claude/project-thread-ahz3y2 -f suite=full",
-      "result": "palaists 9e82a50, vēl nav beidzies; lokāli tie paši testi iziet",
+      "result": "sekmīgs, 9e82a50, visi pieci darbi (https://github.com/cadet-tools/RouteMaster/actions/runs/52806700262)",
       "date": "2026-12-30"
     }
   ],
