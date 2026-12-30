@@ -46,7 +46,12 @@
     },
     {
       "command": "Darbplūsma «RouteGo testa vide» (routego-env.yml)",
-      "result": "sekmīga ar f581f55: seši pārlūka testi testa adresē (https://github.com/cadet-tools/RouteMaster/actions/runs/52792258451)",
+      "result": "sekmīga ar 52f85a9: seši pārlūka testi testa adresē (https://github.com/cadet-tools/RouteMaster/actions/runs/52813986607)",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "node scripts/engine.mjs check <engine.js> RouteGo",
+      "result": "8 no 8 tukšā mapē, kas izveidota tikai no GitHub (52f85a9); dzinējs uzbūvēts no 0b9115e, SHA-256 sakrīt",
       "date": "2026-12-30"
     }
   ],
