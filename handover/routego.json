@@ -2,7 +2,7 @@
   "module": "RouteGo",
   "repository": "cadet-tools/RouteMaster",
   "branch": "claude/project-thread-ul0i95",
-  "commit": "3f03dcd",
+  "commit": "6115128",
   "pr": "PR 94 (melnraksts)",
   "engine": "0.41.1",
   "dependsOn": [
@@ -11,7 +11,7 @@
   ],
   "testEnvironment": {
     "url": "https://routego-tests.cadet-latvia.workers.dev",
-    "start": "Push uz šo zaru (izņemot tikai dokumentus): .github/workflows/routego-env.yml izvieto un palaiž sešus pārlūka testus. Lokāli: docs/ROUTEGO-STATUS.md 9. sadaļa «Palaišana lokāli»; dzinēja commit ir docs/ENGINE.md. Aprobācijas lapa: /RouteMaster/routego/paraugi/"
+    "start": "Push uz šo zaru (izņemot tikai dokumentus): .github/workflows/routego-env.yml izvieto un palaiž septiņus pārlūka testus. Lokāli: docs/ROUTEGO-STATUS.md 9. sadaļa «Palaišana lokāli»; dzinēja commit ir docs/ENGINE.md. Aprobācijas lapa: /RouteMaster/routego/paraugi/"
   },
   "access": [
     "Rakstīšana repozitorijā RouteMaster (īpašnieks)",
@@ -25,12 +25,15 @@
     "Mērogs no Studio, instrumenti tikai ar vadītāja atļauju, karte ar failu vai šifrētu saiti",
     "Neitrālais laiks, KP termiņi, posmu laiki, salīdzināšana, CSV, druka",
     "Dzinējs 0.41.1; kopīgā izpilde nodota RoutePlay (f581f55, tur cd79bff)",
-    "Aprobācijas paraugi: astoņas distances un 23 soļi"
+    "Aprobācijas paraugi: astoņas distances un 23 soļi",
+    "Datoraprobācijas labojumi AI-INT-02 un AI-INT-05 un datora daļa no B07 (6115128)",
+    "Integrēts zarā integration/2027-01 kā f604419 no 52f85a9 (dzinējs tur 0.42.0, šajā zarā 0.41.1)"
   ],
   "open": [
-    "Īpašnieka aprobācija G01–G05: īsts telefons, GPS ārā, drukātas zīmes",
-    "Kopīgā integrācija ar Studio un RoutePlay (gaida īpašnieka atļauju)",
-    "Nepabeigta koda nav; wip zara nav"
+    "Studio aģentam: pārņemt 6115128 integrācijas zarā (failu saraksts ROUTEGO-STATUS 10. sadaļā)",
+    "Īpašnieka aprobācija G01–G05: īsts telefons, GPS ārā, kamera, drukātas zīmes",
+    "Pārņemšana ar citu īpašnieka pilnvarotu kontu vēl nav izmēģināta",
+    "Apvienošana ar main tikai ar īpašnieka atļauju; nepabeigta koda nav, wip zara nav"
   ],
   "knownIssues": [
     "Automātiskais GPS nav pārbaudīts ārā; līdz tam publiski to nodot nedrīkst",
@@ -40,17 +43,27 @@
   ],
   "tests": [
     {
-      "command": "node scripts/engine.mjs adopt <engine.js> --current <iepriekšējais engine.js>",
-      "result": "61 no 61 ar 0.41.1; start-stopped un go-demo izgāja otrajā reizē (docs/ROUTEGO-STATUS.md, 6. sadaļa)",
+      "command": "node scripts/engine.mjs check <engine.js> RouteGo",
+      "result": "9 no 9 ar 0.41.1 (6115128)",
       "date": "2026-12-30"
     },
     {
       "command": "Darbplūsma «RouteGo testa vide» (routego-env.yml)",
-      "result": "sekmīga ar f581f55: seši pārlūka testi testa adresē (https://github.com/cadet-tools/RouteMaster/actions/runs/52792258451)",
+      "result": "sekmīga ar 6115128: septiņi pārlūka testi testa adresē (https://github.com/cadet-tools/RouteMaster/actions/runs/52859897545)",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "go-* bez go-demo, play-flow un play-model lokālā būvē: integration/2027-01 60addb0 + 6115128 faili, dzinējs 0.42.0",
+      "result": "10 no 10; izvietotajā kopīgajā adresē vēl nav",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "node scripts/engine.mjs adopt <engine.js> --current <iepriekšējais engine.js>",
+      "result": "61 no 61 ar 0.41.1; start-stopped un go-demo izgāja otrajā reizē (docs/ROUTEGO-STATUS.md, 6. sadaļa)",
       "date": "2026-12-30"
     }
   ],
-  "next": "Izlasīt jaunos Issue 100 komentārus par G01–G05 un labot tur minēto; ja to nav, gaidīt aprobāciju un integrācijas atļauju, dzinēja versiju nemainot",
+  "next": "Izlasīt jaunos Issue 100 komentārus; ja Studio pārņēmis 6115128, pārbaudīt go-* kopīgajā testa adresē; citādi gaidīt aprobāciju G01–G05, dzinēja versiju nemainot",
   "work": "free",
   "updated": "2026-12-30"
 }

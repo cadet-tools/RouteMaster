@@ -1,7 +1,7 @@
 // RouteGo vadītāja lapa: distanču bibliotēka, noteikumi, KP zīmes, izdošana un vienas izdotās versijas rezultāti.
 // Kartes, punktus un maršrutus veido tikai RouteMap Studio; te no publicētas versijas izvēlas pieturas un nosacījumus.
 document.addEventListener('DOMContentLoaded', () => {
-    const { h, t, en, button, link, chip, field, ask } = routeGoUI, model = routeGoModel, LANG = 'route-suite:v1:ui-language';
+    const { h, t, en, button, link, chip, field, choices, ask } = routeGoUI, model = routeGoModel, LANG = 'route-suite:v1:ui-language';
     routeGoUI.header(LANG);
     const root = document.getElementById('main'), store = routeGoStore.create(localStorage), maps = routeMapStore.create({ storage: localStorage });
     const params = new URLSearchParams(location.search), context = routeSuite.context(params), query = context ? '?' + new URLSearchParams(context) : '';
@@ -90,7 +90,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const gps = model.usesGps(d), CHECK = [['qr', t('QR kods pie KP', 'QR code at the control')], ['gps', t('GPS vieta', 'GPS position')], ['any', t('QR kods vai GPS', 'QR code or GPS')]];
         const group = (title, fields, ticks = [], hint = '') => h('div', { class: 'go-group' }, h('h3', {}, title), h('div', { class: 'go-form two' }, fields), ticks.length > 0 && h('div', { class: 'go-checks' }, ticks), hint && h('p', { class: 'muted' }, hint));
         const dirty = () => JSON.stringify(d) !== JSON.stringify(c), bar = h('div', { class: 'go-save', hidden: true });
-        const changed = (redraw = false) => { if (redraw) { const y = scrollY; draw(); scrollTo(0, y); } else paintBar(); };
+        // Pārzīmējot fokuss paliek pie tā paša lauka, citādi ar tastatūru jāsāk no lapas augšas.
+        const changed = (redraw = false) => {
+            if (!redraw) return paintBar();
+            const y = scrollY, mark = [...document.activeElement?.attributes || []].find(a => a.name.startsWith('data-'));
+            draw(); if (mark) document.querySelector(`[${mark.name}="${CSS.escape(mark.value)}"]`)?.focus({ preventScroll: true }); scrollTo(0, y);
+        };
         const paintBar = () => {
             const wrong = model.problems(d, map?.snapshot);
             bar.hidden = !dirty();
@@ -180,8 +185,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 field(t('Karte', 'Map'), pick('map', [['paper', t('Izdrukāta karte', 'Printed map')], ['digital', t('Karte telefonā', 'Map on the phone')], ['none', t('Bez kartes, tikai apraksti', 'No map, descriptions only')]])),
                 field(t('Ko dalībnieks redz pēc finiša', 'What the participant sees after the finish'), pick('showResult', [['full', t('Laiku un visas atzīmes', 'Time and all marks')], ['time', t('Tikai laiku un KP skaitu', 'Only time and number of controls')], ['none', t('Tikai to, ka darbs nodots', 'Only that the work is handed over')]], false)),
                 field(t('Vietas nosaka pēc', 'Ranking by'), pick('rank', [['points', t('Punktiem, tad laika', 'Points, then time')], ['controls', t('KP skaita, tad laika', 'Number of controls, then time')]], false)),
-                r.map === 'digital' && field(t('Instrumenti telefonā', 'Instruments on the phone'), h('div', { class: 'go-checks' }, TOOLS.map(([id, label]) =>
-                    h('label', { class: 'go-check' }, h('input', { type: 'checkbox', checked: r.tools.includes(id), 'data-tool-on': id, onchange: e => { r.tools = TOOLS.map(([x]) => x).filter(x => x === id ? e.target.checked : r.tools.includes(x)); changed(id === 'coordinateScale'); } }), label))), t('Dalībnieks redz tikai ieslēgtos.', 'The participant sees only the ones turned on.')),
+                r.map === 'digital' && choices(t('Instrumenti telefonā', 'Instruments on the phone'), TOOLS.map(([id, label]) =>
+                    h('label', { class: 'go-check' }, h('input', { type: 'checkbox', checked: r.tools.includes(id), 'data-tool-on': id, onchange: e => { r.tools = TOOLS.map(([x]) => x).filter(x => x === id ? e.target.checked : r.tools.includes(x)); changed(id === 'coordinateScale'); } }), label)), t('Dalībnieks redz tikai ieslēgtos.', 'The participant sees only the ones turned on.')),
                 r.map === 'digital' && field(t('Uzdevuma mērogs', 'Task scale'), scaleInput(), t('Tukšs: kā RouteMap Studio kartei, tagad ', 'Empty: the same as the map in RouteMap Studio, now ') + ratio(studioScale(map, c.map.projectId)) + t('. Pēc tā mēra instrumenti.', '. The instruments measure by it.')),
                 r.map === 'digital' && r.tools.includes('coordinateScale') && field(t('Koordinātu noteicēja mērogs', 'Coordinate reader scale'), select(r.reader.split(':')[0], READER, v => { r.reader = v === 'fixed' ? 'fixed:' + scaleNow(d, map) : v === 'list' ? 'list:25000,50000,100000' : v; changed(true); }, { 'data-rule': 'reader' })),
                 r.map === 'digital' && r.tools.includes('coordinateScale') && r.reader.includes(':') && field(r.reader.startsWith('fixed') ? t('Noteicēja mērogs, 1 :', 'Reader scale, 1 :') : t('Atļautie mērogi, atdalīti ar komatu', 'Permitted scales, separated by commas'), h('input', { type: 'text', value: r.reader.split(':')[1].replace(/,/g, ', '), 'data-go': 'reader-scales', onchange: e => {
@@ -190,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } }), t('Ja izvēlas nepareizu mērogu, arī nolasījums ir nepareizs; rīks kļūdu nelabo.', 'With a wrong scale the reading is wrong too; the tool does not correct it.'))),
                 h('div', { class: 'go-checks' }, tick('showNames', t('KP nosaukumi', 'Control names')), tick('showLegend', t('KP apraksti', 'Control descriptions')), r.map === 'digital' && tick('showPoints', t('KP kartē', 'Controls on the map')), r.map === 'digital' && r.mode === 'order' && tick('showRoute', t('Maršruta līnija kartē', 'Route line on the map')), r.map === 'digital' && tick('showPosition', t('Dalībnieka vieta kartē', 'Own position on the map')),
                     r.map === 'digital' && r.showPoints && r.mode === 'order' && tick('showNext', t('Izcelt nākamo KP', 'Highlight the next control')), r.map === 'digital' && r.showPoints && tick('showVisited', t('Iekrāsot apmeklētos KP', 'Colour the visited controls')), playUrl && r.map === 'digital' && tick('mapTurn', t('Karti drīkst pagriezt pēc telefona virziena', 'The map may turn with the phone')), playUrl && tick('sensorCompass', t('Azimuts no telefona sensora', 'Azimuth from the phone sensor'))),
-                playUrl && field(t('Kalkulatori telefonā', 'Calculators on the phone'), h('div', { class: 'go-checks' }, CALCS.map(([id, ...label]) => h('label', { class: 'go-check' }, h('input', { type: 'checkbox', checked: r.calc.includes(id), 'data-calc': id, onchange: e => { r.calc = model.CALCS.filter(x => x === id ? e.target.checked : r.calc.includes(x)); changed(); } }), words(label))))),
+                playUrl && choices(t('Kalkulatori telefonā', 'Calculators on the phone'), CALCS.map(([id, ...label]) => h('label', { class: 'go-check' }, h('input', { type: 'checkbox', checked: r.calc.includes(id), 'data-calc': id, onchange: e => { r.calc = model.CALCS.filter(x => x === id ? e.target.checked : r.calc.includes(x)); changed(); } }), words(label)))),
                 playUrl && h('div', { class: 'go-form two' }, field(t('Magnētiskā deklinācija, grādi', 'Magnetic declination, degrees'), tenth('declination', -60, 60), t('Uz austrumiem ar plusu. 0: rāda tikai magnētisko azimutu.', 'East is positive. 0: only the magnetic azimuth is shown.'))),
                 r.map === 'digital' && map?.snapshot.source.kind === 'online' && h('p', { class: 'muted' }, t('Interneta karte bez savienojuma nerādās. Ja trasē nav drošu sakaru, izsniedz arī izdrukātu karti vai lieto kartes attēlu.', 'An online map does not show without a connection. If coverage is uncertain, also hand out a printed map or use a map image.'))),
             h('section', { class: 'card' }, h('div', { class: 'row' }, h('h2', {}, t('Pieturas', 'Stops') + ' (' + d.stops.length + ')'), h('div', { class: 'spacer' }), link(t('Rediģēt karti RouteMap Studio', 'Edit the map in RouteMap Studio'), studio(c), 'btn sm', { 'data-go': 'studio' })),
@@ -347,7 +352,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function resultsBox(issue, open) {
         const rows = analysis.rank(issue.course, entriesOf(issue)), picked = rows.find(x => x.r.id === open);
         return h('section', { class: 'card', id: 'results' }, h('h2', {}, t('Rezultāti', 'Results') + ' (' + rows.length + ')'),
-            !rows.length && h('p', { class: 'muted' }, t('Vēl nav neviena rezultāta. Dalībnieka kodu skenē RouteMaster lapā «Iesniegumi».', 'No results yet. Scan the participant’s code in RouteMaster under “Submissions”.')), !rows.length && link(t('Saņemt rezultātu', 'Receive a result'), '../#intake', 'btn'),
+            !rows.length && h('p', { class: 'muted' }, t('Vēl nav neviena rezultāta. Dalībnieka kodu skenē RouteMaster lapā «Iesniegumi».', 'No results yet. Scan the participant’s code in RouteMaster under “Submissions”.')), !rows.length && link(t('Saņemt rezultātu', 'Receive a result'), '../#inbox', 'btn'),
             rows.length > 0 && [board(rows), tools(rows, issue.course.name + ' ' + issue.number)], picked && detail(issue, picked), rows.length > 1 && compare(rows));
     }
     function board(rows, groups = false) {

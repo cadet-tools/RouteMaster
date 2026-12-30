@@ -27,6 +27,8 @@
 .go-form.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
 .go-field{margin:0;display:block}
 .go-field>span{display:block;margin-bottom:6px}
+.go-choices{font-size:14px}
+.go-choices>span{font-weight:600;color:var(--muted)}
 .go-field small{display:block;margin-top:6px;font-weight:400}
 .go-check{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;color:var(--ink);font-size:16px;font-weight:500}
 .go-checks{display:flex;gap:4px 24px;flex-wrap:wrap}
