@@ -11,6 +11,7 @@ Stāvoklis, testi un robežas: [ROUTEGO-STATUS.md](ROUTEGO-STATUS.md).
 - **Laiks un rezultāti**: neitrālais laiks, KP termiņi, posmu laiki, salīdzināšana, filtri, CSV, druka, pulksteņa pārbaude; zīmju savākšana.
 - **Karte ar saiti**: šifrēts fails vadītāja krātuvē, atslēga starta kodā.
 - **Kopīgā izpilde** ir vienā failā (`apps/go/run/session.js`), ko lieto arī RoutePlay; pamats ir RoutePlay `6d99867`.
+- **Izlabots**: izvēlētais krāsas paraugs instrumentu izskata panelī rādījās zils (pamanīja RoutePlay). Tests: `go-tools`.
 - **Izlabots**: simulētā GPS sarakstā izvēlētais punkts pārzīmējoties pārlēca uz startu (tikai testa vidē).
 - **Testi**: jauni `go-analysis`, `go-tools`; `go-rules` tagad 44 noteikumi.
 - **Nav pārbaudīts**: īsts telefons, GPS dabā, papīrs, īsts Google Drive, īsta kartes krātuve.

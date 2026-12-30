@@ -73,7 +73,9 @@ module.exports = async ({ browser, site }) => {
     assert.deepEqual(await phone.locator('[data-tool=reader] option').evaluateAll(all => all.map(x => x.value)), ['', '25000', '50000']); await phone.locator('[data-tool=reader]').selectOption('50000');
     await phone.locator('[data-tool=coordinateScale]').click(); await phone.locator('[data-tool=ruler]').click(); await phone.locator('[data-tool=method]').waitFor(); await look(phone, 'instrumenti');
     // Izskats ir dzinēja panelis, un izvēle paliek telefonā.
-    await phone.locator('[data-look=ruler]').click(); await phone.locator('.go-look input[type=range]').first().evaluate(e => { e.value = e.max; e.dispatchEvent(new Event('input', { bubbles: true })); }); await look(phone, 'izskats');
+    await phone.locator('[data-look=ruler]').click();
+    // Joslas stils nedrīkst pārkrāsot paneļa krāsu paraugus: arī izvēlētais rāda savu krāsu (fona pāreja ilgst brīdi).
+    await phone.waitForTimeout(500); const odd = await phone.locator('.go-look .vci-look-swatch[aria-pressed=true]').evaluateAll(all => all.length ? all.filter(e => { const own = document.createElement('i'); own.style.color = e.style.getPropertyValue('--swatch'); return getComputedStyle(e).backgroundColor !== own.style.color; }).map(e => e.title) : ['nav neviena']); assert.deepEqual(odd, []);
     const kept = () => phone.evaluate(() => JSON.parse(localStorage.getItem('routemaster:routego:v1:instrument-look'))?.ruler.transparency); const see = await kept(); assert.ok(see > 0); await phone.locator('[data-look=ruler]').click(); assert.equal(await phone.locator('.go-look').count(), 0);
 
     // Neitrālais laiks: pēc A pulkstenis stāv; B ir pēc termiņa.

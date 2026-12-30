@@ -6,12 +6,12 @@ const { run } = require('./map-flow.cjs'), { createServer } = require('./remote-
 const shots = process.env.GO_SHOTS;
 module.exports = async options => {
     const pages = [];
-    try { await flow(options, pages); } catch (error) { for (const page of pages) console.error(page.url().slice(0, 160), (await page.locator('#main').innerText().catch(() => '')).slice(0, 700)); throw error; }
+    try { await flow(options, pages); } catch (error) { console.error('Lapas kļūdas:', pages.errors); for (const page of pages) console.error(page.url().slice(0, 160), (await page.locator('#main').innerText().catch(() => '')).slice(0, 700)); throw error; }
 };
 // Pieprasījumus skaita pārlūkā, lai tas pats tests derētu arī izvietotajā vidē (test-env/run-test.cjs).
 async function flow({ browser, site }, pages) {
     const calls = [], sent = action => calls.filter(x => x === action);
-    const errors = [], server = createServer();
+    const errors = pages.errors = [], server = createServer();
     const open = async options => {
         const context = await browser.newContext(options);
         await server.mock(context); context.on('request', r => { if (r.method() === 'POST' && /script\.google|\/server\/exec$/.test(r.url())) calls.push(/"action":"([\w.]+)"/.exec(r.postData() || '')?.[1]); }); context.setDefaultTimeout(+process.env.GO_WAIT || 15000);
