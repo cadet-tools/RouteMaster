@@ -32,6 +32,7 @@ const PHRASES = [
     ['atvērt studio karti tāfelē', ['demo-map']],
     ['lielas pogas projektoram', ['demo-board']],
     ['izstāstīt teoriju par azimutu', ['demo-topic']],
+    ['uzdot topogrāfijas treniņu', ['lab-assign']],
     ['asdf qwer', []]
 ];
 
@@ -168,6 +169,7 @@ module.exports = async ({ browser, site }) => {
     }
     // 4a. RouteTools, RouteDemo and the learning topics, when they are in the build. The board is a frame: the ring has to stand on its buttons too.
     if (known.includes('tools-compass')) { await run('tools-compass'); await run('tools-coordinates'); await run('tools-calc'); }
+    if (known.includes('lab-assign')) { await run('lab-assign', { type: { 1: 'Mēroga treniņš', 2: '5' } }); await run('lab-receive'); await run('lab-access', { type: { 0: '7' } }); }
     if (known.includes('demo-board')) {
         await run('demo-board'); await run('demo-map', { extra: { 2: async p => { if (await p.locator('dialog.rm-dialog[open]').count()) { await p.locator('.rg-card [data-rg=next]').click(); await p.locator('dialog.rm-dialog[open] .iconbtn').first().click(); } } } });
         await run('demo-tools'); await run('demo-topic'); await run('learn-task');

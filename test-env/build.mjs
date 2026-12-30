@@ -1,5 +1,5 @@
 // Builds the test environment into dist-test/ (never committed): node test-env/build.mjs <engine.js>
-// TEST_ENV=demo: the separate RouteTools and RouteDemo address (docs/TEST-ENV.md), with ROUTE_DEMO_PACK=<folder of test-env/demo/pack.mjs>.
+// TEST_ENV=lab: the separate RouteLab address, without the board. TEST_ENV=demo: the separate RouteTools and RouteDemo address (docs/TEST-ENV.md), with ROUTE_DEMO_PACK=<folder of test-env/demo/pack.mjs>.
 import { execFileSync } from 'node:child_process';
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -16,15 +16,15 @@ const script = await readFile(join(root, 'scripts/build-test-site.mjs'), 'utf8')
 const [major, minor, patch] = script.match(/const release = '(\d+\.\d+\.\d+)'/)[1].split('.').map(Number);
 const version = [major, minor, patch * 100000 + count].join('.');
 
-// TEST_ENV: a module's separate address (routego, routeplay, demo), always with the built-in server and without V2 (docs/TEST-ENV.md).
-const which = process.env.TEST_ENV || '', routeGo = which === 'routego', routePlay = which === 'routeplay', demo = which === 'demo';
+// TEST_ENV: a separate address, always with the built-in server (docs/TEST-ENV.md): one module (routego, routeplay, demo, lab) or integration, which has all of them.
+const which = process.env.TEST_ENV || '', every = which === 'integration', routeGo = which === 'routego', routePlay = every || which === 'routeplay', demo = every || which === 'demo', lab = every || which === 'lab';
 if (demo && !process.env.ROUTE_DEMO_PACK) throw Error('TEST_ENV=' + which + ' needs ROUTE_DEMO_PACK');
 const server = which ? '' : JSON.parse(await readFile(join(root, 'test-env/server.json'), 'utf8')).url;
 
 await rm(out, { recursive: true, force: true });
 await mkdir(site, { recursive: true });
 execFileSync(process.execPath, [join(root, 'scripts/build-test-site.mjs'), join(site, 'RouteMaster')], {
-    stdio: 'inherit', env: { ...process.env, ROUTE_MAP: '1', ROUTE_MAP_ENGINE: engine, ROUTE_TEST_SITE: '1', ROUTE_TEST_SERVER: server, ROUTE_BUILD_VERSION: version, ...(routeGo && { ROUTE_GO_DEMO: '1', ROUTE_BUILD_COMMIT: commit }), ...(routePlay && { ROUTE_PLAY_DEMO: '1' }), ...(demo && { ROUTE_TOOLS_DEMO: '1' }) } });
+    stdio: 'inherit', env: { ...process.env, ROUTE_MAP: '1', ROUTE_MAP_ENGINE: engine, ROUTE_TEST_SITE: '1', ROUTE_TEST_SERVER: server, ROUTE_BUILD_VERSION: version, ...(routeGo && { ROUTE_GO_DEMO: '1', ROUTE_BUILD_COMMIT: commit }), ...(routePlay && { ROUTE_PLAY_DEMO: '1' }), ...((demo || lab) && { ROUTE_TOOLS_DEMO: '1' }), ...(lab && { ROUTE_LAB: '1' }) } });
 
 // Every page says that it is the test environment. Only a style, so scripts and layout stay as in the public build.
 const mark = '<meta name="robots" content="noindex"><style>html::after{content:"TESTA VIDE";position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;padding:0 8px;border-radius:0 0 6px 6px;background:#9a3412;color:#fff;font:700 9px/13px system-ui,sans-serif;letter-spacing:.06em;pointer-events:none}@media print{html::after{display:none}}</style></head>';
@@ -51,5 +51,5 @@ await writeFile(join(out, 'code-gs.mjs'), 'export function createServer({ Spread
 
 const lock = JSON.parse(await readFile(join(root, 'engine.lock.json'), 'utf8'));
 await writeFile(join(site, 'versija.json'), JSON.stringify({ version, commit, engine: lock.version, engineSha256: lock.sha256, built: new Date().toISOString() }));
-await writeFile(join(site, 'index.html'), (await readFile(join(root, routeGo || demo ? 'test-env/' + which + '/start.html' : 'test-env/start.html'), 'utf8')));
+await writeFile(join(site, 'index.html'), (await readFile(join(root, which && which !== 'routeplay' ? 'test-env/' + which + '/start.html' : 'test-env/start.html'), 'utf8')));
 console.log('Test environment ' + version + ' (' + commit + '), engine ' + lock.version);

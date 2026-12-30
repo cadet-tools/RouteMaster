@@ -1,0 +1,8 @@
+{
+  "modules": {
+    "RouteLab": {
+      "code": ["apps/lab", "apps/lab-lead"],
+      "tests": { "route-lab": [], "route-lab-guide": [] }
+    }
+  }
+}

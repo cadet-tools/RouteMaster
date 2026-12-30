@@ -74,8 +74,11 @@ Statusi ir skaidroti [plānā](ROUTE-ROADMAP.md). Šeit papildus: **Testa vidē*
 | 21 | Ja kaut kas nestrādā: kamera, internets, kods, karte | visi | Publicēts |
 | 22 | Mērījumi ar kompasu, koordinātu noteicēju, lineālu un kalkulatoriem ārpus uzdevuma; kartes mēroga, noteicēja un instrumentu izskata izvēle | RouteTools | Izstrādāts, gaida aprobāciju |
 | 23 | Stunda uz tāfeles vai projektora ar karti, teoriju un demonstrāciju | RouteDemo | Izstrādāts, gaida aprobāciju |
+| 24 | Topogrāfijas treniņš: uzdot (arī ar Studio karti), saņemt, salīdzināt, pāriet uz formālo pārbaudi; piekļuves koda paraugs | RouteLab | Izstrādāts, gaida aprobāciju |
 | 25 | Distance dabā: KP zīmes, starta kods, izvietošana, atzīmes ar QR vai GPS (ar roku vai automātiski) bez interneta, karte ar failu vai saiti, atļautie instrumenti un mērogs, neitrālais laiks un termiņi, rogainings, rezultātu salīdzināšana, CSV | RouteMap Studio, RouteGo, RouteMaster | Tikai RouteGo zarā, gaida aprobāciju ([ROUTEGO-STATUS.md](ROUTEGO-STATUS.md)) |
 | 26 | Distance RoutePlay: karte ar saiti, automātiskais kompass, kalkulatori un praktiskie uzdevumi | RouteGo, RoutePlay | Tikai RoutePlay zarā, gaida aprobāciju ([ROUTEPLAY-STATUS.md](ROUTEPLAY-STATUS.md)). Vadītājam soļi ir scenārijā «Orientēšanās distance no kartes»; dalībniekam norādes ir pašā lapā |
+
+24 ir nodaļā «Teorija un tāfele» (3 scenāriji latviski un angliski) un redzams tikai būvē ar `ROUTE_LAB=1`. Dalībniekam vadītāja ceļvedi nerāda: RouteLab galvenē ir sava poga «Ceļvedis» ar pieciem soļiem. / Scenario 24 (assign, receive and compare training, go to the formal check, access code prototype) is in “Theory and board”; participants have their own five-step guide in the RouteLab header.
 
 22 un 23 ir nodaļā «Teorija un tāfele» (9 scenāriji latviski un angliski: kompass un bloķēšana, koordinātas, kalkulatori, tāfeles iekārtošana, karte tāfelē, instrumenti un maršruts, mācību tēma un atgriešanās, ģenerēts uzdevums). Tos rāda tikai būvē, kurā šie moduļi ir (`built` failā `content.js` ieraksta būve); citur «RouteDemo» paliek pie plānotā. Soļi iet arī uz pogām tāfeles rāmī (`board>`).
 

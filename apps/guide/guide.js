@@ -4,8 +4,8 @@
 const routeGuide = (() => {
     if (window.top !== window) return null;
     const { scenarios: every, planned, needs, built } = routeGuideContent;
-    const root = document.documentElement.dataset.familyRoot || (/\/(routemap|routecards|routecheck|routego|routetools|routedemo|learning)\//.test(location.pathname) ? '../' : './');
-    const app = /\/routemap\//.test(location.pathname) ? 'r' : /\/routecards\//.test(location.pathname) ? 'c' : /\/routecheck\//.test(location.pathname) ? 'k' : { routego: 'g', routetools: 't', routedemo: 'd', learning: 'l' }[location.pathname.match(/\/(routego|routetools|routedemo|learning)\//)?.[1]] || 'm';
+    const root = document.documentElement.dataset.familyRoot || (/\/(routemap|routecards|routecheck|routego|routetools|routedemo|learning|routelab-lead)\//.test(location.pathname) ? '../' : './');
+    const app = /\/routemap\//.test(location.pathname) ? 'r' : /\/routecards\//.test(location.pathname) ? 'c' : /\/routecheck\//.test(location.pathname) ? 'k' : { routego: 'g', routetools: 't', routedemo: 'd', learning: 'l', 'routelab-lead': 'b' }[location.pathname.match(/\/(routego|routetools|routedemo|learning|routelab-lead)\//)?.[1]] || 'm';
     const hasMap = app === 'r' || app === 'g' || (typeof routeFamily !== 'undefined' && !!routeFamily.tools?.find(([name]) => name === 'RouteMap')?.[1]);
     const scenarios = every.filter(x => !x.tool || (x.tool === 'map' ? hasMap : built.includes(x.tool))), byId = id => scenarios.find(x => x.id === id), blocks = routeGuideContent.blocks.filter(b => scenarios.some(x => x.block === b.id));
     const en = () => document.documentElement.lang === 'en', t = pair => pair[en() ? 1 : 0], tr = (lv, english) => en() ? english : lv;
@@ -165,6 +165,7 @@ const routeGuide = (() => {
         if (app === 'g') return coursePlace();
         if (app === 'l') { const q = new URLSearchParams(location.search); return (q.get('topic') || 'topo-maps') + '/' + (q.get('part') || 'theory'); }
         if (app === 't' || app === 'd') return '';
+        if (app === 'b') return location.hash.slice(1).split('=')[0] || 'tasks';
         if (app !== 'm') return typeof page === 'string' ? page : '';
         const [view, id] = location.hash.slice(1).split('/');
         return view === 'activities' && id ? 'activity' : view || 'overview';
@@ -183,13 +184,14 @@ const routeGuide = (() => {
             const latest = (kind, by) => items(suite + kind).filter(([, v]) => v).sort((x, y) => String(y[1][by]).localeCompare(String(x[1][by])))[0]?.[0], course = tour.course || latest('go-course:', 'updated'), issue = p === 'issued' && latest('go-issue:', 'created');
             return root + 'routego/' + (p === 'new' ? '#new' : issue ? '#issue/' + issue : p && course ? '#' + course + (p === 'course' || p === 'issued' ? '' : '/' + p) : ''); }
         if (a === 't' || a === 'd') return root + (a === 't' ? 'routetools/' : 'routedemo/');
+        if (a === 'b') return root + 'routelab-lead/#' + (p === 'task' ? 'tasks' : p);
         if (a === 'l') { const [topic, part] = p.split('/'); return root + 'learning/?topic=' + topic + '&part=' + part; }
         if (p === 'activity') { const id = tour.activity || read(localStorage, suite + 'master')?.activities?.filter(x => !x.archived).at(-1)?.id; return root + '#activities' + (id ? '/' + id : ''); }
         return root + '#' + p;
     }
     const PLACES = { 'm:overview': ['Pārskats', 'Overview'], 'm:activities': ['Aktivitātes', 'Activities'], 'm:activity': ['Aktivitāte', 'Activity'], 'm:inbox': ['Iesniegumi', 'Submissions'], 'm:results': ['Rezultāti', 'Results'], 'm:settings': ['Iestatījumi', 'Settings'], 'm:data': ['Dati un kopija', 'Data and backup'],
         'c:editor': ['Maršruta kartīte', 'Route card'], 'c:settings': ['Vērtēšana un laiks', 'Grading and time'], 'c:qr': ['Uzdevumu sākšana', 'Starting assignments'], 'c:student': ['Izglītojamā skats', 'Participant view'], 'c:transfer': ['Skenēt pieprasījumus', 'Scan requests'], 'c:incidents': ['Pārkāpumi', 'Incidents'], 'c:permissions': ['Atļaujas', 'Permissions'], 'c:move': ['Pārsūtīšana', 'Transfer'], 'c:retake': ['Pārkārtot darbu', 'Retake'],
-        'k:transfer': ['Saņemt darbus', 'Receive works'], 'k:review': ['Rezultātu pārskats', 'Results review'], 'r:': ['Kartes', 'Maps'], 'r:points': ['Karte', 'Map'], 'r:route': ['Maršruts', 'Route'], 'r:style': ['Noformējums', 'Style'], 'r:symbols': ['Apzīmējumi', 'Symbols'], 'r:print': ['Druka', 'Print'], 'r:versions': ['Versijas', 'Versions'], 'r:cards': ['Nodot RouteCards', 'Send to RouteCards'], 'g:': ['Distances', 'Courses'], 'g:new': ['Karte un maršruts', 'Map and route'], 'g:course': ['Distance', 'Course'], 'g:signs': ['KP zīmes', 'Control signs'], 'g:issue': ['Izdošana', 'Issue'], 'g:issued': ['Izdotā distance', 'Issued course'], 't:': ['RouteTools', 'RouteTools'], 'd:': ['RouteDemo', 'RouteDemo'], 'l:scale/examples': ['Mērogs un attālumi: piemēri', 'Scale and distance: examples'] };
+        'k:transfer': ['Saņemt darbus', 'Receive works'], 'k:review': ['Rezultātu pārskats', 'Results review'], 'r:': ['Kartes', 'Maps'], 'r:points': ['Karte', 'Map'], 'r:route': ['Maršruts', 'Route'], 'r:style': ['Noformējums', 'Style'], 'r:symbols': ['Apzīmējumi', 'Symbols'], 'r:print': ['Druka', 'Print'], 'r:versions': ['Versijas', 'Versions'], 'r:cards': ['Nodot RouteCards', 'Send to RouteCards'], 'g:': ['Distances', 'Courses'], 'g:new': ['Karte un maršruts', 'Map and route'], 'g:course': ['Distance', 'Course'], 'g:signs': ['KP zīmes', 'Control signs'], 'g:issue': ['Izdošana', 'Issue'], 'g:issued': ['Izdotā distance', 'Issued course'], 't:': ['RouteTools', 'RouteTools'], 'd:': ['RouteDemo', 'RouteDemo'], 'l:scale/examples': ['Mērogs un attālumi: piemēri', 'Scale and distance: examples'], 'b:tasks': ['RouteLab: uzdotie darbi', 'RouteLab: assigned work'], 'b:new': ['RouteLab: jauns darbs', 'RouteLab: new work'], 'b:task': ['RouteLab: darbs un rezultāti', 'RouteLab: work and results'], 'b:receive': ['RouteLab: saņemt', 'RouteLab: receive'], 'b:access': ['RouteLab: piekļuve', 'RouteLab: access'] };
 
     // ---------- Vadīšana pa īstajām pogām ----------
     // RouteDemo tāfele ir šīs pašas vietnes rāmī: tur meklē tāpat, tikai vietu pārrēķina uz ārējo lapu.

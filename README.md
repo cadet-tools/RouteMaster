@@ -11,7 +11,7 @@ RouteMaster ir Route saime: vienota platforma topogrāfijas un orientēšanās u
 | RouteCheck | `/routecheck/` | Darbu atšifrēšana, vērtēšana, rezultātu izsniegšana |
 | RoutePlay | `/routeplay/` | Dalībnieka vide distancēm dabā. Izstrādāta zarā, gaida aprobāciju ([stāvoklis](docs/ROUTEPLAY-STATUS.md)) |
 | RouteGo | `/routego/` | Distances dabā: KP zīmes, atzīmes ar QR vai GPS, rezultāti. Izstrādāts zarā, gaida aprobāciju ([stāvoklis](docs/ROUTEGO-STATUS.md)) |
-| RouteLab | – | Plānots, saskarnē redzams «Izstrādē» |
+| RouteLab | `/routelab/`, vadītājam `/routelab-lead/` | Topogrāfijas treniņi. Izstrādāts, gaida aprobāciju ([stāvoklis](docs/ROUTELAB-STATUS.md)) |
 | RouteTools, RouteDemo | – | Izstrādāti, gaida aprobāciju: instrumenti un kalkulatori, instruktora tāfele ([stāvoklis](docs/ROUTETOOLS-ROUTEDEMO-STATUS.md), [audits](docs/ROUTETOOLS-ROUTEDEMO-AUDIT.md)) |
 | RouteAction | – | Plānots: uzdevumi pie kontrolpunktiem |
 
@@ -47,6 +47,7 @@ Sāc ar [AGENTS.md](AGENTS.md): kas ir apstiprināts, ko nedrīkst sabojāt, kā
 | Kartes | [docs/MAP-INTEGRATION.md](docs/MAP-INTEGRATION.md), [docs/ROUTEMAP-MODEL.md](docs/ROUTEMAP-MODEL.md), [docs/ROUTEWRITE-MAP.md](docs/ROUTEWRITE-MAP.md), [docs/MAP-SYMBOLS.md](docs/MAP-SYMBOLS.md) |
 | Kartītes | [docs/CARD-COLUMNS.md](docs/CARD-COLUMNS.md), [docs/CARD-PREPARE.md](docs/CARD-PREPARE.md) |
 | Aprobācijas, lēmumi, atvērtie defekti, idejas | [docs/APROBACIJA.md](docs/APROBACIJA.md) |
+| Darba pārņemšana jebkuram pilnvarotam izstrādātājam | [docs/HANDOVER.md](docs/HANDOVER.md), RouteLab: [docs/ROUTELAB-STATUS.md](docs/ROUTELAB-STATUS.md) |
 | Plānotie moduļi | [docs/ROUTEDEMO-ROUTETOOLS.md](docs/ROUTEDEMO-ROUTETOOLS.md), [docs/ROUTEGO-ROUTELAB.md](docs/ROUTEGO-ROUTELAB.md) |
 | Datu objekti un formātu versijas | [docs/ROUTE-DATA-CONTRACTS.md](docs/ROUTE-DATA-CONTRACTS.md) |
 | Produkta mērķis | [docs/PRODUCT-CONCEPT.md](docs/PRODUCT-CONCEPT.md), [docs/ACCOUNTS-LICENSING.md](docs/ACCOUNTS-LICENSING.md) (plāns) |
