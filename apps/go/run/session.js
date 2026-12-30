@@ -34,7 +34,7 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
     });
     async function getMap(task, file) { return file ? routeTaskMap.accept(task, file) : routeTaskMap.load(task); }
     const noMap = e => e.code === 'missing' ? t('Kartes nav šajā telefonā. Izvēlieties kartes failu, ko nosūtīja vadītājs.', 'The map is not on this phone. Choose the map file from your instructor.') : t('Karti neizdevās atvērt. Pasakiet vadītājam.', 'The map could not be opened. Tell your instructor.');
-    const mapError = async task => { if (task.mp) try { await getMap(task); } catch (e) { return noMap(e); } return ''; };
+    const mapError = async task => { if (task.mp) try { await getMap(task); } catch (e) { return e.code === 'missing' ? t('Vispirms izvēlieties kartes failu, ko nosūtīja vadītājs. Tad atzīmējiet startu vēlreiz.', 'First choose the map file from your instructor. Then mark the start again.') : noMap(e); } return ''; };
     // Karte pazudusi distances laikā (piemēram, pārlūks to izdzēsis): failu var izvēlēties turpat. `more` ir lapas papildu ceļš, piemēram, lejupielāde.
     function mapLost(task, e, more) {
         const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => { try { await getMap(task, file.files[0]); offline = null; draw(); } catch (e) { say(explain(e), true); } } });
@@ -149,7 +149,7 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
         // Kamēr kodu pārbauda, lapa var pārzīmēties un `current` nomainīties, tāpēc skrējienu paņem tikai pēc tam.
         const { id } = current.task, point = key.point ?? await model.pointOf(current.task, key);
         // Karte vajadzīga jebkuram starta veidam: pogai, zīmei, kodam un GPS.
-        const mapless = current?.task.id === id && current.run?.status === 'ready' && point === current.task.s[0][1] && await mapError(current.task);
+        const mapless = current?.task.id === id && current.run?.status === 'ready' && point >= 0 && await mapError(current.task);
         if (current?.task.id !== id) current = open(id);
         const { task, run } = current;
         if (!run) { message = ['warn', t('Vispirms ievadiet vārdu un sagatavojieties startam.', 'First enter your name and get ready for the start.')]; return false; }
@@ -157,7 +157,7 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
             if (run.status === 'running' && run.events.length < 200) { run.events.push({ t: Math.round((Date.now() - run.started) / 1000), k: 'unknown' }); keep(); }
             message = ['bad', t('Šis kods nav no Jūsu distances. Atzīme nav pievienota.', 'This code is not from your course. No mark was added.')]; return false;
         }
-        if (mapless && run.status === 'ready') { message = ['warn', mapless + ' ' + t('Starts nav atzīmēts.', 'The start was not marked.')]; signal('bad'); return false; }
+        if (mapless && run.status === 'ready') { message = ['warn', mapless]; signal('bad'); return false; }
         const due = model.nextIndex(task, run), out = model.mark(task, run, point, { method, proof, now: Date.now(), ...extra });
         if (out.code === 'early') {
             const left = model.missing(task, run).length;
@@ -321,7 +321,7 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
             Object.keys(task.nt || {}).length > 0 && t('Neitrālais laiks, ko neskaita: pēc ', 'Neutral time that is not counted: after ') + Object.entries(task.nt).map(([i, m]) => model.stopName(task, +i) + t(' līdz ', ' up to ') + minutes(m)).join(', ') + t('. Tas beidzas ar nākamo atzīmi.', '. It ends with the next mark.'),
             Object.keys(task.ac || {}).length > 0 && t('Praktiskie uzdevumi punktos: ', 'Practical tasks at: ') + Object.entries(task.ac).map(([i, a]) => model.stopName(task, +i) + (a[2] ? t(' (obligāts)', ' (mandatory)') : '')).join(', ') + '.',
             r.autoGps && t('GPS atzīmi pievieno automātiski, kad dažas sekundes esat pie punkta. Startu un finišu apstiprināt Jūs.', 'GPS marks are added automatically after a few seconds at a control. You confirm the start and the finish.'),
-            r.map === 'none' ? t('Kartes nav. Vadieties pēc aprakstiem.', 'There is no map. Use the descriptions.') : r.map === 'paper' ? t('Karti saņemat izdrukātu.', 'You get a printed map.') : t('Karte ir šajā telefonā.', 'The map is on this phone.')].filter(Boolean).map(x => h('li', {}, x)));
+            r.map === 'none' ? t('Kartes nav. Vadieties pēc aprakstiem.', 'There is no map. Use the descriptions.') : r.map === 'paper' ? t('Karti saņemat izdrukātu.', 'You get a printed map.') : task.mp?.m ? t('Karti skatāties šajā telefonā, un tā nāk no interneta.', 'You view the map on this phone, and it comes from the internet.') : t('Karti skatāties šajā telefonā. Tā ir failā, ko nosūta vadītājs.', 'You view the map on this phone. It is in the file your instructor sends.')].filter(Boolean).map(x => h('li', {}, x)));
     }
     function stopRows() {
         const { task, run } = current, seen = new Map(run.visits.map(v => [v.stopId, v]));

@@ -42,7 +42,7 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2
           export ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium)
-          env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID -u TEST_PHRASE -u TEST_ENV node scripts/engine-update.mjs "$RUNNER_TEMP/engine.js" --current "$RUNNER_TEMP/engine.js"
+          env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID -u TEST_PHRASE -u TEST_ENV node scripts/engine-update.mjs "$RUNNER_TEMP/engine.js" --current "$RUNNER_TEMP/engine.js" --modules go,play
       - name: Izvietošana
         id: deploy
         run: |

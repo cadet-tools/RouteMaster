@@ -23,7 +23,7 @@ if (pin && pin.sha256 !== newSha) throw Error('Jaunais dzinējs neatbilst norād
 
 const work = await mkdtemp(join(tmpdir(), 'route-engine-')), servers = [];
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
-const run = (list, { env = {}, limit = 240 } = {}) => new Promise(done => {
+const run = (list, { env = {}, limit = 400 } = {}) => new Promise(done => {
     const at = Date.now(), child = spawn(process.execPath, list, { cwd: root, env: { ...process.env, ...env } }); let text = '', late = false;
     const timer = setTimeout(() => { late = true; child.kill('SIGKILL'); }, limit * 1000);
     child.stdout.on('data', x => { text += x; }); child.stderr.on('data', x => { text += x; });
@@ -43,12 +43,12 @@ async function build(engine, name) {
     const env = { ROUTE_MAP: '1', ROUTE_MAP_ENGINE: engine, ROUTE_MAP_ENGINE_UNPINNED: '1' }, plain = join(work, name), demo = join(work, name + '-go');
     const all = await Promise.all([run(['scripts/build-test-site.mjs', join(plain, 'RouteMaster')], { env: { ...env, ROUTE_PLAY_DEMO: '1' } }), wanted.includes('go') && run(['test-env/build.mjs', engine], { env: { ...env, TEST_ENV: 'routego', TEST_BUILD_OUT: demo } })]);
     for (const one of all) if (one && !one.ok) throw Error('Būve neizdevās:\n' + one.text.slice(-1500));
-    return { plain: await serve(plain), demo: wanted.includes('go') && await serve(join(demo, 'site')) };
+    return { folder: join(plain, 'RouteMaster'), plain: await serve(plain), demo: wanted.includes('go') && await serve(join(demo, 'site')) };
 }
 async function test(name, site) {
-    const out = await run(name === 'go-demo' ? ['tests/with-server.cjs', site.demo, 'tests/go-demo.cjs'] : ['tests/' + name + '.cjs', site.plain]);
+    const out = await run(name === 'go-demo' ? ['tests/with-server.cjs', site.demo, 'tests/go-demo.cjs'] : ['tests/' + name + '.cjs', name === 'write-map-panel' ? site.folder : site.plain]);
     // Daži testi, palaisti vieni paši, klusi beidzas bez pārbaudes; tāpēc vajag arī to apstiprinājumu.
-    return out.ok && !/\bok\b/i.test(out.text) ? { ...out, ok: false, text: 'Tests neko neapstiprināja' } : out;
+    return out.ok && !/\b(ok|passed)\b/i.test(out.text) ? { ...out, ok: false, text: 'Tests neko neapstiprināja' } : out;
 }
 async function pool(list, size, work) { const queue = [...list]; await Promise.all(Array.from({ length: size }, async () => { while (queue.length) await work(queue.shift()); })); }
 

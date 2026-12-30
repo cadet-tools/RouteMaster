@@ -1,4 +1,5 @@
 {
-  "go": { "title": "RouteGo", "tests": ["go-model", "go-flow", "go-modes", "go-settings", "go-rules", "go-demo"] },
-  "play": { "title": "RoutePlay", "tests": ["play-model", "play-flow"] }
+  "go": {"title": "RouteGo", "tests": ["go-model", "go-flow", "go-modes", "go-settings", "go-rules", "go-demo"]},
+  "play": {"title": "RoutePlay", "tests": ["play-model", "play-flow"]},
+  "shared": {"title": "Kopīgais", "tests": ["sync-merge", "intake-recovery", "map-context", "map-group", "map-nav", "map-remote", "map-to-grade", "map-mgrs", "write-map-panel"]}
 }

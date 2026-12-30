@@ -12,7 +12,7 @@ Dzinējs ir vienīgais avots instrumentu izskatam, matemātikai, mērogiem, koor
 4. Pārbaude iziet un ir integrācijas posms: palaiž to pašu ar `--accept`, un tikai tad mainās `engine.lock.json`. Publisko vidi tas neatjaunina.
 5. Atgriešanās: iepriekšējā `engine.lock.json` vērtība. Vecās būves krātuvē paliek.
 
-RoutePlay testa adresi izvieto tikai pēc tiem pašiem testiem; ja kāds neiziet, adresē paliek iepriekšējā versija.
+RoutePlay testa adresi izvieto tikai pēc saderības un RouteGo un RoutePlay testiem; ja kāds neiziet, adresē paliek iepriekšējā versija.
 
 ```bash
 node scripts/engine-update.mjs <jaunais engine.js> --current <pašreizējais engine.js> [--pin engine.candidate.json] [--report <fails.md>] [--accept]
@@ -31,11 +31,12 @@ Cits modulis pievieno savu sarakstu `tests/engine-suites.json`; kods nav jāmain
 
 | Kandidāts | Iznākums |
 |---|---|
-| 0.39.1 (`a7a20b8c…`, Studio `9606027`), 2026-12-30 | Saderīgs: `engine-contract` un visi 8 RouteGo un RoutePlay testi. Mainījies tikai paskaidrojums par instrumentu derīgumu 1:10 000 un 1:50 000 |
+| 0.39.1 (`a7a20b8c…`, Studio `9606027`), 2026-12-30 | Saderīgs: `engine-contract`, visi 8 RouteGo un RoutePlay testi un 9 kopīgie (karte, saņemšana, RouteWrite panelis). Mainījies tikai paskaidrojums par instrumentu derīgumu 1:10 000 un 1:50 000 |
 | Trīs tīši sabojāti dzinēji: matemātika par 1 m, neievēroti atļautie instrumenti, dalībnieka karte neatveras | Visi noraidīti, `engine.lock.json` nemainījās |
 
 ## Atkarības no Studio
 
 - **Telefona kompasa ripa.** RoutePlay sensora ripu zīmē pats (`apps/play/compass.js`), jo dzinējam nav ripas ārpus kartes. Vajag dzinēja funkciju, kas dod kompasa skalu kā SVG. Sensora nolasīšana paliek RoutePlay. Tas ir vienīgais pašu zīmētais instruments.
 - **Pēc pārejas uz 0.39:** noteicējs uzdevuma mērogā (`reader`) un instrumentu izskata panelis (`createLookPanel`). Abiem vajag vadītāja iestatījumu, tāpēc paši neieslēdzas.
-- Studio, RouteWrite, RouteTools un RouteLab testi šeit nav iekļauti; tos pievieno to aģenti.
+- **Mērogs kartītē.** `apps/go/leader.js` distances kartei vienmēr raksta 1:25 000; integrācijā to ņem no Studio kartes.
+- Kopīgie testi (`shared`) šajā zarā ir RouteGo bāzes versijā. Pārējos Studio, RouteTools un RouteLab testus pievieno to aģenti.
