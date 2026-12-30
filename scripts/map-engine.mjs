@@ -19,3 +19,16 @@ export async function readMapEngine({ file, lock, unpinned = false }) {
     else if (createHash('sha256').update(code).digest('hex') !== pin.sha256) throw Error('Map engine differs from engine.lock.json (' + version + ')');
     return code.toString('utf8');
 }
+
+// What the engine says about itself in its first line, without running it: { version, instruments: [{ id, name, icon, controls }] }.
+// null for the stand-in and for engines before 0.40.0.
+export function engineAbout(code) {
+    const line = /^\/\*! route-engine (\{.*\}) \*\/\r?\n/.exec(code);
+    return line ? JSON.parse(line[1]) : null;
+}
+// The one list of instruments for RouteCards (the leader's choice) and RouteWrite, as a script line. A new instrument of the engine comes into the
+// leader's choice by itself, switched off: only what the leader ticks reaches a participant.
+export function instrumentsScript(code) {
+    const list = engineAbout(code)?.instruments;
+    return list ? 'const ROUTE_INSTRUMENTS = ' + JSON.stringify(list.map(({ id, name, icon }) => ({ id, lv: name.lv, en: name.en, icon }))).replace(/</g, '\\u003c') + ';\n' : '';
+}

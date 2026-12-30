@@ -11,7 +11,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       TEST_ENV: routeplay
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -36,13 +36,14 @@ jobs:
       - name: Būve
         run: |
           node test-env/engine.mjs "$RUNNER_TEMP/engine.js"
+          node test-env/engine.mjs "$RUNNER_TEMP/previous.js" previous
           node test-env/build.mjs "$RUNNER_TEMP/engine.js"
-      # Visi moduļu testi pirms izvietošanas: ja kāds neiziet, adresē paliek iepriekšējā versija.
+      # Līgums ar iepriekšējo dzinēju un visi engine.modules.json testi (docs/ENGINE.md) pirms izvietošanas: ja kāds neiziet, adresē paliek iepriekšējā versija.
       - name: Moduļu testi ar šo dzinēju
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2
           export ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium)
-          env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID -u TEST_PHRASE -u TEST_ENV node scripts/engine-update.mjs "$RUNNER_TEMP/engine.js" --current "$RUNNER_TEMP/engine.js" --modules go,play
+          env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID -u TEST_PHRASE -u TEST_ENV node scripts/engine.mjs check "$RUNNER_TEMP/engine.js" --current "$RUNNER_TEMP/previous.js"
       - name: Izvietošana
         id: deploy
         run: |

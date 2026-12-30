@@ -4,7 +4,7 @@ import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { scopeRouteWrite, scopedFiles } from './routewrite-scope.mjs';
 import { answerEditFiles, editAnswers } from './answer-edit.mjs';
-import { readMapEngine } from './map-engine.mjs';
+import { instrumentsScript, readMapEngine } from './map-engine.mjs';
 import { addColumns } from './columns-build.mjs';
 import { addResultGroups } from './result-groups.mjs';
 import { addOwnSession } from './own-session.mjs';
@@ -313,7 +313,7 @@ async function specialize(dir, tool, brand) {
     if (tool === 'cards') await cp(new URL('apps/tools/migration.js', root), join(dir, 'js/ui/route-migration.js'));
     await cp(new URL('apps/tools/context.js', root), join(dir, 'js/core/route-context.js'));
     await cp(new URL('apps/tools/workspace.js', root), join(dir, 'js/ui/route-tool.js'));
-    if (routeMap && tool === 'cards') await edit(dir, 'js/ui/route-tool.js', code => 'const ROUTE_MAP = true;\n' + code);
+    if (routeMap && tool === 'cards') await edit(dir, 'js/ui/route-tool.js', code => 'const ROUTE_MAP = true;\n' + instrumentsScript(mapEngineCode) + code);
     // V5.9.5: group rows count the work received in RouteMaster for that group (not only this tool's own copy).
     await edit(dir, 'js/ui/instructor.js', code => code
         .replace('${r.subs?.length || 0} darbi', '${routeWorkCount(r)} darbi')
@@ -527,6 +527,7 @@ async function addTaskMap(dir) {
         .filter(([from]) => existsSync(new URL(from, root)));
     for (const [from, to] of scripts) await cp(new URL(from, root), join(dir, to));
     await writeFile(join(dir, 'js/vendor/map-engine.js'), mapEngineCode);
+    await edit(dir, 'js/ui/write-map.js', code => instrumentsScript(mapEngineCode) + code);
     // Available offline like the QR reader.
     await edit(dir, 'sw.js', code => replace(code, "new URL('js/vendor/jsQR.js', root).href]", "new URL('js/vendor/jsQR.js', root).href, new URL('js/vendor/map-engine.js', root).href]"));
     const app = '<script src="js/app.js?v=' + version + '"></script>', style = existsSync(new URL('apps/write-map/panel.css', root));
@@ -583,7 +584,8 @@ async function buildGoPages() {
     // RoutePlay: a separate participant page with its own address, manifest and service worker (docs/ROUTEPLAY-STATUS.md). The course logic is RouteGo's own files.
     const play = join(target, 'routeplay'), here = { jsQR: '../routego/jsQR.js', engine: '../routemap/engine.js', links: { home: '../' } };
     await mkdir(join(play, 'assets'), { recursive: true });
-    for (const name of ['index.html', 'play.css', 'play.js', 'action.js', 'compass.js', 'map-link.js']) await cp(new URL('apps/play/' + name, root), join(play, name));
+    for (const name of ['index.html', 'play.css', 'play.js', 'action.js', 'compass.js', 'tools-base.js', 'calculators.js', 'map-link.js']) await cp(new URL('apps/play/' + name, root), join(play, name));
+    for (const [from, to] of [['calc.js', 'calc.js'], ['calculators.js', 'route-calculators.js']]) await cp(new URL('apps/route-tools/' + from, root), join(play, to));
     await cp(new URL('apps/action-demo/tasks.js', root), join(play, 'action-tasks.js'));
     await cp(new URL('apps/go/run/sw.js', root), join(play, 'sw.js'));
     await installBrand(play, 'RoutePlay', new URL('apps/play/brand/', root));

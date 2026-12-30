@@ -1,5 +1,5 @@
 'use strict';
-// Kopīgā dzinēja saderība ar RouteGo un RoutePlay (docs/ENGINE-UPDATE.md): vajadzīgās funkcijas, vienāda matemātika, atļautie instrumenti un vecs instrumentu stāvoklis.
+// Kopīgā dzinēja saderība (docs/ENGINE.md), sagatavota RoutePlay zarā (PR 98): vajadzīgās funkcijas, vienāda matemātika, atļautie instrumenti un vecs instrumentu stāvoklis.
 //   node tests/engine-contract.cjs <jaunais engine.js> [<pašreizējais engine.js>]
 // Ar pašreizējo salīdzina rezultātus. Izdomāta karte un vietas.
 const assert = require('node:assert/strict'), path = require('node:path');
@@ -8,7 +8,8 @@ const NEEDS = {
     map: ['on', 'update', 'fit', 'resize', 'showPoint', 'destroy'],
     tools: ['show', 'hide', 'isVisible', 'setMethod', 'method', 'getState', 'setState', 'on', 'destroy']
 };
-const TOOLS = require('../apps/go/model.js').TOOLS, TOLERANCE = { m: 1e-3, deg: 1e-6 };
+// Instrumenti, ar kuriem jau izdoti uzdevumi un distances; jaunu dzinējā drīkst pielikt, šos noņemt ne.
+const TOOLS = ['compass', 'coordinateScale', 'ruler', 'protractor'], TOLERANCE = { m: 1e-3, deg: 1e-6 };
 
 // Izpilda lapā: viss, ko moduļi no dzinēja prasa, un skaitļi salīdzināšanai.
 async function probe({ TOOLS, needs, before }) {

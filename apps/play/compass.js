@@ -1,6 +1,6 @@
 // Telefona kompass: virziens no ierīces sensora. Pārņemts no VK2 `index.html` (`c0a975e`: smoothAngle, circularMean, stableCompassHeading, orientationHandler).
 // Atšķirība no VK2: neder `alpha` bez `absolute`, jo tas skaita no nejauša virziena, nevis no ziemeļiem. Ja sensora nav, virzienu nerāda.
-// Manuālais kompass ir karšu dzinēja instruments; te ir tikai sensors un tā ripa.
+// Manuālais kompass ir karšu dzinēja instruments; te ir tikai sensors. Arī ripu zīmē dzinējs (`mapEngine.compassDial`).
 const routePlayCompass = (() => {
     const turn = v => (v % 360 + 360) % 360, gap = (from, to) => (to - from + 540) % 360 - 180;
     function mean(list) {
@@ -43,13 +43,6 @@ const routePlayCompass = (() => {
         function stop() { listen(false); clearInterval(timer); deg = null; samples = []; if (state !== 'off') set('off'); }
         return { start, stop, get state() { return state; }, get deg() { return deg; }, get accuracy() { return accuracy; } };
     }
-    // Ripa griežas pretī telefonam, bultiņa augšā ir skatiena virziens.
-    function dial(en) {
-        const marks = Array.from({ length: 72 }, (_, i) => `<line x1="100" y1="${i % 18 ? 14 : 10}" x2="100" y2="${i % 6 ? 20 : 26}" transform="rotate(${i * 5} 100 100)"/>`).join('');
-        const names = (en ? ['N', 'E', 'S', 'W'] : ['Z', 'A', 'D', 'R']).map((n, i) => `<text x="100" y="46" transform="rotate(${i * 90} 100 100)" class="${i ? '' : 'north'}">${n}</text>`).join('');
-        const numbers = [30, 60, 120, 150, 210, 240, 300, 330].map(d => `<text x="100" y="40" class="small" transform="rotate(${d} 100 100)">${d}</text>`).join('');
-        return `<svg viewBox="0 0 200 200" class="play-dial" aria-hidden="true"><circle cx="100" cy="100" r="94"/><g data-rose>${marks}${names}${numbers}<path class="north" d="M100 54l9 40h-18z"/><path class="south" d="M100 146l9-40h-18z"/></g><path class="sight" d="M100 2l7 12h-14z"/></svg>`;
-    }
-    return { create, read, mean, gap, turn, dial };
+    return { create, read, mean, gap, turn };
 })();
 if (typeof module !== 'undefined') module.exports = routePlayCompass;

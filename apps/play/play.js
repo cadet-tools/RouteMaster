@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ---- Distance
-    const hasMap = task => !!task.mp, hasCompass = task => task.r.sensorCompass;
+    const hasMap = task => !!task.mp, hasCompass = task => task.r.sensorCompass, hasCalc = task => !!task.r.calc?.length;
     function openTasks() { const { task, run } = S.current; return model.openActions(task, run); }
     function clockCard() {
         const { task, run } = S.current, limit = (task.r.limitMin || task.r.durationMin) * 60, clock = h('strong', { class: 'go-clock', role: 'timer', hidden: !task.r.showClock }), rest = h('span', { class: 'muted', hidden: !task.r.showClock }), calm = h('p', { class: 'play-neutral', hidden: true, role: 'status' }), net = h('span', { class: 'chip', id: 'net' });
@@ -117,8 +117,16 @@ document.addEventListener('DOMContentLoaded', () => {
         return box;
     }
     const NORTH = () => S.current.task.r.declination;
+    // Direkcijas leņķis no kartes režģa ziemeļiem. Koordinātas dod dzinējs, leņķi starp ziemeļiem RouteTools; vajag zināmu vietu un vadītāja deklināciju.
+    function gridNorth(real) {
+        const at = S.fix || S.current.task.p.map(p => p.g).filter(Boolean).map(([lat, lng]) => ({ lat, lng }))[0]; if (!at || typeof mapEngine === 'undefined') return '';
+        const by = routeCalc.convergence(mapEngine.toGrid, at, 'lks92');
+        return t(' No kartes režģa ziemeļiem: ', ' From grid north: ') + (real === false ? '–' : Math.round(routePlayCompass.turn(real - by)) % 360 + '°') + '.';
+    }
     function compassPanel() {
-        const face = h('div', { class: 'play-face' }); face.innerHTML = routePlayCompass.dial(en());
+        const rose = h('div', { class: 'play-rose', 'data-rose': '' }), face = h('div', { class: 'play-face', 'aria-hidden': 'true', hidden: true }, rose, h('i', { class: 'play-sight' }));
+        // Ripa ir dzinēja zīmējums. Ja dzinēju nevar ielādēt, paliek virziens skaitlī.
+        S.loadEngine().then(() => { rose.innerHTML = mapEngine.compassDial(); face.hidden = false; }).catch(() => {});
         const manual = S.current.task.mp?.t.includes('compass');
         return h('section', { class: 'card play-compass' }, face, h('strong', { class: 'play-heading', id: 'heading' }), h('p', { id: 'compass-note', class: 'notice', role: 'status' }), h('p', { class: 'muted', id: 'compass-north' }),
             button(t('Ieslēgt kompasu', 'Turn on the compass'), () => compass.start(), 'primary lg', { id: 'compass-start', 'data-run': 'compass' }), manual && button(t('Manuālais kompass kartē', 'Manual compass on the map'), () => { tab = 'map'; draw(); }, '', { 'data-run': 'manual' }));
@@ -133,23 +141,30 @@ document.addEventListener('DOMContentLoaded', () => {
         const heading = document.getElementById('heading'); if (!heading) return;
         const magnetic = live ? Math.round(deg) % 360 : 0, north = NORTH();
         heading.textContent = live ? magnetic + '°' : '–'; heading.parentElement.classList.toggle('dead', !live);
-        document.querySelector('[data-rose]').setAttribute('transform', `rotate(${live ? -deg : 0} 100 100)`);
+        document.querySelector('[data-rose]').style.transform = `rotate(${live ? -deg : 0}deg)`;
         const box = document.getElementById('compass-note'); if (box.textContent !== text) box.textContent = text; box.className = 'notice ' + ({ ok: 'ok', weak: 'warn', tilted: 'warn', lost: 'bad', denied: 'bad', none: 'bad' }[state] || '');
-        document.getElementById('compass-north').textContent = t('Azimuts no magnētiskajiem ziemeļiem.', 'Azimuth from magnetic north.') + (north ? ' ' + t('No ģeogrāfiskajiem ziemeļiem: ', 'From true north: ') + (live ? Math.round(routePlayCompass.turn(deg + north)) % 360 + '°' : '–') + t(' (deklinācija ', ' (declination ') + (north > 0 ? '+' : '') + north + '°).' : t(' Ģeogrāfiskie un kartes režģa ziemeļi Latvijā atšķiras par vairākiem grādiem.', ' True and grid north differ by several degrees in Latvia.'));
+        document.getElementById('compass-north').textContent = t('Azimuts no magnētiskajiem ziemeļiem.', 'Azimuth from magnetic north.') + (north ? ' ' + t('No ģeogrāfiskajiem ziemeļiem: ', 'From true north: ') + (live ? Math.round(routePlayCompass.turn(deg + north)) % 360 + '°' : '–') + t(' (deklinācija ', ' (declination ') + (north > 0 ? '+' : '') + north + '°).' + gridNorth(live && deg + north) : t(' Ģeogrāfiskie un kartes režģa ziemeļi Latvijā atšķiras par vairākiem grādiem.', ' True and grid north differ by several degrees in Latvia.'));
         document.getElementById('compass-start').hidden = !['off', 'denied', 'none', 'lost'].includes(state);
+    }
+    // Atzīme pārzīmē lapu, bet iesāktais aprēķins paliek.
+    let calc = null, chosen = '';
+    function calcPanel() {
+        const { task, run } = S.current, key = task.id + run.attempt;
+        if (calc?.key !== key) calc = { key, node: routePlayCalc.mount({ allowed: task.r.calc, chosen, changed: id => { chosen = id; }, start: { scale: task.mp?.s, declination: task.r.declination }, engine: async () => { await S.loadEngine(); return mapEngine; } }) };
+        return calc.node;
     }
     function runView() {
         const { task, run } = S.current, next = model.nextIndex(task, run), left = model.missing(task, run).length;
         if (needsGps(task)) S.startGps();
         S.lockScreen();
         if (doing) { const body = actionView(); if (body) return body; }
-        const tabs = [['course', t('Distance', 'Course')], hasMap(task) && ['map', t('Karte', 'Map')], hasCompass(task) && ['compass', t('Kompass', 'Compass')]].filter(Boolean); if (!tabs.some(x => x[0] === tab)) tab = 'course';
+        const tabs = [['course', t('Distance', 'Course')], hasMap(task) && ['map', t('Karte', 'Map')], hasCompass(task) && ['compass', t('Kompass', 'Compass')], hasCalc(task) && ['calc', t('Kalkulators', 'Calculator')]].filter(Boolean); if (!tabs.some(x => x[0] === tab)) tab = 'course';
         const end = () => ask({ title: t('Beigt distanci?', 'Finish the course?'), text: left ? t('Vēl nav apmeklēti kontrolpunkti: ', 'Controls not visited yet: ') + left + '.' : '', ok: t('Beigt', 'Finish'), cancel: t('Turpināt distanci', 'Continue the course'), run: () => S.finish(false) });
         const byButton = task.r.finishBy === 'button' && (next < 0 || next === task.s.length - 1) && (task.r.earlyFinish || !model.required(task, run).length) && !openTasks().some(a => a.must);
         dock.replaceChildren(...[task.s.some(s => model.taskCheck(task, s) !== 'gps') || task.r.finishBy === 'code' ? button(t('Skenēt', 'Scan'), () => S.scan(async v => { await S.take(v); draw(); }), 'primary lg', { 'data-run': 'scan' }) : null, task.r.codeOk ? button(t('Ierakstīt kodu', 'Type the code'), () => S.typeCode(async code => { await S.register({ code }, 'code', code); draw(); }), 'lg', { 'data-run': 'code' }) : null, byButton ? button(t('Finišēt', 'Finish'), end, 'primary lg', { 'data-run': 'finish' }) : null].filter(Boolean));
         dock.hidden = !dock.children.length;
         return [clockCard(), tabs.length > 1 && h('div', { class: 'play-tabs', role: 'tablist' }, tabs.map(([id, label]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(id === tab), 'data-tab': id, onclick: () => { tab = id; full = false; if (id !== 'compass' && !turned) compass.stop(); draw(); } }, label))), S.note(), needsGps(task) && h('div', { id: 'gps', class: 'notice' }),
-            tab === 'map' ? mapPanel() : tab === 'compass' ? compassPanel() : [nextCard(), tasksCard(), h('section', { class: 'card' }, h('h2', {}, t('Punkti', 'Controls')), S.stopRows()),
+            tab === 'map' ? mapPanel() : tab === 'compass' ? compassPanel() : tab === 'calc' ? calcPanel() : [nextCard(), tasksCard(), h('section', { class: 'card' }, h('h2', {}, t('Punkti', 'Controls')), S.stopRows()),
                 h('p', { class: 'go-center' }, button(t('Beigt agrāk', 'Stop early'), () => ask({ title: t('Beigt distanci agrāk?', 'Stop the course early?'), text: t('Rezultātā būs redzams, ka distance nav pabeigta. Turpināt vairs nevarēs.', 'The result will show that the course was not finished. You cannot continue afterwards.'), ok: t('Beigt agrāk', 'Stop early'), cancel: t('Turpināt distanci', 'Continue the course'), run: () => S.finish(true) }), 'ghost', { 'data-run': 'retire' }))]];
     }
 
