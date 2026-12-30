@@ -9,10 +9,10 @@ Konflikti zemāk nav minēti: tie ir no izmēģinājuma apvienošanas lokālā k
 | Zars | Pārbaudītais commit | Dzinējs | Atkarīgs no |
 |---|---|---|---|
 | Studio `ahz3y2` = testa zars `yow1nj` | šis zars | 0.41.1 | – |
-| RouteGo `ul0i95` | `907c687` | 0.32.0 | Studio |
+| RouteGo `ul0i95` | `907c687`; tagad `f581f55` | **0.41.1** | Studio |
 | RoutePlay `kjxsnr` | `e2cb586` | 0.32.0 | RouteGo |
-| RouteTools un RouteDemo `8yfqub` | `9a83d8e` | 0.32.0 | Studio |
-| RouteLab `vvah3j` | `46f8fdf` | 0.32.0 | RouteTools (viss viņu zars jau ir iekšā) |
+| RouteTools un RouteDemo `8yfqub` | `9a83d8e`; pāreja uz 0.41.1 gatava kā `904b9dd` (integrējot `cherry-pick`) | 0.32.0 | Studio |
+| RouteLab `vvah3j` | `46f8fdf`; tagad `e843c82` | 0.32.0, ar 0.41.1 pārbaudīts | RouteTools (viss viņu zars jau ir iekšā) |
 
 ## 2. Secība
 
@@ -34,6 +34,8 @@ flowchart LR
 Katrs solis ir viens apvienošanas commit. Ja testi neiziet, atgriež tikai to soli; iepriekšējais paliek darba kārtībā.
 
 ## 3. Kas jāizdara pirms apvienošanas
+
+**Stāvoklis pēc aģentu ziņām 2026-12-30 16:44:** RouteGo savu daļu izdarījis; RouteLab enkuri un moduļa fails izdarīti; RouteTools pāreja sagatavota. **Atlicis RoutePlay:** pārņemt jaunāko RouteGo un saskaņot `go.result`. Izmēģinājuma apvienošana pirms sākuma jāatkārto, jo zari ir mainījušies.
 
 | Kas | Kam | Kāpēc |
 |---|---|---|

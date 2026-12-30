@@ -1,6 +1,6 @@
 # RouteMaster darbu žurnāls
 
-## 2026-12-30 · Sagatavošana kopīgajai integrācijai · 5.19.530
+## 2026-12-30 · Sagatavošana kopīgajai integrācijai · 5.19.531
 
 Dzinējs paliek 0.41.1: to pārņem visi moduļi. Nekas nav apvienots, publiskā versija nav mainīta. Plāns: [INTEGRATION-PLAN.md](INTEGRATION-PLAN.md).
 

@@ -1,6 +1,6 @@
 'use strict';
 // A published group task always keeps its participant link, also when another save lands while the link is still being packed.
-// Before 5.19.530 such a task showed in RouteMaster as «Publicēšana apturēta» and was missing in «Uzdevumu sākšana»
+// Before 5.19.531 such a task showed in RouteMaster as «Publicēšana apturēta» and was missing in «Uzdevumu sākšana»
 // (seen as 5 rows of 6 in sim-grid-flow). node tests/publish-link.cjs [site]   Synthetic data only.
 const assert = require('node:assert/strict');
 const { run } = require('./map-flow.cjs');
