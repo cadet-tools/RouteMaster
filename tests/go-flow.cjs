@@ -6,12 +6,12 @@ const { run } = require('./map-flow.cjs'), { createServer } = require('./remote-
 const shots = process.env.GO_SHOTS;
 module.exports = async options => {
     const pages = [];
-    try { await flow(options, pages); } catch (error) { for (const page of pages) console.error(page.url().slice(0, 160), (await page.locator('#main').innerText().catch(() => '')).slice(0, 700)); throw error; }
+    try { await flow(options, pages); } catch (error) { console.error('Lapas kļūdas:', pages.errors); for (const page of pages) console.error(page.url().slice(0, 160), (await page.locator('#main').innerText().catch(() => '')).slice(0, 700)); throw error; }
 };
 // Pieprasījumus skaita pārlūkā, lai tas pats tests derētu arī izvietotajā vidē (test-env/run-test.cjs).
 async function flow({ browser, site }, pages) {
     const calls = [], sent = action => calls.filter(x => x === action);
-    const errors = [], server = createServer();
+    const errors = pages.errors = [], server = createServer();
     const open = async options => {
         const context = await browser.newContext(options);
         await server.mock(context); context.on('request', r => { if (r.method() === 'POST' && /script\.google|\/server\/exec$/.test(r.url())) calls.push(/"action":"([\w.]+)"/.exec(r.postData() || '')?.[1]); }); context.setDefaultTimeout(+process.env.GO_WAIT || 15000);
@@ -76,6 +76,8 @@ async function flow({ browser, site }, pages) {
     await staff.goto(sign('p31')); await staff.getByText('kods pārbaudīts').waitFor();
     await staff.locator('.go-place').nth(1).getByRole('button', { name: 'Vieta kartē' }).click(); await staff.locator('.go-map .leaflet-marker-icon, .go-map svg').first().waitFor();
     await look(staff, 'izvietotajs');
+    // Pēc sacensībām to pašu sarakstu lieto zīmju savākšanai.
+    await staff.locator('[data-place=got]').first().click(); await staff.getByText('savāktas 1').waitFor();
     await staff.locator('[data-run=placed]').click(); await staff.waitForFunction(() => document.querySelector('[data-run=placed]').dataset.link);
     const placed = await staff.locator('[data-run=placed]').getAttribute('data-link');
 
@@ -110,7 +112,7 @@ async function flow({ browser, site }, pages) {
     // RouteMaster: izvietotāja ziņa un rezultāts ar kodu, tad tas pats no servera; dublikāta nav.
     await leader.goto(site + '#inbox');
     const give = async text => { await leader.locator('#intake [name=code]').fill(text); await leader.locator('#intake button').click(); };
-    await give(placed); await leader.getByText('KP zīmes izvietotas').first().waitFor();
+    await give(placed); await leader.getByText('KP zīmes izvietotas').first().waitFor(); assert.equal(await leader.evaluate(id => Object.values(JSON.parse(localStorage.getItem('route-suite:v1:go-results:' + id)).placed).filter(p => p.got).length, issueId), 1, 'savāktā zīme nonāk pie vadītāja');
     await give(result); await leader.getByText(/Testa Dalībnieks · 100%/).first().waitFor(); await look(leader, 'master-sanemts');
     const count = () => leader.evaluate(id => { const x = JSON.parse(localStorage.getItem('route-suite:v1:go-results:' + id)); return [x.results.length, x.results[0].other.length, Object.keys(x.placed).length]; }, issueId);
     assert.deepEqual(await count(), [1, 0, 2]);
@@ -145,6 +147,18 @@ async function flow({ browser, site }, pages) {
     await leader.goto(site + '#results'); await leader.locator('#go-results').getByText('Izstājās').waitFor();
     // Pirmās izdotās versijas rezultāts pēc distances maiņas ir tas pats.
     assert.match(await leader.locator(`[data-go-issue="${issueId}"]`).innerText(), /Testa Dalībnieks[\s\S]*Apstiprināts/);
+    // Automātiska GPS atzīme, ja vadītājs to atļāvis. Telefons, kas stāv uz vietas, vietu te nosūta tikai vienreiz: pārējos mērījumus lapa palūdz pati.
+    await leader.goto(site + 'routego/?' + from + '#' + courseId); assert.equal(await leader.locator('[data-rule=autoGps]').isChecked(), false, 'noklusējums ir poga'); await leader.locator('[data-rule=autoGps]').check(); await leader.locator('[data-go=save]').click(); await leader.locator('.go-save').waitFor({ state: 'hidden' }); await look(leader, 'vaditajs-gps-auto');
+    await leader.locator('.go-tabs').getByRole('link', { name: 'Izdošana' }).click(); await leader.locator('[data-go=issue]').click(); await leader.waitForURL(url => /#issue\//.test(url.hash) && !url.hash.includes(issueId)); await leader.locator('[data-go=copy]').waitFor();
+    const third = await leader.locator('[data-go=copy]').getAttribute('data-link'); assert.notEqual(third, second);
+    const self = await open({ ...phone, permissions: ['geolocation'], geolocation: { latitude: 56.95, longitude: 24.1, accuracy: 6 } });
+    await self.addInitScript(() => {
+        const watchers = [], answer = f => f({ coords: { latitude: spot[0], longitude: spot[1], accuracy: 6 }, timestamp: Date.now() }); let spot = [56.95, 24.1];
+        window.stand = (...to) => { spot = to; watchers.forEach(answer); };
+        Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { watchPosition(f) { watchers.push(f); setTimeout(answer, 20, f); return watchers.length; }, clearWatch(id) { delete watchers[id - 1]; }, getCurrentPosition(f) { setTimeout(answer, 20, f); } } });
+    });
+    await self.goto(third); await self.locator('[data-run=name]').fill('Pats Dalībnieks'); await self.getByRole('button', { name: 'Tālāk' }).click(); await self.getByText('GPS atzīmi pievieno automātiski').waitFor(); await self.locator('[data-run=start]:enabled').click({ timeout: 60000 }); await self.getByText('Starts atzīmēts').waitFor();
+    await self.evaluate(() => stand(56.951, 24.1011)); await self.getByText('atzīme pievienosies pati').waitFor(); await self.getByText('31 ir atzīmēts').waitFor({ timeout: 40000 }); assert.equal(await self.locator('.go-progress .done').count(), 2);
     assert.deepEqual(errors, []);
     console.log('go-flow: OK');
 }

@@ -37,7 +37,7 @@ Sāc ar [AGENTS.md](AGENTS.md): kas ir apstiprināts, ko nedrīkst sabojāt, kā
 | Kopīgie standarti: dizains, navigācija, paziņojumi, versijas | [docs/STANDARDS.md](docs/STANDARDS.md), ikonas: [docs/BRANDING.md](docs/BRANDING.md) |
 | Publicēšana un atgriešanās pie iepriekšējās versijas | [docs/RELEASE.md](docs/RELEASE.md) |
 | Testa vide | [docs/TEST-ENV.md](docs/TEST-ENV.md) |
-| Dzinēja jauna versija | [docs/ENGINE-UPDATE.md](docs/ENGINE-UPDATE.md) |
+| Dzinēja jauna versija | [docs/ENGINE.md](docs/ENGINE.md) |
 | Apps Script serveris, izvietošana un drošība | [docs/APPS-SCRIPT.md](docs/APPS-SCRIPT.md), [docs/SECURITY-APPS-SCRIPT.md](docs/SECURITY-APPS-SCRIPT.md) |
 | Kartes | [docs/MAP-INTEGRATION.md](docs/MAP-INTEGRATION.md), [docs/ROUTEMAP-MODEL.md](docs/ROUTEMAP-MODEL.md), [docs/ROUTEWRITE-MAP.md](docs/ROUTEWRITE-MAP.md) |
 | Kartītes | [docs/CARD-COLUMNS.md](docs/CARD-COLUMNS.md), [docs/CARD-PREPARE.md](docs/CARD-PREPARE.md) |

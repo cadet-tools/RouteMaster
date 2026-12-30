@@ -38,12 +38,12 @@ jobs:
           node test-env/engine.mjs "$RUNNER_TEMP/engine.js"
           node test-env/engine.mjs "$RUNNER_TEMP/previous.js" previous
           node test-env/build.mjs "$RUNNER_TEMP/engine.js"
-      # Līgums ar iepriekšējo dzinēju un visi engine.modules.json testi (docs/ENGINE.md) pirms izvietošanas: ja kāds neiziet, adresē paliek iepriekšējā versija.
+      # Līgums ar iepriekšējo dzinēju un RouteGo, RoutePlay, saņemšanas un sinhronizācijas testi (docs/ENGINE.md) pirms izvietošanas: ja kāds neiziet, adresē paliek iepriekšējā versija.
       - name: Moduļu testi ar šo dzinēju
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2
           export ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium)
-          env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID -u TEST_PHRASE -u TEST_ENV node scripts/engine.mjs check "$RUNNER_TEMP/engine.js" --current "$RUNNER_TEMP/previous.js"
+          env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID -u TEST_PHRASE -u TEST_ENV node scripts/engine.mjs check "$RUNNER_TEMP/engine.js" --current "$RUNNER_TEMP/previous.js" RouteGo RoutePlay RouteCheck
       - name: Izvietošana
         id: deploy
         run: |
@@ -62,4 +62,4 @@ jobs:
           SITE: ${{ steps.deploy.outputs.url }}
         run: |
           export ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium)
-          for test in play-flow go-flow go-modes go-settings go-rules; do node test-env/run-test.cjs "$SITE" "tests/$test.cjs"; done
+          for test in play-flow go-flow go-modes go-settings go-rules go-tools; do node test-env/run-test.cjs "$SITE" "tests/$test.cjs"; done

@@ -76,7 +76,7 @@ V1 leņķis ir īstais azimuts, Studio leņķis ir režģa direkcijas leņķis. 
 | Izvietotāja skats: KP, kartes fragments, statuss «Izvietots» | VK2 [`index.html`](https://github.com/cadet-tools/VK2/blob/c0a975ed5c215b1e0409f5035a16ab06e1893c3a/index.html): `drawCrop`, `togglePlaced` | Pārņemts RouteGo zarā | `apps/go/run/run.js`, izvietotāja daļa |
 | Rinda bez tīkla, kas nepazaudē jaunāku izmaiņu | VK2 `queueControlStatus`, `syncPendingOps` | Pārņemts RouteGo zarā | Princips: katram KP jaunākais laiks uzvar (`place`), rezultātu sūta, līdz tas apstiprināts |
 | Kompasa nolasījuma izlīdzināšana | VK2 `index.html` (`c0a975e`): `smoothAngle`, `circularMean`, `stableCompassHeading`, `orientationHandler` | Pārņemts RoutePlay zarā | `apps/play/compass.js`; neabsolūtu leņķi atšķirībā no VK2 nepieņem. GPS izlīdzināšana nav ņemta |
-| Karte ar saiti: Google Drive un Dropbox adreses, lejupielāde ar progresu, izmēra robeža | Misija `linked-map.js`, `hosted.js` (`d0d0b34`) | Pārņemts RoutePlay zarā | `apps/play/map-link.js`; fails ir šifrēts, formāts paliek `map.participant-file` |
+| Karte ar saiti: Google Drive un Dropbox adreses, lejupielāde ar progresu, izmēra robeža | Misija `linked-map.js`, `hosted.js` (`d0d0b34`) | Pārņemts RoutePlay zarā | `apps/go/map-link.js`; fails ir šifrēts, formāts paliek `map.participant-file` |
 | Distanču bibliotēka, kopija ar citu KP kopu | Misija [`library.js`](https://github.com/cadet-tools/misija/blob/d0d0b3436b211e9ccc5e2a56226a54b587fb77c0/library.js) | Pārņemts RouteGo zarā | `apps/go/store.js` `duplicate`; karte un KP paliek Studio |
 
 ## 6. RouteAction

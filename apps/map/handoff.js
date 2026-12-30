@@ -54,13 +54,14 @@ const routeMapHandoff = (() => {
     }
     // Simulētais mācību režģis: īsta `realScale` karte ar `scale` numuriem. Reizinātāju vienmēr rēķina no abiem mērogiem.
     // `anchor` ir īstais LKS-92 krustpunkts, `as` ir tā simulētie numuri; `stepM` ir īstais solis (null, ja režģi nezīmē).
+    // Ja īstais solis nav veselos metros (1:7 333 kā 1:25 000), līnijas skaita no `anchor`, tāpēc tam pietiek ar veselu metru.
     function checkSimulation(s, stepM, at) {
         shape(s, ['realScale', 'scale', 'anchor', 'as'], at);
         need(count(s.realScale) && count(s.scale) && s.scale > s.realScale && s.scale <= 1e6, at + '.scale');
         for (const key of ['anchor', 'as']) { shape(s[key], ['e', 'n'], at + '.' + key); need(['e', 'n'].every(k => Number.isSafeInteger(s[key][k]) && within(s[key][k], 0, 999999)), at + '.' + key); }
         if (stepM === null) return;
         const step = stepM * s.scale / s.realScale, on = (v, by) => Math.abs(v / by - Math.round(v / by)) < 1e-9;
-        need(Math.abs(step - Math.round(step)) < 1e-9 && ['e', 'n'].every(k => on(s.anchor[k], stepM) && on(s.as[k], step)), at + '.stepM');
+        need(Math.abs(step - Math.round(step)) < 1e-9 && ['e', 'n'].every(k => (!Number.isInteger(stepM) || on(s.anchor[k], stepM)) && on(s.as[k], step)), at + '.stepM');
     }
     function list(value, max, at) {
         need(Array.isArray(value) && value.length <= max, at);

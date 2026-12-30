@@ -324,6 +324,9 @@
     .map-return{font-size:0;gap:0;padding:0 8px}
 }
 @media (max-width:374px){.map-bar .map-tabs a{padding:8px 1px;font-size:12.5px;letter-spacing:-.01em}}
+/* With the symbols there are seven tabs; on a phone all of them still have to be in sight. */
+@media (max-width:430px){.map-bar .map-tabs:has(a:nth-child(7)) a{padding:8px 1px;font-size:12.5px;letter-spacing:-.01em}}
+@media (max-width:374px){.map-bar .map-tabs:has(a:nth-child(7)) a{padding:8px 0;font-size:11.5px;letter-spacing:-.02em}}
 .tab-rest{white-space:pre}
 @media (max-width:480px),(max-height:559px){.tab-rest{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 /* Telefons guļus vai ļoti zems logs: rīki šaurā slejā, panelis sānos. */
@@ -334,6 +337,7 @@
     .map-bar .map-title>.muted{display:none}
     .map-bar .map-tabs{flex:0 1 auto;min-width:0;gap:0}
     .map-bar .map-tabs a{padding:8px 6px;font-size:13.5px;display:flex;align-items:center}
+    .map-bar .map-tabs:has(a:nth-child(7)) a{padding:8px 3px;font-size:12.5px;letter-spacing:-.01em}
     .map-bar:has(~.studio) .map-home{display:inline-flex;padding:0 6px;font-size:14px}
     .studio{grid-template-columns:64px minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr)}
     .studio-stage,.studio-rail{grid-row:auto}
@@ -578,7 +582,6 @@
 @media (prefers-reduced-motion:reduce){.map-divider::after{animation:none}}
 .seg.path-views{margin-top:14px}
 .path-views button{flex:1;min-width:0;padding-inline:4px;font-size:14px}
-.path-heights,.path-bars{max-width:620px}
 .path-chart .grid.zero{stroke:var(--muted);opacity:.9}
 .path-foot.three{grid-template-columns:repeat(3,1fr)}
 .path-bars{display:grid;gap:12px;margin:14px 0}
@@ -697,3 +700,66 @@
 /* Tieva līnija caur roktura vidu atdala lapu no iestatījumiem */
 .map-print>.map-divider{background:linear-gradient(var(--line-strong),var(--line-strong)) center/1px 100% no-repeat}
 .map-print>.map-divider:is(:hover,:focus-visible,.is-dragged){background-image:linear-gradient(var(--accent),var(--accent))}
+.fit-scales{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.fit-scales .seg button{min-height:40px;padding:6px 14px;font-variant-numeric:tabular-nums}
+@media (max-width:559px){.fit-scales .seg{width:100%}.fit-scales .seg button{flex:1 0 auto;padding:6px 2px;font-size:12.5px;white-space:nowrap}}
+
+/* Kas ir kartē, bet lapā izslēgts */
+.map-hidden-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:10px 0;padding:8px 12px;border:1px solid var(--line-strong);border-left:4px solid var(--accent);border-radius:10px;background:var(--surface);font-size:14px}
+.map-hidden-note>span{flex:1 1 220px}
+
+/* Lapas skaitļi virs priekšskatījuma un paplašinātie iestatījumi */
+.map-facts{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0;font-size:14px;color:var(--muted)}
+.map-facts[hidden]{display:none}
+.map-facts b{color:var(--ink);white-space:nowrap}
+.map-facts .is-bad b{color:var(--bad)}
+.map-setups{list-style:none;margin:12px 0 0;padding:0}
+.map-setups li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0;border-top:1px solid var(--line)}
+.map-setups li>span{min-width:0;overflow-wrap:anywhere}
+.map-edges{grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}
+
+.map-print details[data-key=advanced] :is(b, p, .row, ul) { margin-top:12px; }
+@media (max-width:600px) { .map-edges { grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; } }
+
+/* Apzīmējumi (marks.js) */
+.mark-parts{display:grid;grid-template-columns:repeat(4,auto)}
+.mark-parts button{padding:6px 4px;font-size:14px}
+.mark-panel{margin-top:14px}
+.mark-panel h4{margin:12px 0 6px;font-size:14px;color:var(--muted);font-weight:600}
+.mark-frees{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mark-free{display:grid;justify-items:center;gap:4px;padding:8px 4px}
+.mark-textrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}
+.mark-textrow textarea,.mark-chosen textarea{min-height:56px;resize:vertical}
+/* Zīmes vienmēr ir uz balta pamata kā kartē, arī tumšajā izskatā */
+.mark-pic,.desc-pic{display:inline-grid;place-items:center;flex:none;background:#fff;color:#000;border-radius:5px;overflow:hidden}
+.mark-pic{width:52px;height:30px}
+.mark-pic svg,.desc-pic svg{display:block;width:100%;height:100%}
+.mark-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));grid-auto-rows:max-content;gap:8px}
+.mark-pick{display:grid;grid-template-rows:auto 1fr;justify-items:center;gap:6px;min-height:0;padding:8px 6px;font-size:13px;font-weight:500;line-height:1.25;text-align:center;white-space:normal;overflow-wrap:anywhere}
+.mark-pick .mark-pic{width:100%;height:50px}
+.mark-pick.on{outline:3px solid var(--accent);outline-offset:1px}
+.mark-chosen{display:grid;gap:10px;margin-bottom:14px;padding:12px;border:1px solid var(--accent);border-radius:10px;background:var(--surface)}
+.mark-chosen p{margin:0}
+.mark-chosen .row{flex-wrap:nowrap}
+.mark-chosen .row b{min-width:0;overflow-wrap:anywhere}
+.mark-line{display:grid;gap:6px}
+.mark-colors{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mark-colors .look-swatch{width:34px;height:34px;aspect-ratio:auto}
+.mark-colors input[type=color]{width:44px;height:34px;min-height:0;padding:2px}
+.mark-panel .map-check,.mark-chosen .map-check{display:flex;align-items:center;gap:8px;min-height:40px;margin:0;font-weight:500}
+.mark-layer{display:grid;gap:8px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.mark-flags{display:grid}
+.mark-layer ul,.mark-legend{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.mark-item{display:flex;width:100%;align-items:center;justify-content:flex-start;gap:10px;min-height:44px;padding:5px 8px;text-align:left;white-space:normal}
+.mark-item span:last-child{min-width:0;overflow-wrap:anywhere}
+.mark-item.on{box-shadow:inset 3px 0 var(--accent);background:var(--accent-soft)}
+.mark-legend li{display:grid;grid-template-columns:22px 52px minmax(0,1fr) auto;gap:8px;align-items:center}
+.mark-legend input[type=checkbox]{margin:0}
+.desc-table{width:100%;table-layout:fixed;border-collapse:collapse;background:#fff;color:#000}
+.desc-table th,.desc-table td{height:36px;padding:0;border:1px solid #555;text-align:center;font-size:13px;color:#000;background:#fff}
+.desc-table input{width:100%;height:36px;min-height:0;padding:0 2px;border:0;border-radius:0;background:#fff;color:#000;text-align:center;font-size:13px}
+.desc-cell{display:grid;place-items:center;width:100%;height:36px;min-height:0;padding:0;border:0;border-radius:0;background:#fff;color:#000;font-size:12px}
+.desc-cell.on{box-shadow:inset 0 0 0 3px var(--accent)}
+.desc-pic{width:28px;height:28px}
+.desc-grid{max-height:340px;overflow:auto;padding:3px}
+.desc-words{margin:8px 0 0;padding-left:24px}

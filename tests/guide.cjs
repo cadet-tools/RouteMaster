@@ -27,6 +27,7 @@ const PHRASES = [
     ['noņemt maršrutu no kartes', ['^map-online', 'map-lines']],
     ['hide the route lines on the map', ['^map-online', 'map-lines']],
     ['sagatavot maršruta kartīti', ['card']],
+    ['koordinātu noteicēja mērogs', ['^card', 'reader']],
     ['asdf qwer', []]
 ];
 
@@ -159,7 +160,7 @@ module.exports = async ({ browser, site }) => {
             await page.locator('[data-part=done]').click(); await page.getByText('Kartes mērogs ir noteikts').first().waitFor();
             await run('map-crop');
         }
-        await run('map-plan'); await run('map-path'); await run('map-look'); await run('map-lines'); await run('map-print'); await run('printer'); await run('map-card'); await run('go-course', { type: { 2: 'Ceļveža distance' } }); await run('map-simgrid');
+        await run('map-plan'); await run('map-symbols', { type: { 2: 'baznīca' } }); await run('map-path'); await run('map-look'); await run('map-lines'); await run('map-print'); await run('printer'); await run('map-card'); await run('go-course', { type: { 2: 'Ceļveža distance' } }); await run('map-simgrid');
     }
     await ctx.close();
 
@@ -200,6 +201,7 @@ module.exports = async ({ browser, site }) => {
         await ctx.close();
     }
     assert.deepEqual(errors, []);
+    console.log('guide: OK');
 };
 let first = '';
 if (require.main === module) runAlone(module.exports);

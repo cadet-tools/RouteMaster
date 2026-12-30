@@ -6,7 +6,7 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
     const { h, t, en, button, ask } = routeGoUI, model = routeGoModel, PREFIX = 'routemaster:routego:v1:';
     const explain = e => e?.code ? model.explain(e, en()) === model.explain({ code: 'invalid' }, en()) && e.code !== 'invalid' ? e.message : model.explain(e, en()) : e?.message || String(e);
     const words = pair => t(...pair);
-    let current = null, message = null, view = null, camera = null, watch = null, fix = null, gpsError = '', wake = null, mapState = null, gear = null, offline = null, dwell = null, marks = null;
+    let current = null, message = null, view = null, camera = null, watch = null, fix = null, gpsError = '', wake = null, mapState = null, gear = null, offline = null, dwell = null, asking = false, marks = null;
 
     // ---- Glabāšana. Atzīmi ieraksta tūlīt; ja ierīce to nepieņem, dalībnieks to uzzina uzreiz.
     const read = key => { try { return JSON.parse(localStorage.getItem(PREFIX + key) || 'null'); } catch { return null; } };
@@ -14,12 +14,12 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
         try { localStorage.setItem(PREFIX + key, JSON.stringify(value)); return true; }
         catch { say(t('Telefonā nepietiek vietas, tāpēc atzīmi neizdevās saglabāt. Atbrīvojiet vietu un neaizveriet šo lapu.', 'There is not enough space on the phone, so the mark was not saved. Free some space and do not close this page.'), true); return false; }
     }
-    const keep = () => write('run:' + current.task.id, current);
+    const keep = (x = current) => write('run:' + x.task.id, { ...x, task: model.seal(x.task) });
     function open(id) {
         const saved = read('run:' + id);
         if (!saved) return null;
         model.checkTask(saved.task);
-        if (app === 'play' && saved.ui !== 'play') { saved.ui = 'play'; write('run:' + id, saved); }
+        if (app === 'play' && saved.ui !== 'play') { saved.ui = 'play'; keep(saved); }
         return saved;
     }
     const all = kind => Object.keys(localStorage).filter(k => k.startsWith(PREFIX + kind + ':')).map(k => read(k.slice(PREFIX.length))).filter(Boolean);
@@ -40,18 +40,57 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
         const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => { try { await getMap(task, file.files[0]); offline = null; draw(); } catch (e) { say(explain(e), true); } } });
         return h('div', { class: 'go-lost' }, h('p', {}, noMap(e)), more, button(t('Izvēlēties kartes failu', 'Choose the map file'), () => file.click(), 'primary', { 'data-run': 'maplost' }), file);
     }
+    // Kartes fails no saites starta kodā (`map-link.js`). `progress` saņem tekstu; pareizību pārbauda tas pats `routeTaskMap.accept`.
+    const linked = () => current?.link && typeof routeGoMapLink !== 'undefined' ? routeGoMapLink.unpack(current.link) : null;
+    async function fetchMap(progress = () => {}) {
+        const { task } = current, mb = n => (n / 1e6).toFixed(1);
+        try {
+            const file = await routeGoMapLink.download(linked(), (n, total) => progress(t('Lejupielādē: ', 'Downloading: ') + mb(n) + (total ? t(' no ', ' of ') + mb(total) : '') + ' MB'));
+            await getMap(task, file); offline = null; say(t('Karte ir telefonā.', 'The map is on the phone.')); return true;
+        } catch (e) { say(typeof routeGoMapLink !== 'undefined' && routeGoMapLink.explain(e, en()) || explain(e), true); return false; }
+    }
     const closeMap = () => { gear?.destroy?.(); gear = null; view?.destroy?.(); view = null; };
-    // Atļautie instrumenti: poga katram, koordinātu noteicējam arī dzinēja precīzie novietojumi. Nolasījumu dara pats dalībnieks.
-    const TOOL = { compass: ['Kompass', 'Compass'], coordinateScale: ['Koordinātu noteicējs', 'Coordinate reader'], ruler: ['Lineāls', 'Ruler'], protractor: ['Transportieris', 'Protractor'] };
-    function toolBar(bar, tools, kept) {
+    // Atļautie instrumenti (`mp.t`): nosaukumu, zīmi, izskatu un novietojumus dod dzinējs. Instrumentu, ko vadītājs nav ieslēdzis, te nav. Nolasījumu dara pats dalībnieks.
+    const LOOKS = 'instrument-look';
+    const toolList = tools => { const all = mapEngine.instrumentRegistry || mapEngine.instruments.map(id => ({ id, name: { lv: id, en: id }, icon: '' })); return all.filter(x => tools.includes(x.id)); };
+    // Dzinēja ikonas ir tikai SVG no paša dzinēja.
+    const glyph = svg => { const span = h('span', { class: 'go-glyph' }); span.innerHTML = svg; return span; };
+    // Kurš noteicējs der: vadītāja noteikts (`mp.r`) vai pats pēc uzdevuma mēroga un režģa. Izvēlētu noteicēju nelabo: ar nepareizu arī nolasījums ir nepareizs.
+    function readerOf(task, project, kept) {
+        const { scales } = mapEngine, rule = task.mp.r, { grid, source } = project, sim = grid.simulation;
+        if (!scales) return null;
+        if (rule) return scales.readerForScale(rule.m === 'fixed' ? rule.a[0] : rule.m === 'list' && !rule.a.includes(kept.reader) ? null : kept.reader) || null;
+        return source.georef === 'none' ? null : scales.screenReader({ scale: task.mp.s || 25000, stepM: grid.type === 'none' ? 0 : Math.round(grid.stepM * (sim ? sim.scale / sim.realScale : 1) * 1e6) / 1e6 });
+    }
+    function toolBar(bar, task, project, kept) {
+        const list = toolList(task.mp.t), rule = task.mp.r, ratio = n => '1 : ' + n.toLocaleString(en() ? 'en-GB' : 'lv-LV'), looks = read(LOOKS) || {};
+        const setReader = () => { if (list.some(x => x.id === 'coordinateScale')) gear.setReader?.(readerOf(task, project, kept)); }, waits = () => !!rule && !readerOf(task, project, kept);
+        let panel = null, panelOf = '';
+        const closeLook = () => { panel?.destroy(); panel = null; panelOf = ''; };
         const paint = () => {
-            const reader = tools.includes('coordinateScale') && gear.isVisible('coordinateScale') && mapEngine.coordinateMethods;
-            bar.replaceChildren(...tools.map(id => button(words(TOOL[id]), () => { gear[gear.isVisible(id) ? 'hide' : 'show'](id); keepTools(); }, '', { 'aria-pressed': String(gear.isVisible(id)), 'data-tool': id })),
-                ...(reader ? [h('select', { 'aria-label': t('Koordinātu noteicēja novietojums', 'Position of the coordinate reader'), 'data-tool': 'method', onchange: e => { gear.setMethod('coordinateScale', e.target.value || null); keepTools(); } }, h('option', { value: '' }, t('Griezt brīvi', 'Turn freely')), reader.map(m => h('option', { value: m.id, selected: gear.method('coordinateScale') === m.id }, (en() && m.en || m).title)))] : []));
+            const open = list.filter(x => gear.isVisible(x.id)), reader = open.some(x => x.id === 'coordinateScale') && mapEngine.coordinateMethods, look = open.filter(x => mapEngine.createLookPanel && mapEngine.lookIds.includes(x.id));
+            if (panelOf && !look.some(x => x.id === panelOf)) closeLook();
+            const choose = value => { const n = rule.m === 'manual' ? +String(value).replace(/^\s*1\s*:/, '').replace(/[\s.]/g, '') : +value; if (!model.isScale(n)) { say(t('Ierakstiet mērogu kā veselu skaitli, piemēram, 25000.', 'Enter the scale as a whole number, such as 25000.'), true); return; } kept.reader = n; setReader(); keepTools(); };
+            bar.replaceChildren(...[...list.map(x => button([glyph(x.icon), t(x.name.lv, x.name.en)], () => {
+                if (x.id === 'coordinateScale' && waits()) { say(t('Vispirms izvēlieties koordinātu noteicēja mērogu.', 'First choose the scale of the coordinate reader.')); bar.querySelector('[data-tool=reader]')?.focus(); return; }
+                gear[gear.isVisible(x.id) ? 'hide' : 'show'](x.id); keepTools();
+            }, '', { 'aria-pressed': String(gear.isVisible(x.id)), 'data-tool': x.id })),
+                list.some(x => x.id === 'coordinateScale') && (rule?.m === 'list' ? h('select', { 'aria-label': t('Noteicēja mērogs', 'Reader scale'), 'data-tool': 'reader', onchange: e => choose(e.target.value) }, h('option', { value: '', disabled: true, selected: !kept.reader }, t('Noteicēja mērogs…', 'Reader scale…')), rule.a.map(n => h('option', { value: n, selected: kept.reader === n }, ratio(n))))
+                    : rule?.m === 'manual' ? h('input', { type: 'text', inputmode: 'numeric', maxlength: 12, value: kept.reader ? '1:' + kept.reader : '', placeholder: t('Noteicēja mērogs 1:', 'Reader scale 1:'), 'aria-label': t('Noteicēja mērogs', 'Reader scale'), 'data-tool': 'reader', onchange: e => choose(e.target.value) }) : rule?.m === 'fixed' && h('span', { class: 'chip', 'data-tool': 'reader' }, t('Noteicējs ', 'Reader ') + ratio(rule.a[0]))),
+                reader && h('select', { 'aria-label': t('Koordinātu noteicēja novietojums', 'Position of the coordinate reader'), 'data-tool': 'method', onchange: e => { gear.setMethod('coordinateScale', e.target.value || null); keepTools(); } }, h('option', { value: '' }, t('Griezt brīvi', 'Turn freely')), reader.map(m => h('option', { value: m.id, selected: gear.method('coordinateScale') === m.id }, (en() && m.en || m).title))),
+                ...look.map(x => button(t('Izskats: ', 'Look: ') + t(x.name.lv, x.name.en).toLowerCase(), () => { if (panelOf === x.id) closeLook(); else { closeLook(); panel = mapEngine.createLookPanel(gear, x.id, { lang: en() ? 'en' : 'lv' }); panelOf = x.id; } paint(); }, 'ghost sm', { 'aria-expanded': String(panelOf === x.id), 'data-look': x.id })),
+                panel && h('div', { class: 'go-look' }, panel.element)].filter(Boolean));
         };
         const keepTools = () => { kept.tools = gear.getState(); paint(); };
+        setReader(); for (const x of list) if (looks[x.id] && gear.setLook) try { gear.setLook(x.id, looks[x.id]); } catch { }
         if (kept.tools) try { gear.setState(kept.tools); } catch { kept.tools = null; }
-        gear.on('change', () => { kept.tools = gear.getState(); }); paint();
+        if (waits()) gear.hide('coordinateScale');
+        // Izskats ir dalībnieka paša izvēle šajā telefonā, vienāda visām distancēm; vadītāja atļaujas tas nemaina.
+        gear.on('change', ({ id } = {}) => {
+            kept.tools = gear.getState();
+            if (id && gear.look && mapEngine.lookIds?.includes(id)) { const now = gear.look(id); if (JSON.stringify(looks[id] || null) !== JSON.stringify(now)) { looks[id] = now; write(LOOKS, looks); } }
+        });
+        paint();
     }
     async function showMap(box, task, { bar = null, focus = '', lost = () => null } = {}) {
         let found; try { found = await getMap(task); } catch (e) { if (box.isConnected) box.replaceChildren(mapLost(task, e, lost())); return; }
@@ -61,11 +100,11 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
             if (!box.isConnected) return;
             closeMap();
             // Atzīme pārzīmē lapu; karte un instrumenti paliek tur, kur dalībnieks tos nolika.
-            const kept = !bar ? {} : mapState?.task === task.id ? mapState : mapState = { task: task.id, view: null, tools: null };
+            const kept = !bar ? {} : mapState?.task === task.id ? mapState : mapState = { task: task.id, view: null, tools: null, reader: null };
             const project = routeMapParticipant.toProject(data); if (kept.view) project.view = kept.view;
-            view = mapEngine.createMap(box, { project, readOnly: true, assets: image ? { [data.image.assetId]: image } : {}, lang: en() ? 'en' : 'lv', ...(data.online && { bounds: data.online.bounds }) });
+            view = mapEngine.createMap(box, { project, readOnly: true, assets: image ? { [data.image.assetId]: image } : {}, ...routeMapParticipant.marks(), lang: en() ? 'en' : 'lv', ...(data.online && { bounds: data.online.bounds }) });
             if (bar) view.on('viewChanged', e => { kept.view = e.view; });
-            if (bar && task.mp.t.length) { gear = mapEngine.createInstruments(view, { allowed: task.mp.t, scale: task.mp.s || 25000, compassStart: { dialDeg: 0, size: 'panel' } }); toolBar(bar, task.mp.t, kept); }
+            if (bar && toolList(task.mp.t).length) { gear = mapEngine.createInstruments(view, { allowed: toolList(task.mp.t).map(x => x.id), scale: task.mp.s || 25000, compassStart: { dialDeg: 0, size: 'panel' } }); toolBar(bar, task, project, kept); }
             marks = bar && task.mp.i ? project : null; paintMarks();
             if (focus) { const p = project.points.find(x => x.name === focus); if (p) view.showPoint(p.id); }
             showSpot();
@@ -97,7 +136,7 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
         } catch { return false; }
     }
     async function check(task) {
-        const out = { app: await worker(task.mp ? 'route-go:engine' : 'route-go:check'), store: false, map: 'none' };
+        const out = { app: await worker(task.mp || task.r.sensorCompass || task.r.calc?.includes('place') ? 'route-go:engine' : 'route-go:check'), store: false, map: 'none' };
         try { localStorage.setItem(PREFIX + 'test', '1'); out.store = localStorage.getItem(PREFIX + 'test') === '1'; localStorage.removeItem(PREFIX + 'test'); } catch { }
         if (task.mp) try { const { data } = await getMap(task); out.map = data.online ? 'online' : 'ready'; } catch (e) { out.map = e.code === 'missing' ? 'missing' : 'bad'; }
         return out;
@@ -199,7 +238,7 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
         try {
             const from = Date.now(), r = await fetch(base, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(wait) }), to = Date.now(), at = Date.parse(r.headers.get('date'));
             if (!Number.isFinite(at) || to - from > 4000 || mine.run.text) return;
-            model.noteClock(mine.run, to, (at + 500 - (from + to) / 2) / 1000); write('run:' + mine.task.id, mine);
+            model.noteClock(mine.run, to, (at + 500 - (from + to) / 2) / 1000); keep(mine);
         } catch { }
     }
     async function scan(onValue) {
@@ -234,26 +273,26 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
     function startGps() {
         if (watch !== null) return;
         if (!navigator.geolocation) { gpsError = 'none'; return; }
-        watch = navigator.geolocation.watchPosition(p => { fix = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, at: Date.now() }; gpsError = ''; paintGps(); showSpot(); arriveByGps(); },
-            e => { gpsError = e.code === 1 ? 'denied' : 'lost'; paintGps(); }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 30000 });
+        watch = navigator.geolocation.watchPosition(located, e => { gpsError = e.code === 1 ? 'denied' : 'lost'; paintGps(); }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 30000 });
     }
-    function stopGps() { if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; fix = null; gpsError = ''; }
+    function located(p) { asking = false; if (watch === null) return; fix = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, at: Date.now() }; gpsError = ''; paintGps(); showSpot(); arriveByGps(); }
+    // Stāvot uz vietas, telefons jaunus mērījumus var vairs nesūtīt; kamēr gaida automātisko atzīmi, tos palūdz pats.
+    function askAgain() { if (!dwell || asking || !fix || Date.now() - fix.at < 2500) return; asking = true; navigator.geolocation.getCurrentPosition(located, () => { asking = false; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }); }
+    function stopGps() { if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; fix = null; dwell = null; asking = false; gpsError = ''; }
     const fresh = () => fix && Date.now() - fix.at < 20000 ? fix : null;
-    // Automātiska atzīme (tikai, ja vadītājs to atļāvis): trīs derīgi mērījumi pēc kārtas vismaz 6 sekundēs. Startu un finišu vienmēr apstiprina dalībnieks.
+    // Automātiska atzīme tikai tad, ja vadītājs to atļāvis; pats noteikums ir `model.arrive`. Poga paliek, ja dalībnieks negrib gaidīt.
     async function arriveByGps() {
-        const { task, run } = current || {};
-        if (!task?.r.autoGps || run?.status !== 'running') return;
-        const hit = model.near(task, run, fix);
-        if (hit.code !== 'ok' || task.s[hit.index][2] !== 1) { dwell = null; return; }
-        dwell = dwell?.index === hit.index ? { ...dwell, n: dwell.n + 1 } : { index: hit.index, n: 1, from: Date.now() };
-        if (dwell.n < 3 || Date.now() - dwell.from < 6000) return;
-        dwell = null; await register({ point: hit.point }, 'gps', '', { distance: hit.distance, accuracy: hit.accuracy, auto: true }); draw();
+        if (!current?.run || !fix) return;
+        const out = model.arrive(current.task, current.run, fix, dwell, Date.now()); dwell = out.dwell;
+        if (!out.hit) return;
+        await register({ point: out.hit.point }, 'gps', '', { distance: out.hit.distance, accuracy: out.hit.accuracy, auto: true }); draw();
     }
     function paintGps() {
+        askAgain();
         const box = document.getElementById('gps'); if (!box || !current?.run) return;
         const { task, run } = current, now = fresh(), near = now && model.near(task, run, now), next = run.status === 'running' ? model.nextIndex(task, run) : 0;
         const away = now && next >= 0 && task.p[task.s[next][1]].g ? Math.round(model.distance([now.lat, now.lng], task.p[task.s[next][1]].g)) : null;
-        const state = JSON.stringify([gpsError, near?.code, near?.index, away, now && Math.round(now.accuracy)]);
+        const state = JSON.stringify([gpsError, near?.code, near?.index, away, now && Math.round(now.accuracy), !!dwell]);
         if (box.dataset.state === state) return;
         if (near?.code === 'ok' && box.dataset.near !== String(near.index)) { box.dataset.near = near.index; signal('near'); } else if (near?.code !== 'ok') delete box.dataset.near;
         box.dataset.state = state;
@@ -262,7 +301,7 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
             : gpsError === 'none' ? t('Šim pārlūkam GPS nav pieejams. ', 'GPS is not available in this browser. ') + other
             : !now ? t('Meklē GPS signālu. Izejiet atklātā vietā. ', 'Looking for GPS. Move to an open place. ') + (gpsError ? other : '')
             : near.code === 'weak' ? t('GPS signāls ir vājš: precizitāte ', 'GPS is weak: accuracy ') + Math.round(now.accuracy) + ' m, ' + t('vajag ', 'needed ') + task.r.accuracyM + t(' m vai labāku. Uzgaidiet atklātā vietā. ', ' m or better. Wait in an open place. ') + other
-            : near.code === 'ok' ? t('Jūs esat pie punkta ', 'You are at ') + model.stopName(task, near.index) + ' (' + Math.round(near.distance) + ' m, ±' + Math.round(now.accuracy) + ' m). ' + t('Apstipriniet atzīmi.', 'Confirm the mark.')
+            : near.code === 'ok' ? t('Jūs esat pie punkta ', 'You are at ') + model.stopName(task, near.index) + ' (' + Math.round(near.distance) + ' m, ±' + Math.round(now.accuracy) + ' m). ' + (dwell ? t('Uzgaidiet dažas sekundes, atzīme pievienosies pati, vai nospiediet pogu.', 'Wait a few seconds and the mark is added automatically, or press the button.') : t('Apstipriniet atzīmi.', 'Confirm the mark.'))
             : (away !== null ? t('Līdz punktam ', 'Distance to ') + model.stopName(task, next) + ': ' + away + ' m' : t('Neviena neapmeklēta punkta tuvumā nav', 'No unvisited control nearby')) + ' (±' + Math.round(now.accuracy) + ' m).';
         box.className = 'notice ' + (near?.code === 'ok' ? 'ok' : near?.code === 'weak' || gpsError ? 'warn' : '');
         box.replaceChildren(h('p', {}, text), near?.code === 'ok' ? button(t('Atzīmēt ', 'Mark ') + model.stopName(task, near.index), async () => {
@@ -296,7 +335,7 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
             mine.run.sent = lost ? null : { at: mine.run.sent?.at || Date.now(), done: out.delivered === true }; mine.run.sendError = '';
         } catch (e) { mine.run.sendError = /^(gone|not-found|bad-inbox)$/.test(e.message) ? 'closed' : 'later'; }
         finally { sending = false; }
-        write('run:' + mine.task.id, mine);
+        keep(mine);
         if (current === mine) draw();
     }
     addEventListener('online', () => { send(); });
@@ -315,13 +354,14 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
             r.missPenalty > 0 && t('Par katru neapmeklētu punktu noņem: ', 'Points lost per missed control: ') + r.missPenalty + '.', r.mode === 'order' && r.wrongOrder === 'penalty' && t('Punktu nepareizā secībā ieskaita ar sodu: ', 'A control in the wrong order counts with a penalty of ') + r.orderPenalty + '.',
             r.mode === 'score' && task.s.some(s => s[6]) && t('Obligātie punkti: ', 'Mandatory controls: ') + task.s.map((s, i) => s[6] ? model.stopName(task, i) : '').filter(Boolean).join(', ') + '.', !r.earlyFinish && t('Finišēt var tikai tad, kad apmeklēti visi vajadzīgie punkti.', 'You can finish only when all required controls are visited.'),
             r.dqMissing > 0 && t('Rezultātu neieskaita, ja neapmeklēto punktu ir vismaz ', 'The result does not count when missed controls are at least ') + r.dqMissing + '.', r.openFrom > 0 && t('Startēt var no ', 'You can start from ') + dateTime(r.openFrom) + '.', r.openTo > 0 && t('Startēt var līdz ', 'You can start until ') + dateTime(r.openTo) + '.', r.attempts > 0 && t('Mēģinājumi: ', 'Attempts: ') + r.attempts + '.', r.dqMin > 0 && t('Rezultātu neieskaita, ja kavējums pārsniedz ', 'The result does not count when late by more than ') + minutes(r.dqMin) + '.',
-            r.check === 'qr' ? r.codeOk ? t('Pie katra punkta noskenējiet QR kodu vai ierakstiet kodu, kas ir zem tā.', 'At each control scan the QR code or type the code under it.') : t('Pie katra punkta noskenējiet QR kodu.', 'At each control scan the QR code.') : r.check === 'gps' ? t('Atzīmējieties ar GPS: tuvumā parādīsies poga, ko nospiežat Jūs. Punktu ieskaita ', 'Mark with GPS: a button appears nearby and you press it. A control can be marked within ') + r.radiusM + ' m.' + (r.codeOk ? ' ' + t('Ja GPS nedarbojas, lietojiet rakstīto kodu.', 'If GPS does not work, use the typed code.') : '') : t('Atzīmējieties ar QR kodu vai GPS, kas ērtāk. GPS attālums: ', 'Mark with the QR code or GPS, whichever is easier. GPS distance: ') + r.radiusM + ' m.',
+            r.check === 'qr' ? r.codeOk ? t('Pie katra punkta noskenējiet QR kodu vai ierakstiet kodu, kas ir zem tā.', 'At each control scan the QR code or type the code under it.') : t('Pie katra punkta noskenējiet QR kodu.', 'At each control scan the QR code.') : r.check === 'gps' ? (r.autoGps ? t('Atzīmējieties ar GPS. Punktu ieskaita ', 'Mark with GPS. A control can be marked within ') : t('Atzīmējieties ar GPS: tuvumā parādīsies poga, ko nospiežat Jūs. Punktu ieskaita ', 'Mark with GPS: a button appears nearby and you press it. A control can be marked within ')) + r.radiusM + ' m.' + (r.codeOk ? ' ' + t('Ja GPS nedarbojas, lietojiet rakstīto kodu.', 'If GPS does not work, use the typed code.') : '') : t('Atzīmējieties ar QR kodu vai GPS, kas ērtāk. GPS attālums: ', 'Mark with the QR code or GPS, whichever is easier. GPS distance: ') + r.radiusM + ' m.',
             task.s.some(s => s[4] && s[4] !== r.check) && t('Atsevišķos punktos atzīmējas citādi: ', 'Some controls are marked differently: ') + task.s.map((s, i) => s[4] && s[4] !== r.check ? model.stopName(task, i) + ' (' + { qr: 'QR', gps: 'GPS', any: t('QR vai GPS', 'QR or GPS') }[s[4]] + ')' : '').filter(Boolean).join(', ') + '.',
             Object.keys(task.lt || {}).length > 0 && t('Punkti ar termiņu no starta: ', 'Controls with a deadline from the start: ') + Object.entries(task.lt).map(([i, m]) => model.stopName(task, +i) + ' (' + minutes(m) + ')').join(', ') + (r.latePenalty ? t('. Par nokavētu noņem: ', '. Points lost when late: ') + r.latePenalty : '') + '.',
             Object.keys(task.nt || {}).length > 0 && t('Neitrālais laiks, ko neskaita: pēc ', 'Neutral time that is not counted: after ') + Object.entries(task.nt).map(([i, m]) => model.stopName(task, +i) + t(' līdz ', ' up to ') + minutes(m)).join(', ') + t('. Tas beidzas ar nākamo atzīmi.', '. It ends with the next mark.'),
             Object.keys(task.ac || {}).length > 0 && t('Praktiskie uzdevumi punktos: ', 'Practical tasks at: ') + Object.entries(task.ac).map(([i, a]) => model.stopName(task, +i) + (a[2] ? t(' (obligāts)', ' (mandatory)') : '')).join(', ') + '.',
-            r.autoGps && t('GPS atzīmi pievieno automātiski, kad dažas sekundes esat pie punkta. Startu un finišu apstiprināt Jūs.', 'GPS marks are added automatically after a few seconds at a control. You confirm the start and the finish.'),
-            r.map === 'none' ? t('Kartes nav. Vadieties pēc aprakstiem.', 'There is no map. Use the descriptions.') : r.map === 'paper' ? t('Karti saņemat izdrukātu.', 'You get a printed map.') : task.mp?.m ? t('Karti skatāties šajā telefonā, un tā nāk no interneta.', 'You view the map on this phone, and it comes from the internet.') : t('Karti skatāties šajā telefonā. Tā ir failā, ko nosūta vadītājs.', 'You view the map on this phone. It is in the file your instructor sends.')].filter(Boolean).map(x => h('li', {}, x)));
+            r.autoGps && model.taskGps(task) && t('GPS atzīmi pievieno automātiski, kad dažas sekundes esat pie punkta. Startu un finišu apstiprināt Jūs. Turiet telefona ekrānu ieslēgtu.', 'GPS marks are added automatically after a few seconds at a control. You confirm the start and the finish. Keep the phone screen on.'),
+            r.map === 'none' ? t('Kartes nav. Vadieties pēc aprakstiem.', 'There is no map. Use the descriptions.') : r.map === 'paper' ? t('Karti saņemat izdrukātu.', 'You get a printed map.') : task.mp?.m ? t('Karti skatāties šajā telefonā, un tā nāk no interneta.', 'You view the map on this phone, and it comes from the internet.') : current?.link ? t('Karti skatāties šajā telefonā. To pirms starta lejupielādē no saites starta kodā.', 'You view the map on this phone. It is downloaded before the start from the link in the start code.') : t('Karti skatāties šajā telefonā. Tā ir failā, ko nosūta vadītājs.', 'You view the map on this phone. It is in the file your instructor sends.'),
+            task.mp?.s > 0 && task.mp.t.length > 0 && t('Uzdevuma mērogs instrumentiem: ', 'Task scale for the instruments: ') + '1 : ' + task.mp.s.toLocaleString(en() ? 'en-GB' : 'lv-LV') + '.'].filter(Boolean).map(x => h('li', {}, x)));
     }
     function stopRows() {
         const { task, run } = current, seen = new Map(run.visits.map(v => [v.stopId, v]));
@@ -353,6 +393,6 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
     const note = () => message && h('div', { class: 'notice go-message ' + message[0], role: 'alert' }, h('p', {}, message[1]));
     return {
         get current() { return current; }, set current(x) { current = x; }, get message() { return message; }, set message(x) { message = x; }, get offline() { return offline; }, set offline(x) { offline = x; }, get view() { return view; }, get fix() { return fresh(); }, get gpsError() { return gpsError; },
-        read, write, keep, open, all, getMap, showMap, closeMap, showNextPoint, check, take, takeSign, register, scan, typeCode, startGps, stopGps, paintGps, submitText, packed, itemId, send, lockScreen, facts, stopRows, minutes, valued, dateTime, explain, words, signal, note, arrive, pending, finish, start
+        read, write, keep, open, all, loadEngine, getMap, linked, fetchMap, showMap, closeMap, showNextPoint, check, take, takeSign, register, scan, typeCode, startGps, stopGps, paintGps, submitText, packed, itemId, send, lockScreen, facts, stopRows, minutes, valued, dateTime, explain, words, signal, note, arrive, pending, finish, start
     };
 }

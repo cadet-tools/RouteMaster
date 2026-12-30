@@ -51,8 +51,11 @@ module.exports = async ({ browser, site }) => {
             for (const way of ['Abas kartes blakus', 'Pa vienai kartei', 'Ar koordinātām']) await page.getByRole('button', { name: way, exact: true }).waitFor();
             return chart((await project()).source);
         };
+        // The first point makes the list of points appear and moves the picture: the place is taken when it stands still.
         const onPicture = async at => {
-            const { widthPx, heightPx } = (await project()).source, b = await page.locator('.vcm-picture img.leaflet-image-layer').first().boundingBox();
+            const { widthPx, heightPx } = (await project()).source, box = () => page.locator('.vcm-picture img.leaflet-image-layer').first().boundingBox();
+            let b = await box();
+            for (let last = '', still = 0, i = 0; i < 60 && still < 3; i++) { await page.waitForTimeout(60); b = await box(); const now = [b.x, b.y, b.width, b.height].map(Math.round).join(); still = now === last ? still + 1 : 0; last = now; }
             return [b.x + at.x / widthPx * b.width, b.y + at.y / heightPx * b.height];
         };
         // On a busy computer the tiles of the previous view are still there for a moment: the answer has to stay the same.
@@ -143,7 +146,7 @@ module.exports = async ({ browser, site }) => {
             await press('Kalibrēt karti');
             await press('Pa vienai kartei');
             await page.locator('.vcm-picture img.leaflet-image-layer').first().waitFor();
-            for (const place of PLACES) await tap(await onPicture(steps.image(place)));
+            for (const [i, place] of PLACES.entries()) { await tap(await onPicture(steps.image(place))); await page.waitForFunction(n => document.querySelectorAll('.vcm-list li').length === n, i + 1); }
             assert.equal(await page.locator('.vcm-list li').count(), 4);
             await look('pa-vienai-1');
             await part('next').click();

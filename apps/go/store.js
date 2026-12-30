@@ -39,7 +39,7 @@ const routeGoStore = (model => {
         for (const [id, p] of Object.entries(x.placed)) need(isId(id) && model.whole(p?.at, 1, 1e14) && typeof p.checked === 'boolean' && (!('got' in p) || model.whole(p.got, 1, 1e14)), 'results.placed');
         return x;
     }
-    const RULES = { 'go-course': model.validateCourse, 'go-issue': validateIssue, 'go-results': validateResults, 'go-preset': model.validatePreset };
+    const RULES = { 'go-course': model.validateCourse, 'go-issue': model.honest(validateIssue), 'go-results': model.honest(validateResults), 'go-preset': model.validatePreset };
     // Rezerves kopijai un Drive. Jaunākas programmas ierakstu pielaiž, lai viens ieraksts neapturētu visu kopiju.
     function validate(key, raw) {
         const [, kind, id] = /^route-suite:v1:(go-course|go-issue|go-results|go-preset):([\w-]{1,100})$/.exec(key) || fail('invalid', 'key');

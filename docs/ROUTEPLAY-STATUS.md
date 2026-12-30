@@ -1,14 +1,14 @@
 # RoutePlay stāvoklis
 
-Datums: 2026-12-29. **Izstrādāts zarā, pārbaudīts pārlūkā un izvietots atsevišķā testa adresē; praktiski nav pārbaudīts, publiski nekas nav publicēts.** Koncepts ir `docs/ROUTEPLAY.md` zarā `main`.
+Datums: 2026-12-30. **Izstrādāts zarā, pārbaudīts pārlūkā un izvietots atsevišķā testa adresē; praktiski nav pārbaudīts, publiski nekas nav publicēts.** Koncepts ir `docs/ROUTEPLAY.md` zarā `main`.
 
 ## 1. Bāze
 
 | | |
 |---|---|
 | Zars | `claude/project-thread-kjxsnr`, melnraksta [PR 98](https://github.com/cadet-tools/RouteMaster/pull/98) uz RouteGo zaru |
-| Fiksētā bāze | RouteGo `claude/project-thread-ul0i95`, commit `ab74537` (PR 94 šis darbs nemaina) |
-| Dzinējs | virtual-compass-v2 `b1b03a6`, 0.32.0; `engine.lock.json` nav mainīts |
+| Fiksētā bāze | RouteGo `claude/project-thread-ul0i95`, commit `ab74537`; kopīgā daļa pārņemta kā faili no `f581f55` (PR 94 šis darbs nemaina) |
+| Dzinējs | 0.41.1, SHA-256 `7976dc8b…645556`, virtual-compass-v2 `0b9115e`; iepriekšējais 0.32.0 ir `engine.lock.json` laukā `previous` |
 | Testa adrese | <https://routeplay-tests.cadet-latvia.workers.dev>, īpašnieka atļauja 2026-12-29, piekļuves frāze kā citām testa vidēm ([TEST-ENV.md](TEST-ENV.md)) |
 | Aprobācijas punkti | [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100), P01 līdz P04 |
 
@@ -18,9 +18,10 @@ Datums: 2026-12-29. **Izstrādāts zarā, pārbaudīts pārlūkā un izvietots a
 
 - Atver starta QR, saiti, vairākus QR vai īso kodu; vārds vai komanda; gatavības pārbaude pasaka tikai pārbaudīto.
 - Kartes fails: lejupielāde no vadītāja saites ar progresu vai faila izvēle; kontrolsumma; bez kartes nevar startēt ne ar pogu, ne zīmi, kodu vai GPS; ja karte pazūd distances laikā, to ielādē kartes skatā.
-- Atzīmes ar QR, rakstītu kodu vai GPS; vājš, vecs vai tāls GPS mērījums netiek piedāvāts. Automātiska GPS atzīme tikai, ja vadītājs to ieslēdzis: trīs derīgi mērījumi pēc kārtas, vismaz 6 sekundes; startu un finišu vienmēr apstiprina pats.
-- Karte: nākamais un apmeklētie punkti, sava vieta, instrumenti, viss ekrāns, griešana pēc telefona virziena, ja atļauta.
-- Kompass: izslēgts, manuālais (dzinēja instruments), automātiskais (telefona sensors) vai abi. Magnētiskie un ģeogrāfiskie ziemeļi ir atsevišķi. Bez sensora datiem virzienu nerāda; GPS kursu par virzienu nelieto.
+- Atzīmes ar QR, rakstītu kodu vai GPS; vājš, vecs vai tāls GPS mērījums netiek piedāvāts. Automātiska GPS atzīme tikai, ja vadītājs to ieslēdzis (noklusējums ir ar roku): trīs derīgi mērījumi pēc kārtas, vismaz 6 sekundes, noteiktā secībā tikai nākamais KP; startu un finišu vienmēr apstiprina pats. **Dabā tā nav pārbaudīta.**
+- Karte: nākamais un apmeklētie punkti, sava vieta, viss ekrāns, griešana pēc telefona virziena, ja atļauta. Instrumenti ir no kopīgā dzinēja uzdevuma mērogā: tikai vadītāja atļautie, noteicēja mērogs pēc vadītāja noteikuma, izskatu maina dalībnieks.
+- Kompass: izslēgts, manuālais (dzinēja instruments), automātiskais (telefona sensors) vai abi. Ripu zīmē dzinējs (`mapEngine.compassDial`). Magnētiskie, ģeogrāfiskie un kartes režģa ziemeļi ir atsevišķi; pēdējos divus rāda, ja vadītājs norādījis deklināciju (režģim vajag arī zināmu vietu). Bez sensora datiem virzienu nerāda; GPS kursu par virzienu nelieto.
+- Kalkulatori no RouteTools (`calc`): tikai tie, ko vadītājs atļāvis; rēķina no ierakstītā un par distanci neko nezina.
 - Neto laiks, atlikušais laiks, neitrālais laiks; praktiskie uzdevumi ar atlikšanu, mēģinājumiem un laika robežu; finišs, posmu laiki (ja atļauts), nodošana ar QR, kodu vai internetu.
 - Viss turpinās pēc pārlādes un bez interneta. Pievienojama sākuma ekrānam. Latviski un angliski, gaiša un tumša.
 
@@ -41,8 +42,9 @@ Laiku skaita telefons, un tas **nav drošs avots**. Kad ir internets, lapa pie s
 
 | Vieta | Kas tur ir |
 |---|---|
-| `apps/play/` | Lapa, skati, `compass.js`, `map-link.js`, `action.js`, zīmes priekšlikums `brand/` |
-| `apps/go/run/session.js` | Kopīgā izpilde RouteGo un RoutePlay: glabāšana, atzīmes, GPS, karte, nodošana. Izdalīta no `run.js` |
+| `apps/play/` | Lapa, skati, `compass.js` (tikai sensors), `calculators.js`, `action.js`, zīmes priekšlikums `brand/` |
+| `apps/route-tools/` | `calc.js` un `calculators.js` bez izmaiņām no RouteTools `9a83d8e`; labo tikai RouteTools |
+| `apps/go/run/session.js` | Kopīgā izpilde RouteGo un RoutePlay: glabāšana, atzīmes, GPS, karte, nodošana. Tāpat `map-link.js`. **`apps/go` īpašnieks ir RouteGo**; šeit to nelabo, bet pārņem |
 | `apps/go/model.js`, `store.js` | `v` 2 lauki, neto laiks, posmi, darbības, pulksteņa pārbaude |
 | `apps/go/analysis.js`, `leader.js` | Posmi, vietas, CSV; vadītāja ekrāni |
 | `apps/action-demo/` | Demonstrācijas uzdevumi (`tasks.js`) un atbildes tikai vadītājam (`answers.js`) |
@@ -53,7 +55,7 @@ Pārņemtais ar avotiem: [ROUTE-TAKEOVER.md](ROUTE-TAKEOVER.md), 5. sadaļa. Dat
 
 **Darbības saskarne.** RoutePlay no avota prasa tikai `find(id, revision)`, kas dod uzdevumu bez atbildes, un atdod `{stopId, id, revision, try, startedSec, elapsedSec, status, answer}`. Kad būs RouteAction, nomaina avotu `apps/play/action.js` beigās un vērtētāju vadītāja pusē.
 
-**Dzinējs.** Jaunu versiju pārbauda un pieņem pēc [ENGINE-UPDATE.md](ENGINE-UPDATE.md); 0.39.1 ir saderīgs, bet vēl nav pārņemts.
+**Dzinējs.** Jaunu versiju pārņem tikai ar `scripts/engine.mjs adopt` ([ENGINE.md](ENGINE.md)). Moduļa testi ir `engine.modules.json`; RoutePlay vietne tajā ir `play`. Testa adresi izvieto tikai pēc līguma un RouteGo, RoutePlay, saņemšanas un sinhronizācijas testiem.
 
 **Vecās adreses.** `/routego/run/`, izdotie QR un KP zīmes strādā. Ja distance pieder RoutePlay, RouteGo lapa uz to pāriet, saglabājot kodu.
 
@@ -68,22 +70,21 @@ Atver `http://127.0.0.1:3036/RouteMaster/routeplay/demo/` un nospied «Sagatavot
 
 ## 6. Izpildītie testi
 
-Pārlūks Chromium, īstais dzinējs, servera kopija atmiņā, izdomāti dati, 2026-12-29.
+2026-12-30, Chromium, īstais dzinējs 0.41.1, servera kopija atmiņā, izdomāti dati: `node scripts/engine.mjs check <0.41.1> --current <0.32.0>`.
 
-| Tests | Iznākums |
+| Modulis | Izgājuši |
 |---|---|
-| `play-model`: datu versijas, neto laiks, posmi, vietas, CSV, darbības, pulkstenis, kompasa nolasīšana, kartes saite | sekmīgi |
-| `play-flow`: šifrēta karte ar saiti otrā ierīcē (arī trūkstošs un bojāts fails), bez interneta, pārlāde vidū, nepareiza, sveša un atkārtota zīme, QR, kods, GPS (vājš, tāls), automātiska GPS atzīme, simulēts kompass (atļauja liegta, neabsolūts, pazudis), uzdevumi, vecā RouteGo distance un adrese, rogainings komandai, vadītāja rezultāti | sekmīgi |
-| `go-rules` (papildināts: 41 noteikums), `go-model`, `go-flow`, `go-modes`, `go-settings` | sekmīgi |
-| `go-demo` RouteGo testa vides būvē | sekmīgi |
-| `sync-merge`, `sync-devices`, `intake-recovery`, `result-status`, `v5127-notices`, `v5131-auto`, `map-integration`, `card-prepare`, `own-session`, `write-map-choice`, `write-map-panel`, `write-map-none` | sekmīgi |
-| `guide` daļas `map-online`, `go-course` (ceļvedī viens jauns solis) | sekmīgi |
-| Būve bez kartes: RoutePlay tajā nav | sekmīgi |
-| Testa adresē ar tās iebūvēto serveri (GitHub darbplūsma): piekļuve, `play-flow`, `go-flow`, `go-modes`, `go-settings`, `go-rules` | sekmīgi |
+| Dzinēja līgums 0.32.0 → 0.41.1 | jā |
+| RoutePlay: `play-model`, `play-flow` | 2 no 2 |
+| RouteGo: `go-model`, `go-analysis`, `go-flow`, `go-modes`, `go-settings`, `go-rules`, `go-tools`, `go-demo` | 8 no 8 |
+| Saņemšana, sinhronizācija, serveris, vērtēšana (`RouteCheck`) | 6 no 6 |
+| RouteMap Studio, RouteCards, RouteWrite | 47 no 47 |
 
-Testu adresē palaižot, `go-rules` atrada īstu kļūdu: ja lapa pārzīmējās tieši zīmes nolasīšanas brīdī, atzīme pazuda vai nonāca citā tās pašas distances versijā. Izlabots (`804176b`), tests ir `play-flow`. RouteGo zarā to pašu izlaboja tā aģents (`cc4afd3`, `apps/go/run/run.js`); savienojot šajā vietā paliek `session.js` versija.
+Pirmajā reizē neizgāja divi. `go-demo`: RouteGo testa vides būvē bija arī RoutePlay, kas pārņem `v` 2 distances; tagad `ROUTE_GO_DEMO=1` būvē RouteGo ir viens, kā tā adresē. `write-map-panel` (RouteWrite) zem slodzes ir nestabils: viens pats iziet; kods un tests ir Studio faili bez izmaiņām.
 
-`write-map-panel` vienreiz neizgāja, kad vienlaikus skrēja daudz testu; atsevišķi palaists, izgāja. Pilnais komplekts šim zaram **nav palaists**; pirms integrācijas to vajag, jo mainīti kopīgie `apps/go` faili un būve. Tā zināmās bāzes neveiksmes: [ROUTEGO-STATUS.md](ROUTEGO-STATUS.md).
+`play-flow` pārbauda: šifrētu karti ar saiti otrā ierīcē (arī trūkstošu un bojātu failu); startu tikai ar karti; darbu bez interneta un pārlādi vidū; nepareizu, svešu un atkārtotu zīmi; QR, kodu, GPS (vāju, tālu) un automātisko GPS atzīmi; simulētu kompasu (atļauja liegta, neabsolūts, pazudis); instrumentu izskatu; kalkulatorus; uzdevumus; veco RouteGo distanci un adresi; rogainingu komandai; vadītāja rezultātus. Lapas platumu pārbauda 390 un 320 px.
+
+RouteMaster pilnais komplekts (`run.cjs`, `module-flow`) šim zaram **nav palaists**; to vajag pirms integrācijas.
 
 ## 7. Praktiski nav pārbaudīts
 
@@ -95,8 +96,8 @@ Testu adresē palaižot, `go-rules` atrada īstu kļūdu: ja lapa pārzīmējās
 ## 8. Zināmās robežas
 
 - Lapas aizvērtā stāvoklī GPS nedarbojas; ceļu neieraksta. Attēli, video un tiešraides izsekošana nav veidoti: vajag īpašnieka lēmumu.
-- Instrumenti ir 1:25 000 ar 1 km noteicēju, līdz būs jaunais dzinējs. Vajadzīgs no dzinēja: kartes griešana (tagad griež attēlu, un tajā laikā karti nebīda), universāls mērogs un noteicējs, kartes režģa ziemeļu novirze.
-- Attāluma mērītājs un kalkulatori gaida RouteTools; savu matemātiku šeit neraksta. Slāņus dalībnieks nepārslēdz.
+- Dzinējs 0.41.1 karti ekrānā negriež, tāpēc RoutePlay griež attēlu, un tajā laikā karti nebīda un instrumentus nelieto. Vajadzīga dzinēja funkcija.
+- Attālumu mēra ar lineālu un kalkulatoriem. RouteTools mērīšanas līnija rāda gatavu atbildi, tāpēc distancē tās nav. Slāņus dalībnieks nepārslēdz.
 - PDF karti dalībniekam nevar nodot; tas ir arī RouteGo un RouteWrite ierobežojums.
 - Demonstrācijas uzdevumi nav RouteAction: vadītājs tos nevar rediģēt.
 - RouteMaster rezultātu tabulā ir KP punkti; praktisko uzdevumu punkti ir RouteGo.
@@ -114,15 +115,15 @@ Pirms iziešanas ārā telefonā vienreiz atver testa adresi un ievadi piekļuve
 1. Datorā atver `https://routeplay-tests.cadet-latvia.workers.dev/RouteMaster/routeplay/demo/`, nospied «Sagatavot paraugus».
 2. Telefonā noskenē pirmās distances starta kodu no vadītāja lapas un izvēlies kartes failu.
 3. Pārbaudi kameru, ieslēdz lidmašīnas režīmu un sāc.
-4. Noskenē 31 un 32, pārlādē lapu, apskati neitrālo laiku, karti un abus kompasus.
+4. Noskenē 31 un 32, pārlādē lapu, apskati neitrālo laiku, karti, instrumentus ar «Izskats», kalkulatoru un abus kompasus.
 5. Pie 33 izpildi uzdevumu, pie 34 raksti kodu, pie 35 atliec un tad pabeidz uzdevumu, finišē.
 6. Izslēdz lidmašīnas režīmu un datorā skaties rezultātu, posmus un CSV; novērtē mezglu.
-7. Ārā uztaisi savu distanci ar GPS un salīdzini automātisko kompasu ar īstu.
+7. Ārā uztaisi savu distanci ar GPS: vispirms ar roku apstiprināmu, tad to pašu ar automātisku atzīmi. Pieraksti, vai kāds KP atzīmējas par agru, par vēlu vai garāmejot. Salīdzini automātisko kompasu ar īstu.
 8. Atkārto 2. līdz 6. soli ar iPhone.
 
 ## 11. Integrācija un atgriešanās
 
-1. Pēc PR 94 aprobācijas šo zaru savieno ar RouteGo galu. Iespējamie konflikti: `run.js` (loģika pārcelta uz `session.js`), `leader.js`, `model.js`, `go.css`, `build-test-site.mjs`, `WORK-LOG.md`. Studio un RouteTools zari maina `build-test-site.mjs` un dokumentus.
+1. Pēc PR 94 aprobācijas šo zaru savieno ar RouteGo galu. `apps/go` abos zaros ir vienāds, Studio faili ir `48006a9` versijā. Ar roku jāsaskaņo `build-test-site.mjs`, `test-env/build.mjs`, `engine.modules.json` un dokumenti.
 2. Palaiž pilno komplektu un `play-*`, `go-*` ar tā brīža dzinēju.
 3. Atgriešanās: apvienošanas commit atsauc. `v` 1 dati paliek lasāmi. `v` 2 distances agrākā versija neatvērs, bet neizdzēsīs; tāpēc pirms atsaukšanas pabeidz iesāktās.
 

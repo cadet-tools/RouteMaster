@@ -1,7 +1,7 @@
 // RoutePlay: dalībnieka praktiskās izpildes vide. Vadītāja koda te nav. Atzīmes, laiku, GPS, glabāšanu un nodošanu dara RouteGo kopīgais
 // `session.js` un `model.js`; te ir tikai skati: karte, kompass, praktiskā darbība un finišs.
 document.addEventListener('DOMContentLoaded', () => {
-    const { h, t, en, button, link, chip, field, ask } = routeGoUI, model = routeGoModel, link2 = routePlayMapLink;
+    const { h, t, en, button, link, chip, field, ask } = routeGoUI, model = routeGoModel, link2 = routeGoMapLink;
     routeGoUI.header('routemaster:routego:v1:language');
     const root = document.getElementById('main'), status = h('p', { class: 'go-status', role: 'status' }), dock = h('div', { class: 'play-dock', hidden: true }), foot = h('footer', { class: 'foot', id: 'foot' });
     foot.innerHTML = routeGoKit.footer('RoutePlay V' + routeGoKit.version, en(), routeGoUI.browser(), '', true);

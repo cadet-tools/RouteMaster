@@ -93,6 +93,28 @@ async function main(dir) {
         await at('show:grid').uncheck(); assert.match(await notes(), /koordinātu noteicējs neder/);
         await at('show:grid').check(); assert.ok(!/koordinātu noteicējs neder/.test(await notes()));
         await step(500); assert.ok(!/kilometra kvadrātam/.test(await notes()));
+        // The coordinate reader: automatic writes nothing, the other three ways are the leader's choice and go into the task as a copy.
+        const rule = () => page.evaluate(() => JSON.parse(JSON.stringify(toolReaderRule(activeRecord().mapUse)))), scales = () => page.locator('[data-map-use="reader:scale"]');
+        assert.deepEqual([(await use()).reader, await rule()], [undefined, {}]);
+        await page.locator('#mapReader summary').click();
+        await at('reader:mode').selectOption('fixed');
+        assert.deepEqual([await rule(), await scales().count()], [{ r: { m: 'fixed', a: [25000] } }, 3]);
+        await scales().nth(1).check();
+        assert.deepEqual(await rule(), { r: { m: 'fixed', a: [50000] } });
+        await at('reader:mode').selectOption('manual');
+        await at('reader:change').uncheck(); await at('reader:help').check();
+        assert.deepEqual(await rule(), { r: { m: 'manual', x: 0, w: 1 } });
+        await page.evaluate(() => routeSuite.write('map-setups', { v: 1, readers: [{ id: 'mine', name: 'Mans', scale: 40000, rangeM: 1000, divisionM: 50 }], presets: [] }));
+        await at('reader:mode').selectOption('list');
+        await at('reader:add').fill('1:250 000'); await at('reader:add').press('Enter');
+        await page.waitForFunction(() => activeRecord().mapUse.reader.allowed.includes(250000));
+        await scales().nth(0).uncheck();
+        await page.locator('#mapReader label', { hasText: 'Mans' }).locator('input').check();
+        assert.deepEqual((await rule()).r.a.map(v => v.id || v).sort(), [100000, 250000, 50000, 'mine']);
+        // A typed scale leaves the list when it is taken off, so the list grows shorter.
+        for (const ticked = page.locator('[data-map-use="reader:scale"]:checked'); await ticked.count();) await ticked.first().click();
+        assert.match(await page.evaluate(() => { try { toolReaderRule(activeRecord().mapUse); return ''; } catch (e) { return e.message; } }), /vismaz vienu/);
+        await scales().nth(0).check(); await scales().nth(1).check();
         // Back to paper and again to digital: the settings are still there.
         await at('mode:paper').check();
         assert.equal(await at('tools:compass').count(), 0);
@@ -110,6 +132,7 @@ async function main(dir) {
         // A group session takes the choice over from the card. Publishing takes exactly the instructor's choice; afterwards it is fixed.
         const task = await page.evaluate(async () => { await createGroupSession(workspace.activeId, 'Grupa A', ''); await publish(true); return { link: link('task', await packObj(publicTask)), mp: publicTask.mp, text: JSON.stringify(publicTask), refs }; });
         assert.deepEqual([task.mp.t, task.mp.c.layers, task.mp.m.routes], [['compass', 'coordinateScale', 'ruler'], true, []]);
+        assert.deepEqual(task.mp.r, { m: 'list', a: [25000, 50000], x: 0, w: 1 });
         await settings();
         assert.ok(await at('mode:paper').isDisabled(), 'fixed after publishing');
 
@@ -129,6 +152,7 @@ async function main(dir) {
         // The stand-in engine of the CI build has no instruments.
         if (await work.evaluate(() => mapEngine.version === 'stub')) console.log('coordinate scale: skipped, the stand-in engine has no instruments');
         else {
+            if (await work.locator('#rwm-reader').count()) await work.locator('#rwm-reader').selectOption({ index: 1 });
             await work.locator('[data-rwm="tool:coordinateScale"]').click();
             await work.locator('#rwm-methods [data-rwm^="method:"]').first().click();
             await work.locator('[data-rwm="tool:coordinateScale"][aria-pressed=true]').waitFor();

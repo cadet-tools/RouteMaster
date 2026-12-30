@@ -22,18 +22,7 @@ const server = routeGo || routePlay ? '' : JSON.parse(await readFile(join(root, 
 await rm(out, { recursive: true, force: true });
 await mkdir(site, { recursive: true });
 execFileSync(process.execPath, [join(root, 'scripts/build-test-site.mjs'), join(site, 'RouteMaster')], {
-    stdio: 'inherit', env: { ...process.env, ROUTE_MAP: '1', ROUTE_MAP_ENGINE: engine, ROUTE_TEST_SITE: '1', ROUTE_TEST_SERVER: server, ROUTE_BUILD_VERSION: version, ...(routePlay && { ROUTE_PLAY_DEMO: '1' }) } });
-
-// Ready-made courses and the simulated GPS (docs/ROUTEGO-STATUS.md, 11) exist only at the RouteGo test address, before the marks below.
-if (routeGo) {
-    const go = join(site, 'RouteMaster/routego'), run = join(go, 'run/index.html'), page = await readFile(run, 'utf8'), sim = await readFile(join(root, 'test-env/routego/sim.js'), 'utf8');
-    if (!page.includes('<script src="kit.js')) throw Error('The participant page has changed: the simulated GPS has no place');
-    // Inside the page itself, so that its service worker keeps it for work without internet.
-    await writeFile(run, page.replace('<script src="kit.js', () => '<script>' + sim + '</script>\n  <script src="kit.js'));
-    await cp(join(root, 'test-env/routego/paraugi'), join(go, 'paraugi'), { recursive: true });
-    const index = join(go, 'paraugi/index.html');
-    await writeFile(index, (await readFile(index, 'utf8')).replace('<html lang="lv">', '<html lang="lv" data-build="' + version + ' (' + commit + ')">').replace(/((?:src|href)="[^"?#]+\.(?:js|css|svg))"/g, '$1?v=' + version + '"'));
-}
+    stdio: 'inherit', env: { ...process.env, ROUTE_MAP: '1', ROUTE_MAP_ENGINE: engine, ROUTE_TEST_SITE: '1', ROUTE_TEST_SERVER: server, ROUTE_BUILD_VERSION: version, ...(routeGo && { ROUTE_GO_DEMO: '1', ROUTE_BUILD_COMMIT: commit }), ...(routePlay && { ROUTE_PLAY_DEMO: '1' }) } });
 
 // Every page says that it is the test environment. Only a style, so scripts and layout stay as in the public build.
 const mark = '<meta name="robots" content="noindex"><style>html::after{content:"TESTA VIDE";position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;padding:0 8px;border-radius:0 0 6px 6px;background:#9a3412;color:#fff;font:700 9px/13px system-ui,sans-serif;letter-spacing:.06em;pointer-events:none}@media print{html::after{display:none}}</style></head>';
@@ -59,6 +48,6 @@ await writeFile(join(out, 'code-gs.mjs'), 'export function createServer({ Spread
     code + '\nreturn { doGet, doPost, install, cleanup };\n}\n');
 
 const lock = JSON.parse(await readFile(join(root, 'engine.lock.json'), 'utf8'));
-await writeFile(join(site, 'versija.json'), JSON.stringify({ version, commit, engine: lock.version, built: new Date().toISOString() }));
-await writeFile(join(site, 'index.html'), (await readFile(join(root, routeGo || routePlay ? 'test-env/' + process.env.TEST_ENV + '/start.html' : 'test-env/start.html'), 'utf8')));
+await writeFile(join(site, 'versija.json'), JSON.stringify({ version, commit, engine: lock.version, engineSha256: lock.sha256, built: new Date().toISOString() }));
+await writeFile(join(site, 'index.html'), (await readFile(join(root, routeGo ? 'test-env/routego/start.html' : 'test-env/start.html'), 'utf8')));
 console.log('Test environment ' + version + ' (' + commit + '), engine ' + lock.version);

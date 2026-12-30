@@ -84,6 +84,24 @@ const course = (routeId, rules) => m.newCourse({ name: 'Tests', published, route
     const hit = m.near(gi.task, gr, { lat: 56.9511, lng: 24.101, accuracy: 5 });
     assert.equal(hit.code, 'ok'); assert.ok(Math.abs(hit.distance - 11.1) < .2);
     assert.equal(JSON.stringify(gr), before, 'tuvums neko neieskaita');
+    assert.deepEqual(m.arrive(gi.task, gr, { lat: 56.951, lng: 24.101, accuracy: 5 }, { index: 1, n: 9, from: 0 }, T), { dwell: null, hit: null }, 'bez vadītāja atļaujas pati neatzīmē');
+
+    // Automātiska GPS atzīme: trīs derīgi mērījumi pēc kārtas vismaz 6 sekundēs; tikai nākamais KP, nekad starts vai finišs.
+    const walk = (task, run, fixes) => { let dwell = null; return fixes.map(([lat, lng, accuracy, sec]) => { const out = m.arrive(task, run, { lat, lng, accuracy }, dwell, T + sec * 1000); dwell = out.dwell; if (out.hit) m.mark(task, run, out.hit.point, { method: 'gps', now: T + sec * 1000, distance: out.hit.distance, accuracy: out.hit.accuracy, auto: true }); return out.hit ? out.hit.index : 0; }); };
+    const auto = store.add(course('r', { check: 'gps', autoGps: true, wrongOrder: 'penalty' })), ai = await store.newIssue(auto.id, { snapshot: published.snapshot, places }), auT = ai.task, ar = m.newRun(auT, { name: 'A' }, T), near31 = [56.951, 24.101], near32 = [56.952, 24.102];
+    const begin = places[auto.stops[0].pointId]; assert.deepEqual(walk(auT, ar, [0, 5, 9].map(sec => [begin.lat, begin.lng, 5, sec])), [0, 0, 0], 'startu apstiprina dalībnieks');
+    m.mark(auT, ar, 0, { method: 'button', now: T });
+    assert.deepEqual(walk(auT, ar, [[...near32, 5, 10], [...near32, 5, 14], [...near32, 5, 18]]), [0, 0, 0], 'garāmejot citam KP, sods nerodas pats');
+    assert.deepEqual(walk(auT, ar, [[...near31, 5, 20], [...near31, 5, 23], [...near31, 80, 25], [...near31, 5, 26], [...near31, 5, 29], [...near31, 5, 31], [...near31, 5, 32], [...near31, 5, 40]]), [0, 0, 0, 0, 0, 0, 1, 0], 'vājš mērījums sāk skaitīt no jauna, un vienu ierašanos skaita vienreiz');
+    assert.deepEqual(walk(auT, ar, [[...near32, 5, 50], [...near32, 5, 53], [...near32, 5, 56]]), [0, 0, 2]);
+    const end = places[auto.stops.at(-1).pointId]; assert.deepEqual(walk(auT, ar, [[end.lat, end.lng, 5, 60], [end.lat, end.lng, 5, 64], [end.lat, end.lng, 5, 70]]), [0, 0, 0], 'finišu apstiprina dalībnieks');
+    const done = m.near(auT, ar, { ...end, accuracy: 5 }); m.mark(auT, ar, done.point, { method: 'gps', now: T + 80e3, distance: done.distance, accuracy: 5 });
+    const autoResult = m.validateResult(m.resultOf(auT, ar, T + 80e3)); assert.deepEqual([autoResult.v, autoResult.visits.map(v => v.auto || false)], [2, [false, true, true, false]]);
+    assert.equal(m.score(ai.course, autoResult).status, 'ok'); assert.ok(m.score({ ...ai.course, rules: { ...ai.course.rules, autoGps: false } }, autoResult).suspicious > 0, 'ja vadītājs neatļāva, atzīme nav pierādīta');
+    // `v` 2 tikai tad, ja noteikumu lieto; citādi ieraksts ir tāds pats kā agrāk. Citi `v` 2 lauki pieder jaunākai programmai.
+    const raw = id => JSON.parse(storage.getItem('route-suite:v1:go-course:' + id)); assert.deepEqual([raw(gps.id).v, 'autoGps' in raw(gps.id).rules, raw(auto.id).v, raw(auto.id).rules.autoGps], [1, false, 2, true]);
+    assert.deepEqual([m.compactTask(gi.task).v, m.compactTask(auT).v, m.compactTask(auT).r.autoGps, m.resultOf(gi.task, { ...gr, finishSec: 1 }, T).v], [1, 2, true, 1]);
+    for (const v of [1, 2]) assert.throws(() => m.validateCourse({ ...raw(auto.id), v, rules: { ...raw(auto.id).rules, velJaunaks: true } }), e => e.code === (v > 1 ? 'newer' : 'invalid'));
 
     // Izdotā versija nemainās, kods paliek, kopijai ir savi kodi.
     const edited = m.copy(base); edited.name = 'Cits'; edited.stops[1].points = 5;

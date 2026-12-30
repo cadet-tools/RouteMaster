@@ -52,7 +52,7 @@ assert.equal(maps.toProject(maps.from(model.publishedFrom(model.validateProject(
 assert.equal(build(other, measure)().payload.calc.simulation.realScale, 10000);
 
 // 6. Druka: lapa ir īstajā mērogā, kartītei ir simulētais, un nolasāmību skaita simulētajos metros.
-const print = require('../apps/map/print.js'), check = ({ medium, scale, stepM }) => {
+const print = (require('./routemap-engine-stub.js'), require('../apps/map/print.js')), check = ({ medium, scale, stepM }) => {
     const need = medium === 'paper' ? 40 * scale / 1000 : 1000, ok = medium === 'paper' ? stepM === need : stepM > 0 && stepM <= need;
     return [{ status: ok ? 'ok' : 'unusable', message: '', divisionM: ok ? need / 50 : null }];
 };

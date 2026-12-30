@@ -25,13 +25,14 @@
             const get = n => spot.querySelector(`[name=${n}]`)?.value, p = task?.p[+get('point')];
             if (!p?.g) return;
             // Attālumu mēra uz ziemeļiem no punkta.
-            Object.assign(state, { lat: p.g[0] + get('away') / 111195, lng: p.g[1], accuracy: +get('accuracy'), away: +get('away') }); keep(); send();
+            Object.assign(state, { lat: p.g[0] + get('away') / 111195, lng: p.g[1], accuracy: +get('accuracy'), away: +get('away'), point: p.n || '' }); keep(); send();
             where.textContent = 'Telefons domā, ka ir ' + (state.away ? state.away + ' m no punkta ' : 'pie punkta ') + (p.n || '') + ', precizitāte ' + state.accuracy + ' m.';
         }
         setInterval(() => {
             const next = run()?.value?.task || null, mark = next?.id || ''; if (mark === shown) return; shown = mark; task = next;
+            // Telefons paliek pie tā paša punkta arī pēc pārlādes vai citas distances atvēršanas.
             const places = (task?.p || []).map((p, i) => [i, p.n || 'KP' + i, p.g]).filter(p => p[2]);
-            spot.replaceChildren(...places.length ? [choose('point', 'Esmu pie punkta', places, 0), choose('away', 'Attālums no tā', [[0, '0 m'], [20, '20 m'], [45, '45 m'], [150, '150 m']], state.away ?? 0), choose('accuracy', 'GPS precizitāte', [[5, '5 m'], [12, '12 m'], [20, '20 m'], [60, '60 m']], state.accuracy ?? 5)] : []);
+            spot.replaceChildren(...places.length ? [choose('point', 'Esmu pie punkta', places, places.find(p => p[1] === state.point)?.[0] ?? 0), choose('away', 'Attālums no tā', [[0, '0 m'], [20, '20 m'], [45, '45 m'], [150, '150 m']], state.away ?? 0), choose('accuracy', 'GPS precizitāte', [[5, '5 m'], [12, '12 m'], [20, '20 m'], [60, '60 m']], state.accuracy ?? 5)] : []);
             where.textContent = places.length ? '' : task ? 'Šajā distancē GPS nelieto; te var pārtīt laiku.' : 'Atver paraugu distanci.'; if (places.length) move();
         }, 300);
     });

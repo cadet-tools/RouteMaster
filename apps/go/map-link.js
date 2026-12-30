@@ -1,7 +1,7 @@
 // Kartes faila nodošana ar saiti. Principi no MISIJA `linked-map.js` un `hosted.js` (`d0d0b34`): vadītājs failu ieliek pats savā krātuvē (Google Drive,
 // Dropbox vai cita tieša HTTPS vieta), dalībnieks to lejupielādē pirms starta. Fails ir šifrēts, un atslēga ir tikai starta saitē, tāpēc krātuve karti neredz.
 // Kartes formāts nav jauns: šifrēts ir tas pats `map.participant-file`, un pareizību pārbauda `routeTaskMap.accept` ar kontrolsummu.
-const routePlayMapLink = (() => {
+const routeGoMapLink = (() => {
     const LIMIT = 42e6;
     const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), raw = text => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
     const fail = code => { throw Object.assign(Error(code), { code: 'link-' + code }); };
@@ -62,4 +62,4 @@ const routePlayMapLink = (() => {
     const explain = (e, en) => TEXT[e?.code]?.[en ? 1 : 0] || null;
     return { safe, direct, newKey, seal, download, pack, unpack, explain, host: url => safe(url).hostname };
 })();
-if (typeof module !== 'undefined') module.exports = routePlayMapLink;
+if (typeof module !== 'undefined') module.exports = routeGoMapLink;

@@ -111,6 +111,15 @@ module.exports = async ({ browser, site }) => {
             assert.match(await panel.locator('.path-tell').textContent(), /km · (5|6)\d m/);
             assert.equal(await page.locator('.vce-track-spot').count(), 1, 'grafika vieta ir kartē');
             await look('augstums');
+            // Pavelkot rokturi, grafiks aizņem visu paneļa platumu, bet burti un augstums nepieaug.
+            const handle = page.locator('[role=separator]');
+            if (page.viewportSize().width > 900) {
+                const tall = chart.height, at = await handle.boundingBox();
+                await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2); await page.mouse.down(); await page.mouse.move(at.x - 420, at.y + at.height / 2, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(400);
+                const [wide, room, svg] = [await panel.locator('.path-heights').boundingBox(), await panel.boundingBox(), await panel.locator('.path-chart').boundingBox()];
+                assert.ok(room.width > 640 && Math.abs(wide.width - room.width) < 3 && svg.width > wide.width - 40 && svg.height < tall * 1.6, JSON.stringify([wide, room, svg, tall]));
+                await look('augstums-plats'); await handle.dblclick(); await page.waitForTimeout(300);
+            }
             // Taisnes ir paslēptas, un tās var ieslēgt.
             assert.equal(await straights.count(), 0);
             await panel.getByLabel('Taisnes starp punktiem').check(); assert.equal(await straights.count(), 1);
@@ -222,8 +231,13 @@ module.exports = async ({ browser, site }) => {
             await pop.locator('[name=sim-real]').selectOption('10000');
             await pop.locator('[name=sim-scale]').selectOption('50000');
             now = (await project()).grid;
-            assert.deepEqual([now.simulation.realScale, now.simulation.scale, now.stepM], [10000, 50000, 400]);
+            assert.deepEqual([now.simulation.realScale, now.simulation.scale, now.stepM], [10000, 50000, 200]); // a 2 cm square: the 1:50 000 reader scale
             await look('simulacija');
+            await pop.locator('[name=sim-e]').fill('11'); await pop.locator('[name=sim-e]').press('Enter');
+            assert.equal((await project()).grid.simulation.as.e, 11000);
+            // A 1:50 000 grid chosen before 5.19.509 has a line every 2 km, so its numbers still go by two.
+            await page.evaluate(() => { const s = routeMapStore.create({ storage: localStorage }), d = s.get(location.hash.slice(1).split('/')[0]); d.grid.stepM = 400; const { as, anchor } = d.grid.simulation; as.e = 10000; for (const k of ['e', 'n']) anchor[k] = Math.floor(anchor[k] / 400) * 400; s.save(d); });
+            await page.reload(); await query.fill('simulēts'); await page.locator('.studio-function').first().click();
             await pop.locator('[name=sim-e]').fill('11'); await pop.locator('[name=sim-e]').press('Enter');
             await page.getByText('Šajā mērogā režģa līnijas ir ik pēc 2 km').waitFor();
             await tab('Druka');

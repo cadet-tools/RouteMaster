@@ -112,7 +112,7 @@
 .go-page a.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .go-page a.btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
 .go-tools{flex-wrap:wrap;gap:8px}
-.go-tools button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.go-tools>button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .go-tools select{flex:1 1 220px;width:auto;min-width:0}
 .go-tools+.go-map{margin-top:10px}
 /* Rezultātu tabulas, posmi un druka */

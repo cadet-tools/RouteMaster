@@ -1,8 +1,8 @@
 'use strict';
 // RouteGo testa vides paraugi (test-env/routego/paraugi) tā, kā tos lieto aprobācijā: viss vienā pārlūkā, ar simulētu GPS un pārtītu laiku.
-// Vajag testa vides būvi: TEST_ENV=routego node test-env/build.mjs <engine.js>; tiešsaistē to palaiž test-env/run-test.cjs. Izdomāti dati.
+// Vajag būvi ar ROUTE_MAP=1 ROUTE_GO_DEMO=1 un īsto dzinēju; tiešsaistē to palaiž test-env/run-test.cjs. Izdomāti dati.
 const assert = require('node:assert/strict'), path = require('node:path');
-const { runAlone } = require('./remote-server.cjs');
+const { createServer, runAlone } = require('./remote-server.cjs');
 const shots = process.env.GO_SHOTS;
 module.exports = async ({ browser, site }) => {
     const errors = [], context = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true }); context.setDefaultTimeout(+process.env.GO_WAIT || 15000);
@@ -16,7 +16,7 @@ module.exports = async ({ browser, site }) => {
     await page.goto(site); await page.evaluate(() => localStorage.setItem('route-suite:v1:master', JSON.stringify({ version: 1, activities: [{ id: 'mana', name: 'Mana', groups: ['g'] }], groups: [{ id: 'g', name: 'Mana grupa' }], people: [], final: {} })));
     await page.goto(site + 'routego/paraugi/'); await look(page, 'sakums');
     await page.locator('[data-demo=prepare]').click(); await page.getByText('Paraugi ir gatavi', { exact: true }).waitFor({ timeout: 60000 });
-    assert.equal(await page.locator('[data-demo-course]').count(), 6); await look(page, 'gatavs');
+    assert.equal(await page.locator('[data-demo-course]').count(), 8); await look(page, 'gatavs');
 
     let runner = null;
     const start = async (kind, name) => {
@@ -51,6 +51,12 @@ module.exports = async ({ browser, site }) => {
     await move('32', 0, 12); await runner.locator('[data-run=gps]').click(); await runner.getByText('32 ir atzīmēts').waitFor();
     await move('F', 0, 5); await runner.locator('[data-run=gps]').click(); await runner.getByRole('heading', { name: 'Distance pabeigta' }).waitFor(); await runner.getByText('Rezultāts nosūtīts').waitFor();
 
+    // 2A. distance: KP atzīme pievienojas pati, starts un finiss ar pogu.
+    await start('auto', 'Testa Sestais'); await move('31', 45, 5); await runner.getByText('Līdz punktam 31: 45 m').waitFor();
+    await move('31', 20, 5); await runner.getByText('atzīme pievienosies pati').waitFor(); await look(runner, 'gps-auto'); await runner.getByText('31 ir atzīmēts').waitFor({ timeout: 30000 });
+    await move('32', 0, 12); await runner.getByText('32 ir atzīmēts').waitFor({ timeout: 30000 }); await move('F', 0, 5); await runner.waitForTimeout(10000); assert.equal(await runner.getByRole('heading', { name: 'Distance pabeigta' }).count(), 0, 'finišu apstiprina dalībnieks');
+    await runner.locator('[data-run=gps]').click(); await runner.getByRole('heading', { name: 'Distance pabeigta' }).waitFor(); await runner.getByText('Rezultāts nosūtīts').waitFor();
+
     // 5. distance: kavējuma sods un neapmeklēts KP, tad diskvalifikācija otrajā mēģinājumā.
     const later = async () => { const load = runner.waitForEvent('load'); await runner.getByRole('button', { name: 'Pārtīt laiku par 5 min' }).click(); await load; await runner.locator('#sim').waitFor(); };
     const finish = async () => { await sign('time', 'F'); await runner.getByRole('dialog').getByRole('button', { name: 'Beigt' }).click(); await runner.getByRole('heading', { name: 'Distance pabeigta' }).waitFor(); await runner.getByText('Rezultāts nosūtīts').waitFor(); };
@@ -60,6 +66,10 @@ module.exports = async ({ browser, site }) => {
     const row = name => master.locator('[data-go-result]', { hasText: name }).innerText();
     // 5 punkti − 5 par kavējumu (5 līdz 6 min pie 1 min) − 2 par KP: ne zem nulles.
     assert.match(await row('Testa Trešais'), /1 \/ 2[\s\S]*0 \/ 10/); assert.match(await row('Testa Ceturtais'), /Diskvalificēts/); assert.match(await row('Testa Otrais'), /2 \/ 2[\s\S]*Pabeigts/);
+
+    // 5A. distance: pēc 31 pulkstenis stāv, un neto laiks ir par 5 minūtēm mazāks.
+    await start('calm', 'Testa Septītais'); await sign('calm', '31'); await runner.locator('[data-run=neutral]').getByText('Neitrālais laiks').waitFor(); await later(); await runner.locator('.go-clock').waitFor();
+    await sign('calm', '32'); await runner.getByText('32 ir atzīmēts').waitFor(); await sign('calm', 'F'); await runner.getByText('Kopā ar neitrālo laiku').waitFor(); await runner.getByText('Rezultāts nosūtīts').waitFor(); await look(runner, 'neitralais');
 
     // 4. distance: izdomātie rezultāti un vietas vadītāja skatā.
     const [leader] = await Promise.all([context.waitForEvent('page'), card('score').locator('[data-demo=leader]').click()]); await leader.locator('#results tbody tr').nth(5).waitFor(); await look(leader, 'rogainings');
@@ -72,6 +82,7 @@ module.exports = async ({ browser, site }) => {
     await runner.locator('input[type=file]').setInputFiles({ name: 'karte.routemap.json', mimeType: 'application/json', buffer: require('node:fs').readFileSync(await file.path()) }); await runner.locator('[data-run=start]:enabled').click({ timeout: 60000 }); await runner.getByText('Starts atzīmēts').waitFor();
     await runner.getByRole('button', { name: 'Atvērt karti' }).click(); await runner.locator('.go-map .leaflet-marker-icon, .go-map svg').first().waitFor(); await move('34', 0, 5); await runner.locator('[data-run=gps]').click(); await runner.getByText('34 ir atzīmēts').waitFor();
     // Instrumenti: poga katram atļautajam; vieta paliek pēc atzīmes.
+    await runner.locator('[data-tool=reader]').selectOption('5000');
     for (const id of ['compass', 'coordinateScale', 'ruler', 'protractor']) { await runner.locator(`[data-tool=${id}]`).click(); await runner.locator(`[data-tool=${id}][aria-pressed=true]`).waitFor(); }
     await runner.locator('[data-tool=method]').selectOption({ index: 1 }); for (const id of ['compass', 'ruler', 'protractor']) await runner.locator(`[data-tool=${id}]`).click(); await look(runner, 'attels');
     await move('35', 0, 5); await runner.locator('[data-run=gps]').click(); await runner.getByText('35 ir atzīmēts').waitFor(); await runner.locator('[data-tool=coordinateScale][aria-pressed=true]').waitFor(); assert.equal(await runner.locator('[data-tool=ruler]').getAttribute('aria-pressed'), 'false');
@@ -92,4 +103,9 @@ module.exports = async ({ browser, site }) => {
     assert.deepEqual(errors, []);
     console.log('go-demo: OK');
 };
-if (require.main === module) runAlone(module.exports);
+// Vietējā būvē (ROUTE_GO_DEMO=1) serveri dod īstais Code.gs atmiņā; testa adresē atbild tās pašas serveris.
+if (require.main === module) runAlone(async ({ browser, site }) => {
+    const server = createServer(), newContext = browser.newContext;
+    browser.newContext = async options => { const context = await newContext(options); await server.mock(context); return context; };
+    await module.exports({ browser, site });
+});

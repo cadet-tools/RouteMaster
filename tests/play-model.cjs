@@ -2,7 +2,7 @@
 // RoutePlay loģika bez pārlūka: datu versijas, neitrālais laiks, posmi, vietas, CSV, darbības, pulkstenis, kompass un kartes saite. Izdomāti dati.
 const assert = require('node:assert/strict'), { webcrypto } = require('node:crypto');
 globalThis.crypto ??= webcrypto;
-const model = require('../apps/go/model.js'), analysis = require('../apps/go/analysis.js'), compass = require('../apps/play/compass.js'), link = require('../apps/play/map-link.js'), answers = require('../apps/action-demo/answers.js'), demo = require('../apps/action-demo/tasks.js');
+const model = require('../apps/go/model.js'), analysis = require('../apps/go/analysis.js'), compass = require('../apps/play/compass.js'), link = require('../apps/go/map-link.js'), answers = require('../apps/action-demo/answers.js'), demo = require('../apps/action-demo/tasks.js');
 const names = ['S', '31', '32', '33', 'F'];
 const snapshot = { points: names.map((n, i) => ({ id: 'p' + n, name: n, legend: '', notes: '', code: '', pos: { space: 'wgs84', lat: 56.95 + i / 1000, lng: 24.1 } })), routes: [{ id: 'rt', name: 'A', pointIds: names.map(n => 'p' + n) }], source: { georef: 'georeferenced' } };
 const make = (rules = {}, stops = {}) => { const c = model.newCourse({ name: 'Paraugs', published: { projectId: 'm', id: 'v', snapshot }, routeId: 'rt', now: '2030-01-01T10:00:00.000Z', rules }); for (const s of c.stops) Object.assign(s, stops[s.pointId.slice(1)]); return model.validateCourse(c); };
