@@ -42,6 +42,7 @@ Sāc ar [AGENTS.md](AGENTS.md): kas ir apstiprināts, ko nedrīkst sabojāt, kā
 | Kartes | [docs/MAP-INTEGRATION.md](docs/MAP-INTEGRATION.md), [docs/ROUTEMAP-MODEL.md](docs/ROUTEMAP-MODEL.md), [docs/ROUTEWRITE-MAP.md](docs/ROUTEWRITE-MAP.md) |
 | Kartītes | [docs/CARD-COLUMNS.md](docs/CARD-COLUMNS.md), [docs/CARD-PREPARE.md](docs/CARD-PREPARE.md) |
 | Aprobācijas, lēmumi, atvērtie defekti, idejas | [docs/APROBACIJA.md](docs/APROBACIJA.md) |
+| Darba pārņemšana jebkuram pilnvarotam izstrādātājam | [docs/HANDOVER.md](docs/HANDOVER.md), RouteLab: [docs/ROUTELAB-STATUS.md](docs/ROUTELAB-STATUS.md) |
 | Plānotie moduļi | [docs/ROUTEDEMO-ROUTETOOLS.md](docs/ROUTEDEMO-ROUTETOOLS.md), [docs/ROUTEGO-ROUTELAB.md](docs/ROUTEGO-ROUTELAB.md) |
 | Datu objekti un formātu versijas | [docs/ROUTE-DATA-CONTRACTS.md](docs/ROUTE-DATA-CONTRACTS.md) |
 | Produkta mērķis | [docs/PRODUCT-CONCEPT.md](docs/PRODUCT-CONCEPT.md), [docs/ACCOUNTS-LICENSING.md](docs/ACCOUNTS-LICENSING.md) (plāns) |

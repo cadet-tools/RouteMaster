@@ -1,5 +1,11 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · RouteLab: darba pārņemšanas sistēma (zars `claude/project-thread-vvah3j`)
+
+- No Studio `92ce0fd` bez izmaiņām pārņemts `scripts/handover.mjs`, tests, darbplūsma un [HANDOVER.md](HANDOVER.md); `AGENTS.md` rindkopa «Pārņemšana». RouteLab kartīte: `handover/route-lab.json`.
+- STATUS lapa salīdzināta ar kodu; tajā ir būve no nulles. Pārbaudīta tukšā mapē tikai no GitHub.
+- **Atvērts**: vienotā pāreja uz 0.42.0 un praktiskā aprobācija.
+
 ## 2026-12-30 · RouteLab: Studio karte, RouteWrite pārbaude, nosūtīšana (zars `claude/project-thread-vvah3j`)
 
 - **Studio karte uzdevumos**: vadītājs izvēlas karti un vietu; uzdevums nes savu attēlu ar kontrolsummu, tāpēc vēlākas izmaiņas Studio izdotu darbu neskar.

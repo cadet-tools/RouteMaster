@@ -1,0 +1,74 @@
+{
+  "module": "RouteLab",
+  "repository": "cadet-tools/RouteMaster",
+  "branch": "claude/project-thread-vvah3j",
+  "commit": "d29cd98",
+  "pr": "PR 99 (melnraksts)",
+  "engine": "0.32.0",
+  "dependsOn": [
+    "RouteTools un RouteDemo (zars claude/project-thread-8yfqub: instrumentu komplekts, mācību saturs, apzīmējumi, tāfeles paka)",
+    "RouteMap Studio (kartes, dzinējs, integrācijas bāze)"
+  ],
+  "testEnvironment": {
+    "url": "https://routelab-tests.cadet-latvia.workers.dev",
+    "start": "Push ar koda izmaiņām šajā zarā: .github/workflows/routelab-env.yml testē, izvieto un pārbauda tiešsaistē (dokumentu izmaiņas neizvieto). Vietējā būve no nulles: docs/ROUTELAB-STATUS.md, 10. sadaļa"
+  },
+  "access": [
+    "Rakstīšana repozitorijā cadet-tools/RouteMaster (īpašnieks)",
+    "Lasīšana privātajā repozitorijā cadet-tools/virtual-compass-v2 (īpašnieks): vajag dzinējam un tāfeles pakai; bez tās strādā tikai daļa testu",
+    "Testa vides piekļuves frāze (īpašnieks pasaka privāti), lai atvērtu testa adresi; GitHub darbplūsmās tā jau ir kā noslēpums"
+  ],
+  "status": "docs/ROUTELAB-STATUS.md",
+  "done": [
+    "Posmi L1–L7: teorija, treniņi, pašpārbaude, uzdotie darbi, vadītāja lapa, rezultāti, CSV, saņemšana RouteMaster",
+    "Studio kartes apgabals uzdevumā, oriģinālā karte netiek mainīta",
+    "Kontrolēta darba datne bez atbildēm, sēklas un vērtēšanas datiem",
+    "Rezultāta nosūtīšana caur esošo RouteMaster iesūtni, serveris V12 nav mainīts",
+    "Pāreja uz formālo RouteWrite pārbaudi",
+    "Atsevišķa testa adrese ar automātisku izvietošanu",
+    "Sagatavots vienotajai pārejai: engine.modules/route-lab.json, būves ielāps der arī RouteGo un RoutePlay failiem, vietējs izmēģinājums ar 0.42.0"
+  ],
+  "open": [
+    "Vienotā pāreja uz dzinēju 0.42.0 kopā ar RouteTools un RouteDemo: gaida Studio apstiprinājumu un īpašnieka atļauju apvienot Studio kodu; soļi docs/ROUTELAB-STATUS.md 13. sadaļā",
+    "Pēc pārejas izdzēst stretch() failā apps/lab/task.js un tests/engine/route-lab.json",
+    "Īpašnieka praktiskā aprobācija: 11 soļi docs/ROUTELAB-STATUS.md 11. sadaļā",
+    "Servera termiņu kontrole: priekšlikums docs/ROUTELAB-SERVER.md, šajā laidienā netiek darīts"
+  ],
+  "knownIssues": [
+    "Piekļuves kods ir demonstrācija: termiņu pārbauda ierīce, nevis serveris",
+    "Tiešsaistes testa daļa offline vienreiz neizgāja (Failed to fetch, tests/route-tools.cjs:172), atkārtojot zaļa; cēlonis nav atrasts",
+    "route-lab daļa strict var neiekļauties 12 sekundēs, ja vienlaikus iet citi pārlūka testi",
+    "Ceļveža testam vajag ROUTE_DEMO_PACK, citādi ieteikumu frāze neiziet",
+    "Nav pārbaudīts: īsts telefons, druka uz papīra, kamera, Google Drive starp divām ierīcēm, īsts LVM kartes serveris, pilnais testu komplekts"
+  ],
+  "tests": [
+    {
+      "command": "node tests/route-lab.cjs",
+      "result": "Visas 9 daļas iziet ar 0.32.0, arī tukšā mapē tikai no GitHub",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "node tests/route-lab-guide.cjs (ar ROUTE_DEMO_PACK)",
+      "result": "Iziet ar 0.32.0",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "node tests/route-tools.cjs; node tests/route-demo.cjs; node tests/tools-matrix.cjs; node tests/sync-merge.cjs",
+      "result": "Iziet ar 0.32.0 (221 mērījums)",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "node scripts/engine.mjs check <engine.js 0.42.0> --board <paka> RouteLab RouteTools sync-merge",
+      "result": "Iziet vietējā izmēģinājumā kopā ar 444db61 un Studio bd09189; šajā zarā skripta vēl nav",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "node tests/handover.cjs",
+      "result": "Iziet",
+      "date": "2026-12-30"
+    }
+  ],
+  "next": "Kad Studio Issue 100 ir apstiprinājis 0.42.0 un īpašnieks atļāvis apvienot Studio kodu: izpildīt docs/ROUTELAB-STATUS.md 13. sadaļas 3. punktu pēc kārtas. Līdz tam: labot īpašnieka aprobācijas piezīmes par L01–L03 no Issue 100",
+  "work": "active",
+  "updated": "2026-12-30"
+}

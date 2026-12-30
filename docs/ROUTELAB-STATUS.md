@@ -2,6 +2,8 @@
 
 Atjaunots 2026-12-30. Zars `claude/project-thread-vvah3j`. Uzdevums: RouteLab pamatfunkcionalitāte (posmi L1–L7). **Stāvoklis:** izstrādāts un automātiski pārbaudīts; praktiski nav pārbaudīts; nav publicēts. Bez īpašnieka apstiprinājuma neapvieno ar `main` un nepublicē.
 
+**Pārņem darbu?** Kārtība visiem moduļiem: [HANDOVER.md](HANDOVER.md). Īsais stāvoklis un nākamais solis: kartīte `handover/route-lab.json`. Būve no nulles šim zaram: 10. sadaļa.
+
 ## 1. Fiksētā bāze
 
 | Kas | Vērtība |
@@ -9,7 +11,7 @@ Atjaunots 2026-12-30. Zars `claude/project-thread-vvah3j`. Uzdevums: RouteLab pa
 | RouteMaster | `f0aa9684ab0d35deabcc22a2384ee2920ae025b0` (zars `claude/project-thread-8yfqub`, PR 97); 2026-12-29 saskaņoti pārņemts `00f26b2` (apzīmējumi, teorija, pielaides) |
 | virtual-compass-v2 | `bfd2672f4a63523c47553495f25a0c0d4459ef94` (PR 48) |
 | Dzinējs | 0.32.0, SHA-256 kā `engine.lock.json`; no avota pārbūvēts un sakrīt |
-| Tāfeles pakotne | kā `demo.lock.json`; pārbūvēta un sakrīt |
+| Tāfeles pakotne | kā `demo.lock.json`; no tā paša V2 commit pārbūvēta un sakrīt |
 
 PR 97 paliek atsevišķi apstiprināms: RouteLab ir atsevišķs zars virs tā. Atgriešanās punkts ir bāzes commit; ja RouteLab nevajag, šo zaru vienkārši neapvieno.
 
@@ -91,7 +93,7 @@ Visi formāti ir **priekšlikums** (L8 vēl atvērts); lauki aprakstīti [ROUTE-
 | Noteicēja izvēle: `tools.setReader`, `scales.readerForScale` | `resize()` failā `apps/lab/task.js` | ja dzinējā `setReader` nav (0.32.0), zīmējumu mērogo rezerves funkcija `stretch()`; pēc pārejas to izdzēš |
 | `cartography` | `symbols-studio.js` | [LEARNING-SYMBOLS.md](LEARNING-SYMBOLS.md) |
 
-**Jauns instruments dalībniekam pats neparādās.** Kartē ir tikai tie no `TOOLS` (`model.js`), ko vadītājs atzīmējis. Lai jaunu instrumentu varētu atļaut, to pievieno `TOOLS`; noklusējumā un jau izdotos darbos tā nav.
+**Jauns instruments dalībniekam pats neparādās.** Kartē ir tikai tie no `TOOLS` (`model.js`), ko vadītājs atzīmējis. `TOOLS` nāk no dzinēja reģistra, ja tāds ir (ar 0.32.0 ir parastie četri); noklusējumā un jau izdotos darbos tā nav.
 
 **Izdotie darbi.** Noteikumi, instrumentu saraksts, ģeneratora versija un apzīmējumu izdevums ir pašā uzdevumā, tāpēc dzinēja maiņa tos nemaina.
 
@@ -105,17 +107,33 @@ Visi formāti ir **priekšlikums** (L8 vēl atvērts); lauki aprakstīti [ROUTE-
 | `trainer.js`, `terrain.js`, `apps/route-tools/kit.js` | neobligāti parametri | mazs |
 | `apps/guide/content.js`, `guide.js`, `tests/guide.cjs` | trīs scenāriji, lapa `routelab-lead` | vidējs: papildina visi zari |
 | `scripts/build-test-site.mjs` | `ROUTE_LAB=1` | vidējs |
-| `intake.js`, `entry.js`, `backup.js`, `merge.js`, `family.js` | **avots nav mainīts**: ielāps ir `patch` failā `scripts/lab-build.mjs` | RouteGo zars tos pašus failus maina tieši; ja teksts vairs nesakrīt, būve apstājas. Apvienojot ielāpu ieraksta avotā |
+| `intake.js`, `entry.js`, `backup.js`, `merge.js`, `family.js` | **avots nav mainīts**: ielāps ir `patch` failā `scripts/lab-build.mjs` | ielāps der arī RouteGo, RoutePlay un Studio zaru failiem (pārbaudīta uzlikšana un sintakse 2026-12-30); ja teksts vairs nesakrīt, būve apstājas. Apvienojot ielāpu ieraksta avotā |
 
 Bez `ROUTE_LAB=1` RouteLab lapu būvē nav. Publiskā būve (bez `ROUTE_TOOLS_DEMO`) pirms ceļveža papildināšanas bija tieši tāda pati kā bāzē (salīdzināti visi faili); tagad atšķiras ceļveža faili, kuros RouteLab scenāriji ir paslēpti. Būvē ar `ROUTE_TOOLS_DEMO=1` atšķiras arī 9. sadaļā minētie kopīgie faili.
 
 ## 10. Būve un testi
 
+Šajā zarā `scripts/engine.mjs` un `docs/ENGINE.md`, ko min HANDOVER.md, vēl nav (tie nāk ar Studio kodu). Līdz tam dzinēju un tāfeles paku būvē no V2 commit, kas ir 1. sadaļā. Pārbaudīts 2026-12-30 tukšā mapē, tikai no GitHub; abas kontrolsummas sakrīt ar lock failiem.
+
 ```bash
-export ROUTE_MAP=1 ROUTE_TOOLS_DEMO=1 ROUTE_LAB=1 ROUTE_SHORTCODE_URL='' ROUTE_MAP_ENGINE=<engine.js 0.32.0>
+git clone -b claude/project-thread-vvah3j https://github.com/cadet-tools/RouteMaster.git
+git clone https://github.com/cadet-tools/virtual-compass-v2.git   # privāts, vajag lasīšanas piekļuvi
+cd virtual-compass-v2 && git checkout bfd2672
+(cd engine && npm ci && npm run build && sha256sum dist/engine.js)  # = engine.lock.json
+node v2/scripts/build-route-demo.mjs ../pack                        # = demo.lock.json
+cd ../RouteMaster
+export NODE_PATH=$(npm root -g) ROUTE_DEMO_PACK=$PWD/../pack         # vajag globālu playwright, skat. HANDOVER.md
+export ROUTE_MAP_ENGINE=$PWD/../virtual-compass-v2/engine/dist/engine.js
+```
+
+Tad būve un testi:
+
+```bash
+export ROUTE_MAP=1 ROUTE_TOOLS_DEMO=1 ROUTE_LAB=1 ROUTE_SHORTCODE_URL=''
 node scripts/build-test-site.mjs <tukša mape>/RouteMaster
 node tests/route-lab.cjs                       # viss
-ROUTE_LAB_ONLY=strict node tests/route-lab.cjs # viena daļa
+ROUTE_LAB_ONLY=strict node tests/route-lab.cjs # viena daļa: training reader cycle strict maps small offline remote
+node tests/route-lab-guide.cjs                 # ceļvedis; vajag ROUTE_DEMO_PACK
 ```
 
 | Pārbaude | Rezultāts 2026-12-29 |
@@ -125,6 +143,8 @@ ROUTE_LAB_ONLY=strict node tests/route-lab.cjs # viena daļa
 | `guide`: RouteLab, RouteTools un daļa RouteDemo scenāriju, ieteikumu frāzes | zaļi; pārējie scenāriji nav atkārtoti |
 | 2026-12-30: `route-lab.cjs` ar jaunajām daļām `maps` (Studio karte, pagriezta kalibrēta un tiešsaistes) un `remote` (iesūtne ar īsto `Code.gs` atmiņā); `route-lab-guide.cjs` | zaļi; ceļvedim vajag arī tāfeles pakotni (`ROUTE_DEMO_PACK`), jo ieteikumu slieksnis atkarīgs no scenāriju skaita |
 | Pilnais komplekts (`module-flow`, `baseline` testi) | **nav palaists** |
+| 2026-12-30: `route-tools`, `route-demo` ar tāfeli, `tools-matrix` (221 mērījums), `sync-merge` ar 0.32.0 | zaļi. `route-lab` daļa `strict` vienreiz neiekļāvās laikā, kad visi testi gāja vienlaikus; atsevišķi zaļa |
+| Testa adrese, 2026-12-30, commit `e843c82` | daļa `offline` pirmajā reizē neizgāja (`Failed to fetch`, `tests/route-tools.cjs:172`), atkārtojot zaļa, vietēji 16 no 16; cēlonis nav atrasts |
 | Īsts telefons, papīrs, kamera ar QR, instalēta lietotne, Google Drive starp divām ierīcēm | **nav pārbaudīts** |
 
 ## 11. Aprobācijas instrukcija

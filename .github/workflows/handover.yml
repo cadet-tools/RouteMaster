@@ -1,0 +1,26 @@
+# Vai katru moduli var pārņemt tikai no GitHub (docs/HANDOVER.md). Izvietošanu neaptur; noslēpumus nelieto.
+name: Pārņemšana
+on:
+  push:
+    branches: ['claude/**', 'integration/**']
+    paths-ignore: ['baseline/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: handover-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  handover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: node tests/handover.cjs
+      - run: node scripts/handover.mjs check
