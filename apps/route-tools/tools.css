@@ -68,3 +68,4 @@
 .rtool-canvas .leaflet-bar.leaflet-bar a.leaflet-disabled{color:var(--muted);opacity:.6}
 .rtool-canvas .leaflet-control-scale.leaflet-control-scale .leaflet-control-scale-line{background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--ink);border-color:var(--muted);text-shadow:none;font-size:12px;font-weight:600;padding:1px 6px 2px}
 .rtool-canvas .leaflet-control-attribution.leaflet-control-attribution{background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--muted)}
+.rtool-look{width:min(380px,calc(100vw - 24px));--vci-panel-accent:var(--accent);--vci-panel-surface:var(--surface)}

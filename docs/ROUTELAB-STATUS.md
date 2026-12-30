@@ -77,7 +77,7 @@ Visi formāti ir **priekšlikums** (L8 vēl atvērts); lauki aprakstīti [ROUTE-
 
 ## 8. Kopīgais dzinējs
 
-**Noteikums** (īpašnieka lēmums 2026-12-30): kopīgais dzinējs ir vienīgais avots instrumentu grafikai, aprēķiniem, mērogiem un apzīmējumiem. RouteLab ir tikai konfigurācija un adapteri. `engine.lock.json` RouteLab zarā nemaina; pāreja notiek Studio koordinētajā posmā, un kopīgo pārņemšanas procesu veido RouteTools un RouteDemo pavediens.
+**Noteikums** (īpašnieka lēmums 2026-12-30): kopīgais dzinējs ir vienīgais avots instrumentu grafikai, aprēķiniem, mērogiem un apzīmējumiem. RouteLab ir tikai konfigurācija un adapteri. `engine.lock.json` RouteLab zarā nemaina; pāreja notiek Studio koordinētajā posmā, un to pārbauda ar kopīgo procesu.
 
 **Gatavība.** `tests/route-lab.cjs` pilnībā iziet ar 0.32.0 (pašreizējais) un vietējā būvē ar 0.39.1 (V2 `73303f6`, SHA-256 `a7a20b8c…`, tas pats, kas Studio zarā `9606027`).
 
@@ -92,7 +92,7 @@ Visi formāti ir **priekšlikums** (L8 vēl atvērts); lauki aprakstīti [ROUTE-
 
 **Izdotie darbi.** Noteikumi, instrumentu saraksts, ģeneratora versija un apzīmējumu izdevums ir pašā uzdevumā, tāpēc dzinēja maiņa tos nemaina.
 
-**Regresijas komplekts pēc katras dzinēja maiņas:** `route-lab.cjs` (visas daļas), `route-tools.cjs`, `tools-matrix.cjs`, `route-demo.cjs`, `guide.cjs`, `sync-merge.cjs`, `branding.cjs`. Dzinēju norāda ar `ROUTE_MAP_ENGINE=<engine.js>`; nepiesaistītu versiju vietējai pārbaudei ar `ROUTE_MAP_ENGINE_UNPINNED=1`. Ja kāda daļa neiziet, `engine.lock.json` paliek iepriekšējais.
+**Jaunas versijas pārbaude** ir kopīgais process [ENGINE-CHECK.md](ENGINE-CHECK.md); RouteLab prasības un pilnais komplekts ir `tests/engine/route-lab.json`. Ātri tikai RouteLab: `node scripts/engine-check.mjs <mape> --module route-lab`. Ja kaut kas neiziet, paliek iepriekšējais dzinējs. `--accept` drīkst tikai koordinētajā posmā.
 
 ## 9. Kopīgie faili un konfliktu riski
 

@@ -6,12 +6,13 @@ on:
     paths-ignore: ['docs/**', '**.md']
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: routedemo-env
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       TEST_ENV: demo
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -34,6 +35,20 @@ jobs:
           node test-env/engine.mjs "$RUNNER_TEMP/engine.js"
           node test-env/demo/pack.mjs "$RUNNER_TEMP/board"
           ROUTE_DEMO_PACK="$RUNNER_TEMP/board" node test-env/build.mjs "$RUNNER_TEMP/engine.js"
+      # Jaunu dzinēju vai tāfeli izvieto tikai pēc visu moduļu testiem; ja tie neiziet, vidē paliek iepriekšējā versija (docs/ENGINE-CHECK.md).
+      # Salīdzina ar pēdējo sekmīgo izvietošanu, lai neizturējusi versija netiktu cauri ar nākamo commit.
+      - name: Pārlūks testiem
+        run: npm install --no-save --no-package-lock playwright@1.58.2
+      - name: Dzinēja maiņas pārbaude
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/routedemo-env.yml/runs?branch=$GITHUB_REF_NAME&status=success&per_page=1" -q '.workflow_runs[0].head_sha // ""')
+          if [ -n "$last" ] && git diff --quiet "$last" HEAD -- engine.lock.json demo.lock.json; then echo "Dzinējs un tāfele nav mainīti kopš $last."; exit 0; fi
+          export ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium)
+          status=0; node scripts/engine-check.mjs --engine "$RUNNER_TEMP/engine.js" --board "$RUNNER_TEMP/board" --report "$RUNNER_TEMP/engine.md" || status=$?
+          if [ -f "$RUNNER_TEMP/engine.md" ]; then cat "$RUNNER_TEMP/engine.md" >> "$GITHUB_STEP_SUMMARY"; fi
+          exit $status
       - name: Izvietošana
         id: deploy
         run: |
@@ -50,6 +65,5 @@ jobs:
         env:
           SITE: ${{ steps.deploy.outputs.url }}
         run: |
-          npm install --no-save --no-package-lock playwright@1.58.2
           export ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium)
           for test in route-tools route-demo; do node test-env/run-test.cjs "$SITE" "tests/$test.cjs"; done

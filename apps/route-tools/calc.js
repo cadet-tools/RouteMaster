@@ -54,6 +54,8 @@ const routeCalc = (() => {
             const real = from === 'true' ? value : from === 'grid' ? value + convergence : value + declination;
             return { grid: turn(real - convergence), true: turn(real), magnetic: turn(real - declination) };
         },
+        // Meridiānu konverģence vietā: `toGrid` ir dzinēja koordinātas, te ir tikai leņķis starp diviem tuviem punktiem uz meridiāna.
+        convergence(toGrid, { lat, lng }, type) { const [south, north] = [-1e-4, 1e-4].map(by => toGrid({ lat: lat + by, lng }, type)); return Math.atan2(south.e - north.e, north.n - south.n) * 180 / Math.PI; },
         back: degrees => turn(degrees + 180)
     };
 })();
