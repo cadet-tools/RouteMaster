@@ -87,3 +87,4 @@
 .lab-form:not(:has([name=topics][value=topo-symbols]:checked)) .lab-signs{display:none}
 .learn-board{display:block;width:100%;max-width:560px}
 .lab-credit{display:block;padding:3px 8px;font-size:12px;color:var(--muted)}
+.lab a.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}

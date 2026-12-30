@@ -1,5 +1,15 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · RouteLab: Studio karte, RouteWrite pārbaude, nosūtīšana (zars `claude/project-thread-vvah3j`)
+
+- **Studio karte uzdevumos**: vadītājs izvēlas karti un vietu; uzdevums nes savu attēlu ar kontrolsummu, tāpēc vēlākas izmaiņas Studio izdotu darbu neskar.
+- **Pāreja uz formālo pārbaudi**: kurš treniņu apguvis, kartīte RouteCards, RouteWrite saite dalībniekam. Treniņa punktus pārbaudē neieskaita.
+- **Nosūtīšana caur internetu** ar esošo iesūtni, serveri nemainot; servera laiks atklāj nokavētu darbu. Kas vajadzīgs īstai termiņu kontrolei: [ROUTELAB-SERVER.md](ROUTELAB-SERVER.md).
+- **Kontrolēta darba datne**: izņemtas arī pielaides, punkti, grūtība, tēmu izvēle un kartes vieta. Agrāk izdotās datnes paliek derīgas.
+- **Testa adrese** `routelab-tests`, automātiska izvietošana pēc pārbaudēm.
+- **Tests**: `route-lab.cjs` (jaunas daļas `maps`, `remote`), RouteLab ceļvedī Studio karte un pāreja uz formālo pārbaudi. Pārbaudīts ar dzinēju 0.32.0 un vietējā būvē ar 0.41.1.
+- **Atvērts**: dzinēja 0.41.1 pārņemšana, praktiskā aprobācija.
+
 ## 2026-12-29 · RouteLab: pamatfunkcionalitāte (zars `claude/project-thread-vvah3j`)
 
 Virs RouteTools un RouteDemo zara (`f0aa968`); publiskajā būvē nav, ieslēdz tikai `ROUTE_LAB=1`. Stāvoklis, riski un aprobācijas instrukcija: [ROUTELAB-STATUS.md](ROUTELAB-STATUS.md).

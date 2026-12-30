@@ -1,6 +1,6 @@
 # RouteLab stāvoklis un nodošana
 
-Atjaunots 2026-12-29. Zars `claude/project-thread-vvah3j`. Uzdevums: RouteLab pamatfunkcionalitāte (posmi L1–L7). **Stāvoklis:** izstrādāts un automātiski pārbaudīts; praktiski nav pārbaudīts; nav publicēts. Bez īpašnieka apstiprinājuma neapvieno ar `main` un nepublicē.
+Atjaunots 2026-12-30. Zars `claude/project-thread-vvah3j`. Uzdevums: RouteLab pamatfunkcionalitāte (posmi L1–L7). **Stāvoklis:** izstrādāts un automātiski pārbaudīts; praktiski nav pārbaudīts; nav publicēts. Bez īpašnieka apstiprinājuma neapvieno ar `main` un nepublicē.
 
 ## 1. Fiksētā bāze
 
@@ -38,6 +38,7 @@ Tikai demonstrācijai paliek: tāfele, kamera un projektora režīms, nolasījum
 | L3 | 19 ģeneratori (8 esošie, 8 jauni `practical.js`, 3 jauni `symbols-train.js`), četri režīmi, padomi, risinājumi, progress no īstām atbildēm, turpināšana pēc pārlādes |
 | L4 | Četri uzdevumu veidi darba kartē ar dzinēja kompasu, noteicēju, lineālu un transportieri; mērogi 1:10 000–1:50 000; simulētais režģis; noteicēja mērogu un kompasu var pielāgot pats |
 | L5 | Vadītāja lapa `routelab-lead/`: noteikumi, profili, izdošana ar saiti, QR vai datni, rezultāti, tēmu salīdzinājums, CSV, atkārtots treniņš, piekļuves koda paraugs |
+| Pēc L7 (2026-12-30) | Studio karte uzdevumos, pāreja uz RouteWrite pārbaudi, rezultāta nosūtīšana caur RouteMaster iesūtni, testa adrese |
 | L6 | `lab.result`, vērtēšana vadītāja ierīcē, kontrolēts darbs bez atbildēm, saņemšana RouteMaster, kopija un Drive apvienošana (būves ielāps) |
 
 Vadītāja iestatījumi: tēmas, apzīmējumu sistēma, izdevums un grupas, skaits, grūtība, kartes mērogi, režģis, atļautie un obligātie instrumenti, noteicēja mērogs un kompass (automātiski vai pats), vai drīkst mainīt instrumentu iestatījumus, kalkulators, padomi, kļūdas, risinājums, mēģinājumi uzdevumā un darbā, laiks, termiņš, punkti, gaitas un kopsavilkuma rādīšana.
@@ -53,6 +54,8 @@ Vadītāja iestatījumi: tēmas, apzīmējumu sistēma, izdevums un grupas, skai
 | `apps/lab/model.js` | visi noteikumi bez lapas: norise, vērtēšana, progress, izdošana, rezultāts |
 | `apps/lab/task.js`, `run.js`, `form.js`, `store.js`, `main.js` | dalībnieka saskarne un krātuve |
 | `apps/lab/packets.js`, `access.js` | saites un šifrēšana; piekļuves noteikumi |
+| `apps/lab/pictures-db.js` | uzdevumu attēli IndexedDB |
+| `apps/lab-lead/area.js` | Studio kartes izvēle un apgabala attēls no dzinēja drukas plāna; Studio ierakstus tikai lasa |
 | `apps/lab-lead/` | vadītāja lapa; `sheets.js` zīmē kontrolēta darba attēlus; `records.js` pārbauda kopijas ierakstus |
 | `scripts/lab-build.mjs` | būves daļa un RouteMaster ielāps |
 
@@ -63,7 +66,7 @@ Visi formāti ir **priekšlikums** (L8 vēl atvērts); lauki aprakstīti [ROUTE-
 ## 6. Drošība
 
 - **Brīvs treniņš un mācību darbs:** ierīcē ir uzdevums ar datiem, no kuriem atbildi var izrēķināt. Vadītāja ierīce uzdevumu rada no jauna pēc izdotajiem noteikumiem, tāpēc pārveidotu uzdevumu pamana un neieskaita, bet atbildes noskatīšanos novērst nevar.
-- **Kontrolēts darbs:** dalībnieks saņem tekstu, variantus un parastu attēlu. Sēklas, `given`, ģeneratora un atbildes tur nav; tās paliek vadītāja ierīcē. Uzdevumi ar panorāmu nav iekļauti, jo tai vajag pašu azimutu. Ierīce nezina, vai atbilde pareiza, un to arī nerāda.
+- **Kontrolēts darbs:** dalībnieks saņem tekstu, variantus un parastu attēlu. Sēklas, `given`, ģeneratora, atbildes, pielaižu, punktu, grūtības un kartes vietas tur nav; tās paliek vadītāja ierīcē (pārbauda `secret` un `maps` testā `route-lab.cjs`). Uzdevumi ar panorāmu nav iekļauti, jo tai vajag pašu azimutu. Ierīce nezina, vai atbilde pareiza, un to arī nerāda.
 - **Ko tas nenovērš:** palīdzību no malas, svešu ierīci, laika maiņu ierīcē un pāragru datnes nodošanu tālāk. Visiem ir vieni un tie paši uzdevumi.
 - **Rezultāts** ir šifrēts ar izdotā darba atslēgu; to atver tikai ierīce, kurā darbs izdots (vai tās Drive kopija).
 - **Piekļuves kods ir demonstrācija:** termiņu pārbauda tikai ierīce. Īstai lietošanai vajag serveri; noteikumi `access.js` ir tīras funkcijas ar dotu laiku, lai tos varētu pārcelt. Maksas ierobežojumu nav.
@@ -71,8 +74,8 @@ Visi formāti ir **priekšlikums** (L8 vēl atvērts); lauki aprakstīti [ROUTE-
 ## 7. Nav izdarīts
 
 - **Apzīmējumi:** ir treniņi no kopīgās bibliotēkas ([LEARNING-SYMBOLS.md](LEARNING-SYMBOLS.md)): nosaukums pēc zīmes, zīme pēc nosaukuma, grupa, krāsa; vadītājs izvēlas sistēmu, izdevumu un grupas. Pagaidām ir tikai LĢIA 1:50 000, un tās izdevums vēl jāapstiprina īpašniekam. Nav: zīme un objekts dabā (vajag fotogrāfijas ar tiesībām), LĢIA un sporta kartes salīdzinājums un kontrolpunktu leģendas (vajag IOF un LOF sistēmas). Jauna sistēma bibliotēkā izvēlē parādās pati. Zīmju grafiku RouteLab nezīmē. **Īpašnieka lēmums 2026-12-29:** galvenā visai saimei ir Studio bibliotēka (522 SVG zīmes). Adapteris no RouteTools un RouteDemo zara (`d484889`) ir pārņemts; tas ieslēdzas tikai ar dzinēju 0.38, ko maina koordinēti. Izdotie uzdevumi: `lgia-topo50@3` ir iesaldēta (kontrolsumma `route-lab.cjs`); Studio komplektiem uzdevumā ir satura kontrolzīme `symbols.mark`. Ja dalībnieka lietotnē ir cits komplekta saturs, uzdevums neatveras un prasa atjaunot lietotni. Vadītāja ierakstā ir zīmju saraksts bez zīmējumiem (`signs`), ar ko vērtē RouteMaster bez kartes dzinēja; ja saturs tomēr nesakrīt, uzdevums ir «Nevar novērtēt», nevis nepareizs. Trūkstošās zīmes piesaka RouteTools un RouteDemo pavedienam.
-- **Studio karte uzdevumā:** pagaidām tikai izdomātā lapa. Nākamais solis ir `routeSurfaces.studio` lasīšanai ar noteiktu versiju; Studio oriģinālu nemaina.
-- **Attālināta nodošana caur serveri:** rezultātu nodod ar QR, tekstu vai datni. Serverim vajag jaunu `Code.gs` versiju.
+- **Studio karte uzdevumā:** ir četriem uzdevumu veidiem ar instrumentiem. Kartei vajag koordinātas (kalibrēta vai tiešsaistes); kartes tikai ar mērogu sarakstā nav. Tiešsaistes karte pārbaudīta ar aizstātu serveri, jo LVM serveris no izstrādes vides neatbild. Aizliegtu karti (`rights` ir `denied`) nepiedāvā; ja tiesības nav zināmas, vadītāju brīdina.
+- **Īsta termiņu kontrole:** vajag jaunu servera versiju, priekšlikums ir [ROUTELAB-SERVER.md](ROUTELAB-SERVER.md). Nosūtīšana caur internetu jau strādā ar esošo serveri.
 - **RouteAction:** paplašinājuma vieta ir `extend()` ģeneratoriem un `lab.result.answers[]`; pats modulis nav sākts.
 
 ## 8. Kopīgais dzinējs
@@ -120,6 +123,7 @@ ROUTE_LAB_ONLY=strict node tests/route-lab.cjs # viena daļa
 | `route-lab.cjs`: ģeneratori, noteikumi, norise, izdošana, drošība, piekļuve, ielāps; pārlūkā treniņš, noteicējs, pilns cikls, kontrolēts darbs, 360 px, bez interneta | zaļš |
 | `route-tools`, `route-demo` (bez tāfeles), `tools-matrix` (221 mērījums), `sync-merge`, `branding` | zaļi |
 | `guide`: RouteLab, RouteTools un daļa RouteDemo scenāriju, ieteikumu frāzes | zaļi; pārējie scenāriji nav atkārtoti |
+| 2026-12-30: `route-lab.cjs` ar jaunajām daļām `maps` (Studio karte, pagriezta kalibrēta un tiešsaistes) un `remote` (iesūtne ar īsto `Code.gs` atmiņā); `route-lab-guide.cjs` | zaļi; ceļvedim vajag arī tāfeles pakotni (`ROUTE_DEMO_PACK`), jo ieteikumu slieksnis atkarīgs no scenāriju skaita |
 | Pilnais komplekts (`module-flow`, `baseline` testi) | **nav palaists** |
 | Īsts telefons, papīrs, kamera ar QR, instalēta lietotne, Google Drive starp divām ierīcēm | **nav pārbaudīts** |
 
@@ -138,11 +142,16 @@ Vajag vadītāja ierīci un dalībnieka ierīci (telefonu).
 7. **Rezultāti.** Salīdzini tēmas, eksportē CSV, uzdod atkārtošanu, aizsūti kopsavilkumu.
 8. **Piekļuves kods.** Izsniedz uz 5 dienām, atver telefonā, pagarini un atsauc. Termiņa beigas var redzēt, izsniedzot kodu uz 0,001 dienu (ap pusotru minūti).
 
+9. **Sava karte.** RouteMap Studio pievieno kalibrētu karti; RouteLab, «Jauns darbs», izvēlies to, novieto ietvaru, sagatavo datni un izpildi telefonā. Studio karte nedrīkst mainīties; pēc tam pamaini to Studio un pārbaudi, ka izdotais darbs ir tāds pats.
+10. **Caur internetu.** «Jauns darbs», atzīmē nosūtīšanu; telefonā pabeidz un nospied «Nosūtīt vadītājam». RouteMaster rezultāts parādās bez QR.
+11. **Formālā pārbaude.** Darba skatā izveido kartīti RouteCards, sāc to, ielīmē RouteWrite saiti. Dalībnieks to redz pēc treniņa; treniņa punkti RouteMaster gala rezultātā nedrīkst parādīties.
+
 ## 12. Īpašnieka lēmumi
 
 | Jautājums | Pašlaik izstrādē |
 |---|---|
-| Atsevišķa RouteLab testa adrese | nav; vajag atļauju |
+| Atsevišķa RouteLab testa adrese | atļauta 2026-12-30: https://routelab-tests.cadet-latvia.workers.dev, tā pati frāze |
+| No cik procentiem dalībnieks ir gatavs formālajai pārbaudei | 80 %, tikai ieteikums vadītājam |
 | Kad sākas piekļuves termiņš | no pirmās atvēršanas, vadītājs var izvēlēties uzreiz |
 | Vai iesākto drīkst pabeigt pēc termiņa | jā, ja vadītājs to atstāj ieslēgtu; atsaukts kods aptur |
 | Brīvā režīma robežas | robežu nav, viss brīvais treniņš atvērts |
@@ -153,5 +162,5 @@ Vajag vadītāja ierīci un dalībnieka ierīci (telefonu).
 ## 13. Nākamie soļi
 
 1. Jaunas apzīmējumu sistēmas (IOF, LOF, LĢIA 1:10 000), kad tās ir bibliotēkā: salīdzinājuma un kontrolpunktu leģendu ģeneratori.
-2. Testa adrese pēc atļaujas un praktiskā aprobācija (11. sadaļa).
-3. Studio karte uzdevumā; pēc pārejas uz jauno dzinēju izdzēst `stretch()`.
+2. Praktiskā aprobācija testa adresē (11. sadaļa).
+3. Pāreja uz dzinēju 0.41.1 kopā ar RouteTools un RouteDemo; pēc tās izdzēst `stretch()`.
