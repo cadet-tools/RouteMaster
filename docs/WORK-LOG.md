@@ -1,5 +1,14 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · Instrumentu stūri un rokturi maketa izmērā · 5.19.527
+
+Dzinējs 0.41.1 (`0b9115e` privātajā repozitorijā). Īpašnieks V2 ieraudzīja milzīgus stūrus un bultiņas ārpus tiem.
+
+- **Iemesls**: aizsargi un rokturi bija fiksēti pikseļos. V2 kompass ir uz pusi mazāks par maketu, un lapu vēl palielina ekrāna mērogs. Tagad tie ir vienā attiecībā pret instrumentu uz jebkura ekrāna; pirksta laukums nemainās.
+- Bultiņas arī kustībā paliek aizsargā. Lineāla augšmalā vairs nav otras, ar tuvinājumu augošas līnijas.
+- Panelis «Izskats»: ar peli blīvāks (krāsas 28 px, vienā rindā), telefonā paliek 44 px.
+- Pārbaudes: jauns vienības tests attiecībai un bultiņām, dzinējs 194, pārlūkā 92, skāriens 18; `engine.mjs adopt` 53 no 53.
+
 ## 2026-12-30 · Jaunie instrumenti un viena dzinēja pārņemšanas kārtība · 5.19.526
 
 Dzinējs 0.41.0 (`a431eb1` privātajā repozitorijā). Kārtība: [ENGINE.md](ENGINE.md).

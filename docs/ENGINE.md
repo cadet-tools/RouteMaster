@@ -66,14 +66,14 @@ Telefona kompasa skalai, ko RoutePlay pagaidām zīmē pats, dzinējā ir `mapEn
 
 Katrs zars versiju pārņem pats, savā laikā; vecās būves krātuvē paliek, tāpēc citi neapstājas.
 
-## Gatavība (2026-12-30, dzinējs 0.41.0)
+## Gatavība (2026-12-30, dzinējs 0.41.1)
 
 | Modulis | Dzinējs | Ko lieto |
 |---|---|---|
-| Virtual Compass V2 | 0.41.0, vienmēr no tā paša commit | Viss reģistrs, visa vadība |
-| RouteMap Studio | 0.41.0 | Karte, kalibrēšana, mērogi, druka, apzīmējumi; instrumentus kartē nerāda |
-| RouteCards | 0.41.0 | Instrumentu saraksts vadītāja izvēlei, mērogi |
-| RouteWrite | 0.41.0 | Karte, visi atļautie instrumenti, izskats, metodes |
-| RouteCheck | 0.41.0 | Dzinēju tieši nelieto; testi sargā datu ķēdi līdz vērtējumam |
+| Virtual Compass V2 | 0.41.1, vienmēr no tā paša commit | Viss reģistrs, visa vadība |
+| RouteMap Studio | 0.41.1 | Karte, kalibrēšana, mērogi, druka, apzīmējumi; instrumentus kartē nerāda |
+| RouteCards | 0.41.1 | Instrumentu saraksts vadītāja izvēlei, mērogi |
+| RouteWrite | 0.41.1 | Karte, visi atļautie instrumenti, izskats, metodes |
+| RouteCheck | 0.41.1 | Dzinēju tieši nelieto; testi sargā datu ķēdi līdz vērtējumam |
 | RouteGo, RouteTools, RouteDemo, RouteLab | 0.32.0 savos zaros | Pārņem paši pēc kārtības augstāk |
 | RoutePlay | nav fiksēts | Pārņem pats, kad tam būs karte |
