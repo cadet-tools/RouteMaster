@@ -149,6 +149,9 @@ node tests/route-lab-guide.cjs                 # ceļvedis; vajag ROUTE_DEMO_PAC
 | Testa adrese, 2026-12-30, commit `e843c82` | daļa `offline` pirmajā reizē neizgāja (`Failed to fetch`, `tests/route-tools.cjs:172`), atkārtojot zaļa, vietēji 16 no 16; cēlonis nav atrasts |
 | Kopīgā būve `60addb0`, 0.42.0, 2026-12-30, tukšā mapē tikai no GitHub: `engine.mjs check` RouteLab un `family` | zaļi (3 no 3) |
 | Turpat kā lietotājs: kontrolēts darbs (8 uzdevumi, tikai noteicējs un lineāls, viens nepareizs un viens tukšs) no datnes līdz RouteMaster, CSV, atkārtots un bojāts kods; pāreja uz RouteWrite un formālā darba atsevišķs rezultāts | strādā: 6 / 8, atkārtots kods ierakstu nedubultoja, bojāts noraidīts, datnē un ierīcē atbilžu, sēklas un ģeneratora nav |
+| Savietojamība, 2026-12-30: trīs darbi (vadīts, ar simulēto režģi, kontrolēts; visas tēmas) izdoti un līdz pusei izpildīti būvē ar 0.32.0, pabeigti un saņemti kopīgajā būvē ar 0.42.0 | 19 / 19, 19 / 19 un 17 / 17; neviena atbilde nav zudusi |
+| Kopīgā būve 360 px ekrānā latviski un angliski: 19 uzdevumu veidi un visu tēmu lapas; bezsaiste, turpināšana, piekļuves koda beigas | strādā, nekas netiek nogriezts, neiztulkotu tekstu nav |
+| `route-lab.cjs` daļa `small` | izlabota: agrāk angļu valodu neieslēdza (nepareiza atslēga), tāpēc pārbaudīja tikai latviešu; tagad pārbauda arī neiztulkotus tekstus |
 | Īsts telefons, papīrs, kamera ar QR, instalēta lietotne, Google Drive starp divām ierīcēm | **nav pārbaudīts** |
 
 ## 11. Aprobācijas instrukcija

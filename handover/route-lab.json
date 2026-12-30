@@ -31,6 +31,7 @@
   ],
   "open": [
     "Īpašnieka praktiskā aprobācija kopīgajā integrācijas adresē (Issue 100, B06; soļi arī docs/ROUTELAB-STATUS.md 11. sadaļā)",
+    "Studio aģentam: pārņemt integrācijas zarā izlaboto tests/route-lab.cjs (daļa small); lietotnes kods nav mainīts",
     "Servera termiņu kontrole: priekšlikums docs/ROUTELAB-SERVER.md, šajā laidienā netiek darīts",
     "stretch() un tests/engine/route-lab.json paliek tikai šajā zarā, kamēr te ir 0.32.0; integrācijas zarā stretch() jau ir izņemts"
   ],
@@ -44,7 +45,7 @@
   "tests": [
     {
       "command": "node tests/route-lab.cjs",
-      "result": "Visas 9 daļas iziet ar 0.32.0, arī tukšā mapē tikai no GitHub",
+      "result": "Visas 9 daļas iziet ar 0.32.0; daļa small tagad pārbauda arī angļu valodu",
       "date": "2026-12-30"
     },
     {
