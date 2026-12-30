@@ -1,0 +1,11 @@
+{
+  "sites": { "go": { "ROUTE_MAP": "1", "ROUTE_GO_DEMO": "1" } },
+  "modules": {
+    "RouteGo": {
+      "code": ["apps/go"],
+      "tests": {
+        "go-model": [], "go-analysis": [], "go-flow": ["map:url"], "go-modes": ["map:url"], "go-settings": ["map:url"], "go-rules": ["map:url"], "go-tools": ["map:url"], "go-demo": ["go:url"]
+      }
+    }
+  }
+}

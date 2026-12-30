@@ -28,7 +28,7 @@ const routeMapUI = (() => {
         return node;
     }
 
-    function start({ root, model, store, engine, assets, handOver, simulated = false, source, home = '', group = null, groupLost = false, openNew = false, lang = 'lv' }) {
+    function start({ root, model, store, engine, assets, handOver, simulated = false, source, home = '', group = null, groupLost = false, openNew = false, courseLink = null, lang = 'lv' }) {
         const t = (lv, en) => lang === 'en' ? en : lv;
         const explain = e => { if (!e.code) throw e; return lang === 'en' ? ENGLISH[e.code] || ENGLISH.invalid : e.message; };
         const when = value => new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'lv-LV', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
@@ -329,7 +329,9 @@ const routeMapUI = (() => {
         const allMaps = () => h('a', { href: '#', class: 'map-back' }, routeMapIcon('back'), t('Visas kartes', 'All maps'));
         // Telefonā lapas galvene kartes skatā ir paslēpta, tāpēc ceļš uz RouteMaster ir arī kartes joslā.
         const toMaster = () => home && h('a', { href: home, class: 'map-back map-home', 'aria-label': t('Atpakaļ uz RouteMaster', 'Back to RouteMaster') }, 'RouteMaster');
-        const tabs = tab => h('nav', { class: 'map-tabs', 'aria-label': t('Kartes sadaļas', 'Map sections') }, TABS().map(([id, label]) => h('a', { href: '#' + project.id + (id ? '/' + id : ''), 'aria-current': id === (tab === 'points' ? '' : tab) && 'page' }, id === 'cards' ? [label.slice(0, -' RouteCards'.length), h('span', { class: 'tab-rest' }, ' RouteCards')] : label)));
+        const tabs = tab => h('nav', { class: 'map-tabs', 'aria-label': t('Kartes sadaļas', 'Map sections') }, TABS().map(([id, label]) => h('a', { href: '#' + project.id + (id ? '/' + id : ''), 'aria-current': id === (tab === 'points' ? '' : tab) && 'page' }, id === 'cards' ? [label.slice(0, -' RouteCards'.length), h('span', { class: 'tab-rest' }, ' RouteCards')] : label)),
+            // To pašu maršrutu var lietot arī orientēšanās distancei.
+            courseLink && !readOnly && project.routes.length > 0 && h('a', { class: 'map-use-go', href: courseLink(project.id, currentRoute().id) }, t('Izmantot RouteGo', 'Use in RouteGo')));
         function detail(tab) {
             readOnly = project.status === 'archived';
             const views = { points, versions, cards, print: printView };

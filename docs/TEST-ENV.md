@@ -23,6 +23,18 @@ flowchart LR
 - **Zars:** pašlaik `claude/project-thread-yow1nj`. Ja integrācijas zars mainās, nomaini `branches` darbplūsmā.
 - **Versija:** `5.14.0` vietā ir `5.14.0NNNNN`, kur pēdējie cipari ir izmaiņu skaits. Bez tā atvērtās lapas nepiedāvātu jauno versiju.
 
+## RouteGo adrese
+
+<https://routego-tests.cadet-latvia.workers.dev>, īpašnieka atļauja 2026-12-28. Atsevišķs Worker `routego-tests` tajā pašā Cloudflare kontā.
+
+- To izvieto tikai `.github/workflows/routego-env.yml` no zara `claude/project-thread-ul0i95`. `routemaster-tests` un publisko vidi tas neaiztiek.
+- Lieto to pašu `test-env/` kodu ar `TEST_ENV=routego`: savs `test-env/routego/wrangler.json` un sākumlapa, sava datu glabātuve, vienmēr iebūvētais serveris (īsto testa Apps Script nelieto), bez V2.
+- Piekļuves frāze ir tā pati, bet jāievada atsevišķi. Dalībnieki un izvietotāji to ievada vienreiz, **pirms** iet ārā: bez interneta ieejas lapa nestrādā.
+- Lapa `/RouteMaster/routego/paraugi/` sagatavo gatavas distances un rāda aprobācijas soļus; `sim.js` dalībnieka lapā simulē GPS, ja to ieslēdz paraugu lapā. Abus ieliek tikai būve ar `ROUTE_GO_DEMO=1`, ko ieslēdz `TEST_ENV=routego`.
+- Google sinhronizācija tur nestrādā, jo adrese nav Google klientā.
+- Pieprasījumu kvota ir kopīga visam kontam. Izmaiņas tikai dokumentos neko neizvieto.
+- Atslēgšana: izdzēst darbplūsmu un Cloudflare panelī Worker `routego-tests`.
+
 ## Cloudflare dienas limits
 
 Bezmaksas plānā ir 100 000 pieprasījumu dienā, un to skaita arī par katru lapas failu, jo viss iet caur piekļuves pārbaudi. Kad limits iztērēts, visa vide līdz 00:00 UTC atbild 429, arī īpašniekam. Tāpēc:

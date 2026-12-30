@@ -30,7 +30,7 @@ V1 pirmkods ir V2 repozitorijā (`src/app/`). Publiskajā `virtual-compass` ir t
 | Punktu secības maiņa velkot | V1 `src/app/07-mission-planner-v43.js` | Pārņemts Studio (`apps/map/ui.js`), automātiski pārbaudīts | Praktiskā aprobācija |
 | Ceļu maršrutēšana, pagriezieni | V1 `07-mission-planner-v43.js` (OSRM) | Pārņemts un paplašināts Studio (`apps/map/path.js`): kājām, velosipēds, auto, taisne | Praktiskā aprobācija ar īstu serveri |
 | Augstuma profils | V1 `08-mp4-pro-pack.js` (Open-Meteo) | Pārņemts Studio, kopējās tēmas krāsās, ar kursoru kartē un kāpumu laikā | Praktiskā aprobācija ar īstu serveri |
-| KP leģenda un izvietošanas lapa | VK2 kartes fragments un KP apraksts | Darbojas avotā | Drukas profils Studio; statusu reģistrē RouteGo |
+| KP leģenda un izvietošanas lapa | VK2 kartes fragments un KP apraksts | Darbojas avotā; statuss pārņemts RouteGo zarā | Drukas profils Studio; KP zīmes un statuss ir RouteGo |
 
 V1 leņķis ir īstais azimuts, Studio leņķis ir režģa direkcijas leņķis. Pārnesot skaitļus nesajaukt.
 
@@ -68,21 +68,21 @@ V1 leņķis ir īstais azimuts, Studio leņķis ir režģa direkcijas leņķis. 
 
 | Funkcija | Avots | Statuss | Atlikušais darbs |
 |---|---|---|---|
-| KP reģistrēšana, secības un dublikātu kontrole, laiks | Misija [`index.html`](https://github.com/cadet-tools/misija/blob/d0d0b3436b211e9ccc5e2a56226a54b587fb77c0/index.html): `handleKp`, `registerKp`, `nextKP` | Darbojas avotā | Pārrakstīt uz `go.course` ar `stopId`; Misija pazīst tikai KP, ne pieturu |
-| KP kods, rezultāta pakošana, sods par kavējumu, punkti | Misija [`common.js`](https://github.com/cadet-tools/misija/blob/d0d0b3436b211e9ccc5e2a56226a54b587fb77c0/common.js): `kpCode`, `encodeResult`, `score` | Darbojas avotā | Rezultātam lietot Route šifrēšanu un kvītis |
-| GPS ierašanās ar precizitātes nosacījumu | Misija `index.html`: rādiuss 30 m pēc noklusējuma, 30 s gaidīšana, labākais mērījums | Darbojas avotā | 4. posms; slieksnis [L5](ROUTE-ROADMAP.md#7-lēmumi-kas-vēl-jāpieņem-īpašniekam) |
-| Gatavības pārbaude pirms darba bez tīkla | Misija `offlineCheck`, `sw.js` | Darbojas avotā | Pielāgot Route servisa darbiniekam |
-| Garu datu nodošana ar vairākiem QR | Misija [`transfer.js`](https://github.com/cadet-tools/misija/blob/d0d0b3436b211e9ccc5e2a56226a54b587fb77c0/transfer.js) | Darbojas avotā | Route jau ir `RCS1:` daļas; otru formātu neveidot |
-| Izvietotāja skats: KP, kartes fragments, statuss «Izvietots» | VK2 [`index.html`](https://github.com/cadet-tools/VK2/blob/c0a975ed5c215b1e0409f5035a16ab06e1893c3a/index.html): `drawCrop`, `togglePlaced` | Darbojas avotā | Pārņemt darba kārtību, ne datubāzi |
-| Rinda bez tīkla, kas nepazaudē jaunāku izmaiņu | VK2 `queueControlStatus`, `syncPendingOps` | Darbojas avotā | Pārņemt principu; Supabase daļu neņemt |
-| Kompasa un GPS nolasījuma izlīdzināšana | VK2 `index.html` | Darbojas avotā | Pēc GPS posma |
-| Distanču bibliotēka, kopija ar citu KP kopu | Misija [`library.js`](https://github.com/cadet-tools/misija/blob/d0d0b3436b211e9ccc5e2a56226a54b587fb77c0/library.js) | Darbojas avotā | Kartes un KP paliek Studio |
+| KP reģistrēšana, secības un dublikātu kontrole, laiks | Misija [`index.html`](https://github.com/cadet-tools/misija/blob/d0d0b3436b211e9ccc5e2a56226a54b587fb77c0/index.html): `handleKp`, `registerKp`, `nextKP` | Pārņemts RouteGo zarā | `apps/go/model.js` `mark`, `nextIndex`, uz pieturām |
+| KP kods, rezultāta pakošana, sods par kavējumu, punkti | Misija [`common.js`](https://github.com/cadet-tools/misija/blob/d0d0b3436b211e9ccc5e2a56226a54b587fb77c0/common.js): `kpCode`, `encodeResult`, `score` | Pārņemts RouteGo zarā | Sods un punkti: `score`. Kods: jauns, garāks; pakošanai lieto Route šifrēšanu |
+| GPS ierašanās ar precizitātes nosacījumu | Misija `index.html`: rādiuss 30 m pēc noklusējuma, 30 s gaidīšana, labākais mērījums | Pārņemts RouteGo zarā | `near`, `distance`; 30 s gaidīšanas vietā dalībnieks pats apstiprina. Rādiuss un slieksnis ir distances iestatījumi |
+| Gatavības pārbaude pirms darba bez tīkla | Misija `offlineCheck`, `sw.js` | Pārņemts RouteGo zarā | `apps/go/run/run.js` un savs `sw.js` |
+| Garu datu nodošana ar vairākiem QR | Misija [`transfer.js`](https://github.com/cadet-tools/misija/blob/d0d0b3436b211e9ccc5e2a56226a54b587fb77c0/transfer.js) | Nav ņemts | Lietotas esošās `RCS1:` daļas |
+| Izvietotāja skats: KP, kartes fragments, statuss «Izvietots» | VK2 [`index.html`](https://github.com/cadet-tools/VK2/blob/c0a975ed5c215b1e0409f5035a16ab06e1893c3a/index.html): `drawCrop`, `togglePlaced` | Pārņemts RouteGo zarā | `apps/go/run/run.js`, izvietotāja daļa |
+| Rinda bez tīkla, kas nepazaudē jaunāku izmaiņu | VK2 `queueControlStatus`, `syncPendingOps` | Pārņemts RouteGo zarā | Princips: katram KP jaunākais laiks uzvar (`place`), rezultātu sūta, līdz tas apstiprināts |
+| Kompasa un GPS nolasījuma izlīdzināšana | VK2 `index.html` | Nav ņemts | Kompass ir dzinējā; GPS ņem katru mērījumu ar tā precizitāti |
+| Distanču bibliotēka, kopija ar citu KP kopu | Misija [`library.js`](https://github.com/cadet-tools/misija/blob/d0d0b3436b211e9ccc5e2a56226a54b587fb77c0/library.js) | Pārņemts RouteGo zarā | `apps/go/store.js` `duplicate`; karte un KP paliek Studio |
 
 ## 6. RouteAction
 
 | Funkcija | Avots | Statuss | Atlikušais darbs |
 |---|---|---|---|
-| Skaitlis, intervāls, teksts, norādes, mēģinājumi | Misija `openTask` un `common.js` `taskCheck` | Darbojas avotā | Viena uzdevumu loģika RouteGo un RouteLab |
+| Skaitlis, intervāls, teksts, norādes, mēģinājumi | Misija `openTask` un `common.js` `taskCheck` | Izskatīts | Kas ņemams: [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md#ko-routeaction-pārņems-no-misija) |
 | Uzdevumu paraugi, arī mērogs un kompass | Misija [`tasks.js`](https://github.com/cadet-tools/misija/blob/d0d0b3436b211e9ccc5e2a56226a54b587fb77c0/tasks.js) | Darbojas avotā | Atlasīt |
 | KP ziņas, stāsts, faktu atklāšana, redaktors | Misija [`editor.js`](https://github.com/cadet-tools/misija/blob/d0d0b3436b211e9ccc5e2a56226a54b587fb77c0/editor.js) | Darbojas avotā | Vēlākā kārta |
 

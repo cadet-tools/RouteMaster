@@ -1,17 +1,17 @@
 {
   "module": "RouteGo",
-  "draft": true,
   "repository": "cadet-tools/RouteMaster",
   "branch": "claude/project-thread-ul0i95",
-  "commit": "25a6adc",
+  "commit": "3f03dcd",
   "pr": "PR 94 (melnraksts)",
   "engine": "0.41.1",
   "dependsOn": [
-    "RouteMap Studio"
+    "RouteMap Studio",
+    "kopīgais dzinējs"
   ],
   "testEnvironment": {
     "url": "https://routego-tests.cadet-latvia.workers.dev",
-    "start": "Push uz šo pašu zaru; izvieto moduļa darbplūsma. Lokāli: dzinējs no privātā repozitorija commit, kas ir engine.lock.json, tad ROUTE_MAP=1 ROUTE_MAP_ENGINE=<engine.js> node scripts/build-test-site.mjs <mape>/RouteMaster"
+    "start": "Push uz šo zaru (izņemot tikai dokumentus): .github/workflows/routego-env.yml izvieto un palaiž sešus pārlūka testus. Lokāli: docs/ROUTEGO-STATUS.md 9. sadaļa «Palaišana lokāli»; dzinēja commit ir docs/ENGINE.md. Aprobācijas lapa: /RouteMaster/routego/paraugi/"
   },
   "access": [
     "Rakstīšana repozitorijā RouteMaster (īpašnieks)",
@@ -20,24 +20,37 @@
   ],
   "status": "docs/ROUTEGO-STATUS.md",
   "done": [
-    "G1–G3: distance no Studio, QR, GPS, rogainings, rezultātu tabula",
-    "Dzinējs 0.41.1 un mērogs no Studio"
+    "G1–G3: distance no Studio maršruta, QR, rakstīts kods un GPS, brīva secība, rogainings, komanda, sodi, RouteMaster rezultāti",
+    "GPS atzīme ar roku (noklusējums) vai automātiski; automātiskā pārbaudīta tikai simulācijā",
+    "Mērogs no Studio, instrumenti tikai ar vadītāja atļauju, karte ar failu vai šifrētu saiti",
+    "Neitrālais laiks, KP termiņi, posmu laiki, salīdzināšana, CSV, druka",
+    "Dzinējs 0.41.1; kopīgā izpilde nodota RoutePlay (f581f55, tur cd79bff)",
+    "Aprobācijas paraugi: astoņas distances un 23 soļi"
   ],
   "open": [
-    "Kopīgā integrācija ar Studio un RoutePlay"
+    "Īpašnieka aprobācija G01–G05: īsts telefons, GPS ārā, drukātas zīmes",
+    "Kopīgā integrācija ar Studio un RoutePlay (gaida īpašnieka atļauju)",
+    "Nepabeigta koda nav; wip zara nav"
   ],
   "knownIssues": [
-    "Automātiskais GPS nav pārbaudīts ārā, publiski to nodot nedrīkst",
-    "Nav drukāts uz papīra"
+    "Automātiskais GPS nav pārbaudīts ārā; līdz tam publiski to nodot nedrīkst",
+    "Nav pārbaudīts: iOS Safari un Android Chrome īstā telefonā, druka uz papīra, īsts Google Drive, īsta kartes krātuve",
+    "go-flow vienreiz apstājās testa adresē (50a3a6c), atverot jaunu karti Studio; atkārtots izgāja, cēlonis nav zināms",
+    "Pilnais kopīgais komplekts šajā zarā pēdējoreiz palaists 2026-12-29 un bija sarkans kopīgās daļas dēļ; Studio to izlabojis savā zarā, te labojumi nonāks integrācijā"
   ],
   "tests": [
     {
-      "command": "node scripts/engine.mjs adopt <engine.js>",
-      "result": "visi moduļi iziet; divi slodzē atkārtoti (docs/ROUTEGO-STATUS.md, 6. sadaļa)",
+      "command": "node scripts/engine.mjs adopt <engine.js> --current <iepriekšējais engine.js>",
+      "result": "61 no 61 ar 0.41.1; start-stopped un go-demo izgāja otrajā reizē (docs/ROUTEGO-STATUS.md, 6. sadaļa)",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "Darbplūsma «RouteGo testa vide» (routego-env.yml)",
+      "result": "sekmīga ar f581f55: seši pārlūka testi testa adresē (https://github.com/cadet-tools/RouteMaster/actions/runs/52792258451)",
       "date": "2026-12-30"
     }
   ],
-  "next": "Īpašnieka aprobācija G01–G05, automātiskais GPS obligāti ārā",
-  "work": "active",
+  "next": "Izlasīt jaunos Issue 100 komentārus par G01–G05 un labot tur minēto; ja to nav, gaidīt aprobāciju un integrācijas atļauju, dzinēja versiju nemainot",
+  "work": "free",
   "updated": "2026-12-30"
 }

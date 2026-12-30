@@ -46,7 +46,7 @@ async function login(request, env, server) {
 async function file(request, env, url) {
     // Folders work as on GitHub Pages: /x/ is /x/index.html, /x goes to /x/. No redirect from index.html: service workers
     // may not answer a page with a redirected response.
-    const v2 = url.pathname.startsWith('/v2/'), from = v2 ? env.V2 : env.ASSETS;
+    const v2 = !!env.V2 && url.pathname.startsWith('/v2/'), from = v2 ? env.V2 : env.ASSETS;
     const get = path => { const to = new URL(url); to.pathname = v2 ? path.slice(3) : path; return from.fetch(new Request(to, request)); };
     let response = await get(url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname);
     if (response.status === 404 && !/\.[\w]+$|\/$/.test(url.pathname) && (url.pathname === '/v2' || (await get(url.pathname + '/index.html')).ok))

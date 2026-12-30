@@ -9,7 +9,8 @@ RouteMaster ir Route saime: vienota platforma topogrāfijas un orientēšanās u
 | RouteCards | `/routecards/` | Maršruta kartītes, vērtēšana, uzdevumu sākšana |
 | RouteWrite | `/routewrite/` | Dalībnieka darba vide; konts nav vajadzīgs |
 | RouteCheck | `/routecheck/` | Darbu atšifrēšana, vērtēšana, rezultātu izsniegšana |
-| RouteGo, RouteLab | – | Plānoti, saskarnē redzams «Izstrādē» |
+| RouteGo | `/routego/` | Distances dabā: KP zīmes, atzīmes ar QR vai GPS, rezultāti. Izstrādāts zarā, gaida aprobāciju ([stāvoklis](docs/ROUTEGO-STATUS.md)) |
+| RouteLab | – | Plānots, saskarnē redzams «Izstrādē» |
 | RouteTools, RouteDemo, RouteAction | – | Plānoti: instrumenti, instruktora tāfele, uzdevumi pie kontrolpunktiem |
 
 ## Sākt lietot

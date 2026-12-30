@@ -77,48 +77,92 @@ Piemēri nāk no īpašnieka attīstības plāna. Tie nav importa faili.
 
 | Objekts | Pagaidu nosaukums | Saista | Lasa |
 |---|---|---|---|
-| Distance | `go.course` | Publicētu karti, maršrutu, pieturas, secību, atzīmes veidu, sodus | RouteGo (vadītāja un dalībnieka kopija) |
+| Distance (**ieviests**) | `go.course` | Publicētu karti, maršrutu, pieturas, secību, atzīmes veidu, sodus | RouteGo (vadītāja un dalībnieka kopija) |
 | Distances pietura | `stops[]` | `stopId` ↔ `pointId`; viens KP var būt vairākas pieturas | RouteGo |
 | Darbība pie KP | `action.task` | Uzdevuma ID, versiju, veidu, mēģinājumus, vērtēšanu | RouteAction caur RouteGo vai RouteLab |
 | Treniņa uzdevums | `lab.exercise` | Tēmu, ģeneratora versiju, faktiski ģenerētos datus, rīkus | RouteLab, RouteDemo |
-| Distances rezultāts | `go.result` | Aktivitāti, grupu, mēģinājumu, apmeklējumus, atbildes | RouteMaster |
+| Distances rezultāts (**ieviests**) | `go.result` | Aktivitāti, grupu, mēģinājumu, apmeklējumus, atbildes | RouteMaster |
 | Treniņa rezultāts | `lab.result` | Aktivitāti, grupu, mēģinājumu, visas atbildes | RouteMaster, ja darbs piešķirts |
 | Mācību tēma | `topicId` | Materiālus un ģeneratorus | RouteDemo, RouteLab |
 | Mācību materiāls | `learning.material` | Tēmu, daļas, ģeneratoru, skatus | RouteDemo, RouteLab |
 
-### Distance un rezultāts
+### RouteGo: ieviests zarā, gaida L8 apstiprinājumu
+
+Kods un pārbaude: `apps/go/model.js`, `apps/go/store.js`; paraugi ar pārbaudi: `tests/go-model.cjs`. Glabāšanai un paketēm ir viens pieraksts `schema` un `v`. Nezināms lauks ir kļūda; jaunāku `v` neatver un nedzēš.
+
+| `schema` | Atslēga vai ceļš | Saturs | Kas redz |
+|---|---|---|---|
+| `go.course` | `route-suite:v1:go-course:<id>` | Maināma distance: karte, noteikumi, pieturas, KP kodi | Vadītājs |
+| `go.issue` | `route-suite:v1:go-issue:<id>` | Izdota versija: distances kopija, aktivitāte un grupa, atslēga, dalībnieka uzdevums. Mainās tikai `closed` | Vadītājs |
+| `go.preset` | `route-suite:v1:go-preset:<id>` | Nosaukta noteikumu sagatave bez starta laika | Vadītājs |
+| `go.results` | `route-suite:v1:go-results:<id>` | Šīs versijas rezultāti un izvietošanas stāvoklis | Vadītājs |
+| `go.task` | saite `#go=1&task=` vai īsais kods | Tikai nosaukti lauki, sk. zemāk | Dalībnieks |
+| `go.place` | saite `#go=1&place=` | KP apraksti, marķējums dabā, vadītāja piezīmes, kodu nospiedumi | Izvietotājs |
+| `go.placed` | šifrēti `#go=1&submit=` | Kuri KP izlikti un vai zīme pārbaudīta | Izvietotājs → vadītājs |
+| `go.result` | šifrēti `#go=1&submit=`, QR (`RCS1:` daļas) vai iesūtne | Atzīmes un laiks, bez punktiem | Dalībnieks → vadītājs |
+| – | `routemaster:routego:v1:run:<uzdevums>`, `…:place:<uzdevums>` | Sākts darbs ierīcē | Šī ierīce |
 
 ```json
 {
-  "kind": "go.course", "version": 1, "courseId": "C7", "revision": 2,
-  "map": {"projectId": "M1", "publishedMapId": "P3", "routeId": "R1"},
-  "mode": "order",
+  "schema": "go.course", "v": 1, "id": "go-1a2b", "name": "Meža aplis", "note": "", "status": "active", "revision": 3,
+  "created": "2026-12-28T08:00:00.000Z", "updated": "2026-12-28T09:00:00.000Z", "copiedFrom": null,
+  "map": {"projectId": "map-1", "publishedMapId": "pub-3", "routeId": "rt-1"},
+  "rules": {"mode": "order", "check": "qr", "radiusM": 30, "accuracyM": 15, "durationMin": 60, "limitMin": 0, "penalty": 1, "dqMin": 0,
+    "who": "person", "startBy": "button", "finishBy": "code", "map": "paper", "tools": [],
+    "showNames": true, "showLegend": true, "showRoute": true, "showPosition": false, "showPoints": true, "showClock": true, "showResult": "full", "rank": "points",
+    "codeOk": true, "wrongOrder": "block", "orderPenalty": 0, "earlyFinish": true, "attempts": 0, "openFrom": 0, "openTo": 0,
+    "graceMin": 0, "penaltyEach": 1, "missPenalty": 0, "dqMissing": 0},
   "stops": [
-    {"stopId": "s", "pointId": "start", "role": "start"},
-    {"stopId": "v1", "pointId": "kp1", "method": "qr"},
-    {"stopId": "v2", "pointId": "kp2", "method": "qr", "action": {"id": "a1", "revision": 1}},
-    {"stopId": "f", "pointId": "finish", "role": "finish"}
-  ]
+    {"stopId": "s1", "pointId": "p-start", "role": "start", "points": 0, "note": "", "action": null},
+    {"stopId": "s2", "pointId": "p-1", "role": "control", "points": 1, "note": "Aiz akmens", "action": null, "check": "", "radiusM": 0, "must": false},
+    {"stopId": "s3", "pointId": "p-fin", "role": "finish", "points": 0, "note": "", "action": null}
+  ],
+  "secrets": {"p-1": {"token": "14 zīmes QR kodam", "code": "6 zīmes"}}
 }
 ```
 
 ```json
 {
-  "kind": "go.result", "version": 1,
-  "activity": "A1", "group": "G1", "task": "T1", "pid": "P0001", "attempt": "try001",
-  "courseId": "C7", "revision": 2, "publishedMapId": "P3",
+  "schema": "go.result", "v": 1, "task": "gi-9f8e", "courseId": "go-1a2b", "attempt": "try-77aa", "pid": "K7M2P",
+  "name": "Testa Dalībnieks", "members": [], "started": 1798444800000, "finishSec": 690,
   "visits": [
-    {"stopId": "v1", "elapsedSec": 245, "method": "qr"},
-    {"stopId": "v2", "elapsedSec": 502, "method": "qr"}
+    {"stopId": "s1", "elapsedSec": 0, "method": "button"},
+    {"stopId": "s2", "elapsedSec": 245, "method": "gps", "distanceM": 12, "accuracyM": 8}
   ],
-  "actions": [{"stopId": "v2", "id": "a1", "revision": 1, "try": 1, "answer": "4"}],
-  "finishSec": 690
+  "actions": [], "events": [{"t": 260, "k": "duplicate", "p": 1}], "closed": 1798445490000
 }
 ```
 
-- Apmeklējumu nosaka mēģinājums un pietura; atbildi vēl arī darbības ID un kārtas numurs. Pārlāde nerada jaunu apmeklējumu.
-- Ierašanās un uzdevuma vērtējums ir atsevišķi. Rezerves kods rezultātā redzams kā cita metode.
-- Punktu nosaukumi un pareizās atbildes paliek vadītāja kopijā.
+- `mode`: `order`, `free`, `score`. `check`: `qr`, `gps`, `any`. `method`: `qr`, `code`, `gps`, `button`. QR un koda atzīmei ir `proof`, ko pārbauda vadītāja ierīce.
+- Ja noteikuma vai pieturas lauka nav, tas nozīmē `BASE` vērtību failā `apps/go/model.js`; tās nedrīkst mainīt. Uzdevuma saitē ir tikai lauki, kas no tām atšķiras. Pieturas `check` `""` un `radiusM` 0 nozīmē distances kopējo.
+- `limitMin` 0 nozīmē to pašu, kas `durationMin`; `dqMin` 0 nozīmē bez diskvalifikācijas.
+- `actions` ieraksts: `{stopId, id, revision, try, elapsedSec, status: "open" | "answered" | "skipped", answer}`. RouteGo lapā tukšs; aizpilda RoutePlay.
+- Rezultātu atpazīst pēc `attempt`. Tas pats saturs vēlreiz neko nemaina; cits saturs ar to pašu `attempt` paliek `other`, un to izskata vadītājs.
+- Gala apstiprinājums ir RouteMaster kopīgajā `final` ar atslēgu `aktivitāte:grupa:versija:rezultāts:redakcija`.
+
+**Dalībnieka uzdevumā (`go.task`) ir:** distances nosaukums un apraksts, noteikumi, pieturu secība un vērtības, publiskā atslēga, kodu nospiedumi, kartes atsauce; nosaukumi un apraksti tikai tad, ja vadītājs tos atļauj; koordinātas tikai GPS distancei. **Nav:** kodu, marķējuma dabā, piezīmju, privātās atslēgas, aktivitātes, grupas vai citu dalībnieku datu.
+
+**Drive un kopija:** četras `route-suite:v1:go-*` atslēgas. `go-issue` ir nemainīga; `go-results` apvieno pa rezultātiem un KP; ja vienu distanci mainīja abās ierīcēs, jautā vadītājam.
+
+### RouteGo un RoutePlay: `v` 2 (zarā, gaida īpašnieka apstiprinājumu)
+
+Tie paši `go.*` ieraksti ar papildu laukiem. `v` 2 raksta tikai tad, ja kāda jaunā iespēja lietota; citādi ieraksts ir baits baitā agrākais `v` 1 (`seal` failā `apps/go/model.js`). Agrākā programma `v` 2 neatver un pasaka, ka vajag jaunāku versiju; `v` 1 lasa abas.
+
+| Ieraksts | Jaunie lauki |
+|---|---|
+| `go.course.rules`, `go.preset.rules`, `go.task.r` | `sensorCompass`, `showNext`, `showVisited`, `mapTurn`, `autoGps`, `sound`, `vibrate` (noklusējums `true`), `latePenalty` (1), `declination` (0; grādi uz austrumiem), `mapScale` (0: kā Studio kartei), `reader` (`""`, `manual`, `fixed:25000`, `list:25000,50000`), `calc` ([]). `tools` drīkst būt arī jauni dzinēja instrumenti; tad ieraksts ir `v` 2 |
+| `go.course.stops[]` | `neutralMin` (0), `byMin` (0), `action.must` |
+| `go.task` | `nt` {pietura: neitrālās minūtes}, `lt` {pietura: termiņš}, `ac` {pietura: [uzdevums, redakcija, obligāts 0/1]}, `mp.i` [distances punkts → kartes punkts, −1 nav], `mp.r` {`m`, `a`}: koordinātu noteicēja mēroga noteikums no `reader`, tāds pats kā RouteCards kartītei. Pietura ir kārtas numurs `s` |
+| `go.issue` | `link` {`url`, `key`}: šifrētā kartes faila vieta; `url` drīkst būt tukšs |
+| `go.result` | `visits[].auto`, `actions[].startedSec`, `events[]` ar `k: "time"` un `d` (servera un telefona laika starpība sekundēs) |
+| `go.results.results[]` | `review` {`stopId`: punkti}: vadītāja vērtējums darbībai |
+| `go.placed.placed` | `got`: kad zīme savākta |
+
+- **Neitrālais laiks** ir no pieturas atzīmes līdz nākamajai atzīmei, bet ne vairāk par `neutralMin`. To rēķina no atzīmēm; dalībnieks pulksteni apturēt nevar. Atļauto laiku, kavējumu un termiņus mēra pēc neto laika.
+- **Uzdevuma mērogs** `mp.s` ir skaitlis, pēc kura mēra instrumenti: distances `mapScale`, citādi Studio kartes `view.taskScale`, dalībnieka drukas mērogs vai 25 000; simulētam režģim tikai tā mērogs. Izdotajā versijā tas ir ierakstīts un vairs nemainās. Agrāk izdotās distances paliek ar 25 000.
+- **GPS atzīme** ar `auto: true` ir pievienota pati (`rules.autoGps`). Ja lauka nav, atzīmi apstiprināja dalībnieks. `autoGps` noklusējums ir `false`.
+- **Starta saite ar karti:** `#go=1&task=…&map=<base64url JSON [url, atslēga]>`. Fails ir AES-GCM (12 baitu IV sākumā) no `map.participant-file`; pēc atšifrēšanas to pārbauda `routeTaskMap.accept` pret `mp.h`.
+- **Iesākts darbs** ir tajā pašā `routemaster:routego:v1:run:<uzdevums>`; `ui: "play"` nozīmē, ka to turpina RoutePlay.
 
 ### Darbība
 

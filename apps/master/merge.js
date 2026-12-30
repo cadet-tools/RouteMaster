@@ -140,6 +140,10 @@ const routeMerge = (() => {
                 case 'starts': return [list('id',atom,inside('start')),at('start')];
                 case 'incidents': return [(o,a,b) => ({...a,...b,count:Math.max(a.count,b.count)}),at('incident')];
                 case 'map': case 'map-pub': return [atom,{kind:'map',id:ids[0],refs:[ids[0]]}];
+                // RouteGo: a course and an issued version are whole; results and placed signs of both devices are kept.
+                case 'go-course': case 'go-issue': return [fields({closed:either}),{kind:'course',id:ids[0],refs:[ids[0]]}];
+                case 'go-preset': return [atom,{kind:'setting',id:ids[0],refs:[]}];
+                case 'go-results': return [fields({results:list('id',atom,inside('work')),placed:each(atom,(id,x,at) => at)}),{kind:'work',id:ids[0],refs:[ids[0]]}];
                 case 'master-profile': return [atom,{kind:'profile',id:type,refs:[]}];
                 default: return [either,{kind:'setting',id:type,refs:[]}];
             }

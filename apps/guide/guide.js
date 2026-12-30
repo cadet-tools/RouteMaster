@@ -4,9 +4,9 @@
 const routeGuide = (() => {
     if (window.top !== window) return null;
     const { scenarios: every, planned, needs } = routeGuideContent;
-    const root = document.documentElement.dataset.familyRoot || (/\/(routemap|routecards|routecheck)\//.test(location.pathname) ? '../' : './');
-    const app = /\/routemap\//.test(location.pathname) ? 'r' : /\/routecards\//.test(location.pathname) ? 'c' : /\/routecheck\//.test(location.pathname) ? 'k' : 'm';
-    const hasMap = app === 'r' || (typeof routeFamily !== 'undefined' && !!routeFamily.tools?.find(([name]) => name === 'RouteMap')?.[1]);
+    const root = document.documentElement.dataset.familyRoot || (/\/(routemap|routecards|routecheck|routego)\//.test(location.pathname) ? '../' : './');
+    const app = /\/routemap\//.test(location.pathname) ? 'r' : /\/routecards\//.test(location.pathname) ? 'c' : /\/routecheck\//.test(location.pathname) ? 'k' : /\/routego\//.test(location.pathname) ? 'g' : 'm';
+    const hasMap = app === 'r' || app === 'g' || (typeof routeFamily !== 'undefined' && !!routeFamily.tools?.find(([name]) => name === 'RouteMap')?.[1]);
     const scenarios = every.filter(x => hasMap || x.tool !== 'map'), byId = id => scenarios.find(x => x.id === id), blocks = routeGuideContent.blocks.filter(b => scenarios.some(x => x.block === b.id));
     const en = () => document.documentElement.lang === 'en', t = pair => pair[en() ? 1 : 0], tr = (lv, english) => en() ? english : lv;
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -58,7 +58,7 @@ const routeGuide = (() => {
         if (entry.goal) entry.goal.forEach(g => put(g, 1)); put(entry.words, 2); put(entry.wordsEn, 2); if (entry.title) entry.title.forEach(g => put(g, 3)); return map; };
     let book;
     function evaluate(text) {
-        book ||= { main: scenarios.map(x => [x, index(x)]), later: planned.map(x => [x, index(x)]) };
+        book ||= { main: scenarios.map(x => [x, index(x)]), later: planned.filter(x => !hasMap || x.name !== 'RouteGo').map(x => [x, index(x)]) };
         const words = tokens(text), all = [...book.main, ...book.later];
         const hit = (map, w) => { let best = 0; for (const [x, v] of map) if (v > best && near(w.stem, x)) best = v; return best; };
         const table = all.map(([x, map]) => [x, words.map(w => hit(map, w))]);
@@ -159,8 +159,10 @@ const routeGuide = (() => {
 
     // ---------- Vieta rīkā ----------
     const mapTab = () => { const [id, tab] = location.hash.slice(1).split('/'); return /^map-/.test(id) ? tab || 'points' : ''; };
+    const coursePlace = () => { const [id, tab] = location.hash.slice(1).split('/'); return !id ? '' : id === 'new' ? id : id === 'issue' ? 'issued' : tab || 'course'; };
     function place() {
         if (app === 'r') return mapTab();
+        if (app === 'g') return coursePlace();
         if (app !== 'm') return typeof page === 'string' ? page : '';
         const [view, id] = location.hash.slice(1).split('/');
         return view === 'activities' && id ? 'activity' : view || 'overview';
@@ -175,12 +177,15 @@ const routeGuide = (() => {
             const x = byId(tour.q[tour.i]), routed = v => x?.route && v.points?.length > 1 || x?.tied && (v.source?.kind === 'online' || v.source?.calibration && v.source.georef !== 'scaled') || x?.own && v.source?.kind !== 'online' && v.source?.calibration ? 1 : 0;
             const last = tour.map || items(suite + 'map:').filter(([, v]) => v).sort((x, y) => routed(y[1]) - routed(x[1]) || String(y[1].updatedAt || '').localeCompare(String(x[1].updatedAt || '')))[0]?.[0];
             return root + 'routemap/' + (p && last ? '#' + last + (p === 'points' ? '' : '/' + p) : ''); }
+        if (a === 'g') { // Distance, ar ko lietotājs šajā ceļā jau strādā, vai pēdējā mainītā.
+            const latest = (kind, by) => items(suite + kind).filter(([, v]) => v).sort((x, y) => String(y[1][by]).localeCompare(String(x[1][by])))[0]?.[0], course = tour.course || latest('go-course:', 'updated'), issue = p === 'issued' && latest('go-issue:', 'created');
+            return root + 'routego/' + (p === 'new' ? '#new' : issue ? '#issue/' + issue : p && course ? '#' + course + (p === 'course' || p === 'issued' ? '' : '/' + p) : ''); }
         if (p === 'activity') { const id = tour.activity || read(localStorage, suite + 'master')?.activities?.filter(x => !x.archived).at(-1)?.id; return root + '#activities' + (id ? '/' + id : ''); }
         return root + '#' + p;
     }
     const PLACES = { 'm:overview': ['Pārskats', 'Overview'], 'm:activities': ['Aktivitātes', 'Activities'], 'm:activity': ['Aktivitāte', 'Activity'], 'm:inbox': ['Iesniegumi', 'Submissions'], 'm:results': ['Rezultāti', 'Results'], 'm:settings': ['Iestatījumi', 'Settings'], 'm:data': ['Dati un kopija', 'Data and backup'],
         'c:editor': ['Maršruta kartīte', 'Route card'], 'c:settings': ['Vērtēšana un laiks', 'Grading and time'], 'c:qr': ['Uzdevumu sākšana', 'Starting assignments'], 'c:student': ['Izglītojamā skats', 'Participant view'], 'c:transfer': ['Skenēt pieprasījumus', 'Scan requests'], 'c:incidents': ['Pārkāpumi', 'Incidents'], 'c:permissions': ['Atļaujas', 'Permissions'], 'c:move': ['Pārsūtīšana', 'Transfer'], 'c:retake': ['Pārkārtot darbu', 'Retake'],
-        'k:transfer': ['Saņemt darbus', 'Receive works'], 'k:review': ['Rezultātu pārskats', 'Results review'], 'r:': ['Kartes', 'Maps'], 'r:points': ['Karte', 'Map'], 'r:route': ['Maršruts', 'Route'], 'r:style': ['Noformējums', 'Style'], 'r:symbols': ['Apzīmējumi', 'Symbols'], 'r:print': ['Druka', 'Print'], 'r:versions': ['Versijas', 'Versions'], 'r:cards': ['Nodot RouteCards', 'Send to RouteCards'] };
+        'k:transfer': ['Saņemt darbus', 'Receive works'], 'k:review': ['Rezultātu pārskats', 'Results review'], 'r:': ['Kartes', 'Maps'], 'r:points': ['Karte', 'Map'], 'r:route': ['Maršruts', 'Route'], 'r:style': ['Noformējums', 'Style'], 'r:symbols': ['Apzīmējumi', 'Symbols'], 'r:print': ['Druka', 'Print'], 'r:versions': ['Versijas', 'Versions'], 'r:cards': ['Nodot RouteCards', 'Send to RouteCards'], 'g:': ['Distances', 'Courses'], 'g:new': ['Karte un maršruts', 'Map and route'], 'g:course': ['Distance', 'Course'], 'g:signs': ['KP zīmes', 'Control signs'], 'g:issue': ['Izdošana', 'Issue'], 'g:issued': ['Izdotā distance', 'Issued course'] };
 
     // ---------- Vadīšana pa īstajām pogām ----------
     const seen = e => e.checkVisibility ? e.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }) : !!e.getClientRects().length;
@@ -260,6 +265,7 @@ const routeGuide = (() => {
         if (quiet) { view?.remove(); view = null; since = Date.now(); return; }
         const id = location.hash.slice(1).split('/');
         if (app === 'r' && /^map-/.test(id[0]) && tour.map !== id[0]) { tour.map = id[0]; save(); }
+        if (app === 'g' && /^go-/.test(id[0]) && tour.course !== id[0]) { tour.course = id[0]; save(); }
         if (app === 'm' && id[0] === 'activities' && id[1] && tour.activity !== id[1]) { tour.activity = id[1]; delete tour.card; save(); }
         const here = new URLSearchParams(location.search);
         if (app === 'c' && here.get('activity') && here.get('task') && here.get('task') !== new URLSearchParams(tour.card).get('task')) { tour.card = String(new URLSearchParams(['activity', 'group', 'task', 'return'].filter(k => here.get(k)).map(k => [k, here.get(k)]))); save(); }
@@ -381,7 +387,7 @@ const routeGuide = (() => {
     }
     // Poga galvenē visos rīkos, datorā ar nosaukumu, telefonā tikai zīme.
     function button() {
-        const before = document.querySelector('.route-find-btn') || (app === 'r' && document.querySelector('#theme, #language'));
+        const before = document.querySelector('.route-find-btn') || ((app === 'r' || app === 'g') && document.querySelector('#theme, #language'));
         if (!before || document.querySelector('.rg-btn') || document.body.classList.contains('choosing-workspace')) return;
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'iconbtn ghost rg-btn'; b.dataset.guideOpen = '';

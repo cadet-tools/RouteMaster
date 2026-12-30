@@ -1,5 +1,32 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · RouteGo: darba pārņemšanas kārtība (RouteGo zars)
+
+- No Studio `92ce0fd` pārņemts `scripts/handover.mjs`, tā tests, darbplūsma, [HANDOVER.md](HANDOVER.md) un `AGENTS.md` rindkopa. RouteGo kartīte `handover/routego.json` vairs nav melnraksts.
+- **Izlabots dokumentos**: dzinēja commit bija jāmeklē `engine.lock.json`, kur tā nav; tagad tas ir [ENGINE.md](ENGINE.md) tabulā. Atjaunota integrācijas kārtība un testu stāvoklis [ROUTEGO-STATUS.md](ROUTEGO-STATUS.md).
+
+## 2026-12-30 · RouteGo: noslēdzošā izstrāde un dzinējs 0.41.1 (RouteGo zars un testa adrese)
+
+Stāvoklis, testi un robežas: [ROUTEGO-STATUS.md](ROUTEGO-STATUS.md).
+
+- **Dzinējs** 0.32.0 → 0.41.1 ar `scripts/engine.mjs adopt`; visu moduļu testi 61 no 61 (`start-stopped` un `go-demo` no otrās reizes, slodzes dēļ). Karšu daļa un process pārņemti no Studio `48006a9` kā faili; zari nav apvienoti.
+- **Mērogs** instrumentiem nāk no RouteMap Studio vai vadītāja, nevis vienmēr 1:25 000. Izdotā versija patur savu. Koordinātu noteicēja mērogu var noteikt, dot sarakstu vai atstāt dalībniekam.
+- **Instrumenti** no dzinēja saraksta; visi izslēgti, kamēr vadītājs neieslēdz. Izskatu dalībnieks maina ar dzinēja paneli.
+- **GPS**: ar roku (kā līdz šim) vai automātiski. Automātiskais pārbaudīts tikai simulācijā.
+- **Laiks un rezultāti**: neitrālais laiks, KP termiņi, posmu laiki, salīdzināšana, filtri, CSV, druka, pulksteņa pārbaude; zīmju savākšana.
+- **Karte ar saiti**: šifrēts fails vadītāja krātuvē, atslēga starta kodā.
+- **Kopīgā izpilde** ir vienā failā (`apps/go/run/session.js`), ko lieto arī RoutePlay; pamats ir RoutePlay `6d99867`.
+- **Izlabots**: izvēlētais krāsas paraugs instrumentu izskata panelī rādījās zils (pamanīja RoutePlay). Tests: `go-tools`.
+- **Izlabots**: simulētā GPS sarakstā izvēlētais punkts pārzīmējoties pārlēca uz startu (tikai testa vidē).
+- **Testi**: jauni `go-analysis`, `go-tools`; `go-rules` tagad 44 noteikumi.
+- **Nav pārbaudīts**: īsts telefons, GPS dabā, papīrs, īsts Google Drive, īsta kartes krātuve.
+
+## 2026-12-30 · RouteGo: kartes teksti, starts bez kartes, dzinēja gatavība (RouteGo zars un testa adrese)
+
+- **AI-G-01**: noteikumos teikts «Karte ir šajā telefonā» arī tad, ja tā nāk no interneta. Tagad teksts atbilst tam, kā karti nodod. Testi: `go-rules`, `go-modes`.
+- **Starts bez kartes faila**: starta poga bija izslēgta, bet zīme, rakstīts kods vai GPS distanci tomēr sāka. Tagad visi starta veidi vispirms prasa karti. Tests: `go-modes`.
+- **Kopīgais dzinējs**: saskarne, izmēģinājums ar 0.39.1 un regresijas saraksts ir ROUTEGO-STATUS 13. sadaļā. Dzinējs nav mainīts.
+
 ## 2026-12-30: darba pārņemšana neatkarīgi no AI konta
 
 Īpašnieka uzdevums: jebkurš pilnvarots aģents turpina jebkuru moduli tikai no GitHub.
@@ -66,6 +93,17 @@ Kods un testa vide nav mainīti. Makets un visas īpašnieka prasības: dzinēja
 - Jauna adata. **Gaida lēmumu:** vai tā rāda režģa ziemeļus (kā tagad dzinējā) vai dekoratīvi griežas (kā V1).
 - Logo «R» apstiprināts un ieviests atsevišķi, sk. augstāk.
 - Pārbaudīts pārlūkā datora un telefona izmērā; īstā telefonā nav.
+
+## 2026-12-29 · RouteGo: paraugi un patstāvīga aprobācija (RouteGo zars un testa adrese)
+
+Dzinējs 0.32.0 bez izmaiņām. Stāvoklis, testi un soļi: [ROUTEGO-STATUS.md](ROUTEGO-STATUS.md).
+
+- **Paraugi** testa adresē: sešas gatavas distances ar kartēm, KP zīmēm un rezultātiem, arī ap savu vietu; simulēts GPS un laiks; 19 aprobācijas soļi ar atzinumu. Tikai testa vides būvē.
+- **Izlabots**: RouteMaster atvērtā rezultātu lapa neatjaunojās, kad RouteGo rezultāts pienāca automātiski; dalībnieka kartē nebija pogu atļautajiem instrumentiem.
+- **Izlabots**: ja dalībnieka lapa pārzīmējās tieši zīmes nolasīšanas brīdī, atzīme varēja pazust vai nonākt citā tās pašas distances versijā. Tests: `go-rules`.
+- **Testi**: jauni `go-rules` (32 noteikumi) un `go-demo`; pilnais komplekts izpildīts. Četras neveiksmes ir arī Studio bāzē bez RouteGo (`visual-quality`, `map-to-grade` un `map-mgrs` ar aizstājēju, divi `guide` scenāriji); `card-columns-remote` šajā mašīnā nav pabeigts.
+- **RoutePlay**: gatavības pārskats ROUTEGO-STATUS 12. sadaļā; izstrāde ir citā zarā.
+- **Nav pārbaudīts**: īsts telefons, GPS dabā, papīrs, īsts Google Drive.
 
 ## 2026-12-29 · Jaunais kompass, transportiera izskats un zīme, kas pielāgojas fonam (5.19.520)
 
@@ -160,6 +198,19 @@ Atkārtotās aprobācijas (5.19.503) piezīmes. Dzinējs 0.33.0.
 - Variantu logs, ieejot sadaļā «Druka», neatvērās, ja ceļvedis bija paslēpts stūrī. Tagad paslēpts ceļvedis netraucē; ja ceļvedis ir atvērts, logs atveras, kad to paslēpj vai aizver.
 - Augstuma un stāvuma grafiks aizņem visu paneļa platumu; burti nepieaug.
 - Pārbaudes: `map-small`, `map-path`, dzinēja `compatibility.test.js` un `print.test.js`. Uz īsta papīra nav mērīts.
+
+## 2026-12-28 · RouteGo: distances dabā, G1 līdz G3 (atsevišķs zars un testa adrese)
+
+Bāze ir Studio `a939561` (5.19.503), dzinējs 0.32.0 bez izmaiņām. Pilns stāvoklis: [ROUTEGO-STATUS.md](ROUTEGO-STATUS.md).
+
+- **Vadītājam**: distance no Studio maršruta, noteikumi, KP zīmju druka, izdošana grupai ar QR, saiti vai īso kodu, izvietotāja saite, rezultāti RouteMaster ar apstiprināšanu. Studio un RouteGo ir savienoti abos virzienos.
+- **Dalībniekam**: bez konta, darbs bez interneta, atzīmes ar QR, rakstītu kodu vai GPS, turpināšana pēc pārlādes, nodošana ar QR vai automātiski.
+- **Veidi**: noteikta secība, brīva secība, rogainings ar punktiem un sodu, individuāli vai komandā.
+- **Iestatījumi** (īpašnieka lēmums): visus izpildes, KP, GPS, laika, punktu, sodu, diskvalifikācijas, kartes un rezultāta noteikumus maina vadītājs; ir sagataves. Sākuma vērtības 30 m, 15 m, 1 punkts minūtē.
+- **RouteAction**: tikai sagatavota vieta datos.
+- **Pārbaudīts** pārlūkā ar imitētu serveri: `go-model`, `go-flow`, `go-modes`, `go-settings`, ceļveža scenārijs un kopīgo daļu testi. **Nav pārbaudīts**: īsts telefons, GPS dabā, papīrs, īsts Google Drive.
+- **Testa adrese**: atsevišķs `routego-tests` ar īpašnieka atļauju; Studio testa vide nav aiztikta.
+- **Atvērts**: praktiskā aprobācija.
 
 ## 2026-12-28 · Režģis pie lapas rāmja, visi varianti, spiežami padomi (5.19.502)
 
@@ -639,7 +690,6 @@ Pašreizējās robežas: viena pārlūka lokāla vide nav vairāku lietotāju au
 - Esošais main CI [sekmīgs](https://github.com/cadet-tools/RouteMaster/actions/runs/50188918631), Pages [sekmīgs](https://github.com/cadet-tools/RouteMaster/actions/runs/50188920965). Konstatēts, ka testi vēl neaptver pilnu UI plūsmu. Pievienoti izolēti audita scenāriji migrācijas formātam, iestatījumiem un reālai saņemšanas iesnieguma ievadei; [Audita CI](https://github.com/cadet-tools/RouteMaster/actions/runs/50244801546) baseline 162 un Chromium plūsma sekmīgi. Master noraidīja sintētisku mantotā backup formāta pārbaudes failu; Cards valoda/profils neseko Master, dark tēma seko; Check saņemšana ar redzamajām UI pogām un failu/teksta ievadi sekmīga (100%). Atkārtota lokāla būve: 332/332 failu kontrolsummas sakrīt ar main.
 - Kritiskie trūkumi: vecā backup imports, pilnas kopijas atjaunošana, vērtēšanas un apstiprinājuma revīzijas, kontekstu maršrutēšana. Nākamais: migrācijas līgums, sintētiska v4 fixture, dry-run un atjaunošana tīrā profilā; tad komunikācijas revīzijas un Master darbplūsma. Produkcijas funkcijas šajā auditā netiek mainītas; reālie dati nav migrēti.
 
-
 ## 2026-12-18 · V5.1.0 · kartīšu darba plūsmas atjaunošana
 - Cards melnraksts redzams Master; tiešas kartītes, QR, saņemšanas un incidentu/atļauju darbības aktuālajam uzdevumam. Cards→Check bez pāriešanas caur Master. Master veco formātu saišu maršrutēšana uz attiecīgo rīku.
 - Pārbaudes revīzija un rezultāta revīzija, atkārtota pārbaudes snapshot ielāde bez esošo darbu dzēšanas, novecojuša gala apstiprinājuma bloķēšana; neatbilstošu grupu noraidīšana pirms ieraksta aktivizēšanas. Kopīgs vadītāja profils un valoda.
@@ -869,7 +919,6 @@ Nepārbaudīts: Safari/iOS (WebKit nav pieejams) un reāls Google konts ar Drive
 
 Nākamais: MODULE-MERGE 6. solis (RouteCards/RouteCheck skati Master iekšienē) — tikai pēc lietotāja lēmuma.
 
-
 ## V5.9.6 — 2026-12-20
 
 Aprobācija starp ierīcēm (lietotājs, dators + iPhone) un labojumi:
@@ -885,7 +934,6 @@ Testi: `remote-submit.cjs` (aktivitātes izvēle, pogas ielāde, prezentācijas 
 - Papildus: rīku izvēlnē garie nosaukumi (piem., «Skenēt pieprasījumus») vairs nav centrēti. Izvēlne Master un rīkos ir platāka (264 px, abos vienāda), un sakļaušana darbojas kā iepriekš. Izstrādātāja paneļa iesūtnes pārbaude pārnesta uz avotu `apps/dev/dev.js` (iepriekšējā PR tā bija tikai ģenerētajā kopijā un pazuda).
 - Paziņojumi par attālinātiem darbiem tagad ir katram dalībniekam atsevišķi: «Jauns darbs: Vārds · 85%» (vai «Incidents: Vārds», «Labošanas pieprasījums: Vārds»). Paziņojumā redzama kartīte, grupa, aktivitāte un nosūtīšanas laiks, un tas atver tieši šī dalībnieka darbu RouteCheck pārskatā (`work=`). Saņemšanas saite Master lapā «Iesniegumi» arī atver konkrēto darbu.
 
-
 ## V5.9.7 — 2026-12-20
 
 Lietotāja ziņotais:
@@ -897,7 +945,6 @@ Testi: `drive-sync.cjs` — bez izvēles jaunā cilnē parole tiek prasīta; ar 
 Nepārbaudīts: reāls Google konts (uznirstošā loga uzvedība, kad piekļuve jau dota) un Safari/iOS. RouteCards nobīde pa labi datorā — vēl nav atkārtota (gaida lapu un palielinājumu).
 
 Nākamais: lietotāja aprobācija (V5.9.6/V5.9.7 starp ierīcēm), tad V6.0 «moduļa līgums» pēc lēmuma.
-
 
 ## V5.9.8 — 2026-12-20
 
@@ -927,7 +974,6 @@ Nepārbaudīts: reāla Windows paziņojumu uzvedība un iPhone (WebKit nav pieej
 
 Nākamais: V5.10.1 — «Esmu gatavs sākt», personīgais laiks, paziņojums Master par sākumu.
 
-
 ## V5.10.1 — 2026-12-20 (aprobācijas labojumi)
 
 Lietotāja aprobācija (dators + iPhone) un cēloņi:
@@ -949,7 +995,6 @@ Nepārbaudīts: iPhone (WebKit nav pieejams). Lietotāja lēmums: nākamajā pos
 
 Nākamais: V5.11 — Apps Script V3 un attālinātās izpildes turpinājums (REMOTE-MODE.md).
 
-
 ## V5.10.2 — 2026-12-20
 
 Aprobācija: kļūdas paziņojums aizsedza logo — tagad galvenes centrā; attālinātā RouteWrite privātuma politikā vairs nav QR/kameras teksta, ir sadaļas «Attālinātā izpilde» un «Serveris: īsie kodi un attālinātā iesniegšana» (servera sadaļa visiem RouteWrite uzdevumiem); «Izvēlēts cits vadītājs — pieņemt darbu?» ir vienots, centrēts logs (`routeConfirm`), nevis pārlūka confirm. Aprobācijas saraksts un nākamie darbi: [APROBACIJA.md](APROBACIJA.md).
@@ -957,7 +1002,6 @@ Aprobācija: kļūdas paziņojums aizsedza logo — tagad galvenes centrā; att�
 Testi (`remote-submit.cjs`): kļūdas paziņojums centrā augšā; attālinātā privātuma politika; lēmuma logs centrā ar «Pieņemt darbu». Regresija: baseline 162, module-flow 18/18.
 
 Nākamais: V5.11 (Apps Script V3 un attālinātā izpilde līdz galam) — APROBACIJA.md «Nākamo darbu saraksts».
-
 
 ## V5.11.4 — 2026-12-20 (publiskās vietnes pārbaudes labojums)
 
@@ -1034,7 +1078,6 @@ Testi: `apps-script.cjs` (rtask 30 d, atbildes kanāls, V2 rindas, e-pasts ar at
 Nepārbaudīts: reāls V3 serveris (gaida izvietošanu), reāls e-pasts, iPhone.
 
 Nākamais: V5.11.1 — «Esmu gatavs / vēlāk», personīgais laiks, sākuma paziņojums Master, vienreizējs sākums, apturēta darba iesniegšana; V5.11.2 — kopsavilkums un rezultāta saite atpakaļ, atļaujas attālināti.
-
 
 ## V5.11.5 — 2026-12-20 (Route saimes apstiprinātās ikonas; mērķēta testēšana)
 
