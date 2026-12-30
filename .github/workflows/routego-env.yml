@@ -3,7 +3,7 @@ name: RouteGo testa vide
 on:
   push:
     branches: [claude/project-thread-ul0i95]
-    paths-ignore: ['docs/**', '**.md']
+    paths-ignore: ['docs/**', '**.md', 'handover/**']
 permissions:
   contents: read
 concurrency:

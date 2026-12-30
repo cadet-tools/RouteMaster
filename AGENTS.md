@@ -7,7 +7,8 @@
 1. Izlasi [attīstības plānu](docs/ROUTE-ROADMAP.md) (vienīgais spēkā esošais nākotnes plāns: koncepts, moduļi, secība, nākamais uzdevums), [arhitektūru](docs/ARCHITECTURE.md), [standartus](docs/STANDARDS.md) un [darbu žurnāla](docs/WORK-LOG.md) augšējo ierakstu. Tēmas dokumentu atrodi [README](README.md) tabulā.
 2. Pārbaudi Git stāvokli: zaru, jaunākos commit, atvērtos PR. Ja repozitorijs un vecs teksts vai saruna atšķiras, pareizs ir repozitorijs.
 3. Atvērtie defekti, pieņemtie lēmumi un idejas ir [APROBACIJA.md](docs/APROBACIJA.md). Jau pieņemtu lēmumu nejautā otrreiz.
-4. Strādā atsevišķā zarā. Apvienošana ar `main` ar jaunu versijas numuru ir publicēšana ([RELEASE.md](docs/RELEASE.md)); to dara tikai ar īpašnieka atļauju.
+4. Pārņem cita aģenta darbu? Kārtība un piekļuves: [HANDOVER.md](docs/HANDOVER.md). RouteGo stāvoklis: [handover/routego.json](handover/routego.json); `node scripts/handover.mjs table`.
+5. Strādā atsevišķā zarā. Apvienošana ar `main` ar jaunu versijas numuru ir publicēšana ([RELEASE.md](docs/RELEASE.md)); to dara tikai ar īpašnieka atļauju.
 
 | Mape | Kas tur ir | Drīkst mainīt |
 |---|---|---|
@@ -49,6 +50,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 - Ikdienas tehniskos lēmumus pieņem pats. Īpašniekam jautā par koncepciju, maksas pakalpojumiem, publisko serveri un neatgriezeniskiem soļiem.
 - Skaidri nošķir: izstrādāts, pārbaudīts ar imitāciju, pārbaudīts praktiski, publicēts. Neizpildītu testu nesauc par sekmīgu.
 - Katrā posmā tajā pašā zarā papildini [WORK-LOG.md](docs/WORK-LOG.md): datums, versija, paveiktais, testi, atvērtais. Ja mainās datu līgums vai standarts, izlabo arī tēmas dokumentu. Novecojušu dokumentu pārceļ uz `docs/archive/`.
+- **Pārņemšana.** Izstrāde nav piesaistīta nevienam AI kontam, aģentam vai sarunai. Katrā nozīmīgā posmā un pirms sesijas beigām, apstāšanās vai limita bez atgādinājuma saglabā GitHub kodu, nepabeigto un nākamo soli moduļa kartītē (`handover/<modulis>.json`) un STATUS lapā; `node scripts/handover.mjs check` jāiziet. Vienu zaru vienlaikus maina tikai viens. Trūkstošu piekļuvi prasa īpašniekam; vērtības nekur neraksta. Kārtība: [HANDOVER.md](docs/HANDOVER.md).
 - Repozitorijs ir publisks. Tajā neliek paroles, atslēgas, piekļuves frāzi, īstus darbus, vārdus, rezerves kopijas un karšu dzinēja būvi (`engine.js`). Testos ir tikai izdomāti dati.
 - Katru izmaiņu, ko lietotājs redz, tajā pašā zarā ieraksta [lietotāja ceļvedī](docs/USER-GUIDE.md#6-kā-uzturēt).
 - Licenču vai maksas ierobežojumus neievieš bez īpašnieka lēmuma.

@@ -1,6 +1,6 @@
 # RouteGo: kur apstājāmies
 
-Šo lapu atjauno kopā ar katru saglabāto soli. Ar to pietiek, lai Claude, Codex vai cits AI turpinātu bez vecajām sarunām. Noteikumi: [AGENTS.md](../AGENTS.md). Moduļa apraksts: [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md). Formāti: [ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md), 2. sadaļa.
+Šo lapu atjauno kopā ar katru saglabāto soli. Ar to un kartīti [handover/routego.json](../handover/routego.json) pietiek, lai jebkurš īpašnieka pilnvarots izstrādātājs vai AI turpinātu bez vecajām sarunām. Pārņemšanas kārtība un piekļuves: [HANDOVER.md](HANDOVER.md). Noteikumi: [AGENTS.md](../AGENTS.md). Moduļa apraksts: [ROUTEGO-ROUTELAB.md](ROUTEGO-ROUTELAB.md). Formāti: [ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md), 2. sadaļa.
 
 **Aprobācijas piezīmes un labojumu statuss:** [kopīgais žurnāls, Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100), punkti G01–G05.
 
@@ -12,7 +12,7 @@
 |---|---|
 | Izstrādes zars | RouteMaster `claude/project-thread-ul0i95` (tikai RouteGo; izvieto tikai uz `routego-tests`) |
 | Bāze | Studio zars `claude/project-thread-yow1nj`, commit `a939561` (5.19.503). 2026-12-30 pārņemti faili no Studio `48006a9` (karšu daļa, dzinēja process, tā testi, kartes rīki RouteCards un RouteWrite) un kopīgā distances loģika no RoutePlay `6d99867`; zari nav apvienoti |
-| Pēdējais saglabātais | koda commit skaties zara vēsturē (pēdējais labojums: atzīme nepazūd, ja lapa pārzīmējas zīmes nolasīšanas brīdī); jaunākais: `git log -1 origin/claude/project-thread-ul0i95`. [PR 94](https://github.com/cadet-tools/RouteMaster/pull/94) (melnraksts, neapvienot Studio zarā: tas izvietotu RouteGo Studio testa vidē) |
+| Pēdējais saglabātais | Koda commit, darba stāvoklis un nākamais solis ir [kartītē](../handover/routego.json). [PR 94](https://github.com/cadet-tools/RouteMaster/pull/94) ir melnraksts; neapvienot Studio zarā, jo tas izvietotu RouteGo Studio testa vidē |
 | Dzinējs | **0.41.1**, SHA-256 `7976dc8b202d9102ee453fd4808db2a0600932765bfba87e9af9395641645556`, `virtual-compass-v2` commit `0b9115e`; tas pats, kas Studio `48006a9`. Iepriekšējais 0.32.0 ir `engine.lock.json` laukā `previous`. RouteGo dzinēju nemaina |
 | Saderība | Kartes projekts `map.project` līdz v4, dalībnieka karte `map.participant`. Apps Script V12 bez izmaiņām |
 | `main` | `8eb55cf`, 5.18.0; RouteGo to nav mainījis |
@@ -141,7 +141,9 @@ Palaists GitHub darbplūsmā «RouteCheck baseline» ar `full`; daļa pēc tās 
 | `card-columns-remote` | **nav pabeigts**: šīs mašīnas pārlūkā apstājas pie darbvirsmas paziņojumiem, tāpat kā `remote-submit`, kas GitHub iziet |
 | `guide` | sekmīgi visi scenāriji, izņemot divus, kas **neiziet arī bāzē**: `colleague` 1. solis (pēc attālinātas grupas poga ir izslēgta; atsevišķi palaists, iziet) un `map-look` 2. solis (nav režģa krāsas izvēles) |
 
-Bāzes neveiksmes šeit nav labotas, jo tās ir kopīgajā vai Studio daļā. `visual-quality` tos pašus 72 aizrādījumus dod arī jaunākajā Studio versijā `8a414a7`. Testi nav izlaisti vai atviegloti.
+Bāzes neveiksmes šajā zarā nav labotas, jo tās ir kopīgajā vai Studio daļā. Studio ziņo (Issue 100, 2026-12-30), ka savā zarā izlabojis `visual-quality`, `map-to-grade` un `map-mgrs` ar aizstājēju, `guide` scenāriju `colleague` un `start-stopped`, un ka pilnais komplekts tur iziet (`9e82a50`). Šeit labojumi nonāks integrācijā; līdz tam šajā zarā pilnais komplekts paliek sarkans, un pēc 2026-12-29 tas te nav atkārtots. Testi nav izlaisti vai atviegloti.
+
+**Testa adresē** ar `f581f55` seši pārlūka testi (`go-flow`, `go-modes`, `go-settings`, `go-rules`, `go-tools`, `go-demo`) iziet. Ar `50a3a6c` `go-flow` vienreiz apstājās, atverot jaunu karti Studio; atkārtots izgāja. Cēlonis nav zināms; tests tagad izdrukā arī lapas kļūdas.
 
 ## 7. Zināmās robežas
 
@@ -178,12 +180,13 @@ Cloudflare kontam pēc īpašnieka informācijas ir Workers Paid, tāpēc agrāk
 ### Palaišana lokāli
 
 ```bash
-# virtual-compass-v2 blakus mapē, commit no engine.lock.json; tur engine/ mapē uzbūvē dist/engine.js
-ROUTE_MAP=1 ROUTE_MAP_ENGINE=../virtual-compass-v2/engine/dist/engine.js node scripts/build-test-site.mjs /tmp/site
+# virtual-compass-v2 blakus mapē, commit no docs/ENGINE.md tabulas «Fiksētās versijas»; tur engine/ mapē: npm ci && npm run build
+ROUTE_MAP=1 ROUTE_GO_DEMO=1 ROUTE_MAP_ENGINE=../virtual-compass-v2/engine/dist/engine.js node scripts/build-test-site.mjs /tmp/site
 npx http-server /tmp/site -p 3036        # jebkurš statisks serveris
 node tests/go-model.cjs
 node tests/go-flow.cjs http://127.0.0.1:3036/
-node tests/go-modes.cjs http://127.0.0.1:3036/
+node tests/go-modes.cjs http://127.0.0.1:3036/        # tāpat go-settings, go-rules, go-tools, go-demo
+node scripts/engine.mjs check ../virtual-compass-v2/engine/dist/engine.js RouteGo   # visi RouteGo testi uzreiz
 ```
 
 Datorā atver `http://127.0.0.1:3036/routego/`. Dalībnieka lapu var izmēģināt tajā pašā datorā ar «Izmēģināt šajā ierīcē».
@@ -192,10 +195,12 @@ Datorā atver `http://127.0.0.1:3036/routego/`. Dalībnieka lapu var izmēģinā
 
 **Atkarība no Studio aģenta:** `apps/map/ui.js`, `apps/map/main.js`, `apps/guide/content.js` un `docs/` maina abi. Citu Studio failu RouteGo nemaina.
 
-0. Studio faili no `48006a9` šeit ir pārņemti bez izmaiņām, izņemot RouteGo pogas (`apps/map/main.js`, `ui.js`) un ceļveža scenāriju, tāpēc konflikti gaidāmi tikai tur un dokumentos.
-1. Studio pabeidz savu versiju un nonāk `main` ar īpašnieka atļauju.
-2. RouteGo zarā iepludina jauno `main` (`git merge`, bez vēstures pārrakstīšanas), atrisina konfliktus augšminētajos failos un atkārto 6. sadaļas testus.
-3. RouteGo iet uz `main` ar atsevišķu PR un jaunu versijas numuru pēc īpašnieka aprobācijas. Serveri nemaina.
+Studio faili no `48006a9` šeit ir pārņemti bez izmaiņām, izņemot RouteGo pogas (`apps/map/main.js`, `ui.js`) un ceļveža scenāriju, tāpēc konflikti gaidāmi tur, būves un testa vides skriptos un dokumentos.
+
+1. Secība, konflikti un kopīgā testa vide ir Studio plānā: [INTEGRATION-PLAN](https://github.com/cadet-tools/RouteMaster/blob/claude/project-thread-ahz3y2/docs/INTEGRATION-PLAN.md). Integrāciju sāk tikai ar īpašnieka atļauju. RouteGo iet pirmais uz Studio, tad RoutePlay.
+2. `apps/go` patiesais avots ir šis zars, sākot no `f581f55`.
+3. Dzinēja versiju savā zarā vairs nemaina. Uz 0.42.0 visi moduļi pāriet vienlaikus integrācijas zarā.
+4. Pēc apvienošanas atkārto 6. sadaļas testus. Uz `main` iet tikai pēc aprobācijas un ar īpašnieka atļauju. Serveri nemaina.
 
 **Atgriešanās.** RouteGo PR var atsaukt vienā commit (`git revert -m 1`). Esošos datus tas neskar: RouteGo lieto tikai savas atslēgas. Uzmanību: vecāka versija RouteGo ierakstus rezerves kopijā nepazīst, tāpēc pirms atgriešanās jāuztaisa kopija ar jauno versiju. Kopija ar RouteGo datiem vecākā versijā netiks atjaunota.
 

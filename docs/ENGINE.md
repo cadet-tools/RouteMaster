@@ -40,6 +40,13 @@ Vajag `playwright` (`NODE_PATH` vai `npm install --no-save playwright@1.58.2`). 
 - **Jaunākais dzinējs** (`engine-next.yml`): katrā push izmēģina pēdējo uzbūvēto dzinēju, ja tas vēl nav pārņemts. Neko nemaina, tikai pasaka, vai to var pārņemt.
 - **Publiskā vide** pati neatjaunojas. To publicē tikai ar īpašnieka apstiprinājumu ([RELEASE](RELEASE.md)).
 
+## Fiksētās versijas
+
+| Versija | Commit privātajā repozitorijā | SHA-256 | Loma |
+|---|---|---|---|
+| **0.41.1** | `0b9115e` | skat. `engine.lock.json` | **Koordinētā versija, ko pārņem visi moduļi** |
+| 0.32.0 | `b1b03a6` | skat. `engine.lock.json` laukā `previous` | Iepriekšējā RouteGo zarā |
+
 ## Jauns instruments
 
 Dzinēja būve sevī nosauc savus instrumentus (nosaukums LV un EN, ikona, vadība). `scripts/build-test-site.mjs` šo sarakstu ieliek RouteCards un RouteWrite kā `ROUTE_INSTRUMENTS`, tāpēc modulī nekas nav jāraksta.
@@ -75,5 +82,6 @@ Katrs zars versiju pārņem pats, savā laikā; vecās būves krātuvē paliek, 
 | RouteCards | 0.41.1 | Instrumentu saraksts vadītāja izvēlei, mērogi |
 | RouteWrite | 0.41.1 | Karte, visi atļautie instrumenti, izskats, metodes |
 | RouteCheck | 0.41.1 | Dzinēju tieši nelieto; testi sargā datu ķēdi līdz vērtējumam |
-| RouteGo, RouteTools, RouteDemo, RouteLab | 0.32.0 savos zaros | Pārņem paši pēc kārtības augstāk |
+| RouteGo | 0.41.1 | Karte, visi atļautie instrumenti, izskats, metodes, uzdevuma mērogs |
+| RouteTools, RouteDemo, RouteLab | 0.32.0 savos zaros | Pārņem paši pēc kārtības augstāk |
 | RoutePlay | nav fiksēts | Pārņem pats, kad tam būs karte |

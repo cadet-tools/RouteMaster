@@ -1,5 +1,10 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · RouteGo: darba pārņemšanas kārtība (RouteGo zars)
+
+- No Studio `92ce0fd` pārņemts `scripts/handover.mjs`, tā tests, darbplūsma, [HANDOVER.md](HANDOVER.md) un `AGENTS.md` rindkopa. RouteGo kartīte `handover/routego.json` vairs nav melnraksts.
+- **Izlabots dokumentos**: dzinēja commit bija jāmeklē `engine.lock.json`, kur tā nav; tagad tas ir [ENGINE.md](ENGINE.md) tabulā. Atjaunota integrācijas kārtība un testu stāvoklis [ROUTEGO-STATUS.md](ROUTEGO-STATUS.md).
+
 ## 2026-12-30 · RouteGo: noslēdzošā izstrāde un dzinējs 0.41.1 (RouteGo zars un testa adrese)
 
 Stāvoklis, testi un robežas: [ROUTEGO-STATUS.md](ROUTEGO-STATUS.md).
