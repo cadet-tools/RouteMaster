@@ -74,7 +74,18 @@ node tests/route-tools.cjs && node tests/route-demo.cjs && node tests/tools-matr
 - Kompass, noteicējs, lineāls un transportieris RouteTools: griešana aiz roktura, pārvietošana, bultas, pilna bloķēšana, izskata panelis, atiestatīšana.
 - RouteTools un RouteWrite zīmē visus četrus instrumentus vienādi (salīdzināts zīmējuma saturs). RouteDemo un V2 ar to pašu dzinēju izskatās vienādi un rokturu skaits sakrīt.
 - RouteDemo 3840×2160, 1920×1080, 820×1180 un 360×740: rīkjosla pārvietojas, pilnekrāns ieslēdzas, tēma atveras, un pēc tās karte un režģis ir tie paši.
-- Kļūdu, kas būtu jālabo, nav atrasts.
+- RoutePlay kompass un noteicējs zīmējas tāpat kā RouteTools.
+- Matemātika pret neatkarīgu aprēķinu: 40 vietas Latvijā LKS-92, MGRS un konverģencei (pyproj, mgrs) sakrīt līdz noapaļošanai; desmit kalkulatori; 1 km un 0°, 90°, 180°, 270° mērījums ar peli (starpība līdz 4 m, klikšķa pikselis).
+- Pašpārbaude: 6 tēmas × 10 uzdevumi latviski un angliski, pareizā atbilde vienmēr pieņemta.
+
+**Atrasts un izlabots commit `5020154`:**
+
+1. Kalkulatorā mērogs «25.000» vai «25,000» klusi kļuva par 1:25 un attālums par 1,6 m. Tagad tas ir 1:25 000.
+2. Angliski «1,600» nolasīja kā 1,6 (kalkulatori un mācību atbildes). Latviski komats paliek decimālkomats.
+3. Mīnusu «−», kādu raksta pats kalkulators, ievadē nepieņēma.
+4. Koordinātu pārrēķina paskaidrojums teica «X uz austrumiem», bet oficiāli X ir uz ziemeļiem un mācību tēmā lietojam E un N.
+
+Ģeneratori, uzdevumu versijas un saglabātie dati nav mainīti.
 
 **Nosaukums tāfelē:** «Protraktors» tāfeles pakā ir aizstāts ar «Koordinātu noteicējs» (V2 436746e; paka ar 0.42.0 `cf2dff40…`, iepriekšējā `b92c50a2…`). To izvēlējās projekta koordinators, īpašnieks var mainīt. Pārējie teksti un darbība nav mainīti; V2 pašas nosaukums paliek. Kopīgajā būvē tas parādās, kad Studio nomaina `demo.lock.json`; mūsu testa vidē ar 0.32.0 paliek vecais nosaukums.
 

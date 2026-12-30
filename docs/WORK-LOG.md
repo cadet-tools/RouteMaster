@@ -1,5 +1,10 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-31 · RouteTools un RouteDemo noslēdzošās pārbaudes (zars `claude/project-thread-8yfqub`)
+
+- **Izlabots** (`5020154`): tūkstošu atdalītājs mērogā un angliskajos skaitļos, mīnusa zīme, koordinātu secības paskaidrojums kalkulatorā. Testi: `tests/route-tools.cjs`.
+- **Pārbaudīts** ar 0.32.0 un kopīgajā 0.42.0 būvē: matemātika pret neatkarīgu aprēķinu, 120 pašpārbaudes uzdevumi, RoutePlay instrumenti, būve no nulles tikai no GitHub ([stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#kopīgā-būve-ar-dzinēju-0420)). Fiziskās ierīces paliek īpašniekam.
+
 ## 2026-12-30 · RouteTools un RouteDemo pārbaudīti kopīgajā būvē (zars `claude/project-thread-8yfqub`)
 
 - Kopīgā būve ar dzinēju 0.42.0 uzbūvēta tukšā mapē tikai no GitHub; moduļu testi iziet, četri instrumenti salīdzināti ar RouteWrite un V2, tāfele no 360 px līdz 4K. Labojamu kļūdu nav; kods nav mainīts ([stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#kopīgā-būve-ar-dzinēju-0420)).
