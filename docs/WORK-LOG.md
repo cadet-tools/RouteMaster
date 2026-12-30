@@ -8,6 +8,7 @@
 - **Jauns tests** `family.cjs`: trīs moduļu rezultāti vienam vadītājam no izdošanas līdz skaitītājam, viena kopija tukšā ierīcē, divu ierīču apvienošana bez zudumiem un jautājumiem, pilnā dzēšana.
 - **Jauna testa vide** `routemaster-integration-tests` ([TEST-ENV](TEST-ENV.md)); izvieto tikai pēc visu moduļu testiem sešos paralēlos darbos.
 - **Pārbaudes**: `engine.mjs adopt` 70 no 70 testiem deviņos moduļos; kopija no 5.18.0 kopīgajā būvē vērtējas tāpat, vecā dalībnieka saite atveras.
+- **Izvietots** 5.19.636: pilnā regresija un visu moduļu testi GitHub zaļi, pieci moduļu ceļi izdevās arī izvietotajā vidē. Aprobācija: [APROBACIJA-KOPIGA](APROBACIJA-KOPIGA.md).
 - **Pārbaudīts ar roku**: 19 lapas datorā un telefonā, latviski un angliski, bez kļūdām un horizontālas pārplūdes.
 
 ## 2026-12-30 · RouteLab: darba pārņemšanas sistēma (zars `claude/project-thread-vvah3j`)

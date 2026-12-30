@@ -25,7 +25,7 @@
     "Kopīgais tests tests/family.cjs un kopīgā testa vide"
   ],
   "open": [
-    "Īpašnieka kopīgā aprobācija",
+    "Īpašnieka kopīgā aprobācija pēc docs/APROBACIJA-KOPIGA.md",
     "Moduļu zaru vēlāko labojumu pārņemšana ar git merge",
     "Publicēšana uz main: tikai ar atsevišķu īpašnieka atļauju"
   ],
@@ -47,6 +47,16 @@
     {
       "command": "Kopija no publiskās 5.18.0 atjaunota kopīgajā būvē",
       "result": "vērtējums sakrīt, vecā dalībnieka saite atveras",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "gh workflow run routecheck-baseline.yml --ref integration/2027-01 -f suite=full",
+      "result": "visi pieci darbi izdevās (https://github.com/cadet-tools/RouteMaster/actions/runs/52816367100)",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "Darbplūsma «Kopīgā testa vide»",
+      "result": "visu moduļu testi, izvietošana un pieci ceļi tiešsaistē izdevās, 5.19.636 (https://github.com/cadet-tools/RouteMaster/actions/runs/52817705158)",
       "date": "2026-12-30"
     }
   ],
