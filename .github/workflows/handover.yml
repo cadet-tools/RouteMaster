@@ -24,3 +24,8 @@ jobs:
           package-manager-cache: false
       - run: node tests/handover.cjs
       - run: node scripts/handover.mjs check
+      # Ar roku palaists: visu moduļu pārskats no viņu pašu zariem. Kods 2 = kļūdu nav, bet privātais repozitorijs te nav redzams.
+      - if: github.event_name == 'workflow_dispatch'
+        run: |
+          node scripts/handover.mjs table >> "$GITHUB_STEP_SUMMARY"
+          node scripts/handover.mjs check --all || { code=$?; [ "$code" = 2 ] && echo "::warning::Ne viss ir salīdzināts: skat. ierakstus ar ??" || exit "$code"; }

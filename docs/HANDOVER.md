@@ -8,18 +8,60 @@
 node scripts/handover.mjs table
 ```
 
-Komanda parāda visus moduļus: zaru, commit, dzinēju, vai kāds tur strādā, un nākamo uzdevumu. Tā lasa katra moduļa paša zaru, tāpēc rāda tagadējo, nevis pārrakstīto. Zaru nosaukumos vārds `claude` ir tikai vēsturisks; tos nemaina, jo uz tiem norāda testa vides.
+Komandu palaiž zarā `integration/2027-01`. Tā parāda visus moduļus: zaru, commit, PR, dzinēju, kas kopīgajā būvē vēl jāpārņem, vai kāds tur strādā, testa adresi, kas atlicis un nākamo uzdevumu. Tā lasa katra moduļa paša zaru, tāpēc rāda tagadējo, nevis pārrakstīto. **Aģentu zaros dzinējs ir sens** (0.41.1 vai 0.32.0); kopīgajā būvē visiem ir 0.42.0. Tā nav kļūda, un kartītes to nepārraksta. Zaru nosaukumos vārds `claude` ir tikai vēsturisks; tos nemaina, jo uz tiem norāda testa vides.
 
 ## 1. Pārņemu darbu
 
 1. Izlasi [AGENTS.md](../AGENTS.md), šo lapu un [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100) jaunākos komentārus.
-2. `node scripts/handover.mjs check --all`. `FAIL` nozīmē, ka ieraksts ir vecāks par kodu vai nepilnīgs: tici Git, ne tekstam, un vispirms izlabo ierakstu.
-3. Atver moduļa kartīti un tajā minēto STATUS lapu. Pārbaudi zaru: `git log -5 origin/<zars>`, atvērtos PR un pēdējās GitHub Actions palaišanas.
+2. `node scripts/handover.mjs check --all`. `FAIL` nozīmē, ka ieraksts ir vecāks par kodu vai nepilnīgs: tici Git, ne tekstam, un vispirms izlabo ierakstu. `??` nozīmē, ka zaru tagad nevarēja nolasīt, piemēram, nav piekļuves privātajam repozitorijam; tad pārņemšanas gatavība **nav apstiprināta**.
+3. Atver moduļa kartīti un tajā minēto STATUS lapu. Pārbaudi zaru: `git fetch origin +refs/heads/<zars>:refs/remotes/origin/<zars>` un `git log -5 origin/<zars>` (viena zara klonā `git fetch origin` pārējos zarus neatjauno, un `origin/<zars>` var būt vecs), atvērtos PR un pēdējās GitHub Actions palaišanas.
 4. Trūkst piekļuves? Prasi īpašniekam konkrēto rindu no 3. sadaļas. Iepriekšējā aģenta kontu nelieto, privātu kodu publicēt neprasi. Pārējo darbu tikmēr turpini.
 5. Ja kartītē ir `"work": "active"` vai zarā ir šīs dienas commit, tur var strādāt cits. Ieraksti Issue 100, ka gribi pārņemt, un pagaidi atbildi vai īpašnieka ziņu. **Vienu zaru vienlaikus maina tikai viens.** Kad vienošanās ir, ar pirmo commit ieraksti sevi: `"work": "active"` un jaunais `next`.
 6. Pirms pirmās izmaiņas palaid kartītē minētos testus. Ja kāds neiziet jau pirms tevis, pieraksti to.
 
-### Tukša mašīna
+### Tukša mašīna: kopīgā būve
+
+Izmēģināts 2026-12-30 tukšā mapē, tikai no GitHub, tajā pašā mašīnā un kontā. **Ar citu AI kontu vēl nav izmēģināts.** Vajag Node 22, Git, piekļuvi abiem repozitorijiem un Playwright (zemāk).
+
+```bash
+git clone -b integration/2027-01 https://github.com/cadet-tools/RouteMaster.git
+```
+
+```bash
+git clone -b integration/2027-01 https://github.com/cadet-tools/virtual-compass-v2.git
+```
+
+```bash
+(cd virtual-compass-v2 && npm ci --prefix engine && npm run build --prefix engine && node v2/scripts/build-route-demo.mjs ../pack && sha256sum engine/dist/engine.js && cat ../RouteMaster/engine.lock.json ../RouteMaster/demo.lock.json)
+```
+
+Pēdējā izdod dzinēja un tāfeles kontrolsummas; tām jāsakrīt ar abiem `lock` failiem, citādi vietnes būve apstājas.
+
+```bash
+cd RouteMaster && ROUTE_MAP=1 ROUTE_PLAY_DEMO=1 ROUTE_TOOLS_DEMO=1 ROUTE_LAB=1 ROUTE_MAP_ENGINE=$PWD/../virtual-compass-v2/engine/dist/engine.js ROUTE_DEMO_PACK=$PWD/../pack ROUTE_SHORTCODE_URL='' node scripts/build-test-site.mjs ../site/RouteMaster
+```
+
+```bash
+npx http-server ../site -p 3036
+```
+
+```bash
+export NODE_PATH=$(npm root -g); node tests/family.cjs http://127.0.0.1:3036/RouteMaster/ && node tests/master-modules.cjs http://127.0.0.1:3036/RouteMaster/
+```
+
+Visu moduļu testi, katrs ar savu būvi (ap 30 minūtēm):
+
+```bash
+node scripts/engine.mjs check ../virtual-compass-v2/engine/dist/engine.js --current ../virtual-compass-v2/engine/dist/engine.js --board ../pack
+```
+
+Pārējo regresiju palaiž GitHub:
+
+```bash
+gh workflow run routecheck-baseline.yml --ref integration/2027-01 -f suite=full
+```
+
+### Tukša mašīna: viena moduļa zars
 
 Pārbaudīts 2026-12-30 jaunā mapē, tikai no GitHub. Vajag Node 22, Git un piekļuvi abiem repozitorijiem; pārlūka testiem `npm install -g playwright@1.63.0`, `playwright install chromium` un `export NODE_PATH=$(npm root -g)`.
 
@@ -56,7 +98,10 @@ Visas piekļuves pieder īpašniekam, un viņš tās dod vai atņem katram atsev
 | Testa vides piekļuves frāze | kas testa vidi atver pārlūkā | Īpašnieks pasaka privāti |
 | Cloudflare un frāze izvietošanai | nevienam personīgi | Jau ir GitHub noslēpumos `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TEST_PHRASE`; pietiek ar push ([TEST-ENV](TEST-ENV.md)). Jaunam repozitorijam tos ievada īpašnieks |
 | Google Apps Script un OAuth klients | tikai servera izvietošanai | Dara īpašnieks ([APPS-SCRIPT](APPS-SCRIPT.md)) |
+| Izolēts Google testa konts un šīs adreses atļaušana Google klientā | kas pārbauda Google Drive starp ierīcēm | Izveido un atļauj īpašnieks; savu personīgo kontu nelieto. Kamēr tā nav, Google daļas statuss ir BLOĶĒTS |
 | Publicēšana (`main`) | – | Tikai ar īpašnieka atļauju ([RELEASE](RELEASE.md)) |
+
+**Iepriekšējā AI konta paroli, sarunu vai failus neprasa nekad:** tie nav vajadzīgi. Ko prasīt īpašniekam pirms sākuma: rakstīšanu `RouteMaster`; privāto repozitoriju (lasīt, bet dzinēja, V2 un tāfeles uzturētājam arī rakstīt); testa vides frāzi. Oficiālo apzīmējumu pakas nepublicē, kamēr nav skaidri lietošanas noteikumi ([MAP-SYMBOLS](MAP-SYMBOLS.md)).
 
 Bez privātā repozitorija arī var strādāt: būve ar `tests/routemap-engine-stub.js` (un `ROUTE_MAP_ENGINE_UNPINNED=1`) iziet testus, kuriem īstais dzinējs nav vajadzīgs. Dzinēja pārņemšanu un karšu testus ar īsto dzinēju tad izpilda GitHub.
 
@@ -72,7 +117,11 @@ Noslēpumi vai kods, kas zināms tikai vienam aģentam, nedrīkst rasties. Ja k�
 - commit nav zarā, STATUS lapas nav;
 - kartītē vai STATUS lapā ir kas līdzīgs parolei vai atslēgai.
 
-Uz sava datora tas arī pasaka, ja GitHub tajā pašā zarā ir jaunāki commit, tas ir, strādā kāds cits. Privātā repozitorija kartītes salīdzina tikai tur, kur tam ir piekļuve; GitHub to izlaiž un pasaka. Vai teksts ir saprotams, pārbaude nezina: to pirms nodošanas izlasa cilvēka acīm. Tests: `tests/handover.cjs`.
+Uz sava datora tas arī pasaka, ja GitHub tajā pašā zarā ir jaunāki commit, tas ir, strādā kāds cits. Privātā repozitorija kartītes salīdzina tikai tur, kur tam ir piekļuve.
+
+**Pēc push pārbauda tikai šī zara kartīti.** Visus moduļus kopā pirms nodošanas pārbauda ar `check --all` vai GitHub ar roku: Actions → «Pārņemšana» → Run workflow zarā `integration/2027-01`; tabula ir palaišanas kopsavilkumā. Beigu kods: 0 – viss nolasīts un kārtībā, 1 – kaut kas neatbilst, 2 – kļūdu nav, bet kaut ko nevarēja salīdzināt. GitHub privāto repozitoriju neredz, tāpēc tur dzinējs un V2 vienmēr ir `??`, un gatavību apstiprina tikai vietēja `check --all` ar abiem repozitorijiem.
+
+ Vai teksts ir saprotams, pārbaude nezina: to pirms nodošanas izlasa cilvēka acīm. Tests: `tests/handover.cjs`.
 
 ## 5. Kā tas nonāk pārējos moduļos
 
