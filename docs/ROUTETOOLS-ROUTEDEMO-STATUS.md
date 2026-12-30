@@ -50,7 +50,7 @@ V2 funkciju salīdzinājums pa rindām: [ROUTEDEMO-ROUTETOOLS.md, 2. sadaļa](RO
 **Secība** (saskaņota ar RouteLab):
 
 1. Studio apstiprina 0.42.0 (kandidāts: V2 `7767c94`, SHA-256 `f2a714bd…`) un nosauc bāzes commit.
-2. V2 zarā 0.42.0 un tāfeles paka, tad RouteMaster zarā `git cherry-pick 444db61` uz Studio bāzes un `node scripts/engine.mjs adopt <engine.js> --current <pašreizējais> --board <paka>`.
+2. V2 zarā 0.42.0 un tāfeles paka, tad Studio bāzes kods un `git cherry-pick 444db61` RouteMaster zarā (Studio koda apvienošanai vajag **īpašnieka atļauju**; bez tā četri Studio testi šeit neiziet) un `node scripts/engine.mjs adopt <engine.js> --current <pašreizējais> --board <paka>`.
 3. RouteLab apvieno šo commit, izņem `stretch()` un palaiž to pašu `adopt`.
 4. Abas testa vides. Ja kāds tests neiziet, abas paliek uz 0.32.0.
 
