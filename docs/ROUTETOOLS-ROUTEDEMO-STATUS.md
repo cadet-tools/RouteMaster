@@ -2,7 +2,7 @@
 
 Šo lapu atjauno kopā ar katru saglabāto soli. Ar to un [AGENTS.md](../AGENTS.md) pietiek, lai turpinātu bez vecajām sarunām.
 
-**Atjaunots:** 2026-12-30. **Posms:** T1–T2 un D1–D7 izstrādāti un ir testa vidē ar dzinēju 0.32.0; pāreja uz 0.42.0 gatava Studio integrācijai; praktiskā aprobācija vēl nav bijusi. Nekas nav publicēts. Pēdējais koda commit, testi un nākamais solis: `handover/route-tools-demo.json`; pārņemšanas kārtība: [HANDOVER.md](HANDOVER.md). Funkciju salīdzinājums ar V1 un V2: [audits](ROUTETOOLS-ROUTEDEMO-AUDIT.md).
+**Atjaunots:** 2026-12-30. **Posms:** T1–T2 un D1–D7 izstrādāti un ir testa vidē ar dzinēju 0.32.0; ar 0.42.0 abi moduļi ir kopīgajā integrācijas būvē (sadaļa «Kopīgā būve»); praktiskā aprobācija vēl nav bijusi. Nekas nav publicēts. Pēdējais koda commit, testi un nākamais solis: `handover/route-tools-demo.json`; pārņemšanas kārtība: [HANDOVER.md](HANDOVER.md). Funkciju salīdzinājums ar V1 un V2: [audits](ROUTETOOLS-ROUTEDEMO-AUDIT.md).
 
 ## 1. Kur ir darbs
 
@@ -52,7 +52,33 @@ V2 funkciju salīdzinājums pa rindām: [ROUTEDEMO-ROUTETOOLS.md, 2. sadaļa](RO
 
 - RouteLab lapa un rezultāts, RouteGo iegulšana: citu moduļu darbs, saskarnes ir gatavas.
 
+## Kopīgā būve ar dzinēju 0.42.0
+
+Studio 2026-12-30 apvienoja visus moduļus zarā `integration/2027-01` (no mums `a91ac03` un `444db61`); vide: <https://routemaster-integration-tests.cadet-latvia.workers.dev>. **Labojumus raksta šajā zarā**, integrācijas zarā tos pārņem Studio. Kļūdu atkārto kopīgajā būvē, jo šis zars paliek ar 0.32.0.
+
+Kopīgo būvi vietēji no nulles (izmēģināts 2026-12-30 tukšā mapē tikai no GitHub, commit `60addb0`):
+
+```bash
+git clone -b integration/2027-01 https://github.com/cadet-tools/RouteMaster.git rm
+git clone -b claude/project-thread-8yfqub https://github.com/cadet-tools/virtual-compass-v2.git v2
+export NODE_PATH=$(npm root -g)
+(cd v2 && git fetch origin 7767c94bb7aeaa4a9f3ad6b90a4e515044ec9281 && node v2/scripts/engine-trial.mjs 7767c94 ../trial)   # engine.js f2a714bd…, pack b92c50a2…
+cd rm && export ROUTE_MAP_ENGINE=$PWD/../trial/engine.js ROUTE_DEMO_PACK=$PWD/../trial/pack
+ROUTE_MAP=1 ROUTE_PLAY_DEMO=1 ROUTE_TOOLS_DEMO=1 ROUTE_LAB=1 node scripts/build-test-site.mjs ../site/RouteMaster
+node tests/route-tools.cjs && node tests/route-demo.cjs && node tests/tools-matrix.cjs
+```
+
+**Pārbaudīts tajā būvē 2026-12-30** (datorā, Chromium, ar peli; Issue 100 B05, B06, B09):
+
+- `route-tools`, `route-demo`, `tools-matrix` (318 mērījumi) un `family` iziet.
+- Kompass, noteicējs, lineāls un transportieris RouteTools: griešana aiz roktura, pārvietošana, bultas, pilna bloķēšana, izskata panelis, atiestatīšana.
+- RouteTools un RouteWrite zīmē visus četrus instrumentus vienādi (salīdzināts zīmējuma saturs). RouteDemo un V2 ar to pašu dzinēju izskatās vienādi un rokturu skaits sakrīt.
+- RouteDemo 3840×2160, 1920×1080, 820×1180 un 360×740: rīkjosla pārvietojas, pilnekrāns ieslēdzas, tēma atveras, un pēc tās karte un režģis ir tie paši.
+- Kļūdu, kas būtu jālabo, nav atrasts. **Nosaukumu atšķirība, ko izlemj īpašnieks:** tāfelē un V2 koordinātu noteicēju sauc «Protraktors» (V2 apzināti saglabāts nosaukums), citur saimē «Koordinātu noteicējs».
+
 ## Vienotā pāreja uz dzinēju 0.42.0: gatava Studio integrācijai
+
+Izpildīta zarā `integration/2027-01`; soļi paliek uzziņai.
 
 **Īpašnieka lēmums 2026-12-30 vakarā:** kopīgo integrāciju veic Studio aģents atsevišķā integrācijas zarā. Studio kodu šajā zarā neapvieno. Šī zara galotne un testa vide paliek ar 0.32.0; mēs palīdzam un labojam savus moduļus pēc Studio ziņas Issue 100. Nesekmīgus testus neapiet.
 

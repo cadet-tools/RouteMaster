@@ -1,5 +1,10 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · RouteTools un RouteDemo pārbaudīti kopīgajā būvē (zars `claude/project-thread-8yfqub`)
+
+- Kopīgā būve ar dzinēju 0.42.0 uzbūvēta tukšā mapē tikai no GitHub; moduļu testi iziet, četri instrumenti salīdzināti ar RouteWrite un V2, tāfele no 360 px līdz 4K. Labojamu kļūdu nav; kods nav mainīts ([stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#kopīgā-būve-ar-dzinēju-0420)).
+- **Atvērts:** «Protraktors» vai «Koordinātu noteicējs» tāfelē; fiziskās ierīces.
+
 ## 2026-12-30 · Gatavs Studio kopīgajai integrācijai (zars `claude/project-thread-8yfqub`)
 
 - **Īpašnieka lēmums:** integrāciju veic Studio aģents atsevišķā zarā; Studio kodu šeit neapvieno.
