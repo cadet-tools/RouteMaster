@@ -13,7 +13,7 @@ Datums: 2026-12-30. **Izstrādāts zarā, pārbaudīts pārlūkā un izvietots a
 | Pārņemšana | Kārtība un piekļuves: [HANDOVER.md](HANDOVER.md); kartīte: [`handover/routeplay.json`](../handover/routeplay.json) |
 | Aprobācijas punkti | [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100), P01 līdz P04 |
 
-Šī lapa ir par RoutePlay. Citu moduļu STATUS lapas šajā zarā (Studio, RouteGo) ir kopijas no pārņemšanas brīža; jaunākās ir to pašu zaros (`node scripts/handover.mjs table`).
+Šī lapa ir par RoutePlay. Citu moduļu STATUS lapas šajā zarā (Studio, RouteGo) ir kopijas no pārņemšanas brīža; jaunākās ir to pašu zaros. `node scripts/handover.mjs table` šajā zarā rāda tikai RoutePlay; visus moduļus tas rāda Studio zarā, kur ir visas kartītes.
 
 ## 2. Kas darbojas
 
