@@ -7,6 +7,7 @@
 - Kārtība vienā vietā: [HANDOVER.md](HANDOVER.md); noteikums ir `AGENTS.md`. Katram modulim kartīte `handover/<modulis>.json`; esošās STATUS lapas paliek stāstījumam un netiek dublētas.
 - `scripts/handover.mjs` (`check`, `check --all`, `stamp`, `table`) un darbplūsma «Pārņemšana»: pilnīgums, commit, dzinējs, noslēpumi, cita aģenta jaunāki commit. Tests `tests/handover.cjs`.
 - RouteGo, RoutePlay, RouteTools/RouteDemo un RouteLab kartītes šeit ir melnraksti pēc viņu STATUS lapām; savos zaros tās pārņem paši aģenti. Citu zari nav mainīti.
+- Pilnais komplekts GitHub vienā virknē vairs neietilpa 35 minūtēs; tagad tie paši 47 pārlūka testi iet četros paralēlos darbos, un viena kļūda neaptur pārējos.
 - Privātajā repozitorijā pievienota ieejas lapa `AGENTS.md`, kuras tur nebija.
 
 ## 2026-12-30 · Sagatavošana kopīgajai integrācijai · 5.19.531

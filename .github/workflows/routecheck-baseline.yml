@@ -96,68 +96,106 @@ jobs:
           site=http://127.0.0.1:3036/RouteMaster/
           curl --retry 5 --retry-connrefused --fail --silent "$site" -o /dev/null
           node tests/branding-browser.cjs "$site"
-      - name: Separate tools workflow in Chromium
-        if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
-        working-directory: .
-        timeout-minutes: 35
+  # The browser part of the full suite. One after another it no longer fits in one job, so each group is a job of its own; a new test goes into one of the groups.
+  full:
+    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'full'
+    name: full (${{ matrix.group }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: darbplūsma
+            tests: |
+              node tests/module-flow.cjs "$route_test_site"
+              node tests/activity-plan.cjs "$route_test_site"
+              node tests/v5116-flow.cjs "$route_test_site"
+              node tests/v5117-flow.cjs "$route_test_site"
+              node tests/v5120-flow.cjs "$route_test_site"
+              node tests/v5128-flow.cjs "$route_test_site"
+              node tests/v5129-flow.cjs "$route_test_site"
+              node tests/v51210-flow.cjs "$route_test_site"
+              node tests/v51211-cloud.cjs "$route_test_site"
+              node tests/v51215-avail.cjs "$route_test_site"
+              node tests/v5131-auto.cjs "$route_test_site"
+              node tests/result-status.cjs "$route_test_site"
+          - group: kartītes
+            tests: |
+              node tests/master-counts.cjs "$route_test_site"
+              node tests/engine-adopt.cjs
+              node tests/publish-link.cjs "$route_test_site"
+              node tests/map-flow.cjs "$route_test_site"
+              node tests/sim-grid-flow.cjs "$route_test_site"
+              node tests/card-columns.cjs "$RUNNER_TEMP/route-site/RouteMaster"
+              node tests/card-columns-look.cjs "$RUNNER_TEMP/route-site/RouteMaster"
+              node tests/card-columns-remote.cjs "$route_test_site"
+              node tests/card-prepare.cjs "$route_test_site"
+              node tests/layout-zoom.cjs "$route_test_site"
+              node tests/guide.cjs "$route_test_site"
+          - group: kartes
+            tests: |
+              node tests/routemap-ui.cjs
+              node tests/map-same-version.cjs
+              node tests/map-simulated-ui.cjs
+              node tests/routemap-print-ui.cjs
+              node tests/routemap-print-simulated.cjs
+              node tests/map-to-grade.cjs http://127.0.0.1:3037/RouteMaster/
+              node tests/map-mgrs.cjs http://127.0.0.1:3037/RouteMaster/
+              node tests/map-nav.cjs http://127.0.0.1:3037/RouteMaster/
+              node tests/map-context.cjs http://127.0.0.1:3037/RouteMaster/
+              node tests/map-group.cjs http://127.0.0.1:3037/RouteMaster/
+              node tests/own-session.cjs http://127.0.0.1:3037/RouteMaster/
+              node tests/map-remote.cjs http://127.0.0.1:3037/RouteMaster/
+          - group: izpilde
+            tests: |
+              node tests/sim-grid-remote.cjs http://127.0.0.1:3037/RouteMaster/
+              node tests/sim-grid-path.cjs http://127.0.0.1:3037/RouteMaster/
+              node tests/activity-modes.cjs http://127.0.0.1:3037/RouteMaster/
+              node tests/intake-recovery.cjs http://127.0.0.1:3037/RouteMaster/
+              node tests/start-stopped.cjs http://127.0.0.1:3037/RouteMaster/
+              node tests/write-stopped-code.cjs "$RUNNER_TEMP/map-site/RouteMaster"
+              node tests/write-simulation.cjs "$RUNNER_TEMP/map-site/RouteMaster"
+              node tests/write-answer-edit.cjs "$RUNNER_TEMP/route-site/RouteMaster"
+              node tests/write-map-none.cjs "$RUNNER_TEMP/route-site/RouteMaster" "$RUNNER_TEMP/map-site/RouteMaster"
+              node tests/write-map-choice.cjs "$RUNNER_TEMP/map-site/RouteMaster"
+              node tests/write-map-panel.cjs "$RUNNER_TEMP/map-site/RouteMaster"
+              node tests/write-start-boot.cjs "$RUNNER_TEMP/map-site/RouteMaster"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install browser test dependencies
         run: |
-          mkdir -p "$RUNNER_TEMP/route-site"
-          mv dist "$RUNNER_TEMP/route-site/RouteMaster"
-          python3 -m http.server 3036 --bind 127.0.0.1 --directory "$RUNNER_TEMP/route-site" &
-          route_test_server=$!
-          trap 'kill "$route_test_server"' EXIT
-          route_test_site=http://127.0.0.1:3036/RouteMaster/
-          curl --retry 5 --retry-connrefused --fail --silent "$route_test_site" -o /dev/null
-          node tests/module-flow.cjs "$route_test_site"
-          node tests/activity-plan.cjs "$route_test_site"
-          node tests/v5116-flow.cjs "$route_test_site"
-          node tests/v5117-flow.cjs "$route_test_site"
-          node tests/v5120-flow.cjs "$route_test_site"
-          node tests/v5128-flow.cjs "$route_test_site"
-          node tests/v5129-flow.cjs "$route_test_site"
-          node tests/v51210-flow.cjs "$route_test_site"
-          node tests/v51211-cloud.cjs "$route_test_site"
-          node tests/v51215-avail.cjs "$route_test_site"
-          node tests/v5131-auto.cjs "$route_test_site"
-          node tests/result-status.cjs "$route_test_site"
-          node tests/master-counts.cjs "$route_test_site"
-          node tests/engine-adopt.cjs
-          node tests/publish-link.cjs "$route_test_site"
-          node tests/map-flow.cjs "$route_test_site"
-          node tests/sim-grid-flow.cjs "$route_test_site"
-          node tests/card-columns.cjs "$RUNNER_TEMP/route-site/RouteMaster"
-          node tests/card-columns-look.cjs "$RUNNER_TEMP/route-site/RouteMaster"
-          node tests/card-columns-remote.cjs "$route_test_site"
-          node tests/card-prepare.cjs "$route_test_site"
-          node tests/layout-zoom.cjs "$route_test_site"
-          node tests/guide.cjs "$route_test_site"
+          npm install --no-save --no-package-lock playwright@1.58.2 || {
+            echo "::error::Failed to install Playwright from npm"
+            exit 1
+          }
+          if route_test_browser=$(command -v google-chrome || command -v chromium); then
+            echo "ROUTE_TEST_CHROMIUM=$route_test_browser" >> "$GITHUB_ENV"
+          else
+            npx playwright install chromium || {
+              echo "::error::Failed to install the Chromium browser"
+              exit 1
+            }
+          fi
+      - name: Build both sites and run the group
+        env:
+          TESTS: ${{ matrix.tests }}
+        run: |
+          node scripts/build-test-site.mjs "$RUNNER_TEMP/route-site/RouteMaster"
           # The same path with maps switched on; the engine is a stand-in because its code is private.
           ROUTE_MAP=1 ROUTE_MAP_ENGINE_UNPINNED=1 ROUTE_MAP_ENGINE=tests/routemap-engine-stub.js node scripts/build-test-site.mjs "$RUNNER_TEMP/map-site/RouteMaster"
+          python3 -m http.server 3036 --bind 127.0.0.1 --directory "$RUNNER_TEMP/route-site" &
           python3 -m http.server 3037 --bind 127.0.0.1 --directory "$RUNNER_TEMP/map-site" &
-          route_map_server=$!
-          trap 'kill "$route_test_server" "$route_map_server"' EXIT
-          curl --retry 5 --retry-connrefused --fail --silent http://127.0.0.1:3037/RouteMaster/ -o /dev/null
-          node tests/routemap-ui.cjs
-          node tests/map-same-version.cjs
-          node tests/map-simulated-ui.cjs
-          node tests/routemap-print-ui.cjs
-          node tests/routemap-print-simulated.cjs
-          node tests/map-to-grade.cjs http://127.0.0.1:3037/RouteMaster/
-          node tests/map-mgrs.cjs http://127.0.0.1:3037/RouteMaster/
-          node tests/map-nav.cjs http://127.0.0.1:3037/RouteMaster/
-          node tests/map-context.cjs http://127.0.0.1:3037/RouteMaster/
-          node tests/map-group.cjs http://127.0.0.1:3037/RouteMaster/
-          node tests/own-session.cjs http://127.0.0.1:3037/RouteMaster/
-          node tests/map-remote.cjs http://127.0.0.1:3037/RouteMaster/
-          node tests/sim-grid-remote.cjs http://127.0.0.1:3037/RouteMaster/
-          node tests/sim-grid-path.cjs http://127.0.0.1:3037/RouteMaster/
-          node tests/activity-modes.cjs http://127.0.0.1:3037/RouteMaster/
-          node tests/intake-recovery.cjs http://127.0.0.1:3037/RouteMaster/
-          node tests/start-stopped.cjs http://127.0.0.1:3037/RouteMaster/
-          node tests/write-stopped-code.cjs "$RUNNER_TEMP/map-site/RouteMaster"
-          node tests/write-simulation.cjs "$RUNNER_TEMP/map-site/RouteMaster"
-          node tests/write-answer-edit.cjs "$RUNNER_TEMP/route-site/RouteMaster"
-          node tests/write-map-none.cjs "$RUNNER_TEMP/route-site/RouteMaster" "$RUNNER_TEMP/map-site/RouteMaster"
-          node tests/write-map-choice.cjs "$RUNNER_TEMP/map-site/RouteMaster"
-          node tests/write-map-panel.cjs "$RUNNER_TEMP/map-site/RouteMaster"
-          node tests/write-start-boot.cjs "$RUNNER_TEMP/map-site/RouteMaster"
+          trap 'kill $(jobs -p)' EXIT
+          route_test_site=http://127.0.0.1:3036/RouteMaster/
+          for site in "$route_test_site" http://127.0.0.1:3037/RouteMaster/; do curl --retry 5 --retry-connrefused --fail --silent "$site" -o /dev/null; done
+          # Every test runs even after a failure, so one run shows everything; the job still fails.
+          failed=0
+          while IFS= read -r line; do
+            [ -n "$line" ] || continue
+            echo "== $line"; eval "$line" </dev/null || { echo "::error::$line"; failed=1; }
+          done <<< "$TESTS"
+          exit "$failed"
