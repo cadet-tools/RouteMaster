@@ -2,7 +2,7 @@
   "module": "RouteGo",
   "repository": "cadet-tools/RouteMaster",
   "branch": "claude/project-thread-ul0i95",
-  "commit": "25a6adc",
+  "commit": "3f03dcd",
   "pr": "PR 94 (melnraksts)",
   "engine": "0.41.1",
   "dependsOn": [
