@@ -2,7 +2,7 @@
   "module": "RouteTools un RouteDemo",
   "repository": "cadet-tools/RouteMaster",
   "branch": "claude/project-thread-8yfqub",
-  "commit": "6f8adb1",
+  "commit": "1be7a8e",
   "pr": "PR 97 (melnraksts, bāze ir Studio testa zars) un V2 PR 48 (melnraksts, tāfeles pirmkods zarā ar to pašu nosaukumu)",
   "engine": "0.32.0",
   "dependsOn": [
