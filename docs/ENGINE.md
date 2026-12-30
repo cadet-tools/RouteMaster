@@ -60,9 +60,9 @@ Dzinējs par moduļiem neko nezina. GPS un tā precizitāte, kompasa sensori, KP
 3. Dzinēju paņem ar `node test-env/engine.mjs <fails> newest` (vajag Cloudflare noslēpumus) vai uzbūvē no privātā repozitorija.
 4. `node scripts/engine.mjs adopt <fails> --current <pašreizējais>` savā zarā un commit tikai tad, ja iziet.
 
-RoutePlay zarā jau ir līdzīgs palaidējs (`scripts/engine-update.mjs`). Līdz integrācijai tas tur paliek. Integrējot paliek viens, šis: `tests/engine-suites.json` saraksti pāriet uz `engine.modules.json` (savas būves apraksta `sites`), salīdzināšanas tests jau ir kopīgs.
+RouteGo un RoutePlay šajā zarā jau lieto šo palaidēju; to testi un būves (`go`, `play`) ir `engine.modules.json`. Telefona kompasa skalu RoutePlay ņem no `mapEngine.compassDial(look)`.
 
-Telefona kompasa skalai, ko RoutePlay pagaidām zīmē pats, dzinējā ir `mapEngine.compassDial(look)`.
+**Versijas commit privātajā repozitorijā:** 0.41.1 ir `0b9115e`. Kontrolsumma ir `engine.lock.json`. Nākamās versijas un to lomu nosaka Studio: jaunākais `docs/ENGINE.md` ir Studio zarā.
 
 Katrs zars versiju pārņem pats, savā laikā; vecās būves krātuvē paliek, tāpēc citi neapstājas.
 
@@ -75,5 +75,6 @@ Katrs zars versiju pārņem pats, savā laikā; vecās būves krātuvē paliek, 
 | RouteCards | 0.41.1 | Instrumentu saraksts vadītāja izvēlei, mērogi |
 | RouteWrite | 0.41.1 | Karte, visi atļautie instrumenti, izskats, metodes |
 | RouteCheck | 0.41.1 | Dzinēju tieši nelieto; testi sargā datu ķēdi līdz vērtējumam |
-| RouteGo, RouteTools, RouteDemo, RouteLab | 0.32.0 savos zaros | Pārņem paši pēc kārtības augstāk |
-| RoutePlay | nav fiksēts | Pārņem pats, kad tam būs karte |
+| RouteGo | 0.41.1 | Karte, atļautie instrumenti, mērogi, izskats |
+| RoutePlay | 0.41.1 | Tas pats un telefona kompasa skala `compassDial` |
+| RouteTools, RouteDemo, RouteLab | 0.32.0 savos zaros | Pārņem paši pēc kārtības augstāk |

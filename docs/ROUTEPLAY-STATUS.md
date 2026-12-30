@@ -10,7 +10,10 @@ Datums: 2026-12-30. **Izstrādāts zarā, pārbaudīts pārlūkā un izvietots a
 | Fiksētā bāze | RouteGo `claude/project-thread-ul0i95`, commit `ab74537`; kopīgā daļa pārņemta kā faili no `f581f55` (PR 94 šis darbs nemaina) |
 | Dzinējs | 0.41.1, SHA-256 `7976dc8b…645556`, virtual-compass-v2 `0b9115e`; iepriekšējais 0.32.0 ir `engine.lock.json` laukā `previous` |
 | Testa adrese | <https://routeplay-tests.cadet-latvia.workers.dev>, īpašnieka atļauja 2026-12-29, piekļuves frāze kā citām testa vidēm ([TEST-ENV.md](TEST-ENV.md)) |
+| Pārņemšana | Kārtība un piekļuves: [HANDOVER.md](HANDOVER.md); kartīte: [`handover/routeplay.json`](../handover/routeplay.json) |
 | Aprobācijas punkti | [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100), P01 līdz P04 |
+
+Šī lapa ir par RoutePlay. Citu moduļu STATUS lapas šajā zarā (Studio, RouteGo) ir kopijas no pārņemšanas brīža; jaunākās ir to pašu zaros (`node scripts/handover.mjs table`).
 
 ## 2. Kas darbojas
 
@@ -61,9 +64,12 @@ Pārņemtais ar avotiem: [ROUTE-TAKEOVER.md](ROUTE-TAKEOVER.md), 5. sadaļa. Dat
 
 ## 5. Palaišana
 
+Dzinēju uzbūvē no privātā repozitorija commit `0b9115e` ([HANDOVER.md](HANDOVER.md), «Tukša mašīna»). RoutePlay vajag savu būves mainīgo:
+
 ```bash
 ROUTE_MAP=1 ROUTE_PLAY_DEMO=1 ROUTE_MAP_ENGINE=<engine.js> node scripts/build-test-site.mjs /tmp/s/RouteMaster
 python3 -m http.server 3036 --directory /tmp/s
+node tests/play-flow.cjs http://127.0.0.1:3036/RouteMaster/
 ```
 
 Atver `http://127.0.0.1:3036/RouteMaster/routeplay/demo/` un nospied «Sagatavot paraugus». Ir trīs distances: pilnā ar visām iespējām un četriem izdomātiem rezultātiem, rogainings komandai un agrākā RouteGo distance. Simulētais GPS ir tikai šajā būvē, tikai pēc ķekša, un dalībnieka lapā to redz pārtrauktā rāmī. Telefonā pārlūks kameru, GPS un darbu bez interneta dod tikai `https` adresē, tāpēc telefonam ir testa adrese; to pēc katras koda izmaiņas atjauno `routeplay-env.yml`.
@@ -83,6 +89,10 @@ Atver `http://127.0.0.1:3036/RouteMaster/routeplay/demo/` un nospied «Sagatavot
 Pirmajā reizē neizgāja divi. `go-demo`: RouteGo testa vides būvē bija arī RoutePlay, kas pārņem `v` 2 distances; tagad `ROUTE_GO_DEMO=1` būvē RouteGo ir viens, kā tā adresē. `write-map-panel` (RouteWrite) zem slodzes ir nestabils: viens pats iziet; kods un tests ir Studio faili bez izmaiņām.
 
 `play-flow` pārbauda: šifrētu karti ar saiti otrā ierīcē (arī trūkstošu un bojātu failu); startu tikai ar karti; darbu bez interneta un pārlādi vidū; nepareizu, svešu un atkārtotu zīmi; QR, kodu, GPS (vāju, tālu) un automātisko GPS atzīmi; simulētu kompasu (atļauja liegta, neabsolūts, pazudis); instrumentu izskatu; kalkulatorus; uzdevumus; veco RouteGo distanci un adresi; rogainingu komandai; vadītāja rezultātus. Lapas platumu pārbauda 390 un 320 px.
+
+Tiešsaistes pārbaude tūlīt pēc izvietošanas vienreiz saņēma veco failu (`routeGoMapLink is not defined`) un, atkārtota bez izmaiņām, izgāja. Pirms kļūdas meklēšanas darbu palaid vēlreiz.
+
+Tukša mašīna, 2026-12-30: no GitHub klonēti abi repozitoriji, uzbūvēts dzinējs 0.41.1 ar to pašu SHA-256, uzbūvēta vietne, un `engine.mjs check <engine.js> RoutePlay` izgāja.
 
 RouteMaster pilnais komplekts (`run.cjs`, `module-flow`) šim zaram **nav palaists**; to vajag pirms integrācijas.
 
@@ -108,6 +118,15 @@ RouteMaster pilnais komplekts (`run.cjs`, `module-flow`) šim zaram **nav palais
 1. Datu formāts `v` 2 un RoutePlay zīme (`apps/play/brand`, tikai priekšlikums).
 2. Attēli kā pierādījums, izsekošana un RouteAction saturs.
 
+**Jau izlemts, vēlreiz nejautā (2026-12-29 un 30):**
+
+- PR 94 un 98 paliek melnraksti; apvieno un publicē tikai ar īpašnieka atļauju. PR 94 paliek patstāvīgi aprobējama RouteGo versija.
+- Distances izpildes loģika ir viena. `apps/go` labo RouteGo zarā; RoutePlay kļūdu apraksta Issue 100 un pārņem nosauktu commit. Kopīgās RouteMaster kļūdas nodod Studio.
+- Atzīme ar roku ir noklusējums. Automātisko režīmu pirms publiskas nodošanas pārbauda dabā ar īstu telefonu.
+- Dzinējs ir vienīgais instrumentu, mērogu un apzīmējumu avots; savas oficiālās zīmes neveido. Jaunu instrumentu dalībnieks redz tikai tad, ja vadītājs to atļāvis.
+- Vecās RouteGo adreses un izdotie QR paliek derīgi.
+- Attēlus, video un kustības vēsturi nevāc. RouteAction un tiešraides izsekošanu nesāk bez atsevišķa uzdevuma, un demonstrāciju nesauc par gatavu funkciju.
+
 ## 10. Aprobācija
 
 Pirms iziešanas ārā telefonā vienreiz atver testa adresi un ievadi piekļuves frāzi.
@@ -123,7 +142,9 @@ Pirms iziešanas ārā telefonā vienreiz atver testa adresi un ievadi piekļuve
 
 ## 11. Integrācija un atgriešanās
 
-1. Pēc PR 94 aprobācijas šo zaru savieno ar RouteGo galu. `apps/go` abos zaros ir vienāds, Studio faili ir `48006a9` versijā. Ar roku jāsaskaņo `build-test-site.mjs`, `test-env/build.mjs`, `engine.modules.json` un dokumenti.
+Secību visiem moduļiem nosaka Studio: [INTEGRATION-PLAN](https://github.com/cadet-tools/RouteMaster/blob/claude/project-thread-ahz3y2/docs/INTEGRATION-PLAN.md). To sāk tikai ar īpašnieka atļauju. Līdz tam paliek dzinējs 0.41.1; uz 0.42.0 visi moduļi pāriet kopā.
+
+1. Šo zaru savieno pēc RouteGo. `apps/go` abos zaros ir vienāds, Studio faili ir `48006a9` versijā. Ar roku jāsaskaņo `build-test-site.mjs`, `test-env/build.mjs`, `engine.modules.json` un dokumenti.
 2. Palaiž pilno komplektu un `play-*`, `go-*` ar tā brīža dzinēju.
 3. Atgriešanās: apvienošanas commit atsauc. `v` 1 dati paliek lasāmi. `v` 2 distances agrākā versija neatvērs, bet neizdzēsīs; tāpēc pirms atsaukšanas pabeidz iesāktās.
 

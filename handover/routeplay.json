@@ -1,0 +1,64 @@
+{
+  "module": "RoutePlay",
+  "repository": "cadet-tools/RouteMaster",
+  "branch": "claude/project-thread-kjxsnr",
+  "commit": "b687038",
+  "pr": "PR 98 (melnraksts uz RouteGo zaru; ar to ir konflikti, ko risina kopīgajā integrācijā)",
+  "engine": "0.41.1",
+  "dependsOn": [
+    "RouteGo f581f55 (apps/go, tests/go-*; labo tikai RouteGo zarā)",
+    "RouteMap Studio 48006a9 (karšu daļa, engine.mjs)",
+    "RouteTools 9a83d8e (apps/route-tools)",
+    "Dzinējs 0.41.1, virtual-compass-v2 0b9115e"
+  ],
+  "testEnvironment": {
+    "url": "https://routeplay-tests.cadet-latvia.workers.dev",
+    "start": "Push šajā zarā: izvieto .github/workflows/routeplay-env.yml pēc moduļu testiem (izmaiņas tikai docs, .md un handover neizvieto). Izvietots cd79bff; vēlāk lietotnes kods nav mainīts. Paraugi: /RouteMaster/routeplay/demo/. Lokāli: docs/ROUTEPLAY-STATUS.md, 5. sadaļa"
+  },
+  "access": [
+    "Rakstīšana repozitorijā RouteMaster (īpašnieks)",
+    "Lasīšana privātajā repozitorijā virtual-compass-v2 (īpašnieks): bez tā nevar uzbūvēt dzinēju",
+    "Testa vides piekļuves frāze (īpašnieks); GitHub darbplūsmās tā jau ir kā noslēpums"
+  ],
+  "status": "docs/ROUTEPLAY-STATUS.md",
+  "done": [
+    "P1–P6: dalībnieka lapa /routeplay/, darbs bez interneta, karte ar saiti vai failu, kompass, GPS, praktiskie uzdevumi, neto laiks, nodošana, vadītāja rezultāti",
+    "Viena distances izpildes loģika ar RouteGo (apps/go/run/session.js), GPS atzīme ar roku vai automātiski",
+    "Dzinējs 0.41.1, telefona kompasa skala no dzinēja, RouteTools kalkulatori",
+    "Testa adrese un paraugu lapa"
+  ],
+  "open": [
+    "Īpašnieka aprobācija P01–P04 (Issue 100) ar īstu telefonu un dabā",
+    "Pilnais RouteMaster komplekts (run.cjs, module-flow) šim zaram nav palaists; vajag pirms integrācijas",
+    "Kopīgā integrācija un konfliktu saskaņošana, tikai ar īpašnieka atļauju (STATUS 11. sadaļa)",
+    "Īpašnieka lēmumi: RoutePlay zīme, attēli un izsekošana, RouteAction saturs (STATUS 9. sadaļa)",
+    "Nepabeigta koda ārpus šī zara nav"
+  ],
+  "knownIssues": [
+    "Android, iPhone, GPS, automātiskā atzīme un kompass dabā, īsta Google Drive un Dropbox saite nav pārbaudīti",
+    "Dzinējs karti ekrānā negriež; RoutePlay griež attēlu, un tad instrumentus nelieto. Funkcija ir Studio darbu sarakstā",
+    "Tests write-map-panel (Studio) zem slodzes reizēm neiziet, atsevišķi iziet",
+    "Tiešsaistes tests tūlīt pēc izvietošanas var saņemt veco failu: vispirms palaid vēlreiz",
+    "Citas robežas: STATUS 8. sadaļa"
+  ],
+  "tests": [
+    {
+      "command": "node scripts/engine.mjs check <engine.js> --current <0.32.0 engine.js>",
+      "result": "līgums un visi 63 moduļu testi izgājuši, no tiem go-demo pēc labojuma un write-map-panel atkārtoti",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "node scripts/engine.mjs check <engine.js> RoutePlay",
+      "result": "2 no 2 tukšā mapē tikai no GitHub: abi repozitoriji klonēti, dzinējs uzbūvēts ar to pašu SHA-256",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "GitHub Actions routeplay-env.yml, cd79bff",
+      "result": "testa adresē izgāja play-flow, go-flow, go-modes, go-settings, go-rules, go-tools (otrajā palaišanā)",
+      "date": "2026-12-30"
+    }
+  ],
+  "next": "Izlasīt Issue 100 jaunākās P01–P04 piezīmes un izlabot pirmo RoutePlay kļūdu; ja piezīmju vēl nav, gaidīt īpašnieka aprobāciju",
+  "work": "active",
+  "updated": "2026-12-30"
+}

@@ -1,5 +1,12 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · RoutePlay: darba pārņemšanas kārtība (RoutePlay zars)
+
+- Pārņemta Studio kārtība (`92ce0fd`): `scripts/handover.mjs`, tests, darbplūsma, [HANDOVER.md](HANDOVER.md) un `AGENTS.md` rindkopa. Kartīte `handover/routeplay.json` vairs nav melnraksts.
+- STATUS lapā ierakstīti īpašnieka lēmumi, kas līdz šim bija tikai sarunā, un integrācijas secība. `ENGINE.md` izlabots novecojušais par RoutePlay un RouteGo.
+- Pārbaudīts tukšā mapē tikai no GitHub: dzinējs, vietne un RoutePlay testi.
+- Lietotnes kods nav mainīts; testa adresē paliek `cd79bff`.
+
 ## 2026-12-30 · RoutePlay: dzinējs 0.41.1, kopīgā distances loģika, kalkulatori (RoutePlay zars un testa adrese)
 
 Stāvoklis, testi un robežas: [ROUTEPLAY-STATUS.md](ROUTEPLAY-STATUS.md).
