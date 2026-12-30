@@ -4,7 +4,7 @@
 
 **Atjaunots:** 2026-12-30. **Stāvoklis:** īpašnieks aizpildīja īso aprobāciju (5.19.490) ar lēmumu «Vispirms jāizlabo»; atkārtotajā pārbaudē (5.19.503) seši soļi ir «Labi», divi labojumi un noteicēja skalas ir 5.19.505, logo un avota uzraksti kartē ir 5.19.507. Pēdējā īsā pārbaude (5.19.507) ir izpildīta, visi četri soļi «Labi»; tās piezīmes (zonas drukā, laukumu redzamība) ir 5.19.508, noteicēja skala pēc kartes mēroga ir 5.19.509. **5.19.510** (dzinējs 0.37.0): jebkurš mērogs un noteicējs, noteicēja izvēle RouteCards un RouteWrite, noteicēja un lineāla jaunais izskats; gaida īpašnieka pārbaudi. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
 
-**Pašreiz (2026-12-30, 5.19.528): gatavs kopīgajai integrācijai, gaida īpašnieka atļauju to sākt.** Plāns, secība un konflikti: [INTEGRATION-PLAN](INTEGRATION-PLAN.md). Koordinētais dzinējs ir **0.41.1**; 0.42.0 ir fiksēts kandidāts mācību materiāliem ([ENGINE](ENGINE.md)). Citu aģentu zari nav apvienoti.
+**Pašreiz (2026-12-30, 5.19.530): gatavs kopīgajai integrācijai, gaida īpašnieka atļauju to sākt.** Plāns, secība un konflikti: [INTEGRATION-PLAN](INTEGRATION-PLAN.md). Koordinētais dzinējs ir **0.41.1**; 0.42.0 ir fiksēts kandidāts mācību materiāliem ([ENGINE](ENGINE.md)). Citu aģentu zari nav apvienoti.
 
 **Iepriekš (2026-12-30):** apstiprinātā RouteMaster zīme «R» (starts, finišs, bumbiņa) visur, versija 5.19.524 ([BRANDING](BRANDING.md)). Pēc tam apstiprinātais instrumentu makets ieviests dzinējā (0.40.0, tagad 0.41.1), V2 pilnībā pieslēgta dzinējam un izveidota kopīga pārņemšanas kārtība: [ENGINE](ENGINE.md), versija 5.19.527.
 
@@ -12,14 +12,14 @@
 
 **Aprobācija un kļūdu statuss:** kopīgais žurnāls [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100). Studio atbild par S01 līdz S05, M01, A01 un A02. Labojumu tur ieraksta komentārā ar ID, commit, versiju un testiem; ķeksīšus liek tikai īpašnieks. **Nākamais solis:** izlasīt jaunos komentārus un labot; pēc īpašnieka atļaujas integrācija pēc plāna. Jaunus posmus (1F.1b, 1F.2) līdz tam nesāk.
 
-**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.528**, dzinējs 0.41.1. V2: `/v2/`.
+**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.530**, dzinējs 0.41.1. V2: `/v2/`.
 
 ## Kur ir darbs
 
 | Repozitorijs | Zars | Kas tur ir |
 |---|---|---|
 | `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Vidē `0.41.1` (`0b9115e`), kandidāts `0.42.0` (`7767c94`) |
-| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` ir `067201a`: pēc `d1198dd` tur ir tikai dokumentācija ([PR 95](https://github.com/cadet-tools/RouteMaster/pull/95)) | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.528 |
+| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` ir `067201a`: pēc `d1198dd` tur ir tikai dokumentācija ([PR 95](https://github.com/cadet-tools/RouteMaster/pull/95)) | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.530 |
 
 ## Kopīgā kārtība no 2026-12-28
 
@@ -218,7 +218,6 @@ V1 ceļš un augstuma profils pārņemts 0.28.0 / `apps/map/path.js`; serveri ir
 
 ## Zināmās problēmas
 
-- `sim-grid-flow` 2026-12-30 divreiz neizgāja (5 rindas 6 vietā) un vairs neatkārtojās 78 mēģinājumos; iemesls nav atrasts. Ja atkārtojas, tests izdrukā saglabātos datus: tos saglabā un pēta, prasību nemaina.
 - Pārlūka testi, palaisti vairāki vienlaikus ar dzinēja pārbaudi, noslogotā datorā reizēm apstājas pārlūka kļūdas dēļ; tādu testu palaiž vēlreiz atsevišķi.
 - Karti no adreses var ielādēt tikai tad, ja vietne to atļauj (CORS); citādi Studio lūdz failu lejupielādēt. Starpniekserveri neliek.
 - LĢIA apzīmējumu izmantošana vēl nav saskaņota: bez tā publiski neizdod. 4. izdevuma tilti, iela un ceļš ievalkā bibliotēkā vēl nav ([MAP-SYMBOLS](MAP-SYMBOLS.md), 7.).
@@ -232,7 +231,7 @@ V1 ceļš un augstuma profils pārņemts 0.28.0 / `apps/map/path.js`; serveri ir
 
 ## Kas jāpārbauda praktiski
 
-**Īsā pārbaude pirms integrācijas (5.19.528):**
+**Īsā pārbaude pirms integrācijas (5.19.530):**
 
 1. V2 (`/v2/`) telefonā: kompass, noteicējs, transportieris un lineāls; viens pirksts pārvieto, divi griež; slēdzene notur; bultiņas paliek stūros.
 2. Pilns cikls ar karti: Studio → RouteCards (atļautie instrumenti un noteicējs) → RouteWrite telefonā → RouteCheck → RouteMaster. Skaitlis pie «Rezultāti» sakrīt ar lapā redzamo; arhivējot aktivitāti, tas samazinās.

@@ -1,13 +1,13 @@
 # RouteMaster darbu žurnāls
 
-## 2026-12-30 · Sagatavošana kopīgajai integrācijai · 5.19.528
+## 2026-12-30 · Sagatavošana kopīgajai integrācijai · 5.19.530
 
 Dzinējs paliek 0.41.1: to pārņem visi moduļi. Nekas nav apvienots, publiskā versija nav mainīta. Plāns: [INTEGRATION-PLAN.md](INTEGRATION-PLAN.md).
 
 - **AI-M-01**: RouteMaster skaitītājs skaitīja tikai kartīšu darbus un arī arhivētās aktivitātes. Tagad «saņemti darbi», uzdevumi un incidenti ir tieši tie, ko rāda attiecīgā lapa, ieskaitot RouteGo un RouteLab rezultātus. Jauns tests `master-counts`.
 - **`guide` scenārijs `colleague`**: tā bija īsta kļūda (kartīti nevarēja koplietot, ja tai bija atvērta nodarbība). Studio zarā labota jau ar `8a414a7`; pārējie zari to saņems integrējot.
 - **`visual-quality`**: 320 px telefonā ceļveža galvenes pogas bija 28 px; tagad 31 px, kā tests prasa.
-- **`sim-grid-flow`**: divas agrākās neizdošanās (5 rindas 6 vietā) neatkārtojās 78 mēģinājumos, arī ar noslogotu datoru. Iemesls nav atrasts. Prasība nav mainīta; ja atkārtosies, tests izdrukās saglabātās kartītes un uzdevumus.
+- **`sim-grid-flow` (5 rindas 6 vietā)**: atrasta īsta programmas kļūda. Publicējot uzdevumu, dalībnieka saiti veido asinhroni; ja tajā mirklī notiek cita saglabāšana, uzdevums palika bez saites, un RouteMaster to rādīja kā «Publicēšana apturēta». Tāpat ar kopīgo sākuma laiku varēja palikt vecā saite. Tagad saiti pēc publicēšanas vienmēr ieraksta vēlreiz (`apps/tools/workspace.js`); jauns tests `publish-link` kļūdu izraisa apzināti. Agrāk cietis uzdevums salabojas, atverot to RouteCards.
 - **Viena dzinēja komanda**: `engine.modules/<modulis>.json` katram zaram, `--board` RouteDemo tāfelei, abas versijas atgriež kopā. Jauns tests `engine-adopt` pārbauda pieņemšanu, noraidīšanu un atgriešanu ar izdomātiem dzinējiem.
 - **Dzinējs 0.42.0** (`7767c94`): `instrumentPicture`, jebkura instrumenta attēls ārpus kartes mācību materiāliem. Fiksēts kandidāts, vidē nav ielikts.
 - **Apzīmējumi**: pieņemts RouteTools kartējums; no 17 trūkstošajām zīmēm tilti, iela, ceļš ievalkā un krasta līnija oficiālajā 4. izdevumā ir, septiņām avota nav ([MAP-SYMBOLS](MAP-SYMBOLS.md), 7.). Agrāk šeit bija rakstīts, ka katalogā nav nevienas; tā bija kļūda.

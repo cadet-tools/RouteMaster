@@ -1168,6 +1168,9 @@ addEventListener('DOMContentLoaded', () => {
     prepare();
     appReady?.then?.(prepare);
     addEventListener('online', prepare);
+    // The link is packed asynchronously. When another save lands meanwhile, the task is stored without its link, and the save after
+    // it finds the cards unchanged and stops; RouteMaster then shows the task as not published. So the link is always stored once more.
+    const storeLink = () => { lastSaved = ''; saveWorkspace(); };
     publish = async (...args) => {
         // Added columns need server V11 for remote work. An older server would refuse the task after the participants got the link.
         if (!publicTask && remoteAllowed() && cleanColumns(cfg.columns)?.some(c => !isStandardColumn(c.id))) {
@@ -1177,6 +1180,7 @@ addEventListener('DOMContentLoaded', () => {
         publishing = true;
         try {
             const out = await basePublish(...args);
+            storeLink();
             if (toolOwnToCard(activeRecord())) { saveWorkspace(); if (!args[0]) render(); }
             return out;
         } finally { publishing = false; setTimeout(routeGradeKeyUpload, 0); }
@@ -1185,7 +1189,8 @@ addEventListener('DOMContentLoaded', () => {
     const baseStart = startSession;
     startSession = async () => {
         if (publicTask?.rm === 1 || !publicTask && remoteAllowed()) { await publish(true); throw Error(uiLanguage === 'en' ? 'This group works remotely: each participant’s time starts when they begin. Send them the message below.' : 'Šī grupa strādā attālināti: katram dalībniekam laiks sākas, kad viņš sāk darbu. Nosūti dalībniekiem zemāk redzamo ziņu.'); }
-        return baseStart();
+        const out = await baseStart(); storeLink();
+        return out;
     };
     // V5.11.6 (server V5): the card's grading data go to the server for this group's inbox, so the server can give a remote
     // participant the summary right after submitting (codes and numbers only, never the answers). Sent again when the criteria change.
