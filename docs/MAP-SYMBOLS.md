@@ -110,10 +110,24 @@ Nav pārbaudīts: izmēri uz papīra, īsts telefons.
 
 ## 7. RouteTools un RouteDemo 85 zīmju kartējums
 
-Priekšlikums pēc nosaukumiem un nozīmes; avots: `apps/learning-content/symbols.js` zarā `claude/project-thread-8yfqub` (`00f26b2`). Viņu `lgia-topo50@3` ir zīmes no 3. izdevuma kartes leģendas attēla, šeit `lgia-topo50@2007` ir no LĢIA apzīmējumu kataloga 4. izdevuma. Tie ir dažādi avoti, tāpēc vecos ID nemaina un neaizstāj akli; formu un krāsu pirms pārejas salīdzina abas puses.
+**Spēkā ir RouteTools kartējums**: `docs/LEARNING-SYMBOLS.md`, 3. sadaļa, zarā `claude/project-thread-8yfqub` (51 tā pati zīme, 17 tuvākās, 17 trūkst). Tas ir pēc zīmējumu salīdzinājuma, tāpēc aizstāj agrāko Studio priekšlikumu pēc nosaukumiem. Pieņemtās atšķirības: `earth-road`→5.4a · `tower`→3.7b · `water-tower`→3.7a · `embankment`→6.19b · `bog`→9.24a · `fen`→9.24c · `water-25`→6.1a. Purviem sakrīt raksts, ne nozīme: 4. izdevums dala pēc caurejamības, 3. izdevums pēc purva veida, tāpēc uzdevumā tos neapmaina.
 
-**Tā pati nozīme (45):** `rail-1`→4.1a · `rail-2`→4.1b · `rail-narrow`→4.9 · `built-dense`→2.4a · `built-sparse`→2.4b · `building`→2.1a · `building-notable`→2.2a · `hospital`→3.18a · `church`→2.3a · `mast`→3.14b · `chimney`→3.1 · `geodetic`→1.1 · `monument`→3.27 · `tank`→3.8a · `wind-turbine`→3.20 · `quarry`→8.16a · `chapel`→3.34 · `ruins`→2.6a2 · `windmill`→3.21 · `watermill`→3.19 · `power`→3.13a · `water-3`→6.5b · `water-0`→6.5a · `height`→8.6a · `contour-index`→8.1 · `contour`→8.2 · `contour-half`→8.3 · `cave`→8.13 · `knoll`→8.10a · `cliff`→8.14 · `forest`→9.1 · `forest-open`→9.3 · `shrubs`→9.13 · `park`→9.16 · `orchard`→9.17 · `berries`→9.18b · `tree-lone`→9.11 · `tree-group`→9.10 · `tree-row`→9.9 · `shelterbelt`→9.8 · `border-state`→10.1 · `border-region`→10.2 · `border-reserve`→10.5 · `border-park`→10.4 · `border-range`→10.6
+**Noteikumi.** Viņu `lgia-topo50@3` (3. izdevuma leģenda) un šeit `lgia-topo50@2007` (4. izdevuma katalogs) ir divi izdevumi. Vecos ID nemaina un neaizstāj; izdots uzdevums paliek savā versijā. Ja komplektā pieliek vai pārzīmē zīmi, komplekta `version` mainās arī tajā pašā izdevumā, jo RouteLab uzdevumus atjauno no sēklas.
 
-**Līdzīga nozīme, cits dalījums vai platums (22), jāizlemj kopā:** `road-dual`→5.1a · `road-3`→5.1b · `road-2`→5.1b · `road-1`→5.1c · `gravel-3`→5.2a · `gravel-2`→5.2a · `gravel-1`→5.2b · `earth-road`→5.3 · `track`→5.4b · `homestead`→2.4c · `tower`→3.7a · `cemetery`→3.31a · `water-25`→6.1a · `water-5`→6.5c · `embankment`→6.19a · `clearing`→9.6 · `forest-young`→9.6 · `allotments`→2.5 · `grass`→9.20 · `bog`→9.23b · `fen`→9.24a · `forest-wet`→9.7a
+### 17 trūkstošās zīmes
 
-**Šajā katalogā nav (18):** `street`, `built-industrial`, `water-tower`, `tower-control`, `radar`, `dish`, `helipad`, `shore`, `bridge-road`, `bridge-rail`, `bridge-foot`, `hollow-index`, `hollow`, `hollow-half`, `cutting`, `grass-trees`, `heath`, `heath-trees`. Tās paliek RouteDemo versijā `3`, līdz ir izdevuma specifikācija.
+Pārbaudīts pēc oficiālā kataloga (LĢIA, 4. izdevums, 2007) teksta un lapu attēliem. Mūsu bibliotēkā ir 173 kataloga zīmes, ne visas.
+
+| Zīme | 4. izdevuma katalogā | Lēmums |
+|---|---|---|
+| `street` | **2.8** Iela apbūvētā teritorijā | Pārņem bibliotēkas nākamajā versijā |
+| `bridge-road` | **7.1**, **7.6** Autoceļa tilts (garāks un īsāks par 60 m) | Pārņem |
+| `bridge-rail` | **7.2**, **7.6c** Dzelzceļa tilts | Pārņem |
+| `bridge-foot` | **7.8** Gājēju tiltiņš | Pārņem |
+| `cutting` | **5.10** Ceļš ievalkā | Pārņem; attiecas uz ceļu, tāpēc nozīmi pārbauda kopā ar RouteTools |
+| `shore` | **6.1a** Krasta līnija | Jau ir: tā ir zīmes 6.1a mala. Atsevišķu līniju pievieno kopā ar pārējām |
+| `hollow-index`, `hollow`, `hollow-half` | Atsevišķas zīmes nav: horizontāles 8.1–8.3 ar krituma rādītāju **8.5** | Pārņem 8.5; iedobums ir abu salikums |
+| `built-industrial` | Laukuma zīmes nav; ir rūpnieciska ēka mērogā 3.2b, 3.3b | Neaizstāj; paliek 3. izdevumā |
+| `tower-control`, `radar`, `dish`, `helipad`, `grass-trees`, `heath`, `heath-trees` | **Nav** | Neizdomā; paliek `lgia-topo50@3`, līdz ir oficiāls avots |
+
+Tilti, ielas un ceļš ievalkā ir saliktas zīmes: tās zīmē kopā ar ceļu un upi, tāpēc punkta zīmju importētājs (`import-lgia.py`) tās izlaida. Tās vajag kā līnijas daļu, nevis attēlu. Šajā laidienā tās neliek: tā būtu jauna komplekta un dzinēja versija, bet visi moduļi tagad pāriet uz 0.41.1. Mācību uzdevumi darbojas tālāk ar savu `lgia-topo50@3`.

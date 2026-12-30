@@ -1,0 +1,96 @@
+# RouteMaster saimes kopīgās integrācijas plāns
+
+**Stāvoklis (2026-12-30):** plāns gatavs, **nekas nav apvienots**. Sākt drīkst tikai pēc īpašnieka atļaujas. Tehniskais koordinators: Studio aģents. Norises žurnāls: [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100).
+
+Konflikti zemāk nav minēti: tie ir no izmēģinājuma apvienošanas lokālā kopijā, kas nekur nav nosūtīta un ir izdzēsta.
+
+## 1. Kas ir ko apvienot
+
+| Zars | Pārbaudītais commit | Dzinējs | Atkarīgs no |
+|---|---|---|---|
+| Studio `ahz3y2` = testa zars `yow1nj` | šis zars | 0.41.1 | – |
+| RouteGo `ul0i95` | `907c687` | 0.32.0 | Studio |
+| RoutePlay `kjxsnr` | `e2cb586` | 0.32.0 | RouteGo |
+| RouteTools un RouteDemo `8yfqub` | `9a83d8e` | 0.32.0 | Studio |
+| RouteLab `vvah3j` | `46f8fdf` | 0.32.0 | RouteTools (viss viņu zars jau ir iekšā) |
+
+## 2. Secība
+
+```mermaid
+flowchart LR
+    S[Studio 0.41.1] --> G[RouteGo] --> P[RoutePlay] --> K[Kopīgais zars]
+    S --> T[RouteTools un RouteDemo] --> L[RouteLab] --> K
+    K --> E[engine.mjs check visiem moduļiem] --> V[Integrācijas testa vide] --> A[Īpašnieka aprobācija]
+```
+
+1. **Priekšdarbi savos zaros** (3. sadaļa). Apvienošanu nesāk, kamēr tie nav izdarīti.
+2. No Studio testa zara izveido jaunu zaru `integration/2027-01`. Aģentu zarus nemaina un nedzēš.
+3. RouteGo → pilnais testu komplekts → RoutePlay → testi.
+4. RouteTools/RouteDemo un RouteLab kopā (RouteLab zars) → testi.
+5. `node scripts/engine.mjs check <0.41.1>` visiem moduļiem vienlaikus.
+6. Integrācijas testa vide, īpašnieka aprobācija. Studio testa vide paliek kā līdz šim.
+7. `main` un publiskā vide: atsevišķs īpašnieka lēmums ([RELEASE](RELEASE.md)).
+
+Katrs solis ir viens apvienošanas commit. Ja testi neiziet, atgriež tikai to soli; iepriekšējais paliek darba kārtībā.
+
+## 3. Kas jāizdara pirms apvienošanas
+
+| Kas | Kam | Kāpēc |
+|---|---|---|
+| Pārņemt RouteGo `907c687` un **vienoties par vienu `go.result` 2. versiju** | RoutePlay ar RouteGo | Abi to mainīja atšķirīgi: Go lauks `auto`, Play lauki `startedSec`, `d`, cits darbību skaita ierobežojums. Konflikti: `apps/go/leader.js`, `model.js`, `run/run.js`, `store.js`. Vienam formātam jāsatur abu lauki, un vecie rezultāti jālasa tālāk |
+| Pārbaudīt savu moduli ar dzinēju 0.41.1 | visi četri | `engine.mjs check`; pārņemšana pēc [ENGINE](ENGINE.md) |
+| Testu sarakstu ielikt `engine.modules/<modulis>.json` | visi četri | Lai `engine.modules.json` nebūtu konfliktu un paliktu viena komanda. `engine-update.mjs`, `engine-suites.json`, `engine.candidate.json`, `engine-check.mjs` un `tests/engine/*.json` integrējot izņem |
+| RouteLab būves ielāpam mainīt divus enkurus | RouteLab | Ar RouteGo failos `backup.js` (`maps.test(id) \|\| /^managed-draft`) un `intake.js` (`acceptStart(match) : acceptCard(match, token, screen)` ar masīva beigām) enkura teksts vairs nav tāds, un būve apstājas. Pārējie ielāpi (`family`, `merge`, `entry`) der |
+| Tāfeles paku uzbūvēt ar 0.41.1 | RouteDemo | Pakā ir sava dzinēja kopija; `demo.lock.json` maina kopā ar `engine.lock.json` (`engine.mjs --board`) |
+| `scripts/demo-pack.mjs` versiju salīdzināt ar būvē lietoto dzinēju, nevis `engine.lock.json` | RouteDemo | Citādi `check` ar jaunu dzinēju vienmēr apstājas |
+
+## 4. Konfliktu saraksts
+
+**Studio + RouteGo** (vienkārši: paliek abas puses): `AGENTS.md`, `apps/guide/guide.js` (abu vietas un `g:` ieraksti, Go sākuma lapas izvēle), `docs/WORK-LOG.md`, `test-env/build.mjs` (abu testi virknē; `versija.json` patur `engineSha256`), `tests/guide.cjs`.
+
+**+ RoutePlay:** tie paši; ja 3. sadaļas pirmā rinda nav izdarīta, vēl četri `apps/go` faili un `tests/go-rules.cjs`.
+
+**+ RouteLab ar RouteTools un RouteDemo:**
+
+| Fails | Kā atrisina |
+|---|---|
+| `scripts/build-test-site.mjs` | Paliek visu moduļu būves. Kods `backup.js`, `merge.js`, `intake.js`: vispirms RouteGo, tad RouteLab ielāps. Studio `instrumentsScript` paliek |
+| `apps/guide/guide.js` (5 vietas), `content.js` | Moduļu cilnes, adreses un vietas no abām pusēm; viena lietotnes noteikšana pēc adreses |
+| `test-env/build.mjs`, `run-test.cjs`, `smoke.mjs` | Viena vides konfigurācija (5. sadaļa); testu saraksti no abām pusēm |
+| `tests/guide.cjs`, `README.md`, `USER-GUIDE`, `ROUTE-ROADMAP`, `TEST-ENV`, `WORK-LOG` | Paliek abas puses |
+
+**Kopīgie faili, ko maina vairāki, kaut Git konfliktu nerāda.** Tos pārbauda ar roku un testu:
+
+| Kas | Jāsatur |
+|---|---|
+| Rezultātu saņemšana, `apps/master/intake.js` | `#submit=`, RouteGo `go=1`, RouteLab `lab=1&submit=`; katram savs `parse`, `match`, `accept` |
+| Rezultātu skaitītājs, `RESULT_MODULES` failā `apps/master/entry.js` | RouteGo un RouteLab jau ir; jauns modulis pievieno vienu rindu ([līgums](ROUTE-DATA-CONTRACTS.md)) |
+| Rezerves kopija, `backup.js` | `go-(course\|issue\|results\|preset):`, `lab-lead:`; bez tā kopija klusi zaudē moduļa datus |
+| Sinhronizācija, `merge.js`, `sync.js` | Abu ierīču rezultāti paliek; izdots uzdevums ir nemaināms; veids `course` ar nosaukumu |
+| Pārzīmēšana pēc izmaiņām citā cilnē | `storage` klausītājam jāatpazīst arī `go-results:` un `lab-lead:results:` |
+| Pilnā dzēšana | RouteLab datubāze `route-lab` un visu moduļu atslēgas |
+| Ceļvedis | Katram modulim vietas, soļi un «Kas jauns» abās valodās |
+
+## 5. Vienotā testa vide
+
+- Viens jauns Worker `routemaster-integration-tests` no `test-env/worker.mjs`: tā pati piekļuves frāze, tas pats servera atdarinājums, atsevišķa datu glabātuve, V2 zem `/v2/`. Esošās četras aģentu vides paliek neskartas.
+- Viena būve ar visiem slēdžiem: `ROUTE_MAP=1`, `ROUTE_TOOLS_DEMO=1`, `ROUTE_LAB=1`, `ROUTE_PLAY_DEMO=1`. RouteGo slēdža nevajag.
+- Viens dzinējs visai vietnei no `engine.lock.json`; RouteDemo tāfele no `demo.lock.json` ar to pašu versiju.
+- Parauga dati tikai izdomāti; `test-env/routego`, `routeplay`, `demo` un `lab` sākuma lapas kļūst par saitēm vienā sākuma lapā.
+- Izvieto tikai pēc visu testu izpildes. Pilnais komplekts vienā darbā ir par garu, tāpēc CI katram modulim ir savs paralēls darbs (tā jau strādā dzinēja maiņa, `test-env/engine-modules.mjs`).
+
+## 6. Datu līgumi
+
+Formātus apraksta [ROUTE-DATA-CONTRACTS](ROUTE-DATA-CONTRACTS.md). Integrācijā nemaina nevienu esošu lauku; jauni lauki ir neobligāti.
+
+- **Studio → RouteGo:** karte, maršruts, punkti. Drukas mērogs Go vadītāja lapā (`apps/go/leader.js`) tagad ir vienmēr 1:25 000; to ņem no Studio kartes. Dara RouteGo.
+- **Apzīmējumi:** uzdevums glabā `{sistēma, versija, id}`. Izdotu uzdevumu uz citu versiju nepārraksta ([MAP-SYMBOLS](MAP-SYMBOLS.md), 7.).
+- **Serveris:** `Code.gs` paliek V12. RouteLab priekšlikums (darba atvēršana un laiks serverī bez servera vērtējuma, `docs/ROUTELAB-SERVER.md`) ir derīgs, bet **ne šajā laidienā**: jaunu `Code.gs` īpašniekam jāizvieto ar roku. Nākamo versiju sagatavo Studio vienu visiem, ar vispārīgiem nosaukumiem, lai to var lietot arī RoutePlay; RouteLab dod papildinājumu bez esošo izsaukumu maiņas.
+
+## 7. Kad integrācija ir pabeigta
+
+- `engine.mjs check` iziet visiem moduļiem vienā būvē.
+- Pilnais cikls strādā katram rezultātu veidam: izsniedz, izpilda, saņem, novērtē, redz RouteMaster skaitītājā un aktivitātē.
+- Rezerves kopija ar Go un Lab datiem atjaunojas tukšā ierīcē; divu ierīču sinhronizācija nezaudē nevienu rezultātu.
+- Kartītes, kartes un rezultāti no 5.18.0 atveras un vērtējas tāpat.
+- Ceļvedis un saskarne ir abās valodās, telefonā un datorā.

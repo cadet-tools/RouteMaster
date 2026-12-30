@@ -187,6 +187,7 @@ Viena bibliotēka dzinējā (`mapEngine.cartography`). RouteTools, RouteDemo un 
 | Posms | Saturs |
 |---|---|
 | 1F.1 | Bibliotēka ar meklēšanu un filtriem; komplekti LĢIA 1:50 000, IOF aprakstu simboli, APP-6(D) mācību komplekts; Studio cilne «Apzīmējumi»: punkti, līnijas, taisnas un liektas bultas, laukumi, teksts, slāņi; automātiska leģenda; IOF aprakstu lapa; druka ar izvēlētiem slāņiem |
+| 1F.1b | LĢIA 4. izdevuma saliktās zīmes: tilti (7.1–7.8), iela 2.8, ceļš ievalkā 5.10, krituma rādītājs 8.5; saraksts [MAP-SYMBOLS](MAP-SYMBOLS.md), 7. Pēc kopīgās integrācijas |
 | 1F.2 | Slāņi un leģenda dalībnieka interaktīvajā kartē (RouteWrite); vadītājs nosaka redzamos slāņus un atļautos zīmēšanas instrumentus |
 | 1F.3 | ISOM 2017-2 un ISSprOM 2019-2 (vajag oficiālo tekstu ar izmēriem), distances apzīmējumi pēc standarta, IOF XML imports un eksports |
 | 1F.4 | Pārējie LĢIA mērogi: 1:2000, 1:10 000, 1:25 000, 1:100 000 |
@@ -218,6 +219,8 @@ Viens skaitlisks uzdevums, ko izsauc gan pēc KP atzīmes, gan no RouteLab. Tika
 **Gatavs, kad** pārlāde saglabā atbildi; RouteGo šķir KP punktus no uzdevuma punktiem; RouteLab dod skaidrojumu.
 
 ### 4. Kopā
+
+Secība, konflikti un testa vide: [INTEGRATION-PLAN.md](INTEGRATION-PLAN.md).
 
 GPS atzīmes, brīva secība, rogainings, komandas, attālinātie darbi, saliktas nodarbības.
 

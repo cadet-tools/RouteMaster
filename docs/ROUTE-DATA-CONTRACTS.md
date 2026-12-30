@@ -173,5 +173,6 @@ Papildus ieteikts lauks par izcelsmi un tiesībām (avota fails, commit, attēlu
 
 - Go un Lab rezultātam pievieno jaunu apstrādi `apps/master/intake.js` (`parse`, `match`, `accept`). Tagad tur ir viena: kartītes `#submit=`.
 - `ack` serverim sūta tikai pēc saglabāšanas.
+- **Skaitītājs.** Izvēlnē un pārskatā «saņemti darbi» ir tieši tik, cik rāda lapa «Rezultāti»: kartīšu darbi aktīvajās aktivitātēs un citu moduļu rezultāti. Moduļa rindu pievieno `RESULT_MODULES` failā `apps/master/entry.js`: funkcija dod vienu ierakstu `{activity}` katram saņemtajam rezultātam (`null`, ja aktivitātes nav). RouteGo lasa `routeGoMaster.store`, RouteLab `routeLabMaster.tasks()` un `results(id)`; modulis, kura būvē nav vai kura datus nevar nolasīt, skaitās nulle. Arhivētas aktivitātes neskaita. Tests: `tests/master-counts.cjs`.
 - Serveris V12 vērtē tikai kartītes laukus. Jaunam veidam sākumā vērtē vadītāja ierīcē; servera vērtēšanai vajag jaunu `Code.gs` versiju.
 - Rezultātu lapā katram veidam ir savs bloks; esošās kartītes nemainās.

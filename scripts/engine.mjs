@@ -3,6 +3,7 @@
 //   node scripts/engine.mjs check <engine.js> [module or test …]    contract and tests of the modules; changes nothing
 //   node scripts/engine.mjs adopt <engine.js> --current <engine.js> check, and only if everything passes a new engine.lock.json
 // --current is the pinned engine: the same places, angles, distances and saved instruments have to come out of both (tests/engine-contract.cjs).
+// --board is the folder with the RouteDemo board of the same engine; needed only where demo.lock.json exists, and pinned together with it.
 //   node scripts/engine.mjs back                                    the previous version from engine.lock.json
 // The engine is private: it is never copied into the repository, and only its version, SHA-256 and test results are printed.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -14,19 +15,26 @@ import { createRequire } from 'node:module';
 import { availableParallelism, tmpdir } from 'node:os';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { engineAbout } from './map-engine.mjs';
+import { engineAbout, engineModules } from './map-engine.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), lockFile = join(root, 'engine.lock.json');
-const lock = JSON.parse(await readFile(lockFile, 'utf8')), { modules, sites: kinds } = JSON.parse(await readFile(join(root, 'engine.modules.json'), 'utf8'));
-const pin = ({ version, sha256 }) => ({ version, sha256 });
-const writeLock = (now, previous) => writeFile(lockFile, JSON.stringify({ ...pin(now), previous: pin(previous) }, null, 2) + '\n');
-const args = process.argv.slice(2), option = args.indexOf('--current'), current = option < 0 ? null : resolve(args.splice(option, 2)[1] || '');
-const [action, file, ...only] = args;
+const json = async path => JSON.parse(await readFile(path, 'utf8')), lock = await json(lockFile);
+const { modules, sites: kinds } = await engineModules(root);
+const boardFile = join(root, 'demo.lock.json'), boardPin = await json(boardFile).catch(() => null);
+const pin = ({ version, sha256, board }) => ({ version, sha256, ...(board && { board }) });
+// The board has its own copy of the engine, so both pins change together, also on the way back.
+async function writeLock(now, previous) {
+    await writeFile(lockFile, JSON.stringify({ version: now.version, sha256: now.sha256, previous: pin({ ...previous, board: boardPin }) }, null, 2) + '\n');
+    if (now.board) await writeFile(boardFile, JSON.stringify(now.board, null, 2) + '\n');
+}
+const args = process.argv.slice(2), folder = name => { const at = args.indexOf(name); return at < 0 ? null : resolve(args.splice(at, 2)[1] || ''); };
+const current = folder('--current'), board = folder('--board'), [action, file, ...only] = args;
 
 if (action === 'back') {
     if (!lock.previous) throw Error('engine.lock.json has no previous version');
+    if (boardPin && !lock.previous.board) throw Error('The board of the previous version is not known: return both files with git');
     await writeLock(lock.previous, lock);
-    console.log(`Engine ${lock.version} → ${lock.previous.version}. Commit engine.lock.json.`);
+    console.log(`Engine ${lock.version} → ${lock.previous.version}. Commit engine.lock.json${lock.previous.board ? ' and demo.lock.json' : ''}.`);
     process.exit();
 }
 if (!['about', 'check', 'adopt'].includes(action) || !file) { console.error('node scripts/engine.mjs about|check|adopt <engine.js>, or back'); process.exit(2); }
@@ -34,6 +42,13 @@ if (!['about', 'check', 'adopt'].includes(action) || !file) { console.error('nod
 const engine = resolve(file), code = await readFile(engine), sha256 = createHash('sha256').update(code).digest('hex');
 const about = engineAbout(code.toString('utf8'));
 if (!about) throw Error('This engine does not name its version: 0.40.0 or newer is needed');
+let nextBoard = null;
+if (boardPin && action !== 'about') {
+    if (!board) throw Error('This branch has the RouteDemo board: --board <folder with pack.json> is needed');
+    const pack = await json(join(board, 'pack.json'));
+    if (pack.engine !== about.version) throw Error(`The board has engine ${pack.engine}, this is ${about.version}: build the board from the same commit`);
+    nextBoard = { bridge: pack.bridge, sha256: pack.sha256 };
+}
 if (current) {
     const old = createHash('sha256').update(await readFile(current)).digest('hex');
     if (![lock.sha256, lock.previous?.sha256].includes(old)) throw Error('--current is neither the pinned nor the previous engine');
@@ -76,7 +91,7 @@ try {
 
     // 2. The builds, then every test of the modules, a few at a time.
     if (!failed.length) {
-        const env = { ...process.env, ROUTE_MAP_ENGINE_UNPINNED: '1', ROUTE_MAP_ENGINE: engine }, sites = {};
+        const env = { ...process.env, ROUTE_MAP_ENGINE_UNPINNED: '1', ROUTE_MAP_ENGINE: engine, ...(board && { ROUTE_DEMO_PACK: board, ROUTE_DEMO_PACK_UNPINNED: '1' }) }, sites = {};
         for (const [name, more] of Object.entries(kinds)) {
             const dir = join(temp, name, 'RouteMaster');
             await mkdir(join(temp, name));
@@ -86,7 +101,7 @@ try {
         const queue = Object.entries(modules).flatMap(([module, { tests }]) => Object.entries(tests).map(([test, on]) => ({ module, test, args: on.map(x => { const [site, kind] = x.split(':'); return sites[site][kind]; }) })))
             .filter(({ module, test }) => wanted(module) || wanted(test))
             .sort((a, b) => LONG.includes(b.test) - LONG.includes(a.test));
-        const { ROUTE_MAP_ENGINE_UNPINNED, ROUTE_MAP, ...clean } = env, results = [];
+        const { ROUTE_MAP_ENGINE_UNPINNED, ROUTE_DEMO_PACK_UNPINNED, ROUTE_MAP, ...clean } = env, results = [];
         // A browser test uses more than one core; too many at once only makes them time out.
         const worker = async () => { for (let next; (next = queue.shift());) results.push(await run(next, clean)); };
         await Promise.all(Array.from({ length: Math.max(1, Math.min(4, availableParallelism() - 1)) }, worker));
@@ -107,7 +122,7 @@ try {
 if (failed.length) { console.log(`\nEngine ${about.version} is NOT ready. engine.lock.json stays at ${lock.version}.`); process.exit(1); }
 if (action === 'check') console.log(`\nEngine ${about.version}: passed${only.length ? ' (' + only.join(', ') + ')' : ' for all modules'}.`);
 else if (sha256 === lock.sha256) console.log('\nThis engine is already pinned.');
-else { await writeLock({ version: about.version, sha256 }, lock); console.log(`\nEngine ${lock.version} → ${about.version}. Commit engine.lock.json; «node scripts/engine.mjs back» returns to ${lock.version}.`); }
+else { await writeLock({ version: about.version, sha256, board: nextBoard }, lock); console.log(`\nEngine ${lock.version} → ${about.version}. Commit engine.lock.json${nextBoard ? ' and demo.lock.json' : ''}; «node scripts/engine.mjs back» returns to ${lock.version}.`); }
 
 async function run({ module, test, args }, env) {
     const log = join(temp, test + '.log'), out = createWriteStream(log), began = Date.now();

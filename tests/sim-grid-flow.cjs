@@ -95,7 +95,10 @@ module.exports = async ({ browser, site }) => {
         await page.goto(site + '#overview'); await page.locator('#start-tasks').click();
         const dialog = page.locator('.start-dialog');
         const items = dialog.locator('.start-scroll [data-search]');
-        assert.equal(await items.count(), 6, (await items.allInnerTexts()).join(' | '));
+        // Once, on 2026-12-30, one row was missing and nobody could say which: now the rows and what is stored are named (synthetic data).
+        const stored = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('routemaster:routecards:v1:v4:workspace')).tasks).map(r => [r.id, r.title, !!r.published, !!r.cardId, !!r.closed])
+            .concat(Object.keys(localStorage).filter(k => k.includes('assignment:')).map(k => [k, localStorage.getItem(k).slice(0, 300)])));
+        if (await items.count() !== 6) assert.fail(`${await items.count()} rows, 6 expected: ` + JSON.stringify({ rows: await items.allInnerTexts(), stored: await stored() }, null, 1));
         assert.equal(await items.filter({ has: page.locator('.sim-grid-chip') }).count(), 4, 'both simulated cards and both their sessions, not the ordinary ones');
         if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-start.png' });
         assert.deepEqual(errors, []);

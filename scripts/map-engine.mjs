@@ -4,7 +4,8 @@
 // engine or the stand-in, and it has to say so: ROUTE_MAP_ENGINE_UNPINNED=1 (or nothing is pinned, version null).
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
 
 // Returns the engine code, or '' when this build has no engine file.
 export async function readMapEngine({ file, lock, unpinned = false }) {
@@ -31,4 +32,17 @@ export function engineAbout(code) {
 export function instrumentsScript(code) {
     const list = engineAbout(code)?.instruments;
     return list ? 'const ROUTE_INSTRUMENTS = ' + JSON.stringify(list.map(({ id, name, icon }) => ({ id, lv: name.lv, en: name.en, icon }))).replace(/</g, '\\u003c') + ';\n' : '';
+}
+// Which module uses the engine where, and which tests it has to pass: engine.modules.json, and in engine.modules/ one file of the same
+// shape for each module that another branch adds, so that branches do not edit the same lines (docs/ENGINE.md).
+export async function engineModules(root) {
+    const { modules, sites } = JSON.parse(await readFile(join(root, 'engine.modules.json'), 'utf8')), folder = join(root, 'engine.modules');
+    for (const name of (await readdir(folder).catch(() => [])).filter(x => x.endsWith('.json')).sort()) {
+        const more = JSON.parse(await readFile(join(folder, name), 'utf8'));
+        for (const [all, own] of [[modules, more.modules], [sites, more.sites]]) for (const [key, value] of Object.entries(own || {})) {
+            if (all[key]) throw Error(`engine.modules/${name}: ${key} is already listed`);
+            all[key] = value;
+        }
+    }
+    return { modules, sites };
 }

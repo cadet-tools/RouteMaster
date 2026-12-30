@@ -79,7 +79,7 @@ header .rg-btn { display:inline-flex; align-items:center; gap:.4rem; width:auto;
 .rg-home .rg-examples { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-bottom:0; }
 .rg-home .rg-examples > * { flex:none; }
 /* Ļoti šaurs telefons: galvenes pogas saspiež, lai ceļvedis ietilpst. */
-@media (max-width:350px) { header.top:has(.rg-btn):not(:has(#master-brand)) { gap:0 !important; padding-inline:4px !important; } header.top:has(.rg-btn):not(:has(#master-brand)) :is(.iconbtn,.rg-btn,.brand,.profbtn) { width:28px !important; min-width:28px !important; padding-inline:0 !important; } }
+@media (max-width:350px) { header.top:has(.rg-btn):not(:has(#master-brand)) { gap:0 !important; padding-inline:4px !important; } header.top:has(.rg-btn):not(:has(#master-brand)) :is(.iconbtn,.rg-btn,.brand,.profbtn) { width:31px !important; min-width:31px !important; padding-inline:0 !important; } }
 .rg-back { min-height:44px; margin-bottom:.8rem; }
 .card .rg-home-head h2 { flex:1; min-width:0; margin:0; }
 .rg-block .rg-home-head { margin-bottom:.3rem; }

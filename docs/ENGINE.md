@@ -25,20 +25,37 @@ flowchart LR
 | `node scripts/engine.mjs adopt <engine.js> --current <pašreizējais engine.js>` | Visi testi; tikai tad, ja iziet, jauns `engine.lock.json` |
 | `node scripts/engine.mjs back` | Iepriekšējā versija no `engine.lock.json` lauka `previous` |
 
+Ja zarā ir RouteDemo tāfele (`demo.lock.json`), `check` un `adopt` prasa arī `--board <mape>`: pakā ir sava dzinēja kopija, tāpēc abas versijas maina un atgriež kopā.
+
 Vajag `playwright` (`NODE_PATH` vai `npm install --no-save playwright@1.58.2`). Līgums:
 
 - visas `mapEngine` funkcijas, ko moduļu kods sauc, dzinējā ir;
 - `tests/engine-contract.cjs` (sagatavots RoutePlay zarā): koordinātas, leņķi un attālumi sakrīt ar iepriekšējo versiju, neatļautu instrumentu nevar atvērt arī no saglabāta stāvokļa, un iesākta darba instrumentu stāvoklis paliek lasāms.
 
- Tests, kas neko neizvada, skaitās neizgājis.
+Tests, kas neko neizvada, skaitās neizgājis. Pašu mehānismu (pieņem, noraida, atgriež, tāfele) pārbauda `tests/engine-adopt.cjs`.
 
-`engine.modules.json` nosauc katra moduļa mapes un testus. `map` ir būve ar dzinēju, `plain` bez tā; `url` vai `dir` ir tas, ko tests saņem.
+`engine.modules.json` nosauc katra moduļa mapes un testus. Cits zars savu moduli apraksta atsevišķā failā `engine.modules/<modulis>.json` ar tādu pašu saturu; divi vienādi nosaukumi ir kļūda. `map` ir būve ar dzinēju, `plain` bez tā; `url` vai `dir` ir tas, ko tests saņem.
 
 ## Automātika
 
 - **Testa vide** (`test-env.yml`): ja `engine.lock.json` ir cits dzinējs nekā izvietotajā vidē, vispirms atsevišķos darbos iziet visu moduļu testi ar īsto dzinēju. Ja kāds neiziet, neizvieto un paliek iepriekšējā versija.
 - **Jaunākais dzinējs** (`engine-next.yml`): katrā push izmēģina pēdējo uzbūvēto dzinēju, ja tas vēl nav pārņemts. Neko nemaina, tikai pasaka, vai to var pārņemt.
 - **Publiskā vide** pati neatjaunojas. To publicē tikai ar īpašnieka apstiprinājumu ([RELEASE](RELEASE.md)).
+
+## Fiksētās versijas
+
+| Versija | Commit privātajā repozitorijā | SHA-256 | Loma |
+|---|---|---|---|
+| **0.41.1** | `0b9115e` | skat. `engine.lock.json` | **Koordinētā versija, ko pārņem visi moduļi** |
+| 0.42.0 | `7767c94` | `f2a714bd3ce52d6bc00c59a4f35db7857e497fb67c2b6396424a15c97d91289a` | Fiksēts kandidāts: 0.41.1 un instrumentu attēli ārpus kartes. Vajadzīgs tikai RouteTools, RouteDemo un RouteLab mācību materiāliem |
+
+Privātajā krātuvē ir katra būve pēc SHA-256, tāpēc jebkuru versiju var paņemt vēlreiz: `node test-env/engine.mjs <fails>` dod to, kas ir `engine.lock.json`, ar `newest` jaunāko.
+
+## Instrumentu attēls ārpus kartes (0.42.0)
+
+`mapEngine.instrumentPicture(id, { look, width, rotation, dial, needle, reader, rulerScale, guards, ground, title })` dod gatavu SVG jebkuram reģistra instrumentam: to pašu zīmējumu, ko karte, ar visiem stiliem iekšā. Atgriež arī nulles punktu, iedaļu robežas un milimetrus, lai materiālā var likt norādes. Kompasa daļas ir grupas `data-part="body|dial|needle"`, ko var griezt. Tikai skalai paliek `mapEngine.compassDial(look)`; to RoutePlay jau lieto.
+
+Attēlā leņķis ir redzams lapas kodā. Uzdevumā, kur leņķis jānosaka dalībniekam, lieto `createInstruments`.
 
 ## Jauns instruments
 
@@ -56,17 +73,15 @@ Dzinējs par moduļiem neko nezina. GPS un tā precizitāte, kompasa sensori, KP
 ## Kā pārņem cits zars (RouteGo, RoutePlay, RouteTools, RouteDemo, RouteLab)
 
 1. Paņem no `claude/project-thread-yow1nj`: `scripts/engine.mjs`, `scripts/map-engine.mjs`, `test-env/engine.mjs`, `engine.modules.json`, un `scripts/build-test-site.mjs` rindas ar `instrumentsScript`.
-2. `engine.modules.json` pieliek savu moduli: mapes `code` un savus testus, arī tos, kas sargā moduļa loģiku.
+2. Izveido `engine.modules/<modulis>.json`: mapes `code` un savi testi, arī tie, kas sargā moduļa loģiku.
 3. Dzinēju paņem ar `node test-env/engine.mjs <fails> newest` (vajag Cloudflare noslēpumus) vai uzbūvē no privātā repozitorija.
 4. `node scripts/engine.mjs adopt <fails> --current <pašreizējais>` savā zarā un commit tikai tad, ja iziet.
 
-RoutePlay zarā jau ir līdzīgs palaidējs (`scripts/engine-update.mjs`). Līdz integrācijai tas tur paliek. Integrējot paliek viens, šis: `tests/engine-suites.json` saraksti pāriet uz `engine.modules.json` (savas būves apraksta `sites`), salīdzināšanas tests jau ir kopīgs.
-
-Telefona kompasa skalai, ko RoutePlay pagaidām zīmē pats, dzinējā ir `mapEngine.compassDial(look)`.
+Viena komanda ir `scripts/engine.mjs`. RoutePlay (`engine-update.mjs`, `engine-suites.json`) un RouteTools (`engine-check.mjs`, `tests/engine/*.json`) līdzīgie palaidēji līdz integrācijai savos zaros paliek; integrējot to saraksti pāriet uz `engine.modules/<modulis>.json` ([INTEGRATION-PLAN](INTEGRATION-PLAN.md)).
 
 Katrs zars versiju pārņem pats, savā laikā; vecās būves krātuvē paliek, tāpēc citi neapstājas.
 
-## Gatavība (2026-12-30, dzinējs 0.41.1)
+## Gatavība (2026-12-30, koordinētā versija 0.41.1)
 
 | Modulis | Dzinējs | Ko lieto |
 |---|---|---|
@@ -76,4 +91,4 @@ Katrs zars versiju pārņem pats, savā laikā; vecās būves krātuvē paliek, 
 | RouteWrite | 0.41.1 | Karte, visi atļautie instrumenti, izskats, metodes |
 | RouteCheck | 0.41.1 | Dzinēju tieši nelieto; testi sargā datu ķēdi līdz vērtējumam |
 | RouteGo, RouteTools, RouteDemo, RouteLab | 0.32.0 savos zaros | Pārņem paši pēc kārtības augstāk |
-| RoutePlay | nav fiksēts | Pārņem pats, kad tam būs karte |
+| RoutePlay | 0.32.0 savā zarā | Kompasa skalu `compassDial` jau lieto; pārņem pats |

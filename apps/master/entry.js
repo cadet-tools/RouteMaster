@@ -358,7 +358,7 @@ function startMaster() {
             `<div class="stats dash-stats">
                 <a class="stat" href="routecards/?view=tasks&return=overview"><div class="v">${m.cards.length}</div><div class="l">${t('kartītes','cards')}</div></a>
                 <a class="stat" href="#assignments"><div class="v">${live.length}</div><div class="l">${t('aktīvas nodarbības','live sessions')}</div></a>
-                <a class="stat" href="#results"><div class="v">${m.works.length}</div><div class="l">${t('saņemti darbi','works received')}</div></a>
+                <a class="stat" href="#results"><div class="v">${m.works.length + moduleWorks()}</div><div class="l">${t('saņemti darbi','works received')}</div></a>
                 <a class="stat" href="#results"><div class="v">${avg === null ? '–' : avg + '%'}</div><div class="l">${t('vidējais rezultāts','average result')}</div></a>
                 <a class="stat" href="#incidents"><div class="v">${incidents}</div><div class="l">${t('pārkāpumi','incidents')}</div></a>
                 <a class="stat" href="#results"><div class="v">${pending}</div><div class="l">${t('gaida apstiprinājumu','awaiting approval')}</div></a>
@@ -1329,14 +1329,25 @@ function startMaster() {
                 '<p class="muted">'+t('Pielaides, vērtēšanas kritērijus un uzraudzību iestati katrai kartītei atsevišķi RouteCards.','Set tolerances, grading and monitoring per card in RouteCards.')+'</p>'+actions('#assignments',t('Atvērt uzdevumus','Open assignments')));
     }
 
-    // Counters as in RouteCheck navigation (V5.7.5): incidents are highlighted.
+    // Results that other modules keep themselves (docs/ROUTE-DATA-CONTRACTS.md): one entry { activity } per received result, null
+    // when it belongs to no activity. The menu and the overview count exactly what the «Rezultāti» page lists, so a module that adds
+    // its block there adds its line here. A module that is not in this build or cannot be read counts as nothing.
+    const RESULT_MODULES = {
+        RouteGo: () => typeof routeGoMaster === 'undefined' ? [] : routeGoMaster.store.issues().flatMap(x => routeGoMaster.store.results(x.id).results.map(() => ({activity:x.context?.activity || null}))),
+        RouteLab: () => typeof routeLabMaster === 'undefined' ? [] : routeLabMaster.tasks().flatMap(({task}) => routeLabMaster.results(task.id).map(() => ({activity:task.activity || null})))
+    };
+    function moduleWorks(active = liveActivities()) {
+        const shown = new Set(active.map(a => a.id));
+        return Object.values(RESULT_MODULES).reduce((n, read) => { try { return n + read().filter(x => !x.activity || shown.has(x.activity)).length; } catch (error) { console.error(error); return n; } }, 0);
+    }
+    // Counters as in RouteCheck navigation (V5.7.5): incidents are highlighted. Each says how much its page lists: archived activities do not count.
     function navCounts() {
-        const out = {activities:(routeSuite.read('master')?.activities || []).filter(a => !a.archived).length, assignments:0, results:0, incidents:0};
-        for (let k = 0; k < localStorage.length; k++) {
-            const key = localStorage.key(k) || '';
-            if (key.startsWith('route-suite:v1:assignment:')) out.assignments++;
-            else if (key.startsWith('route-suite:v1:results:')) { try { out.results += (JSON.parse(localStorage.getItem(key))?.results || []).length; } catch { } }
-            else if (key.startsWith('route-suite:v1:incidents:')) { try { out.incidents += +JSON.parse(localStorage.getItem(key))?.count || 0; } catch { } }
+        const active = (routeSuite.read('master')?.activities || []).filter(a => !a.archived);
+        const out = {activities:active.length, assignments:0, results:moduleWorks(active), incidents:0};
+        for (const {id:activity, groups} of active) for (const group of groups) for (const {task} of routeSuite.assignments({activity, group})) {
+            out.assignments++;
+            out.results += routeData.workCount({activity, group}, task);
+            out.incidents += +routeSuite.read('incidents:' + keyOf(activity, group, task))?.count || 0;
         }
         return out;
     }

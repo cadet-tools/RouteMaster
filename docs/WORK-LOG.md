@@ -1,5 +1,19 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · Sagatavošana kopīgajai integrācijai · 5.19.528
+
+Dzinējs paliek 0.41.1: to pārņem visi moduļi. Nekas nav apvienots, publiskā versija nav mainīta. Plāns: [INTEGRATION-PLAN.md](INTEGRATION-PLAN.md).
+
+- **AI-M-01**: RouteMaster skaitītājs skaitīja tikai kartīšu darbus un arī arhivētās aktivitātes. Tagad «saņemti darbi», uzdevumi un incidenti ir tieši tie, ko rāda attiecīgā lapa, ieskaitot RouteGo un RouteLab rezultātus. Jauns tests `master-counts`.
+- **`guide` scenārijs `colleague`**: tā bija īsta kļūda (kartīti nevarēja koplietot, ja tai bija atvērta nodarbība). Studio zarā labota jau ar `8a414a7`; pārējie zari to saņems integrējot.
+- **`visual-quality`**: 320 px telefonā ceļveža galvenes pogas bija 28 px; tagad 31 px, kā tests prasa.
+- **`sim-grid-flow`**: divas agrākās neizdošanās (5 rindas 6 vietā) neatkārtojās 78 mēģinājumos, arī ar noslogotu datoru. Iemesls nav atrasts. Prasība nav mainīta; ja atkārtosies, tests izdrukās saglabātās kartītes un uzdevumus.
+- **Viena dzinēja komanda**: `engine.modules/<modulis>.json` katram zaram, `--board` RouteDemo tāfelei, abas versijas atgriež kopā. Jauns tests `engine-adopt` pārbauda pieņemšanu, noraidīšanu un atgriešanu ar izdomātiem dzinējiem.
+- **Dzinējs 0.42.0** (`7767c94`): `instrumentPicture`, jebkura instrumenta attēls ārpus kartes mācību materiāliem. Fiksēts kandidāts, vidē nav ielikts.
+- **Apzīmējumi**: pieņemts RouteTools kartējums; no 17 trūkstošajām zīmēm tilti, iela, ceļš ievalkā un krasta līnija oficiālajā 4. izdevumā ir, septiņām avota nav ([MAP-SYMBOLS](MAP-SYMBOLS.md), 7.). Agrāk šeit bija rakstīts, ka katalogā nav nevienas; tā bija kļūda.
+- **`remote-submit`** (daļa no `module-flow` un `card-columns-remote`) neizgāja novecojuša testa dēļ: kopš ceļveža ieviešanas zvaniņā ir arī paziņojums «Sāc ar ceļvedi». Tagad tests prasa, lai skaitlis precīzi sakristu ar nelasītajiem. Jaunākais Chromium arī neļauj mainīt pilnekrāna loga izmēru; tests to ievēro.
+- Pārbaudes: `engine.mjs check` ar 0.42.0 53 no 53 (Studio 29, RouteCards 11, RouteWrite 7, RouteCheck 6); dzinējs 194 un 113 pārlūkā; V2 matemātika 277, instrumenti pārlūkā 123 četros ekrānos, vadība 87. Pilnā bāzes komplekta rezultāts GitHub ir Issue 100. Īstā telefonā un uz papīra nav pārbaudīts.
+
 ## 2026-12-30 · Instrumentu stūri un rokturi maketa izmērā · 5.19.527
 
 Dzinējs 0.41.1 (`0b9115e` privātajā repozitorijā). Īpašnieks V2 ieraudzīja milzīgus stūrus un bultiņas ārpus tiem.

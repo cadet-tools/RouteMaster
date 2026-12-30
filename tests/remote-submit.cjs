@@ -121,7 +121,10 @@ module.exports = async ({browser, site, card}) => {
         assert.equal(await teacher.evaluate(() => { const b = document.querySelector('#main [data-a=shortGive]'); b.click(); return b.getAttribute('aria-busy'); }), 'true');
         await teacher.locator('#main .short-code b').waitFor();
         // … and the presentation shows the short code and the RouteWrite address (participants without a camera).
+        // Newer Chromium refuses to resize a full-screen window, so here the presentation only asks for it.
+        await teacher.evaluate(() => { document.documentElement.requestFullscreen = async () => { window.__fullAsked = true; }; });
         await teacher.locator('#main [data-a=present]').first().click();
+        await teacher.waitForFunction(() => window.__fullAsked);
         await teacher.locator('.pv-code-v').filter({hasText: /^[A-Z2-9]{3} [A-Z2-9]{2}$/}).waitFor();
         assert.match(await teacher.locator('.pv-code-url').textContent(), /\/RouteMaster\/routewrite$/);
         // V5.9.7: the presentation with the code box fits one screen (no scrolling) on common projector/laptop sizes.
@@ -255,7 +258,9 @@ module.exports = async ({browser, site, card}) => {
         // Master receives it on any page, without any QR, and the bell says so.
         await teacher.goto(site + '#overview');
         await teacher.waitForFunction(() => (routeNotices.read().items || []).some(x => x.kind === 'remote' && /Jauns darbs: Attālināts Dalībnieks · \d+%/.test(x.title)), null, {timeout: 20000});
-        await teacher.locator('.route-bell-btn .route-bell-n').getByText(/^[12]$/).waitFor();
+        // The work and its start notice; the guide's own hello (first visit) is counted too, and the bell says exactly how many are unread.
+        await teacher.waitForFunction(() => document.querySelector('.route-bell-btn .route-bell-n')?.textContent === String((routeNotices.read().items || []).filter(x => !x.read).length));
+        assert.match(String(await teacher.evaluate(() => routeNotices.read().items.filter(x => !x.read && x.id !== 'guide-hello').length)), /^[12]$/);
         await teacher.locator('.route-bell-btn').click();
         const note = teacher.locator('.route-bell-item', {hasText: 'Jauns darbs: Attālināts Dalībnieks'});
         await note.waitFor();

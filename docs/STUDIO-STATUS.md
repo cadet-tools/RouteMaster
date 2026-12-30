@@ -4,20 +4,22 @@
 
 **Atjaunots:** 2026-12-30. **Stāvoklis:** īpašnieks aizpildīja īso aprobāciju (5.19.490) ar lēmumu «Vispirms jāizlabo»; atkārtotajā pārbaudē (5.19.503) seši soļi ir «Labi», divi labojumi un noteicēja skalas ir 5.19.505, logo un avota uzraksti kartē ir 5.19.507. Pēdējā īsā pārbaude (5.19.507) ir izpildīta, visi četri soļi «Labi»; tās piezīmes (zonas drukā, laukumu redzamība) ir 5.19.508, noteicēja skala pēc kartes mēroga ir 5.19.509. **5.19.510** (dzinējs 0.37.0): jebkurš mērogs un noteicējs, noteicēja izvēle RouteCards un RouteWrite, noteicēja un lineāla jaunais izskats; gaida īpašnieka pārbaudi. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
 
-**Pēdējais darbs (2026-12-30):** apstiprinātā RouteMaster zīme «R» (starts, finišs, bumbiņa) visur, versija 5.19.524 ([BRANDING](BRANDING.md)). Pēc tam apstiprinātais instrumentu makets ieviests dzinējā (0.40.0, tagad 0.41.1), V2 pilnībā pieslēgta dzinējam un izveidota kopīga pārņemšanas kārtība: [ENGINE](ENGINE.md), versija 5.19.527.
+**Pašreiz (2026-12-30, 5.19.528): gatavs kopīgajai integrācijai, gaida īpašnieka atļauju to sākt.** Plāns, secība un konflikti: [INTEGRATION-PLAN](INTEGRATION-PLAN.md). Koordinētais dzinējs ir **0.41.1**; 0.42.0 ir fiksēts kandidāts mācību materiāliem ([ENGINE](ENGINE.md)). Citu aģentu zari nav apvienoti.
 
-**Iepriekš (2026-12-29):** jaunais kompass ar trim skalas veidiem un lietotāja iestatījumiem, izskata panelis arī transportierim, RouteMaster zīme pielāgojas fonam (plāna 1E.), versija 5.19.520, dzinējs 0.39.0 (`a98ce2a`). Pirms tam: kartogrāfiskie apzīmējumi, 1F.1, 5.19.513: [MAP-SYMBOLS.md](MAP-SYMBOLS.md).
+**Iepriekš (2026-12-30):** apstiprinātā RouteMaster zīme «R» (starts, finišs, bumbiņa) visur, versija 5.19.524 ([BRANDING](BRANDING.md)). Pēc tam apstiprinātais instrumentu makets ieviests dzinējā (0.40.0, tagad 0.41.1), V2 pilnībā pieslēgta dzinējam un izveidota kopīga pārņemšanas kārtība: [ENGINE](ENGINE.md), versija 5.19.527.
 
-**Aprobācija un kļūdu statuss:** kopīgais žurnāls [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100). Studio atbild par S01 līdz S05, M01, A01 un A02. Labojumu tur ieraksta komentārā ar ID, commit, versiju un testiem; ķeksīšus liek tikai īpašnieks. **Nākamais solis:** izlasīt jaunos komentārus un labot; pēc tam plāna 1F.2.
+**2026-12-29:** jaunais kompass ar trim skalas veidiem un lietotāja iestatījumiem, izskata panelis arī transportierim, RouteMaster zīme pielāgojas fonam (plāna 1E.), versija 5.19.520, dzinējs 0.39.0 (`a98ce2a`). Pirms tam: kartogrāfiskie apzīmējumi, 1F.1, 5.19.513: [MAP-SYMBOLS.md](MAP-SYMBOLS.md).
 
-**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.527**, dzinējs 0.41.1. V2: `/v2/`.
+**Aprobācija un kļūdu statuss:** kopīgais žurnāls [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100). Studio atbild par S01 līdz S05, M01, A01 un A02. Labojumu tur ieraksta komentārā ar ID, commit, versiju un testiem; ķeksīšus liek tikai īpašnieks. **Nākamais solis:** izlasīt jaunos komentārus un labot; pēc īpašnieka atļaujas integrācija pēc plāna. Jaunus posmus (1F.1b, 1F.2) līdz tam nesāk.
+
+**Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.528**, dzinējs 0.41.1. V2: `/v2/`.
 
 ## Kur ir darbs
 
 | Repozitorijs | Zars | Kas tur ir |
 |---|---|---|
-| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Dzinējs `0.41.1` |
-| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` ir `067201a`: pēc `d1198dd` tur ir tikai dokumentācija ([PR 95](https://github.com/cadet-tools/RouteMaster/pull/95)) | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.527 |
+| `virtual-compass-v2` (privāts, dzinējs `engine/`) | `claude/project-thread-j83w82` (testa zars), PR 47 apvienots ar `24d4000` | Viss, kas uzskaitīts zemāk. Vidē `0.41.1` (`0b9115e`), kandidāts `0.42.0` (`7767c94`) |
+| `RouteMaster` | `claude/project-thread-yow1nj` (testa zars), [PR 93](https://github.com/cadet-tools/RouteMaster/pull/93) apvienots ar `36432b1`; `main` ir `067201a`: pēc `d1198dd` tur ir tikai dokumentācija ([PR 95](https://github.com/cadet-tools/RouteMaster/pull/95)) | Studio saskarne un lietotāja ceļvedis. Testa versija 5.19.528 |
 
 ## Kopīgā kārtība no 2026-12-28
 
@@ -216,18 +218,29 @@ V1 ceļš un augstuma profils pārņemts 0.28.0 / `apps/map/path.js`; serveri ir
 
 ## Zināmās problēmas
 
-- `write-map-panel`, palaists vienlaikus ar citiem pārlūka testiem, reizēm nepaspēj; viens pats iziet.
-- Dzinējs 0.28.0 un `engine.lock.json` sakrīt; būvei ROUTE_MAP_ENGINE_UNPINNED vairs nevajag.
+- `sim-grid-flow` 2026-12-30 divreiz neizgāja (5 rindas 6 vietā) un vairs neatkārtojās 78 mēģinājumos; iemesls nav atrasts. Ja atkārtojas, tests izdrukā saglabātos datus: tos saglabā un pēta, prasību nemaina.
+- Pārlūka testi, palaisti vairāki vienlaikus ar dzinēja pārbaudi, noslogotā datorā reizēm apstājas pārlūka kļūdas dēļ; tādu testu palaiž vēlreiz atsevišķi.
 - Karti no adreses var ielādēt tikai tad, ja vietne to atļauj (CORS); citādi Studio lūdz failu lejupielādēt. Starpniekserveri neliek.
+- LĢIA apzīmējumu izmantošana vēl nav saskaņota: bez tā publiski neizdod. 4. izdevuma tilti, iela un ceļš ievalkā bibliotēkā vēl nav ([MAP-SYMBOLS](MAP-SYMBOLS.md), 7.).
+- Nav pārbaudīts īstā telefonā un uz papīra: to dara īpašnieks.
 
 ## Nākamais solis
 
-1. Testa versija: **izdarīts** 2026-12-26. Turpmākie labojumi: vispirms V2 zars `claude/project-thread-j83w82`, tad RouteMaster `claude/project-thread-yow1nj`. Katrs push šajos zaros izvieto testa vidi (dokumentācijai RouteMaster lieto `[skip ci]`), tāpēc labojumus krāj un izvieto kopā.
-2. **Tagad:** īpašnieka praktiskā aprobācija ar 5.19.483 (RouteMap Studio tāds pats kā 5.19.479, klāt lietotāja ceļvedis). Īpašniekam ir privāts aizpildāms dokuments: atšķirības no 5.18.0, Studio soļi un ceļveža pārbaude. Kamēr tas nav atgriezts, testa versiju nemaina; izņēmums ir kļūda, kas neļauj turpināt. Pēc tam piezīmes labo kopā. Īss saraksts ir zemāk.
-3. [Lietotāja ceļvedis](USER-GUIDE.md): testa vidē no 5.19.483 (īpašnieka lēmums 2026-12-27) ar visiem scenārijiem, lauku «Ko gribi izdarīt?» un vadīšanu pa pogām; vecās instrukcijas izņemtas. Aprobē kopā ar Studio.
-4. Tikai ar īpašnieka atļauju: apvienošana ar `main` jeb publicēšana ([RELEASE.md](RELEASE.md)). Citus Route moduļus pirms tam nesāk.
+1. Īpašnieka atļauja sākt kopīgo integrāciju. Kārtība un priekšdarbi: [INTEGRATION-PLAN](INTEGRATION-PLAN.md).
+2. Līdz tam šajā zarā tikai kļūdu labojumi no [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100). Dokumentāciju sūta ar `[skip ci]`; katrs cits push testa zarā izvieto vidi.
+3. `main` un publicēšana: tikai ar īpašnieka atļauju ([RELEASE.md](RELEASE.md)).
 
 ## Kas jāpārbauda praktiski
+
+**Īsā pārbaude pirms integrācijas (5.19.528):**
+
+1. V2 (`/v2/`) telefonā: kompass, noteicējs, transportieris un lineāls; viens pirksts pārvieto, divi griež; slēdzene notur; bultiņas paliek stūros.
+2. Pilns cikls ar karti: Studio → RouteCards (atļautie instrumenti un noteicējs) → RouteWrite telefonā → RouteCheck → RouteMaster. Skaitlis pie «Rezultāti» sakrīt ar lapā redzamo; arhivējot aktivitāti, tas samazinās.
+3. RouteCards ceļvedis «Koplietot ar kolēģi», kad kartītei jau ir atvērta nodarbība.
+4. Karte ar apzīmējumiem (punkts, līnija, bulta, laukums) un leģendu: druka 1:25 000 100 % mērogā, 1 km kvadrāts ir 4 cm.
+5. Viena veca kartīte un viena veca karte atveras kā līdz šim.
+
+**Pilnais saraksts:**
 
 1. **Karte no attēla un tā paša apvidus PDF:** ielikt failu; izvēlei «Kā kalibrēt karti?» jāatveras pašai. Vienu karti kalibrēt «Abas kartes blakus», otru «Pa vienai kartei», pa vidu pārslēgt veidu. Saskaņot 4 līdz 6 vietas, savienot, pievienot vismaz 2 pārbaudes punktus. Katram kļūda līdz 10 m; ar apzināti nepareizu punktu jābūt brīdinājumam, un karti tik un tā var saglabāt.
 2. **Tikai mērogs:** citam attēlam nomērīt 1 km nogriezni. Attālumi der, koordinātu nav.
