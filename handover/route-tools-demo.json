@@ -2,7 +2,7 @@
   "module": "RouteTools un RouteDemo",
   "repository": "cadet-tools/RouteMaster",
   "branch": "claude/project-thread-8yfqub",
-  "commit": "1be7a8e",
+  "commit": "5020154",
   "pr": "PR 97 (melnraksts, bāze ir Studio testa zars) un V2 PR 48 (melnraksts, tāfeles pirmkods zarā ar to pašu nosaukumu)",
   "engine": "0.32.0",
   "dependsOn": [
@@ -29,6 +29,7 @@
     "Pārbaude kopīgajā būvē ar 0.42.0 (B05, B06, B09 datorā): STATUS sadaļa «Kopīgā būve»"
   ],
   "open": [
+    "Studio pārņem 5020154 (skaitļu ievade un koordinātu paskaidrojums) integrācijas zarā; konflikts tikai docs/WORK-LOG.md",
     "Labojumus raksta šeit un nosauc Issue 100; integrācijas zarā tos pārņem Studio ar git merge. Šis zars paliek ar 0.32.0, Studio kodu te neapvieno (īpašnieka lēmums 2026-12-30)",
     "Studio nomaina demo.lock.json uz cf2dff40… (V2 436746e): tāfelē «Koordinātu noteicējs», nevis «Protraktors»",
     "Praktiskā aprobācija kopīgajā vidē: docs/APROBACIJA-KOPIGA.md integrācijas zarā un Issue 100 B05, B06, B09",
@@ -44,6 +45,11 @@
     "Nav pārbaudīts: īsta tāfele, telefons, papīrs, kamera, Safari un Firefox; cits konts vai cits AI pārņemšanu vēl nav izmēģinājis"
   ],
   "tests": [
+    {
+      "command": "Pēc šīs kartītes STATUS lapas burtiski, divās tukšās mapēs tikai no GitHub: šis zars ar 0.32.0 un kopīgā būve ar 0.42.0, tāfeli cf2dff40… un 5020154",
+      "result": "nospiedumi sakrīt; route-tools, route-demo, tools-matrix (0.42.0: 318) un trīs ceļveža scenāriji (0.32.0) iziet",
+      "date": "2026-12-31"
+    },
     {
       "command": "Tukša mape tikai no GitHub: integration/2027-01 (60addb0), V2 f02f8d8 ar dzinēju 7767c94; route-tools, route-demo, tools-matrix, family",
       "result": "nospiedumi sakrīt ar abiem lock failiem, visi četri sekmīgi (matricā 318 mērījumi), dzinējs 194, tāfele 5/5",
