@@ -60,8 +60,8 @@ Ceļu maršrutēšana un augstuma profils, kā V2 nebija, ir RouteMap Studio; Ro
 
 ## 3. RouteTools
 
-- Viena realizācija: dzinēja `createInstruments`. RouteTools izvēlas instrumentu komplektu un pieslēdz dzinēju; ģeometriju nepārraksta.
-- Jau apstiprināts un nemainās: divas koordinātu metodes, kompasa izskats, vadība ar tastatūru un ritenīti, bloķēšana, 7 sekunžu paziņojums par malas mērogu. Kompasa malas centimetri atbilst tikai 1:25 000.
+- Viena realizācija: dzinēja `createInstruments`. Nosaukumi, ikonas un vadība nāk no `mapEngine.instrumentRegistry`, mērogi, režģa soļi un noteicēji no `mapEngine.scales`, izskata panelis no `createLookPanel`; ģeometriju nepārraksta.
+- Jau apstiprināts un nemainās: divas koordinātu metodes, kompasa izskats, vadība ar tastatūru un ritenīti, bloķēšana. Kompasam no dzinēja 0.41 malas mēroga vairs nav, tāpēc nav arī paziņojuma par to.
 - Desmit kalkulatori (`calculators.js`): attālums dabā un kartē, mērogs, pārsoļa garums, pārsoļi, noietais attālums, laiks, leņķa vienības, pretējais virziens, direkcijas leņķis un azimuti, koordinātas. Aprēķini ir `calc.js`, bez saskarnes un pārbaudāmi Node; tos lieto arī RouteDemo un mācību uzdevumi.
 
 ### Saskarne citiem moduļiem
@@ -72,12 +72,19 @@ const kit = routeTools.mount({
   scale: 25000, demo: false, allowed: ['compass', 'ruler'], // demo: false slēpj nolasījumu un mērīšanu
   saved, changed: () => save(kit.state()),
   project, refresh, // kartes projekts un pārzīmēšana
-  compassStart // neobligāti: skalas sākuma nobīde un izmērs, kā dzinējam
+  compassStart, // neobligāti: skalas sākuma nobīde un izmērs, kā dzinējam
+  reader: 'auto', scaleChanged: value => {} // neobligāti, tikai brīvajam rīkam; skat. zemāk
 });
 kit.show('compass'); kit.setScale(50000); kit.decorate(project); kit.notice('…'); kit.destroy();
 ```
 
-`demo` pēc noklusējuma ir izslēgts, tāpēc uzdevumā nolasījumi un mērījumi neparādās, ja modulis tos apzināti neieslēdz. RouteWrite savu instrumentu paneli patur (`apps/write-map`); tas nav mainīts. RouteGo un RouteLab šo saskarni pieslēdz savā zarā.
+`demo` pēc noklusējuma ir izslēgts, tāpēc uzdevumā nolasījumi un mērījumi neparādās, ja modulis tos apzināti neieslēdz. RouteWrite savu instrumentu paneli patur (`apps/write-map`); tas nav mainīts. RouteGo, RoutePlay un RouteLab šo saskarni pieslēdz savā zarā.
+
+- **Atļaujas.** Bez `allowed` ir četri ierastie instrumenti. Jauns dzinēja instruments parādās tikai tad, ja modulis to ieraksta `allowed`; dalībniekam tur drīkst būt tikai vadītāja atļautie.
+- **Noteicējs.** Bez `reader` komplekts noteicēju nemaina: modulis pats sauc `kit.tools.setReader(id)`, un nepareizu izvēli tas neizlabo. `reader: 'auto'` ir brīvajam rīkam: noteicējs seko kartes mērogam, līdz lietotājs izvēlas citu, un nesaderību parāda brīdinājums.
+- **Stāvoklis** `kit.state()` ir `v: 1`; `reader` tajā ir tikai pēc lietotāja izvēles. Vecāki saglabātie stāvokļi atveras.
+- **Kas jāpaņem** (RouteGo, RoutePlay): dzinējs 0.41.1 vai jaunāks pēc [ENGINE.md](ENGINE.md), `apps/route-tools/kit.js`, `tools.css`; kalkulatoriem `calc.js` (tikai aprēķini, `routeCalc`) un vajadzības gadījumā `calculators.js` (saskarne, `routeCalculators`). GPS, KP un laiks paliek modulī.
+- **Shēmai ārpus kartes** jebkuru instrumentu dod `mapEngine.instrumentPicture()` (no 0.42.0), tikai kompasa skalu `compassDial()`. Savu instrumentu zīmējumu neveido.
 
 | Kur iegults | Kas pieejams | Kur paliek rezultāts |
 |---|---|---|

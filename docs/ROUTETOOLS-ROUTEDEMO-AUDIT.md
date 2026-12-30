@@ -149,10 +149,10 @@ Katrs modulis vienreiz jāatver ar internetu. Viens modulis otru nesagatavo. Ins
 |---|---|
 | Funkcijas pārņemtas vai apzināti atstātas | ✔ 2. sadaļa |
 | Instrumenti precīzi | ✔ automātiski · ☐ uz tāfeles un papīra |
-| Praktiskā aprobācija ([12 soļi](ROUTETOOLS-ROUTEDEMO-STATUS.md#11-aprobācijas-instrukcija-viena-abiem-moduļiem)) | ☐ īpašnieks |
+| Praktiskā aprobācija ([instrukcija](APROBACIJA-MACIBAS.md)) | ☐ īpašnieks |
 | Četru jauno tēmu metodika un 4. sadaļas lēmumi | ☐ īpašnieks |
 | Safari un Firefox, kamera, ilgs darbs | ☐ praktiski |
-| Jaunais dzinējs un noteicēji citos mērogos | ☐ pēc dzinēja pabeigšanas; pāreju neaiztur |
+| Jaunais dzinējs un noteicēji citos mērogos | ✔ automātiski · ☐ uz papīra un tāfeles |
 | Tāfeles pirmkoda pastāvīga vieta (L14) | ☐ īpašnieks |
 | `route-demo-files` pievienots RouteMaster «Dzēst datus» | ☐ apvienojot |
 | Publicēšana: `ROUTE_TOOLS_DEMO=1` un tāfeles paka publiskajā būvē | ☐ atsevišķs uzdevums |
@@ -163,7 +163,7 @@ Secība: aprobācija → labojumi → dzinēja pārņemšana → publicēšana �
 
 ## 8. Gatavība jaunajam kopīgajam dzinējam
 
-**Aktuālā kārtība un gatavība: [ENGINE-CHECK.md](ENGINE-CHECK.md).** Tālāk ir 2026-12-29 stāvoklis.
+**Izdarīts 2026-12-30 ar dzinēju 0.41.1** ([ENGINE.md](ENGINE.md)): mērogi, soļi, noteicējs, tāfele, abi `*.lock.json` un jaunie mērogi matricā. Praktiska pārbaude uz papīra vēl nav. Tālāk ir 2026-12-29 plāns.
 
 Dzinēja zarā top universālie mēroga un koordinātu noteicēji (skatīta versija 0.37.0; tā vēl mainās). Šeit nekas no tā nav rakstīts pašiem; pārņem gatavu.
 

@@ -1,6 +1,7 @@
 // The RouteDemo board (docs/ROUTEDEMO-ROUTETOOLS.md): a finished folder built in a private repository from the Virtual Compass V2 code.
 // Like the map engine it is never committed here; ROUTE_DEMO_PACK names the folder and demo.lock.json pins it.
 // Returns the list of files, or null when this build has no board. ROUTE_DEMO_PACK_UNPINNED=1 allows another pack in a local test build.
+// The board has its own copy of the shared engine, so `engine.mjs adopt|back … --board <folder>` changes both locks together (docs/ENGINE.md).
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { join, relative } from 'node:path';
@@ -16,8 +17,7 @@ export async function readDemoPack({ dir, lock, engine, unpinned = false }) {
     if (total !== pack.sha256) throw Error('RouteDemo board: files differ from pack.json');
     if (unpinned) console.warn('RouteDemo board is not pinned: test build only.');
     else if (total !== pin.sha256) throw Error('RouteDemo board differs from demo.lock.json');
-    // One engine for the whole site: the board has its own bundled copy, so its version has to be the pinned one.
-    const { version } = JSON.parse(await readFile(engine, 'utf8'));
-    if (pack.engine !== version) throw Error('RouteDemo board has map engine ' + pack.engine + ', engine.lock.json has ' + version);
+    // One engine for the whole site: the board has its own bundled copy, so its version has to be the one of this build.
+    if (pack.engine !== engine) throw Error('RouteDemo board has map engine ' + pack.engine + ', the build has ' + engine);
     return files;
 }
