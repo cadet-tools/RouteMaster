@@ -12,6 +12,7 @@ Dzinējs paliek 0.41.1: to pārņem visi moduļi. Nekas nav apvienots, publiskā
 - **Dzinējs 0.42.0** (`7767c94`): `instrumentPicture`, jebkura instrumenta attēls ārpus kartes mācību materiāliem. Fiksēts kandidāts, vidē nav ielikts.
 - **Apzīmējumi**: pieņemts RouteTools kartējums; no 17 trūkstošajām zīmēm tilti, iela, ceļš ievalkā un krasta līnija oficiālajā 4. izdevumā ir, septiņām avota nav ([MAP-SYMBOLS](MAP-SYMBOLS.md), 7.). Agrāk šeit bija rakstīts, ka katalogā nav nevienas; tā bija kļūda.
 - **`remote-submit`** (daļa no `module-flow` un `card-columns-remote`) neizgāja novecojuša testa dēļ: kopš ceļveža ieviešanas zvaniņā ir arī paziņojums «Sāc ar ceļvedi». Tagad tests prasa, lai skaitlis precīzi sakristu ar nelasītajiem. Jaunākais Chromium arī neļauj mainīt pilnekrāna loga izmēru; tests to ievēro.
+- Vēl trīs novecojuši vai sasteigti testi: `map-to-grade` un `map-mgrs` ar dzinēja aizstājēju gaidīja izvēli, ko tas nedod; `start-stopped` jautāja lapai, kas vēl ielādējas (slodzē to redzēja arī RouteGo). Prasības nav mazinātas.
 - Pārbaudes: `engine.mjs check` ar 0.42.0 53 no 53 (Studio 29, RouteCards 11, RouteWrite 7, RouteCheck 6); dzinējs 194 un 113 pārlūkā; V2 matemātika 277, instrumenti pārlūkā 123 četros ekrānos, vadība 87. Pilnā bāzes komplekta rezultāts GitHub ir Issue 100. Īstā telefonā un uz papīra nav pārbaudīts.
 
 ## 2026-12-30 · Instrumentu stūri un rokturi maketa izmērā · 5.19.527

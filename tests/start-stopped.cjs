@@ -108,7 +108,8 @@ module.exports = async ({ browser, site }) => {
             if (!remote) {
                 await page.goto(site + '#inbox'); await page.reload();
                 await page.locator('#intake [name=code]').fill(incident); await page.locator('#intake button').click();
-                await page.waitForFunction(s => routeSuite.read('incidents:' + s)?.count === 1, [own.activity, own.group, own.task].join(':'));
+                // Master moves on by itself, so the question may meet a page that is still loading.
+                await page.waitForFunction(s => typeof routeSuite !== 'undefined' && routeSuite.read('incidents:' + s)?.count === 1, [own.activity, own.group, own.task].join(':'));
                 // RouteMaster opens a received incident by itself.
                 await page.waitForURL(/\/routecards\/\?/); await ready(page);
                 await page.goto(site + 'routecards/?' + new URLSearchParams({ activity: own.activity, group: own.group, task: own.task, view: 'incidents' })); await ready(page);
@@ -126,7 +127,7 @@ module.exports = async ({ browser, site }) => {
             await shot(learner, mode + '-3-sent');
             await page.goto(site + '#inbox'); await page.reload();
             if (!remote) { await page.locator('#intake [name=code]').fill(await learner.evaluate(() => packetLink)); await page.locator('#intake button').click(); }
-            const work = await page.waitForFunction(s => routeSuite.read('results:' + s)?.results?.[0], [own.activity, own.group, own.task].join(':'), { timeout: 40000 }).then(h => h.jsonValue());
+            const work = await page.waitForFunction(s => typeof routeSuite !== 'undefined' && routeSuite.read('results:' + s)?.results?.[0], [own.activity, own.group, own.task].join(':'), { timeout: 40000 }).then(h => h.jsonValue());
             assert.equal(work.name, who); assert.equal(work.detail.stopped, 1);
             assert.equal(work.detail.viol, 1, 'the incident is kept and the way the work ended is not one more');
             assert.deepEqual(work.detail.legs[0].c.map(c => c[1]).slice(0, 2), right.slice(0, 2), 'the saved answers are what is handed in');
