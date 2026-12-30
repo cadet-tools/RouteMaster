@@ -20,6 +20,9 @@ function calculations() {
     assert.deepEqual(out, { grid: 80, true: 81, magnetic: 72 });
     for (const from of ['true', 'magnetic']) assert.deepEqual(C.directions({ value: out[from], from, convergence: 1, declination: 9 }), out);
     assert.equal(C.read('25 000'), 25000); assert.equal(C.read('6,4'), 6.4); assert.equal(C.readScale('1:25 000'), 25000);
+    // Tūkstoši un mīnuss, kā tos raksta cilvēki: mērogs nedrīkst klusi kļūt par 1:25.
+    for (const text of ['25.000', '25,000', '1:25,000', '1: 25 000']) assert.equal(C.readScale(text), 25000, text); assert.equal(C.readScale('1,000,000'), 1000000); assert.ok(Number.isNaN(C.readScale('2,5')));
+    assert.equal(C.read('\u22122,5'), -2.5); assert.equal(C.read('1,600'), 1.6); assert.equal(C.read('1,600', true), 1600); assert.equal(C.read('12,345.5', true), 12345.5); assert.equal(C.read('1.5', true), 1.5); assert.equal(C.read('6,4', true), 6.4);
     for (const bad of ['', 'abc', '1,2,3', '1e3']) assert.ok(Number.isNaN(C.read(bad)), bad);
     assert.throws(() => C.ground({ scale: 0, mapMm: 1 }), { code: 'positive' }); assert.throws(() => C.paces({ metres: 1, paceM: NaN }), { code: 'positive' });
     assert.equal(C.format(1234567.891, { digits: 1 }), '1\u00a0234\u00a0567,9'); assert.equal(C.format(-0.001), '0');
