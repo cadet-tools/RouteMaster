@@ -121,6 +121,20 @@ async function learning({ open }) {
     await sight.page.focus('.learn-compass'); for (let i = 0; i < 5; i++) await sight.page.keyboard.press('ArrowRight'); assert.match(await sight.page.locator('.learn-demo').innerText(), /skalā: 5°/);
     await sight.context.close();
 
+    // Kamera (izdomāta straume): ieslēdzas tikai pēc pogas un izslēdzas ar pogu, pārejot citur un paslēpjot lapu.
+    const film = await open('learning/?topic=azimuth&part=demo');
+    await film.page.evaluate(() => { window.tracks = []; navigator.mediaDevices.getUserMedia = async () => { const stream = Object.assign(document.createElement('canvas'), { width: 64, height: 48 }).captureStream(5); window.tracks.push(...stream.getTracks()); return stream; }; });
+    const lens = film.page.locator('.learn-demo button', { hasText: /kamer/i }), live = () => film.page.evaluate(() => window.tracks.map(track => track.readyState)); assert.deepEqual(await live(), []);
+    await lens.click(); await film.page.waitForFunction(() => window.tracks.length === 1); await film.page.waitForTimeout(100); assert.deepEqual(await live(), ['live']); await lens.click(); await film.page.waitForTimeout(100); assert.deepEqual(await live(), ['ended']);
+    await lens.click(); await film.page.waitForFunction(() => window.tracks.length === 2); await film.page.waitForTimeout(100); await film.page.click('[data-part="theory"]'); await film.page.waitForTimeout(100); assert.deepEqual(await live(), ['ended', 'ended'], 'pārejot citur, kamera ir atlaista');
+    await film.page.click('[data-part="demo"]'); await lens.click(); await film.page.waitForFunction(() => window.tracks.length === 3); await film.page.waitForTimeout(100);
+    await film.page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); assert.deepEqual(await live(), ['ended', 'ended', 'ended'], 'paslēptā lapā kamera ir atlaista'); await film.context.close();
+
+    // Ar īsto dzinēju: Studio oficiālās zīmes ir noklusējums, vecā 85 zīmju versija paliek; kompasa skala ir dzinēja zīmējums.
+    const real = await open('learning/?topic=azimuth&part=demo'), shared = await real.page.evaluate(() => { const S = routeSymbols, old = { system: 'lgia-topo50', version: '3' }, bad = S.systems().flatMap(at => S.list({ system: at.id, version: at.version }).filter(x => !S.markup(x.id, { system: at.id, version: at.version }).includes('<svg')).map(x => x.id));
+        return { now: { ...S.DEFAULT }, count: S.systems().map(at => [at.id, at.version, S.list({ system: at.id, version: at.version }).length]), old: S.list(old).length, bad, dial: document.querySelector('.learn-compass .vci-compass-image .vci-compass-ring') !== null }; });
+    assert.deepEqual([shared.now.system, shared.now.version, shared.old, shared.dial, shared.bad], ['lgia-topo50', '2007', 85, true, []]); if (process.env.MATRIX_LOG) console.log(JSON.stringify(shared.count)); await real.context.close();
+
     // Visas daļas angliski, tumšā tēmā un 360 px platumā: nav latviešu teksta un nekas neiet pāri malai.
     const phone = await open('learning/', { viewport: { width: 360, height: 740 }, colorScheme: 'dark', hasTouch: true }); await english(phone.page);
     for (const topic of ['topo-maps', 'topo-symbols', 'scale', 'azimuth', 'grid-bearing', 'coordinates']) for (const part of ['theory', 'demo', 'examples', 'practice', 'test']) {

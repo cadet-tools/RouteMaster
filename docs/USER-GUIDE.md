@@ -70,7 +70,7 @@ Statusi ir skaidroti [plānā](ROUTE-ROADMAP.md). Šeit papildus: **Testa vidē*
 | 19 | Rezultāti, gala vērtējums, prezentācija, CSV, kopsavilkums dalībniekam | RouteMaster, RouteCheck | Publicēts |
 | 20 | Divas ierīces, Google Drive, rezerves kopija, datu dzēšana | RouteMaster | Publicēts |
 | 21 | Ja kaut kas nestrādā: kamera, internets, kods, karte | visi | Publicēts |
-| 22 | Mērījumi ar kompasu, koordinātu noteicēju, lineālu un kalkulatoriem ārpus uzdevuma | RouteTools | Izstrādāts, gaida aprobāciju |
+| 22 | Mērījumi ar kompasu, koordinātu noteicēju, lineālu un kalkulatoriem ārpus uzdevuma; kartes mēroga, noteicēja un instrumentu izskata izvēle | RouteTools | Izstrādāts, gaida aprobāciju |
 | 23 | Stunda uz tāfeles vai projektora ar karti, teoriju un demonstrāciju | RouteDemo | Izstrādāts, gaida aprobāciju |
 
 22 un 23 ir nodaļā «Teorija un tāfele» (9 scenāriji latviski un angliski: kompass un bloķēšana, koordinātas, kalkulatori, tāfeles iekārtošana, karte tāfelē, instrumenti un maršruts, mācību tēma un atgriešanās, ģenerēts uzdevums). Tos rāda tikai būvē, kurā šie moduļi ir (`built` failā `content.js` ieraksta būve); citur «RouteDemo» paliek pie plānotā. Soļi iet arī uz pogām tāfeles rāmī (`board>`).

@@ -1,8 +1,16 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · Dzinējs 0.41.1 RouteTools, RouteDemo un mācību tēmās (zars `claude/project-thread-8yfqub`)
+
+- **Pārņemts** no Studio (V2 `0b9115e`, RouteMaster `48006a9`): dzinējs, `engine.mjs` kārtība, V2 instrumenti tāfelē (V2 `38b4c3a`). Savs `engine-check.mjs` izņemts.
+- **RouteTools**: instrumentu saraksts, mērogi, režģa soļi, 17 noteicēji un izskata panelis no dzinēja; pašu mērogs. Teksti par kompasa malas mērogu izņemti.
+- **RouteDemo un mācības**: tas pats dzinējs tāfelē, kompasa skala tēmās, Studio apzīmējumi ieslēgti; vecās 85 zīmes un uzdevumi nemainīti. Kamera izslēdzas, aizejot no lapas.
+- **Pārbaudīts** automātiski: mūsu testi iziet; pilnajā sarakstā 48 no 52, četri neiziet vecākajā Studio un RouteWrite kodā ([tabula](ENGINE.md#routedemo-tāfele-un-šis-zars)). Pārņemšana un atgriešanās izmēģināta. V2: viens kalibrēšanas tests gaida veco aprēķina veidu, jautājums Studio.
+- **Viena aprobācijas instrukcija** trim moduļiem: [APROBACIJA-MACIBAS.md](APROBACIJA-MACIBAS.md). **Atvērts**: praktiskā aprobācija, papīrs, īsts telefons, tāfele, kamera; noteicēja un transportiera attēls shēmām no dzinēja; 17 zīmes.
+
 ## 2026-12-30 · Vienots dzinējs: versijas pārbaude un pieņemšana (zars `claude/project-thread-8yfqub`)
 
-- **Jauns process** ([ENGINE-CHECK.md](ENGINE-CHECK.md)): V2 `engine-trial.mjs` uzbūvē, `scripts/engine-check.mjs` pārbauda un tikai pēc visu moduļu testiem pieņem. Moduļi pieslēdzas ar `tests/engine/<modulis>.json`. `routedemo-env.yml` mainītu dzinēju pārbauda pirms izvietošanas.
+- **Jauns process** ([ENGINE-CHECK.md](archive/ENGINE-CHECK.md)): V2 `engine-trial.mjs` uzbūvē, `scripts/engine-check.mjs` pārbauda un tikai pēc visu moduļu testiem pieņem. Moduļi pieslēdzas ar `tests/engine/<modulis>.json`. `routedemo-env.yml` mainītu dzinēju pārbauda pirms izvietošanas.
 - **RouteTools** strādā ar 0.32.0 un 0.39.1: izskata panelis, kompass bez malas mēroga; jauns instruments pats neparādās. Meridiānu konverģenci rēķina no dzinēja koordinātām.
 - **Pārbaudīts** automātiski ar abām versijām; sabojāta versija noraidīta. **Dzinējs nav mainīts.** **Atvērts**: mērogu saraksts un noteicēja izvēle no `mapEngine.scales`, mācību shēmu instrumentu attēli no dzinēja.
 

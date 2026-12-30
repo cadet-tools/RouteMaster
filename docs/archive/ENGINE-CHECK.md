@@ -1,4 +1,6 @@
-# Kopīgā dzinēja jaunas versijas pārņemšana
+# Kopīgā dzinēja jaunas versijas pārņemšana (arhīvs)
+
+> Aizstāts 2026-12-30 ar Studio vienoto kārtību [ENGINE.md](../ENGINE.md). `engine-check.mjs` un `tests/engine/` vairs nav.
 
 Īpašnieka prasība 2026-12-30: instrumentu izskatam, matemātikai, mērogiem, vadībai un apzīmējumiem ir viens avots — kopīgais dzinējs, ko uztur Studio. Moduļi to tikai pieslēdz. Jaunu versiju pieņem tikai tad, ja iziet visu moduļu testi; citādi paliek iepriekšējā.
 
@@ -44,7 +46,7 @@ RouteGo un RoutePlay komplektā jābūt GPS un precizitātes pārbaudēm, autom�
 ## 3. Kas nemainās līdz ar dzinēju
 
 - **Dalībnieka atļaujas.** Instrumentu rāda tikai tad, ja to pazīst modulis un ir atļāvis vadītājs (`allowed`). To sargā `kit.js` un `tests/route-tools.cjs`.
-- **Izdoti uzdevumi.** Tajos ir savs saturs un apzīmējumu versija ([LEARNING-SYMBOLS.md](LEARNING-SYMBOLS.md)).
+- **Izdoti uzdevumi.** Tajos ir savs saturs un apzīmējumu versija ([LEARNING-SYMBOLS.md](../LEARNING-SYMBOLS.md)).
 - **Moduļa noteikumi**, bloķējumi, vērtēšana un glabātie dati paliek modulī. Izskata izvēle ir ierīces iestatījums, to uzdevumā neliek.
 - Jaunas dzinēja iespējas pieslēdz pēc pazīmes (`typeof mapEngine.createLookPanel`), nevis pēc versijas numura, lai viens kods strādātu ar abām versijām.
 

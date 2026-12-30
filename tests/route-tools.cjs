@@ -32,7 +32,7 @@ async function withSite(work, env = {}, remote = null) {
     const engine = process.env.ROUTE_MAP_ENGINE;
     if (!engine || !existsSync(engine)) { console.log('Lapa nav pārbaudīta: vajag ROUTE_MAP_ENGINE=<engine.js>.'); return false; }
     const { chromium } = require('playwright'), root = mkdtempSync(path.join(os.tmpdir(), 'route-tools-'));
-    execFileSync(process.execPath, [path.join(__dirname, '../scripts/build-test-site.mjs'), path.join(root, 'RouteMaster')], { stdio: 'ignore', env: { ...process.env, ROUTE_MAP: '1', ROUTE_TOOLS_DEMO: '1', ROUTE_SHORTCODE_URL: '', ...env } });
+    execFileSync(process.execPath, [path.join(__dirname, '../scripts/build-test-site.mjs'), path.join(root, 'RouteMaster')], { stdio: 'ignore', env: { ...process.env, ROUTE_MAP_ENGINE_UNPINNED: '1', ROUTE_DEMO_PACK_UNPINNED: '1', ROUTE_MAP: '1', ROUTE_TOOLS_DEMO: '1', ROUTE_SHORTCODE_URL: '', ...env } });
     const server = http.createServer(async (request, response) => {
         const name = decodeURIComponent(new URL(request.url, 'http://x').pathname), file = path.join(root, name.endsWith('/') ? name + 'index.html' : name);
         try { if (!file.startsWith(root)) throw Error(); const body = await readFile(file); response.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }).end(body); }
@@ -67,20 +67,20 @@ async function pageChecks({ open, outside }) {
     const { page, context } = await open('routetools/');
     await page.locator('[data-tool=compass]').waitFor();
     assert.deepEqual(outside, [], 'demonstrācijas lapa neko neprasa no interneta');
-    // Kompass: paziņojums ir katru reizi un pats pazūd, kartei netraucē.
-    // Jauns dzinēja instruments pats neparādās; tas pats sargā arī dzinēja maiņu.
-    assert.deepEqual(await page.locator('#rtool-rail [data-tool]').evaluateAll(list => list.map(e => e.dataset.tool)), ['compass', 'coordinateScale', 'ruler', 'protractor', 'measure', 'calculators']);
-    const edgeScale = await page.evaluate(() => !mapEngine.lookIds?.includes('compass'));
-    await page.click('[data-tool=compass]');
-    const notice = page.locator('.rm-note');
-    if (edgeScale) { assert.match(await notice.innerText(), /1:25\s000/); assert.equal(await notice.evaluate(x => getComputedStyle(x).pointerEvents), 'none'); }
-    else {
-        // Dzinējs no 0.39: malas mēroga nav, tāpēc par to nerunā; izskats ir dzinēja panelis, un izvēle paliek ierīcē.
-        assert.equal(await notice.count(), 0); assert.equal(await page.locator('[data-methods=compass]').count(), 0);
-        await page.click('[data-look=compass]'); await page.locator('.rtool-look input[type=range]').first().fill('80'); await page.click('.rtool-look .rtool-close');
-        const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('route-suite:v1:tools:look')).compass); assert.equal(kept.transparency, 80);
-        await page.reload(); await page.click('[data-look=compass]'); assert.equal(await page.locator('.rtool-look input[type=range]').first().inputValue(), '80'); await page.click('.rtool-look .rtool-close');
-    }
+    // Sarakstu, nosaukumus un ikonas dod dzinēja reģistrs; patstāvīgā lapā ir viss, kas dzinējā ir.
+    const listed = await page.evaluate(() => mapEngine.instrumentRegistry.map(({ id, name, icon }) => [id, name.lv, new DOMParser().parseFromString(icon, 'text/html').querySelector('svg').innerHTML]));
+    assert.deepEqual(await page.locator('#rtool-rail [data-tool]').evaluateAll(list => list.map(e => e.dataset.tool)), [...listed.map(([id]) => id), 'measure', 'calculators']);
+    for (const [id, name, icon] of listed) { const face = page.locator(`[data-tool=${id}]`); assert.match(await face.innerText(), RegExp(name)); assert.equal(await face.locator('svg').evaluate(x => x.innerHTML), icon); }
+    // Kompasam malas mēroga nav, tāpēc par to nerunā; izskats ir dzinēja panelis, un izvēle paliek ierīcē.
+    await page.click('[data-tool=compass]'); const notice = page.locator('.rm-note'), dialog = page.locator('.rtool-look');
+    assert.equal(await notice.count(), 0); assert.equal(await page.locator('[data-methods=compass]').count(), 0);
+    await page.click('[data-look=compass]'); await dialog.locator('input[type=range]').first().fill('80');
+    // Tajā pašā panelī izmērs un bloķēšana; bloķēts izmērs nemainās arī ar paneļa pogām.
+    const sizeText = () => dialog.locator('.vci-look-choices').first().innerText(); assert.match(await sizeText(), /100 %/); await dialog.getByRole('button', { name: 'Palielināt' }).click(); assert.match(await sizeText(), /125 %/);
+    await dialog.getByLabel('Bloķēt griešanu').check(); assert.equal((await state(page)).locks.compass.base, true); await dialog.getByLabel('Bloķēt griešanu').uncheck(); await dialog.locator('.vci-look-choices button').nth(1).click();
+    await page.click('.rtool-look .rtool-close');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('route-suite:v1:tools:look')).compass.transparency), 80);
+    await page.reload(); await page.click('[data-look=compass]'); assert.equal(await dialog.locator('input[type=range]').first().inputValue(), '80'); await page.click('.rtool-look .rtool-close');
     // Fokusa rāmis: ar peli nav, ar tastatūru ir.
     const body = page.locator('.vci-compass .vci-body'), edge = page.locator('.vci-compass-base');
     const grab = async () => { const b = await edge.boundingBox(); return [b.x + b.width * .12, b.y + b.height * .75]; };
@@ -118,6 +118,17 @@ async function pageChecks({ open, outside }) {
     await page.selectOption('#rtool-grid', 'none'); assert.match(await page.locator('.rtool-warn').innerText(), /vajag režģi/);
     await page.selectOption('#rtool-grid', 'sim-5000-25000'); await page.locator('.vce-simulated').waitFor(); assert.equal(await page.locator('.rtool-warn').count(), 0);
     await page.selectOption('#rtool-grid', 'mgrs'); await page.selectOption('#rtool-grid', 'lks92'); await page.click('[data-tool=coordinateScale]');
+    // Mērogi, režģa soļi un noteicēji ir no `mapEngine.scales`. Noteicējs seko kartei, kamēr lietotājs neizvēlas pats; nepareizu nosauc.
+    const values = selector => page.locator(selector + ' option').evaluateAll(list => list.map(x => x.value)), engineSays = await page.evaluate(() => ({ scales: mapEngine.scales.MAP_SCALES.map(String), steps: mapEngine.scales.gridSteps(50000).map(String), readers: mapEngine.scales.listReaders().map(x => x.id).sort() }));
+    assert.deepEqual(await values('#rtool-scale'), engineSays.scales); await page.selectOption('#rtool-scale', '50000'); assert.deepEqual((await values('#rtool-step')).slice(1), engineSays.steps);
+    await page.click('[data-tool=coordinateScale]'); assert.deepEqual((await values('#rtool-reader')).slice(1).sort(), engineSays.readers); assert.equal(await page.locator('.rtool-warn').count(), 0);
+    await page.selectOption('#rtool-reader', 'r25000'); assert.match(await page.locator('.rtool-warn').innerText(), /noteicējs ir kartei 1:25\s000, bet karte ir 1:50\s000/); assert.equal((await state(page)).reader, 25000);
+    await page.reload(); await page.locator('#rtool-reader').waitFor(); assert.equal(await page.locator('#rtool-reader').inputValue(), 'r25000'); await page.selectOption('#rtool-reader', 'r50000'); assert.equal(await page.locator('.rtool-warn').count(), 0);
+    await page.selectOption('#rtool-step', '5000'); assert.match(await page.locator('.rtool-warn').innerText(), /kvadrāts noteicējam ir par lielu.* 1000 m|1\s000 m/); await page.selectOption('#rtool-reader', ''); await page.selectOption('#rtool-scale', '25000'); assert.equal(await page.locator('#rtool-step').inputValue(), '', 'cits mērogs, solis atkal pēc mēroga');
+    await page.click('[data-tool=coordinateScale]');
+    // Savs mērogs lineāla panelī maina arī lapas izvēli.
+    await page.click('[data-tool=ruler]'); await page.click('[data-look=ruler]'); await dialog.getByLabel('Kartes mērogs', { exact: true }).last().selectOption('own'); await dialog.getByLabel('Mērogs 1:').fill('12000'); await page.keyboard.press('Tab'); await page.click('.rtool-look .rtool-close');
+    assert.equal(await page.locator('#rtool-scale').inputValue(), '12000'); assert.match(await page.locator('#rtool-options').innerText(), /1 cm = 120 m/); await page.selectOption('#rtool-scale', '25000'); await page.click('[data-tool=ruler]');
     // Lineāla mērogu var mainīt uzreiz: garums mainās, vieta, pagrieziens un bloķējums paliek.
     await page.click('[data-tool=ruler]'); await page.locator('.vci-ruler .vci-body').focus(); await page.keyboard.press('ArrowRight'); await page.click('[data-rtool-lock=ruler]'); await page.locator('.rtool-menu [data-lock=base]').setChecked(true); await page.keyboard.press('Escape');
     const ruler = async () => { const { at, rotation } = (await state(page)).instruments.ruler; return { at, rotation, lock: (await state(page)).locks.ruler.base }; }, wide = () => page.locator('.vci-ruler .vci-body').evaluate(e => new DOMMatrix(getComputedStyle(e).transform)).then(({ a, b }) => Math.hypot(a, b));
@@ -141,12 +152,13 @@ async function pageChecks({ open, outside }) {
     for (const id of await page.locator('#rcalc-choice option').evaluateAll(list => list.map(x => x.value))) { await page.selectOption('#rcalc-choice', id); assert.equal(await page.locator('.rcalc-result.bad').count(), 0, id); assert.ok((await page.locator('.rcalc-result').innerText()).length > 2, id); }
     await page.selectOption('#rcalc-choice', 'ground'); assert.match(await page.locator('.rcalc-result').innerText(), /1\s600 m/); await page.fill('[name=map]', 'x'); assert.ok(await page.locator('.rcalc-result.bad').isVisible());
     // Lapa raksta tikai savu ierakstu.
-    assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).sort()), [...(edgeScale ? [] : ['route-suite:v1:tools:look']), 'route-suite:v1:tools:ui']);
+    assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).sort()), ['route-suite:v1:tools:look', 'route-suite:v1:tools:ui']);
     await context.close();
+    await embedded(open);
     for (const options of [{ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, colorScheme: 'dark' }, { viewport: { width: 820, height: 1180 }, hasTouch: true }]) {
         const phone = await open('routetools/', options); await phone.page.locator('[data-tool=compass]').tap(); await phone.page.locator('.rtool-badge').waitFor();
         assert.ok(await phone.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'lapa nav platāka par ekrānu');
-        const canvas = await phone.page.locator('#rtool-canvas').boundingBox(); assert.ok(canvas.height > options.viewport.height * .4, 'kartei paliek vieta: ' + canvas.height); await headerFits(phone.page); await phone.context.close();
+        const canvas = await phone.page.locator('#rtool-canvas').boundingBox(); assert.ok(canvas.height > options.viewport.height * .4, 'kartei paliek vieta: ' + canvas.height); await headerFits(phone.page); await fingers(phone); await phone.context.close();
     }
     // Tiešsaistes karte, kas neielādējas, pasaka, kāpēc ir pelēka; testā tās daļas nenāk.
     const grey = await open('routetools/'); await grey.page.locator('#rtool-surface').waitFor(); const site = new URL(grey.page.url()).origin;
@@ -156,6 +168,40 @@ async function pageChecks({ open, outside }) {
     const english = await open('routetools/#calc=pace'); await english.page.evaluate(() => localStorage.setItem('route-suite:v1:ui-language', 'en')); await english.page.reload(); await english.page.locator('[data-tool=compass]').click();
     assert.equal(await english.page.locator('#rcalc-choice').inputValue(), 'pace');
     const words = await english.page.locator('body').innerText(); assert.doesNotMatch(words, /[āčēģīķļņšūž]/i, 'angliskajā lapā nav latviešu teksta'); await english.context.close();
+}
+// Komplekts citā modulī: tikai vadītāja atļautais, arī nākotnes instruments; iesākta darba stāvoklis no dzinēja 0.32 paliek derīgs.
+async function embedded(open) {
+    const { page, context } = await open('routetools/'); await page.locator('[data-tool=compass]').waitFor();
+    const out = await page.evaluate(async () => {
+        document.querySelector('.rtool').remove();
+        const box = (...items) => { const el = document.createElement('div'); el.append(...items); return el; }, rail = box(), options = box(), canvas = box(), stage = box(canvas); canvas.style.cssText = 'position:relative;width:800px;height:600px'; document.body.append(rail, options, stage);
+        const { project, assets } = await routeSurfaces.demoSheet(mapEngine, true), map = mapEngine.createMap(canvas, { project, assets, lang: 'lv', mode: 'select' }), base = { rail, options, canvas, map, engine: mapEngine, project: () => project };
+        const buttons = () => [...rail.querySelectorAll('[data-tool]')].map(x => x.dataset.tool), got = {};
+        // Dzinējs ar vienu instrumentu vairāk, nekā šodien zināms.
+        const future = { ...mapEngine, instruments: [...mapEngine.instruments, 'jauns'], createInstruments: (at, o) => mapEngine.createInstruments(at, { ...o, allowed: o.allowed.filter(id => id !== 'jauns') }) };
+        let kit = routeTools.mount({ ...base, engine: future }); got.usual = buttons(); kit.destroy();
+        kit = routeTools.mount({ ...base, allowed: ['ruler', 'compass', 'nav-tada'] }); got.allowed = buttons(); kit.show('ruler'); kit.show('compass');
+        options.querySelector('[data-look=ruler]').click(); got.rows = [...document.querySelectorAll('.rtool-look .vci-look-row,.rtool-look .vci-look-toggle')].map(x => x.getAttribute('aria-label') || x.textContent); document.querySelector('.rtool-look').close(); got.reader = [!!options.querySelector('#rtool-reader'), kit.state().reader]; kit.destroy();
+        // Modulis pats izvēlas noteicēju, arī apzināti nepareizu; komplekts to nemaina.
+        kit = routeTools.mount({ ...base, scale: 50000, allowed: ['coordinateScale'] }); kit.show('coordinateScale'); kit.tools.setReader(mapEngine.scales.readerForScale(25000)); kit.paint(); kit.setScale(10000); got.own = kit.tools.reader.scale; kit.destroy();
+        const at = { x: 2500, y: 2000 }, old = { v: 1, instruments: { compass: { visible: true, at, rotation: 30, dial: 12, fitted: true, size: .5 }, coordinateScale: { visible: true, at, rotation: 180, dial: 0, fitted: true, size: .5, method: 'point' } }, locks: { compass: { base: true, scale: false, size: true, all: false } }, unit: 'mil', reading: true, twist: 'both' };
+        kit = routeTools.mount({ ...base, saved: old }); const now = kit.state(); got.old = [now.instruments.compass.rotation, now.instruments.compass.dial, now.instruments.coordinateScale.method, now.locks.compass, now.unit, kit.isOpen('compass')]; kit.destroy(); map.destroy();
+        return got;
+    });
+    assert.deepEqual(out.usual, ['compass', 'coordinateScale', 'ruler', 'protractor'], 'bez atļaujas jauns instruments neparādās'); assert.deepEqual(out.allowed, ['ruler', 'compass']);
+    assert.ok(out.rows.length && !out.rows.some(text => /Bloķēt|Kartes mērogs/.test(text)), 'uzdevumā mērogu un bloķēšanu panelis nerāda: ' + out.rows); assert.deepEqual(out.reader, [false, undefined]);
+    assert.equal(out.own, 25000); assert.deepEqual(out.old, [30, 12, 'point', { base: true, scale: false, size: true, all: false }, 'mil', true]);
+    await context.close();
+}
+// Skārienvadība: viens pirksts pārvieto, divi griež; bloķētu pagriezt nevar.
+async function fingers({ page, context }) {
+    const cdp = await context.newCDPSession(page), send = async (type, points) => { await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) }); await page.waitForTimeout(16); };
+    const now = async () => (await state(page)).instruments.compass, middle = async () => { const b = await page.locator('.vci-compass-scale').boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2, b.width * .3]; };
+    const twist = async () => { const [x, y, r] = await middle(), at = a => [[x + r * Math.cos(a), y + r * Math.sin(a)], [x - r * Math.cos(a), y - r * Math.sin(a)]]; await send('touchStart', at(0).slice(0, 1)); await send('touchStart', at(0)); for (let i = 1; i <= 8; i++) await send('touchMove', at(i * Math.PI / 36)); await send('touchEnd', []); await page.waitForTimeout(100); };
+    let before = await now(); const [x, y] = await middle(); await send('touchStart', [[x, y]]); for (let i = 1; i <= 5; i++) await send('touchMove', [[x + 6 * i, y + 4 * i]]); await send('touchEnd', []); await page.waitForTimeout(100);
+    let after = await now(); assert.notDeepEqual(after.at, before.at, 'pirksts pārvieto'); same(after.rotation, before.rotation, 'viens pirksts negriež');
+    before = after; await twist(); after = await now(); const turned = ((after.rotation - before.rotation) % 360 + 360) % 360; assert.ok(Math.abs(turned - 40) < 6, 'divi pirksti pagriež par 40°: ' + turned);
+    await page.tap('[data-rtool-lock=compass]'); await page.locator('.rtool-menu [data-lock-both]').tap(); await page.keyboard.press('Escape'); before = await now(); await twist(); after = await now(); assert.deepEqual([after.rotation, after.dial], [before.rotation, before.dial], 'bloķētu negriež');
 }
 // Galvenes elementi šaurā ekrānā nepārklājas.
 async function headerFits(page) {

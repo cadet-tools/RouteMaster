@@ -67,8 +67,8 @@
 .learn-pano{cursor:grab;touch-action:none}.learn-pano:focus-visible,.learn-compass:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 .learn-instruments{width:260px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .learn-compass{width:240px;cursor:grab;touch-action:none;border-radius:16px}
-.learn-plate{fill:#dfe6ea;stroke:#6b7a86}.learn-ring{fill:#fff;stroke:#333}.learn-compass line,.learn-lens line{stroke:#222}.learn-compass text,.learn-lens text{fill:#222}
-.learn-compass .learn-north,.learn-radar .learn-north{fill:#b3261e}.learn-gate{fill:none;stroke:#b3261e;stroke-width:1.6}
+.learn-plate{fill:#dfe6ea;stroke:#6b7a86}.learn-ring{fill:#fff;stroke:#333}
+.learn-radar .learn-north{fill:#b3261e}
 .learn-needle-n{fill:#c62828}.learn-needle-s{fill:#37474f}.learn-needle circle{fill:#fff;stroke:#333}
 path.learn-index{fill:#0b57d0}.learn-compass line.learn-index{stroke:#0b57d0;stroke-width:2.5}
 .learn-lens-box{display:grid;gap:2px;text-align:center;color:var(--muted)}.learn-lens{width:200px;border:2px solid var(--line-strong);border-radius:10px;background:#fff}
