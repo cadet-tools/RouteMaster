@@ -20,6 +20,12 @@
 - **Atgriešanās:** atjauno abus `*.lock.json` ar `git revert`; vecās būves paliek krātuvē pēc nospieduma.
 - Ja versija neder, problēmu ar kopsavilkumu ieraksta [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100). Testu versijas dēļ neatvieglo.
 
+## 1a. Saskaņa ar RouteGo un RoutePlay procesu
+
+RoutePlay zarā (PR 98, `9ba9e4e`) tajā pašā laikā tapa `scripts/engine-update.mjs` ar savu `docs/ENGINE-UPDATE.md` RouteGo un RoutePlay testiem. Abi strādā pēc viena noteikuma: `engine.lock.json` mainās tikai pēc visiem testiem. Faili nesaduras. Līdz apvienošanai katrs pārbauda savus moduļus.
+
+Priekšlikums integrācijas posmam (lemj Studio): paliek viena pieņemšanas komanda. Pamats ir `engine-check.mjs`, jo tāfeles nospiedums jāmaina reizē ar dzinēju; no RoutePlay pārņem `tests/engine-contract.cjs` (salīdzina abu versiju koordinātas, leņķus un attālumus) un «Dzinēja kandidāts» darbplūsmu, bet `engine-suites.json` saraksti kļūst par `tests/engine/go.json` un `play.json`.
+
 ## 2. Moduļa pieslēgšana
 
 Katrs modulis savā zarā pievieno vienu failu `tests/engine/<modulis>.json`; kopīga saraksta nav, tāpēc zari nesaduras.

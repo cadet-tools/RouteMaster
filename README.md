@@ -32,7 +32,7 @@ Sāc ar [AGENTS.md](AGENTS.md): kas ir apstiprināts, ko nedrīkst sabojāt, kā
 | Lietotāja ceļvedis: uzbūve, uzturēšana, kas realizēts un kas vēl plānots | [docs/USER-GUIDE.md](docs/USER-GUIDE.md) |
 | Savas kartes piesaiste | [docs/ROUTEMAP-CALIBRATION.md](docs/ROUTEMAP-CALIBRATION.md) |
 | Ko pārņemt no Virtual Compass, Misija un VK2 | [docs/ROUTE-TAKEOVER.md](docs/ROUTE-TAKEOVER.md), mācību saturs: [docs/LEARNING-MATERIALS.md](docs/LEARNING-MATERIALS.md) |
-| Kopīgā dzinēja jaunas versijas pārņemšana un pārbaude | [docs/ENGINE-UPDATE.md](docs/ENGINE-UPDATE.md) |
+| Kopīgā dzinēja jaunas versijas pārņemšana un pārbaude | [docs/ENGINE-CHECK.md](docs/ENGINE-CHECK.md) |
 | Karšu apzīmējumi: sistēmas, avoti, tiesības | [docs/LEARNING-SYMBOLS.md](docs/LEARNING-SYMBOLS.md) |
 | Kā sistēma uzbūvēta, dati, identifikatori, sinhronizācija, drošība | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Kopīgie standarti: dizains, navigācija, paziņojumi, versijas | [docs/STANDARDS.md](docs/STANDARDS.md), ikonas: [docs/BRANDING.md](docs/BRANDING.md) |

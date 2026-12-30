@@ -163,7 +163,7 @@ Secība: aprobācija → labojumi → dzinēja pārņemšana → publicēšana �
 
 ## 8. Gatavība jaunajam kopīgajam dzinējam
 
-**Aktuālā kārtība un gatavība: [ENGINE-UPDATE.md](ENGINE-UPDATE.md).** Tālāk ir 2026-12-29 stāvoklis.
+**Aktuālā kārtība un gatavība: [ENGINE-CHECK.md](ENGINE-CHECK.md).** Tālāk ir 2026-12-29 stāvoklis.
 
 Dzinēja zarā top universālie mēroga un koordinātu noteicēji (skatīta versija 0.37.0; tā vēl mainās). Šeit nekas no tā nav rakstīts pašiem; pārņem gatavu.
 

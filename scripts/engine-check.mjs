@@ -1,4 +1,4 @@
-// Vai jauna kopīgā dzinēja versija der mūsu moduļiem (docs/ENGINE-UPDATE.md). Darba kokā neko nemaina, kamēr nav `--accept`.
+// Vai jauna kopīgā dzinēja versija der mūsu moduļiem (docs/ENGINE-CHECK.md). Darba kokā neko nemaina, kamēr nav `--accept`.
 //   node scripts/engine-check.mjs <izmēģinājuma mape>            mapi izveido privātais v2/scripts/engine-trial.mjs
 //   node scripts/engine-check.mjs --engine <engine.js> --board <mape>   abos *.lock.json jau ierakstītā versija (pirms izvietošanas)
 // Papildus: --module route-tools,route-demo · --lock <fails vai https adrese> (Studio nostiprinātā versija) · --stable <engine.js>

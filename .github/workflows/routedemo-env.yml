@@ -35,7 +35,7 @@ jobs:
           node test-env/engine.mjs "$RUNNER_TEMP/engine.js"
           node test-env/demo/pack.mjs "$RUNNER_TEMP/board"
           ROUTE_DEMO_PACK="$RUNNER_TEMP/board" node test-env/build.mjs "$RUNNER_TEMP/engine.js"
-      # Jaunu dzinēju vai tāfeli izvieto tikai pēc visu moduļu testiem; ja tie neiziet, vidē paliek iepriekšējā versija (docs/ENGINE-UPDATE.md).
+      # Jaunu dzinēju vai tāfeli izvieto tikai pēc visu moduļu testiem; ja tie neiziet, vidē paliek iepriekšējā versija (docs/ENGINE-CHECK.md).
       # Salīdzina ar pēdējo sekmīgo izvietošanu, lai neizturējusi versija netiktu cauri ar nākamo commit.
       - name: Pārlūks testiem
         run: npm install --no-save --no-package-lock playwright@1.58.2
