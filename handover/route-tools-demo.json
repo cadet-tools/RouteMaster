@@ -30,6 +30,7 @@
   ],
   "open": [
     "Labojumus raksta šeit un nosauc Issue 100; integrācijas zarā tos pārņem Studio ar git merge. Šis zars paliek ar 0.32.0, Studio kodu te neapvieno (īpašnieka lēmums 2026-12-30)",
+    "Studio nomaina demo.lock.json uz cf2dff40… (V2 436746e): tāfelē «Koordinātu noteicējs», nevis «Protraktors»",
     "Praktiskā aprobācija kopīgajā vidē: docs/APROBACIJA-KOPIGA.md integrācijas zarā un Issue 100 B05, B06, B09",
     "Trūkstošie materiāli, metodikas jautājumi un tiesības: docs/LEARNING-SYMBOLS.md, 5. sadaļa"
   ],

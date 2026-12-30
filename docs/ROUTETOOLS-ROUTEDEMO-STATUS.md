@@ -19,7 +19,7 @@
 |---|---|---|
 | Tagadējais `engine.js` 0.32.0 | `b1b03a6` | `9654a270…` (`engine.lock.json`) |
 | Tagadējā tāfeles paka | `a46f9ce` | `b580bd8c…` (`demo.lock.json`) |
-| Pārejas `engine.js` 0.42.0 un paka | `node v2/scripts/engine-trial.mjs 7767c94 <jauna mape>` no zara galotnes | `f2a714bd…` un `b92c50a2…` |
+| Pārejas `engine.js` 0.42.0 un paka | `node v2/scripts/engine-trial.mjs 7767c94 <jauna mape>` no zara galotnes | `f2a714bd…` un `cf2dff40…` (no `f02f8d8`: `b92c50a2…`) |
 
 Pirmās divas rindas pārbaudītas 2026-12-30 tukšā mapē tikai no GitHub: nospiedumi sakrīt.
 
@@ -62,7 +62,7 @@ Kopīgo būvi vietēji no nulles (izmēģināts 2026-12-30 tukšā mapē tikai n
 git clone -b integration/2027-01 https://github.com/cadet-tools/RouteMaster.git rm
 git clone -b claude/project-thread-8yfqub https://github.com/cadet-tools/virtual-compass-v2.git v2
 export NODE_PATH=$(npm root -g)
-(cd v2 && git fetch origin 7767c94bb7aeaa4a9f3ad6b90a4e515044ec9281 && node v2/scripts/engine-trial.mjs 7767c94 ../trial)   # engine.js f2a714bd…, pack b92c50a2…
+(cd v2 && git fetch origin 7767c94bb7aeaa4a9f3ad6b90a4e515044ec9281 && node v2/scripts/engine-trial.mjs 7767c94 ../trial)   # engine.js f2a714bd…; pack jāsakrīt ar demo.lock.json: b92c50a2… no V2 f02f8d8, cf2dff40… no 436746e
 cd rm && export ROUTE_MAP_ENGINE=$PWD/../trial/engine.js ROUTE_DEMO_PACK=$PWD/../trial/pack
 ROUTE_MAP=1 ROUTE_PLAY_DEMO=1 ROUTE_TOOLS_DEMO=1 ROUTE_LAB=1 node scripts/build-test-site.mjs ../site/RouteMaster
 node tests/route-tools.cjs && node tests/route-demo.cjs && node tests/tools-matrix.cjs
@@ -74,7 +74,9 @@ node tests/route-tools.cjs && node tests/route-demo.cjs && node tests/tools-matr
 - Kompass, noteicējs, lineāls un transportieris RouteTools: griešana aiz roktura, pārvietošana, bultas, pilna bloķēšana, izskata panelis, atiestatīšana.
 - RouteTools un RouteWrite zīmē visus četrus instrumentus vienādi (salīdzināts zīmējuma saturs). RouteDemo un V2 ar to pašu dzinēju izskatās vienādi un rokturu skaits sakrīt.
 - RouteDemo 3840×2160, 1920×1080, 820×1180 un 360×740: rīkjosla pārvietojas, pilnekrāns ieslēdzas, tēma atveras, un pēc tās karte un režģis ir tie paši.
-- Kļūdu, kas būtu jālabo, nav atrasts. **Nosaukumu atšķirība, ko izlemj īpašnieks:** tāfelē un V2 koordinātu noteicēju sauc «Protraktors» (V2 apzināti saglabāts nosaukums), citur saimē «Koordinātu noteicējs».
+- Kļūdu, kas būtu jālabo, nav atrasts.
+
+**Nosaukums tāfelē:** «Protraktors» tāfeles pakā ir aizstāts ar «Koordinātu noteicējs» (V2 436746e; paka ar 0.42.0 `cf2dff40…`, iepriekšējā `b92c50a2…`). To izvēlējās projekta koordinators, īpašnieks var mainīt. Pārējie teksti un darbība nav mainīti; V2 pašas nosaukums paliek. Kopīgajā būvē tas parādās, kad Studio nomaina `demo.lock.json`; mūsu testa vidē ar 0.32.0 paliek vecais nosaukums.
 
 ## Vienotā pāreja uz dzinēju 0.42.0: gatava Studio integrācijai
 
