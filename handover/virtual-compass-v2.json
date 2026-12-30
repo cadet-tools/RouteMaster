@@ -1,0 +1,48 @@
+{
+  "module": "Virtual Compass V2",
+  "repository": "cadet-tools/virtual-compass-v2",
+  "branch": "claude/project-thread-j83w82",
+  "deployBranch": "claude/project-thread-ahz3y2",
+  "paths": [
+    "v2"
+  ],
+  "commit": "68c614f",
+  "pr": "V2 47 (apvienots), V2 3 (melnraksts)",
+  "engine": "0.42.0",
+  "dependsOn": [
+    "kopīgais dzinējs tajā pašā commit"
+  ],
+  "testEnvironment": {
+    "url": "https://routemaster-tests.cadet-latvia.workers.dev/v2/",
+    "start": "Push uz claude/project-thread-j83w82 privātajā repozitorijā; darbplūsma «Testa vide»"
+  },
+  "access": [
+    "Rakstīšana privātajā repozitorijā virtual-compass-v2 (īpašnieks)",
+    "Testa vides piekļuves frāze (īpašnieks); GitHub darbplūsmās tā jau ir kā noslēpums"
+  ],
+  "status": "docs/STUDIO-STATUS.md",
+  "done": [
+    "Instrumenti, izskats, iestatījumi un matemātika tikai no dzinēja; jauns instruments parādās bez V2 koda"
+  ],
+  "open": [
+    "Lēmums, kad slēgt atsevišķo V2 vidi (L13, L14)"
+  ],
+  "knownIssues": [
+    "Divi pirksti pārbaudīti tikai ar simulāciju, ne uz īsta telefona"
+  ],
+  "tests": [
+    {
+      "command": "npm test --prefix tests/map-math",
+      "result": "277 no 277",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "npm run test:browser --prefix tests/instruments; npm run test:browser --prefix tests/behaviour",
+      "result": "123 no 123 un 87 no 87",
+      "date": "2026-12-30"
+    }
+  ],
+  "next": "Īpašnieka praktiskā pārbaude uz telefona un datora; piezīmes labot dzinējā, ne V2",
+  "work": "active",
+  "updated": "2026-12-30"
+}

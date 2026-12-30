@@ -1,0 +1,57 @@
+{
+  "module": "RouteMap Studio",
+  "repository": "cadet-tools/RouteMaster",
+  "branch": "claude/project-thread-ahz3y2",
+  "deployBranch": "claude/project-thread-yow1nj",
+  "paths": [
+    "apps/map",
+    "apps/write-map",
+    "engine.lock.json",
+    "engine.modules.json"
+  ],
+  "commit": "9e82a50",
+  "pr": "93 (apvienots testa zarā); atvērta nav",
+  "engine": "0.41.1",
+  "candidate": "0.42.0",
+  "dependsOn": [
+    "kopīgais dzinējs"
+  ],
+  "testEnvironment": {
+    "url": "https://routemaster-tests.cadet-latvia.workers.dev",
+    "start": "Push uz claude/project-thread-yow1nj bez [skip ci]; to izvieto darbplūsma «Testa vide». Lokāli: dzinējs no privātā repozitorija commit, kas ir engine.lock.json, tad ROUTE_MAP=1 ROUTE_MAP_ENGINE=<engine.js> node scripts/build-test-site.mjs <mape>/RouteMaster"
+  },
+  "access": [
+    "Rakstīšana repozitorijā RouteMaster (īpašnieks)",
+    "Lasīšana privātajā repozitorijā virtual-compass-v2 (īpašnieks): bez tā nevar uzbūvēt dzinēju",
+    "Testa vides piekļuves frāze (īpašnieks); GitHub darbplūsmās tā jau ir kā noslēpums"
+  ],
+  "status": "docs/STUDIO-STATUS.md",
+  "done": [
+    "Kartes, kalibrēšana, simulētais režģis, maršruti, zonas, druka",
+    "Apzīmējumu bibliotēka 1F.1 un instrumentu izskata iestatījumi",
+    "Publicētā uzdevuma saite vairs nepazūd, ja vienlaikus saglabā (5.19.530)"
+  ],
+  "open": [
+    "Kopīgā integrācija pēc docs/INTEGRATION-PLAN.md (gaida īpašnieka atļauju)",
+    "Plāna posmi 1F.1b, 1F.2+ un 1D atlikums (pēc integrācijas)"
+  ],
+  "knownIssues": [
+    "Nav pārbaudīts uz īsta telefona un papīra pēc 5.19.510",
+    "LĢIA grafikas izmantošanas tiesības nav noskaidrotas, tāpēc tā nav publiskajā repozitorijā"
+  ],
+  "tests": [
+    {
+      "command": "node scripts/engine.mjs check <engine.js>",
+      "result": "53 no 53 ar 0.42.0",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "gh workflow run routecheck-baseline.yml --ref claude/project-thread-ahz3y2 -f suite=full",
+      "result": "palaists 9e82a50, vēl nav beidzies; lokāli tie paši testi iziet",
+      "date": "2026-12-30"
+    }
+  ],
+  "next": "Izlasīt jaunos komentārus Issue 100 par S01–S05 un labot; pēc īpašnieka atļaujas sākt INTEGRATION-PLAN 2. sadaļu",
+  "work": "active",
+  "updated": "2026-12-30"
+}

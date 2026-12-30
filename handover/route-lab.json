@@ -1,0 +1,43 @@
+{
+  "module": "RouteLab",
+  "draft": true,
+  "repository": "cadet-tools/RouteMaster",
+  "branch": "claude/project-thread-vvah3j",
+  "commit": "d29cd98",
+  "pr": "PR 99 (melnraksts)",
+  "engine": "0.32.0",
+  "dependsOn": [
+    "RouteTools un RouteDemo",
+    "RouteMap Studio"
+  ],
+  "testEnvironment": {
+    "url": "https://routelab-tests.cadet-latvia.workers.dev",
+    "start": "Push uz šo pašu zaru; izvieto moduļa darbplūsma. Lokāli: dzinējs no privātā repozitorija commit, kas ir engine.lock.json, tad ROUTE_MAP=1 ROUTE_TOOLS_DEMO=1 ROUTE_LAB=1 ROUTE_MAP_ENGINE=<engine.js> node scripts/build-test-site.mjs <mape>/RouteMaster"
+  },
+  "access": [
+    "Rakstīšana repozitorijā RouteMaster (īpašnieks)",
+    "Lasīšana privātajā repozitorijā virtual-compass-v2 (īpašnieks): bez tā nevar uzbūvēt dzinēju",
+    "Testa vides piekļuves frāze (īpašnieks); GitHub darbplūsmās tā jau ir kā noslēpums"
+  ],
+  "status": "docs/ROUTELAB-STATUS.md",
+  "done": [
+    "L1–L7: treniņi, vadītāja lapa, kontrolēts darbs, rezultāti",
+    "Vietējs izmēģinājums ar 0.42.0"
+  ],
+  "open": [
+    "Pāreja uz 0.42.0 kopā ar RouteTools"
+  ],
+  "knownIssues": [
+    "Praktiski nav pārbaudīts"
+  ],
+  "tests": [
+    {
+      "command": "node scripts/engine.mjs check <engine.js>",
+      "result": "RouteLab, RouteTools un sync-merge iziet ar 0.42.0 vietējā izmēģinājumā",
+      "date": "2026-12-30"
+    }
+  ],
+  "next": "Īpašnieka aprobācija testa adresē (docs/ROUTELAB-STATUS.md, 11. sadaļa)",
+  "work": "active",
+  "updated": "2026-12-30"
+}

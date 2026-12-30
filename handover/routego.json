@@ -1,0 +1,43 @@
+{
+  "module": "RouteGo",
+  "draft": true,
+  "repository": "cadet-tools/RouteMaster",
+  "branch": "claude/project-thread-ul0i95",
+  "commit": "25a6adc",
+  "pr": "PR 94 (melnraksts)",
+  "engine": "0.41.1",
+  "dependsOn": [
+    "RouteMap Studio"
+  ],
+  "testEnvironment": {
+    "url": "https://routego-tests.cadet-latvia.workers.dev",
+    "start": "Push uz šo pašu zaru; izvieto moduļa darbplūsma. Lokāli: dzinējs no privātā repozitorija commit, kas ir engine.lock.json, tad ROUTE_MAP=1 ROUTE_MAP_ENGINE=<engine.js> node scripts/build-test-site.mjs <mape>/RouteMaster"
+  },
+  "access": [
+    "Rakstīšana repozitorijā RouteMaster (īpašnieks)",
+    "Lasīšana privātajā repozitorijā virtual-compass-v2 (īpašnieks): bez tā nevar uzbūvēt dzinēju",
+    "Testa vides piekļuves frāze (īpašnieks); GitHub darbplūsmās tā jau ir kā noslēpums"
+  ],
+  "status": "docs/ROUTEGO-STATUS.md",
+  "done": [
+    "G1–G3: distance no Studio, QR, GPS, rogainings, rezultātu tabula",
+    "Dzinējs 0.41.1 un mērogs no Studio"
+  ],
+  "open": [
+    "Kopīgā integrācija ar Studio un RoutePlay"
+  ],
+  "knownIssues": [
+    "Automātiskais GPS nav pārbaudīts ārā, publiski to nodot nedrīkst",
+    "Nav drukāts uz papīra"
+  ],
+  "tests": [
+    {
+      "command": "node scripts/engine.mjs adopt <engine.js>",
+      "result": "visi moduļi iziet; divi slodzē atkārtoti (docs/ROUTEGO-STATUS.md, 6. sadaļa)",
+      "date": "2026-12-30"
+    }
+  ],
+  "next": "Īpašnieka aprobācija G01–G05, automātiskais GPS obligāti ārā",
+  "work": "active",
+  "updated": "2026-12-30"
+}

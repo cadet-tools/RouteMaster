@@ -1,0 +1,50 @@
+{
+  "module": "Kopīgais dzinējs",
+  "repository": "cadet-tools/virtual-compass-v2",
+  "branch": "claude/project-thread-j83w82",
+  "deployBranch": "claude/project-thread-ahz3y2",
+  "paths": [
+    "engine"
+  ],
+  "commit": "68c614f",
+  "pr": "V2 47 (apvienots), V2 3 (melnraksts)",
+  "engine": "0.41.1",
+  "candidate": "0.42.0",
+  "dependsOn": [],
+  "testEnvironment": {
+    "url": "https://routemaster-tests.cadet-latvia.workers.dev/v2/",
+    "start": "Push uz claude/project-thread-j83w82: darbplūsma «Testa vide» noliek būvi privātā krātuvē. Lokāli: cd engine && npm ci && npm run build. Moduļos pārņem tikai ar node scripts/engine.mjs adopt <engine.js>"
+  },
+  "access": [
+    "Rakstīšana privātajā repozitorijā virtual-compass-v2 (īpašnieks)",
+    "Rakstīšana repozitorijā RouteMaster (īpašnieks): tur ir engine.lock.json un moduļu testi"
+  ],
+  "status": "docs/ENGINE.md",
+  "done": [
+    "0.41.1 fiksēts un pārņemts Studio, RouteGo un RoutePlay",
+    "0.42.0 fiksēts kandidāts: instrumentPicture, instruments kā SVG ārpus kartes",
+    "Pārņemšana, atgriešanās un pārbaudes ar vienu komandu"
+  ],
+  "open": [
+    "Pāreja uz 0.42.0, kad integrācijā pievienojas RouteTools, RouteDemo un RouteLab",
+    "Kartes pagriešana ekrānā, ko vajag RoutePlay (pēc integrācijas)"
+  ],
+  "knownIssues": [
+    "Pirmkodu un būvi nedrīkst ielikt publiskā vietā, žurnālā vai artefaktā"
+  ],
+  "tests": [
+    {
+      "command": "cd engine && npm test",
+      "result": "194 no 194 (0.42.0)",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "cd engine && npm run test:browser",
+      "result": "113 no 113 (0.42.0)",
+      "date": "2026-12-30"
+    }
+  ],
+  "next": "Integrācijas 4. solī pārņemt 0.42.0 ar engine.mjs adopt visiem moduļiem vienlaikus",
+  "work": "active",
+  "updated": "2026-12-30"
+}

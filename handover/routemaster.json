@@ -1,0 +1,59 @@
+{
+  "module": "RouteMaster, RouteCards, RouteWrite un RouteCheck",
+  "repository": "cadet-tools/RouteMaster",
+  "branch": "claude/project-thread-ahz3y2",
+  "deployBranch": "claude/project-thread-yow1nj",
+  "paths": [
+    "apps/master",
+    "apps/tools",
+    "apps/columns",
+    "apps/family",
+    "apps/guide",
+    "server",
+    "scripts",
+    "tests",
+    "test-env"
+  ],
+  "commit": "9e82a50",
+  "pr": "93 (apvienots testa zarā); atvērta nav",
+  "engine": "0.41.1",
+  "dependsOn": [
+    "RouteMap Studio",
+    "kopīgais dzinējs",
+    "baseline/routecheck (iesaldēts)"
+  ],
+  "testEnvironment": {
+    "url": "https://routemaster-tests.cadet-latvia.workers.dev",
+    "start": "Push uz claude/project-thread-yow1nj bez [skip ci]; to izvieto darbplūsma «Testa vide». Lokāli: dzinējs no privātā repozitorija commit, kas ir engine.lock.json, tad ROUTE_MAP=1 ROUTE_MAP_ENGINE=<engine.js> node scripts/build-test-site.mjs <mape>/RouteMaster"
+  },
+  "access": [
+    "Rakstīšana repozitorijā RouteMaster (īpašnieks)",
+    "Lasīšana privātajā repozitorijā virtual-compass-v2 (īpašnieks): bez tā nevar uzbūvēt dzinēju",
+    "Testa vides piekļuves frāze (īpašnieks); GitHub darbplūsmās tā jau ir kā noslēpums",
+    "Google konts sinhronizācijas pārbaudei: katram savs, projekta kontu nevajag",
+    "Apps Script izvietošana (tikai īpašnieks, docs/APPS-SCRIPT.md)"
+  ],
+  "status": "docs/STUDIO-STATUS.md",
+  "done": [
+    "Cikls karte → kartīte → izpilde → vērtējums → rezultāts",
+    "AI-M-01: viens rezultātu skaitītājs ar RouteGo un RouteLab",
+    "Ceļvedis latviski un angliski"
+  ],
+  "open": [
+    "Kopīgā integrācija ar pārējiem moduļiem",
+    "Servera nākamā versija (V13) pēc integrācijas"
+  ],
+  "knownIssues": [
+    "Lokālajā Chromium 159 module-flow un card-columns-remote apstājas pie paziņojumu atļaujas; GitHub iziet"
+  ],
+  "tests": [
+    {
+      "command": "gh workflow run routecheck-baseline.yml --ref claude/project-thread-ahz3y2 -f suite=full",
+      "result": "palaists 9e82a50, vēl nav beidzies; lokāli tie paši testi iziet",
+      "date": "2026-12-30"
+    }
+  ],
+  "next": "Īpašnieka praktiskā pārbaude M01, A01, A02 no Issue 100 un piezīmju labošana",
+  "work": "active",
+  "updated": "2026-12-30"
+}

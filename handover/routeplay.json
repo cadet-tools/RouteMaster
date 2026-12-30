@@ -1,0 +1,44 @@
+{
+  "module": "RoutePlay",
+  "draft": true,
+  "repository": "cadet-tools/RouteMaster",
+  "branch": "claude/project-thread-kjxsnr",
+  "commit": "cd79bff",
+  "pr": "PR 98 (melnraksts)",
+  "engine": "0.41.1",
+  "dependsOn": [
+    "RouteGo f581f55",
+    "RouteMap Studio"
+  ],
+  "testEnvironment": {
+    "url": "https://routeplay-tests.cadet-latvia.workers.dev",
+    "start": "Push uz šo pašu zaru; izvieto moduļa darbplūsma. Lokāli: dzinējs no privātā repozitorija commit, kas ir engine.lock.json, tad ROUTE_MAP=1 ROUTE_PLAY_DEMO=1 ROUTE_MAP_ENGINE=<engine.js> node scripts/build-test-site.mjs <mape>/RouteMaster"
+  },
+  "access": [
+    "Rakstīšana repozitorijā RouteMaster (īpašnieks)",
+    "Lasīšana privātajā repozitorijā virtual-compass-v2 (īpašnieks): bez tā nevar uzbūvēt dzinēju",
+    "Testa vides piekļuves frāze (īpašnieks); GitHub darbplūsmās tā jau ir kā noslēpums"
+  ],
+  "status": "docs/ROUTEPLAY-STATUS.md",
+  "done": [
+    "P1–P6: dalībnieka izpilde bez interneta, kompass, GPS, uzdevumi",
+    "Kopīgā distances loģika ar RouteGo"
+  ],
+  "open": [
+    "Pilnais RouteMaster komplekts šim zaram nav palaists"
+  ],
+  "knownIssues": [
+    "Dzinējs karti ekrānā negriež",
+    "Telefonā un dabā nav pārbaudīts"
+  ],
+  "tests": [
+    {
+      "command": "node scripts/engine.mjs check <engine.js>",
+      "result": "visi moduļi iziet (docs/ROUTEPLAY-STATUS.md, 6. sadaļa)",
+      "date": "2026-12-30"
+    }
+  ],
+  "next": "Īpašnieka aprobācija telefonos P01–P04",
+  "work": "active",
+  "updated": "2026-12-30"
+}
