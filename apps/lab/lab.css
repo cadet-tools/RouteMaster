@@ -82,6 +82,7 @@
 .lab-page .learn-parts .on{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
 /* Kontrolētas lapas režģis ir attēlā, tāpēc dzinēja brīdinājums par režģi tur neder. */
 .lab-raster .rtool-warn{display:none}
+.lab-no-reader .vci-coordinateScale{visibility:hidden}
 .lab-help{padding-left:22px}.lab-help p{margin:2px 0 12px}
 .lab-form:not(:has([name=topics][value=topo-symbols]:checked)) .lab-signs{display:none}
 .learn-board{display:block;width:100%;max-width:560px}

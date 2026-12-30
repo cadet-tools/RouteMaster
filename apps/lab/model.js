@@ -13,8 +13,9 @@ const routeLab = (() => {
     // Panorāmai vajag pašu azimutu, tāpēc kontrolētā darbā šos divus neizsniedz.
     const REVEALING = ['azimuth-object', 'azimuth-find'], ANGLE = ['azimuth-object', 'grid-bearing-measure', 'map-bearing'], MAP = ['coordinates-read', 'map-distance', 'map-coordinates', 'map-plot'];
 
+    // Noklusējumā ir tieši šie četri: ja TOOLS kādreiz papildina, jauno instrumentu dalībnieks saņem tikai tad, kad vadītājs to atzīmē.
     const DEFAULTS = {
-        v: 1, topics: ['scale'], practical: true, count: 10, level: 2, scales: [25000], sim: null, tools: [...TOOLS], required: [], reader: 'auto', compass: 'auto', changeTools: true,
+        v: 1, topics: ['scale'], practical: true, count: 10, level: 2, scales: [25000], sim: null, tools: ['compass', 'coordinateScale', 'ruler', 'protractor'], required: [], reader: 'auto', compass: 'auto', changeTools: true,
         calculator: true, hints: true, showErrors: true, solution: 'each', tries: 3, attempts: 0, limitMin: 0, tolerance: { angle: null, mapMm: null }, points: 1, progress: true, summary: 'detail', control: 'open', same: false
     };
     // Trīs režīmi pašam dalībniekam. Ceturto, piešķirto darbu, nosaka vadītājs.
@@ -52,7 +53,7 @@ const routeLab = (() => {
         const out = {
             v: 1, topics: some(c.topics, TOPICS.map(topic => topic.id), d.topics), practical: flag(c.practical, d.practical), count: Math.round(num(c.count, 1, 50, d.count)), level: Math.round(num(c.level, 1, 3, d.level)), scales: some(c.scales, MAP_SCALES, d.scales),
             sim: c.sim && REAL_SCALES.includes(c.sim.realScale) && SCALES.includes(c.sim.scale) && c.sim.scale > c.sim.realScale ? { realScale: c.sim.realScale, scale: c.sim.scale } : null,
-            symbols: signs(c.symbols), tools: Array.isArray(c.tools) ? TOOLS.filter(id => c.tools.includes(id)) : [...TOOLS], required: [], reader: c.reader === 'choose' ? 'choose' : 'auto', compass: c.compass === 'manual' ? 'manual' : 'auto', changeTools: flag(c.changeTools, d.changeTools),
+            symbols: signs(c.symbols), tools: Array.isArray(c.tools) ? TOOLS.filter(id => c.tools.includes(id)) : [...d.tools], required: [], reader: c.reader === 'choose' ? 'choose' : 'auto', compass: c.compass === 'manual' ? 'manual' : 'auto', changeTools: flag(c.changeTools, d.changeTools),
             calculator: flag(c.calculator, d.calculator), hints: !strict && flag(c.hints, d.hints), showErrors: !strict && flag(c.showErrors, d.showErrors), solution: strict ? 'never' : ['never', 'each', 'end'].includes(c.solution) ? c.solution : d.solution,
             tries: Math.round(num(c.tries, 1, 10, d.tries)), attempts: Math.round(num(c.attempts, 0, 20, d.attempts)), limitMin: Math.round(num(c.limitMin, 0, 480, d.limitMin)),
             tolerance: { angle: num(c.tolerance?.angle, .1, 30, null), mapMm: num(c.tolerance?.mapMm, .1, 10, null), ...own(c.tolerance?.own) }, points: num(c.points, .5, 100, d.points), progress: flag(c.progress, d.progress), summary: ['none', 'score', 'detail'].includes(c.summary) ? c.summary : d.summary, control: strict ? 'strict' : 'open', same: strict || flag(c.same, d.same)

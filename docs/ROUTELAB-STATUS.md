@@ -75,9 +75,24 @@ Visi formāti ir **priekšlikums** (L8 vēl atvērts); lauki aprakstīti [ROUTE-
 - **Attālināta nodošana caur serveri:** rezultātu nodod ar QR, tekstu vai datni. Serverim vajag jaunu `Code.gs` versiju.
 - **RouteAction:** paplašinājuma vieta ir `extend()` ģeneratoriem un `lab.result.answers[]`; pats modulis nav sākts.
 
-## 8. Dzinējs un universālais noteicējs
+## 8. Kopīgais dzinējs
 
-Dzinējs 0.32.0 noteicēju vienmēr pielāgo kartei. Lai dalībnieks varētu izvēlēties nepareizu mērogu un redzēt sekas, `resize()` failā `apps/lab/task.js` zīmējumu ap nulles punktu mērogo ar CSS. **Pārejot uz universālo noteicēju**, šo vienu funkciju aizstāj ar dzinēja API; izvēles lauks, `reader` ierakstos un vērtēšana paliek. Mērogu saraksts `SCALES` failā `model.js` ir izvēlnes piedāvājums, nevis robeža: citu mērogu dalībnieks var ierakstīt.
+**Noteikums** (īpašnieka lēmums 2026-12-30): kopīgais dzinējs ir vienīgais avots instrumentu grafikai, aprēķiniem, mērogiem un apzīmējumiem. RouteLab ir tikai konfigurācija un adapteri. `engine.lock.json` RouteLab zarā nemaina; pāreja notiek Studio koordinētajā posmā, un kopīgo pārņemšanas procesu veido RouteTools un RouteDemo pavediens.
+
+**Gatavība.** `tests/route-lab.cjs` pilnībā iziet ar 0.32.0 (pašreizējais) un vietējā būvē ar 0.39.1 (V2 `73303f6`, SHA-256 `a7a20b8c…`, tas pats, kas Studio zarā `9606027`).
+
+| Ko lieto | Kur | Piezīme |
+|---|---|---|
+| `openFile`, `calibrate`, `calibrateScale`, `createProject`, `createMap`, `simulations`, `simulatedGridFor` | `apps/lab/`, `apps/lab-lead/` | karte, kontrolētas lapas attēls, mācību režģis |
+| Instrumenti (`createInstruments` u. c.) | tikai caur `routeTools.mount()` (`apps/route-tools/kit.js`) | RouteLab savu instrumentu nezīmē |
+| Noteicēja izvēle: `tools.setReader`, `scales.readerForScale` | `resize()` failā `apps/lab/task.js` | ja dzinējā `setReader` nav (0.32.0), zīmējumu mērogo rezerves funkcija `stretch()`; pēc pārejas to izdzēš |
+| `cartography` | `symbols-studio.js` | [LEARNING-SYMBOLS.md](LEARNING-SYMBOLS.md) |
+
+**Jauns instruments dalībniekam pats neparādās.** Kartē ir tikai tie no `TOOLS` (`model.js`), ko vadītājs atzīmējis. Lai jaunu instrumentu varētu atļaut, to pievieno `TOOLS`; noklusējumā un jau izdotos darbos tā nav.
+
+**Izdotie darbi.** Noteikumi, instrumentu saraksts, ģeneratora versija un apzīmējumu izdevums ir pašā uzdevumā, tāpēc dzinēja maiņa tos nemaina.
+
+**Regresijas komplekts pēc katras dzinēja maiņas:** `route-lab.cjs` (visas daļas), `route-tools.cjs`, `tools-matrix.cjs`, `route-demo.cjs`, `guide.cjs`, `sync-merge.cjs`, `branding.cjs`. Dzinēju norāda ar `ROUTE_MAP_ENGINE=<engine.js>`; nepiesaistītu versiju vietējai pārbaudei ar `ROUTE_MAP_ENGINE_UNPINNED=1`. Ja kāda daļa neiziet, `engine.lock.json` paliek iepriekšējais.
 
 ## 9. Kopīgie faili un konfliktu riski
 
@@ -139,4 +154,4 @@ Vajag vadītāja ierīci un dalībnieka ierīci (telefonu).
 
 1. Jaunas apzīmējumu sistēmas (IOF, LOF, LĢIA 1:10 000), kad tās ir bibliotēkā: salīdzinājuma un kontrolpunktu leģendu ģeneratori.
 2. Testa adrese pēc atļaujas un praktiskā aprobācija (11. sadaļa).
-3. Studio karte uzdevumā; universālais noteicējs, kad tas ir dzinējā.
+3. Studio karte uzdevumā; pēc pārejas uz jauno dzinēju izdzēst `stretch()`.

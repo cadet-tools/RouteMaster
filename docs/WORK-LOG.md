@@ -9,6 +9,7 @@ Virs RouteTools un RouteDemo zara (`f0aa968`); publiskajā būvē nav, ieslēdz 
 - **Kontrolēts darbs**: dalībnieka datnē nav atbilžu; vērtē vadītāja ierīce.
 - **Tests** `tests/route-lab.cjs`; ceļvedī trīs scenāriji.
 - **Apzīmējumi**: pārņemta kopīgā LĢIA bibliotēka (`00f26b2`), trīs jauni uzdevumu veidi, vadītājs izvēlas sistēmu un grupas.
+- **Kopīgais dzinējs** (2026-12-30): noteicēja mērogu maina dzinējs, ja tajā ir `setReader`; jauns instruments dalībniekam neparādās bez vadītāja atzīmes. `route-lab` iziet ar 0.32.0 un vietēji ar 0.39.1; `engine.lock.json` nav mainīts.
 - **Studio apzīmējumi**: pārņemts adapteris (`d484889`). Izdotā uzdevumā ir komplekta kontrolzīme, un vadītāja ierakstā paliek zīmju saraksts bez zīmējumiem, tāpēc RouteMaster vērtē arī bez kartes dzinēja. Pārbaudīts ar dzinēju 0.32.0 un vietējā būvē ar 0.38.0; dzinējs nav mainīts.
 - **Atvērts**: citas apzīmējumu sistēmas, Studio karte uzdevumā, universālais noteicējs, praktiskā aprobācija.
 

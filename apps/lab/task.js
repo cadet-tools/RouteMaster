@@ -55,11 +55,17 @@ const labTask = (() => {
             pick.replaceChildren(h('label', { class: 'rtool-pick' }, t('Noteicēja mērogs', 'Coordinate scale is for'), select), other);
         }
         function choose2(next) { own = next; paintPick(); readerChanged(own); if (own && kit && !kit.isOpen('coordinateScale')) kit.show('coordinateScale'); resize(); }
-        // Pagaidu risinājums dzinējam 0.32.0, kas noteicēju vienmēr pielāgo kartei: zīmējumu ap nulles punktu samazina vai palielina pēc
-        // mērogu attiecības. Kad universālā mēroga API būs dzinējā, šo funkciju aizstāj ar to (docs/ROUTELAB-STATUS.md).
+        // Izvēlēto noteicēju zīmē dzinējs (`setReader`); šeit ir tikai izvēle. Kamēr mērogs nav izvēlēts, noteicēju nerāda.
         function resize() {
-            const drawing = canvas.querySelector('.vci-coordinateScale .vci-body > :first-child'); if (!drawing || !choose) return;
-            const want = own ? scale / own === 1 ? '' : 'scale(' + scale / own + ')' : 'scale(0)';
+            if (!choose || !kit) return;
+            canvas.classList.toggle('lab-no-reader', !own);
+            if (typeof kit.tools.setReader !== 'function') return stretch();
+            if (own && kit.tools.reader?.scale !== own) kit.tools.setReader(mapEngine.scales.readerForScale(own));
+        }
+        // Tikai dzinējam bez `setReader` (0.32.0): zīmējumu ap nulles punktu mērogo ar CSS. Pēc koordinētās pārejas šo funkciju izdzēš.
+        function stretch() {
+            const drawing = canvas.querySelector('.vci-coordinateScale .vci-body > :first-child'); if (!drawing || !own) return;
+            const want = scale / own === 1 ? '' : 'scale(' + scale / own + ')';
             // Dzinējs stilu var uzlikt no jauna, tāpēc salīdzina ar īsto stilu, nevis ar atcerētu.
             if (drawing.style.transform !== want) { drawing.style.transformBox = 'border-box'; drawing.style.transformOrigin = 189 / 1080 * 100 + '% ' + 896 / 1080 * 100 + '%'; drawing.style.transform = want; }
         }
