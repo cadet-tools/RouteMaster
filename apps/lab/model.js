@@ -9,13 +9,14 @@ const routeLab = (() => {
         ['coordinates', ['coordinates-read'], ['map-coordinates', 'map-plot']], ['movement', ['pace-count', 'march-time']]
     ].map(([id, generators, practical = []]) => ({ id, generators, practical }));
     const GENERATORS = TOPICS.flatMap(topic => [...topic.generators, ...topic.practical]), topicOf = generator => TOPICS.find(topic => [...topic.generators, ...topic.practical].includes(generator))?.id;
-    const TOOLS = ['compass', 'coordinateScale', 'ruler', 'protractor'], SCALES = [5000, 10000, 25000, 50000, 100000], MAP_SCALES = [10000, 25000, 50000], REAL_SCALES = [5000, 10000, 25000];
+    // Instrumentu sarakstu dod kopīgais dzinējs; bez tā (RouteMaster vērtēšana, dzinējs līdz 0.39) ir parastie četri.
+    const USUAL = ['compass', 'coordinateScale', 'ruler', 'protractor'], REGISTRY = typeof mapEngine !== 'undefined' && mapEngine.instrumentRegistry || [], TOOLS = REGISTRY.length ? REGISTRY.map(x => x.id) : USUAL, SCALES = [5000, 10000, 25000, 50000, 100000], MAP_SCALES = [10000, 25000, 50000], REAL_SCALES = [5000, 10000, 25000];
     // Panorāmai vajag pašu azimutu, tāpēc kontrolētā darbā šos divus neizsniedz.
     const REVEALING = ['azimuth-object', 'azimuth-find'], ANGLE = ['azimuth-object', 'grid-bearing-measure', 'map-bearing'], MAP = ['coordinates-read', 'map-distance', 'map-coordinates', 'map-plot'];
 
-    // Noklusējumā ir tieši šie četri: ja TOOLS kādreiz papildina, jauno instrumentu dalībnieks saņem tikai tad, kad vadītājs to atzīmē.
+    // Noklusējumā ir tieši šie četri: ja dzinējā nāk klāt jauns, dalībnieks to saņem tikai tad, kad vadītājs to atzīmē.
     const DEFAULTS = {
-        v: 1, topics: ['scale'], practical: true, count: 10, level: 2, scales: [25000], sim: null, tools: ['compass', 'coordinateScale', 'ruler', 'protractor'], required: [], reader: 'auto', compass: 'auto', changeTools: true,
+        v: 1, topics: ['scale'], practical: true, count: 10, level: 2, scales: [25000], sim: null, tools: [...USUAL], required: [], reader: 'auto', compass: 'auto', changeTools: true,
         calculator: true, hints: true, showErrors: true, solution: 'each', tries: 3, attempts: 0, limitMin: 0, tolerance: { angle: null, mapMm: null }, points: 1, progress: true, summary: 'detail', control: 'open', same: false
     };
     // Trīs režīmi pašam dalībniekam. Ceturto, piešķirto darbu, nosaka vadītājs.
@@ -196,6 +197,7 @@ const routeLab = (() => {
         const bad = code => { throw Object.assign(Error(code), { code }); };
         if (value?.kind !== 'lab.task') bad('not-task'); if (value.version !== 1) bad('newer'); if (!TASK_ID.test(value.id || '') || !value.rules || typeof value.ek !== 'string') bad('not-task');
         const set = value.rules.symbols; if (set && (typeof set.system !== 'string' || typeof set.version !== 'string')) bad('not-task');
+        if (Array.isArray(value.rules.tools) && value.rules.tools.some(id => !TOOLS.includes(id))) bad('newer'); // instruments, ko šī lietotnes versija nepazīst
         const rules = resolved({ ...value.rules, symbols: undefined }, value.rules.simulation); if (set) rules.symbols = set; // izdoto komplektu neaizstāj ar citu
         if (set && rules.control !== 'strict' && usesSigns(rules) && !sameSigns(set)) bad('newer');
         if (value.rulesId !== digest(value.rules) || digest(rules) !== value.rulesId) bad('changed');
@@ -254,6 +256,6 @@ const routeLab = (() => {
         for (const entry of entries) for (const item of grade(record, entry.result).items) { const id = topicOf(item.generator); if (!id) continue; const t = out[id] ||= { topic: id, count: 0, right: 0, people: {} }, p = t.people[entry.result.person.id] ||= { count: 0, right: 0 }; t.count += 1; p.count += 1; t.right += item.state === 'right'; p.right += item.state === 'right'; }
         return Object.values(out).map(t => ({ ...t, pct: Math.round(100 * t.right / t.count) }));
     }
-    return { TOPICS, GENERATORS, TOOLS, SCALES, MAP_SCALES, REAL_SCALES, REVEALING, MAP, defaultTolerance, DEFAULTS, MODES, PROFILES, RULE, topicOf, config, generatorsOf, resolved, digest, newId, start, over, answer, hint, giveUp, finish, visible, summary, missingTools, progress, issue, sheetOf, readTask, mayStart, result, grade, receive, reply, compare };
+    return { TOPICS, GENERATORS, TOOLS, REGISTRY, SCALES, MAP_SCALES, REAL_SCALES, REVEALING, MAP, defaultTolerance, DEFAULTS, MODES, PROFILES, RULE, topicOf, config, generatorsOf, resolved, digest, newId, start, over, answer, hint, giveUp, finish, visible, summary, missingTools, progress, issue, sheetOf, readTask, mayStart, result, grade, receive, reply, compare };
 })();
 if (typeof module !== 'undefined') module.exports = routeLab;

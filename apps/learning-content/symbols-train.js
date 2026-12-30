@@ -19,7 +19,7 @@
             make(random, p) {
                 const { base, all, pool, symbol } = choose(random, p), fits = x => x.id !== symbol.id && x.title[0] !== symbol.title[0] && !symbol.alike.includes(x.id), near = shuffle(random, pool.filter(fits)), close = p.level === 3 ? near.filter(x => x.category === symbol.category) : near;
                 const others = []; // arī savā starpā variantos nav zīmju, ko vienu no otras neatšķir
-                for (const x of [...close, ...near, ...shuffle(random, all.filter(fits))]) if (others.length < size(p.level) - 1 && !others.some(o => o.id === x.id || o.alike.includes(x.id))) others.push(x);
+                for (const x of [...close, ...near, ...shuffle(random, all.filter(fits))]) if (others.length < size(p.level) - 1 && !others.some(o => o.id === x.id || o.title[0] === x.title[0] || o.alike.includes(x.id))) others.push(x);
                 return { ...base, symbol: symbol.id, choices: shuffle(random, [symbol.id, ...others.map(x => x.id)]) };
             },
             answer: g => g.choices.indexOf(g.symbol), options: (g, en) => g.choices.map((_, i) => say(en, 'Zīme ', 'Symbol ') + (i + 1)),

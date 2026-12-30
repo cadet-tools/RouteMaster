@@ -85,7 +85,7 @@ function studio() {
 const issued = (rules, more = {}) => L.issue({ title: 'Darbs', rules, at: NOW, ek: 'k', activity: 'a', group: 'g', ...more });
 function assigned() {
     const record = issued({ ...L.MODES.train, topics: ['scale', 'norths'], practical: false, count: 4, attempts: 1 }), task = L.readTask(JSON.parse(JSON.stringify(record.task)));
-    assert.deepEqual(task, record.task); assert.throws(() => L.readTask({ ...task, rules: { ...task.rules, tries: 9 } }), { code: 'changed' }); assert.throws(() => L.readTask({ ...task, version: 2 }), { code: 'newer' });
+    assert.deepEqual(task, record.task); assert.throws(() => L.readTask({ ...task, rules: { ...task.rules, tries: 9 } }), { code: 'changed' }); assert.throws(() => L.readTask({ ...task, version: 2 }), { code: 'newer' }); assert.throws(() => L.readTask({ ...task, rules: { ...task.rules, tools: ['compass', 'jauns'] } }), { code: 'newer' });
     assert.equal(L.mayStart(task, 1, NOW), 'attempts'); assert.equal(L.mayStart({ ...task, until: NOW }, 0, NOW), 'late'); assert.equal(L.mayStart({ ...task, from: NOW + 1 }, 0, NOW), 'early');
     const s = L.start({ mode: 'assigned', person: 'p1', at: NOW, task }); s.items.forEach((x, i) => L.answer(s, i, i ? X.answer(x.exercise) : 1, at(i))); L.finish(s, NOW + 9);
     const sent = JSON.parse(JSON.stringify(L.result(s, 'Anna'))), g = L.grade(record, sent); assert.deepEqual([g.right, g.wrong, g.points, g.max, g.flags], [3, 1, 3, 4, []]); assert.deepEqual([sent.task, sent.revision, sent.activity, sent.group, sent.attempt], [task.id, 1, 'a', 'g', 1]);
