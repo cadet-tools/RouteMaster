@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const say = (text, bad = false) => { status.textContent = text; status.classList.toggle('bad', bad); clearTimeout(say.timer); if (text) say.timer = setTimeout(() => { status.textContent = ''; }, bad ? 9000 : 5000); };
     const explain = e => e?.code ? model.explain(e, en()) === model.explain({ code: 'invalid' }, en()) && e.code !== 'invalid' ? e.message : model.explain(e, en()) : e?.message || String(e);
     const words = pair => t(...pair), base = location.href.split(/[?#]/)[0];
-    let current = null, message = null, view = null, tick = 0, camera = null, watch = null, fix = null, gpsError = '', wake = null, mapState = null, gear = null, offline = null, mapOpen = false;
+    let current = null, message = null, view = null, tick = 0, camera = null, watch = null, fix = null, gpsError = '', wake = null, mapState = null, gear = null, offline = null, mapOpen = false, dwell = null, asking = false;
 
     // ---- Glabāšana. Atzīmi ieraksta tūlīt; ja ierīce to nepieņem, dalībnieks to uzzina uzreiz.
     const read = key => { try { return JSON.parse(localStorage.getItem(PREFIX + key) || 'null'); } catch { return null; } };
@@ -20,7 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try { localStorage.setItem(PREFIX + key, JSON.stringify(value)); return true; }
         catch { say(t('Telefonā nepietiek vietas, tāpēc atzīmi neizdevās saglabāt. Atbrīvojiet vietu un neaizveriet šo lapu.', 'There is not enough space on the phone, so the mark was not saved. Free some space and do not close this page.'), true); return false; }
     }
-    const keep = () => write('run:' + current.task.id, current);
+    const keep = () => write('run:' + current.task.id, { ...current, task: model.seal(current.task) });
     function open(id) {
         const saved = read('run:' + id);
         if (!saved) return null;
@@ -193,16 +193,27 @@ document.addEventListener('DOMContentLoaded', () => {
     function startGps() {
         if (watch !== null) return;
         if (!navigator.geolocation) { gpsError = 'none'; return; }
-        watch = navigator.geolocation.watchPosition(p => { fix = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, at: Date.now() }; gpsError = ''; paintGps(); showSpot(); },
-            e => { gpsError = e.code === 1 ? 'denied' : 'lost'; paintGps(); }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 30000 });
+        watch = navigator.geolocation.watchPosition(located, e => { gpsError = e.code === 1 ? 'denied' : 'lost'; paintGps(); }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 30000 });
     }
-    function stopGps() { if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; fix = null; gpsError = ''; }
+    function located(p) { asking = false; if (watch === null) return; fix = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, at: Date.now() }; gpsError = ''; paintGps(); showSpot(); arriveByGps(); }
+    // Stāvot uz vietas, telefons jaunus mērījumus var vairs nesūtīt; kamēr gaida automātisko atzīmi, tos palūdz pats.
+    function askAgain() { if (!dwell || asking || !fix || Date.now() - fix.at < 2500) return; asking = true; navigator.geolocation.getCurrentPosition(located, () => { asking = false; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }); }
+    function stopGps() { if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; fix = null; dwell = null; asking = false; gpsError = ''; }
     const fresh = () => fix && Date.now() - fix.at < 20000 ? fix : null;
+    // Automātiska atzīme tikai tad, ja vadītājs to atļāvis; pats noteikums ir `model.arrive`. Poga paliek, ja dalībnieks negrib gaidīt.
+    async function arriveByGps() {
+        if (!current?.run || !fix) return;
+        const out = model.arrive(current.task, current.run, fix, dwell, Date.now()); dwell = out.dwell;
+        if (!out.hit) return;
+        await register({ point: out.hit.point }, 'gps', '', { distance: out.hit.distance, accuracy: out.hit.accuracy, auto: true });
+        try { navigator.vibrate?.([200, 100, 200]); } catch { }
+        draw();
+    }
     function paintGps() {
         const box = document.getElementById('gps'); if (!box || !current?.run) return;
         const { task, run } = current, now = fresh(), near = now && model.near(task, run, now), next = run.status === 'running' ? model.nextIndex(task, run) : 0;
         const away = now && next >= 0 && task.p[task.s[next][1]].g ? Math.round(model.distance([now.lat, now.lng], task.p[task.s[next][1]].g)) : null;
-        const state = JSON.stringify([gpsError, near?.code, near?.index, away, now && Math.round(now.accuracy)]);
+        const state = JSON.stringify([gpsError, near?.code, near?.index, away, now && Math.round(now.accuracy), !!dwell]);
         if (box.dataset.state === state) return;
         if (near?.code === 'ok' && box.dataset.near !== String(near.index)) { box.dataset.near = near.index; try { navigator.vibrate?.(200); } catch { } } else if (near?.code !== 'ok') delete box.dataset.near;
         box.dataset.state = state;
@@ -211,7 +222,7 @@ document.addEventListener('DOMContentLoaded', () => {
             : gpsError === 'none' ? t('Šim pārlūkam GPS nav pieejams. ', 'GPS is not available in this browser. ') + other
             : !now ? t('Meklē GPS signālu. Izejiet atklātā vietā. ', 'Looking for GPS. Move to an open place. ') + (gpsError ? other : '')
             : near.code === 'weak' ? t('GPS signāls ir vājš: precizitāte ', 'GPS is weak: accuracy ') + Math.round(now.accuracy) + ' m, ' + t('vajag ', 'needed ') + task.r.accuracyM + t(' m vai labāku. Uzgaidiet atklātā vietā. ', ' m or better. Wait in an open place. ') + other
-            : near.code === 'ok' ? t('Jūs esat pie punkta ', 'You are at ') + model.stopName(task, near.index) + ' (' + Math.round(near.distance) + ' m, ±' + Math.round(now.accuracy) + ' m). ' + t('Apstipriniet atzīmi.', 'Confirm the mark.')
+            : near.code === 'ok' ? t('Jūs esat pie punkta ', 'You are at ') + model.stopName(task, near.index) + ' (' + Math.round(near.distance) + ' m, ±' + Math.round(now.accuracy) + ' m). ' + (dwell ? t('Uzgaidiet dažas sekundes, atzīme pievienosies pati, vai nospiediet pogu.', 'Wait a few seconds and the mark is added automatically, or press the button.') : t('Apstipriniet atzīmi.', 'Confirm the mark.'))
             : (away !== null ? t('Līdz punktam ', 'Distance to ') + model.stopName(task, next) + ': ' + away + ' m' : t('Neviena neapmeklēta punkta tuvumā nav', 'No unvisited control nearby')) + ' (±' + Math.round(now.accuracy) + ' m).';
         box.className = 'notice ' + (near?.code === 'ok' ? 'ok' : near?.code === 'weak' || gpsError ? 'warn' : '');
         box.replaceChildren(h('p', {}, text), near?.code === 'ok' ? button(t('Atzīmēt ', 'Mark ') + model.stopName(task, near.index), async () => {
@@ -276,7 +287,8 @@ document.addEventListener('DOMContentLoaded', () => {
             r.missPenalty > 0 && t('Par katru neapmeklētu punktu noņem: ', 'Points lost per missed control: ') + r.missPenalty + '.', r.mode === 'order' && r.wrongOrder === 'penalty' && t('Punktu nepareizā secībā ieskaita ar sodu: ', 'A control in the wrong order counts with a penalty of ') + r.orderPenalty + '.',
             r.mode === 'score' && task.s.some(s => s[6]) && t('Obligātie punkti: ', 'Mandatory controls: ') + task.s.map((s, i) => s[6] ? model.stopName(task, i) : '').filter(Boolean).join(', ') + '.', !r.earlyFinish && t('Finišēt var tikai tad, kad apmeklēti visi vajadzīgie punkti.', 'You can finish only when all required controls are visited.'),
             r.dqMissing > 0 && t('Rezultātu neieskaita, ja neapmeklēto punktu ir vismaz ', 'The result does not count when missed controls are at least ') + r.dqMissing + '.', r.openFrom > 0 && t('Startēt var no ', 'You can start from ') + dateTime(r.openFrom) + '.', r.openTo > 0 && t('Startēt var līdz ', 'You can start until ') + dateTime(r.openTo) + '.', r.attempts > 0 && t('Mēģinājumi: ', 'Attempts: ') + r.attempts + '.', r.dqMin > 0 && t('Rezultātu neieskaita, ja kavējums pārsniedz ', 'The result does not count when late by more than ') + minutes(r.dqMin) + '.',
-            r.check === 'qr' ? r.codeOk ? t('Pie katra punkta noskenējiet QR kodu vai ierakstiet kodu, kas ir zem tā.', 'At each control scan the QR code or type the code under it.') : t('Pie katra punkta noskenējiet QR kodu.', 'At each control scan the QR code.') : r.check === 'gps' ? t('Atzīmējieties ar GPS: tuvumā parādīsies poga, ko nospiežat Jūs. Punktu ieskaita ', 'Mark with GPS: a button appears nearby and you press it. A control can be marked within ') + r.radiusM + ' m.' + (r.codeOk ? ' ' + t('Ja GPS nedarbojas, lietojiet rakstīto kodu.', 'If GPS does not work, use the typed code.') : '') : t('Atzīmējieties ar QR kodu vai GPS, kas ērtāk. GPS attālums: ', 'Mark with the QR code or GPS, whichever is easier. GPS distance: ') + r.radiusM + ' m.',
+            r.autoGps && model.taskGps(task) && t('GPS atzīmi pievieno automātiski, kad dažas sekundes esat pie punkta. Startu un finišu apstiprināt Jūs. Turiet telefona ekrānu ieslēgtu.', 'GPS marks are added automatically after a few seconds at a control. You confirm the start and the finish. Keep the phone screen on.'),
+            r.check === 'qr' ? r.codeOk ? t('Pie katra punkta noskenējiet QR kodu vai ierakstiet kodu, kas ir zem tā.', 'At each control scan the QR code or type the code under it.') : t('Pie katra punkta noskenējiet QR kodu.', 'At each control scan the QR code.') : r.check === 'gps' ? (r.autoGps ? t('Atzīmējieties ar GPS. Punktu ieskaita ', 'Mark with GPS. A control can be marked within ') : t('Atzīmējieties ar GPS: tuvumā parādīsies poga, ko nospiežat Jūs. Punktu ieskaita ', 'Mark with GPS: a button appears nearby and you press it. A control can be marked within ')) + r.radiusM + ' m.' + (r.codeOk ? ' ' + t('Ja GPS nedarbojas, lietojiet rakstīto kodu.', 'If GPS does not work, use the typed code.') : '') : t('Atzīmējieties ar QR kodu vai GPS, kas ērtāk. GPS attālums: ', 'Mark with the QR code or GPS, whichever is easier. GPS distance: ') + r.radiusM + ' m.',
             task.s.some(s => s[4] && s[4] !== r.check) && t('Atsevišķos punktos atzīmējas citādi: ', 'Some controls are marked differently: ') + task.s.map((s, i) => s[4] && s[4] !== r.check ? model.stopName(task, i) + ' (' + { qr: 'QR', gps: 'GPS', any: t('QR vai GPS', 'QR or GPS') }[s[4]] + ')' : '').filter(Boolean).join(', ') + '.',
             r.map === 'none' ? t('Kartes nav. Vadieties pēc aprakstiem.', 'There is no map. Use the descriptions.') : r.map === 'paper' ? t('Karti saņemat izdrukātu.', 'You get a printed map.') : task.mp?.m ? t('Karti skatāties šajā telefonā, un tā nāk no interneta.', 'You view the map on this phone, and it comes from the internet.') : t('Karti skatāties šajā telefonā. Tā ir failā, ko nosūta vadītājs.', 'You view the map on this phone. It is in the file your instructor sends.')].filter(Boolean).map(x => h('li', {}, x)));
     }
@@ -317,7 +329,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const { task, run } = current, next = model.nextIndex(task, run), left = model.missing(task, run).length, total = task.s.filter(s => s[2] === 1).length, points = task.s.filter(s => s[2] === 1 && run.visits.some(v => v.stopId === s[0])).reduce((n, s) => n + s[3], 0);
         const limit = (task.r.limitMin || task.r.durationMin) * 60, clock = h('strong', { class: 'go-clock', role: 'timer', hidden: !task.r.showClock }), rest = h('span', { class: 'muted', hidden: !task.r.showClock });
         const paint = () => { const s = Math.max(0, Math.floor((Date.now() - run.started) / 1000)), late = s > limit; clock.textContent = model.time(s); rest.textContent = late ? t('Atļautais laiks pārsniegts par ', 'Over the allowed time by ') + model.time(s - limit) : t('Atlicis ', 'Left ') + model.time(limit - s); clock.classList.toggle('late', late); };
-        paint(); tick = setInterval(() => { paint(); if (model.taskGps(task)) paintGps(); }, 1000);
+        paint(); tick = setInterval(() => { paint(); if (model.taskGps(task)) { paintGps(); askAgain(); } }, 1000);
         if (model.taskGps(task) || task.r.showPosition) startGps();
         lockScreen();
         const canvas = h('div', { class: 'go-map' }), bar = h('div', { class: 'row go-tools' });

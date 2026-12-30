@@ -2,7 +2,7 @@
 // Bez DOM un glabātuves, tāpēc to pašu kodu lieto RouteGo, dalībnieka lapa, RouteMaster un Node testi.
 // Pārņemts no MISIJA v47 (`d0d0b34`): handleKp, registerKp, nextKP, kpCode, score, offlineCheck un GPS nosacījumi, pārrakstīti uz pieturām.
 const routeGoModel = (() => {
-    const VERSION = 1, MAX_STOPS = 100, MAX_EVENTS = 200;
+    const VERSION = 2, MAX_STOPS = 100, MAX_EVENTS = 200;
     // Bez viegli sajaucamām zīmēm, kā pārējos Route kodos.
     const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const MODES = ['order', 'free', 'score'], CHECKS = ['qr', 'gps', 'any'], ROLES = ['start', 'control', 'finish'], METHODS = ['qr', 'code', 'gps', 'button'];
@@ -14,6 +14,10 @@ const routeGoModel = (() => {
         codeOk: true, wrongOrder: 'block', orderPenalty: 0, earlyFinish: true, attempts: 0, openFrom: 0, openTo: 0, graceMin: 0, penaltyEach: 1, missPenalty: 0, dqMissing: 0,
         showPoints: true, showClock: true, showResult: 'full', rank: 'points'
     };
+    // `v` 2 (kopīgs ar RoutePlay, docs/ROUTE-DATA-CONTRACTS.md): lauks, ko raksta tikai tad, ja vadītājs to lieto. Bez tā ieraksts paliek `v` 1 un
+    // tieši tāds pats kā agrāk; iepriekšējā programma jauno godīgi atpazīst kā jaunāku. Arī šo vērtību nemaina nekad.
+    const BASE2 = { autoGps: false };
+    Object.assign(BASE, BASE2);
     // Jaunas distances sākuma vērtības (īpašnieka lēmums 2026-12-28): 30 m, 15 m, 1 punkts minūtē. Vadītājs maina katrai distancei.
     const DEFAULTS = { ...BASE, accuracyM: 15 };
     const STOP = { check: '', radiusM: 0, must: false };
@@ -50,13 +54,26 @@ const routeGoModel = (() => {
     // Viena `v` ir viena lauku kopa: nezināms lauks ir kļūda, nevis klusi pazaudēti dati.
     function shape(value, keys, at, optional = []) {
         need(isObject(value), at);
-        for (const key of Object.keys(value)) need(keys.includes(key) || optional.includes(key), at + '.' + key);
+        for (const key of Object.keys(value)) if (!keys.includes(key) && !optional.includes(key)) throw Object.assign(new GoError('invalid', at + '.' + key), { unknown: true });
         for (const key of keys) need(key in value, at + '.' + key);
     }
     function version(value, schema) {
         need(isObject(value) && value.schema === schema && whole(value.v, 1, 1e6), 'schema');
         if (value.v > VERSION) fail('newer', String(value.v));
     }
+    // Citi `v` 2 lauki pieder jaunākai programmai (RoutePlay): ieraksts nav bojāts, tikai šeit vēl nav lasāms.
+    const honest = check => x => { const v = x?.v; try { return check(x); } catch (e) { if (e.unknown && v > 1) fail('newer', e.detail); throw e; } };
+    const isNew = rules => Object.keys(BASE2).some(k => rules[k] !== BASE2[k]);
+    const strip = rules => Object.fromEntries(Object.entries(rules).filter(([k]) => !(k in BASE2)));
+    // Glabāšanai: bez jaunajiem laukiem ieraksts ir tāds pats kā iepriekšējā versijā.
+    function seal(x) {
+        if (x.schema === 'go.issue') return { ...x, v: isNew(x.course.rules) ? 2 : 1, course: seal(x.course), task: sealTask(x.task) };
+        if (x.schema === 'go.results') return { ...x, v: x.results.some(r => [r.result, ...r.other.map(o => o.result)].some(y => y.v > 1)) ? 2 : 1 };
+        if (x.schema === 'go.task') return sealTask(x);
+        if (x.schema !== 'go.course' && x.schema !== 'go.preset') return x;
+        return isNew(x.rules) ? { ...x, v: 2 } : { ...x, v: 1, rules: strip(x.rules) };
+    }
+    const sealTask = t => isNew(t.r) ? { ...t, v: 2 } : { ...t, v: 1, r: strip(t.r) };
     const random = n => [...crypto.getRandomValues(new Uint8Array(n))];
     const newId = kind => kind + '-' + random(10).map(b => b.toString(16).padStart(2, '0')).join('');
     const newCode = n => random(n).map(b => ALPHABET[b % ALPHABET.length]).join('');
@@ -72,7 +89,7 @@ const routeGoModel = (() => {
         need(whole(r.orderPenalty, 0, 1000) && whole(r.missPenalty, 0, 1000) && whole(r.graceMin, 0, 2880) && whole(r.penaltyEach, 1, 1440) && whole(r.dqMissing, 0, MAX_STOPS) && whole(r.attempts, 0, 20) && whole(r.openFrom, 0, 1e14) && whole(r.openTo, 0, 1e14), at);
         need(within(r.radiusM, 5, 500) && within(r.accuracyM, 5, 500) && whole(r.durationMin, 1, 2880) && whole(r.limitMin, 0, 2880) && whole(r.dqMin, 0, 2880) && whole(r.penalty, 0, 1000), at);
         need(Array.isArray(r.tools) && r.tools.length <= TOOLS.length && r.tools.every((x, i) => TOOLS.includes(x) && r.tools.indexOf(x) === i), at + '.tools');
-        for (const key of ['showNames', 'showLegend', 'showRoute', 'showPosition', 'codeOk', 'earlyFinish', 'showPoints', 'showClock']) need(typeof r[key] === 'boolean', at + '.' + key);
+        for (const key of ['showNames', 'showLegend', 'showRoute', 'showPosition', 'codeOk', 'earlyFinish', 'showPoints', 'showClock', 'autoGps']) need(typeof r[key] === 'boolean', at + '.' + key);
     }
     function checkStops(stops) {
         need(Array.isArray(stops) && stops.length <= MAX_STOPS, 'stops');
@@ -104,6 +121,7 @@ const routeGoModel = (() => {
         need(isObject(c.rules) && Array.isArray(c.stops) && c.stops.every(isObject), 'course');
         c.rules = { ...BASE, ...c.rules }; c.stops = c.stops.map(s => ({ ...STOP, ...s }));
         checkMap(c.map); checkRules(c.rules); checkStops(c.stops); checkSecrets(c.secrets, c.stops);
+        c.v = isNew(c.rules) ? 2 : 1;
         return c;
     }
     // Pieturas no Studio maršruta. Pirmais un pēdējais punkts ir starts un finišs; tas pats KP drīkst būt vairākas pieturas.
@@ -197,7 +215,7 @@ const routeGoModel = (() => {
     // Izvietotāja pakete: KP apraksts, vadītāja piezīmes un marķējums dabā, bet ne atbildes vai kodu teksts. To dod tikai izvietotājam.
     async function buildPlacing({ issue, snapshot, map = null }) {
         const { course } = issue, ids = [...new Set(course.stops.map(s => s.pointId))];
-        return checkPlacing({ schema: 'go.place', v: VERSION, id: issue.id, cid: course.id, n: course.name, ek: issue.keys.encPub, ...(issue.inbox && { ib: issue.inbox }), ...(map && { mp: map }),
+        return checkPlacing({ schema: 'go.place', v: 1, id: issue.id, cid: course.id, n: course.name, ek: issue.keys.encPub, ...(issue.inbox && { ib: issue.inbox }), ...(map && { mp: map }),
             p: await Promise.all(ids.map(async id => {
                 const p = snapshot.points.find(x => x.id === id) || fail('lost-points');
                 return { id, n: p.name, l: p.legend, c: p.code.slice(0, 120), d: [p.notes, ...course.stops.filter(s => s.pointId === id).map(s => s.note)].filter(Boolean).join('\n').slice(0, 500), q: await tokenHash(course.id, course.secrets[id].token) };
@@ -218,7 +236,7 @@ const routeGoModel = (() => {
     }
     const TASK_RULES = RULES.filter(k => !['tools', 'showNames', 'showLegend', 'showRoute', 'showPoints', 'rank'].includes(k)), TASK_BASE = Object.fromEntries(TASK_RULES.map(k => [k, BASE[k]]));
     // Saitē un QR ir tikai tas, kas atšķiras no `BASE`; `checkTask` pārējo ieliek atpakaļ.
-    const compactTask = t => ({ ...t, r: Object.fromEntries(Object.entries(t.r).filter(([k, v]) => v !== BASE[k])), s: t.s.map(s => s[4] || s[5] || s[6] ? s : s.slice(0, 4)) });
+    const compactTask = t => ({ ...sealTask(t), r: Object.fromEntries(Object.entries(t.r).filter(([k, v]) => v !== BASE[k])), s: t.s.map(s => s[4] || s[5] || s[6] ? s : s.slice(0, 4)) });
     const taskCheck = (t, s) => s[4] || t.r.check, taskGps = t => t.s.some(s => taskCheck(t, s) !== 'qr');
     function checkTask(t) {
         version(t, 'go.task');
@@ -238,12 +256,13 @@ const routeGoModel = (() => {
         t.s.forEach((s, i) => { need(Array.isArray(s) && s.length === 7 && isId(s[0]) && !ids.has(s[0]) && whole(s[1], 0, t.p.length - 1) && s[2] === (i === 0 ? 0 : i === t.s.length - 1 ? 2 : 1) && whole(s[3], 0, 1000) && (s[4] === '' || CHECKS.includes(s[4])) && (s[5] === 0 || within(s[5], 5, 500)) && [0, 1].includes(s[6]), 'task.s'); ids.add(s[0]); });
         need(!('ib' in t) || /^[a-f0-9]{20}$/.test(t.ib), 'task.ib');
         need(!('mp' in t) || isObject(t.mp) && text(t.mp.id, 100) && /^[a-f0-9]{64}$/.test(t.mp.h) && Array.isArray(t.mp.t) && t.mp.t.every(x => TOOLS.includes(x)), 'task.mp');
+        t.v = isNew(t.r) ? 2 : 1;
         return t;
     }
     const stopName = (task, index) => { const [, point, role] = task.s[index]; return task.p[point].n || (role === 0 ? 'S' : role === 2 ? 'F' : 'KP' + index); };
 
     // ---- Izpilde. `run` ir ierīcē saglabātais mēģinājums; `mark` neko nesaglabā, tikai pasaka, kas notika.
-    const newRun = (task, who, now) => ({ schema: 'go.run', v: VERSION, task: task.id, attempt: newId('try'), pid: newCode(5), name: who.name.trim().slice(0, 60), members: (who.members || []).map(x => x.trim().slice(0, 60)).filter(Boolean).slice(0, 20),
+    const newRun = (task, who, now) => ({ schema: 'go.run', v: 1, task: task.id, attempt: newId('try'), pid: newCode(5), name: who.name.trim().slice(0, 60), members: (who.members || []).map(x => x.trim().slice(0, 60)).filter(Boolean).slice(0, 20),
         started: 0, finishSec: null, status: 'ready', visits: [], events: [], created: now, sent: null });
     const seconds = (run, now) => Math.max(0, Math.round((now - run.started) / 1000));
     const visited = run => new Set(run.visits.map(v => v.stopId));
@@ -259,15 +278,16 @@ const routeGoModel = (() => {
     function log(run, now, k, point) { if (run.events.length < MAX_EVENTS) run.events.push({ t: run.started ? seconds(run, now) : 0, k, ...(point >= 0 && { p: point }) }); }
     /**
      * Atzīme punktā `point` (indekss `task.p`). Atbilde: { ok, code, index }.
+     * `auto`: ieskaitīts pēc GPS bez pogas (tikai, ja vadītājs to atļāvis).
      * code: start, visit, finish | not-started, over, duplicate, order, not-open, closed (ārpus starta laika), no-code, required, early (finišs ar neapmeklētiem KP; atkārto ar `confirmed`).
      */
-    function mark(task, run, point, { method, proof = '', now, distance, accuracy, confirmed = false }) {
+    function mark(task, run, point, { method, proof = '', now, distance, accuracy, confirmed = false, auto = false }) {
         const answer = (ok, code, index = -1) => ({ ok, code, index });
         const starts = task.s[0][1] === point, started = run.status === 'running';
         if (run.status === 'done') return answer(false, 'over');
         if (method === 'code' && !task.r.codeOk) return answer(false, 'no-code');
         const add = i => {
-            const visit = { stopId: task.s[i][0], elapsedSec: seconds(run, now), method, ...(proof && { proof }), ...(method === 'gps' && { distanceM: Math.round(distance), accuracyM: Math.round(accuracy) }) };
+            const visit = { stopId: task.s[i][0], elapsedSec: seconds(run, now), method, ...(proof && { proof }), ...(method === 'gps' && { distanceM: Math.round(distance), accuracyM: Math.round(accuracy), ...(auto && { auto: true }) }) };
             run.visits.push(visit);
         };
         if (!started) {
@@ -311,17 +331,30 @@ const routeGoModel = (() => {
         return 2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(x)));
     }
     /** Vai GPS mērījums ļauj piedāvāt atzīmi. Neko neieskaita: to apstiprina dalībnieks. code: ok, weak, far. */
-    function near(task, run, fix) {
+    function near(task, run, fix, only = () => true) {
         if (!(fix?.accuracy <= task.r.accuracyM)) return { code: 'weak', accuracy: fix?.accuracy ?? null };
         const seen = visited(run), next = nextIndex(task, run);
-        const all = task.s.map((s, i) => i).filter(i => run.status === 'running' ? !seen.has(task.s[i][0]) && (next < 0 || i === next || task.s[i][2] === 2 || task.r.wrongOrder === 'penalty') : i === 0).filter(i => taskCheck(task, task.s[i]) !== 'qr')
+        const all = task.s.map((s, i) => i).filter(i => run.status === 'running' ? !seen.has(task.s[i][0]) && (next < 0 || i === next || task.s[i][2] === 2 || task.r.wrongOrder === 'penalty') : i === 0).filter(i => taskCheck(task, task.s[i]) !== 'qr' && only(i))
             .map(index => ({ index, point: task.s[index][1], distance: distance([fix.lat, fix.lng], task.p[task.s[index][1]].g) })).sort((a, b) => a.distance - b.distance || a.index - b.index);
         const hit = all.find(x => x.distance <= (task.s[x.index][5] || task.r.radiusM));
         return hit ? { code: 'ok', ...hit, accuracy: fix.accuracy } : { code: 'far', accuracy: fix.accuracy };
     }
 
+    /**
+     * Automātiskā GPS atzīme (`autoGps`): trīs derīgi mērījumi pēc kārtas vismaz 6 sekundēs pie viena KP. Startu un finišu vienmēr apstiprina dalībnieks.
+     * Noteiktā secībā skaita tikai nākamo KP: garāmejot citam, sods nedrīkst rasties pats. `dwell` ir iepriekšējā atbilde; `hit` ir tad, kad jāatzīmē.
+     */
+    function arrive(task, run, fix, dwell, now) {
+        if (!task.r.autoGps || run.status !== 'running') return { dwell: null, hit: null };
+        const next = nextIndex(task, run), here = task.s.find(s => s[0] === run.visits.at(-1)?.stopId)?.[1];
+        const hit = near(task, run, fix, i => task.s[i][2] === 1 && task.s[i][1] !== here && (next < 0 || i === next));
+        if (hit.code !== 'ok') return { dwell: null, hit: null };
+        const stay = dwell?.index === hit.index ? { ...dwell, n: dwell.n + 1 } : { index: hit.index, n: 1, from: now };
+        return stay.n >= 3 && now - stay.from >= 6000 ? { dwell: null, hit } : { dwell: stay, hit: null };
+    }
+
     // ---- Rezultāts
-    const resultOf = (task, run, now) => ({ schema: 'go.result', v: VERSION, task: task.id, courseId: task.cid, attempt: run.attempt, pid: run.pid, name: run.name, members: run.members, started: run.started, finishSec: run.finishSec,
+    const resultOf = (task, run, now) => ({ schema: 'go.result', v: run.visits.some(v => v.auto) ? 2 : 1, task: task.id, courseId: task.cid, attempt: run.attempt, pid: run.pid, name: run.name, members: run.members, started: run.started, finishSec: run.finishSec,
         visits: run.visits, actions: run.actions || [], events: run.events.map(e => ({ ...e })), closed: run.closed || now });
     function validateResult(x) {
         version(x, 'go.result');
@@ -330,7 +363,8 @@ const routeGoModel = (() => {
         need(whole(x.started, 1, 1e14) && whole(x.closed, 1, 1e14) && whole(x.finishSec, 0, 1e7) && Array.isArray(x.actions) && x.actions.length <= MAX_STOPS, 'result');
         need(Array.isArray(x.visits) && x.visits.length <= MAX_STOPS && Array.isArray(x.events) && x.events.length <= MAX_EVENTS, 'visits');
         for (const v of x.visits) {
-            shape(v, ['stopId', 'elapsedSec', 'method'], 'visits', ['proof', 'distanceM', 'accuracyM']);
+            shape(v, ['stopId', 'elapsedSec', 'method'], 'visits', ['proof', 'distanceM', 'accuracyM', ...(x.v > 1 ? ['auto'] : [])]);
+            need(!('auto' in v) || v.auto === true && v.method === 'gps', 'visits');
             need(isId(v.stopId) && whole(v.elapsedSec, 0, 1e7) && METHODS.includes(v.method) && (!('proof' in v) || /^[A-Z2-9]{6,14}$/.test(v.proof)) && ['distanceM', 'accuracyM'].every(k => !(k in v) || whole(v[k], 0, 1e6)), 'visits');
         }
         // Vieta RouteAction atbildēm (docs/ROUTEGO-ROUTELAB.md, 4. sadaļa). Pašlaik saraksts vienmēr ir tukšs, un `score` to neskaita pie KP.
@@ -346,7 +380,7 @@ const routeGoModel = (() => {
         const { rules } = course, secret = course.secrets[stop.pointId];
         if (visit.method === 'qr') return visit.proof === secret?.token;
         if (visit.method === 'code') return rules.codeOk && visit.proof === secret?.code;
-        if (visit.method === 'gps') return checkOf(rules, stop) !== 'qr' && visit.distanceM <= radiusOf(rules, stop) && visit.accuracyM <= rules.accuracyM;
+        if (visit.method === 'gps') return checkOf(rules, stop) !== 'qr' && visit.distanceM <= radiusOf(rules, stop) && visit.accuracyM <= rules.accuracyM && (!visit.auto || rules.autoGps && stop.role === 'control');
         return stop.role === 'start' ? rules.startBy === 'button' : stop.role === 'finish' && rules.finishBy === 'button';
     }
     /** Vērtējums vadītāja pusē (MISIJA `score`). Dalībnieka iesūtītos punktus neņem, jo tādu nav: tikai atzīmes. */
@@ -386,11 +420,11 @@ const routeGoModel = (() => {
         version(x, 'go.preset');
         shape(x, ['schema', 'v', 'id', 'name', 'updated', 'rules'], 'preset');
         need(isId(x.id) && text(x.name, 120) && x.name.trim() && Number.isFinite(Date.parse(x.updated)) && isObject(x.rules), 'preset');
-        x.rules = { ...BASE, ...x.rules }; checkRules(x.rules);
+        x.rules = { ...BASE, ...x.rules }; checkRules(x.rules); x.v = isNew(x.rules) ? 2 : 1;
         return x;
     }
 
-    return { VERSION, STOP, checkOf, usesGps, taskGps, taskCheck, compactTask, required, reusable, validatePreset, DEFAULTS, MODES, CHECKS, TOOLS, STATUS, METHOD, MODE, MAX_STOPS, GoError, fail, explain, copy, isId, newId, newCode, isObject, version, shape, need, whole, text, validateCourse, stopsFromRoute, nextStopId, withSecrets, newCourse, lostStops, setRoles, useMap, problems, buildPlacing, checkPlacing, validatePlaced, courseMap,
-        signText, readSign, cleanCode, tokenHash, buildTask, checkTask, stopName, newRun, nextIndex, missing, mark, stop, pointOf, distance, near, resultOf, validateResult, score, time, digest };
+    return { VERSION, seal, honest, arrive, STOP, checkOf, usesGps, taskGps, taskCheck, compactTask, required, reusable, validatePreset: honest(validatePreset), DEFAULTS, MODES, CHECKS, TOOLS, STATUS, METHOD, MODE, MAX_STOPS, GoError, fail, explain, copy, isId, newId, newCode, isObject, version, shape, need, whole, text, validateCourse: honest(validateCourse), stopsFromRoute, nextStopId, withSecrets, newCourse, lostStops, setRoles, useMap, problems, buildPlacing, checkPlacing, validatePlaced, courseMap,
+        signText, readSign, cleanCode, tokenHash, buildTask, checkTask: honest(checkTask), stopName, newRun, nextIndex, missing, mark, stop, pointOf, distance, near, resultOf, validateResult: honest(validateResult), score, time, digest };
 })();
 if (typeof module !== 'undefined') module.exports = routeGoModel;

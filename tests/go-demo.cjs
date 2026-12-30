@@ -16,7 +16,7 @@ module.exports = async ({ browser, site }) => {
     await page.goto(site); await page.evaluate(() => localStorage.setItem('route-suite:v1:master', JSON.stringify({ version: 1, activities: [{ id: 'mana', name: 'Mana', groups: ['g'] }], groups: [{ id: 'g', name: 'Mana grupa' }], people: [], final: {} })));
     await page.goto(site + 'routego/paraugi/'); await look(page, 'sakums');
     await page.locator('[data-demo=prepare]').click(); await page.getByText('Paraugi ir gatavi', { exact: true }).waitFor({ timeout: 60000 });
-    assert.equal(await page.locator('[data-demo-course]').count(), 6); await look(page, 'gatavs');
+    assert.equal(await page.locator('[data-demo-course]').count(), 7); await look(page, 'gatavs');
 
     let runner = null;
     const start = async (kind, name) => {
@@ -50,6 +50,12 @@ module.exports = async ({ browser, site }) => {
     await move('31', 20, 5); await runner.locator('[data-run=gps]').click(); await runner.getByText('31 ir atzīmēts').waitFor();
     await move('32', 0, 12); await runner.locator('[data-run=gps]').click(); await runner.getByText('32 ir atzīmēts').waitFor();
     await move('F', 0, 5); await runner.locator('[data-run=gps]').click(); await runner.getByRole('heading', { name: 'Distance pabeigta' }).waitFor(); await runner.getByText('Rezultāts nosūtīts').waitFor();
+
+    // 2A. distance: KP atzīme pievienojas pati, starts un finiss ar pogu.
+    await start('auto', 'Testa Sestais'); await move('31', 45, 5); await runner.getByText('Līdz punktam 31: 45 m').waitFor();
+    await move('31', 20, 5); await runner.getByText('atzīme pievienosies pati').waitFor(); await look(runner, 'gps-auto'); await runner.getByText('31 ir atzīmēts').waitFor({ timeout: 30000 });
+    await move('32', 0, 12); await runner.getByText('32 ir atzīmēts').waitFor({ timeout: 30000 }); await move('F', 0, 5); await runner.waitForTimeout(10000); assert.equal(await runner.getByRole('heading', { name: 'Distance pabeigta' }).count(), 0, 'finišu apstiprina dalībnieks');
+    await runner.locator('[data-run=gps]').click(); await runner.getByRole('heading', { name: 'Distance pabeigta' }).waitFor(); await runner.getByText('Rezultāts nosūtīts').waitFor();
 
     // 5. distance: kavējuma sods un neapmeklēts KP, tad diskvalifikācija otrajā mēģinājumā.
     const later = async () => { const load = runner.waitForEvent('load'); await runner.getByRole('button', { name: 'Pārtīt laiku par 5 min' }).click(); await load; await runner.locator('#sim').waitFor(); };

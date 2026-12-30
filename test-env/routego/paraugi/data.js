@@ -10,6 +10,8 @@ const routeGoDemo = (() => {
             rules: { map: 'digital', durationMin: 30 }, note: 'Paraugs. Punkti jāatrod pēc kārtas.' },
         { kind: 'gps', name: '2. GPS dabā', group: 0, stops: 'S 31 32 F', shows: 'Atzīmes ar GPS: 30 m attālums, 15 m precizitāte, vieta kartē.',
             rules: { check: 'gps', map: 'digital', durationMin: 30, showPosition: true }, note: 'Paraugs. Poga parādās tikai pie punkta; nospiediet to paši.' },
+        { kind: 'auto', name: '2A. GPS automātiski', group: 0, stops: 'S 31 32 F', shows: 'KP atzīme pievienojas pati pēc dažām sekundēm pie punkta. Startu un finišu apstiprina dalībnieks.',
+            rules: { check: 'gps', autoGps: true, map: 'digital', durationMin: 30, showPosition: true }, note: 'Paraugs. Pie punkta uzgaidiet dažas sekundes ar ieslēgtu ekrānu.' },
         { kind: 'free', name: '3. Brīva secība, QR vai GPS', group: 0, stops: 'S 34 35 31 F', shows: 'Visi punkti jebkurā secībā, atzīmējas ar to, kas ērtāk.',
             rules: { mode: 'free', check: 'any', map: 'digital', durationMin: 30, showPosition: true }, note: 'Paraugs.' },
         { kind: 'score', name: '4. Rogainings komandai', group: 1, stops: 'S 31 32 33 34 35 F', shows: 'Punktu vērtības, obligāts KP 33, atļautais laiks, vietas. Te jau ir seši izdomāti rezultāti.',

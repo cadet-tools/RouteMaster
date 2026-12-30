@@ -18,6 +18,7 @@ const routeGoStore = (model => {
         model.validateCourse(x.course);
         need(model.isObject(x.points) && x.course.stops.every(s => model.text(x.points[s.pointId]?.name, 10) && model.text(x.points[s.pointId]?.legend, 120)), 'issue.points');
         model.checkTask(x.task);
+        x.v = model.seal(x).v;
         need(x.task.id === x.id && x.task.cid === x.course.id, 'issue.task');
         return x;
     }
@@ -34,7 +35,7 @@ const routeGoStore = (model => {
         for (const [id, p] of Object.entries(x.placed)) need(isId(id) && model.whole(p?.at, 1, 1e14) && typeof p.checked === 'boolean', 'results.placed');
         return x;
     }
-    const RULES = { 'go-course': model.validateCourse, 'go-issue': validateIssue, 'go-results': validateResults, 'go-preset': model.validatePreset };
+    const RULES = { 'go-course': model.validateCourse, 'go-issue': model.honest(validateIssue), 'go-results': model.honest(validateResults), 'go-preset': model.validatePreset };
     // Rezerves kopijai un Drive. Jaunākas programmas ierakstu pielaiž, lai viens ieraksts neapturētu visu kopiju.
     function validate(key, raw) {
         const [, kind, id] = /^route-suite:v1:(go-course|go-issue|go-results|go-preset):([\w-]{1,100})$/.exec(key) || fail('invalid', 'key');
@@ -50,14 +51,14 @@ const routeGoStore = (model => {
             need(value.id === id, 'id');
             return value;
         };
-        const write = (kind, value) => { RULES[kind](value); try { storage.setItem(PREFIX + kind + ':' + value.id, JSON.stringify(value)); } catch { fail('storage-full'); } return value; };
+        const write = (kind, value) => { RULES[kind](value); try { storage.setItem(PREFIX + kind + ':' + value.id, JSON.stringify(model.seal(value))); } catch { fail('storage-full'); } return value; };
         const ids = kind => Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter(k => k.startsWith(PREFIX + kind + ':')).map(k => k.slice((PREFIX + kind + ':').length));
         // Bojātu vai jaunāku ierakstu parāda ar kļūdu, bet neizdzēš un nepārraksta.
         const all = kind => ids(kind).map(id => { try { return { id, value: read(kind, id) }; } catch (error) { return { id, value: null, error }; } });
         const course = id => read('go-course', id), issue = id => read('go-issue', id);
         const courses = () => all('go-course').sort((a, b) => (b.value?.updated || '').localeCompare(a.value?.updated || ''));
         const issues = courseId => all('go-issue').filter(e => e.value && (!courseId || e.value.course.id === courseId)).map(e => e.value).sort((a, b) => b.created.localeCompare(a.created) || b.number - a.number);
-        const results = id => ids('go-results').includes(id) ? read('go-results', id) : { schema: 'go.results', v: model.VERSION, id, results: [], placed: {} };
+        const results = id => ids('go-results').includes(id) ? read('go-results', id) : { schema: 'go.results', v: 1, id, results: [], placed: {} };
         // Saglabā tikai virs tās redakcijas, no kuras sākta rediģēšana.
         function save(next) {
             const stored = course(next.id);
