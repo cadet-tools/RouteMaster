@@ -1,5 +1,13 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · RouteMaster zīme «R»: starts, finišs un bumbiņa · 5.19.524
+
+Īpašnieks zīmi apstiprināja maketā un lika ieviest visur; pilnie nosaukumi nemainās. Noteikumi: [BRANDING.md](BRANDING.md).
+
+- Galvene, sānu izvēlne, moduļu kartītes, ielādes logs, pārlūka un telefona ikonas; dzinējs 0.39.1: kompass un koordinātu noteicējs.
+- Mazajās ikonās trīsstūris un aplis ir aizpildīti. Jau instalētai lietotnei telefona ikona var mainīties ar aizturi.
+- Pārbaudes: dzinējs 183 un pārlūkā 91, `branding`, `branding-browser` (četri platumi, gaišs un tumšs), viss `write-map-panel` ar īsto dzinēju. Īstā telefonā nav pārbaudīts.
+
 ## 2026-12-30 · Instrumentu makets: rokturi, aizsargi, adata un logo (tikai makets)
 
 Kods un testa vide nav mainīti. Makets un visas īpašnieka prasības: dzinēja repozitorijā `engine/mockups/grips/README.md`.
@@ -8,7 +16,7 @@ Kods un testa vide nav mainīti. Makets un visas īpašnieka prasības: dzinēja
 - Kompasa skalu griež arī aiz paša gredzena. Kompass un transportieris tuvinās atsevišķi, lineāls un noteicējs kopā ar karti.
 - Noteicējam rūtiņas; iekšējie cipari ir tām priekšā.
 - Jauna adata. **Gaida lēmumu:** vai tā rāda režģa ziemeļus (kā tagad dzinējā) vai dekoratīvi griežas (kā V1).
-- Logo «R»: starts trīsstūris, finišs dubults aplis, pa līniju staigā bumbiņa. Noteikumi: [BRANDING.md](BRANDING.md).
+- Logo «R» apstiprināts un ieviests atsevišķi, sk. augstāk.
 - Pārbaudīts pārlūkā datora un telefona izmērā; īstā telefonā nav.
 
 ## 2026-12-29 · Jaunais kompass, transportiera izskats un zīme, kas pielāgojas fonam (5.19.520)
