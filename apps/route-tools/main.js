@@ -3,10 +3,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const { t, h, icon, button, store, lang } = routeModule, root = document.getElementById('main');
     routeModule.start('RouteTools');
     if (typeof mapEngine === 'undefined') { root.append(h('p', { class: 'rtool-warn' }, t('Kartes dzinējs nav pieejams.', 'The map engine is missing.'))); return; }
-    const KEY = 'tools:ui', SCALES = [5000, 10000, 25000, 50000, 100000], saved = store.read(KEY);
+    const KEY = 'tools:ui', saved = store.read(KEY), { MAP_SCALES, autoGrid, gridSteps, LIMITS } = mapEngine.scales;
     // Glabā tikai šīs ierīces skatu: virsmu, slāni, režģi, instrumentus un izvēlēto kalkulatoru. Savus failus neglabā.
-    const ui = { v: 1, surface: 'sheet', layer: null, grid: 'lks92', scale: 25000, calculator: 'ground', panel: innerWidth >= 1100, kits: {}, views: {}, studio: null, ...(saved?.v === 1 ? saved : {}) };
-    if (!SCALES.includes(ui.scale)) ui.scale = 25000;
+    const ui = { v: 1, surface: 'sheet', layer: null, grid: 'lks92', step: null, scale: 25000, calculator: 'ground', panel: innerWidth >= 1100, kits: {}, views: {}, studio: null, ...(saved?.v === 1 ? saved : {}) };
+    if (!Number.isInteger(ui.scale) || ui.scale < 100 || ui.scale > 5000000) ui.scale = 25000;
+    // Režģa soli kartes mērogam iesaka dzinējs; `ui.step` ir lietotāja paša izvēle.
+    const usualStep = () => autoGrid({ scale: Math.min(LIMITS.maxScale, Math.max(LIMITS.minScale, ui.scale)) }).stepM, stepNow = () => ui.step || usualStep();
     let current = null, map = null, kit = null, run = 0;
     const save = () => store.write(KEY, ui);
 
@@ -33,11 +35,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 current.near ||= mapEngine.placeToGrid(project, (map?.getView() || project.view)?.center || { space: 'image', x: project.source.widthPx / 2, y: project.source.heightPx / 2 }, 'lks92');
                 if (pair) return kit ? kit.decorate({ ...project, v: Math.max(project.v, 4), grid: mapEngine.simulatedGridFor(pair, current.near) }) : { ...project, v: Math.max(project.v, 4), grid: mapEngine.simulatedGridFor(pair, current.near) };
             }
-            project.grid = ui.grid === 'none' || sim ? { type: 'none' } : { type: ui.grid, stepM: ui.scale <= 10000 ? 500 : 1000 };
+            project.grid = ui.grid === 'none' || sim ? { type: 'none' } : { type: ui.grid, stepM: stepNow() };
         }
         return kit ? kit.decorate(project) : project;
     }
     const undecorated = () => { const own = kit; kit = null; const project = shown(); kit = own; return project; };
+    const metres = value => value < 1000 ? value + ' m' : routeCalc.format(value / 1000, { digits: 1, en: routeModule.english }) + ' km';
     function say(text, ...actions) { message.replaceChildren(...(text ? [h('p', {}, text), h('div', { class: 'row' }, actions)] : [])); message.hidden = !text; }
     function drop() { kit?.destroy(); map?.destroy(); kit = map = null; }
 
@@ -80,7 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const project = undecorated();
         if (view) project.view = view;
         map = mapEngine.createMap(canvas, { project, assets: current.assets, scaleBar: true, lang, mode: 'select' });
-        kit = routeTools.mount({ rail, options, canvas, map, engine: mapEngine, scale: ui.scale, demo: true, saved: state, project: undecorated, refresh: () => kit && map.update({ project: shown() }),
+        kit = routeTools.mount({ rail, options, canvas, map, engine: mapEngine, scale: ui.scale, scaleChanged: value => { rescale(value); paintBar(); }, reader: 'auto', allowed: routeTools.ids, demo: true, saved: state, project: undecorated, refresh: () => kit && map.update({ project: shown() }),
             changed: () => { if (!kit || current.kind === 'file') return; ui.kits[key()] = kit.state(); save(); }, calculators: () => panel(side.hidden) });
         map.on('viewChanged', ({ view: at }) => { if (current.kind !== 'file') { ui.views[key()] = at; save(); } paintScale(); });
         let lost = 0; // viena trūkstoša daļa ir kartes mala; četras nozīmē, ka karte neatveras
@@ -90,6 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         paintBar();
     }
+    const rescale = value => { ui.scale = value; ui.step = null; save(); map.update({ project: shown() }); kit.paint(); };
     const scaleNow = h('span', { class: 'rtool-fact', id: 'rtool-scale-now' });
     function paintScale() {
         const now = map?.getScale?.();
@@ -108,8 +112,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }),
         ...(current.kind === 'online' ? [choose(t('Karte', 'Map'), 'rtool-layer', ui.layer || layers[0].id, layers.map(l => [l.id, l.title]), value => { ui.layer = value; save(); map.update({ project: shown() }); })] : []),
         ...(current.pageCount > 1 ? [choose(t('Lapa', 'Page'), 'rtool-page-no', String(current.page), Array.from({ length: current.pageCount }, (_, i) => [String(i + 1), String(i + 1)]), value => show('file', { file: current.file, page: +value }))] : []),
-        ...(placed() && current.kind !== 'studio' ? [choose(t('Režģis', 'Grid'), 'rtool-grid', ui.grid, grids, value => { ui.grid = value; current.near = null; save(); map.update({ project: shown() }); kit.paint(); })] : []),
-        ...(known() ? [choose(t('Lineāla mērogs', 'Ruler scale'), 'rtool-scale', String(ui.scale), SCALES.map(s => [String(s), routeTools.ratio(s)]), value => { ui.scale = +value; save(); kit.setScale(ui.scale); map.update({ project: shown() }); })] : []),
+        ...(placed() && current.kind !== 'studio' ? [choose(t('Režģis', 'Grid'), 'rtool-grid', ui.grid, grids, value => { ui.grid = value; current.near = null; save(); map.update({ project: shown() }); kit.paint(); paintBar(); })] : []),
+        ...(placed() && current.kind !== 'studio' && ['lks92', 'mgrs'].includes(ui.grid) ? [choose(t('Režģa solis', 'Grid step'), 'rtool-step', String(ui.step || ''), [['', t('Pēc mēroga: ', 'By scale: ') + metres(usualStep())], ...gridSteps(ui.scale, [ui.step]).map(step => [String(step), metres(step)])], value => { ui.step = +value || null; save(); map.update({ project: shown() }); kit.paint(); })] : []),
+        // Simulētajam režģim mērogs ir jau režģa izvēlē.
+        ...(known() && !(placed() && current.kind !== 'studio' && ui.grid.startsWith('sim-')) ? [choose(t('Kartes mērogs', 'Map scale'), 'rtool-scale', String(ui.scale), [...new Set([...MAP_SCALES, ui.scale])].sort((a, b) => a - b).map(s => [String(s), routeTools.ratio(s)]), value => { kit.setScale(+value); rescale(+value); paintBar(); })] : []),
         button('whole', t('Visa lapa', 'Whole sheet'), () => map.fit(), { class: 'sm', id: 'rtool-whole' }), scaleNow);
         paintScale();
     }

@@ -20,7 +20,7 @@
 
 ## 2026-12-30 · Vienots dzinējs: versijas pārbaude un pieņemšana (zars `claude/project-thread-8yfqub`)
 
-- **Jauns process** ([ENGINE-CHECK.md](ENGINE-CHECK.md)): V2 `engine-trial.mjs` uzbūvē, `scripts/engine-check.mjs` pārbauda un tikai pēc visu moduļu testiem pieņem. Moduļi pieslēdzas ar `tests/engine/<modulis>.json`. `routedemo-env.yml` mainītu dzinēju pārbauda pirms izvietošanas.
+- **Jauns process** ([ENGINE-CHECK.md](archive/ENGINE-CHECK.md)): V2 `engine-trial.mjs` uzbūvē, `scripts/engine-check.mjs` pārbauda un tikai pēc visu moduļu testiem pieņem. Moduļi pieslēdzas ar `tests/engine/<modulis>.json`. `routedemo-env.yml` mainītu dzinēju pārbauda pirms izvietošanas.
 - **RouteTools** strādā ar 0.32.0 un 0.39.1: izskata panelis, kompass bez malas mēroga; jauns instruments pats neparādās. Meridiānu konverģenci rēķina no dzinēja koordinātām.
 - **Pārbaudīts** automātiski ar abām versijām; sabojāta versija noraidīta. **Dzinējs nav mainīts.** **Atvērts**: mērogu saraksts un noteicēja izvēle no `mapEngine.scales`, mācību shēmu instrumentu attēli no dzinēja.
 

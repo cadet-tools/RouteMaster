@@ -4,7 +4,7 @@ import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { scopeRouteWrite, scopedFiles } from './routewrite-scope.mjs';
 import { answerEditFiles, editAnswers } from './answer-edit.mjs';
-import { instrumentsScript, readMapEngine } from './map-engine.mjs';
+import { engineAbout, instrumentsScript, readMapEngine } from './map-engine.mjs';
 import { readDemoPack } from './demo-pack.mjs';
 import { addColumns } from './columns-build.mjs';
 import { addResultGroups } from './result-groups.mjs';
@@ -29,7 +29,7 @@ const goCode = mapEngineCode ? (await Promise.all(['model.js', 'store.js'].map(n
 const goMaster = await readFile(new URL('apps/go/master.js', root), 'utf8') + '\n';
 // RouteTools and RouteDemo (docs/ROUTETOOLS-ROUTEDEMO-STATUS.md): off unless ROUTE_TOOLS_DEMO=1, because the owner has not approved them yet.
 const toolsDemo = process.env.ROUTE_TOOLS_DEMO === '1';
-const demoPack = toolsDemo ? await readDemoPack({ dir: process.env.ROUTE_DEMO_PACK, lock: new URL('demo.lock.json', root), engine: new URL('engine.lock.json', root), unpinned: process.env.ROUTE_DEMO_PACK_UNPINNED === '1' }) : null;
+const demoPack = toolsDemo ? await readDemoPack({ dir: process.env.ROUTE_DEMO_PACK, lock: new URL('demo.lock.json', root), engine: engineAbout(mapEngineCode)?.version, unpinned: process.env.ROUTE_DEMO_PACK_UNPINNED === '1' }) : null;
 // The guide shows the scenarios of these modules only when they are in the build.
 const guideModules = toolsDemo ? ['RouteTools', ...(demoPack ? ['RouteDemo'] : [])] : [];
 if (toolsDemo && !demoPack) console.warn('No ROUTE_DEMO_PACK: RouteDemo is not in this build.');

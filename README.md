@@ -36,7 +36,7 @@ Sāc ar [AGENTS.md](AGENTS.md): kas ir apstiprināts, ko nedrīkst sabojāt, kā
 | Ko pārņemt no Virtual Compass, Misija un VK2 | [docs/ROUTE-TAKEOVER.md](docs/ROUTE-TAKEOVER.md), mācību saturs: [docs/LEARNING-MATERIALS.md](docs/LEARNING-MATERIALS.md) |
 | Darba pārņemšana citam izstrādātājam vai AI | [docs/HANDOVER.md](docs/HANDOVER.md) |
 | Aprobācijas instrukcija RouteTools, RouteDemo un RouteLab | [docs/APROBACIJA-MACIBAS.md](docs/APROBACIJA-MACIBAS.md) |
-| Kopīgā dzinēja jaunas versijas pārņemšana un pārbaude | [docs/ENGINE-CHECK.md](docs/ENGINE-CHECK.md) |
+| Kopīgā dzinēja jaunas versijas pārņemšana un pārbaude | [docs/ENGINE.md](docs/ENGINE.md) |
 | Karšu apzīmējumi: sistēmas, avoti, tiesības | [docs/LEARNING-SYMBOLS.md](docs/LEARNING-SYMBOLS.md) |
 | Kā sistēma uzbūvēta, dati, identifikatori, sinhronizācija, drošība | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Kopīgie standarti: dizains, navigācija, paziņojumi, versijas | [docs/STANDARDS.md](docs/STANDARDS.md), ikonas: [docs/BRANDING.md](docs/BRANDING.md) |
