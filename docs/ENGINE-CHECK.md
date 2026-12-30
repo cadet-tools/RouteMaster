@@ -57,7 +57,7 @@ RouteGo un RoutePlay komplektā jābūt GPS un precizitātes pārbaudēm, autom�
 | Instrumentu izskats | Dzinēja panelis | Gatavs, parādās ar 0.39 |
 | Kompass bez malas mēroga | Dzinējs | Gatavs: ar 0.39 pazūd paziņojums par malu, «Metode» un «Pēc kartes» |
 | Apzīmējumi | Dzinēja `cartography` | Adapteris gatavs, ieslēdzas no 0.38 |
-| Mērogu saraksts, režģa solis, noteicēja izvēle | Vēl `apps/route-tools/main.js` | **Jāpārslēdz** uz `mapEngine.scales` koordinētajā posmā, kopā ar jauniem mērogiem `tools-matrix` |
+| Mērogu saraksts, režģa solis, noteicēja izvēle | Vēl `apps/route-tools/main.js` | **Jāpārslēdz** uz `mapEngine.scales` koordinētajā posmā, kopā ar jauniem mērogiem `tools-matrix`. Moduļa izvēlēts noteicējs (`kit.tools.setReader`) ir stiprāks: RouteLab apzināti rāda arī nepareizu mērogu |
 | Mācību shēmas: noteicējs, transportieris, kompass (`pictures.js`) | **Savs vienkāršots zīmējums** | Vajag dzinēja attēlu bez kartes; pieprasīts Studio |
 | Kalkulatori (`calc.js`) | Modulis | Vienības un skolas formulas; karšu ģeometrijas tur nav |
 

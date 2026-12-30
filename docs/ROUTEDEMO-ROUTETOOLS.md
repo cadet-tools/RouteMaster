@@ -71,7 +71,8 @@ const kit = routeTools.mount({
   rail, options, canvas, map, engine: mapEngine, // elementi un dzinēja karte
   scale: 25000, demo: false, allowed: ['compass', 'ruler'], // demo: false slēpj nolasījumu un mērīšanu
   saved, changed: () => save(kit.state()),
-  project, refresh // kartes projekts un pārzīmēšana
+  project, refresh, // kartes projekts un pārzīmēšana
+  compassStart // neobligāti: skalas sākuma nobīde un izmērs, kā dzinējam
 });
 kit.show('compass'); kit.setScale(50000); kit.decorate(project); kit.notice('…'); kit.destroy();
 ```
