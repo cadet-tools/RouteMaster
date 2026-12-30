@@ -25,24 +25,25 @@ export const source = (root, path) => readFile(new URL(path, root), 'utf8');
 const once = (code, old, updated) => { if (code.split(old).length !== 2) throw Error('RouteLab patch: expected one occurrence of ' + old); return code.replace(old, () => updated); };
 export const patch = {
     family: code => once(code, "['RouteLab', null,", "['RouteLab', 'routelab-lead/',"),
+    // `backup` un `intake` enkuri der arī ar RouteGo kodu, kas tajās pašās vietās pieliek savus ierakstus (Studio docs/INTEGRATION-PLAN.md, 3. sadaļa).
     // Pilnā kopija un Google Drive: vadītāja uzdevumi ar atslēgām, rezultāti, profili un piekļuves kodi.
-    backup: (code, records) => records + '\n' + once(once(code, 'maps.test(id) || /^managed-draft', 'maps.test(id) || routeLabRecords.test(id) || /^managed-draft'), "} else if (id === 'inbox') {", "} else if (routeLabRecords.test(id)) {\n            routeLabRecords.validate(id,item,raw.length);\n        } else if (id === 'inbox') {"),
+    backup: (code, records) => records + '\n' + once(once(code, ' || /^managed-draft', ' || routeLabRecords.test(id) || /^managed-draft'), "} else if (id === 'inbox') {", "} else if (routeLabRecords.test(id)) {\n            routeLabRecords.validate(id,item,raw.length);\n        } else if (id === 'inbox') {"),
     // Izdots uzdevums nemainās; abu ierīču rezultāti, profili un kodi paliek visi.
     merge: code => once(code, "case 'master-profile': return", `case 'lab-lead': return ids[0] === 'results' ? [fields({entries:list('digest',(o,a,b) => { const {conflict,...x} = {...a,...b}; return {...x,receivedAt:Math.min(a.receivedAt,b.receivedAt),...(a.conflict && b.conflict && {conflict})}; },inside('work'))}),{kind:'work',id:ids[1],refs:[ids[1]]}]
                     : ids[0] === 'profiles' ? [list('id',atom,named('setting')),{kind:'setting',id:ids[0],refs:[]}]
                     : ids[0] === 'desk' ? [fields({grants:list('id',atom,named('setting'))}),{kind:'setting',id:ids[0],refs:[]}] : [atom,{kind:'card',id:ids[1],refs:[ids[1]]}];
                 case 'master-profile': return`),
-    intake: code => once(code, 'acceptStart(match) : acceptCard(match, token, screen)\n    }];', `acceptStart(match) : acceptCard(match, token, screen)
+    intake: code => once(code, 'acceptStart(match) : acceptCard(match, token, screen)\n    }', `acceptStart(match) : acceptCard(match, token, screen)
     }, {
         // RouteLab rezultāts (docs/ROUTELAB-STATUS.md): atver tikai ar šajā ierīcē izdota darba atslēgu; saglabā pirms apstiprināšanas.
         parse: value => value.match(/(?:^|#)lab=1&submit=([\\w-]+)$/)?.[1],
         match: async token => { try { const found = await routeLabMaster.match(token), {task} = found.record; return {...found, title:task.title, activity:task.activity && typeof routeData !== 'undefined' ? routeData.activityName(task.activity) : '', group:task.group && typeof routeData !== 'undefined' ? routeData.groupName(task.group) : ''}; } catch (error) { throw fail(error?.code || 'bad-packet'); } },
         accept: async (match, token, screen) => { let got; try { got = routeLabMaster.accept({...match, serverAt:+screen?.remoteItem?.at || 0}); } catch (error) { throw fail('save-failed'); }
             return {kind:'submission', duplicate:got.kind === 'duplicate', name:match.sent.person.name, pct:routeLabMaster.pct(got.graded), href:'routelab-lead/#task=' + match.record.task.id}; }
-    }];`),
+    }`),
     entry(code) {
-        // Pilnā notīrīšana dzēš arī uzdevumu attēlus.
-        code = once(code, '    function wipeLocal() {\n', "    function wipeLocal() {\n        try { indexedDB.deleteDatabase('route-lab'); } catch { }\n");
+        // Pilnā notīrīšana dzēš arī RouteLab uzdevumu attēlus un RouteDemo atvērtās datnes: tās glabājas IndexedDB, nevis pie pārējiem ierakstiem.
+        code = once(code, '    function wipeLocal() {\n', "    function wipeLocal() {\n        for (const name of ['route-lab', 'route-demo-files']) try { indexedDB.deleteDatabase(name); } catch { }\n");
         const start = code.indexOf("            dev('RouteLab', 'sliders'"), end = code.indexOf("            '</div>');", start); if (start < 0 || end < 0) throw Error('RouteLab patch: module overview');
         code = code.slice(0, start) + `            card('RouteLab', 'routelab-lead/', 'sliders', t('Topogrāfijas treniņi: uzdod darbu, saņem un salīdzini rezultātus.','Topography training: assign work, receive and compare results.'),
                 (() => { const list = routeLabMaster.tasks(); return \`<div class="mod-figures">\${figure(list.length, t('uzdotie darbi','assigned works'), 'routelab-lead/')}\${figure(list.reduce((n, x) => n + routeLabMaster.results(x.task.id).length, 0), t('saņemti rezultāti','results received'), 'routelab-lead/')}</div>\`; })() +

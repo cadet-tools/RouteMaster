@@ -2,6 +2,8 @@
 
 Priekšlikums Studio un servera uzturētājam. **Serveris nav mainīts**, šeit ir tikai tas, kas jau strādā ar pašreizējo V12, un tas, kam vajadzētu jaunu versiju. Jaunu versiju gatavo atsevišķai testa integrācijai; publisko serveri izvieto tikai īpašnieks.
 
+**Studio atbilde (2026-12-30, `docs/INTEGRATION-PLAN.md` Studio zarā):** priekšlikums ir derīgs, bet ne šajā laidienā. `Code.gs` paliek V12; nākamo versiju Studio gatavo vienu visiem moduļiem ar vispārīgiem nosaukumiem, RouteLab dod papildinājumu. Tāpēc 2. sadaļas ierobežojumi šajā laidienā paliek.
+
 ## 1. Kas strādā jau tagad, bez servera izmaiņām
 
 | Vajadzība | Kā |

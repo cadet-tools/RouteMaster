@@ -8,7 +8,8 @@
 - **Kontrolēta darba datne**: izņemtas arī pielaides, punkti, grūtība, tēmu izvēle un kartes vieta. Agrāk izdotās datnes paliek derīgas.
 - **Testa adrese** `routelab-tests`, automātiska izvietošana pēc pārbaudēm.
 - **Tests**: `route-lab.cjs` (jaunas daļas `maps`, `remote`), RouteLab ceļvedī Studio karte un pāreja uz formālo pārbaudi. Pārbaudīts ar dzinēju 0.32.0 un vietējā būvē ar 0.41.1.
-- **Atvērts**: dzinēja 0.41.1 pārņemšana, praktiskā aprobācija.
+- **Integrācijai sagatavots**: būves ielāps der arī ar RouteGo un RoutePlay kodu; `engine.modules/route-lab.json`; «Dzēst datus» RouteLab būvē dzēš arī RouteDemo atvērtās datnes.
+- **Atvērts**: vienotā pāreja uz dzinēju 0.42.0 pēc Studio apstiprinājuma (kārtība: [ROUTELAB-STATUS.md](ROUTELAB-STATUS.md), 13. sadaļa), praktiskā aprobācija.
 
 ## 2026-12-29 · RouteLab: pamatfunkcionalitāte (zars `claude/project-thread-vvah3j`)
 

@@ -82,7 +82,7 @@ Visi formāti ir **priekšlikums** (L8 vēl atvērts); lauki aprakstīti [ROUTE-
 
 **Noteikums** (īpašnieka lēmums 2026-12-30): kopīgais dzinējs ir vienīgais avots instrumentu grafikai, aprēķiniem, mērogiem un apzīmējumiem. RouteLab ir tikai konfigurācija un adapteri. `engine.lock.json` RouteLab zarā nemaina; pāreja notiek Studio koordinētajā posmā, un to pārbauda ar kopīgo procesu.
 
-**Gatavība.** `tests/route-lab.cjs` pilnībā iziet ar 0.32.0 (pašreizējais) un vietējā būvē ar 0.39.1 (V2 `73303f6`, SHA-256 `a7a20b8c…`, tas pats, kas Studio zarā `9606027`).
+**Gatavība.** `tests/route-lab.cjs` un `route-lab-guide.cjs` pilnībā iziet ar 0.32.0 (pašreizējais) un vietējā izmēģinājumā ar 0.41.1 (SHA-256 `7976dc8b…`) kopā ar RouteTools/RouteDemo sagatavoto kodu `904b9dd` un tāfeles paku `cbe41596…`, palaižot `engine.mjs check … RouteLab`. Ar 0.42.0 vēl nav pārbaudīts.
 
 | Ko lieto | Kur | Piezīme |
 |---|---|---|
@@ -163,4 +163,9 @@ Vajag vadītāja ierīci un dalībnieka ierīci (telefonu).
 
 1. Jaunas apzīmējumu sistēmas (IOF, LOF, LĢIA 1:10 000), kad tās ir bibliotēkā: salīdzinājuma un kontrolpunktu leģendu ģeneratori.
 2. Praktiskā aprobācija testa adresē (11. sadaļa).
-3. Pāreja uz dzinēju 0.41.1. Īpašnieka lēmums 2026-12-30: gaidīt Studio integrāciju; līdz zaru apvienošanai testa adrese paliek ar 0.32.0. Pēc pārejas RouteLab ierakstīt `engine.modules.json`, izdzēst `stretch()` un atkārtot pilnos testus.
+3. **Vienotā pāreja uz dzinēju 0.42.0.** Īpašnieka lēmums 2026-12-30: gaidīt Studio apstiprinātu 0.42.0 un kopīgo kļūdu labojumus, nesekmīgus testus neapiet; līdz tam testa adrese paliek ar 0.32.0. RouteLab secība:
+   1. Studio apstiprina 0.42.0; RouteTools/RouteDemo nodod savu commit un tāfeles paku.
+   2. Apvieno to šajā zarā. Izmēģinājumā ar `904b9dd` konflikti bija tikai `docs/WORK-LOG.md` (paliek abas puses) un `test-env/build.mjs` (`versija.json` ar `engineSha256`, sākuma lapa pēc `TEST_ENV`).
+   3. No `apps/lab/task.js` izdzēš `stretch()` un rindu, kas to izsauc; izdzēš `tests/engine/route-lab.json`. `engine.modules/route-lab.json` jau ir.
+   4. `node scripts/engine.mjs adopt` ar visiem moduļiem, tad izmēģina `back`. Ja kāds tests neiziet, visi trīs moduļi paliek ar 0.32.0.
+   5. Izvieto `routelab-tests` un papildina Issue 100.
