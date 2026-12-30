@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { scopeRouteWrite, scopedFiles } from './routewrite-scope.mjs';
 import { answerEditFiles, editAnswers } from './answer-edit.mjs';
@@ -8,6 +8,7 @@ import { readDemoPack } from './demo-pack.mjs';
 import { addColumns } from './columns-build.mjs';
 import { addResultGroups } from './result-groups.mjs';
 import { addOwnSession } from './own-session.mjs';
+import { labFiles, leadFiles, masterBundle, labServer, packetCode, patch, qrCode } from './lab-build.mjs';
 
 const root = new URL('../', import.meta.url);
 const source = new URL('baseline/routecheck/', root);
@@ -27,12 +28,17 @@ const mapEngineCode = routeMap ? await readMapEngine({ file: process.env.ROUTE_M
 const toolsDemo = process.env.ROUTE_TOOLS_DEMO === '1';
 const demoPack = toolsDemo ? await readDemoPack({ dir: process.env.ROUTE_DEMO_PACK, lock: new URL('demo.lock.json', root), engine: new URL('engine.lock.json', root), unpinned: process.env.ROUTE_DEMO_PACK_UNPINNED === '1' }) : null;
 // The guide shows the scenarios of these modules only when they are in the build.
-const guideModules = toolsDemo ? ['RouteTools', ...(demoPack ? ['RouteDemo'] : [])] : [];
+const guideModules = toolsDemo ? ['RouteTools', ...(demoPack ? ['RouteDemo'] : []), ...(process.env.ROUTE_LAB === '1' ? ['RouteLab'] : [])] : [];
 if (toolsDemo && !demoPack) console.warn('No ROUTE_DEMO_PACK: RouteDemo is not in this build.');
 if (toolsDemo && !mapEngineCode) throw Error('ROUTE_TOOLS_DEMO needs ROUTE_MAP=1 and the map engine');
+// RouteLab (docs/ROUTELAB-STATUS.md): off unless ROUTE_LAB=1. It shares the instruments and the learning library with RouteTools and RouteDemo.
+const lab = process.env.ROUTE_LAB === '1';
+if (lab && !toolsDemo) throw Error('ROUTE_LAB needs ROUTE_TOOLS_DEMO=1');
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
-const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+await readFile(new URL('apps/master/merge.js',root),'utf8')+'\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
-const instructorCode = mapCode+'\n'+await readFile(new URL('apps/master/backup.js',root),'utf8')+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
+const labRecords = lab ? await readFile(new URL('apps/lab-lead/records.js', root), 'utf8') : '';
+const mergeCode = await readFile(new URL('apps/master/merge.js',root),'utf8'), backupCode = await readFile(new URL('apps/master/backup.js',root),'utf8');
+const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+(lab ? patch.merge(mergeCode) : mergeCode)+'\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
+const instructorCode = mapCode+'\n'+(lab ? patch.backup(backupCode, labRecords) : backupCode)+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
 const commonCode = await readFile(new URL('js/ui/common.js', source), 'utf8');
 const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];
 if (!icons) throw Error('RouteCheck icon definitions changed');
@@ -67,7 +73,8 @@ const familyCode = (testSite ? 'const ROUTE_TEST_SITE = true;\n' : '') + 'const 
     (await readFile(new URL('apps/family/family.js', root), 'utf8')).replace("['RouteMap', null,", () => mapEngineCode ? "['RouteMap', 'routemap/'," : "['RouteMap', null,")
         // RouteTools and RouteDemo are in the list only in a build that has their pages.
         .replace(/(\['RouteLab', null, [^\]]+\])/, entry => entry + (toolsDemo ? ",\n        ['RouteTools', 'routetools/', 'calc', 'Instrumenti un kalkulatori', 'Instruments and calculators'],\n" +
-            "        ['RouteDemo', " + (demoPack ? "'routedemo/'" : 'null') + ", 'monitor', 'Tāfele un projektors stundai', 'Board and projector for lessons']" : ''));
+            "        ['RouteDemo', " + (demoPack ? "'routedemo/'" : 'null') + ", 'monitor', 'Tāfele un projektors stundai', 'Board and projector for lessons']" : ''))
+        .replace(/^[\s\S]*$/, code => lab ? patch.family(code) : code);
 
 // Build from the frozen source. Fail when a future source update changes an integration point.
 async function edit(dir, path, transform) {
@@ -461,7 +468,7 @@ if ((await readdir(target)).length) throw Error('Izvades mapei jābūt tukšai: 
 await cp(new URL('apps/master/', root), target, { recursive: true });
 await writeFile(join(target,'sync.js'),syncCode);
 if (routeMap) {
-    await edit(target, 'backup.js', code => mapCode + code);
+    await edit(target, 'backup.js', code => mapCode + (lab ? patch.backup(code, labRecords) : code));
 }
 await cp(new URL('apps/dev/', root), join(target, 'dev'), { recursive: true });
 await edit(join(target, 'dev'), 'index.html', html => html.replace(/((?:src|href)="(?:\.\.\/assets\/logo\.svg|\.\.\/theme\.js|\.\.\/family\.js|dev\.js|dev\.css|\.\.\/css\/main\.css|\.\.\/css\/route-family\.css))"/g, '$1?v=' + version + '"'));
@@ -485,6 +492,12 @@ await edit(target,'intake.js',code => replace(code,'/* ROUTE_DECODERS */',[
     excerpt(scanner,'const QR_SPLIT_AT', '// Izglītojamā ekrānā'),
     excerpt(scanner,'let jsQRLoading', 'async function decodeImageFile').replace('stopAlarm();','').replace("'js/vendor/jsQR.js'", "'routecheck/js/vendor/jsQR.js'")
 ].join('\n')));
+if (lab) {
+    await edit(target, 'intake.js', patch.intake);
+    await edit(target, 'entry.js', patch.entry);
+    await writeFile(join(target, 'lab-master.js'), await masterBundle(root, packetCode(cryptoCode, excerpt, replace)));
+    await edit(target, 'index.html', html => html.replace(/<script src="intake\.js[^>]*><\/script>/, tag => '<script src="lab-master.js?v=' + version + '" defer></script>\n  ' + tag));
+}
 await addGuide(target, '<script src="context.js?v=' + version + '" defer></script>');
 await edit(target, 'index.html', html => html.replace(/(<script src="guide[^"]+")>/g, '$1 defer>'));
 await cp(new URL('apps/tools/context.js', root), join(target, 'context.js'));
@@ -504,7 +517,7 @@ await buildRole('test-instructor', false);
 await buildRole('routecards', false, 'cards');
 await buildRole('routecheck', false, 'check');
 if (mapEngineCode) await buildMapPage();
-if (mapEngineCode && toolsDemo) { await buildRouteTools(); await buildLearning(); if (demoPack) await buildRouteDemo(); }
+if (mapEngineCode && toolsDemo) { await buildRouteTools(); await buildLearning(); if (demoPack) await buildRouteDemo(); if (lab) await buildLab(); }
 
 // RouteMap next to the other tools. apps/map/index.html is the source page with a synthetic preview; here it becomes the real page.
 async function buildMapPage() {
@@ -550,7 +563,7 @@ async function buildModulePage(path, folder, extra = {}, brand = null) {
             '  <link rel="manifest" href="manifest.webmanifest">\n  <meta name="mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-title" content="' + brand.name + '">')
             .replace('<a class="brand" href="./">', '<a class="brand" href="./"><img src="assets/logo.svg?v=' + version + '" alt="" width="34" height="34">')));
     }
-    await addGuide(dir, '<script src="engine.js?v=' + version + '"></script>');
+    if (path !== 'routelab') await addGuide(dir, '<script src="engine.js?v=' + version + '"></script>'); // the guide is for leaders; the participant page has its own help
     return dir;
 }
 async function buildRouteTools() {
@@ -559,6 +572,18 @@ async function buildRouteTools() {
 // The learning topics are one library for RouteDemo and RouteLab (docs/LEARNING-MATERIALS.md), so they are a page of their own.
 async function buildLearning() {
     await addOffline(await buildModulePage('learning', 'apps/learning-content/', { 'calc.js': 'apps/route-tools/calc.js' }), 'learning');
+}
+// The participant page and the leader page are two folders: the participant never gets the leader's code.
+async function buildLab() {
+    const packets = packetCode(cryptoCode, excerpt, replace), qr = qrCode(scanner, excerpt);
+    for (const [path, folder, extra, description] of [['routelab', 'apps/lab/', labFiles, 'Topogrāfijas teorija, treniņš un pašpārbaude.'], ['routelab-lead', 'apps/lab-lead/', { ...labFiles, ...leadFiles }, 'RouteLab uzdevumi, piekļuve un rezultāti vadītājam.']]) {
+        const dir = await buildModulePage(path, folder, extra, { name: 'RouteLab', description });
+        await writeFile(join(dir, 'qr.js'), qr);
+        await writeFile(join(dir, 'server.js'), labServer(familyCode, shortcodeUrl, testSite, excerpt));
+        await edit(dir, 'packets.js', code => replace(code, '/* ROUTE_PACKETS */', packets));
+        if (path === 'routelab-lead') await rm(join(dir, 'records.js'));
+        await addOffline(dir, path);
+    }
 }
 async function buildRouteDemo() {
     const tools = name => [name, 'apps/route-tools/' + name];

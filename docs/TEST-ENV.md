@@ -33,6 +33,15 @@ flowchart LR
 - Pārbaude: `smoke.mjs` (bez frāzes viss, arī tāfele, ir slēgts), tad `tests/route-tools.cjs` un `tests/route-demo.cjs` pret izvietoto adresi.
 - Atslēgšana: izdzēst abas darbplūsmas, Worker `routedemo-tests` un krātuvi `route-demo-pack`.
 
+## RouteLab adrese
+
+<https://routelab-tests.cadet-latvia.workers.dev>, īpašnieka atļauja 2026-12-30. Atsevišķs Worker `routelab-tests`; ieeja ar to pašu piekļuves frāzi.
+
+- Izvieto tikai `.github/workflows/routelab-env.yml` no zara `claude/project-thread-vvah3j`. Citas vides un publisko versiju tas neaiztiek.
+- `TEST_ENV=lab`: savs `test-env/lab/wrangler.json` un sākumlapa, sava datu glabātuve, iebūvētais serveris, bez V2 un bez RouteDemo tāfeles. Dzinēja krātuvi tikai lasa.
+- Pārbaude: `route-lab.cjs` pirms izvietošanas, tad `smoke.mjs` un tas pats tests pret izvietoto adresi.
+- Atslēgšana: izdzēst darbplūsmu un Worker `routelab-tests`.
+
 ## Cloudflare dienas limits
 
 Bezmaksas plānā ir 100 000 pieprasījumu dienā, un to skaita arī par katru lapas failu, jo viss iet caur piekļuves pārbaudi. Kad limits iztērēts, visa vide līdz 00:00 UTC atbild 429, arī īpašniekam. Tāpēc:

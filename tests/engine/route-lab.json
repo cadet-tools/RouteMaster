@@ -1,0 +1,8 @@
+{
+  "module": "RouteLab",
+  "needs": ["createMap", "createInstruments", "createProject", "openFile", "calibrate", "calibrateScale", "checkInstruments", "simulations", "simulatedGridFor", "measureRoute", "simulateRoute", "placeToLatLng", "toGrid", "toMgrs"],
+  "wants": ["scales.readerForScale", "cartography.symbolSets", "cartography.searchSymbols", "cartography.symbolPicture"],
+  "instruments": ["compass", "coordinateScale", "ruler", "protractor"],
+  "env": { "ROUTE_LAB": "1" },
+  "tests": ["tests/route-lab.cjs", "tests/route-lab-guide.cjs", "tests/sync-merge.cjs"]
+}

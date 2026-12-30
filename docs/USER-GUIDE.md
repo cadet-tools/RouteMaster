@@ -72,6 +72,9 @@ Statusi ir skaidroti [plānā](ROUTE-ROADMAP.md). Šeit papildus: **Testa vidē*
 | 21 | Ja kaut kas nestrādā: kamera, internets, kods, karte | visi | Publicēts |
 | 22 | Mērījumi ar kompasu, koordinātu noteicēju, lineālu un kalkulatoriem ārpus uzdevuma | RouteTools | Izstrādāts, gaida aprobāciju |
 | 23 | Stunda uz tāfeles vai projektora ar karti, teoriju un demonstrāciju | RouteDemo | Izstrādāts, gaida aprobāciju |
+| 24 | Topogrāfijas treniņš: uzdot (arī ar Studio karti), saņemt, salīdzināt, pāriet uz formālo pārbaudi; piekļuves koda paraugs | RouteLab | Izstrādāts, gaida aprobāciju |
+
+24 ir nodaļā «Teorija un tāfele» (3 scenāriji latviski un angliski) un redzams tikai būvē ar `ROUTE_LAB=1`. Dalībniekam vadītāja ceļvedi nerāda: RouteLab galvenē ir sava poga «Ceļvedis» ar pieciem soļiem. / Scenario 24 (assign, receive and compare training, go to the formal check, access code prototype) is in “Theory and board”; participants have their own five-step guide in the RouteLab header.
 
 22 un 23 ir nodaļā «Teorija un tāfele» (9 scenāriji latviski un angliski: kompass un bloķēšana, koordinātas, kalkulatori, tāfeles iekārtošana, karte tāfelē, instrumenti un maršruts, mācību tēma un atgriešanās, ģenerēts uzdevums). Tos rāda tikai būvē, kurā šie moduļi ir (`built` failā `content.js` ieraksta būve); citur «RouteDemo» paliek pie plānotā. Soļi iet arī uz pogām tāfeles rāmī (`board>`).
 

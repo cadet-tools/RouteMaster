@@ -83,7 +83,7 @@ Pārtrauktā līnija ir vienreizēja pirmkoda vai satura pārņemšana, nevis sa
 | RouteMap Studio | Karšu bibliotēka, piesaiste, KP, maršruti, noformējums, druka, izdotas versijas, nodošana citiem | Publicēts; testa vidē: kalibrēšana pret tiešsaistes karti, tikai mērogs, simulētais režģis, plānotājs, kartes maiņa, režģa laukums, karte lapā, printera testa lapas | `apps/map` |
 | RouteTools | Kompass, koordinātu noteicējs, lineāls, transportieris, kalkulatori; brīvi un iegulti citos moduļos | Instrumenti publicēti RouteWrite kartē; atsevišķs modulis izstrādāts, gaida aprobāciju | dzinējs; `apps/route-tools` |
 | RouteDemo | Instruktora tāfele un projektors: visa V2 tāfeles pieredze un V1/V2 materiāli | Izstrādāts, gaida aprobāciju ([stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md)) | `apps/demo`; tāfele ir privāta būve no V2 `v2/` |
-| RouteLab | Individuāli un piešķirti treniņi ar ģenerētiem uzdevumiem un skaidrojumiem | Plānots; ir zīme un vieta saskarnē | priekšlikums `apps/lab` |
+| RouteLab | Individuāli un piešķirti treniņi ar ģenerētiem uzdevumiem un skaidrojumiem | Izstrādāts zarā, gaida aprobāciju ([stāvoklis](ROUTELAB-STATUS.md)) | `apps/lab`, `apps/lab-lead` |
 | RouteGo | Orientēšanās dabā: distance, KP, atzīmes, laiks, darbs bez tīkla | Plānots; ir zīme un vieta saskarnē | priekšlikums `apps/go` |
 | RouteAction | Uzdevums, jautājums, darbība vai stāsta solis pēc ierašanās vai cita notikuma | Plānots | priekšlikums `apps/action` |
 | Lietotāja ceļvedis | Viena pamācība visiem rīkiem: lauks «Ko gribi izdarīt?», scenāriji pa blokiem, vadīšana pa īstajām pogām, dokuments | Testa vidē, gaida aprobāciju ([USER-GUIDE.md](USER-GUIDE.md)) | `apps/guide` |
@@ -155,7 +155,7 @@ Pavēles distance ar QR: S → KP1 → KP2 → F. Atzīmes glabā ierīcē, darb
 
 ### 2B. RouteTools, RouteDemo, RouteLab
 
-Stāvoklis 2026-12-28: 1. un 3. punkts izstrādāts zarā `claude/project-thread-8yfqub`, gaida praktisko aprobāciju ([ROUTETOOLS-ROUTEDEMO-STATUS.md](ROUTETOOLS-ROUTEDEMO-STATUS.md)). RouteLab pati lapa vēl nav sākta; ģeneratori un uzdevuma formāts tai ir gatavi.
+Stāvoklis 2026-12-28: 1. un 3. punkts izstrādāts zarā `claude/project-thread-8yfqub`, gaida praktisko aprobāciju ([ROUTETOOLS-ROUTEDEMO-STATUS.md](ROUTETOOLS-ROUTEDEMO-STATUS.md)). RouteLab pamatfunkcijas izstrādātas zarā `claude/project-thread-vvah3j` ([ROUTELAB-STATUS.md](ROUTELAB-STATUS.md)).
 
 1. V2 instrumenti un tāfele ar V1/V2 repozitorijā esošajiem materiāliem kā RouteDemo.
 2. Viena kopīga tēma: demonstrācija RouteDemo un ģenerēts individuāls treniņš RouteLab. Priekšlikums ir «Mērogs un attālumi», jo tam jau ir ģenerators.

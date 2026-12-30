@@ -1,5 +1,28 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · RouteLab: Studio karte, RouteWrite pārbaude, nosūtīšana (zars `claude/project-thread-vvah3j`)
+
+- **Studio karte uzdevumos**: vadītājs izvēlas karti un vietu; uzdevums nes savu attēlu ar kontrolsummu, tāpēc vēlākas izmaiņas Studio izdotu darbu neskar.
+- **Pāreja uz formālo pārbaudi**: kurš treniņu apguvis, kartīte RouteCards, RouteWrite saite dalībniekam. Treniņa punktus pārbaudē neieskaita.
+- **Nosūtīšana caur internetu** ar esošo iesūtni, serveri nemainot; servera laiks atklāj nokavētu darbu. Kas vajadzīgs īstai termiņu kontrolei: [ROUTELAB-SERVER.md](ROUTELAB-SERVER.md).
+- **Kontrolēta darba datne**: izņemtas arī pielaides, punkti, grūtība, tēmu izvēle un kartes vieta. Agrāk izdotās datnes paliek derīgas.
+- **Testa adrese** `routelab-tests`, automātiska izvietošana pēc pārbaudēm.
+- **Tests**: `route-lab.cjs` (jaunas daļas `maps`, `remote`), RouteLab ceļvedī Studio karte un pāreja uz formālo pārbaudi. Pārbaudīts ar dzinēju 0.32.0 un vietējā būvē ar 0.41.1.
+- **Atvērts**: dzinēja 0.41.1 pārņemšana, praktiskā aprobācija.
+
+## 2026-12-29 · RouteLab: pamatfunkcionalitāte (zars `claude/project-thread-vvah3j`)
+
+Virs RouteTools un RouteDemo zara (`f0aa968`); publiskajā būvē nav, ieslēdz tikai `ROUTE_LAB=1`. Stāvoklis, riski un aprobācijas instrukcija: [ROUTELAB-STATUS.md](ROUTELAB-STATUS.md).
+
+- **Dalībniekam**: deviņas tēmas, 19 ģeneratori, mācīšanās, treniņš, pašpārbaude, darbs kartē ar instrumentiem, progress, ceļvedis, bezsaiste.
+- **Vadītājam**: noteikumi un profili, pielaides katram uzdevumu veidam (īpašnieka lēmums: tās ir noklusējumi), izdošana, saņemšana RouteMaster, salīdzinājums, CSV, piekļuves koda paraugs.
+- **Kontrolēts darbs**: dalībnieka datnē nav atbilžu; vērtē vadītāja ierīce.
+- **Tests** `tests/route-lab.cjs`; ceļvedī trīs scenāriji.
+- **Apzīmējumi**: pārņemta kopīgā LĢIA bibliotēka (`00f26b2`), trīs jauni uzdevumu veidi, vadītājs izvēlas sistēmu un grupas.
+- **Kopīgais dzinējs** (2026-12-30): noteicēja mērogu maina dzinējs, ja tajā ir `setReader`; jauns instruments dalībniekam neparādās bez vadītāja atzīmes. `route-lab` iziet ar 0.32.0 un vietēji ar 0.39.1; `engine.lock.json` nav mainīts.
+- **Studio apzīmējumi**: pārņemts adapteris (`d484889`). Izdotā uzdevumā ir komplekta kontrolzīme, un vadītāja ierakstā paliek zīmju saraksts bez zīmējumiem, tāpēc RouteMaster vērtē arī bez kartes dzinēja. Pārbaudīts ar dzinēju 0.32.0 un vietējā būvē ar 0.38.0; dzinējs nav mainīts.
+- **Atvērts**: citas apzīmējumu sistēmas, Studio karte uzdevumā, praktiskā aprobācija.
+
 ## 2026-12-30 · Vienots dzinējs: versijas pārbaude un pieņemšana (zars `claude/project-thread-8yfqub`)
 
 - **Jauns process** ([ENGINE-CHECK.md](ENGINE-CHECK.md)): V2 `engine-trial.mjs` uzbūvē, `scripts/engine-check.mjs` pārbauda un tikai pēc visu moduļu testiem pieņem. Moduļi pieslēdzas ar `tests/engine/<modulis>.json`. `routedemo-env.yml` mainītu dzinēju pārbauda pirms izvietošanas.

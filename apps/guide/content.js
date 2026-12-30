@@ -15,7 +15,7 @@ const routeGuideContent = (() => {
         ['run', 'Nodarbība', 'Session', 'Sāc uzdevumu klātienē vai attālināti un tiec galā ar apturētu darbu.', 'Start the task in person or remotely and handle a stopped work.'],
         ['results', 'Rezultāti', 'Results', 'Saņem darbus, pārskati, apstiprini un parādi dalībniekiem.', 'Receive, review, approve and show the results.'],
         ['data', 'Ierīces un dati', 'Devices and data', 'Vairākas ierīces, rezerves kopija un iestatījumi.', 'Several devices, backup and settings.'],
-        ['lesson', 'Teorija un tāfele', 'Theory and board', 'Instrumenti, kalkulatori, tāfele un mācību tēmas.', 'Instruments, calculators, the board and learning topics.'],
+        ['lesson', 'Teorija un tāfele', 'Theory and board', 'Instrumenti, kalkulatori, tāfele, mācību tēmas un treniņi.', 'Instruments, calculators, the board, learning topics and training.'],
         ['trouble', 'Ja kaut kas nestrādā', 'If something does not work', 'Biežākās situācijas un ko darīt.', 'Common situations and what to do.']
     ].map(([id, lv, en, aboutLv, aboutEn]) => ({ id, name: [lv, en], about: [aboutLv, aboutEn] }));
 
@@ -334,6 +334,35 @@ const routeGuideContent = (() => {
                 s('m:settings', '#master-profile [name=name]', 'fill', 'Ieraksti savu vārdu un uzvārdu.', 'Enter your name.', 'Pēc tā rīks pārbauda, vai dalībnieks izvēlējies pareizo vadītāju.', 'The tool uses it to check that the participant chose the right instructor.'),
                 s('m:settings', '#desktop-on || #desktop-state', 'see', 'Ieslēdz paziņojumus datorā.', 'Turn on computer notifications.', 'Tad par jaunu darbu vai incidentu uzzini arī tad, kad strādā citā logā.', 'You then hear about a new work or incident even while using another window.'),
                 s('m:settings', '#language-pref', 'see', 'Šeit maini valodu un izskatu.', 'Change the language and appearance here.', 'Izvēle attiecas uz visiem Route rīkiem šajā pārlūkā.', 'It applies to all Route tools in this browser.')
+            ] },
+
+        { id: 'lab-assign', block: 'lesson', tool: 'RouteLab', title: ['Uzdod topogrāfijas treniņu', 'Assign a topography training'],
+            goal: ['Dalībniekiem būs saite ar treniņu, un tu redzēsi viņu rezultātus.', 'The participants will have a link to the training and you will see their results.'],
+            words: 'treniņš treniņu trenēties vingrinājums vingrinājumi ģenerēt topogrāfija topogrāfijas pašpārbaude pielaide pielaides', wordsEn: 'training practice practise exercise exercises generate topography tolerance',
+            steps: [
+                s('b:new', '#lead-profile', 'fill', 'Izvēlies profilu.', 'Choose a profile.', 'Profils aizpilda visus noteikumus. Pēc tam katru vari mainīt un saglabāt kā savu profilu.', 'A profile fills in all the rules. You can change each one and save it as your own profile.', DONE),
+                s('b:new', '[name=title]', 'fill', 'Ieraksti nosaukumu.', 'Write a title.', 'To redz dalībnieks. Blakus vari izvēlēties aktivitāti, grupu un termiņu.', 'The participant sees it. Next to it you can choose the activity, group and deadline.'),
+                s('b:new', '[name=count]', 'fill', 'Ieraksti uzdevumu skaitu.', 'Write the number of tasks.', 'Zem tā ir grūtība, režģis un kartes mērogi. Blakus izvēlies tēmas.', 'Below are the difficulty, grid and map scales. Choose the topics next to it.'),
+                s('b:new', '[name=areaMap]', 'see', 'Vari izvēlēties savu karti no RouteMap Studio.', 'You can choose your own map from RouteMap Studio.', 'Uzdevumi ar instrumentiem tad būs ietvarā, ko kartē novieto ar klikšķi. Studio karte nemainās, un darbu nodod kā datni.', 'The tasks with instruments are then inside a frame that you place with a click. The Studio map does not change and the work is handed over as a file.'),
+                s('b:new', '.lab-exact summary', 'see', 'Pielaidi vari noteikt katram uzdevumu veidam.', 'You can set the tolerance for each kind of task.', 'Tukšs lauks atstāj noklusējumu. Milimetrus kartē pārrēķina pēc mēroga.', 'An empty field keeps the default. Millimetres on the map are converted by the scale.'),
+                s('b:new', '[data-issue]', 'click', 'Nospied «Sagatavot darbu».', 'Press “Prepare the work”.', 'Noteikumi tiek saglabāti kopā ar darbu un vairs nemainās.', 'The rules are saved with the work and do not change any more.'),
+                s('b:task', '[data-copy]', 'see', 'Nodod dalībniekiem saiti vai QR kodu.', 'Give the participants the link or the QR code.', 'Konta dalībniekam nevajag. Pēc darba viņš tev nodod QR kodu, tekstu vai datni.', 'The participant needs no account. After the work they hand you a QR code, a text or a file.', DONE)
+            ] },
+        { id: 'lab-receive', block: 'lesson', tool: 'RouteLab', title: ['Saņem un salīdzini treniņu rezultātus', 'Receive and compare training results'],
+            goal: ['Redzēsi katra dalībnieka kļūdas un to, kuras tēmas grupai jāatkārto.', 'You will see each participant’s mistakes and which topics the group has to repeat.'],
+            words: 'saņemt treniņa rezultāts rezultāti salīdzināt tēmas kļūdas atkārtot formālā pārbaude routelab', wordsEn: 'receive training results compare topics mistakes repeat formal check routelab',
+            steps: [
+                s('b:receive', '#lead-result', 'fill', 'Ielīmē dalībnieka tekstu.', 'Paste the participant’s text.', 'Vairākus liec katru savā rindā. QR kodu ar kameru nolasa RouteMaster sadaļā «Iesniegumi».', 'Put each one on its own line. A QR code is read with the camera in RouteMaster under “Submissions”.'),
+                s('b:receive', '[data-take]', 'see', 'Nospied «Saņemt».', 'Press “Receive”.', 'Tas pats rezultāts otrreiz neko nepievieno. Darbam jābūt izdotam šajā ierīcē.', 'The same result a second time adds nothing. The work must have been issued on this device.'),
+                s('b:tasks', '[data-task]', 'click', 'Atver darbu sarakstā.', 'Open the work in the list.', 'Tur ir rezultātu tabula, tēmu salīdzinājums, CSV un atkārtots treniņš vājākajām tēmām.', 'There is a table of results, a comparison of topics, CSV and a repeat training for the weakest topics.'),
+                s('b:task', '#lead-formal', 'see', 'Pāreju uz formālo pārbaudi atradīsi apakšā.', 'The step to the formal check is at the bottom.', 'Redzi, kurš treniņu apguvis, izveido kartīti RouteCards un ielīmē tās RouteWrite saiti. Treniņa punktus pārbaudē neieskaita.', 'See who has mastered the training, make a card in RouteCards and paste its RouteWrite link. Training points do not count in the check.', DONE)
+            ] },
+        { id: 'lab-access', block: 'lesson', tool: 'RouteLab', title: ['Izmēģini piekļuves kodu ar termiņu', 'Try an access code with a term'],
+            goal: ['Būs kods, ko vari pagarināt vai atsaukt. Tas ir paraugs, nevis aizsardzība.', 'You will have a code that you can extend or revoke. It is a prototype, not protection.'],
+            words: 'piekļuve piekļuves kods termiņš pagarināt atsaukt dienas routelab', wordsEn: 'access code term extend revoke days routelab',
+            steps: [
+                s('b:access', '[name=days]', 'fill', 'Ieraksti dienu skaitu.', 'Write the number of days.', 'Termiņš sākas no pirmās atvēršanas vai uzreiz, kā izvēlies blakus.', 'The term starts from the first opening or right away, as you choose next to it.'),
+                s('b:access', '[data-grant-new]', 'click', 'Nospied «Izveidot kodu».', 'Press “Make a code”.', 'Termiņu pašlaik pārbauda tikai ierīce. Īstai lietošanai vajag serveri.', 'Only the device checks the term now. Real use needs a server.', DONE)
             ] },
 
         { id: 'tools-compass', block: 'lesson', tool: 'RouteTools', title: ['Atver kompasu, pagriez un nofiksē', 'Open the compass, turn it and lock it'],

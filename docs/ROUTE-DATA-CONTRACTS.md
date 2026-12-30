@@ -190,3 +190,27 @@ Visi ir ar `v: 1`, tikai šajā ierīcē, bez dalībnieku datiem un bez Drive si
 | `route-suite:v1:learning:progress` | Labākais pašpārbaudes rezultāts katrai tēmai |
 
 RouteDemo saites: `routedemo/#topic=<topicId>` atver tēmu, `routedemo/#karte=…` tiešsaistes kartes vietu; `learning/?topic=<id>&part=theory|demo|examples|practice|test&embed=1` rāda tēmu bez galvenes (tā to iegulda RouteDemo un var iegult RouteLab); `routetools/#tool=<id>` un `#calc=<id>` atver instrumentu vai kalkulatoru.
+
+## 5. RouteLab ieraksti
+
+Izstrādāts zarā `claude/project-thread-vvah3j`; formāti ir **priekšlikums**, līdz pieņem `L8`. Loģika: `apps/lab/model.js`.
+
+| Ieraksts | Kur | Saturs |
+|---|---|---|
+| `lab.exercise` | sesijā un rezultātā | kā 2. sadaļā; klāt neobligāts `params` (`level`, `scales`, `sim`, `area`): sēkla, versija un `params` kopā dod to pašu uzdevumu |
+| `lab.task` | saite `#lab=` vai datne `.routelab` | `id`, `revision`, `title`, `rules` (arī `symbols {system, version, categories, mark}`; `mark` ir Studio komplekta satura kontrolzīme), `rulesId` (noteikumu kontrolsumma), `activity`, `group`, `from`, `until`, `ek` (publiskā atslēga), `access`, `ib` (RouteMaster iesūtnes numurs), `next` (RouteWrite saites daļa `#task=`, `#c=` vai `?c=`); kontrolētam darbam `sheets[]`; darbam Studio kartē `area.src` (attēls) |
+| `rules.area` | `lab.task` | Studio kartes apgabals: `id` (attēla SHA-256), `e`, `n` (kreisais apakšējais stūris LKS-92, m), `w`, `h`, `mapScale`, `name`, `credit`. Attēls ir vērsts pret režģa ziemeļiem; ja tā kontrolsumma nesakrīt, darbu neatver |
+| `sheets[]` | tikai kontrolētā darbā | `prompt` un `options` LV un EN, `unit`, `tools`, `spec` (tikai ievades veids), `picture`; atbilžu, sēklas, `given`, pielaižu, punktu, grūtības un kartes vietas nav. `rules` šādā datnē satur tikai norises noteikumus (`publicRules`) |
+| `lab.result` | šifrēts `lab=1&submit=<kods>` | `id`, `task`, `revision`, `rulesId`, `activity`, `group`, `person {id, name}`, `attempt`, laiki, `answers[]` ar visiem mēģinājumiem, instrumentiem, noteicēja mērogu un padomiem; ierīces vērtējuma nav |
+| `lab.summary` | saite `#summary=` | tikai vadītāja atļautais: punkti un, ja atļauts, katra uzdevuma stāvoklis; pareizo atbilžu nav |
+| `lab.access` | saite `#access=` | piekļuves paraugs: tēmas, dienas, sākums, beigas, atsaukums |
+
+Atšķirība no agrākā `lab.result` parauga: viens rezultāts ir viss darba mēģinājums, nevis viens uzdevums. Dubultu saņemšanu atpazīst pēc satura kontrolsummas; tas pats mēģinājums ar citu saturu paliek blakus, un izlemj vadītājs.
+
+| Krātuve (`route-suite:v1:`) | Kas | Kopija un Drive |
+|---|---|---|
+| `lab:session:<id>`, `lab:task:<id>`, `lab:people`, `lab:access`, `lab:ui` | dalībnieka dati | nē, paliek ierīcē; ir lejupielāde |
+| `lab-lead:task:<id>` | izdots darbs, privātā atslēga, kontrolēta darba atbildes | jā, nemainās |
+| `lab-lead:results:<id>` | saņemtie rezultāti; `serverAt` ir laiks, kad darbu saņēma serveris | jā, abu ierīču rezultāti paliek |
+| `lab-lead:profiles`, `lab-lead:desk` | profili, piekļuves kodi | jā, pēc ID |
+| IndexedDB `route-lab` | uzdevumu attēli: `area:<id>`, `sheet:<darbs>:<n>` | nē; vadītājs datni sagatavo ierīcē, kurā darbu izveidoja |
