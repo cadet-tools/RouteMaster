@@ -1,0 +1,91 @@
+# Kopīgā integrācijas testa adrese (docs/TEST-ENV.md, «Kopīgā integrācijas adrese»). Atsevišķs Worker `routemaster-integration-tests`; citas vides neskar.
+name: Kopīgā testa vide
+on:
+  push:
+    branches: [integration/2027-01]
+    paths-ignore: ['docs/**', '**.md', 'handover/**']
+permissions:
+  contents: read
+concurrency:
+  group: integration-env
+env:
+  TEST_ENV: integration
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+jobs:
+  # Visu moduļu testi ar vienu dzinēju. Ja kaut viens neiziet, vidē paliek iepriekšējā versija.
+  test:
+    name: testi (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Studio, modules: '"RouteMap Studio"' }
+          - { name: RouteCards, modules: 'RouteCards' }
+          - { name: RouteWrite un RouteCheck, modules: 'RouteWrite RouteCheck' }
+          - { name: RouteGo un RoutePlay, modules: 'RouteGo RoutePlay' }
+          - { name: RouteTools un RouteDemo, modules: 'RouteTools "RouteDemo un mācības"' }
+          - { name: RouteLab un kopīgā būve, modules: 'RouteLab "Kopīgā būve"' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm install --no-save --no-package-lock playwright@1.58.2
+      # Dzinējs un tāfele paliek tikai šajā darbā: ne artefaktos, ne žurnālā.
+      - name: Testi
+        env:
+          MODULES: ${{ matrix.modules }}
+        run: |
+          node test-env/engine.mjs "$RUNNER_TEMP/engine.js"
+          node test-env/engine.mjs "$RUNNER_TEMP/previous.js" previous
+          node test-env/demo/pack.mjs "$RUNNER_TEMP/board"
+          export ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium)
+          unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID TEST_ENV
+          eval "node scripts/engine.mjs check \"$RUNNER_TEMP/engine.js\" --current \"$RUNNER_TEMP/previous.js\" --board \"$RUNNER_TEMP/board\" $MODULES"
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TEST_PHRASE: ${{ secrets.TEST_PHRASE }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Piekļuves frāze
+        run: '[ "${#TEST_PHRASE}" -ge 12 ] || { echo "::error::TEST_PHRASE jābūt vismaz 12 zīmēm."; exit 1; }'
+      - name: Būve
+        run: |
+          node test-env/engine.mjs "$RUNNER_TEMP/engine.js"
+          node test-env/demo/pack.mjs "$RUNNER_TEMP/board"
+          ROUTE_DEMO_PACK="$RUNNER_TEMP/board" node test-env/build.mjs "$RUNNER_TEMP/engine.js"
+      - name: Izvietošana
+        id: deploy
+        run: |
+          set -o pipefail
+          node -e 'require("fs").writeFileSync(process.argv[1], JSON.stringify({ TEST_PHRASE: process.env.TEST_PHRASE }), { mode: 0o600 })' "$RUNNER_TEMP/secrets.json"
+          npx --yes wrangler@4.177.0 deploy --config test-env/integration/wrangler.json --secrets-file "$RUNNER_TEMP/secrets.json" | tee "$RUNNER_TEMP/deploy.log"
+          echo "url=$(grep -oE 'https://routemaster-integration-tests\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1)" >> "$GITHUB_OUTPUT"
+      - name: Pārbaude tiešsaistē
+        env:
+          EXPECT_COMMIT: ${{ github.sha }}
+          SITE: ${{ steps.deploy.outputs.url }}
+        run: node test-env/smoke.mjs "$SITE"
+      - name: Visi moduļi izvietotajā vidē
+        env:
+          SITE: ${{ steps.deploy.outputs.url }}
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          export ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium)
+          failed=0
+          for test in family route-tools route-demo route-lab play-flow; do node test-env/run-test.cjs "$SITE" "tests/$test.cjs" || { echo "::error::$test"; failed=1; }; done
+          exit $failed

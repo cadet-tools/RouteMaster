@@ -63,6 +63,17 @@ flowchart LR
 - Pārbaude: `route-lab.cjs` pirms izvietošanas, tad `smoke.mjs` un tas pats tests pret izvietoto adresi.
 - Atslēgšana: izdzēst darbplūsmu un Worker `routelab-tests`.
 
+## Kopīgā integrācijas adrese
+
+<https://routemaster-integration-tests.cadet-latvia.workers.dev>, īpašnieka atļauja 2026-12-30. Atsevišķs Worker `routemaster-integration-tests`; ieeja ar to pašu piekļuves frāzi. Te visi moduļi ir vienā būvē: kopīgā aprobācija notiek šeit.
+
+- Izvieto tikai `.github/workflows/integration-env.yml` no zara `integration/2027-01`. Citas vides un publisko versiju tas neaiztiek.
+- `TEST_ENV=integration`: savs `test-env/integration/wrangler.json` un sākumlapa ar saitēm uz visiem moduļiem, sava datu glabātuve, iebūvētais serveris. V2 zem `/v2/` ir tā pati Studio V2 testa versija (tikai lasa).
+- Vispirms sešos paralēlos darbos iziet visu moduļu testi (`engine.mjs check`) un `tests/family.cjs`; izvieto tikai, ja izdevās visi. Pēc tam `smoke.mjs` un pieci moduļu ceļi izvietotajā vidē.
+- Dzinēju un tāfeli ņem no privātajām krātuvēm pēc `engine.lock.json` un `demo.lock.json`. Tāfeli tur ieliek privātā repozitorija darbplūsma `route-demo-pack.yml` no zara `integration/2027-01`.
+- Google sinhronizācija tur nestrādā, jo adrese nav Google klientā. Divu ierīču apvienošanu pārbauda testi.
+- Atslēgšana: izdzēst darbplūsmu un Worker `routemaster-integration-tests`.
+
 ## Cloudflare dienas limits
 
 Bezmaksas plānā ir 100 000 pieprasījumu dienā, un to skaita arī par katru lapas failu, jo viss iet caur piekļuves pārbaudi. Kad limits iztērēts, visa vide līdz 00:00 UTC atbild 429, arī īpašniekam. Tāpēc:

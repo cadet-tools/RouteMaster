@@ -1,0 +1,51 @@
+{
+  "module": "Kopīgā integrācija",
+  "repository": "cadet-tools/RouteMaster",
+  "branch": "integration/2027-01",
+  "commit": "9e82a50",
+  "pr": "nav; `main` ir atsevišķs īpašnieka lēmums",
+  "engine": "0.42.0",
+  "dependsOn": [
+    "Studio, RouteGo, RoutePlay, RouteTools, RouteDemo un RouteLab zari",
+    "kopīgais dzinējs un RouteDemo tāfele"
+  ],
+  "testEnvironment": {
+    "url": "https://routemaster-integration-tests.cadet-latvia.workers.dev",
+    "start": "Push uz integration/2027-01 bez [skip ci]; testē un izvieto darbplūsma «Kopīgā testa vide». Izmaiņas tikai dokumentos neizvieto"
+  },
+  "access": [
+    "Rakstīšana repozitorijā RouteMaster (īpašnieks)",
+    "Lasīšana privātajā repozitorijā virtual-compass-v2 (īpašnieks): bez tā nevar uzbūvēt dzinēju",
+    "Testa vides piekļuves frāze (īpašnieks); GitHub darbplūsmās tā jau ir kā noslēpums"
+  ],
+  "status": "docs/INTEGRATION-PLAN.md",
+  "done": [
+    "Visi moduļu zari apvienoti, viena būve ar visiem moduļiem",
+    "Dzinējs 0.42.0 un tāfele visiem reizē",
+    "Kopīgais tests tests/family.cjs un kopīgā testa vide"
+  ],
+  "open": [
+    "Īpašnieka kopīgā aprobācija",
+    "Moduļu zaru vēlāko labojumu pārņemšana ar git merge",
+    "Publicēšana uz main: tikai ar atsevišķu īpašnieka atļauju"
+  ],
+  "knownIssues": [
+    "Nav pārbaudīts uz īsta telefona, papīra un projektora",
+    "engine.mjs back uz 0.41.1 šeit neder: mācību materiāliem vajag 0.42.0 (skat. INTEGRATION-PLAN, «Atgriešana»)"
+  ],
+  "tests": [
+    {
+      "command": "node scripts/engine.mjs check <engine.js>",
+      "result": "53 no 53 ar 0.42.0",
+      "date": "2026-12-30"
+    },
+    {
+      "command": "gh workflow run routecheck-baseline.yml --ref claude/project-thread-ahz3y2 -f suite=full",
+      "result": "sekmīgs, 9e82a50, visi pieci darbi (https://github.com/cadet-tools/RouteMaster/actions/runs/52806700262)",
+      "date": "2026-12-30"
+    }
+  ],
+  "next": "Izlasīt Issue 100 jaunos komentārus par kopīgo vidi; kļūdu nodot moduļa zaram vai, ja tā radusies no savienošanas, labot šeit",
+  "work": "active",
+  "updated": "2026-12-30"
+}

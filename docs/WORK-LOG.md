@@ -1,5 +1,14 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · Kopīgā integrācija sākta (zars `integration/2027-01`)
+
+- **Īpašnieka atļauja** 2026-12-30. Jauns zars no Studio 5.19.536; aģentu zari, viņu vides un `main` nav mainīti. Kas un no kura commit apvienots: [INTEGRATION-PLAN](INTEGRATION-PLAN.md).
+- **Viena būve ar visiem moduļiem** un viens dzinējs 0.42.0 kopā ar RouteDemo tāfeli. RoutePlay un RouteGo `go.result` atšķirība vairs nav: abos zaros `apps/go` bija vienāds.
+- **Izņemts**: RouteLab pagaidu mērogošana dzinējam 0.32.0 (`stretch`), vecais `engine-check.mjs` un `tests/engine/*.json`.
+- **Jauns tests** `family.cjs`: trīs moduļu rezultāti vienam vadītājam no izdošanas līdz skaitītājam, viena kopija tukšā ierīcē, divu ierīču apvienošana bez zudumiem un jautājumiem, pilnā dzēšana.
+- **Jauna testa vide** `routemaster-integration-tests` ([TEST-ENV](TEST-ENV.md)); izvieto tikai pēc visu moduļu testiem sešos paralēlos darbos.
+- **Pārbaudīts ar roku**: 19 lapas datorā un telefonā, latviski un angliski, bez kļūdām un horizontālas pārplūdes.
+
 ## 2026-12-30 · RouteLab: darba pārņemšanas sistēma (zars `claude/project-thread-vvah3j`)
 
 - No Studio `92ce0fd` bez izmaiņām pārņemts `scripts/handover.mjs`, tests, darbplūsma un [HANDOVER.md](HANDOVER.md); `AGENTS.md` rindkopa «Pārņemšana». RouteLab kartīte: `handover/route-lab.json`.

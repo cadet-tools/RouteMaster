@@ -46,8 +46,8 @@ Tests, kas neko neizvada, skaitās neizgājis. Pašu mehānismu (pieņem, noraid
 
 | Versija | Commit privātajā repozitorijā | SHA-256 | Loma |
 |---|---|---|---|
-| **0.41.1** | `0b9115e` | skat. `engine.lock.json` | **Koordinētā versija, ko pārņem visi moduļi** |
-| 0.42.0 | `7767c94` | `f2a714bd3ce52d6bc00c59a4f35db7857e497fb67c2b6396424a15c97d91289a` | Fiksēts kandidāts: 0.41.1 un instrumentu attēli ārpus kartes. Vajadzīgs tikai RouteTools, RouteDemo un RouteLab mācību materiāliem |
+| 0.41.1 | `0b9115e` | `7976dc8b202d9102ee453fd4808db2a0600932765bfba87e9af9395641645556` | Studio testa vide un atsevišķie moduļu zari |
+| **0.42.0** | `7767c94` | `f2a714bd3ce52d6bc00c59a4f35db7857e497fb67c2b6396424a15c97d91289a` | **Kopīgais integrācijas zars: visi moduļi reizē.** 0.41.1 un instrumentu attēli ārpus kartes. Tāfele `b92c50a2…` no tā paša dzinēja |
 
 Privātajā krātuvē ir katra būve pēc SHA-256, tāpēc jebkuru versiju var paņemt vēlreiz: `node test-env/engine.mjs <fails>` dod to, kas ir `engine.lock.json`, ar `newest` jaunāko.
 
@@ -81,14 +81,15 @@ Viena komanda ir `scripts/engine.mjs`. RoutePlay (`engine-update.mjs`, `engine-s
 
 Katrs zars versiju pārņem pats, savā laikā; vecās būves krātuvē paliek, tāpēc citi neapstājas.
 
-## Gatavība (2026-12-30, koordinētā versija 0.41.1)
+## Gatavība (2026-12-30, integrācijas zars)
 
 | Modulis | Dzinējs | Ko lieto |
 |---|---|---|
-| Virtual Compass V2 | 0.41.1, vienmēr no tā paša commit | Viss reģistrs, visa vadība |
-| RouteMap Studio | 0.41.1 | Karte, kalibrēšana, mērogi, druka, apzīmējumi; instrumentus kartē nerāda |
-| RouteCards | 0.41.1 | Instrumentu saraksts vadītāja izvēlei, mērogi |
-| RouteWrite | 0.41.1 | Karte, visi atļautie instrumenti, izskats, metodes |
-| RouteCheck | 0.41.1 | Dzinēju tieši nelieto; testi sargā datu ķēdi līdz vērtējumam |
-| RouteGo, RouteTools, RouteDemo, RouteLab | 0.32.0 savos zaros | Pārņem paši pēc kārtības augstāk |
-| RoutePlay | 0.32.0 savā zarā | Kompasa skalu `compassDial` jau lieto; pārņem pats |
+| Virtual Compass V2 | 0.42.0, vienmēr no tā paša commit | Viss reģistrs, visa vadība |
+| RouteMap Studio | 0.42.0 | Karte, kalibrēšana, mērogi, druka, apzīmējumi; instrumentus kartē nerāda |
+| RouteCards | 0.42.0 | Instrumentu saraksts vadītāja izvēlei, mērogi |
+| RouteWrite | 0.42.0 | Karte, visi atļautie instrumenti, izskats, metodes |
+| RouteCheck | 0.42.0 | Dzinēju tieši nelieto; testi sargā datu ķēdi līdz vērtējumam |
+| RouteGo, RoutePlay | 0.42.0 | Karte, kompasa skala, mērogi, uzdevumu instrumenti |
+| RouteTools, RouteDemo, mācības | 0.42.0 | Visi instrumenti, tāfele ar to pašu dzinēju, instrumentu attēli |
+| RouteLab | 0.42.0 | Karte, instrumenti, noteicēja mērogs ar `setReader` |

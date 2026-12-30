@@ -1,8 +1,23 @@
 # RouteMaster saimes kopīgās integrācijas plāns
 
-**Stāvoklis (2026-12-30):** plāns gatavs, **nekas nav apvienots**. Sākt drīkst tikai pēc īpašnieka atļaujas. Tehniskais koordinators: kas uztur Studio zaru (pašlaik Studio aģents; pārņem pēc [HANDOVER](HANDOVER.md)). Norises žurnāls: [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100).
+**Stāvoklis (2026-12-30):** īpašnieks atļāva sākt («Sākt integrāciju»). **Visi moduļi ir apvienoti zarā `integration/2027-01`**, pašreizējais solis un nākamais uzdevums ir kartītē `handover/integration.json`. Aģentu zari, viņu testa vides, Studio testa vide un `main` nav mainīti. Tehniskais koordinators: kas uztur Studio zaru (pārņem pēc [HANDOVER](HANDOVER.md)). Norises žurnāls: [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100).
 
-Konflikti zemāk nav minēti: tie ir no izmēģinājuma apvienošanas lokālā kopijā, kas nekur nav nosūtīta un ir izdzēsta.
+| Solis | Avots | Commit integrācijas zarā |
+|---|---|---|
+| Pamats: Studio 5.19.536 | `42c4607` | – |
+| RouteGo | `52f85a9` | `f604419` |
+| RoutePlay | `0e3d9af` | `072fdad` |
+| RouteTools, RouteDemo, mācības | `a91ac03`, tad `444db61` | `e2f5466` un nākamais |
+| RouteLab | `26cdffb` | `124b51b` |
+| Dzinējs 0.42.0 un tāfele visiem reizē | `7767c94`; tāfele `b92c50a2…` | skat. `engine.lock.json` vēsturi |
+
+Privātajā repozitorijā tāds pats zars `integration/2027-01` satur dzinēju 0.42.0, V2 un RouteDemo tāfeli kopā. 1.–4. sadaļa zemāk ir plāns, pēc kura tas darīts.
+
+**Labojumi integrācijas laikā.** Moduļa kļūdu labo moduļa zarā, ne šeit; koordinators to pārņem ar `git merge origin/<zars>`. Šeit labo tikai to, kas rodas no savienošanas.
+
+**Atgriešana.** Pirms aprobācijas pietiek neizvietot: Studio un moduļu vides ir neskartas. Vienu moduli izņem ar `git revert -m 1 <commit>`. Dzinēju kopā ar tāfeli atgriež ar Git (`engine.lock.json` un `demo.lock.json` no commit pirms pieņemšanas), jo mācību materiāliem vajag 0.42.0 un 0.41.1 tāfeles paka nav būvēta.
+
+Konflikti zemāk ir no izmēģinājuma apvienošanas pirms sākuma.
 
 ## 1. Kas ir ko apvienot
 
@@ -79,7 +94,7 @@ Izmēģinājuma apvienošana pirms sākuma jāatkārto, jo zari ir mainījušies
 
 ## 5. Vienotā testa vide
 
-- Viens jauns Worker `routemaster-integration-tests` no `test-env/worker.mjs`: tā pati piekļuves frāze, tas pats servera atdarinājums, atsevišķa datu glabātuve, V2 zem `/v2/`. Esošās četras aģentu vides paliek neskartas.
+- Viens jauns Worker `routemaster-integration-tests` no `test-env/worker.mjs`: tā pati piekļuves frāze, tas pats servera atdarinājums, atsevišķa datu glabātuve, V2 zem `/v2/`. Esošās četras aģentu vides paliek neskartas. Izveidota: [TEST-ENV](TEST-ENV.md), «Kopīgā integrācijas adrese».
 - Viena būve ar visiem slēdžiem: `ROUTE_MAP=1`, `ROUTE_TOOLS_DEMO=1`, `ROUTE_LAB=1`, `ROUTE_PLAY_DEMO=1`. RouteGo slēdža nevajag.
 - Viens dzinējs visai vietnei no `engine.lock.json`; RouteDemo tāfele no `demo.lock.json` ar to pašu versiju.
 - Parauga dati tikai izdomāti; `test-env/routego`, `routeplay`, `demo` un `lab` sākuma lapas kļūst par saitēm vienā sākuma lapā.
@@ -94,6 +109,8 @@ Formātus apraksta [ROUTE-DATA-CONTRACTS](ROUTE-DATA-CONTRACTS.md). Integrācij�
 - **Serveris:** `Code.gs` paliek V12. RouteLab priekšlikums (darba atvēršana un laiks serverī bez servera vērtējuma, `docs/ROUTELAB-SERVER.md`) ir derīgs, bet **ne šajā laidienā**: jaunu `Code.gs` īpašniekam jāizvieto ar roku. Nākamo versiju sagatavo Studio vienu visiem, ar vispārīgiem nosaukumiem, lai to var lietot arī RoutePlay; RouteLab dod papildinājumu bez esošo izsaukumu maiņas.
 
 ## 7. Kad integrācija ir pabeigta
+
+Pirmos trīs punktus vienā būvē pārbauda `tests/family.cjs`: kartīte, RoutePlay distance un RouteLab darbs līdz rezultātam, kopīgais skaitītājs, viena kopija tukšā ierīcē, divu ierīču apvienošana un pilnā dzēšana.
 
 - `engine.mjs check` iziet visiem moduļiem vienā būvē.
 - Pilnais cikls strādā katram rezultātu veidam: izsniedz, izpilda, saņem, novērtē, redz RouteMaster skaitītājā un aktivitātē.

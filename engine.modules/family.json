@@ -1,0 +1,9 @@
+{
+  "sites": { "family": { "ROUTE_MAP": "1", "ROUTE_PLAY_DEMO": "1", "ROUTE_TOOLS_DEMO": "1", "ROUTE_LAB": "1" } },
+  "modules": {
+    "Kopīgā būve": {
+      "code": [],
+      "tests": { "family": ["family:url"] }
+    }
+  }
+}
