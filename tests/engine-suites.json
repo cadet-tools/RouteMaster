@@ -1,0 +1,4 @@
+{
+  "go": { "title": "RouteGo", "tests": ["go-model", "go-flow", "go-modes", "go-settings", "go-rules", "go-demo"] },
+  "play": { "title": "RoutePlay", "tests": ["play-model", "play-flow"] }
+}

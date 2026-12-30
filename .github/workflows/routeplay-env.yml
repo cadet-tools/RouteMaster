@@ -37,6 +37,12 @@ jobs:
         run: |
           node test-env/engine.mjs "$RUNNER_TEMP/engine.js"
           node test-env/build.mjs "$RUNNER_TEMP/engine.js"
+      # Visi moduļu testi pirms izvietošanas: ja kāds neiziet, adresē paliek iepriekšējā versija.
+      - name: Moduļu testi ar šo dzinēju
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          export ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium)
+          env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID -u TEST_PHRASE -u TEST_ENV node scripts/engine-update.mjs "$RUNNER_TEMP/engine.js" --current "$RUNNER_TEMP/engine.js"
       - name: Izvietošana
         id: deploy
         run: |
@@ -54,6 +60,5 @@ jobs:
         env:
           SITE: ${{ steps.deploy.outputs.url }}
         run: |
-          npm install --no-save --no-package-lock playwright@1.58.2
           export ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium)
           for test in play-flow go-flow go-modes go-settings go-rules; do node test-env/run-test.cjs "$SITE" "tests/$test.cjs"; done

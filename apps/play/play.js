@@ -112,7 +112,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const point = model.nextIndex(task, run), known = task.r.showNext && point >= 0 && task.mp.i?.[task.s[point][1]] >= 0;
         box.append(...[h('div', { class: 'row play-mapbar' }, button(full ? t('Samazināt', 'Smaller') : t('Pa visu ekrānu', 'Full screen'), () => { full = !full; draw(); }, '', { 'data-map': 'full' }), button(t('Visa karte', 'Whole map'), () => S.view?.fit(), '', { 'data-map': 'fit' }), known && button(t('Nākamais KP', 'Next control'), S.showNextPoint, '', { 'data-map': 'next' }),
             task.r.mapTurn && button(turned ? t('Ziemeļi augšā', 'North up') : t('Pagriezt pēc virziena', 'Turn by direction'), async () => { turned = !turned; if (turned) await compass.start(); draw(); }, '', { 'aria-pressed': String(turned), 'data-map': 'turn' })), turned && h('p', { class: 'muted', id: 'turn-note' }), h('div', { class: 'play-frame' }, canvas), !turned && bar].filter(Boolean));
-        requestAnimationFrame(() => S.showMap(canvas, task, { bar }).then(again));
+        const from = S.current.link && link2.unpack(S.current.link), lost = () => from && h('div', {}, button(t('Lejupielādēt karti', 'Download the map'), () => fetchMap(from), 'primary', { 'data-run': 'mapload' }), h('p', { id: 'map-progress', class: 'muted', role: 'status' }));
+        requestAnimationFrame(() => S.showMap(canvas, task, { bar, lost }).then(again));
         return box;
     }
     const NORTH = () => S.current.task.r.declination;

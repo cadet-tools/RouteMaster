@@ -17,7 +17,7 @@ Datums: 2026-12-29. **Izstrādāts zarā, pārbaudīts pārlūkā un izvietots a
 **Dalībnieks (`/routeplay/`)**
 
 - Atver starta QR, saiti, vairākus QR vai īso kodu; vārds vai komanda; gatavības pārbaude pasaka tikai pārbaudīto.
-- Kartes fails: lejupielāde no vadītāja saites ar progresu vai faila izvēle; kontrolsumma; bez kartes startēt nevar.
+- Kartes fails: lejupielāde no vadītāja saites ar progresu vai faila izvēle; kontrolsumma; bez kartes nevar startēt ne ar pogu, ne zīmi, kodu vai GPS; ja karte pazūd distances laikā, to ielādē kartes skatā.
 - Atzīmes ar QR, rakstītu kodu vai GPS; vājš, vecs vai tāls GPS mērījums netiek piedāvāts. Automātiska GPS atzīme tikai, ja vadītājs to ieslēdzis: trīs derīgi mērījumi pēc kārtas, vismaz 6 sekundes; startu un finišu vienmēr apstiprina pats.
 - Karte: nākamais un apmeklētie punkti, sava vieta, instrumenti, viss ekrāns, griešana pēc telefona virziena, ja atļauta.
 - Kompass: izslēgts, manuālais (dzinēja instruments), automātiskais (telefona sensors) vai abi. Magnētiskie un ģeogrāfiskie ziemeļi ir atsevišķi. Bez sensora datiem virzienu nerāda; GPS kursu par virzienu nelieto.
@@ -52,6 +52,8 @@ Laiku skaita telefons, un tas **nav drošs avots**. Kad ir internets, lapa pie s
 Pārņemtais ar avotiem: [ROUTE-TAKEOVER.md](ROUTE-TAKEOVER.md), 5. sadaļa. Dati un saderība: [ROUTE-DATA-CONTRACTS.md](ROUTE-DATA-CONTRACTS.md), «RoutePlay: `v` 2».
 
 **Darbības saskarne.** RoutePlay no avota prasa tikai `find(id, revision)`, kas dod uzdevumu bez atbildes, un atdod `{stopId, id, revision, try, startedSec, elapsedSec, status, answer}`. Kad būs RouteAction, nomaina avotu `apps/play/action.js` beigās un vērtētāju vadītāja pusē.
+
+**Dzinējs.** Jaunu versiju pārbauda un pieņem pēc [ENGINE-UPDATE.md](ENGINE-UPDATE.md); 0.39.1 ir saderīgs, bet vēl nav pārņemts.
 
 **Vecās adreses.** `/routego/run/`, izdotie QR un KP zīmes strādā. Ja distance pieder RoutePlay, RouteGo lapa uz to pāriet, saglabājot kodu.
 

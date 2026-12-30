@@ -135,3 +135,4 @@
  .go-print-results #results{border:0;box-shadow:none;padding:0}
  .go-print-results .go-scroll{overflow:visible}
 }
+.go-lost{display:grid;gap:12px;padding:16px;align-content:center;justify-items:start}

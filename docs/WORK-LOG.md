@@ -1,5 +1,11 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · Dzinēja jaunas versijas pārņemšana, RoutePlay starts tikai ar karti (atsevišķs zars)
+
+- **Process**: viena komanda un darbplūsma pārbauda jaunu dzinēju ar saderības testu un visiem RouteGo un RoutePlay testiem; pieņem tikai, ja viss iziet ([ENGINE-UPDATE.md](ENGINE-UPDATE.md)). Dzinējs 0.39.1 ir saderīgs; zarā paliek 0.32.0.
+- **Labots (Issue 100, AI-P-01)**: bez kartes distanci varēja sākt ar GPS vai zīmi, lai gan poga bija izslēgta. Tagad nosacījums ir viens visiem starta veidiem, un pazudušu karti var ielādēt arī distances laikā.
+- **Nav pārbaudīts**: īsts telefons; citu moduļu testi ar jauno dzinēju.
+
 ## 2026-12-29 · RoutePlay: dalībnieka praktiskās izpildes vide, P1 līdz P6 (atsevišķs zars)
 
 Bāze ir RouteGo `ab74537`, dzinējs 0.32.0 bez izmaiņām. Pilns stāvoklis: [ROUTEPLAY-STATUS.md](ROUTEPLAY-STATUS.md).

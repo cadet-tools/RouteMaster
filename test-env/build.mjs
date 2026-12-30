@@ -4,7 +4,7 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = fileURLToPath(new URL('../', import.meta.url)), out = join(root, 'dist-test'), site = join(out, 'site');
+const root = fileURLToPath(new URL('../', import.meta.url)), out = process.env.TEST_BUILD_OUT || join(root, 'dist-test'), site = join(out, 'site');
 const engine = process.argv[2];
 if (!engine) throw Error('Usage: node test-env/build.mjs <engine.js>');
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();

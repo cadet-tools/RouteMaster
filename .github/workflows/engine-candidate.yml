@@ -1,0 +1,37 @@
+# Jaunas kopīgā dzinēja versijas pārbaude (docs/ENGINE-UPDATE.md). Neko neizvieto un neko nepieņem.
+name: Dzinēja kandidāts
+on:
+  push:
+    branches: [claude/project-thread-kjxsnr]
+    paths: [engine.candidate.json, scripts/engine-update.mjs, tests/engine-contract.cjs, tests/engine-suites.json, .github/workflows/engine-candidate.yml]
+permissions:
+  contents: read
+concurrency:
+  group: engine-candidate
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      # Dzinējus glabā tikai šajā darbā; tos neliek ne artefaktos, ne žurnālā.
+      - name: Abas dzinēja versijas
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node test-env/engine.mjs "$RUNNER_TEMP/current.js"
+          node test-env/engine.mjs "$RUNNER_TEMP/new.js" engine.candidate.json
+      - name: Saderība un moduļu testi
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          export ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium)
+          node scripts/engine-update.mjs "$RUNNER_TEMP/new.js" --current "$RUNNER_TEMP/current.js" --pin engine.candidate.json --report "$RUNNER_TEMP/report.md" || failed=1
+          [ -f "$RUNNER_TEMP/report.md" ] && cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          exit ${failed:-0}

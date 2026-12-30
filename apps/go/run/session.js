@@ -33,6 +33,13 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
         document.head.append(s);
     });
     async function getMap(task, file) { return file ? routeTaskMap.accept(task, file) : routeTaskMap.load(task); }
+    const noMap = e => e.code === 'missing' ? t('Kartes nav šajā telefonā. Izvēlieties kartes failu, ko nosūtīja vadītājs.', 'The map is not on this phone. Choose the map file from your instructor.') : t('Karti neizdevās atvērt. Pasakiet vadītājam.', 'The map could not be opened. Tell your instructor.');
+    const mapError = async task => { if (task.mp) try { await getMap(task); } catch (e) { return noMap(e); } return ''; };
+    // Karte pazudusi distances laikā (piemēram, pārlūks to izdzēsis): failu var izvēlēties turpat. `more` ir lapas papildu ceļš, piemēram, lejupielāde.
+    function mapLost(task, e, more) {
+        const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => { try { await getMap(task, file.files[0]); offline = null; draw(); } catch (e) { say(explain(e), true); } } });
+        return h('div', { class: 'go-lost' }, h('p', {}, noMap(e)), more, button(t('Izvēlēties kartes failu', 'Choose the map file'), () => file.click(), 'primary', { 'data-run': 'maplost' }), file);
+    }
     const closeMap = () => { gear?.destroy?.(); gear = null; view?.destroy?.(); view = null; };
     // Atļautie instrumenti: poga katram, koordinātu noteicējam arī dzinēja precīzie novietojumi. Nolasījumu dara pats dalībnieks.
     const TOOL = { compass: ['Kompass', 'Compass'], coordinateScale: ['Koordinātu noteicējs', 'Coordinate reader'], ruler: ['Lineāls', 'Ruler'], protractor: ['Transportieris', 'Protractor'] };
@@ -46,9 +53,10 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
         if (kept.tools) try { gear.setState(kept.tools); } catch { kept.tools = null; }
         gear.on('change', () => { kept.tools = gear.getState(); }); paint();
     }
-    async function showMap(box, task, { bar = null, focus = '' } = {}) {
+    async function showMap(box, task, { bar = null, focus = '', lost = () => null } = {}) {
+        let found; try { found = await getMap(task); } catch (e) { if (box.isConnected) box.replaceChildren(mapLost(task, e, lost())); return; }
         try {
-            const { data, image } = await getMap(task);
+            const { data, image } = found;
             await loadEngine();
             if (!box.isConnected) return;
             closeMap();
@@ -140,6 +148,8 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
     async function register(key, method, proof, extra = {}) {
         // Kamēr kodu pārbauda, lapa var pārzīmēties un `current` nomainīties, tāpēc skrējienu paņem tikai pēc tam.
         const { id } = current.task, point = key.point ?? await model.pointOf(current.task, key);
+        // Karte vajadzīga jebkuram starta veidam: pogai, zīmei, kodam un GPS.
+        const mapless = current?.task.id === id && current.run?.status === 'ready' && point === current.task.s[0][1] && await mapError(current.task);
         if (current?.task.id !== id) current = open(id);
         const { task, run } = current;
         if (!run) { message = ['warn', t('Vispirms ievadiet vārdu un sagatavojieties startam.', 'First enter your name and get ready for the start.')]; return false; }
@@ -147,6 +157,7 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
             if (run.status === 'running' && run.events.length < 200) { run.events.push({ t: Math.round((Date.now() - run.started) / 1000), k: 'unknown' }); keep(); }
             message = ['bad', t('Šis kods nav no Jūsu distances. Atzīme nav pievienota.', 'This code is not from your course. No mark was added.')]; return false;
         }
+        if (mapless && run.status === 'ready') { message = ['warn', mapless + ' ' + t('Starts nav atzīmēts.', 'The start was not marked.')]; signal('bad'); return false; }
         const due = model.nextIndex(task, run), out = model.mark(task, run, point, { method, proof, now: Date.now(), ...extra });
         if (out.code === 'early') {
             const left = model.missing(task, run).length;
