@@ -96,10 +96,9 @@ const routePictures = (() => {
     }
 
     // ---------- LKS-92 un MGRS režģa ziemeļi Latvijā ----------
-    // Konverģence projekcijas zonai ar vidusmeridiānu `central`: plus nozīmē, ka režģa ziemeļi ir uz austrumiem no īstajiem.
-    const convergence = (lon, lat, central) => Math.atan(Math.tan((lon - central) * RAD) * Math.sin(lat * RAD)) / RAD, zone = lon => lon < 24 ? { zone: 34, central: 21 } : { zone: 35, central: 27 };
+    // Abu režģu koordinātas dod dzinējs; plus nozīmē, ka režģa ziemeļi ir uz austrumiem no īstajiem.
     const TOWNS = [['Liepāja', 21.01, 56.51], ['Ventspils', 21.56, 57.39], ['Rīga', 24.11, 56.95], ['Valmiera', 25.42, 57.54], ['Rēzekne', 27.33, 56.51]];
-    const gridNorths = (lon, lat) => ({ lks: convergence(lon, lat, 24), mgrs: convergence(lon, lat, zone(lon).central), zone: zone(lon).zone });
+    const gridNorths = (lng, lat) => ({ lks: C.convergence(mapEngine.toGrid, { lat, lng }, 'lks92'), mgrs: C.convergence(mapEngine.toGrid, { lat, lng }, 'mgrs'), zone: parseInt(mapEngine.toMgrs({ lat, lng }), 10) });
     const NORTH_LOOK = 6;
     const fan = (x, y, size, { lks, mgrs }) => s('g', { class: 'learn-fan' }, [[0, size, 'learn-n-true'], [lks, size * .92, 'learn-n-grid'], [mgrs, size * .92, 'learn-n-mgrs']].map(([a, r, cls]) => { const [x2, y2] = polar(x, y, r, a * NORTH_LOOK); return s('g', { class: cls }, s('line', { x1: x, y1: y, x2, y2 }), s('circle', { cx: x2, cy: y2, r: 3.2 })); }), s('circle', { cx: x, cy: y, r: 3 }));
     // Shēma pa garuma grādiem: kur ir abu režģu vidusmeridiāni un kā tur stāv režģa ziemeļi.

@@ -19,6 +19,10 @@ const routeTools = (() => {
     const FREE = { base: false, scale: false, size: false, all: false };
 
     function mount({ rail, options, canvas, map, engine, project, refresh = () => {}, allowed = IDS, scale = EDGE_SCALE, demo = false, saved = null, changed = () => {}, calculators = null }) {
+        // Jauns dzinēja instruments te neparādās pats: vajag nosaukumu `NAMES` un moduļa vai vadītāja atļauju `allowed`.
+        allowed = allowed.filter(id => IDS.includes(id) && engine.instruments.includes(id));
+        // Ko prot šī dzinēja versija. No 0.39 kompasam nav malas mēroga, tāpēc izmērs neko nemēra, un izskatu maina dzinēja panelī.
+        const looks = typeof engine.createLookPanel === 'function' ? allowed.filter(id => engine.lookIds.includes(id)) : [], edge = !engine.lookIds?.includes('compass');
         let tools = engine.createInstruments(map, { allowed, scale }), offChange = null;
         const hasScale = () => project().source.georef !== 'none', hasGrid = () => !['none', 'scaled'].includes(project().source.georef);
         const locks = Object.fromEntries(allowed.map(id => [id, { ...FREE, ...(saved?.locks?.[id] || {}) }]));
@@ -128,6 +132,22 @@ const routeTools = (() => {
             document.body.append(dialog); dialog.showModal();
         }
 
+        // Izskata panelis un krāsas ir dzinēja; te ir tikai logs un šīs ierīces izvēle. Uzdevumā, saitē vai rezultātā to neliek.
+        const LOOKS = 'tools:look', readLooks = () => { const kept = routeModule.store.read(LOOKS); return kept && typeof kept === 'object' ? kept : {}; };
+        function loadLooks() { const kept = readLooks(); for (const id of looks) if (kept[id]) tools.setLook(id, kept[id]); }
+        function saveLook(id) {
+            if (!looks.includes(id)) return;
+            const kept = readLooks(), look = tools.look(id);
+            if (JSON.stringify(kept[id] || null) !== JSON.stringify(look)) routeModule.store.write(LOOKS, { ...kept, [id]: look });
+        }
+        function lookDialog(id) {
+            const panel = engine.createLookPanel(tools, id, { lang: routeModule.lang });
+            const dialog = h('dialog', { class: 'rm-dialog rtool-look', 'aria-label': t('Izskats: ', 'Look: ') + name(id) },
+                h('div', { class: 'rm-dialog-head' }, h('h2', {}, t('Izskats: ', 'Look: ') + name(id)), button('close', t('Aizvērt', 'Close'), () => dialog.close(), { class: 'ghost rtool-close' })), panel.element);
+            dialog.addEventListener('close', () => { panel.destroy(); dialog.remove(); });
+            document.body.append(dialog); dialog.showModal();
+        }
+
         // ---------- Paziņojumi ----------
         function tell(text, wait = NOTICE) {
             clearTimeout(timer); notice?.remove();
@@ -148,10 +168,7 @@ const routeTools = (() => {
             const dots = points.map((pos, i) => ({ id: DOT + i, name: String(i + 1), role: 'control', symbol: 'circle', legend: '', code: '', notes: '', pos }));
             return { ...source, points: [...source.points, ...dots], routes: points.length > 1 ? [...source.routes, { id: LINE, name: t('Mērījums', 'Measurement'), pointIds: dots.map(dot => dot.id) }] : source.routes };
         }
-        function convergence(pos) {
-            const at = engine.placeToLatLng(project(), pos), step = 1e-4, [south, north] = [-step, step].map(by => engine.toGrid({ lat: at.lat + by, lng: at.lng }, 'lks92'));
-            return Math.atan2(south.e - north.e, north.n - south.n) * 180 / Math.PI;
-        }
+        const convergence = pos => routeCalc.convergence(engine.toGrid, engine.placeToLatLng(project(), pos), 'lks92');
         function measured() {
             if (points.length < 2) return [];
             const whole = decorate(project()), real = engine.measureRoute(whole, LINE), sim = whole.grid.simulation && engine.simulateRoute(whole, LINE);
@@ -176,7 +193,7 @@ const routeTools = (() => {
             tools[show ? 'show' : 'hide'](id);
             after();
             if (id !== 'compass') return;
-            if (show) tell(compassText()); else { clearTimeout(timer); notice?.remove(); }
+            if (show) { if (edge) tell(compassText()); } else { clearTimeout(timer); notice?.remove(); }
         }
         function reset(id) { setLock(id, { all: false }); if (tools.method?.(id)) tools.setMethod(id, null); tools.reset(id); after(); }
         const wording = { 'no-grid': ['Koordinātu noteicējam vajag režģi.', 'The coordinate scale needs a grid.'], 'step-varies': ['Režģa solis mainās līdz ar tuvinājumu. Noteicējam vajag soli ne lielāku par 1 km.', 'The grid step changes with zoom. The coordinate scale needs a step of 1 km or less.'],
@@ -220,16 +237,17 @@ const routeTools = (() => {
             const lockButton = id => button(lockedAny(id) ? 'lock' : 'unlock', lockedAny(id) ? t('Bloķēts', 'Locked') : t('Bloķēt', 'Lock'), event => lockMenu(id, event.currentTarget), { class: 'sm' + (lockedAny(id) ? ' on' : ''), 'data-rtool-lock': id, 'aria-haspopup': 'dialog' });
             const resetButton = id => button('reset', t('Atiestatīt', 'Reset'), () => reset(id), { class: 'sm', 'data-reset': id });
             const methodButton = id => typeof engine.createMethodSlides === 'function' && hasGrid() && button('method', t('Metode', 'Method'), () => methods(id), { class: 'sm' + (tools.method(id) ? ' on' : ''), 'data-methods': id });
+            const lookButton = id => looks.includes(id) && button('eye', t('Izskats', 'Look'), () => lookDialog(id), { class: 'sm', 'data-look': id });
             const coarse = matchMedia('(any-pointer: coarse)').matches, list = [];
             if (open('compass')) list.push(group('compass',
-                hasScale() && button('fit', t('Pēc kartes', 'Fit to map'), () => { tools.fit('compass'); sizes.compass = null; after(); tell(compassText()); }, { class: 'sm' + (tools.getState().compass.fitted ? ' on' : ''), 'data-fit': 'compass' }),
-                methodButton('compass'), lockButton('compass'),
+                edge ? hasScale() && button('fit', t('Pēc kartes', 'Fit to map'), () => { tools.fit('compass'); sizes.compass = null; after(); tell(compassText()); }, { class: 'sm' + (tools.getState().compass.fitted ? ' on' : ''), 'data-fit': 'compass' }) : button('fit', t('Parastais izmērs', 'Usual size'), () => { tools.resetSize('compass'); sizes.compass = null; after(); }, { class: 'sm', 'data-fit': 'compass' }),
+                edge && methodButton('compass'), lookButton('compass'), lockButton('compass'),
                 coarse && !locks.compass.base && !locks.compass.scale && h('label', { class: 'rtool-pick' }, t('Divi pirksti griež', 'Two fingers turn'), h('select', { 'data-twist': true, onchange: event => { twist = event.target.value; after(); } },
                     [['both', t('visu', 'everything')], ['base', t('tikai pamatni', 'only the base')], ['scale', t('tikai skalu', 'only the dial')]].map(([id, label]) => h('option', { value: id, selected: id === twist }, label)))),
                 demo && button('eye', t('Nolasījums', 'Reading'), () => { reading = !reading; paint(); changed(); }, { class: 'sm' + (reading ? ' on' : ''), 'aria-pressed': String(reading), 'data-reading': true }), resetButton('compass')));
-            if (open('coordinateScale')) list.push(group('coordinateScale', methodButton('coordinateScale'), lockButton('coordinateScale'), resetButton('coordinateScale')));
-            if (open('ruler')) list.push(group('ruler', hasScale() && h('span', { class: 'rtool-fact' }, '1 cm = ' + metres((project().grid?.simulation?.scale || current) / 100)), lockButton('ruler'), resetButton('ruler')));
-            if (open('protractor')) list.push(group('protractor', lockButton('protractor'), resetButton('protractor')));
+            if (open('coordinateScale')) list.push(group('coordinateScale', methodButton('coordinateScale'), lookButton('coordinateScale'), lockButton('coordinateScale'), resetButton('coordinateScale')));
+            if (open('ruler')) list.push(group('ruler', hasScale() && h('span', { class: 'rtool-fact' }, '1 cm = ' + metres((project().grid?.simulation?.scale || current) / 100)), lookButton('ruler'), lockButton('ruler'), resetButton('ruler')));
+            if (open('protractor')) list.push(group('protractor', lookButton('protractor'), lockButton('protractor'), resetButton('protractor')));
             if (demo && (measuring || points.length)) list.push(h('div', { class: 'rtool-group' }, h('b', {}, t('Mērījums', 'Measurement')),
                 button('reset', t('Notīrīt', 'Clear'), () => { points = []; refresh(); paint(); }, { class: 'sm', 'data-clear': true, disabled: !points.length })));
             // Mērot josla nedrīkst mainīt augstumu, citādi karte zem peles pabīdītos.
@@ -243,15 +261,15 @@ const routeTools = (() => {
             }
             placeBadge(); paintReading();
         }
-        const listen = () => { offChange = tools.on('change', () => { if (dead) return; holdSize(); watch(); paint(); changed(); }); };
-        listen();
+        const listen = () => { offChange = tools.on('change', ({ id } = {}) => { if (dead) return; saveLook(id); holdSize(); watch(); paint(); changed(); }); };
+        loadLooks(); listen();
         // Lineāla mērogu dzinējs pieņem tikai izveidojot instrumentus, tāpēc tos izveido no jauna tajā pašā stāvoklī.
         function setScale(value) {
             if (value === current) return;
             const kept = tools.getState();
             offChange?.(); tools.destroy();
             current = value; tools = engine.createInstruments(map, { allowed, scale: value });
-            tools.setState(kept); listen(); after();
+            tools.setState(kept); loadLooks(); listen(); after();
         }
         const offView = map.on('viewChanged', placeBadge);
         const resize = new ResizeObserver(placeBadge); resize.observe(canvas);

@@ -68,10 +68,19 @@ async function pageChecks({ open, outside }) {
     await page.locator('[data-tool=compass]').waitFor();
     assert.deepEqual(outside, [], 'demonstrācijas lapa neko neprasa no interneta');
     // Kompass: paziņojums ir katru reizi un pats pazūd, kartei netraucē.
+    // Jauns dzinēja instruments pats neparādās; tas pats sargā arī dzinēja maiņu.
+    assert.deepEqual(await page.locator('#rtool-rail [data-tool]').evaluateAll(list => list.map(e => e.dataset.tool)), ['compass', 'coordinateScale', 'ruler', 'protractor', 'measure', 'calculators']);
+    const edgeScale = await page.evaluate(() => !mapEngine.lookIds?.includes('compass'));
     await page.click('[data-tool=compass]');
     const notice = page.locator('.rm-note');
-    assert.match(await notice.innerText(), /1:25\s000/);
-    assert.equal(await notice.evaluate(x => getComputedStyle(x).pointerEvents), 'none');
+    if (edgeScale) { assert.match(await notice.innerText(), /1:25\s000/); assert.equal(await notice.evaluate(x => getComputedStyle(x).pointerEvents), 'none'); }
+    else {
+        // Dzinējs no 0.39: malas mēroga nav, tāpēc par to nerunā; izskats ir dzinēja panelis, un izvēle paliek ierīcē.
+        assert.equal(await notice.count(), 0); assert.equal(await page.locator('[data-methods=compass]').count(), 0);
+        await page.click('[data-look=compass]'); await page.locator('.rtool-look input[type=range]').first().fill('80'); await page.click('.rtool-look .rtool-close');
+        const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('route-suite:v1:tools:look')).compass); assert.equal(kept.transparency, 80);
+        await page.reload(); await page.click('[data-look=compass]'); assert.equal(await page.locator('.rtool-look input[type=range]').first().inputValue(), '80'); await page.click('.rtool-look .rtool-close');
+    }
     // Fokusa rāmis: ar peli nav, ar tastatūru ir.
     const body = page.locator('.vci-compass .vci-body'), edge = page.locator('.vci-compass-base');
     const grab = async () => { const b = await edge.boundingBox(); return [b.x + b.width * .12, b.y + b.height * .75]; };
@@ -132,7 +141,7 @@ async function pageChecks({ open, outside }) {
     for (const id of await page.locator('#rcalc-choice option').evaluateAll(list => list.map(x => x.value))) { await page.selectOption('#rcalc-choice', id); assert.equal(await page.locator('.rcalc-result.bad').count(), 0, id); assert.ok((await page.locator('.rcalc-result').innerText()).length > 2, id); }
     await page.selectOption('#rcalc-choice', 'ground'); assert.match(await page.locator('.rcalc-result').innerText(), /1\s600 m/); await page.fill('[name=map]', 'x'); assert.ok(await page.locator('.rcalc-result.bad').isVisible());
     // Lapa raksta tikai savu ierakstu.
-    assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).sort()), ['route-suite:v1:tools:ui']);
+    assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).sort()), [...(edgeScale ? [] : ['route-suite:v1:tools:look']), 'route-suite:v1:tools:ui']);
     await context.close();
     for (const options of [{ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, colorScheme: 'dark' }, { viewport: { width: 820, height: 1180 }, hasTouch: true }]) {
         const phone = await open('routetools/', options); await phone.page.locator('[data-tool=compass]').tap(); await phone.page.locator('.rtool-badge').waitFor();

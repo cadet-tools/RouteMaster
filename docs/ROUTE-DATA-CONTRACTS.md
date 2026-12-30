@@ -183,6 +183,7 @@ Visi ir ar `v: 1`, tikai šajā ierīcē, bez dalībnieku datiem un bez Drive si
 | Ieraksts | Kas tajā ir |
 |---|---|
 | `route-suite:v1:tools:ui` | Virsma, režģis, mērogs, instrumentu stāvoklis un skats katrai virsmai |
+| `route-suite:v1:tools:look` | Instrumentu izskats (caurspīdīgums, krāsas, skalas veids), tikai ar dzinēju, kam ir izskata panelis |
 | `route-suite:v1:demo:ui` | Kura karte atvērta (`sheet`, `studio` ar id un versiju, `file` ar lapu), kalkulators |
 | `route-suite:v1:demo:*` | Tāfeles stāvoklis: rīks, bloķējumi, doks, pogu izmērs, skats, punkti, plāns |
 | IndexedDB `route-demo-files` | Viens pēdējais atvērtais attēls vai PDF |
