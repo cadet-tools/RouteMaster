@@ -172,5 +172,10 @@ const course = (routeId, rules) => m.newCourse({ name: 'Tests', published, route
     stores.validate(key, joined.entries[0][1]);
     const ck = 'route-suite:v1:go-course:' + base.id, cv = n => [[ck, JSON.stringify({ ...saved, name: n })]];
     assert.equal(merge(cv('A'), cv('B'), cv('C'), 'mine').conflicts[0].kind, 'course');
+    // Ar iepriekšējo versiju izdota distance, iesākts gājiens un nodots rezultāts paliek lasāmi, un vērtējums nemainās.
+    const v1 = require('./fixtures/go-v1.json'), was = m.validateCourse(m.copy(v1.course)), oldTask = await m.checkTask(m.copy(v1.task)), oldResult = m.validateResult(m.copy(v1.result)), again = m.score(was, oldResult);
+    for (const k of ['visited', 'raw', 'max', 'overMin', 'penalty', 'total', 'percent', 'status', 'suspicious', 'elapsedSec']) assert.deepEqual(again[k], v1.score[k], 'v1 ' + k);
+    const going = m.copy(v1.started), step = await m.pointOf(oldTask, { token: v1.course.secrets.b.token });
+    assert.equal(m.mark(oldTask, going, step, { method: 'qr', proof: v1.course.secrets.b.token, now: going.started + 60e3 }).code, 'visit');
     console.log('go-model: ok');
 })().catch(e => { console.error(e); process.exit(1); });
