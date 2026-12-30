@@ -4,7 +4,7 @@
 
 **Atjaunots:** 2026-12-30. **Stāvoklis:** īpašnieks aizpildīja īso aprobāciju (5.19.490) ar lēmumu «Vispirms jāizlabo»; atkārtotajā pārbaudē (5.19.503) seši soļi ir «Labi», divi labojumi un noteicēja skalas ir 5.19.505, logo un avota uzraksti kartē ir 5.19.507. Pēdējā īsā pārbaude (5.19.507) ir izpildīta, visi četri soļi «Labi»; tās piezīmes (zonas drukā, laukumu redzamība) ir 5.19.508, noteicēja skala pēc kartes mēroga ir 5.19.509. **5.19.510** (dzinējs 0.37.0): jebkurš mērogs un noteicējs, noteicēja izvēle RouteCards un RouteWrite, noteicēja un lineāla jaunais izskats; gaida īpašnieka pārbaudi. Publiskā versija nav mainīta (5.18.0, dzinējs 0.20.4).
 
-**Pašreiz (2026-12-30, 5.19.536): gatavs kopīgajai integrācijai, gaida īpašnieka atļauju to sākt.** Plāns, secība un konflikti: [INTEGRATION-PLAN](INTEGRATION-PLAN.md). Koordinētais dzinējs ir **0.41.1**; 0.42.0 ir fiksēts kandidāts mācību materiāliem ([ENGINE](ENGINE.md)). Citu aģentu zari nav apvienoti.
+**Pašreiz (2026-12-30): kopīgā integrācija notiek zarā `integration/2027-01`** (īpašnieka atļauja 2026-12-30), sava testa vide <https://routemaster-integration-tests.cadet-latvia.workers.dev>. Stāvoklis un nākamais solis: `handover/integration.json` un `docs/INTEGRATION-PLAN.md` **tajā zarā**. Šis zars un Studio testa vide paliek uz 5.19.536 ar dzinēju 0.41.1; Studio labojumus dara šeit un ar `git merge` pārņem integrācijas zarā.
 
 **Iepriekš (2026-12-30):** apstiprinātā RouteMaster zīme «R» (starts, finišs, bumbiņa) visur, versija 5.19.524 ([BRANDING](BRANDING.md)). Pēc tam apstiprinātais instrumentu makets ieviests dzinējā (0.40.0, tagad 0.41.1), V2 pilnībā pieslēgta dzinējam un izveidota kopīga pārņemšanas kārtība: [ENGINE](ENGINE.md), versija 5.19.527.
 

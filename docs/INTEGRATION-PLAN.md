@@ -1,6 +1,6 @@
 # RouteMaster saimes kopīgās integrācijas plāns
 
-**Stāvoklis (2026-12-30):** plāns gatavs, **nekas nav apvienots**. Sākt drīkst tikai pēc īpašnieka atļaujas. Tehniskais koordinators: kas uztur Studio zaru (pašlaik Studio aģents; pārņem pēc [HANDOVER](HANDOVER.md)). Norises žurnāls: [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100).
+**Stāvoklis (2026-12-30):** īpašnieks atļāva sākt; darbs notiek zarā `integration/2027-01`, un aktuālā šī dokumenta versija ir tur.
 
 Konflikti zemāk nav minēti: tie ir no izmēģinājuma apvienošanas lokālā kopijā, kas nekur nav nosūtīta un ir izdzēsta.
 

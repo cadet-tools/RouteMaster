@@ -32,7 +32,7 @@
     "Publicētā uzdevuma saite vairs nepazūd, ja vienlaikus saglabā (5.19.530)"
   ],
   "open": [
-    "Kopīgā integrācija pēc docs/INTEGRATION-PLAN.md (gaida īpašnieka atļauju)",
+    "Kopīgā integrācija notiek zarā integration/2027-01 (kartīte handover/integration.json tajā zarā)",
     "Plāna posmi 1F.1b, 1F.2+ un 1D atlikums (pēc integrācijas)"
   ],
   "knownIssues": [
@@ -51,7 +51,7 @@
       "date": "2026-12-30"
     }
   ],
-  "next": "Izlasīt jaunos komentārus Issue 100 par S01–S05 un labot; pēc īpašnieka atļaujas sākt INTEGRATION-PLAN 2. sadaļu",
+  "next": "Izlasīt jaunos komentārus Issue 100 par S01–S05, labot šeit un pārņemt integrācijas zarā",
   "work": "active",
   "updated": "2026-12-30"
 }
