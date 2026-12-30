@@ -87,5 +87,5 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.58.2
           export ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium)
           failed=0
-          for test in family route-tools route-demo route-lab play-flow; do node test-env/run-test.cjs "$SITE" "tests/$test.cjs" || { echo "::error::$test"; failed=1; }; done
+          for test in family master-modules route-tools route-demo route-lab play-flow; do node test-env/run-test.cjs "$SITE" "tests/$test.cjs" || { echo "::error::$test"; failed=1; }; done
           exit $failed

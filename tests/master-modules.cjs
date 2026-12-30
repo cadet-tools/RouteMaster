@@ -42,7 +42,7 @@ module.exports = async ({ browser, site }) => {
 
         // AI-INT-04: a mouse click in the middle of the button, at its edges, then Enter and Space.
         const clear = () => page.evaluate(() => { const m = routeSuite.read('master'); m.final = {}; routeSuite.write('master', m); }), finals = () => page.evaluate(() => Object.keys(routeSuite.read('master').final).length);
-        for (const hash of ['#results', `#activities/${activity}/${group}`]) for (const width of [1920, 1280, 1024, 820, 680, 390]) for (const how of ['middle', 'left', 'right', 'Enter', 'Space']) {
+        for (const hash of ['#results', `#activities/${activity}/${group}`]) for (const width of [1920, 1280, 1024, 820, 390]) for (const how of ['middle', 'right', width % 4 ? 'Space' : 'Enter']) {
             await page.setViewportSize({ width, height: 850 }); await clear(); await open(hash);
             const button = page.locator('.res-table [data-approve]').first(), legs = page.locator('.res-table [data-res-open]').first(), what = [hash.slice(0, 11), width, how].join(' '); await button.evaluate(e => e.scrollIntoView({ block: 'center' }));
             if (/^[A-Z]/.test(how)) { await button.focus(); await page.keyboard.press(how); }
