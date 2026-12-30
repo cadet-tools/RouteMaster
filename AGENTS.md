@@ -139,7 +139,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 
 - Karti, KP vietas un maršrutu maina tikai Studio; RouteGo glabā atsauci uz kartes versiju. Stāvoklis: [ROUTEGO-STATUS.md](docs/ROUTEGO-STATUS.md).
 - Atzīmes pieder pieturai (`stopId`), nevis KP. Dalībnieka uzdevumu veido tikai `buildTask` ar nosauktiem laukiem; kodi un piezīmes tajā nenonāk.
-- GPS tuvums atzīmi tikai piedāvā. Punktus rēķina tikai `score` vadītāja ierīcē.
+- GPS tuvums atzīmi tikai piedāvā; pati KP atzīme pievienojas tikai tad, ja vadītājs ieslēdzis `autoGps` (noklusējums: izslēgts). Startu un finišu vienmēr apstiprina dalībnieks. Punktus rēķina tikai `score` vadītāja ierīcē.
 - Noteikumi ir vadītāja iestatījumi, nevis kodā ierakstīti skaitļi. Jaunam laukam vajag vērtību `BASE`, kas nozīmē iepriekšējo uzvedību; `BASE` vērtības nemaina.
 
 ## 6. Kā turpināt
