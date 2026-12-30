@@ -1,0 +1,381 @@
+{
+ "about": "RouteGo dati, ko izveidoja versija ab74537 (pirms noslēdzošās izstrādes). Izdomāti. Nemainīt: tests pārbauda, ka vecās distances paliek lasāmas.",
+ "course": {
+  "schema": "go.course",
+  "v": 1,
+  "id": "go-f441856d6432bf919287",
+  "name": "Tests",
+  "note": "",
+  "status": "active",
+  "revision": 1,
+  "created": "2026-12-28T10:00:00.000Z",
+  "updated": "2026-12-28T10:00:00.000Z",
+  "copiedFrom": null,
+  "map": {
+   "projectId": "map-1",
+   "publishedMapId": "pub-1",
+   "routeId": "r"
+  },
+  "rules": {
+   "mode": "order",
+   "check": "qr",
+   "radiusM": 30,
+   "accuracyM": 15,
+   "durationMin": 2,
+   "limitMin": 2,
+   "penalty": 2,
+   "dqMin": 0,
+   "who": "person",
+   "startBy": "button",
+   "finishBy": "code",
+   "map": "paper",
+   "tools": [],
+   "showNames": true,
+   "showLegend": true,
+   "showRoute": true,
+   "showPosition": false,
+   "codeOk": true,
+   "wrongOrder": "block",
+   "orderPenalty": 0,
+   "earlyFinish": true,
+   "attempts": 0,
+   "openFrom": 0,
+   "openTo": 0,
+   "graceMin": 0,
+   "penaltyEach": 1,
+   "missPenalty": 0,
+   "dqMissing": 0,
+   "showPoints": true,
+   "showClock": true,
+   "showResult": "full",
+   "rank": "points"
+  },
+  "stops": [
+   {
+    "check": "",
+    "radiusM": 0,
+    "must": false,
+    "stopId": "s1",
+    "pointId": "a",
+    "role": "start",
+    "points": 0,
+    "note": "",
+    "action": null
+   },
+   {
+    "check": "",
+    "radiusM": 0,
+    "must": false,
+    "stopId": "s2",
+    "pointId": "b",
+    "role": "control",
+    "points": 1,
+    "note": "",
+    "action": null
+   },
+   {
+    "check": "",
+    "radiusM": 0,
+    "must": false,
+    "stopId": "s3",
+    "pointId": "c",
+    "role": "control",
+    "points": 1,
+    "note": "",
+    "action": null
+   },
+   {
+    "check": "",
+    "radiusM": 0,
+    "must": false,
+    "stopId": "s4",
+    "pointId": "d",
+    "role": "finish",
+    "points": 0,
+    "note": "",
+    "action": null
+   }
+  ],
+  "secrets": {
+   "a": {
+    "token": "3G4A8XYBZ4CH5S",
+    "code": "UTTMPK"
+   },
+   "b": {
+    "token": "RQYVB4FNAN2F6G",
+    "code": "GAMAQE"
+   },
+   "c": {
+    "token": "WGLXU7N94T3P5J",
+    "code": "NP2LKU"
+   },
+   "d": {
+    "token": "UYUZUQQ5J84RBV",
+    "code": "CYM2EF"
+   }
+  }
+ },
+ "task": {
+  "schema": "go.task",
+  "v": 1,
+  "id": "gi-bf26c9958325e555a70f",
+  "cid": "go-f441856d6432bf919287",
+  "n": "Tests",
+  "d": "",
+  "r": {
+   "mode": "order",
+   "check": "qr",
+   "radiusM": 30,
+   "accuracyM": 15,
+   "durationMin": 2,
+   "limitMin": 2,
+   "penalty": 2,
+   "dqMin": 0,
+   "who": "person",
+   "startBy": "button",
+   "finishBy": "code",
+   "map": "paper",
+   "showPosition": false,
+   "codeOk": true,
+   "wrongOrder": "block",
+   "orderPenalty": 0,
+   "earlyFinish": true,
+   "attempts": 0,
+   "openFrom": 0,
+   "openTo": 0,
+   "graceMin": 0,
+   "penaltyEach": 1,
+   "missPenalty": 0,
+   "dqMissing": 0,
+   "showClock": true,
+   "showResult": "full"
+  },
+  "p": [
+   {
+    "n": "S",
+    "l": "Vieta S",
+    "q": "PoYh7PJ_gH5k",
+    "c": "u7gc0k9jTbWb"
+   },
+   {
+    "n": "31",
+    "l": "Vieta 31",
+    "q": "4SxuuIsw9XFE",
+    "c": "DNaEFxUiPKwv"
+   },
+   {
+    "n": "32",
+    "l": "Vieta 32",
+    "q": "03wsw1f-j4OP",
+    "c": "xeg3Ipvcr_iR"
+   },
+   {
+    "n": "F",
+    "l": "Vieta F",
+    "q": "an8HphzKvh0S",
+    "c": "4geP9Cshp_dD"
+   }
+  ],
+  "s": [
+   [
+    "s1",
+    0,
+    0,
+    0,
+    "",
+    0,
+    0
+   ],
+   [
+    "s2",
+    1,
+    1,
+    1,
+    "",
+    0,
+    0
+   ],
+   [
+    "s3",
+    2,
+    1,
+    1,
+    "",
+    0,
+    0
+   ],
+   [
+    "s4",
+    3,
+    2,
+    0,
+    "",
+    0,
+    0
+   ]
+  ],
+  "ek": "BFPfwW3JSIOr58XrUY9pM5mU9QKp1p0MApRi323CzJKyUqvb4FyybWr-0okPjqauQ45Jm0Vf4rU3X0Bl7xqSFhE"
+ },
+ "result": {
+  "schema": "go.result",
+  "v": 1,
+  "task": "gi-bf26c9958325e555a70f",
+  "courseId": "go-f441856d6432bf919287",
+  "attempt": "try-a3567ae7cfae42c71a62",
+  "pid": "749SP",
+  "name": "Testa Vecais",
+  "members": [],
+  "started": 1798452000000,
+  "finishSec": 240,
+  "visits": [
+   {
+    "stopId": "s1",
+    "elapsedSec": 0,
+    "method": "qr",
+    "proof": "3G4A8XYBZ4CH5S"
+   },
+   {
+    "stopId": "s2",
+    "elapsedSec": 60,
+    "method": "qr",
+    "proof": "RQYVB4FNAN2F6G"
+   },
+   {
+    "stopId": "s3",
+    "elapsedSec": 150,
+    "method": "qr",
+    "proof": "WGLXU7N94T3P5J"
+   },
+   {
+    "stopId": "s4",
+    "elapsedSec": 240,
+    "method": "qr",
+    "proof": "UYUZUQQ5J84RBV"
+   }
+  ],
+  "actions": [],
+  "events": [],
+  "closed": 1798452240000
+ },
+ "started": {
+  "schema": "go.run",
+  "v": 1,
+  "task": "gi-bf26c9958325e555a70f",
+  "attempt": "try-6ca29c0f39294014ea22",
+  "pid": "48KTE",
+  "name": "Testa Iesāktais",
+  "members": [],
+  "started": 1798452000000,
+  "finishSec": null,
+  "status": "running",
+  "visits": [
+   {
+    "stopId": "s1",
+    "elapsedSec": 0,
+    "method": "qr",
+    "proof": "3G4A8XYBZ4CH5S"
+   }
+  ],
+  "events": [],
+  "created": 1798452000000,
+  "sent": null
+ },
+ "score": {
+  "rows": [
+   {
+    "stop": {
+     "check": "",
+     "radiusM": 0,
+     "must": false,
+     "stopId": "s1",
+     "pointId": "a",
+     "role": "start",
+     "points": 0,
+     "note": "",
+     "action": null
+    },
+    "visit": {
+     "stopId": "s1",
+     "elapsedSec": 0,
+     "method": "qr",
+     "proof": "3G4A8XYBZ4CH5S"
+    },
+    "state": "ok"
+   },
+   {
+    "stop": {
+     "check": "",
+     "radiusM": 0,
+     "must": false,
+     "stopId": "s2",
+     "pointId": "b",
+     "role": "control",
+     "points": 1,
+     "note": "",
+     "action": null
+    },
+    "visit": {
+     "stopId": "s2",
+     "elapsedSec": 60,
+     "method": "qr",
+     "proof": "RQYVB4FNAN2F6G"
+    },
+    "state": "ok"
+   },
+   {
+    "stop": {
+     "check": "",
+     "radiusM": 0,
+     "must": false,
+     "stopId": "s3",
+     "pointId": "c",
+     "role": "control",
+     "points": 1,
+     "note": "",
+     "action": null
+    },
+    "visit": {
+     "stopId": "s3",
+     "elapsedSec": 150,
+     "method": "qr",
+     "proof": "WGLXU7N94T3P5J"
+    },
+    "state": "ok"
+   },
+   {
+    "stop": {
+     "check": "",
+     "radiusM": 0,
+     "must": false,
+     "stopId": "s4",
+     "pointId": "d",
+     "role": "finish",
+     "points": 0,
+     "note": "",
+     "action": null
+    },
+    "visit": {
+     "stopId": "s4",
+     "elapsedSec": 240,
+     "method": "qr",
+     "proof": "UYUZUQQ5J84RBV"
+    },
+    "state": "ok"
+   }
+  ],
+  "visited": 2,
+  "controls": 2,
+  "raw": 2,
+  "max": 2,
+  "overMin": 2,
+  "late": 4,
+  "missed": 0,
+  "swaps": 0,
+  "penalty": 4,
+  "total": 0,
+  "percent": 0,
+  "status": "late",
+  "suspicious": 0,
+  "elapsedSec": 240
+ }
+}

@@ -16,6 +16,12 @@ const routeGoUI = (() => {
     const link = (label, href, cls = 'btn', extra = {}) => h('a', { class: cls, href, ...extra }, label);
     const chip = (label, cls = '') => h('span', { class: 'chip ' + cls }, label);
     const field = (label, control, hint = '') => h('label', { class: 'go-field' }, h('span', {}, label), control, hint && h('small', { class: 'muted' }, hint));
+    // Izvēles rūtiņu grupa. Katrai rūtiņai ir savs `label`; ja arī grupa būtu `label`, pirmā rūtiņa saņemtu visu grupas tekstu un klikšķus uz virsraksta.
+    let groups = 0;
+    const choices = (label, items, hint = '') => {
+        const id = 'go-choices-' + ++groups;
+        return h('div', { class: 'go-field go-choices', role: 'group', 'aria-labelledby': id, ...(hint && { 'aria-describedby': id + '-hint' }) }, h('span', { id }, label), h('div', { class: 'go-checks' }, items), hint && h('small', { class: 'muted', id: id + '-hint' }, hint));
+    };
     const icon = name => {
         const d = { sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', moon: 'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z', back: 'M15 5l-7 7 7 7' }[name];
         const box = document.createElement('span');
@@ -75,5 +81,5 @@ const routeGoUI = (() => {
     }
     const browser = () => { const ua = navigator.userAgent; return /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\/|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : t('Pārlūks nav noteikts', 'Unknown browser'); };
     function download(blob, name) { const a = h('a', { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
-    return { h, en, t, button, link, chip, field, icon, header, qr, movingQr, ask, copyText, browser, download };
+    return { h, en, t, button, link, chip, field, choices, icon, header, qr, movingQr, ask, copyText, browser, download };
 })();

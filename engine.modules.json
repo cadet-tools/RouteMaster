@@ -28,7 +28,7 @@
     "RouteGo": {
       "code": ["apps/go"],
       "tests": {
-        "go-model": [], "go-analysis": [], "go-flow": ["map:url"], "go-modes": ["map:url"], "go-settings": ["map:url"], "go-rules": ["map:url"], "go-tools": ["map:url"], "go-demo": ["go:url"]
+        "go-model": [], "go-analysis": [], "go-flow": ["map:url"], "go-modes": ["map:url"], "go-settings": ["map:url"], "go-rules": ["map:url"], "go-tools": ["map:url"], "go-demo": ["go:url"], "go-check": ["map:url"]
       }
     },
     "RouteCheck": {
