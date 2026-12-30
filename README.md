@@ -9,6 +9,7 @@ RouteMaster ir Route saime: vienota platforma topogrāfijas un orientēšanās u
 | RouteCards | `/routecards/` | Maršruta kartītes, vērtēšana, uzdevumu sākšana |
 | RouteWrite | `/routewrite/` | Dalībnieka darba vide; konts nav vajadzīgs |
 | RouteCheck | `/routecheck/` | Darbu atšifrēšana, vērtēšana, rezultātu izsniegšana |
+| RoutePlay | `/routeplay/` | Dalībnieka vide distancēm dabā. Izstrādāta zarā, gaida aprobāciju ([stāvoklis](docs/ROUTEPLAY-STATUS.md)) |
 | RouteGo | `/routego/` | Distances dabā: KP zīmes, atzīmes ar QR vai GPS, rezultāti. Izstrādāts zarā, gaida aprobāciju ([stāvoklis](docs/ROUTEGO-STATUS.md)) |
 | RouteLab | – | Plānots, saskarnē redzams «Izstrādē» |
 | RouteTools, RouteDemo, RouteAction | – | Plānoti: instrumenti, instruktora tāfele, uzdevumi pie kontrolpunktiem |
@@ -36,6 +37,7 @@ Sāc ar [AGENTS.md](AGENTS.md): kas ir apstiprināts, ko nedrīkst sabojāt, kā
 | Kopīgie standarti: dizains, navigācija, paziņojumi, versijas | [docs/STANDARDS.md](docs/STANDARDS.md), ikonas: [docs/BRANDING.md](docs/BRANDING.md) |
 | Publicēšana un atgriešanās pie iepriekšējās versijas | [docs/RELEASE.md](docs/RELEASE.md) |
 | Testa vide | [docs/TEST-ENV.md](docs/TEST-ENV.md) |
+| Dzinēja jauna versija | [docs/ENGINE.md](docs/ENGINE.md) |
 | Apps Script serveris, izvietošana un drošība | [docs/APPS-SCRIPT.md](docs/APPS-SCRIPT.md), [docs/SECURITY-APPS-SCRIPT.md](docs/SECURITY-APPS-SCRIPT.md) |
 | Kartes | [docs/MAP-INTEGRATION.md](docs/MAP-INTEGRATION.md), [docs/ROUTEMAP-MODEL.md](docs/ROUTEMAP-MODEL.md), [docs/ROUTEWRITE-MAP.md](docs/ROUTEWRITE-MAP.md), [docs/MAP-SYMBOLS.md](docs/MAP-SYMBOLS.md) |
 | Kartītes | [docs/CARD-COLUMNS.md](docs/CARD-COLUMNS.md), [docs/CARD-PREPARE.md](docs/CARD-PREPARE.md) |

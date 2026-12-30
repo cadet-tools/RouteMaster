@@ -1,0 +1,13 @@
+{
+  "id": "./",
+  "name": "RoutePlay",
+  "short_name": "RoutePlay",
+  "description": "Praktiskās distances un uzdevumi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F5F7F3",
+  "theme_color": "#14222B",
+  "icons": []
+}

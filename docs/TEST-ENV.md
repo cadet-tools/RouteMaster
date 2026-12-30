@@ -35,6 +35,15 @@ flowchart LR
 - Pieprasījumu kvota ir kopīga visam kontam. Izmaiņas tikai dokumentos neko neizvieto.
 - Atslēgšana: izdzēst darbplūsmu un Cloudflare panelī Worker `routego-tests`.
 
+## RoutePlay adrese
+
+<https://routeplay-tests.cadet-latvia.workers.dev>, īpašnieka atļauja 2026-12-29. Atsevišķs Worker `routeplay-tests` tajā pašā Cloudflare kontā.
+
+- To izvieto tikai `.github/workflows/routeplay-env.yml` no zara `claude/project-thread-kjxsnr`. Studio, RouteGo un publisko vidi tas neaiztiek.
+- Darbojas kā RouteGo adrese (iepriekšējā sadaļa), tikai ar `TEST_ENV=routeplay`, savu `test-env/routeplay/wrangler.json` un RoutePlay paraugiem `/RouteMaster/routeplay/demo/`.
+- Piekļuves frāze ir tā pati, bet jāievada atsevišķi, **pirms** iet ārā.
+- Atslēgšana: izdzēst darbplūsmu un Cloudflare panelī Worker `routeplay-tests`.
+
 ## Cloudflare dienas limits
 
 Bezmaksas plānā ir 100 000 pieprasījumu dienā, un to skaita arī par katru lapas failu, jo viss iet caur piekļuves pārbaudi. Kad limits iztērēts, visa vide līdz 00:00 UTC atbild 429, arī īpašniekam. Tāpēc:

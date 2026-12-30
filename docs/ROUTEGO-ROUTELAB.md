@@ -16,6 +16,8 @@ Vietas saskarnē: `routeFamily.tools` (`apps/family/family.js`); moduļu pārska
 
 Saknes `app.js` un `style.css` ir agrākais prototips; no tiem neko nepārņem.
 
+> **RoutePlay (zarā `claude/project-thread-kjxsnr`):** dalībnieka izpilde ir atdalīta lapā `/routeplay/`; distances, laika, GPS un rezultātu loģika paliek RouteGo failos. RouteAction vietā ir testa adapteris ar demonstrācijas uzdevumiem (`apps/action-demo`), nevis RouteAction. Sk. [ROUTEPLAY-STATUS.md](ROUTEPLAY-STATUS.md).
+
 ## 2. RouteGo
 
 **Uzdevums:** praktiska orientēšanās. Studio dod karti, KP un maršrutu; RouteGo tos pārvērš distancē, pavada dalībnieku un atdod rezultātu.

@@ -1,5 +1,28 @@
 # RouteMaster darbu žurnāls
 
+## 2026-12-30 · RoutePlay: darba pārņemšanas kārtība (RoutePlay zars)
+
+- Pārņemta Studio kārtība (`92ce0fd`): `scripts/handover.mjs`, tests, darbplūsma, [HANDOVER.md](HANDOVER.md) un `AGENTS.md` rindkopa. Kartīte `handover/routeplay.json` vairs nav melnraksts.
+- STATUS lapā ierakstīti īpašnieka lēmumi, kas līdz šim bija tikai sarunā, un integrācijas secība. `ENGINE.md` izlabots novecojušais par RoutePlay un RouteGo.
+- Pārbaudīts tukšā mapē tikai no GitHub: dzinējs, vietne un RoutePlay testi.
+- Lietotnes kods nav mainīts; testa adresē paliek `cd79bff`.
+
+## 2026-12-30 · RoutePlay: dzinējs 0.41.1, kopīgā distances loģika, kalkulatori (RoutePlay zars un testa adrese)
+
+Stāvoklis, testi un robežas: [ROUTEPLAY-STATUS.md](ROUTEPLAY-STATUS.md).
+
+- **Dzinējs** 0.32.0 → 0.41.1. Kopīgā daļa pārņemta kā faili no RouteGo `50a3a6c`; zari nav apvienoti. Savs palaidējs `engine-update.mjs` izņemts, paliek Studio `engine.mjs`.
+- **Kompass**: ripu zīmē dzinējs; klāt virziens no kartes režģa ziemeļiem. Kompasa distancei bez kartes dzinējs arī ir sagatavots darbam bez interneta.
+- **Kalkulatori** no RouteTools, tikai vadītāja atļautie.
+- **Izlabots**: četras cilnes telefonā padarīja lapu platāku par ekrānu, un apakšējās pogas aizsedza saturs.
+- **Nav pārbaudīts**: īsts telefons, automātiskā GPS atzīme un kompass dabā, īsta kartes krātuve.
+
+## 2026-12-30 · Dzinēja jaunas versijas pārņemšana, RoutePlay starts tikai ar karti (atsevišķs zars)
+
+- **Process**: viena komanda un darbplūsma pārbauda jaunu dzinēju ar saderības testu un visiem RouteGo, RoutePlay un kopīgajiem karšu testiem; pieņem tikai, ja viss iziet ([ENGINE.md](ENGINE.md)). Dzinējs 0.39.1 ir saderīgs; zarā paliek 0.32.0.
+- **Labots (Issue 100, AI-P-01)**: bez kartes distanci varēja sākt ar GPS vai zīmi, lai gan poga bija izslēgta. Tagad nosacījums ir viens visiem starta veidiem, un pazudušu karti var ielādēt arī distances laikā.
+- **Nav pārbaudīts**: īsts telefons; citu moduļu testi ar jauno dzinēju.
+
 ## 2026-12-30 · RouteGo: darba pārņemšanas kārtība (RouteGo zars)
 
 - No Studio `92ce0fd` pārņemts `scripts/handover.mjs`, tā tests, darbplūsma, [HANDOVER.md](HANDOVER.md) un `AGENTS.md` rindkopa. RouteGo kartīte `handover/routego.json` vairs nav melnraksts.
@@ -93,6 +116,17 @@ Kods un testa vide nav mainīti. Makets un visas īpašnieka prasības: dzinēja
 - Jauna adata. **Gaida lēmumu:** vai tā rāda režģa ziemeļus (kā tagad dzinējā) vai dekoratīvi griežas (kā V1).
 - Logo «R» apstiprināts un ieviests atsevišķi, sk. augstāk.
 - Pārbaudīts pārlūkā datora un telefona izmērā; īstā telefonā nav.
+
+## 2026-12-29 · RoutePlay: dalībnieka praktiskās izpildes vide, P1 līdz P6 (atsevišķs zars)
+
+Bāze ir RouteGo `ab74537`, dzinējs 0.32.0 bez izmaiņām. Pilns stāvoklis: [ROUTEPLAY-STATUS.md](ROUTEPLAY-STATUS.md).
+
+- **Dalībniekam**: atsevišķa lapa `/routeplay/` ar savu bezsaistes darbu; distance, karte, automātiskais un manuālais kompass, instrumenti, praktiskie uzdevumi, neto laiks, finišs un nodošana. Izpildes loģika ir viena ar RouteGo (`apps/go/run/session.js`).
+- **Vadītājam**: neitrālais laiks, KP termiņi, praktiskie uzdevumi, kartes nodošana ar šifrētu failu un saiti, posmu salīdzinājums, filtri, druka, CSV, darbību vērtēšana, savāktās zīmes.
+- **Dati**: `go.*` `v` 2 tikai jaunajām iespējām; agrākās distances, saites un QR strādā kā iepriekš.
+- **Pārbaudīts** pārlūkā ar imitētu serveri: `play-model`, `play-flow`, visi `go-*` testi. **Nav pārbaudīts**: īsts telefons, iPhone, GPS un kompass dabā, īsta Google Drive saite.
+- **Testa adrese**: atsevišķs `routeplay-tests` ar īpašnieka atļauju; citas vides nav aiztiktas. Tur atrasta un izlabota kļūda: lapas pārzīmēšana zīmes nolasīšanas brīdī varēja pazaudēt atzīmi.
+- **Atvērts**: praktiskā aprobācija, zīme, RouteAction.
 
 ## 2026-12-29 · RouteGo: paraugi un patstāvīga aprobācija (RouteGo zars un testa adrese)
 

@@ -1,0 +1,9 @@
+{
+  "sites": { "play": { "ROUTE_MAP": "1", "ROUTE_PLAY_DEMO": "1" } },
+  "modules": {
+    "RoutePlay": {
+      "code": ["apps/play", "apps/action-demo"],
+      "tests": { "play-model": [], "play-flow": ["play:url"] }
+    }
+  }
+}

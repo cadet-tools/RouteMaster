@@ -4,7 +4,7 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = fileURLToPath(new URL('../', import.meta.url)), out = join(root, 'dist-test'), site = join(out, 'site');
+const root = fileURLToPath(new URL('../', import.meta.url)), out = process.env.TEST_BUILD_OUT || join(root, 'dist-test'), site = join(out, 'site');
 const engine = process.argv[2];
 if (!engine) throw Error('Usage: node test-env/build.mjs <engine.js>');
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
@@ -15,14 +15,14 @@ const script = await readFile(join(root, 'scripts/build-test-site.mjs'), 'utf8')
 const [major, minor, patch] = script.match(/const release = '(\d+\.\d+\.\d+)'/)[1].split('.').map(Number);
 const version = [major, minor, patch * 100000 + count].join('.');
 
-// TEST_ENV=routego: the separate RouteGo address, always with the built-in server and without V2 (docs/TEST-ENV.md).
-const routeGo = process.env.TEST_ENV === 'routego';
-const server = routeGo ? '' : JSON.parse(await readFile(join(root, 'test-env/server.json'), 'utf8')).url;
+// TEST_ENV=routego or routeplay: a module's separate address, always with the built-in server and without V2 (docs/TEST-ENV.md).
+const routeGo = process.env.TEST_ENV === 'routego', routePlay = process.env.TEST_ENV === 'routeplay';
+const server = routeGo || routePlay ? '' : JSON.parse(await readFile(join(root, 'test-env/server.json'), 'utf8')).url;
 
 await rm(out, { recursive: true, force: true });
 await mkdir(site, { recursive: true });
 execFileSync(process.execPath, [join(root, 'scripts/build-test-site.mjs'), join(site, 'RouteMaster')], {
-    stdio: 'inherit', env: { ...process.env, ROUTE_MAP: '1', ROUTE_MAP_ENGINE: engine, ROUTE_TEST_SITE: '1', ROUTE_TEST_SERVER: server, ROUTE_BUILD_VERSION: version, ...(routeGo && { ROUTE_GO_DEMO: '1', ROUTE_BUILD_COMMIT: commit }) } });
+    stdio: 'inherit', env: { ...process.env, ROUTE_MAP: '1', ROUTE_MAP_ENGINE: engine, ROUTE_TEST_SITE: '1', ROUTE_TEST_SERVER: server, ROUTE_BUILD_VERSION: version, ...(routeGo && { ROUTE_GO_DEMO: '1', ROUTE_BUILD_COMMIT: commit }), ...(routePlay && { ROUTE_PLAY_DEMO: '1' }) } });
 
 // Every page says that it is the test environment. Only a style, so scripts and layout stay as in the public build.
 const mark = '<meta name="robots" content="noindex"><style>html::after{content:"TESTA VIDE";position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;padding:0 8px;border-radius:0 0 6px 6px;background:#9a3412;color:#fff;font:700 9px/13px system-ui,sans-serif;letter-spacing:.06em;pointer-events:none}@media print{html::after{display:none}}</style></head>';
