@@ -23,18 +23,21 @@ const routeGoDemo = (() => {
         { kind: 'file', name: '6. Karte no attēla, bez interneta', group: 1, stops: 'S 34 35 F', image: true, shows: 'Kartes fails paliek telefonā un strādā lidmašīnas režīmā. Četri instrumenti mērogā 1 : 5000; koordinātu noteicēja mērogu izvēlas dalībnieks.',
             rules: { check: 'any', map: 'digital', durationMin: 30, showPosition: true, tools: ['compass', 'coordinateScale', 'ruler', 'protractor'], reader: 'list:5000,10000,25000' }, note: 'Paraugs. Kartes zīmējums ir izdomāts.' }
     ];
-    const store = routeGoStore.create(localStorage), maps = routeMapStore.create({ storage: localStorage });
-    const read = () => { try { const x = JSON.parse(localStorage.getItem(KEY)); return x && Array.isArray(x.sets) ? x : { sets: [], checks: {} }; } catch { return { sets: [], checks: {} }; } };
-    const write = value => localStorage.setItem(KEY, JSON.stringify(value));
+    // `box` ir krātuve, kurā raksta: sagatavošanas laikā atmiņa (`routeGoStore.atomic`), citādi pati pārlūka krātuve.
+    let box = localStorage;
+    const live = { get length() { return box.length; }, key: i => box.key(i), getItem: k => box.getItem(k), setItem: (k, v) => box.setItem(k, v), removeItem: k => box.removeItem(k) };
+    const store = routeGoStore.create(live), maps = routeMapStore.create({ storage: live });
+    const read = () => { try { const x = JSON.parse(live.getItem(KEY)); return x && Array.isArray(x.sets) ? x : { sets: [], checks: {} }; } catch { return { sets: [], checks: {} }; } };
+    const write = value => live.setItem(KEY, JSON.stringify(value));
     const place = (center, [east, north]) => ({ lat: +(center.lat + north / 111320).toFixed(7), lng: +(center.lng + east / (111320 * Math.cos(center.lat * Math.PI / 180))).toFixed(7) });
     const runUrl = new URL('../run/', location.href).href.split(/[?#]/)[0];
 
     // Aktivitāti un grupas pieliek esošajiem datiem, neko nemainot.
     function activity() {
-        const key = 'route-suite:v1:master', m = JSON.parse(localStorage.getItem(key) || 'null') || { version: 1, activities: [], groups: [], people: [], final: {} };
+        const key = 'route-suite:v1:master', m = JSON.parse(live.getItem(key) || 'null') || { version: 1, activities: [], groups: [], people: [], final: {} };
         for (const [id, name] of GROUPS) if (!m.groups.some(g => g.id === id)) m.groups.push({ id, name });
         if (!m.activities.some(a => a.id === ACTIVITY)) m.activities.push({ id: ACTIVITY, name: 'RouteGo paraugi', groups: GROUPS.map(g => g[0]), tool: 'RouteCards', finalApproval: true, created: Date.now() });
-        localStorage.setItem(key, JSON.stringify(m));
+        live.setItem(key, JSON.stringify(m));
     }
     // Izdomāta karte 1000 × 800 m; 1 pikselis ir 1 metrs.
     function drawing() {
@@ -63,7 +66,7 @@ const routeGoDemo = (() => {
         p.points = Object.entries(PLACES).filter(([name]) => used.has(name)).map(([name, spot]) => ({ id: 'p' + name, name, role: name === 'S' ? 'start' : name === 'F' ? 'finish' : 'control', symbol: name === 'S' ? 'triangle' : name === 'F' ? 'double' : 'circle', legend: spot[2], code: '', notes: 'Izdomāta vieta',
             pos: picture ? { space: 'image', x: 500 + spot[0], y: 400 - spot[1] } : { space: 'wgs84', ...place(center, spot) } }));
         p.routes = courses.map(c => ({ id: 'rt-' + c.kind, name: c.name, pointIds: c.stops.split(' ').map(n => 'p' + n) }));
-        localStorage.setItem('route-suite:v1:map:' + p.id, JSON.stringify(routeMapModel.validateProject(p)));
+        live.setItem('route-suite:v1:map:' + p.id, JSON.stringify(routeMapModel.validateProject(p)));
         return maps.publish(p.id);
     }
     // Tas pats, ko dara poga «Izdot jaunu versiju» (apps/go/leader.js, `issuing` un `taskMap`).
@@ -86,16 +89,18 @@ const routeGoDemo = (() => {
             await store.accept(item.id, model.resultOf(task, run, end));
         }
     }
-    async function prepare(center, label) {
+    /** Viss komplekts vai nekas: ja vietas nepietiek vai lapu aizver, iepriekšējie paraugi paliek neskarti. */
+    const prepare = (center, label) => routeGoStore.atomic(localStorage, async view => { box = view; try { return await build(center, label); } finally { box = localStorage; } });
+    async function build(center, label) {
         const stamp = Date.now().toString(36), state = read(), set = { id: stamp, at: Date.now(), label, center, courses: [] };
         activity();
-        const versions = [await map(stamp, center, false), await map(stamp, center, true)], box = await routeInbox.ensure().catch(() => null);
+        const versions = [await map(stamp, center, false), await map(stamp, center, true)], inbox = await routeInbox.ensure().catch(() => null);
         for (const c of COURSES) {
             const version = versions[+!!c.image], course = model.newCourse({ id: 'demo-' + c.kind + '-' + stamp, name: c.name, published: version, routeId: 'rt-' + c.kind, now: new Date(Date.now() - COURSES.indexOf(c) * 1000).toISOString(), rules: c.rules });
             course.note = c.note;
             for (const s of course.stops) { const n = s.pointId.slice(1); if (c.points?.[n]) s.points = c.points[n]; s.must = !!c.must?.includes(n); s.neutralMin = c.neutral?.[n] || 0; s.byMin = c.by?.[n] || 0; }
             store.add(course);
-            const item = await issue(store.course(course.id), version, c.group, box?.id || null);
+            const item = await issue(store.course(course.id), version, c.group, inbox?.id || null);
             if (c.kind === 'score') await results(item);
             set.courses.push({ kind: c.kind, course: course.id, issue: item.id });
         }

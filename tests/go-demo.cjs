@@ -96,6 +96,15 @@ module.exports = async ({ browser, site }) => {
     const far = await field.evaluate(() => Object.keys(localStorage).filter(k => k.includes(':go-issue:')).map(k => JSON.parse(localStorage.getItem(k)).task.p.filter(p => p.g).map(p => Math.round(routeGoModel.distance([57.31, 25.27], p.g)))));
     assert.ok(far.flat().length >= 14 && far.flat().every(m => m <= 125) && far.filter(x => x.length).every(x => x[0] <= 1), JSON.stringify(far)); await phone.close();
 
+    // Pilna krātuve: jaunu komplektu nesagatavo pa daļai, iepriekšējais paliek, poga atkal darbojas un pēc vietas atbrīvošanas izdodas.
+    const all = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => !k.startsWith('fill-')).sort())), sets = () => page.evaluate(() => JSON.parse(localStorage.getItem('routego-tests:demo')).sets.length), before = [await all(), await sets()];
+    for (const room of [10, 20000, 50000]) {
+        await page.evaluate(room => { localStorage.setItem('fill-room', 'x'.repeat(room)); let n = 0; for (let size = 1 << 20; size >= 1; size >>= 1) for (;;) try { localStorage.setItem('fill-' + n, 'x'.repeat(size)); n++; } catch { break; } localStorage.removeItem('fill-room'); }, room);
+        await page.locator('[data-demo=prepare]').click(); await page.getByText('Pārlūka krātuve šajā ierīcē ir pilna').waitFor({ timeout: 60000 }); assert.equal(await all(), before[0], 'brīvas ' + room); assert.ok(await page.locator('[data-demo=prepare]').isEnabled());
+        await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('fill-')).forEach(k => localStorage.removeItem(k))); await page.reload();
+    }
+    await page.locator('[data-demo=prepare]').click(); await page.getByText('Paraugi ir gatavi.', { exact: true }).waitFor({ timeout: 60000 }); assert.equal(await sets(), before[1] + 1);
+
     // Izņemot paraugus, paliek tikai vadītāja paša dati.
     await page.locator('[data-demo=clear]').click(); await page.getByRole('dialog').getByRole('button', { name: 'Izņemt', exact: true }).click(); await page.getByRole('heading', { name: 'Sagatavo paraugus' }).waitFor();
     const left = await page.evaluate(() => ({ keys: Object.keys(localStorage).filter(k => /:(go-|map)/.test(k) && k.startsWith('route-suite:v1:')), master: JSON.parse(localStorage.getItem('route-suite:v1:master')) }));
