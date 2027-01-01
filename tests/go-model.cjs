@@ -172,6 +172,16 @@ const course = (routeId, rules) => m.newCourse({ name: 'Tests', published, route
     stores.validate(key, joined.entries[0][1]);
     const ck = 'route-suite:v1:go-course:' + base.id, cv = n => [[ck, JSON.stringify({ ...saved, name: n })]];
     assert.equal(merge(cv('A'), cv('B'), cv('C'), 'mine').conflicts[0].kind, 'course');
+    // Vairāki ieraksti kā viens: kļūda, pilna krātuve vai citas cilnes izmaiņa neatstāj daļu ierakstu.
+    const quota = (room, start) => { const x = memory(); for (const [k, v] of start) x.setItem(k, v); const used = () => [...x.d].reduce((n, [k, v]) => n + k.length + v.length, 0); const raw = x.setItem; x.setItem = (k, v) => { const was = x.d.get(k); if (used() - (was === undefined ? 0 : k.length + was.length) + k.length + v.length > room) throw Object.assign(Error('full'), { name: 'QuotaExceededError' }); raw(k, v); }; return x; };
+    const filled = [['a', '1'.repeat(40)], ['b', '2'.repeat(10)], ['c', '3'.repeat(30)]], same = x => assert.deepEqual([...x.d].sort(), filled);
+    for (let room = 83; room < 200; room++) {
+        const box = quota(room, filled), done = await stores.atomic(box, async v => { v.removeItem('a'); v.setItem('b', 'x'.repeat(50)); v.setItem('c', ''); v.setItem('new', 'y'.repeat(60)); assert.deepEqual([v.getItem('a'), v.length, [0, 1, 2].map(v.key).sort().join()], [null, 3, 'b,c,new']); same(box); return 7; }).catch(e => e.code);
+        if (room < 115) { assert.equal(done, 'storage-full'); same(box); } else { assert.equal(done, 7); assert.equal(box.getItem('a'), null); assert.equal(box.getItem('new').length, 60); }
+    }
+    const halfway = quota(500, filled); await assert.rejects(stores.atomic(halfway, async v => { v.setItem('a', 'z'); throw Error('apstājās'); }), /apstājās/); same(halfway);
+    await assert.rejects(stores.atomic(halfway, async v => { v.setItem('a', 'z'); v.setItem('b', 'z'); halfway.setItem('b', 'cita cilne'); }), e => e.code === 'conflict'); assert.deepEqual([halfway.getItem('a'), halfway.getItem('b')], [filled[0][1], 'cita cilne']);
+    const sized = stores.usage(quota(500, [['route-suite:v1:map:x', '12'], ['route-suite:v1:go-issue:x', '123'], ['route-suite:v1:go-results:x', '1'], ['z', '4567']])); assert.deepEqual([sized.maps, sized.courses, sized.results, sized.other, sized.used], [22, 28, 28, 5, 83]);
     // Ar iepriekšējo versiju izdota distance, iesākts gājiens un nodots rezultāts paliek lasāmi, un vērtējums nemainās.
     const v1 = require('./fixtures/go-v1.json'), was = m.validateCourse(m.copy(v1.course)), oldTask = await m.checkTask(m.copy(v1.task)), oldResult = m.validateResult(m.copy(v1.result)), again = m.score(was, oldResult);
     for (const k of ['visited', 'raw', 'max', 'overMin', 'penalty', 'total', 'percent', 'status', 'suspicious', 'elapsedSec']) assert.deepEqual(again[k], v1.score[k], 'v1 ' + k);

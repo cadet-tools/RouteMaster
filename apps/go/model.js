@@ -39,7 +39,7 @@ const routeGoModel = (() => {
         newer: ['Distance veidota jaunākā programmas versijā. Atjauno lapu un mēģini vēlreiz.', 'The course was made in a newer version. Reload the page and try again.'],
         missing: ['Distance šajā ierīcē nav atrasta.', 'The course was not found on this device.'],
         conflict: ['Distance pa šo laiku mainīta citā cilnē. Atver to vēlreiz.', 'The course was changed in another tab. Open it again.'],
-        'storage-full': ['Ierīces krātuvē nepietiek vietas. Izmaiņas nav saglabātas.', 'Not enough storage on this device. The changes were not saved.'],
+        'storage-full': ['Pārlūka krātuve šajā ierīcē ir pilna, tāpēc nekas nav saglabāts. Jāatbrīvo vieta un jāmēģina vēlreiz.', 'The browser storage on this device is full, so nothing was saved. Free some space and try again.'],
         'no-route': ['Kartē vēl nav maršruta. Izveido to RouteMap Studio.', 'The map has no route yet. Create one in RouteMap Studio.'],
         'no-map': ['Distances karte šajā ierīcē nav atrasta. Sinhronizē datus vai izvēlies karti vēlreiz.', 'The map of this course is not on this device. Sync the data or choose the map again.'],
         'few-stops': ['Distancei vajag startu, finišu un vismaz vienu kontrolpunktu.', 'A course needs a start, a finish and at least one control.'],

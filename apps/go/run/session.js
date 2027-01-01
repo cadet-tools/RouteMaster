@@ -9,12 +9,23 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
     let current = null, message = null, view = null, camera = null, watch = null, fix = null, gpsError = '', wake = null, mapState = null, gear = null, offline = null, dwell = null, asking = false, marks = null;
 
     // ---- Glabāšana. Atzīmi ieraksta tūlīt; ja ierīce to nepieņem, dalībnieks to uzzina uzreiz.
-    const read = key => { try { return JSON.parse(localStorage.getItem(PREFIX + key) || 'null'); } catch { return null; } };
+    // Ja telefonā nav vietas, gājiens un izvietošana paliek atmiņā (`held`): lapas lasa to, nevis veco ierakstu, un saglabā, tiklīdz vieta atbrīvojas.
+    const held = new Map(), sealed = (key, x) => key.startsWith('run:') ? { ...x, task: model.seal(x.task) } : x;
+    const read = key => { if (held.has(key)) return held.get(key); try { return JSON.parse(localStorage.getItem(PREFIX + key) || 'null'); } catch { return null; } };
     function write(key, value) {
-        try { localStorage.setItem(PREFIX + key, JSON.stringify(value)); return true; }
-        catch { say(t('Telefonā nepietiek vietas, tāpēc atzīmi neizdevās saglabāt. Atbrīvojiet vietu un neaizveriet šo lapu.', 'There is not enough space on the phone, so the mark was not saved. Free some space and do not close this page.'), true); return false; }
+        try { localStorage.setItem(PREFIX + key, JSON.stringify(sealed(key, value))); held.delete(key); return true; }
+        catch {
+            if (/^(run|place):/.test(key)) held.set(key, value);
+            say(t('Telefonā nepietiek vietas, tāpēc dati nav saglabāti. Atbrīvojiet vietu un neaizveriet šo lapu.', 'There is not enough space on the phone, so the data was not saved. Free some space and do not close this page.'), true); return false;
+        }
     }
-    const keep = (x = current) => write('run:' + x.task.id, { ...x, task: model.seal(x.task) });
+    const keep = (x = current) => write('run:' + x.task.id, x);
+    /** Saglabā visu, kam iepriekš nepietika vietas. */
+    function retry() {
+        if (!held.size) return true;
+        if (![...held].map(([key, value]) => write(key, value)).every(Boolean)) return false;
+        message = ['ok', t('Saglabāts telefonā.', 'Saved on the phone.')]; say(''); draw(); return true;
+    }
     function open(id) {
         const saved = read('run:' + id);
         if (!saved) return null;
@@ -22,7 +33,7 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
         if (app === 'play' && saved.ui !== 'play') { saved.ui = 'play'; keep(saved); }
         return saved;
     }
-    const all = kind => Object.keys(localStorage).filter(k => k.startsWith(PREFIX + kind + ':')).map(k => read(k.slice(PREFIX.length))).filter(Boolean);
+    const all = kind => [...new Set([...Object.keys(localStorage).filter(k => k.startsWith(PREFIX)).map(k => k.slice(PREFIX.length)), ...held.keys()])].filter(k => k.startsWith(kind + ':')).map(read).filter(Boolean);
     navigator.storage?.persist?.().catch?.(() => {});
 
     // ---- Karte
@@ -32,7 +43,13 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
         const s = h('script', { src: routeGoKit.engine }); s.onload = done; s.onerror = () => { engineLoading = null; s.remove(); bad(Error(t('Karti neizdevās ielādēt. Pārbaudiet savienojumu un mēģiniet vēlreiz.', 'The map could not be loaded. Check the connection and try again.'))); };
         document.head.append(s);
     });
-    async function getMap(task, file) { return file ? routeTaskMap.accept(task, file) : routeTaskMap.load(task); }
+    async function getMap(task, file) {
+        if (!file) return routeTaskMap.load(task);
+        const got = await routeTaskMap.accept(task, file);
+        // `accept` karti atdod arī tad, ja telefons to nesaglabāja. Distancē ar to nepietiek: pēc lapas aizvēršanas kartes nebūtu.
+        try { await routeTaskMap.load(task); } catch { throw Error(t('Karti neizdevās saglabāt, jo telefonā nepietiek vietas. Atbrīvojiet vietu un mēģiniet vēlreiz.', 'The map was not saved because the phone is out of space. Free some space and try again.')); }
+        return got;
+    }
     const noMap = e => e.code === 'missing' ? t('Kartes nav šajā telefonā. Izvēlieties kartes failu, ko nosūtīja vadītājs.', 'The map is not on this phone. Choose the map file from your instructor.') : t('Karti neizdevās atvērt. Pasakiet vadītājam.', 'The map could not be opened. Tell your instructor.');
     const mapError = async task => { if (task.mp) try { await getMap(task); } catch (e) { return e.code === 'missing' ? t('Vispirms izvēlieties kartes failu, ko nosūtīja vadītājs. Tad atzīmējiet startu vēlreiz.', 'First choose the map file from your instructor. Then mark the start again.') : noMap(e); } return ''; };
     // Karte pazudusi distances laikā (piemēram, pārlūks to izdzēsis): failu var izvēlēties turpat. `more` ir lapas papildu ceļš, piemēram, lejupielāde.
@@ -135,9 +152,12 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
             return await new Promise(done => { const line = new MessageChannel(); line.port1.onmessage = e => done(e.data === true); setTimeout(() => done(false), 60000); reg.active.postMessage(ask, [line.port2]); });
         } catch { return false; }
     }
+    // Vieta visam gājienam: līdz 200 notikumiem, atzīmes, atbildes un šifrēts rezultāts.
+    const ROOM = 40000;
     async function check(task) {
         const out = { app: await worker(task.mp || task.r.sensorCompass || task.r.calc?.includes('place') ? 'route-go:engine' : 'route-go:check'), store: false, map: 'none' };
-        try { localStorage.setItem(PREFIX + 'test', '1'); out.store = localStorage.getItem(PREFIX + 'test') === '1'; localStorage.removeItem(PREFIX + 'test'); } catch { }
+        try { localStorage.setItem(PREFIX + 'test', '1'.repeat(ROOM)); out.store = localStorage.getItem(PREFIX + 'test')?.length === ROOM; } catch { }
+        localStorage.removeItem(PREFIX + 'test');
         if (task.mp) try { const { data } = await getMap(task); out.map = data.online ? 'online' : 'ready'; } catch (e) { out.map = e.code === 'missing' ? 'missing' : 'bad'; }
         return out;
     }
@@ -205,6 +225,7 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
         }
         if (run.status === 'done') { run.closed = Date.now(); if (app === 'play') await timeCheck(2500); }
         const saved = keep();
+        if (!saved) say(''); // To pašu pasaka paliekošais brīdinājums ar pogu.
         message = { start: ['ok', t('Starts atzīmēts. Laiks iet.', 'Start marked. The clock is running.')], visit: ['ok', NAME(out.index) + ' ' + t('ir atzīmēts.', 'is marked.') + (due >= 0 && out.index !== due ? ' ' + t('Secība nav pareiza, tāpēc būs sods. Neapmeklēts palika ', 'The order is wrong, so there will be a penalty. Still to visit: ') + NAME(due) + '.' : '')], finish: ['ok', t('Finišs atzīmēts.', 'Finish marked.')],
             'not-started': ['warn', t('Distance vēl nav sākta. Vispirms atzīmējiet startu.', 'The course has not started yet. Mark the start first.')], over: ['warn', t('Distance jau ir pabeigta.', 'The course is already finished.')],
             'not-open': ['warn', t('Startēt varēs no ', 'You can start from ') + dateTime(task.r.openFrom) + '.'], closed: ['bad', t('Starta laiks beidzās ', 'The start time ended at ') + dateTime(task.r.openTo) + t('. Sazinieties ar vadītāju.', '. Contact your instructor.')],
@@ -212,8 +233,7 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
             action: ['warn', t('Finišēt varēs, kad būs izpildīts obligātais uzdevums punktā ', 'You can finish when the mandatory task is done at ') + NAME(out.index) + '.'],
             duplicate: ['warn', t('Šis punkts jau ir atzīmēts. Otrreiz to nepieskaita.', 'This control is already marked. It is not counted twice.')],
             order: ['warn', t('Šis nav nākamais punkts. Tagad jāatrod ', 'This is not the next control. Now find ') + NAME(out.index) + '.'] }[out.code];
-        if (!saved) message = ['bad', t('Atzīmi neizdevās saglabāt, jo telefonā nepietiek vietas. Atbrīvojiet vietu un neaizveriet šo lapu.', 'The mark was not saved because the phone is out of space. Free some space and do not close this page.')];
-        signal(out.ok ? 'ok' : 'bad'); dwell = null;
+        signal(out.ok && saved ? 'ok' : 'bad'); dwell = null;
         if (out.code === 'start' && app === 'play') timeCheck();
         paintMarks();
         if (out.code === 'finish') { stopGps(); send(); }
@@ -339,7 +359,8 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
         if (current === mine) draw();
     }
     addEventListener('online', () => { send(); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { lockScreen(); send(); } });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { retry(); lockScreen(); send(); } });
+    addEventListener('beforeunload', e => { if (!retry()) e.preventDefault(); });
     addEventListener('online', () => { if (app === 'play' && current?.run?.status === 'running') timeCheck(); });
     async function lockScreen() { if (current?.run?.status === 'running' && !wake) try { wake = await navigator.wakeLock?.request('screen'); wake?.addEventListener('release', () => { wake = null; }); } catch { } }
 
@@ -390,9 +411,10 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
         if (app === 'play') navigator.serviceWorker?.register(submitBase + 'routego/run/sw.js', { updateViaCache: 'none' }).catch(() => {});
         return arrive().then(() => { if (current?.run?.status === 'done') send(); });
     }
-    const note = () => message && h('div', { class: 'notice go-message ' + message[0], role: 'alert' }, h('p', {}, message[1]));
+    const unsavedNote = () => h('div', { class: 'notice go-message bad', role: 'alert', 'data-run': 'unsaved' }, h('p', {}, t('Telefonā nav vietas, tāpēc pēdējās izmaiņas ir tikai šajā lapā. Neaizveriet to. Atbrīvojiet vietu telefonā un nospiediet «Saglabāt vēlreiz».', 'The phone is out of space, so the latest changes are only on this page. Do not close it. Free some space on the phone and press “Save again”.')), button(t('Saglabāt vēlreiz', 'Save again'), retry, 'primary', { 'data-run': 'save-again' }));
+    const note = () => [message && h('div', { class: 'notice go-message ' + message[0], role: 'alert' }, h('p', {}, message[1])), held.size > 0 && unsavedNote()].filter(Boolean);
     return {
-        get current() { return current; }, set current(x) { current = x; }, get message() { return message; }, set message(x) { message = x; }, get offline() { return offline; }, set offline(x) { offline = x; }, get view() { return view; }, get fix() { return fresh(); }, get gpsError() { return gpsError; },
-        read, write, keep, open, all, loadEngine, getMap, linked, fetchMap, showMap, closeMap, showNextPoint, check, take, takeSign, register, scan, typeCode, startGps, stopGps, paintGps, submitText, packed, itemId, send, lockScreen, facts, stopRows, minutes, valued, dateTime, explain, words, signal, note, arrive, pending, finish, start
+        get current() { return current; }, set current(x) { current = x; }, get message() { return message; }, set message(x) { message = x; }, get unsaved() { return held.size > 0; }, get offline() { return offline; }, set offline(x) { offline = x; }, get view() { return view; }, get fix() { return fresh(); }, get gpsError() { return gpsError; },
+        read, write, keep, retry, open, all, loadEngine, getMap, linked, fetchMap, showMap, closeMap, showNextPoint, check, take, takeSign, register, scan, typeCode, startGps, stopGps, paintGps, submitText, packed, itemId, send, lockScreen, facts, stopRows, minutes, valued, dateTime, explain, words, signal, note, arrive, pending, finish, start
     };
 }

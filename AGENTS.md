@@ -69,10 +69,10 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 | Rezultāti un kopsavilkums | `result-status.cjs`, `v51210-flow.cjs`, `v5116-flow.cjs`, `v5117-flow.cjs` |
 | Paziņojumi un iesniegumi | `v5127-notices.cjs`, `intake-recovery.cjs`, `v5129-flow.cjs` |
 | Kartes | `map-integration.cjs`, `map-flow.cjs`, `map-to-grade.cjs`, `map-remote.cjs`, `map-group.cjs`, `map-calibrate.cjs`, `map-plan.cjs`, `map-under.cjs`, `map-replace.cjs`, `map-grid-area.cjs`, `map-grid-truth.cjs`, `map-print-plain.cjs`, `map-remarks.cjs`, `map-crop.cjs`, `map-small.cjs`, `map-print-hand.cjs` un `map-printer-test.cjs` (tikai ar īsto dzinēju), `write-map-*.cjs`, `routemap-*.cjs` |
-| RouteGo | `go-model.cjs`, `go-analysis.cjs` (bez pārlūka), `go-flow.cjs`, `go-modes.cjs`, `go-settings.cjs`, `go-rules.cjs`, `go-tools.cjs`, `go-check.cjs` (ar īsto dzinēju), `go-demo.cjs` (testa vides būve ar `TEST_ENV=routego`) |
+| RouteGo | `go-model.cjs`, `go-analysis.cjs` (bez pārlūka), `go-flow.cjs`, `go-modes.cjs`, `go-settings.cjs`, `go-rules.cjs`, `go-tools.cjs`, `go-check.cjs`, `go-storage.cjs` (ar īsto dzinēju), `go-demo.cjs` (testa vides būve ar `TEST_ENV=routego`) |
 | Darba pārņemšana | `scripts/handover.mjs`, `handover.cjs` (bez pārlūka) |
 | Dzinēja maiņa | `scripts/engine.mjs`, `engine-contract.cjs`, `engine.modules.json` ([ENGINE.md](docs/ENGINE.md)) |
-| RoutePlay | `play-model.cjs` (bez pārlūka), `play-flow.cjs`, `play-checks.cjs` (būve ar `ROUTE_PLAY_DEMO=1` un īsto dzinēju) |
+| RoutePlay | `play-model.cjs` (bez pārlūka), `play-flow.cjs`, `play-checks.cjs`, `play-storage.cjs` (pilna krātuve), `play-cycle.cjs` (no Studio kartes līdz rezultātam) (būve ar `ROUTE_PLAY_DEMO=1` un īsto dzinēju) |
 | Kartītes | `card-columns*.cjs`, `card-prepare.cjs`, `own-session.cjs`, `activity-modes.cjs` |
 | Izskats | `layout-zoom.cjs`, `visual-quality.cjs`, `branding.cjs` |
 

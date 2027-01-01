@@ -80,3 +80,4 @@
 .rcalc-result{display:block;padding:12px 14px;border-radius:10px;background:var(--ok-soft);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;white-space:pre-line;overflow-wrap:anywhere}
 .rcalc-result.bad{background:var(--bad-soft);color:var(--bad);font-size:15px}
 .rcalc-steps{margin:0;padding-left:22px;color:var(--muted);font-variant-numeric:tabular-nums}
+.play-unsaved{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--bad-soft);color:var(--bad);font-weight:700}

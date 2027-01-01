@@ -13,11 +13,11 @@ const routePlayDemo = (() => {
     ];
     const store = routeGoStore.create(localStorage), maps = routeMapStore.create({ storage: localStorage });
     const url = path => new URL(path, location.href).href.split(/[?#]/)[0];
-    function activity() {
-        const key = 'route-suite:v1:master', m = JSON.parse(localStorage.getItem(key) || 'null') || { version: 1, activities: [], groups: [], people: [], final: {} };
+    function activity(storage) {
+        const key = 'route-suite:v1:master', m = JSON.parse(storage.getItem(key) || 'null') || { version: 1, activities: [], groups: [], people: [], final: {} };
         for (const [id, name] of GROUPS) if (!m.groups.some(g => g.id === id)) m.groups.push({ id, name });
         if (!m.activities.some(a => a.id === ACTIVITY)) m.activities.push({ id: ACTIVITY, name: 'RoutePlay paraugi', groups: GROUPS.map(g => g[0]), tool: 'RouteCards', finalApproval: true, created: Date.now() });
-        localStorage.setItem(key, JSON.stringify(m));
+        storage.setItem(key, JSON.stringify(m));
     }
     // Izdomāta karte 1000 × 800 m; 1 pikselis ir 1 metrs.
     function drawing() {
@@ -30,19 +30,18 @@ const routePlayDemo = (() => {
         x.fillStyle = '#7a4a2a'; x.font = '700 22px sans-serif'; x.fillText('PARAUGS · izdomāta karte', 660, 30);
         return new Promise(done => c.toBlob(done, 'image/png'));
     }
-    async function map(stamp) {
-        const blob = await drawing(), { sha256, assetId } = await routeMapAssets.identify(blob); await routeMapAssets.put(assetId, blob);
+    async function map(stamp, storage, { sha256, assetId }) {
         const mid = mapEngine.toGrid(CENTER, 'lks92'), at = (x, y) => ({ x, y, e: +(mid.e - 500 + x).toFixed(2), n: +(mid.n + 400 - y).toFixed(2) });
         const p = routeMapModel.blankProject({ id: 'go-demo-play-map-' + stamp, name: 'RoutePlay paraugs: izdomāta karte', now: new Date().toISOString(),
             source: { kind: 'image', assetId, sha256, fileName: 'paraugs.png', page: null, widthPx: 1000, heightPx: 800, georef: 'calibrated', rights: { display: 'unknown', print: 'unknown', export: 'unknown', attribution: 'RoutePlay paraugs' }, calibration: { grid: 'lks92', pairs: [at(0, 0), at(1000, 0), at(1000, 800), at(0, 800)], checks: [], residualM: 0 } } });
         p.grid = { type: 'lks92', stepM: 100 };
         p.points = Object.entries(PLACES).map(([name, [e, n, legend]]) => ({ id: 'p' + name, name, role: name === 'S' ? 'start' : name === 'F' ? 'finish' : 'control', symbol: name === 'S' ? 'triangle' : name === 'F' ? 'double' : 'circle', legend, code: '', notes: 'Izdomāta vieta', pos: { space: 'image', x: 500 + e, y: 400 - n } }));
         p.routes = COURSES.map(c => ({ id: 'rt-' + c.kind, name: c.name[0], pointIds: c.stops.split(' ').map(n => 'p' + n) }));
-        localStorage.setItem('route-suite:v1:map:' + p.id, JSON.stringify(routeMapModel.validateProject(p)));
+        const maps = routeMapStore.create({ storage }); maps.importProject(p);
         return maps.publish(p.id);
     }
     // Izdomāti rezultāti iet cauri tai pašai atzīmju, darbību un vērtēšanas loģikai. Laiki sekundēs no starta.
-    async function results(item) {
+    async function results(item, store) {
         const { task: t, course } = item, at = name => course.stops.findIndex(s => s.pointId === 'p' + name), secret = n => course.secrets['p' + n].token;
         const people = [['Paraugs Lūsis', [300, 640, 1100, 1500, 1820, 2100], '900', 0], ['Paraugs Bebrs', [340, 600, 1240, 1560, 1900, 2260], '880', 0], ['Paraugs Stirna', [280, 700, 990, 2050, 2480, 2700], '905', 0], ['Paraugs Zaķis', [310, 655, 1130, 1490, 1800, 2040], '90', 240]];
         for (const [i, [name, times, answer, shift]] of people.entries()) {
@@ -63,9 +62,18 @@ const routePlayDemo = (() => {
         return ids.map((id, k) => data.points.findIndex(p => p.name === String(k)));
     }
     const shown = (version, course) => routeMapParticipant.from(model.courseMap(version, course), { show: { points: course.rules.showPoints, names: course.rules.showNames, route: course.rules.showRoute && course.rules.mode === 'order', grid: version.snapshot.participantView.grid }, routeId: 'go' });
+    // Karšu attēls ir IndexedDB, ieraksti localStorage. Attēlu ieliek vispirms, ierakstus visus reizē beigās: ja kaut kas neizdodas, iepriekšējie paraugi
+    // un viss pārējais paliek kā bijis, un jaunieliktu attēlu izņem.
     async function prepare() {
-        clear(); activity();
-        const stamp = Date.now().toString(36), version = await map(stamp), box = await routeInbox.ensure().catch(() => null), { snapshot } = version;
+        const box = await routeInbox.ensure().catch(() => null), blob = await drawing(), asset = await routeMapAssets.identify(blob), had = (await routeMapAssets.keys()).includes(asset.assetId);
+        try {
+            if (!had) await routeMapAssets.put(asset.assetId, blob);
+            await routeGoStore.atomic(localStorage, storage => fill(storage, asset, box));
+        } catch (e) { if (!had) await routeMapAssets.remove(asset.assetId).catch(() => {}); throw e; }
+    }
+    async function fill(storage, asset, box) {
+        clear(storage); activity(storage);
+        const store = routeGoStore.create(storage), stamp = Date.now().toString(36), version = await map(stamp, storage, asset), { snapshot } = version;
         for (const [i, c] of COURSES.entries()) {
             const course = model.newCourse({ id: 'go-demo-play-' + c.kind + '-' + stamp, name: c.name[0], published: version, routeId: 'rt-' + c.kind, now: new Date(Date.now() - i * 1000).toISOString(), rules: c.rules });
             course.note = 'Paraugs izmēģinājumam.'; for (const s of course.stops) Object.assign(s, c.stop[s.pointId.slice(1)]);
@@ -73,7 +81,7 @@ const routePlayDemo = (() => {
             const places = Object.fromEntries(snapshot.points.map(p => [p.id, mapEngine.placeToLatLng(snapshot, p.pos)])), { data, text } = shown(version, course), r = course.rules;
             const item = await store.newIssue(course.id, { snapshot, context: { activity: ACTIVITY, group: GROUPS[c.group][0] }, inbox: box?.id || null, places: model.usesGps(course) ? places : null,
                 map: r.map === 'digital' ? { id: data.id, h: await model.digest(text), c: ['zoom', 'pan'], s: 25000, ...((r.showNext || r.showVisited) && { i: pointOrder(version, course) }) } : null });
-            if (c.kind === 'full') await results(item);
+            if (c.kind === 'full') await results(item, store);
         }
     }
     const items = () => COURSES.map(c => ({ ...c, issue: store.issues().find(x => x.course.id.startsWith('go-demo-play-' + c.kind + '-')) })).filter(x => x.issue);
@@ -82,16 +90,25 @@ const routePlayDemo = (() => {
         return routeMapParticipant.packFile(data, await routeMapAssets.get(version.snapshot.source.assetId));
     }
     // Izņem tikai šīs lapas ierakstus.
-    function clear() {
-        for (const x of store.issues().filter(x => x.course.id.startsWith('go-demo-play-'))) for (const kind of ['go-issue', 'go-results']) localStorage.removeItem('route-suite:v1:' + kind + ':' + x.id);
-        for (const k of Object.keys(localStorage)) if (/^route-suite:v1:(go-course|map):go-demo-play-/.test(k) || /^route-suite:v1:map-pub:/.test(k) && JSON.parse(localStorage.getItem(k)).projectId?.startsWith('go-demo-play-') || k.startsWith('routemaster:routego:v1:run:') && JSON.parse(localStorage.getItem(k))?.task?.cid?.startsWith('go-demo-play-')) localStorage.removeItem(k);
-        const key = 'route-suite:v1:master', m = JSON.parse(localStorage.getItem(key) || 'null');
+    const broken = raw => { try { return JSON.parse(raw) || {}; } catch { return {}; } }; // Bojātu svešu ierakstu neaiztiek.
+    function clear(storage) {
+        const store = routeGoStore.create(storage);
+        for (const x of store.issues().filter(x => x.course.id.startsWith('go-demo-play-'))) for (const kind of ['go-issue', 'go-results']) storage.removeItem('route-suite:v1:' + kind + ':' + x.id);
+        for (const k of Array.from({ length: storage.length }, (_, i) => storage.key(i))) if (/^route-suite:v1:(go-course|map):go-demo-play-/.test(k) || /^route-suite:v1:map-pub:/.test(k) && broken(storage.getItem(k)).projectId?.startsWith('go-demo-play-') || k.startsWith('routemaster:routego:v1:run:') && broken(storage.getItem(k)).task?.cid?.startsWith('go-demo-play-')) storage.removeItem(k);
+        const key = 'route-suite:v1:master', m = JSON.parse(storage.getItem(key) || 'null');
         if (!m) return;
         m.activities = m.activities.filter(a => a.id !== ACTIVITY); m.groups = m.groups.filter(g => !GROUPS.some(x => x[0] === g.id) || m.activities.some(a => a.groups.includes(g.id)));
         for (const k of Object.keys(m.final || {})) if (k.startsWith(ACTIVITY + ':')) delete m.final[k];
-        localStorage.setItem(key, JSON.stringify(m));
+        storage.setItem(key, JSON.stringify(m));
+    }
+    const remove = () => routeGoStore.atomic(localStorage, clear);
+    // Kas šajā adresē aizņem vietu. Robeža ap 5 miljoniem zīmju ir kopīga visiem moduļiem.
+    function usage() {
+        const names = [[/^route-suite:v1:lab/, 'RouteLab'], [/^(route-suite:v1:go-|routemaster:routego)/, 'RouteGo, RoutePlay'], [/^route-suite:v1:map/, 'RouteMap Studio'], [/^(route-suite:v1:(results|assignment|managed)|routemaster:route(cards|check|write))/, 'RouteCards, RouteWrite, RouteCheck']], sum = {};
+        for (const k of Object.keys(localStorage)) { const name = names.find(([test]) => test.test(k))?.[1] || ''; sum[name] = (sum[name] || 0) + k.length + localStorage.getItem(k).length; }
+        return Object.entries(sum).sort((a, b) => b[1] - a[1]);
     }
     const start = async (issue, page = '../') => url(page) + '#go=1&task=' + await routeGoKit.packObj(model.compactTask(issue.task));
     const sign = (issue, pointId) => model.signText(url('../../routego/run/'), issue.course.id, issue.course.secrets[pointId].token);
-    return { prepare, clear, items, mapFile, start, sign, leader: issue => url('../../routego/') + '?' + new URLSearchParams(issue.context) + '#issue/' + issue.id };
+    return { prepare, remove, usage, items, mapFile, start, sign, leader: issue => url('../../routego/') + '?' + new URLSearchParams(issue.context) + '#issue/' + issue.id };
 })();
