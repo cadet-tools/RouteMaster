@@ -40,6 +40,8 @@ function rules() {
     assert.deepEqual(L.config(), L.config(L.config())); assert.deepEqual(L.config({ topics: ['nav'], count: 999, evil: 1 }).topics, ['scale']); assert.equal(L.config({ count: 999 }).count, 50); assert.ok(!('evil' in L.config({ evil: 1 })));
     // Stingrs darbs nekad neatver atbildes, arī ja iestatījumos prasa.
     const strict = L.config({ control: 'strict', hints: true, showErrors: true, solution: 'each', tries: 5 }); assert.deepEqual([strict.hints, strict.showErrors, strict.solution, strict.tries], [false, false, 'never', 1]);
+    // Kartes augšpuse: lauks ir tikai tad, ja vadītājs to noteicis, un kontrolētajā darbā to saņem arī dalībnieks.
+    assert.ok(!('north' in L.config()) && !('north' in L.config({ north: 'up' }))); assert.equal(L.config({ north: 'geographic', control: 'strict' }).north, 'geographic');
     assert.ok(!L.generatorsOf(L.config({ control: 'strict', topics: ['azimuth', 'scale'] })).some(id => L.REVEALING.includes(id)));
     // Aizliegts instruments izņem uzdevumus, ko bez tā nevar izpildīt.
     assert.ok(!L.generatorsOf(L.config({ topics: ['scale'], tools: ['compass'] })).includes('map-distance'));

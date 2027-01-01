@@ -260,7 +260,7 @@ async function toolTaskMap(record, kind) {
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
     // The scale the card is graded at, so that the ruler on the map matches it.
     const scale = Number.isSafeInteger(+cfg.scale) && +cfg.scale > 0 ? +cfg.scale : 0;
-    return { id, h: [...hash].map(b => b.toString(16).padStart(2, '0')).join(''), t: cp(use.tools || []), c: cp(use.controls || {}), ...toolReaderRule(use), ...(scale ? { s: scale } : {}), ...(data.online ? { m: data } : {}) };
+    return { id, h: [...hash].map(b => b.toString(16).padStart(2, '0')).join(''), t: cp(use.tools || []), c: cp(use.controls || {}), ...toolReaderRule(use), ...(['grid', 'geographic'].includes(use.north) ? { n: use.north } : {}), ...(scale ? { s: scale } : {}), ...(data.online ? { m: data } : {}) };
 }
 // The coordinate reader of a digital task: mp.r = { m, a, x, w }. Left out when it follows the map by itself, so such tasks stay as they were.
 // It is a copy: what the leader changes later does not touch a task that is already out.

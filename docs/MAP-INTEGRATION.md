@@ -31,6 +31,7 @@ Dzinējs ir viens skripts ar globālo `mapEngine`. Tā kods nav šajā repozitor
 | `mapUse.reader {mode, allowed, change, help}` | kartītes ieraksts | Kas izvēlas koordinātu noteicēja mērogu. Nav lauka: automātiski, atbilstoši uzdevumam. `fixed`: vadītājs; `list`: dalībnieks no `allowed`; `manual`: dalībnieks ieraksta pats |
 | `map` | `assignment:` ieraksts | Publicētās kartes versija Master pusē |
 | `mp.r {m, a, x, w}` | publiskais uzdevums | `mapUse.reader` kopija publicēšanas brīdī: veids, atļautie, `x: 0` mērogu pēc noteicēja atvēršanas nemaina, `w: 1` brīdina, ja neatbilst režģim (pareizo nenosauc). Nav lauka: automātiski. Atbildes no tā nevar uzzināt |
+| `mp.n` | publiskais uzdevums | `mapUse.north` kopija publicēšanas brīdī: `grid` vai `geographic` ir kartes augšpusē, un dalībnieks to nemaina. Nav lauka: izvēlas dalībnieks. Vecāka lapa lauku ignorē |
 | `mp {id, h, t, c, s, m}` | publiskais uzdevums | Tikai digitālai kartei: versija, SHA-256, instrumenti, vadība, kartītes mērogs publicēšanas brīdī (bez `s` ir 25 000), tiešsaistes kartes dalībnieka daļa |
 
 - **Saņemšana:** RouteMap ieraksta `sessionStorage` `route-suite:v1:map-handoff:<nonce>` = `{expires, envelope}` un atver `routecards/?map=<nonce>`. Ierakstu nolasa vienreiz. RouteCards vienmēr veido jaunu nepublicētu kartīti; kļūdas gadījumā nepaliek nekas.

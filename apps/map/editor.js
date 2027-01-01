@@ -128,7 +128,7 @@ const routeMapEditor = (() => {
         const tools = h('div', { class: 'studio-rail', role: 'toolbar', 'aria-label': t('Kartes rīki', 'Map tools') }), readout = h('p', { class: 'map-readout mono' }), scale = h('p', { class: 'studio-task' }), mark = h('p', { class: 'map-sim studio-sim', hidden: true });
         const hint = h('div', { class: 'studio-hint', role: 'status', hidden: true }), quick = h('div', { class: 'studio-quick' }), pop = h('div', { class: 'studio-pop', hidden: true }), search = h('form', { class: 'studio-search', role: 'search' });
         const side = h('div', { class: 'studio-panel map-side' }), title = h('h2', {}), body = h('div', { class: 'studio-panel-body' });
-        const km = n => n.toLocaleString('lv-LV');
+        const km = n => n.toLocaleString('lv-LV'), whole = v => engine.wholeMetres ? engine.wholeMetres(v) : Math.floor(v); // nogriež kā MGRS, visos moduļos vienādi
         const geo = () => routeMapModel.placed(p().source), scaled = () => p().source.georef === 'scaled', online = () => p().source.kind === 'online';
 
         function setMode(next) {
@@ -797,7 +797,7 @@ const routeMapEditor = (() => {
         const wgs = (x, g) => x.pos.space === 'image' ? engine.geo?.fromPlane(g, 'lks92') : x.pos;
         function places(x) {
             if (!geo()) return null;
-            const g = lks(x), w = wgs(x, g), s = sim() && engine.placeToSimulated(p(), x.pos), mine = ownGrid(), rows = [s && [mine ? t('Kartes režģis', 'Map grid') : t('Simulētais', 'Simulated'), km(Math.floor(s.e)) + ' / ' + km(Math.floor(s.n))], !mine && [s ? t('Īstais LKS-92', 'Real LKS-92') : 'LKS-92', String(Math.floor(g.e)).padStart(6, '0') + ' ' + String(Math.floor(g.n)).padStart(6, '0')], !mine && w && engine.toMgrs && ['MGRS', engine.toMgrs(w, 5)], !mine && w && ['WGS-84', w.lat.toFixed(6) + ', ' + w.lng.toFixed(6)]].filter(Boolean);
+            const g = lks(x), w = wgs(x, g), s = sim() && engine.placeToSimulated(p(), x.pos), mine = ownGrid(), rows = [s && [mine ? t('Kartes režģis', 'Map grid') : t('Simulētais', 'Simulated'), km(whole(s.e)) + ' / ' + km(whole(s.n))], !mine && [s ? t('Īstais LKS-92', 'Real LKS-92') : 'LKS-92', String(whole(g.e)).padStart(6, '0') + ' ' + String(whole(g.n)).padStart(6, '0')], !mine && w && engine.toMgrs && ['MGRS', engine.toMgrs(w, 5)], !mine && w && ['WGS-84', w.lat.toFixed(6) + ', ' + w.lng.toFixed(6)]].filter(Boolean);
             return h('div', { class: 'studio-places' }, rows.map(([name, v]) => h('div', { class: 'row' }, h('span', { class: 'muted' }, name), h('span', { class: 'mono' }, v), h('span', { class: 'spacer' }), button(t('Kopēt', 'Copy'), () => navigator.clipboard.writeText(v).then(() => say(t('Nokopēts.', 'Copied.')), () => say(t('Neizdevās nokopēt.', 'Could not copy.'), true)), 'sm ghost', { 'aria-label': t('Kopēt ', 'Copy ') + name }))));
         }
         function legs() {
@@ -820,9 +820,9 @@ const routeMapEditor = (() => {
             scale.classList.toggle('yield', !!x); // telefonā vietu vajag punkta koordinātām
             if (!x) { readout.textContent = geo() ? p().points.length + t(' punkti · režģis ', ' points · grid ') + (ownGrid() ? t('iedrukāts kartē', 'printed on the map') : sim() && p().grid.type !== 'none' ? t('simulēts', 'simulated') : p().grid.type === 'none' ? t('izslēgts', 'off') : { lks92: 'LKS-92', mgrs: 'MGRS' }[p().grid.type]) : scaled() ? p().points.length + t(' punkti · tikai mērogs', ' points · scale only') : t('Karte nav kalibrēta', 'The map is not calibrated'); return; }
             if (!geo()) { readout.textContent = x.name + ' · ' + (scaled() ? t('tikai mērogs, koordinātu nav', 'scale only, no coordinates') : t('karte nav kalibrēta', 'the map is not calibrated')); return; }
-            if (sim()) { const s = engine.placeToSimulated(p(), x.pos); readout.textContent = x.name + (ownGrid() ? ' · X ' : t(' · simulēts X ', ' · simulated X ')) + km(Math.floor(s.e)) + ' Y ' + km(Math.floor(s.n)); return; }
+            if (sim()) { const s = engine.placeToSimulated(p(), x.pos); readout.textContent = x.name + (ownGrid() ? ' · X ' : t(' · simulēts X ', ' · simulated X ')) + km(whole(s.e)) + ' Y ' + km(whole(s.n)); return; }
             const g = lks(x);
-            readout.textContent = x.name + ' · LKS-92 X ' + km(Math.floor(g.e)) + ' Y ' + km(Math.floor(g.n)) + (p().grid.type === 'mgrs' && engine.toMgrs ? ' · MGRS ' + engine.toMgrs(wgs(x, g), 5) : '');
+            readout.textContent = x.name + ' · LKS-92 X ' + km(whole(g.e)) + ' Y ' + km(whole(g.n)) + (p().grid.type === 'mgrs' && engine.toMgrs ? ' · MGRS ' + engine.toMgrs(wgs(x, g), 5) : '');
         }
         // Skata mērogs ir tikai šim ekrānam. Uzdevuma mērogu nosaka vadītājs, un tuvināšana to nekad nemaina.
         const near = () => { const now = map?.getScale?.(); return now ? +now.toPrecision(3) : null; };

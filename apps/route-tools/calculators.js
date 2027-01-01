@@ -47,8 +47,8 @@ const routeCalculators = (() => {
         { id: 'place', title: ['Koordinātu pārrēķins', 'Coordinate conversion'], about: ['LKS-92, MGRS vai WGS-84: viena vieta visos trijos veidos.', 'LKS-92, MGRS or WGS-84: one place in all three forms.'],
             fields: [{ id: 'text', label: ['Koordinātas', 'Coordinates'], kind: 'text', value: '506 399 311 781' }],
             hint: ['Piemēri: 506399 311781; 35V LD 23939 15504; 56.9496, 24.1052. LKS-92 vispirms raksta E (uz austrumiem), tad N.', 'Examples: 506399 311781; 35V LD 23939 15504; 56.9496, 24.1052. LKS-92 starts with the easting (E), then N.'],
-            run: (v, engine) => { const pos = engine?.findPlace(v.text); if (!pos) throw Object.assign(Error(), { code: 'place' }); const lks = engine.toGrid(pos, 'lks92');
-                return { result: `LKS-92  ${n(lks.e, 0)}  ${n(lks.n, 0)}\nMGRS  ${engine.toMgrs(pos, 5)}\nWGS-84  ${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)}`, steps: [] }; } }
+            run: (v, engine) => { const pos = engine?.findPlace(v.text); if (!pos) throw Object.assign(Error(), { code: 'place' }); const lks = engine.toGrid(pos, 'lks92'), whole = v => engine.wholeMetres ? engine.wholeMetres(v) : Math.floor(v); // nogriež, tāpat kā MGRS
+                return { result: `LKS-92  ${n(whole(lks.e), 0)}  ${n(whole(lks.n), 0)}\nMGRS  ${engine.toMgrs(pos, 5)}\nWGS-84  ${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)}`, steps: [] }; } }
     ];
     const PROBLEMS = { positive: ['Ievadiet skaitli, kas lielāks par nulli.', 'Enter a number greater than zero.'], 'not-negative': ['Ievadiet skaitli, kas nav negatīvs.', 'Enter a number that is not negative.'], number: ['Ievadiet skaitli.', 'Enter a number.'],
         scale: ['Mērogam ievadiet veselu skaitli, piemēram, 25 000.', 'Enter a whole number for the scale, for example 25 000.'], place: ['Koordinātas neizdevās saprast. Skatiet piemērus.', 'The coordinates were not recognised. See the examples.'] };

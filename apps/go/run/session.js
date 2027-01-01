@@ -102,7 +102,7 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
             // Atzīme pārzīmē lapu; karte un instrumenti paliek tur, kur dalībnieks tos nolika.
             const kept = !bar ? {} : mapState?.task === task.id ? mapState : mapState = { task: task.id, view: null, tools: null, reader: null };
             const project = routeMapParticipant.toProject(data); if (kept.view) project.view = kept.view;
-            view = mapEngine.createMap(box, { project, readOnly: true, assets: image ? { [data.image.assetId]: image } : {}, ...routeMapParticipant.marks(), lang: en() ? 'en' : 'lv', ...(data.online && { bounds: data.online.bounds }) });
+            view = mapEngine.createMap(box, { project, readOnly: true, assets: image ? { [data.image.assetId]: image } : {}, ...routeMapParticipant.marks(), lang: en() ? 'en' : 'lv', ...(task.r?.north && { north: task.r.north }), ...(data.online && { bounds: data.online.bounds }) });
             if (bar) view.on('viewChanged', e => { kept.view = e.view; });
             if (bar && toolList(task.mp.t).length) { gear = mapEngine.createInstruments(view, { allowed: toolList(task.mp.t).map(x => x.id), scale: task.mp.s || 25000, compassStart: { dialDeg: 0, size: 'panel' } }); toolBar(bar, task, project, kept); }
             marks = bar && task.mp.i ? project : null; paintMarks();

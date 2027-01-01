@@ -633,14 +633,15 @@ async function main(dir) {
             assert.equal(await menu.locator('[aria-pressed=true]').getAttribute('data-rwm'), 'method:corner', 'the choice shows the present way');
             await menu.locator('[data-rwm="method:free"]').click();
             assert.ok(!(await kept()).method, 'unlocked, so it can be turned by hand');
-            assert.equal(Math.abs(exact.point - exact.corner) % 360, 180, 'the two positions are half a turn apart');
+            assert.ok(Math.abs(Math.abs(exact.point - exact.corner) % 360 - 180) < 1e-5, 'the two positions are half a turn apart');
             // Turned by hand and chosen again: back in the exact position.
             const at = await page.locator('.vci-coordinateScale .vci-grip:visible').first().boundingBox(), body = await page.locator('.vci-coordinateScale .vci-body').boundingBox();
             await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2); await page.mouse.down(); await page.mouse.move(body.x + body.width / 2, body.y + 4, { steps: 5 }); await page.mouse.up();
             assert.notEqual((await kept()).rotation, exact.corner, 'turned by hand');
             await page.locator('[data-rwm="methods"]:not(#rwm-methods *)').click();
             await menu.locator('[data-rwm="method:corner"]').click();
-            assert.equal((await kept()).rotation, exact.corner, name + ': exact again');
+            // The saved angle is counted from geographic north at the instrument, so a pixel elsewhere changes its last digits.
+            assert.ok(Math.abs((await kept()).rotation - exact.corner) < 1e-5, name + ': exact again');
             await tool.click();
             assert.ok(!await shown() && !await menu.isVisible(), 'the button puts the scale away');
             assert.deepEqual((({ answers, violations }) => ({ answers, violations }))(await work(page)), (({ answers, violations }) => ({ answers, violations }))(before));

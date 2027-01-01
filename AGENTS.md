@@ -141,6 +141,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 - `mapLink` un `mapUse` nav vērtēšanas lauki; tos neliek `refs` vai `cfg`. Izdots uzdevums patur savu kartes versiju.
 - Atbildes vienmēr ir LKS-92. Precīzās vērtības paliek pie vadītāja.
 - Kartogrāfiskās zīmes ir tikai dzinējā (`mapEngine.cartography`, [MAP-SYMBOLS.md](docs/MAP-SYMBOLS.md)); citu bibliotēku neveido un zīmes neizdomā.
+- Kartes augšpusē var būt režģa vai ģeogrāfiskie ziemeļi ([ENGINE](docs/ENGINE.md), «Kartes ziemeļi»). Modulī nepieņem, ka ekrāna augša ir ziemeļi: īsto azimutu dod `map.getNorth().up`, vadītāja izvēli padod kā `createMap({ north })`, un režģi grafiski neiztaisno.
 - Darbs ar kartēm: [MAP-INTEGRATION.md](docs/MAP-INTEGRATION.md), [ROUTEMAP-MODEL.md](docs/ROUTEMAP-MODEL.md), [ROUTEWRITE-MAP.md](docs/ROUTEWRITE-MAP.md).
 
 ### RouteGo

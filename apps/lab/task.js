@@ -81,7 +81,7 @@ const labTask = (() => {
                 project = { ...project, points, routes: given.from ? [{ id: 'line', name: 'A–B', pointIds: ['a', 'b'] }] : [] };
             }
             wait.remove();
-            map = mapEngine.createMap(canvas, { project: shown(), assets: base.assets, scaleBar: false, lang: routeModule.lang, mode: 'select' });
+            map = mapEngine.createMap(canvas, { project: shown(), assets: base.assets, scaleBar: false, lang: routeModule.lang, mode: 'select', ...(rules.north && { north: rules.north }) });
             const manual = rules.compass === 'manual';
             kit = routeTools.mount({ rail, options, canvas, map, engine: mapEngine, allowed, scale, demo: false, project: () => project, refresh: () => kit && map.update({ project: shown() }),
                 ...(manual && { compassStart: { dialDeg: 15 + Math.floor(Math.random() * 330), size: 'panel' } }), changed: () => { const open = L.TOOLS.filter(id => kit?.isOpen(id)); if (open.length) used(open); resize(); } });

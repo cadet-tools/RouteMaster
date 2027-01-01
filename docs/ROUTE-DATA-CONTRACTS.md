@@ -39,6 +39,7 @@ Visi lauki ir neobligāti; bez tiem viss strādā kā līdz šim.
 | `grid.simulation` | projekts, versija, dalībnieka karte | Forma nav mainīta, bet pāris var būt jebkurš matemātiski pareizs. Ja īstais solis nav vesels skaitlis metros, enkura dalāmību ar soli nepārbauda |
 | `mapUse.reader` | kartītes ieraksts | `{mode: 'fixed'\|'list'\|'manual', allowed: [skala vai apraksts], change, help}`; bez lauka automātiski |
 | `mp.r` | uzdevums | `{m, a?, x?, w?}`: veids, atļautie noteicēji, `x: 0` pēc atvēršanas nemaina, `w: 1` brīdina |
+| `mp.n` | uzdevums | `grid` vai `geographic`: vadītāja noteikta kartes augšpuse; nav lauka: izvēlas dalībnieks |
 | `route-suite:v1:map-setups` | ierīce | `{v: 1, readers: [], presets: []}`: savi noteicēji un profili. Rezerves kopijā un Drive vēl nav |
 | `routemaster:routewrite:v1:instrument-look` | dalībnieka ierīce | Noteicēja un lineāla izskats |
 
@@ -150,7 +151,7 @@ Tie paši `go.*` ieraksti ar papildu laukiem. `v` 2 raksta tikai tad, ja kāda j
 
 | Ieraksts | Jaunie lauki |
 |---|---|
-| `go.course.rules`, `go.preset.rules`, `go.task.r` | `sensorCompass`, `showNext`, `showVisited`, `mapTurn`, `autoGps`, `sound`, `vibrate` (noklusējums `true`), `latePenalty` (1), `declination` (0; grādi uz austrumiem), `mapScale` (0: kā Studio kartei), `reader` (`""`, `manual`, `fixed:25000`, `list:25000,50000`), `calc` ([]). `tools` drīkst būt arī jauni dzinēja instrumenti; tad ieraksts ir `v` 2 |
+| `go.course.rules`, `go.preset.rules`, `go.task.r` | `sensorCompass`, `showNext`, `showVisited`, `mapTurn`, `autoGps`, `sound`, `vibrate` (noklusējums `true`), `latePenalty` (1), `declination` (0; grādi uz austrumiem), `mapScale` (0: kā Studio kartei), `reader` (`""`, `manual`, `fixed:25000`, `list:25000,50000`), `north` (`""`: izvēlas dalībnieks, `grid`, `geographic`), `calc` ([]). `tools` drīkst būt arī jauni dzinēja instrumenti; tad ieraksts ir `v` 2 |
 | `go.course.stops[]` | `neutralMin` (0), `byMin` (0), `action.must` |
 | `go.task` | `nt` {pietura: neitrālās minūtes}, `lt` {pietura: termiņš}, `ac` {pietura: [uzdevums, redakcija, obligāts 0/1]}, `mp.i` [distances punkts → kartes punkts, −1 nav], `mp.r` {`m`, `a`}: koordinātu noteicēja mēroga noteikums no `reader`, tāds pats kā RouteCards kartītei. Pietura ir kārtas numurs `s` |
 | `go.issue` | `link` {`url`, `key`}: šifrētā kartes faila vieta; `url` drīkst būt tukšs |
@@ -262,6 +263,7 @@ Izstrādāts zarā `claude/project-thread-vvah3j`; formāti ir **priekšlikums**
 | `lab.exercise` | sesijā un rezultātā | kā 2. sadaļā; klāt neobligāts `params` (`level`, `scales`, `sim`, `area`): sēkla, versija un `params` kopā dod to pašu uzdevumu |
 | `lab.task` | saite `#lab=` vai datne `.routelab` | `id`, `revision`, `title`, `rules` (arī `symbols {system, version, categories, mark}`; `mark` ir Studio komplekta satura kontrolzīme), `rulesId` (noteikumu kontrolsumma), `activity`, `group`, `from`, `until`, `ek` (publiskā atslēga), `access`, `ib` (RouteMaster iesūtnes numurs), `next` (RouteWrite saites daļa `#task=`, `#c=` vai `?c=`); kontrolētam darbam `sheets[]`; darbam Studio kartē `area.src` (attēls) |
 | `rules.area` | `lab.task` | Studio kartes apgabals: `id` (attēla SHA-256), `e`, `n` (kreisais apakšējais stūris LKS-92, m), `w`, `h`, `mapScale`, `name`, `credit`. Attēls ir vērsts pret režģa ziemeļiem; ja tā kontrolsumma nesakrīt, darbu neatver |
+| `rules.north` | `lab.task` | `grid` vai `geographic`; lauks ir tikai tad, ja vadītājs to noteicis, tāpēc agrāku darbu `rulesId` nemainās |
 | `sheets[]` | tikai kontrolētā darbā | `prompt` un `options` LV un EN, `unit`, `tools`, `spec` (tikai ievades veids), `picture`; atbilžu, sēklas, `given`, pielaižu, punktu, grūtības un kartes vietas nav. `rules` šādā datnē satur tikai norises noteikumus (`publicRules`) |
 | `lab.result` | šifrēts `lab=1&submit=<kods>` | `id`, `task`, `revision`, `rulesId`, `activity`, `group`, `person {id, name}`, `attempt`, laiki, `answers[]` ar visiem mēģinājumiem, instrumentiem, noteicēja mērogu un padomiem; ierīces vērtējuma nav |
 | `lab.summary` | saite `#summary=` | tikai vadītāja atļautais: punkti un, ja atļauts, katra uzdevuma stāvoklis; pareizo atbilžu nav |

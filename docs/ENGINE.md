@@ -47,9 +47,30 @@ Tests, kas neko neizvada, skaitās neizgājis. Pašu mehānismu (pieņem, noraid
 | Versija | Commit privātajā repozitorijā | SHA-256 | Loma |
 |---|---|---|---|
 | 0.41.1 | `0b9115e` | `7976dc8b202d9102ee453fd4808db2a0600932765bfba87e9af9395641645556` | Studio testa vide un atsevišķie moduļu zari |
-| **0.42.0** | `7767c94` | `f2a714bd3ce52d6bc00c59a4f35db7857e497fb67c2b6396424a15c97d91289a` | **Kopīgais integrācijas zars: visi moduļi reizē.** 0.41.1 un instrumentu attēli ārpus kartes. Tāfele `b92c50a2…` no tā paša dzinēja |
+| 0.42.0 | `7767c94` | `f2a714bd3ce52d6bc00c59a4f35db7857e497fb67c2b6396424a15c97d91289a` | **Iepriekšējā stabilā** kopīgajā zarā (līdz 5.19.672). 0.41.1 un instrumentu attēli ārpus kartes. Tāfele `b92c50a2…` no tā paša dzinēja |
+| **0.43.0** | `@C@` | `@SHA@` | **Kopīgais integrācijas zars: visi moduļi reizē.** Divi kartes orientācijas režīmi, noteicējs pret režģi, kompasam bez koordinātu metodēm. Tāfele `@B@` no tā paša dzinēja |
 
 Privātajā krātuvē ir katra būve pēc SHA-256, tāpēc jebkuru versiju var paņemt vēlreiz: `node test-env/engine.mjs <fails>` dod to, kas ir `engine.lock.json`, ar `newest` jaunāko.
+
+## Kartes ziemeļi (0.43.0)
+
+Kartes augšpusē ir vai nu **režģa ziemeļi** (noklusējums), vai **ģeogrāfiskie ziemeļi**. Matemātika ir tikai dzinējā (`engine/map/north-view.js`, `reproject-tiles.js`, `north-control.js`; sīkāk `engine/README.md`, «Kartes ziemeļi»). Modulis neko nerēķina: poga parādās pati katrā `createMap` kartē.
+
+| | Režģa ziemeļi | Ģeogrāfiskie ziemeļi |
+|---|---|---|
+| Plakne | LKS-92 (EPSG:3059) vai MGRS gadījumā UTM 34/35 pēc skata vidus | Web Merkators |
+| Režģa līnijas | Taisnas, vertikālas un horizontālas | Slīpas par meridiānu konverģenci: Liepāja −2,50°, Rīga +0,08°, Rēzekne +2,78° (LKS-92) |
+| Mērogs skatā | Viens visā ekrānā | Mainās ar platumu: Latvijā ap 0,02 % uz katru km ziemeļu virzienā |
+| Tiešsaistes flīzes | Katru pārliek ar līdzību pēc tās stūru vietas plaknē; kļūda zem 0,3 px | Bez izmaiņām |
+| Kalibrēta karte | Pagriezta pret režģi, neizkropļota | Pagriezta pret meridiānu, neizkropļota |
+| Instrumenti | Paralēli režģim = paralēli ekrānam | Seko režģim savā vietā |
+
+- **Lietotāja izvēle** paliek ierīcē un ir viena visos moduļos, arī V2. Projektā, uzdevumā un drukā to neglabā. Druka vienmēr ir režģa plaknē un nav mainīta.
+- **Vadītājs** orientāciju var noteikt: RouteCards (`mapUse.north` → `mp.n`), RouteGo un RoutePlay (`rules.north`), RouteLab (`rules.north`). Modulis to padod kā `createMap({ north })`, un dalībnieks pogu redz, bet izvēli nemaina. Bez lauka izvēlas dalībnieks, tāpēc agrāk izdoti darbi strādā kā iepriekš.
+- **Instrumenti.** Stāvoklī `rotation` un `dial` skaita no ģeogrāfiskajiem ziemeļiem; ekrāna leņķi no tiem nenolasa (kartes augša var būt cita). `tools.turn(id, 90)` griež pret režģi un metodi neatceļ. Kartes augšas īstais azimuts ir `map.getNorth().up`.
+- **Kompasa adata** apturēta rāda redzamā režģa ziemeļus; magnētiskās deklinācijas tajā nav. Kompasam koordinātu metožu vairs nav.
+- **Koordinātas veselos metros** visi moduļi nogriež ar `wholeMetres`; vērtēšana un saglabātie dati lieto nenoapaļotās vērtības un nemainās.
+- **Robežas:** tālāk par 5. tuvinājumu karte ir ar ģeogrāfiskajiem ziemeļiem; pie 24° meridiāna MGRS otras zonas līnijas ir slīpas ap 5° (tā tam jābūt); nekalibrētai un tikai mērogotai kartei izvēles nav.
 
 ## Instrumentu attēls ārpus kartes (0.42.0)
 
@@ -85,11 +106,11 @@ Katrs zars versiju pārņem pats, savā laikā; vecās būves krātuvē paliek, 
 
 | Modulis | Dzinējs | Ko lieto |
 |---|---|---|
-| Virtual Compass V2 | 0.42.0, vienmēr no tā paša commit | Viss reģistrs, visa vadība |
-| RouteMap Studio | 0.42.0 | Karte, kalibrēšana, mērogi, druka, apzīmējumi; instrumentus kartē nerāda |
-| RouteCards | 0.42.0 | Instrumentu saraksts vadītāja izvēlei, mērogi |
-| RouteWrite | 0.42.0 | Karte, visi atļautie instrumenti, izskats, metodes |
-| RouteCheck | 0.42.0 | Dzinēju tieši nelieto; testi sargā datu ķēdi līdz vērtējumam |
-| RouteGo, RoutePlay | 0.42.0 | Karte, kompasa skala, mērogi, uzdevumu instrumenti |
-| RouteTools, RouteDemo, mācības | 0.42.0 | Visi instrumenti, tāfele ar to pašu dzinēju, instrumentu attēli |
-| RouteLab | 0.42.0 | Karte, instrumenti, noteicēja mērogs ar `setReader` |
+| Virtual Compass V2 | 0.43.0, vienmēr no tā paša commit | Viss reģistrs, visa vadība |
+| RouteMap Studio | 0.43.0 | Karte, kalibrēšana, mērogi, druka, apzīmējumi; instrumentus kartē nerāda |
+| RouteCards | 0.43.0 | Instrumentu saraksts vadītāja izvēlei, mērogi |
+| RouteWrite | 0.43.0 | Karte, visi atļautie instrumenti, izskats, metodes |
+| RouteCheck | 0.43.0 | Dzinēju tieši nelieto; testi sargā datu ķēdi līdz vērtējumam |
+| RouteGo, RoutePlay | 0.43.0 | Karte, kompasa skala, mērogi, uzdevumu instrumenti |
+| RouteTools, RouteDemo, mācības | 0.43.0 | Visi instrumenti, tāfele ar to pašu dzinēju, instrumentu attēli |
+| RouteLab | 0.43.0 | Karte, instrumenti, noteicēja mērogs ar `setReader` |

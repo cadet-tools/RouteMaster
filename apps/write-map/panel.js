@@ -101,7 +101,7 @@
         dropMap();
         const start = ui.map || (data.online ? startView(data.online, canvas) : null);
         own.map = mapEngine.createMap(canvas, { project: { ...shownProject(), view: start }, readOnly: true, assets: image ? { [data.image.assetId]: image } : {},
-            controls: { zoom: control('zoom'), pan: control('pan') }, ...routeMapParticipant.marks(), lang: uiLanguage === 'en' ? 'en' : 'lv', ...(data.online ? { bounds: data.online.bounds } : {}) });
+            controls: { zoom: control('zoom'), pan: control('pan') }, ...routeMapParticipant.marks(), lang: uiLanguage === 'en' ? 'en' : 'lv', ...(['grid', 'geographic'].includes(own.mp.n) ? { north: own.mp.n } : {}), ...(data.online ? { bounds: data.online.bounds } : {}) });
         own.map.on('viewChanged', ({ view }) => { ui.map = view; saveUi(); paintScreenScale(); });
         // The engine itself shows that the map is loading, that the server does not answer, and «Mēģināt vēlreiz».
         own.map.on('layerError', ({ error }) => { if (error?.code !== 'tile-failed') mapNote(error?.message || ''); });

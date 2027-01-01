@@ -115,6 +115,13 @@ async function main(dir) {
         for (const ticked = page.locator('[data-map-use="reader:scale"]:checked'); await ticked.count();) await ticked.first().click();
         assert.match(await page.evaluate(() => { try { toolReaderRule(activeRecord().mapUse); return ''; } catch (e) { return e.message; } }), /vismaz vienu/);
         await scales().nth(0).check(); await scales().nth(1).check();
+        // What is at the top of the map: free unless the leader sets it.
+        assert.equal((await use()).north, undefined);
+        await at('north:rule').selectOption('geographic');
+        assert.equal((await use()).north, 'geographic');
+        await at('north:rule').selectOption('');
+        assert.equal('north' in await use(), false);
+        await at('north:rule').selectOption('geographic');
         // Back to paper and again to digital: the settings are still there.
         await at('mode:paper').check();
         assert.equal(await at('tools:compass').count(), 0);
@@ -133,6 +140,7 @@ async function main(dir) {
         const task = await page.evaluate(async () => { await createGroupSession(workspace.activeId, 'Grupa A', ''); await publish(true); return { link: link('task', await packObj(publicTask)), mp: publicTask.mp, text: JSON.stringify(publicTask), refs }; });
         assert.deepEqual([task.mp.t, task.mp.c.layers, task.mp.m.routes], [['compass', 'coordinateScale', 'ruler'], true, []]);
         assert.deepEqual(task.mp.r, { m: 'list', a: [25000, 50000], x: 0, w: 1 });
+        assert.equal(task.mp.n, 'geographic');
         await settings();
         assert.ok(await at('mode:paper').isDisabled(), 'fixed after publishing');
 
@@ -152,6 +160,10 @@ async function main(dir) {
         // The stand-in engine of the CI build has no instruments.
         if (await work.evaluate(() => mapEngine.version === 'stub')) console.log('coordinate scale: skipped, the stand-in engine has no instruments');
         else {
+            // The leader's orientation is shown, and the participant cannot change it.
+            await work.locator('.vce-north-button.is-fixed').click();
+            assert.deepEqual([await work.locator('.vce-north').getAttribute('data-north'), await work.locator('.vce-north-menu [data-north="grid"]').isDisabled()], ['geographic', true]);
+            await work.keyboard.press('Escape');
             if (await work.locator('#rwm-reader').count()) await work.locator('#rwm-reader').selectOption({ index: 1 });
             await work.locator('[data-rwm="tool:coordinateScale"]').click();
             await work.locator('#rwm-methods [data-rwm^="method:"]').first().click();

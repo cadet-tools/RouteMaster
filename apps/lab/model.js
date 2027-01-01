@@ -60,6 +60,8 @@ const routeLab = (() => {
             tolerance: { angle: num(c.tolerance?.angle, .1, 30, null), mapMm: num(c.tolerance?.mapMm, .1, 10, null), ...own(c.tolerance?.own) }, points: num(c.points, .5, 100, d.points), progress: flag(c.progress, d.progress), summary: ['none', 'score', 'detail'].includes(c.summary) ? c.summary : d.summary, control: strict ? 'strict' : 'open', same: strict || flag(c.same, d.same)
         };
         const own2 = area(c.area); if (own2) { out.area = own2; if (out.sim && out.sim.realScale !== own2.mapScale) out.sim = null; }
+        // Kas ir kartes augšpusē: laukam jābūt tikai tad, ja vadītājs to noteicis, citādi izvēlas dalībnieks un ieraksts ir tāds pats kā agrāk.
+        if (['grid', 'geographic'].includes(c.north)) out.north = c.north;
         out.required = out.tools.filter(id => Array.isArray(c.required) && c.required.includes(id));
         if (!out.showErrors) out.tries = 1; // bez kļūdas paziņojuma otrs mēģinājums pats pateiktu, ka pirmais nebija pareizs
         if (Array.isArray(c.generators)) { const own = GENERATORS.filter(id => c.generators.includes(id)); if (own.length) out.generators = own; }
@@ -203,7 +205,7 @@ const routeLab = (() => {
         return { topic: topicOf(exercise.generator), prompt: both(en => X.prompt(exercise, en)), ...(options && { options: both(en => X.options(exercise, en)) }), unit: g.unit, tools: g.practical ? g.tools : [], spec: { input: answerKey.input, circular: answerKey.circular }, ...(picture && { picture }) };
     }
     // Kontrolētā darbā dalībnieks saņem tikai norises noteikumus. Tēmas, grūtība, pielaides, punkti, kartes vieta un mācību režģis paliek vadītājam.
-    const PUBLIC = ['count', 'tools', 'required', 'reader', 'compass', 'changeTools', 'calculator', 'tries', 'attempts', 'limitMin', 'progress', 'summary', 'control'];
+    const PUBLIC = ['count', 'tools', 'required', 'reader', 'compass', 'north', 'changeTools', 'calculator', 'tries', 'attempts', 'limitMin', 'progress', 'summary', 'control'];
     const publicRules = c => { const out = config(Object.fromEntries(PUBLIC.map(key => [key, c[key]]))); return { ...out, symbols: { system: 'lgia-topo50', version: '3', categories: null } }; };
     // Pāreja uz formālo pārbaudi: tikai RouteWrite uzdevuma daļa no saites (`#task=`, `#c=`, `?c=`), nekad pilna adrese, tāpēc uz citu vietni tā aizvest nevar.
     // Pārbaude ir atsevišķs RouteWrite darbs ar savu rezultātu; treniņa punktus tajā neieskaita.

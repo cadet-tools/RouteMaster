@@ -1,6 +1,6 @@
 # Kopīgā aprobācija: visi moduļi vienā vidē
 
-Adrese: <https://routemaster-integration-tests.cadet-latvia.workers.dev>, piekļuves frāze tā pati. Sākumlapas apakšā jābūt dzinējam **0.42.0**. Izmanto izdomātus vārdus. Piezīmes ar soļa numuru raksti [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100); ķeksīšus tur liek tikai īpašnieks.
+Adrese: <https://routemaster-integration-tests.cadet-latvia.workers.dev>, piekļuves frāze tā pati. Sākumlapas apakšā jābūt dzinējam **0.43.0**. Izmanto izdomātus vārdus. Piezīmes ar soļa numuru raksti [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100); ķeksīšus tur liek tikai īpašnieks.
 
 Šeit pārbauda, vai moduļi strādā **kopā**. Katra moduļa sīkākā pārbaude paliek savā instrukcijā ([Studio](APROBACIJA.md), [RouteTools, RouteDemo, RouteLab](APROBACIJA-MACIBAS.md)).
 
@@ -10,6 +10,16 @@ Adrese: <https://routemaster-integration-tests.cadet-latvia.workers.dev>, piekļ
 4. **Rezultāti.** Visi trīs ir RouteMaster lapā «Rezultāti», un skaitlis izvēlnē sakrīt.
 5. **Kopija.** «Dati un kopija»: saglabā kopiju, atver to citā pārlūkā. Jābūt visam, izņemot karšu attēliem (tos kopija nesatur).
 6. **Instrumenti.** RouteTools, RouteDemo, RouteWrite kartē un V2 atver kompasu un noteicēju: tiem jāizskatās un jāgriežas vienādi.
+
+## Kartes ziemeļi un instrumenti (dzinējs 0.43.0)
+
+Īsi, kādas 10 minūtes, telefonā un datorā:
+
+1. Jebkurā moduļa kartē kreisajā malā ir poga «Režģa Z». Nospied to un izvēlies «Ģeogrāfiskie ziemeļi»: režģis kļūst slīps (pie Rēzeknes labi redzams, pie Rīgas gandrīz nemaz), vieta un mērogs paliek. Atver citu moduli: izvēle ir tā pati.
+2. V2 un RouteWrite atver koordinātu noteicēju abos režīmos: tas uzreiz ir paralēls režģim. Nospied +90° un −90°: tas paliek pret režģi, un izvēlētā metode nepazūd. Pēc tam pagriez brīvi ar pirkstiem.
+3. V2 kompasam vairs nav pogas «Metode»; noteicējam ir abas.
+4. RouteCards kartītei ar interaktīvo karti sadaļā «Karte dalībniekam» izvēlies «Kartes augšpusē». Dalībnieks RouteWrite to redz, bet nemaina. RouteGo tas pats ir distances noteikumos, RouteLab – darba iestatījumos.
+5. Izdrukā karti 100 % un noliec blakus ekrānam ar režģa ziemeļiem: režģis un kartes virziens sakrīt.
 
 ## Datora pārbaude ir pabeigta: B01 līdz B10
 

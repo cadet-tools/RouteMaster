@@ -1,5 +1,17 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-01 · Kartes ziemeļi un instrumenti pret režģi: dzinējs 0.43.0 (kopīgā integrācija)
+
+- **Cēlonis:** karti zīmēja Web Merkatorā (augšā ģeogrāfiskie ziemeļi), bet V2 instrumentu atvēra un par 90° grieza pret ekrānu, nevis režģi. Pie Rēzeknes tā ir 2,76° nobīde; V2 turklāt, pagriežot, atcēla metodi.
+- **Divi režīmi** kopīgajā dzinējā: režģa ziemeļi (noklusējums, karti pārliek LKS-92 vai UTM plaknē) un ģeogrāfiskie ziemeļi. Viena poga un viena izvēle visos moduļos; vadītājs to var noteikt RouteCards, RouteGo, RoutePlay un RouteLab. Princips: [ENGINE](ENGINE.md), «Kartes ziemeļi».
+- **Noteicējs** atveras paralēli režģim; ±90° griež pret režģi un metodi patur; brīva griešana palikusi.
+- **Kompasam** izņemtas vecās metodes («nulle uz punkta», «nulle kvadrāta stūrī»); abas ir noteicējam. Veci saglabāti stāvokļi atveras.
+- **Koordinātas** veselos metros visur nogriež; V2 agrāk noapaļoja, un tā pati vieta varēja atšķirties par 1 m. Vērtēšana nav mainīta.
+- **Līdzi izlabots:** RoutePlay karte, kas griežas pēc kompasa, un RouteTools kompasa nolasījums un brīdinājums ņem vērā kartes augšu; moduļu stils apgrieza jauno izvēlni; V2 režģa izvēlnē orientācijas izvēle neparādījās.
+- **Salīdzinājums** vienā vietā pie Rēzeknes (A–B neatkarīgi 1002,28 m un 357,22°): V2, Studio un RouteWrite režģa režīmā 1002,3 m, 357,22°, režģis 0,00°, noteicējs pret režģi 0,00°. Pirms tam V2 noteicējs bija −2,76°.
+- **Testi:** jauns `engine/north.browser.js` mēra ekrānā pret neatkarīgu Krīgera formulu septiņās vietās, LKS-92 un MGRS, abos režīmos; `map-grid-truth` tagad pārbauda abus režīmus. Rezultāti: `handover/integration.json`.
+- **Atvērts:** tas pats, kas iepriekš: īsts telefons, papīrs, projektors, Google Drive ([saraksts](APROBACIJA-KOPIGA.md)).
+
 ## 2026-12-31 · Labojumi pēc datoraprobācijas un pārņemšanas pārbaude (kopīgā integrācija)
 
 - **AI-INT-04 bija īsta kļūda:** kad rezultātu tabula neietilpst platumā, pielipusī pēdējā aile ar «Posmi» aizsedza «Apstiprināt», un klikšķis trāpīja «Posmi». Tagad «Apstiprināt» ir tajā pašā vienmēr redzamajā ailē. Kļūda radās V5.13.1, tātad ir arī publiskajā versijā; publisko vidi nemaina bez īpašnieka atļaujas.

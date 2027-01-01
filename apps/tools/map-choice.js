@@ -1,5 +1,5 @@
 // RouteCards: the instructor chooses a paper or a digital map for a card and what the participant may use on it.
-// Writes only record.mapUse = { mode, tools, controls, show, reader } (docs/MAP-INTEGRATION.md). A card from RouteMap without a mode has
+// Writes only record.mapUse = { mode, tools, controls, show, reader, north } (docs/MAP-INTEGRATION.md). A card from RouteMap without a mode has
 // no chosen map yet (toolMapKind in prepare-flow.js): the choice is on «Vērtēšana un laiks» and beside every group before «Sākt».
 addEventListener('DOMContentLoaded', () => {
     // Names come from the engine (ROUTE_INSTRUMENTS, scripts/map-engine.mjs). The four below are what a new digital map has at first; an instrument added to the
@@ -20,6 +20,10 @@ addEventListener('DOMContentLoaded', () => {
     // Whose choice the scale of the coordinate reader is. Without `reader` it fits the map by itself, as always. Here are only numbers and texts:
     // what a scale means is worked out by the map engine on the participant's device. Readers the leader described in RouteMap are offered too.
     const READER = [['auto', 'Automātiski, atbilstoši kartei', 'Automatic, to fit the map'], ['fixed', 'Nosaka vadītājs', 'Set by the instructor'], ['list', 'Dalībnieks izvēlas no saraksta', 'The participant chooses from a list'], ['manual', 'Dalībnieks pats ieraksta mērogu', 'The participant enters the scale']];
+    // What is at the top of the map. Without `north` the participant chooses; the map engine draws it and keeps the participant from changing what the leader set.
+    const NORTH = [['', 'Dalībnieks izvēlas pats', 'The participant chooses'], ['grid', 'Režģa ziemeļi, kā drukātā kartē', 'Grid north, as on a printed map'], ['geographic', 'Ģeogrāfiskie ziemeļi, kā tiešsaistes kartēs', 'Geographic north, as on web maps']];
+    const northBox = use => '<label class="mt-s" style="display:block">' + tr('Kartes augšpusē', 'At the top of the map') + '<select data-map-use="north:rule">' +
+        NORTH.map(([id, lv, en]) => '<option value="' + id + '"' + (id === (use.north || '') ? ' selected' : '') + '>' + tr(lv, en) + '</option>').join('') + '</select></label>';
     const QUICK = [25000, 50000, 100000], readerKey = v => typeof v === 'object' ? v.id : String(v);
     function readerList(chosen) {
         const own = (() => { const list = routeSuite.read('map-setups')?.readers; return Array.isArray(list) ? list.filter(r => typeof r?.id === 'string' && r.scale > 0) : []; })();
@@ -136,7 +140,7 @@ addEventListener('DOMContentLoaded', () => {
             choice('paper', tr('Fiziska karte', 'Paper map'), tr('Dalībnieks strādā ar izdrukātu karti un savā ierīcē aizpilda tikai kartīti.', 'The participant works with a printed map and fills in only the card on the device.')) +
             choice('digital', tr('Interaktīva digitālā karte', 'Interactive digital map'), blocked || tr('Karte ar instrumentiem atveras blakus kartītei. Dalībnieks mēra pats, atbildes netiek rādītas.', 'The map with instruments opens beside the card. The participant measures; no answers are shown.'), !!blocked && !digital) +
             (digital && !blocked ? '<div class="grid3 mt"><div><h3>' + tr('Instrumenti', 'Instruments') + '</h3>' + checks('tools', TOOLS, id => use.tools.includes(id)) + readerBox(use) +
-                '</div><div><h3>' + tr('Kartes vadība', 'Map controls') + '</h3>' + checks('controls', CONTROLS, key => use.controls[key], key => key === 'grid' && !use.show.grid || key === 'layers' && map.snapshot.source.kind !== 'online') +
+                '</div><div><h3>' + tr('Kartes vadība', 'Map controls') + '</h3>' + checks('controls', CONTROLS, key => use.controls[key], key => key === 'grid' && !use.show.grid || key === 'layers' && map.snapshot.source.kind !== 'online') + (map.snapshot.source.georef === 'none' ? '' : northBox(use)) +
                 '</div><div><h3>' + tr('Kartē rādīt', 'Show on the map') + '</h3>' + checks('show', SHOW, key => use.show[key], key => key === 'names' && !use.show.points || key === 'route' && !use.show.points && !use.show.route || key === 'grid' && map.snapshot.grid.type === 'none') + '</div></div>' + gridNote(record, map) + warnings(use, map) : '') +
             '</fieldset>' + (off ? '<p class="hint">' + tr('Uzdevums jau ir publicēts, tāpēc kartes izvēli mainīt vairs nevar. Izveido kopiju vai jaunu grupas nodarbību.', 'The task is already published, so the map choice cannot be changed. Make a copy or a new group session.') + '</p>' : '') + '</section>';
     }
@@ -151,6 +155,7 @@ addEventListener('DOMContentLoaded', () => {
             const use = record.mapUse = settled(cp(record.mapUse), map);
             if (group === 'tools') use.tools = TOOLS.map(([id]) => id).filter(id => id === key ? target.checked : use.tools.includes(id));
             else if (group === 'reader') changeReader(use, key, target);
+            else if (group === 'north') { if (target.value) use.north = target.value; else delete use.north; }
             else use[group][key] = target.checked;
             // The line goes through every point, so hidden points with a visible line would give their places away.
             if (group === 'show' && key === 'points' && !target.checked) use.show.route = false;

@@ -190,7 +190,8 @@ async function demo({ open, outside }) {
     const before = await azimuth(); await page.keyboard.press('Shift+ArrowUp'); await page.waitForTimeout(150); assert.ok([.5, 359.5].includes(+turned(before, await azimuth()).toFixed(1)), 'Shift + bulta');
     await inside.locator('#lockRotationMode').dblclick(); await page.waitForTimeout(500); const fixed = await azimuth(); await inside.locator('#stat-azim').click(); await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(150); assert.equal(await azimuth(), fixed, 'nofiksēts');
     assert.doesNotMatch(await inside.locator('#stat-compass-lock').innerText(), /Nav/); await inside.locator('#lockRotationMode').dblclick();
-    await inside.locator('#method-compass').click(); assert.ok(await inside.locator('#coordinate-method-menu .method-choice img').count() >= 2, 'metodes attēli'); await page.keyboard.press('Escape');
+    assert.equal(await inside.locator('#method-compass').count(), 0, 'kompasam koordinātu metožu nav');
+    await page.evaluate(() => document.getElementById('rdemo-board').contentWindow.selectDockTool('protractor')); await inside.locator('#method-coordinateScale').click(); assert.ok(await inside.locator('#coordinate-method-menu .method-choice img').count() >= 2, 'metodes attēli'); await page.keyboard.press('Escape');
     // Tumšums, doka vieta un pilnekrāns.
     await inside.locator('#btn-dim-toggle').click(); await inside.locator('#mapDimmerRange').waitFor(); await inside.locator('#btn-dim-toggle').dblclick(); await inside.locator('#mapDimmerRange').waitFor({ state: 'hidden' });
     await inside.locator('#toggleFullscreen').click(); await page.waitForFunction(() => document.fullscreenElement || document.getElementById('rdemo-board').contentDocument.fullscreenElement); await page.evaluate(() => (document.fullscreenElement ? document : document.getElementById('rdemo-board').contentDocument).exitFullscreen());

@@ -12,6 +12,8 @@ const routeGoModel = (() => {
     const CALCS = ['ground', 'onmap', 'scale', 'pace', 'paces', 'paced', 'time', 'units', 'back', 'directions', 'place'];
     // Mērogs, kas ir spēkā: 100 līdz 5 000 000, kā dzinēja noteicējiem.
     const isScale = n => Number.isSafeInteger(n) && n >= 100 && n <= 5e6;
+    // Kas ir kartes augšpusē (dzinēja `createMap({ north })`): '' izvēlas dalībnieks, citādi to noteicis vadītājs un dalībnieks nemaina.
+    const NORTHS = ['', 'grid', 'geographic'];
     // Koordinātu noteicēja mērogu izvēlas: '' pats atbilst kartei, 'manual' dalībnieks ieraksta, 'fixed:25000' vadītājs, 'list:25000,50000' dalībnieks no saraksta.
     function readerRule(text) {
         if (text === '') return null;
@@ -28,7 +30,7 @@ const routeGoModel = (() => {
     };
     // `v` 2 (kopīgs ar RoutePlay, docs/ROUTE-DATA-CONTRACTS.md): lauki, kurus raksta tikai tad, ja vadītājs tos lieto. Bez tiem ieraksts paliek `v` 1, tāpēc
     // iepriekšējā versija to lasa kā agrāk, bet jauno godīgi atpazīst kā jaunāku. Arī šīs vērtības nemaina nekad.
-    const BASE2 = { sensorCompass: false, showNext: false, showVisited: false, mapTurn: false, autoGps: false, sound: false, vibrate: true, latePenalty: 1, declination: 0, mapScale: 0, reader: '', calc: Object.freeze([]) };
+    const BASE2 = { sensorCompass: false, showNext: false, showVisited: false, mapTurn: false, autoGps: false, sound: false, vibrate: true, latePenalty: 1, declination: 0, mapScale: 0, reader: '', north: '', calc: Object.freeze([]) };
     const STOP2 = { neutralMin: 0, byMin: 0 };
     Object.assign(BASE, BASE2);
     // Jaunas distances sākuma vērtības (īpašnieka lēmums 2026-12-28): 30 m, 15 m, 1 punkts minūtē. Vadītājs maina katrai distancei.
@@ -103,7 +105,7 @@ const routeGoModel = (() => {
         need(['block', 'penalty'].includes(r.wrongOrder) && ['full', 'time', 'none'].includes(r.showResult) && ['points', 'controls'].includes(r.rank), at);
         need(whole(r.orderPenalty, 0, 1000) && whole(r.missPenalty, 0, 1000) && whole(r.graceMin, 0, 2880) && whole(r.penaltyEach, 1, 1440) && whole(r.dqMissing, 0, MAX_STOPS) && whole(r.attempts, 0, 20) && whole(r.openFrom, 0, 1e14) && whole(r.openTo, 0, 1e14), at);
         need(within(r.radiusM, 5, 500) && within(r.accuracyM, 5, 500) && whole(r.durationMin, 1, 2880) && whole(r.limitMin, 0, 2880) && whole(r.dqMin, 0, 2880) && whole(r.penalty, 0, 1000), at);
-        need(areTools(r.tools), at + '.tools'); need(Array.isArray(r.calc) && r.calc.length <= CALCS.length && r.calc.every((x, i) => CALCS.includes(x) && r.calc.indexOf(x) === i), at + '.calc'); need(r.mapScale === 0 || isScale(r.mapScale), at + '.mapScale'); need(typeof r.reader === 'string' && readerRule(r.reader) !== undefined, at + '.reader');
+        need(areTools(r.tools), at + '.tools'); need(Array.isArray(r.calc) && r.calc.length <= CALCS.length && r.calc.every((x, i) => CALCS.includes(x) && r.calc.indexOf(x) === i), at + '.calc'); need(r.mapScale === 0 || isScale(r.mapScale), at + '.mapScale'); need(typeof r.reader === 'string' && readerRule(r.reader) !== undefined, at + '.reader'); need(NORTHS.includes(r.north), at + '.north');
         need(whole(r.latePenalty, 0, 1000) && within(r.declination, -60, 60), at + '.latePenalty');
         for (const key of ['showNames', 'showLegend', 'showRoute', 'showPosition', 'codeOk', 'earlyFinish', 'showPoints', 'showClock', 'sensorCompass', 'showNext', 'showVisited', 'mapTurn', 'autoGps', 'sound', 'vibrate']) need(typeof r[key] === 'boolean', at + '.' + key);
     }

@@ -6,7 +6,7 @@ const { run } = require('./map-flow.cjs'), { createServer } = require('./remote-
 const later = '2031-05-01T10:00', NEXT = {
     mode: 'free', check: 'gps', radiusM: 45, accuracyM: 25, durationMin: 42, limitMin: 55, penalty: 7, dqMin: 33, who: 'team', startBy: 'code', finishBy: 'button', tools: 'compass', showNames: false, showLegend: false, showRoute: false, showPosition: true,
     codeOk: false, wrongOrder: 'block', orderPenalty: 6, earlyFinish: false, attempts: 4, openFrom: '2030-05-01T10:00', openTo: later, graceMin: 8, penaltyEach: 9, missPenalty: 3, dqMissing: 2, showPoints: false, showClock: false, showResult: 'time', rank: 'controls', map: 'none',
-    sensorCompass: true, showNext: true, showVisited: true, mapTurn: true, autoGps: true, sound: true, vibrate: false, latePenalty: 6, declination: 9.5, mapScale: 40000, reader: 'manual', calc: ['ground', 'time'] };
+    sensorCompass: true, showNext: true, showVisited: true, mapTurn: true, autoGps: true, sound: true, vibrate: false, latePenalty: 6, declination: 9.5, mapScale: 40000, reader: 'manual', north: 'geographic', calc: ['ground', 'time'] };
 module.exports = async ({ browser, site }) => {
     const errors = [], server = createServer(), open = async options => { const c = await browser.newContext(options); await server.mock(c); c.setDefaultTimeout(+process.env.GO_WAIT || 15000); const p = await c.newPage(); p.on('pageerror', e => errors.push(e.message)); return p; };
     const leader = await open({ viewport: { width: 1280, height: 800 } });

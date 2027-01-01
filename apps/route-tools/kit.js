@@ -77,7 +77,8 @@ const routeTools = (() => {
             badge.hidden = !open('compass') || !body;
             if (badge.hidden) return;
             const box = canvas.getBoundingClientRect(), dial = body.querySelector('.vci-compass-scale').getBoundingClientRect(), base = body.querySelector('.vci-compass-base');
-            const turn = tools.getState().compass.rotation * Math.PI / 180, k = body.getBoundingClientRect().width / body.offsetWidth;
+            // Stāvokļa leņķis ir pret ģeogrāfiskajiem ziemeļiem, bet kartes augša var būt režģa ziemeļi, tāpēc leņķi ekrānā nolasa no zīmējuma.
+            const drawn = new DOMMatrix(body.style.transform), turn = Math.atan2(drawn.b, drawn.a), k = body.getBoundingClientRect().width / body.offsetWidth;
             // Vieta uz pamatnes zem zīmes, kur nav ne bultu, ne rokturu; attālums no skalas vidus pamatnes platuma daļās.
             const width = base.offsetWidth * k, dx = -0.44 * width, dy = 0.17 * width;
             badge.style.left = dial.left + dial.width / 2 - box.left + dx * Math.cos(turn) - dy * Math.sin(turn) + 'px';
@@ -230,7 +231,7 @@ const routeTools = (() => {
             const lines = [];
             if (open('compass') && reading) {
                 // Skalas iedaļa zem pamatnes bultas: nepagrieztai pamatnei bulta rāda pa kreisi, tāpēc 270°.
-                const { rotation, dial } = tools.getState().compass, off = Math.min(routeCalc.difference(dial, 0), 360);
+                const { rotation, dial } = tools.getState().compass, at = map.getView().center, grid = hasGrid() && at ? convergence(at) : 0, off = Math.min(routeCalc.difference(dial, 0), routeCalc.difference(dial, grid)); // der gan ģeogrāfiskie, gan režģa ziemeļi
                 lines.push(t('Zem bultas: ', 'Under the arrow: ') + angle(routeCalc.turn(270 + rotation - dial)) + (off > 3 ? t(' · skala nav pagriezta pret ziemeļiem', ' · the dial is not turned to north') : ''));
             }
             if (points.length > 1 && hasScale()) {
