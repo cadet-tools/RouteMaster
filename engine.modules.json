@@ -16,7 +16,7 @@
       "code": ["apps/tools"],
       "tests": {
         "own-session": ["map:url"], "activity-modes": ["map:url"], "card-prepare": ["plain:url"], "publish-link": ["plain:url"],
-        "write-map-choice": ["map:dir"], "instrument-registry": ["map:dir"], "map-flow": ["plain:url"], "map-context": ["map:url"], "map-group": ["map:url"], "map-remote": ["map:url"], "sim-grid-flow": ["map:url"], "sim-grid-remote": ["map:url"]
+        "write-map-choice": ["map:dir"], "write-map-simulation": ["map:dir"], "instrument-registry": ["map:dir"], "map-flow": ["plain:url"], "map-context": ["map:url"], "map-group": ["map:url"], "map-remote": ["map:url"], "sim-grid-flow": ["map:url"], "sim-grid-remote": ["map:url"]
       }
     },
     "RouteWrite": {

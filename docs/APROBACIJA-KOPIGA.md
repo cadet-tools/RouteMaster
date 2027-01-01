@@ -21,6 +21,12 @@ Adrese: <https://routemaster-integration-tests.cadet-latvia.workers.dev>, piekļ
 4. RouteCards kartītei ar interaktīvo karti sadaļā «Karte dalībniekam» izvēlies «Kartes augšpusē». Dalībnieks RouteWrite to redz, bet nemaina. RouteGo tas pats ir distances noteikumos, RouteLab – darba iestatījumos.
 5. Izdrukā karti 100 % un noliec blakus ekrānam ar režģa ziemeļiem: režģis un kartes virziens sakrīt.
 
+## Karte simulācijā un noteicēja nosaukums
+
+1. RouteCards kartītei ar interaktīvo karti atver «Izglītojamā skats» → «Pilda kartīti». Datora skatā karte ir blakus kartītei, telefona skatā to atver poga «Karte». Atver kompasu un noteicēju.
+2. Nospied «Simulācija fiziskā ierīcē» un atver saiti telefonā: pēc pamācības un «Sākt darbu» karte ir arī tur.
+3. V2 rīku joslā, izvēlnē un padomos ir «Koordinātu noteicējs»; vārda «Protraktors» vairs nav.
+
 ## Datora pārbaude ir pabeigta: B01 līdz B10
 
 Šo pārbaudīja AI datorā; tas neaizstāj īpašnieka apstiprinājumu. Pēdējā sleja ir viss, kas vēl jādara dzīvē. Scenāriji ar soļiem: [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100).

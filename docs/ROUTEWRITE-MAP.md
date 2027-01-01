@@ -10,11 +10,13 @@ Karte ir papildu panelis blakus nemainītajai RouteWrite darba lapai. Uzdevums b
 | `tests/write-map-panel.cjs` | Panelis datorā un telefonā, instrumenti, ierobežojumi, kartes fails, kļūdas |
 | `tests/write-answer-edit.cjs` | Atbildes labošana, arī ar lauku limitiem un «Vispirms kvadrāts» |
 | `tests/write-map-choice.cjs` | Izvēle RouteCards, publicēšana, atvēršana RouteWrite |
+| `tests/write-map-simulation.cjs` | RouteCards «Izglītojamā skats»: tā pati karte simulētajam dalībniekam, arī saitē uz citu ierīci |
 
 ## Noteikumi
 
 - Dators (no 900 px): karte pa kreisi, kartīte pa labi, robežu velk vai bīda ar bultiņām; karti vai kartīti var paplašināt. Telefons: divas pogas apakšā.
 - Darba lapa vienmēr paliek izkārtota, karte to tikai aizsedz. Tāpēc atbildes, ritinājums, kartes vieta un instrumenti pārslēdzoties nemainās.
+- RouteCards «Izglītojamā skatā» strādā tas pats panelis (`addTaskMap(dir, true)` būvē), bet tikai lapā ar `?preview=1`. Karti uzdevumam pieliek `toolPreviewMap` un `phoneSimulationLink` (`apps/tools/workspace.js`) ar to pašu `toolTaskMap`, ko lieto publicējot; dzinējs nāk no `../routewrite/`. Simulācija nesaglabā neko, arī ne kartes skatu.
 - Skats, platums, kartes vieta un instrumenti glabājas cilnē (`sessionStorage`) vienam mēģinājumam. Tos nesūta un nevērtē.
 - Karte ir redzama tikai tad, kad redzama kartīte: ne pirms sākuma, ne pamācībā, ne apturētā darbā, ne pēc laika beigām vai iesniegšanas.
 - Karte pati neizraisa godīgas izpildes pārkāpumu. Kartes failu (attēla kartei) prasa pirms darba sākuma, jo faila izvēle darba laikā var skaitīties kā iziešana no lapas.
@@ -57,6 +59,7 @@ ROUTE_MAP=1 ROUTE_MAP_ENGINE=<engine.js> node scripts/build-test-site.mjs /tmp/b
 node tests/write-map-none.cjs /tmp/a /tmp/b
 node tests/write-map-panel.cjs /tmp/b
 node tests/write-map-choice.cjs /tmp/b
+node tests/write-map-simulation.cjs /tmp/b
 node tests/write-start-boot.cjs /tmp/b
 ```
 

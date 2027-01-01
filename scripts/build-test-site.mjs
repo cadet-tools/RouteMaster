@@ -213,6 +213,7 @@ async function buildRole(path, learner, tool) {
         const after = '<script src="js/ui/route-tool.js?v=' + version + '-ui2"></script>\n';
         await edit(dir, 'index.html', html => replace(html, after, after + '<script src="js/ui/prepare-flow.js?v=' + version + '"></script>\n'));
     }
+    if (tool === 'cards' && mapEngineCode) await addTaskMap(dir, true);
     if (tool === 'cards' && routeMap && existsSync(new URL('apps/tools/map-choice.js', root))) {
         await cp(new URL('apps/tools/map-choice.js', root), join(dir, 'js/ui/map-choice.js'));
         const after = '<script src="js/ui/route-tool.js?v=' + version + '-ui2"></script>\n';
@@ -607,14 +608,15 @@ async function addOffline(dir, name) {
 
 // RouteWrite: the task map and the map panel, just before app.js. app.js starts the page and has to stay last: scripts after it
 // would delay DOMContentLoaded, and on a slow connection the page would be drawn before family.js has adapted it. The engine has no script tag; the panel loads it only for a task with a map.
-async function addTaskMap(dir) {
+// RouteCards gets the same panel for the simulated participant. It has the participant map and the list of instruments already, and takes the engine from RouteWrite.
+async function addTaskMap(dir, simulated = false) {
     const scripts = [['apps/map/participant.js', 'js/core/map-participant.js'], ['apps/tools/task-map.js', 'js/core/task-map.js'], ['apps/write-map/panel.js', 'js/ui/write-map.js']]
-        .filter(([from]) => existsSync(new URL(from, root)));
+        .filter(([from]) => existsSync(new URL(from, root)) && !(simulated && from === 'apps/map/participant.js'));
     for (const [from, to] of scripts) await cp(new URL(from, root), join(dir, to));
-    await writeFile(join(dir, 'js/vendor/map-engine.js'), mapEngineCode);
-    await edit(dir, 'js/ui/write-map.js', code => instrumentsScript(mapEngineCode) + code);
+    if (!simulated) await writeFile(join(dir, 'js/vendor/map-engine.js'), mapEngineCode);
+    if (!simulated) await edit(dir, 'js/ui/write-map.js', code => instrumentsScript(mapEngineCode) + code);
     // Available offline like the QR reader.
-    await edit(dir, 'sw.js', code => replace(code, "new URL('js/vendor/jsQR.js', root).href]", "new URL('js/vendor/jsQR.js', root).href, new URL('js/vendor/map-engine.js', root).href]"));
+    if (!simulated) await edit(dir, 'sw.js', code => replace(code, "new URL('js/vendor/jsQR.js', root).href]", "new URL('js/vendor/jsQR.js', root).href, new URL('js/vendor/map-engine.js', root).href]"));
     const app = '<script src="js/app.js?v=' + version + '"></script>', style = existsSync(new URL('apps/write-map/panel.css', root));
     if (style) await cp(new URL('apps/write-map/panel.css', root), join(dir, 'css/write-map.css'));
     await edit(dir, 'index.html', html => {

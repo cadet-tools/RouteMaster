@@ -274,18 +274,59 @@ async function toolMapImage(data) {
     try { return await routeMapAssets.get(data.image.assetId); } catch { return null; }
 }
 // The same participant map the task was published with: its checksum is in the task, so a later change is refused here, not at the participant.
-async function toolMapFile() {
-    const record = activeRecord(), task = publicTask, en = uiLanguage === 'en';
+async function toolMapFile(mp = publicTask.mp) {
+    const { data, image } = await toolIssuedMap(activeRecord(), mp);
+    downloadFile(fileSafe(title) + ' karte.json', await routeMapParticipant.packFile(data, image), 'application/json');
+}
+async function toolIssuedMap(record, mp) {
+    const en = uiLanguage === 'en';
     // Earlier tasks hold the checksum of a map with its own grid, and before that of a map with all routes.
     let map, kind;
-    for (kind of [{}, { answers: false }, { route: false, answers: false }]) { map = await toolTaskMap(record, kind); if (map?.h === task.mp.h) break; }
-    if (map?.h !== task.mp.h) throw Error(en ? 'The map settings were changed after publishing. This task needs the map it was published with.' : 'Kartes iestatījumi pēc publicēšanas ir mainīti. Šim uzdevumam vajag karti, ar kuru tas publicēts.');
+    for (kind of [{}, { answers: false }, { route: false, answers: false }]) { map = await toolTaskMap(record, kind); if (map?.h === mp.h) break; }
+    if (map?.h !== mp.h) throw Error(en ? 'The map settings were changed after publishing. This task needs the map it was published with.' : 'Kartes iestatījumi pēc publicēšanas ir mainīti. Šim uzdevumam vajag karti, ar kuru tas publicēts.');
     const { data } = routeMapParticipant.from(routeSuite.read('map-pub:' + map.id), toolMapChoice(record, kind));
-    downloadFile(fileSafe(title) + ' karte.json', await routeMapParticipant.packFile(data, await toolMapImage(data)), 'application/json');
+    return { data, image: data.image ? await toolMapImage(data) : null };
 }
-if (toolCards && typeof ROUTE_MAP !== 'undefined') addEventListener('DOMContentLoaded', () => {
-    const basePublish = publish, baseDraft = draftTask;
+// «Izglītojamā skats»: the simulated page is this page with ?preview=1, so it gets the map of the card here, the way the published task gets
+// it in RouteWrite. Only this window changes; nothing is published or saved. A local map opens by itself, because its file is on this device.
+async function toolPreviewMap() {
+    const baseDraft = draftTask, record = activeRecord(), sim = toolCardSim(record);
     let map = null;
+    // The reason a map cannot be shown stands beside the simulated device (toolSimulationMapNote).
+    if (typeof ROUTE_MAP !== 'undefined') try { map = await toolTaskMap(record); } catch { }
+    draftTask = (...args) => ({ ...baseDraft(...args), ...(sim ? { sim } : {}), ...(map ? { mp: map } : {}) });
+    if (map) publicTask ||= draftTask();
+    if (typeof routeTaskMap === 'undefined') return;
+    const load = routeTaskMap.load;
+    routeTaskMap.load = async task => !task.mp.m && await toolIssuedMap(record, task.mp).catch(() => null) || load(task);
+}
+// What the leader has to know about the map in the simulation. An error comes a moment later: it needs the map itself.
+function toolSimulationMapNote() {
+    if (typeof ROUTE_MAP === 'undefined') return '';
+    const tr = (lv, en) => uiLanguage === 'en' ? en : lv, record = activeRecord();
+    const kind = publicTask ? publicTask.mp ? 'digital' : 'paper' : toolMapKind(record);
+    const text = kind === 'digital' ? tr('Karte: <b>interaktīva</b>. Tā atveras, kad dalībnieks sāk darbu: datorā blakus kartītei, telefonā ar pogu «Karte».', 'Map: <b>interactive</b>. It opens when the participant starts the work: beside the card on a computer, with the “Map” button on a phone.')
+        : kind === 'paper' ? tr('Karte: <b>fiziska</b>. Simulācijā interaktīvas kartes nav.', 'Map: <b>paper</b>. There is no interactive map in the simulation.')
+        : tr('Kartes veids <b>nav izvēlēts</b>. Lai simulācijā redzētu interaktīvo karti, izvēlies to lapā «Vērtēšana un laiks».', 'The map <b>is not chosen</b>. To see the interactive map in the simulation, choose it on the “Grading and time” page.');
+    if (kind === 'digital') (publicTask ? toolIssuedMap(record, publicTask.mp) : toolTaskMap(record)).then(map => {
+        if (publicTask ? publicTask.mp.m : map.m) return;
+        const note = document.getElementById('simMap');
+        if (note) note.append(' ' + tr('Īstajā darbā dalībnieks vispirms izvēlas kartes failu, ko saņēma no tevis.', 'In the real work the participant first chooses the map file you gave them.'));
+    }, error => {
+        const note = document.getElementById('simMap');
+        if (note) { note.className = 'notice warn'; note.textContent = error.message; }
+    });
+    return `<p class="sim-mode muted" id="simMap" role="status">${text}</p>`;
+}
+let toolLinkMap = null;     // the map in the simulation link made last
+if (toolCards && typeof ROUTE_MAP !== 'undefined') addEventListener('DOMContentLoaded', () => {
+    if (previewMode) return;
+    const basePublish = publish, baseDraft = draftTask, baseLink = phoneSimulationLink;
+    let map = null;
+    phoneSimulationLink = async () => {
+        map = toolLinkMap = await toolTaskMap(activeRecord());
+        try { return await baseLink(); } finally { map = null; }
+    };
     draftTask = (...args) => map ? { ...baseDraft(...args), mp: map } : baseDraft(...args);
     publish = async (...args) => {
         if (!publicTask && !toolMapKind(activeRecord())) throw Error(uiLanguage === 'en' ? 'First choose the map for the participant: paper or interactive.' : 'Vispirms izvēlies dalībnieka kartes veidu: fiziska vai interaktīva karte.');
@@ -518,6 +559,7 @@ function toolOfferRetake() {
 }
 
 async function toolStart() {
+    if (previewMode && toolCards) await toolPreviewMap();
     if (previewMode || presentWin || feedbackPresent) return;
     if (toolContextInvalid) throw Error(uiLanguage === 'en' ? 'Activity or group unavailable. Return to RouteMaster.' : 'Aktivitāte vai grupa nav pieejama. Atgriezies RouteMaster.');
     await toolRepairOwnSessions();
@@ -1511,7 +1553,7 @@ addEventListener('DOMContentLoaded', () => {
         const note = rm ? (en ? 'Simulating a <b>remote</b> group: participants open the link from the message; no QR is shown, the work goes to the instructor automatically.'
             : 'Simulē <b>attālinātu</b> grupu: dalībnieks atver saiti no ziņas, QR netiek rādīts, darbs aiziet vadītājam automātiski.')
             : (en ? 'Simulating an <b>in-person</b> group: participants scan the QR and show the submission QR.' : 'Simulē <b>klātienes</b> grupu: dalībnieks noskenē QR un parāda iesnieguma QR.');
-        return (rm ? html.replace(/\?preview=1&/, '?preview=1&rm=1&') : html).replace(/(<div class="sim )/, `<p class="sim-mode muted">${note}</p>$1`);
+        return (rm ? html.replace(/\?preview=1&/, '?preview=1&rm=1&') : html).replace(/(<div class="sim )/, () => `<p class="sim-mode muted">${note}</p>${toolSimulationMapNote()}<div class="sim `);
     };
     if (typeof phoneSimulationLink === 'function') {
         const baseLink = phoneSimulationLink;
@@ -1714,6 +1756,7 @@ addEventListener('DOMContentLoaded', () => {
         dialog.innerHTML = `<div class="section-title"><h2 id="phoneSimulationTitle">${tr('Simulācija fiziskā ierīcē', 'Simulation on a real device')}</h2><form method="dialog"><button class="iconbtn ghost" aria-label="${tr('Aizvērt', 'Close')}" autofocus>${icon('x')}</button></form></div>
             <p class="muted">${real ? tr('Izmēģiniet aktīvo kartīti ar īstā uzdevuma pārbaudēm; iesniegums būs testa darbs.', 'Try the active card with the real checks; the submission is a test work.') : tr('Simulācijas vide: nekas netiek publicēts un saglabāts. Izvēlieties ierīci.', 'Simulation: nothing is published or saved. Choose the device.')}</p>
             <div class="sim-choice"><button type="button" class="primary" data-sim-pick="phone">${icon('qr')}${tr('Telefonā (QR)', 'On a phone (QR)')}</button><button type="button" data-sim-pick="here">${icon('present')}${tr('Šajā ierīcē', 'On this device')}</button></div>
+            ${toolLinkMap && !toolLinkMap.m ? `<div class="notice"><p>${tr('Kartītei ir vietēja karte. Arī simulācijā dalībnieks vispirms izvēlas tās failu, tāpēc paņem to uz ierīci, kurā atvērsi simulāciju.', 'The card has a local map. In the simulation too the participant first chooses its file, so take it to the device where you open the simulation.')}</p><button type="button" class="mt" data-sim-file>${tr('Saglabāt kartes failu', 'Save the map file')}</button></div>` : ''}
             <div class="sim-pane" data-sim-pane="phone" hidden><p>${tr('Noskenējiet kodu ar telefona kameru — simulācija atvērsies Jūsu fiziskajā telefonā tā, kā to redzēs dalībnieks.', 'Scan the code with your phone camera — the simulation opens on your real phone as the participant will see it.')}</p><div class="qr"><canvas aria-label="${tr('Simulācijas QR kods', 'Simulation QR code')}"></canvas></div></div>
             <div class="sim-pane" data-sim-pane="ask" hidden><p class="notice warn">${tr('Jūs izmantojat viedtālruni. Vai turpināt ar viedtālruņa skatu?', 'You are using a smartphone. Continue with the smartphone view?')}</p><div class="row"><button type="button" class="primary" data-sim-go>${tr('Turpināt', 'Continue')}</button><button type="button" data-sim-cancel>${tr('Atcelt', 'Cancel')}</button></div></div>`;
         const open = () => { const w = window.open(url, '_blank', phoneLike() ? '' : 'popup=yes,width=1280,height=860'); if (!w) location.href = url; dialog.close(); };
@@ -1727,6 +1770,7 @@ addEventListener('DOMContentLoaded', () => {
             }
             if (pick === 'here') { if (phoneLike()) pane('ask'); else open(); }
             if (e.target.closest('[data-sim-go]')) open();
+            if (e.target.closest('[data-sim-file]')) toolMapFile(toolLinkMap).catch(error => { e.target.closest('.notice').textContent = error.message; });
             if (e.target.closest('[data-sim-cancel]')) pane('');
         };
         dialog.showModal();

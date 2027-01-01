@@ -1,7 +1,10 @@
 // RouteWrite: Virtual Compass map as an extra panel beside the unchanged work page (docs/ROUTEWRITE-MAP.md).
+// Also in RouteCards, but there only for the simulated participant (?preview=1).
 // Loaded just before js/app.js and only in a build with maps. Without `mp` in the task it touches nothing on the page.
 // The page itself stays laid out in every view; the map only covers it, so neither side loses its state.
 (() => {
+    const cards = document.documentElement.dataset.tool === 'cards';
+    if (cards && !previewMode) return;
     const SPLIT_MIN = 900, MAP_MIN = 300, CARD_MIN = 360, STEP = 0.04, BASE_SCALE = 25000;
     const TOOLS = {
         compass: ['Kompass', 'Compass', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z'],
@@ -18,7 +21,7 @@
     let session = null;     // { id, mp, status, error, data, image, project, map, tools, ui }
     let pane = null, seen = '';
 
-    const taskWithMap = () => typeof publicTask !== 'undefined' && publicTask?.mp && typeof publicTask.mp === 'object' && standalone && page === 'student' ? publicTask : null;
+    const taskWithMap = () => typeof publicTask !== 'undefined' && publicTask?.mp && typeof publicTask.mp === 'object' && (standalone || previewMode) && page === 'student' ? publicTask : null;
     // The map is part of the work: it is hidden whenever the card is hidden (before the start, stopped, time over, sent).
     const working = task => tutorialDone && ['form', 'preview'].includes(subview) && lockedUntil <= Date.now() && !foreignWarn &&
         phaseOf(task) !== 'before' && !timeUp() && !whoError() && !submitting && !studentReviewDue();
@@ -40,7 +43,7 @@
             // Never near a right angle: turning the base by 90° together with the coordinate method would then orient the dial by chance.
             dial: Number.isInteger(saved?.dial) ? saved.dial : 90 * Math.floor(Math.random() * 4) + 20 + Math.floor(Math.random() * 51) };
     }
-    function saveUi() { try { sessionStorage.setItem(uiKey(), JSON.stringify(session.ui)); } catch { } }
+    function saveUi() { if (!previewMode) try { sessionStorage.setItem(uiKey(), JSON.stringify(session.ui)); } catch { } }
     const view = () => session.ui.view === 'split' && !wide() ? 'card' : session.ui.view;
 
     let enginePromise = null;
@@ -48,7 +51,7 @@
         if (typeof mapEngine !== 'undefined') return Promise.resolve();
         return enginePromise ||= new Promise((done, fail) => {
             const script = document.createElement('script');
-            script.src = 'js/vendor/map-engine.js?v=' + VERSION;
+            script.src = (cards ? '../routewrite/' : '') + 'js/vendor/map-engine.js?v=' + VERSION;
             script.onload = () => done();
             script.onerror = () => { script.remove(); enginePromise = null; fail(Error(tr('Karti neizdevās ielādēt. Pārbaudiet internetu un mēģiniet vēlreiz.', 'The map did not load. Check the connection and try again.'))); };
             document.head.append(script);
@@ -506,7 +509,7 @@
         const { data } = session || {};
         if (data) osm = !!data.online && mapEngine.layers().some(l => (l.id === data.online.layerId || data.online.overlays.includes(l.id) || control('layers')) && /OpenStreetMap/.test(l.attribution));
         else if (publicTask) osm = false;
-        const sent = osm && standalone && page === 'student' && subview === 'sent';
+        const sent = osm && (standalone || previewMode) && page === 'student' && subview === 'sent';
         credits.hidden = !sent;
         fill(credits, sent ? tr('Kartes dati: ', 'Map data: ') + '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>' : '');
     }

@@ -1,5 +1,14 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-01 · Karte RouteCards simulācijā un viens noteicēja nosaukums V2 (kopīgā integrācija)
+
+- **Simulācijā nebija interaktīvās kartes.** Cēlonis: «Izglītojamā skats» ir pati RouteCards lapa (`?preview=1`), bet kartes panelis bija iebūvēts tikai RouteWrite, un simulētais uzdevums karti nesaņēma. Tagad RouteCards būvē ir tas pats `apps/write-map/panel.js`; dzinēju tas ņem no RouteWrite, otras kopijas nav.
+- Karte ir datora un telefona skatā, «Simulācijas vidē» un «Reālajā izpildē», klātienes un attālinātā grupā, ar simulēto mācību režģi un saitē «Simulācija fiziskā ierīcē». Vietēja karte blakus kartītei atveras pati; citā ierīcē izvēlas tās failu kā īstā darbā, un to var saglabāt simulācijas logā.
+- Virs simulētās ierīces rakstīts kartes veids: interaktīva, fiziska vai neizvēlēta; ja karti nevar parādīt, arī iemesls. Simulācija neko nepublicē un nesaglabā.
+- **V2:** nosaukumu «Protraktors» līdz šim nomainīja tikai RouteDemo būvē. Tagad V2 visur ir «Koordinātu noteicējs», un tas ietilpst arī 360 px platā telefonā. Iekšējais id `protractor` paliek. Dzinējs un tāfeles paka nav mainīti.
+- **Testi:** jauns `write-map-simulation`; V2 `app.browser.js` pārbauda nosaukumu visās redzamajās vietās.
+- **Aprobācija:** īpašnieks apstiprināja, ka slīpā režģa kļūda ir novērsta.
+
 ## 2027-01-01 · Kartes ziemeļi un instrumenti pret režģi: dzinējs 0.43.0 (kopīgā integrācija)
 
 - **Cēlonis:** karti zīmēja Web Merkatorā (augšā ģeogrāfiskie ziemeļi), bet V2 instrumentu atvēra un par 90° grieza pret ekrānu, nevis režģi. Pie Rēzeknes tā ir 2,76° nobīde; V2 turklāt, pagriežot, atcēla metodi.
