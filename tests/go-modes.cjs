@@ -63,6 +63,9 @@ module.exports = async ({ browser, site }) => {
     await team.evaluate(h => { location.hash = h; }, '#kp=' + rog + '.' + secrets.pA.token); await team.getByText('Vispirms izvēlieties kartes failu').waitFor();
     assert.equal(await team.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('routemaster:routego:v1:run:')).map(k => JSON.parse(localStorage.getItem(k)).run?.status).join()), 'ready');
     await team.locator('input[type=file]').setInputFiles({ name: 'cits.json', mimeType: 'application/json', buffer: Buffer.from('{}') }); await team.getByText('neatbilst šim uzdevumam').waitFor();
+    // Kartei nav vietas telefonā: to nesauc par gatavu, startēt nevar, un tas pats fails vēlāk der.
+    await team.evaluate(() => { const put = IDBObjectStore.prototype.put; window.spaceBack = () => { IDBObjectStore.prototype.put = put; }; IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    await team.locator('input[type=file]').setInputFiles({ name: 'karte.routemap.json', mimeType: 'application/json', buffer: require('node:fs').readFileSync(mapFile) }); await team.getByText('Karti neizdevās saglabāt').waitFor(); assert.ok(await team.locator('[data-run=start]').isDisabled()); await team.evaluate(() => spaceBack());
     await team.locator('input[type=file]').setInputFiles({ name: 'karte.routemap.json', mimeType: 'application/json', buffer: require('node:fs').readFileSync(mapFile) });
     await team.getByText('Karte ir telefonā').waitFor({ timeout: 60000 }); await look(team, 'komanda-gatava');
     await team.context().setOffline(true); await team.reload(); await team.getByText('Karte ir telefonā').waitFor({ timeout: 60000 });
