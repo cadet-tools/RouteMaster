@@ -1,5 +1,14 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-01 · RouteGo: pilna pārlūka krātuve (RouteGo zars un testa adrese)
+
+- **Izlabots**: ja krātuve pilna, jauna distance varēja atstāt kartes versiju bez distances, bet paraugi palikt pa pusei. Tagad saglabājas viss vai nekas, un to pašu pogu var spiest vēlreiz (`routeGoStore.atomic`, kopīgs ar RoutePlay).
+- **Izlabots**: dalībnieka atzīme, kurai telefonā nav vietas, pazuda, atverot sākumlapu. Tagad tā paliek lapā ar pogu «Saglabāt vēlreiz». Pirms starta lapa brīdina par trūkstošu vietu.
+- **Izlabots**: karti, kuru telefonā neizdevās saglabāt, nosauca par gatavu (pamanīja RoutePlay).
+- **Jauns**: distanču sarakstā brīdinājums no 80 %, ar sadalījumu pa veidiem.
+- **Testi**: jauns `go-storage`; papildināti `go-model`, `go-modes`, `go-demo`. RouteGo 10 no 10 ar 0.41.1; kopīgajā būvē ar 0.43.0 pārbaudīts lokāli.
+- **Nav pārbaudīts**: īsts telefons ar pilnu atmiņu, Safari robeža.
+
 ## 2026-12-30 · RouteGo: datoraprobācijas labojumi (RouteGo zars un testa adrese)
 
 - **AI-INT-02**: izdotās distances poga «Saņemt rezultātu» atvēra RouteMaster pārskatu; tagad atver «Iesniegumi».
