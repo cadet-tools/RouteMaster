@@ -8,6 +8,7 @@
 - **V2:** nosaukumu «Protraktors» līdz šim nomainīja tikai RouteDemo būvē. Tagad V2 visur ir «Koordinātu noteicējs», un tas ietilpst arī 360 px platā telefonā. Iekšējais id `protractor` paliek; dzinējs nav mainīts.
 - **V2 un RouteDemo telefonā guļus:** divrindu nosaukums pacēla doku, un tas par 9 px aizsedza pogu «Meklēt vietu» (RouteDemo tā bija jau iepriekš). Zemā ekrānā nosaukums tagad ir vienā rindā. Jauna tāfeles paka `016621cb…` ar to pašu dzinēju 0.43.0; iepriekšējā `1c9eb64f…` paliek krātuvē.
 - **Testi:** jauns `write-map-simulation`; V2 `app.browser.js` pārbauda nosaukumu visās redzamajās vietās. V2 divu pirkstu tests bija nestabils jau agrāk (nepagaidīja doka pāreju); prasība nav mainīta, 20 no 20.
+- **Izvietots** tikai kopīgajā testa vidē kā 5.19.682; pilnā regresija un visi V2 testi izdevās. `main`, publiskā 5.18.0 un Studio testa vide nav mainīti.
 - **Aprobācija:** īpašnieks apstiprināja, ka slīpā režģa kļūda ir novērsta.
 
 ## 2027-01-01 · Kartes ziemeļi un instrumenti pret režģi: dzinējs 0.43.0 (kopīgā integrācija)

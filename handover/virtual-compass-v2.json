@@ -5,7 +5,7 @@
   "paths": [
     "v2"
   ],
-  "commit": "548728b",
+  "commit": "4e5d1a3",
   "pr": "nav; Studio testa zars claude/project-thread-j83w82 paliek ar 0.42.0 (PR V2 47 apvienots, V2 3 melnraksts)",
   "engine": "0.43.0",
   "dependsOn": [
@@ -22,7 +22,8 @@
   "status": "docs/STUDIO-STATUS.md",
   "done": [
     "Instrumenti, izskats, iestatījumi un matemātika tikai no dzinēja; jauns instruments parādās bez V2 koda",
-    "Zarā integration/2027-01 ar 0.43.0: kartes ziemeļu izvēle, noteicējs atveras un griežas pret režģi un patur metodi, kompasam nav koordinātu metožu, koordinātas nogriež kā Studio"
+    "Zarā integration/2027-01 ar 0.43.0: kartes ziemeļu izvēle, noteicējs atveras un griežas pret režģi un patur metodi, kompasam nav koordinātu metožu, koordinātas nogriež kā Studio",
+    "Rīku visur sauc «Koordinātu noteicējs»; telefonā guļus doks neaizsedz meklēšanas pogu (v2/css/tool-names.css, kopīgs ar RouteDemo tāfeli)"
   ],
   "open": [
     "Lēmums, kad slēgt atsevišķo V2 vidi (L13, L14)"
@@ -33,7 +34,7 @@
   "tests": [
     {
       "command": "gh workflow run tests.yml --repo cadet-tools/virtual-compass-v2 --ref integration/2027-01",
-      "result": "visi seši darbi izdevās: dzinējs 195 un 149 pārlūkā, karšu matemātika 277 un 19, instrumenti 13 un 138, V2 20 un 171 (https://github.com/cadet-tools/virtual-compass-v2/actions/runs/53182521708)",
+      "result": "visi seši darbi izdevās: dzinējs 195 un 149 pārlūkā, karšu matemātika 277 un 19, instrumenti 13 un 138, V2 20 un 173 (https://github.com/cadet-tools/virtual-compass-v2/actions/runs/53193311962)",
       "date": "2027-01-01"
     },
     {

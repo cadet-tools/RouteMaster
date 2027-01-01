@@ -2,7 +2,7 @@
   "module": "Kopīgā integrācija",
   "repository": "cadet-tools/RouteMaster",
   "branch": "integration/2027-01",
-  "commit": "74219c4",
+  "commit": "de162fb",
   "pr": "nav; `main` ir atsevišķs īpašnieka lēmums",
   "engine": "0.43.0",
   "dependsOn": [
@@ -25,7 +25,8 @@
     "Pārņemšanas pārbaude netic vecām zaru kopijām; kopīgais pārskats: handover.mjs table",
     "Datora daļa no B01 līdz B10 pabeigta (docs/APROBACIJA-KOPIGA.md)",
     "Kartes ziemeļi: režģa (noklusējums) un ģeogrāfiskie, viena izvēle visos moduļos un V2, vadītāja noteikums RouteCards, RouteGo, RoutePlay un RouteLab (docs/ENGINE.md, «Kartes ziemeļi»)",
-    "V2 kopīgajā vidē ir sava būve ar to pašu dzinēju; Studio testa vide nav mainīta"
+    "V2 kopīgajā vidē ir sava būve ar to pašu dzinēju; Studio testa vide nav mainīta",
+    "RouteCards «Izglītojamā skatā» ir tā pati interaktīvā karte, kas RouteWrite; V2 rīku visur sauc «Koordinātu noteicējs»; izvietots kā 5.19.682"
   ],
   "open": [
     "Īpašnieka praktiskā aprobācija: telefons, daba, papīrs, projektors (docs/APROBACIJA-KOPIGA.md)",
@@ -47,12 +48,12 @@
     },
     {
       "command": "gh workflow run routecheck-baseline.yml --ref integration/2027-01 -f suite=full",
-      "result": "visi pieci darbi izdevās, fa8809e (https://github.com/cadet-tools/RouteMaster/actions/runs/53182518726)",
+      "result": "visi pieci darbi izdevās, de162fb (https://github.com/cadet-tools/RouteMaster/actions/runs/53193607892)",
       "date": "2027-01-01"
     },
     {
       "command": "Darbplūsma «Kopīgā testa vide»",
-      "result": "visu moduļu testi, izvietošana un testi tiešsaistē izdevās, fa8809e = 5.19.677 (https://github.com/cadet-tools/RouteMaster/actions/runs/53182519771)",
+      "result": "visu moduļu testi, izvietošana un testi tiešsaistē izdevās, de162fb = 5.19.682 (https://github.com/cadet-tools/RouteMaster/actions/runs/53193608764)",
       "date": "2027-01-01"
     },
     {
