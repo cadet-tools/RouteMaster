@@ -56,7 +56,8 @@ module.exports = async ({ browser, site }) => {
         // One backup, an empty device.
         const password = 'isolated-test-fixture'; await master(lead, '#data'); await lead.locator('#archive [name=password]').fill(password);
         const [download] = await Promise.all([lead.waitForEvent('download'), lead.locator('#archive button[value=save]').click()]), file = await download.path();
-        const other = await open({ viewport: { width: 1280, height: 900 } }); await other.goto(site + '#data'); await other.locator('#archive [name=password]').fill(password); await other.locator('#archive [name=archiveFile]').setInputFiles(file); await other.locator('#archive button[value=restore]').click(); await other.waitForURL(/#overview$/);
+        const other = await open({ viewport: { width: 1280, height: 900 } }); await other.goto(site + '#data'); await other.locator('#archive [name=password]').fill(password); await other.locator('#archive [name=archiveFile]').setInputFiles(file); // The page opens the overview and then reloads itself; leaving earlier would interrupt it.
+        await other.evaluate(() => { window.beforeRestore = true; }); await other.locator('#archive button[value=restore]').click(); await other.waitForFunction(() => !window.beforeRestore && document.readyState === 'complete'); await other.waitForURL(/#overview$/);
         await master(other, '#results'); assert.deepEqual(await held(other), have); assert.equal(await results(other), 7);
         const entries = p => p.evaluate(() => instructorBackup.keys().sort().map(k => [k, localStorage.getItem(k)]));
         const base = await entries(lead), kept = new Map(await entries(other));
