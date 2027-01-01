@@ -5,6 +5,7 @@
 - **Pamats paliek:** esošais OAuth, šifrētā Drive kopija un apvienošana der visiem moduļiem; otrs mehānisms nav veidots, Apps Script nav mainīts.
 - **Izlabots:** (1) savi noteicēji un drukas profili tagad ir kopijā un Drive; (2) otrā ierīcē bez kartes faila telefonā kalibrēšanas logs aizsedza «Pievienot failu vēlreiz», un der arī `.routemap`; (3) pēc sinhronizācijas atvērta Studio vai RouteGo cilne varēja pārrakstīt citas ierīces izmaiņu ar to pašu redakcijas numuru; (4) ja kopiju rakstījusi jaunāka versija vai Google neatļauj piekļuvi, rāda īsto iemeslu.
 - **Izolēta testa vide:** kopīgajai adresei ir savs Google klients `test-env/integration/google-client.json` (pagaidām tukšs); būve noraida publiskās versijas klientu. Īpašnieka instrukcija: [GOOGLE-SYNC](GOOGLE-SYNC.md).
+- **Pārņemts no RouteGo** (`fb6fa01`): ja pārlūka krātuve ir pilna, distance vai rezultāts nesaglabājas pa pusei, dalībnieka atzīmes paliek lapā un tās var saglabāt vēlreiz; vadītājs redz brīdinājumu par vietu. RoutePlay, RouteLab un RouteTools zaros nekā jauna nebija.
 - **Testi:** jauns `sync-modules` (visi moduļi, dators un telefons, bezsaiste, konflikts, kartes fails, jaunāka versija; pāreja no īstas 5.18.0 būves palaista lokāli). Papildināti `sync-merge`, `map-integration`.
 - **Robeža:** 5.18.0 pārtrauc sinhronizēt, tiklīdz tajā pašā Google projektā ir jauno moduļu dati; nekas nepazūd, pēc atjaunināšanas apvienojas.
 - **Licencēšana:** [projekts apstiprināšanai](ACCOUNTS-LICENSING.md), Cloudflare Workers + D1. Nekas nav ieviests.
