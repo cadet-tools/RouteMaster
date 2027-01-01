@@ -20,7 +20,7 @@
   ],
   "status": "docs/INTEGRATION-PLAN.md",
   "done": [
-    "Visi moduļu zari apvienoti, viena būve ar visiem moduļiem; dzinējs 0.43.0 un tāfele 1c9eb64f visiem reizē, iepriekšējā stabilā 0.42.0",
+    "Visi moduļu zari apvienoti, viena būve ar visiem moduļiem; dzinējs 0.43.0 un tāfele 016621cb visiem reizē, iepriekšējā stabilā 0.42.0",
     "Datoraprobācijas labojumi AI-INT-01 līdz AI-INT-05 pārņemti; kartes ziemeļu posms izvietots kā 5.19.677",
     "Pārņemšanas pārbaude netic vecām zaru kopijām; kopīgais pārskats: handover.mjs table",
     "Datora daļa no B01 līdz B10 pabeigta (docs/APROBACIJA-KOPIGA.md)",

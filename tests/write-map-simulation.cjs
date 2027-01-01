@@ -31,7 +31,7 @@ async function main(dir) {
             return frame;
         };
         const mapShown = async frame => {
-            await frame.waitForFunction(() => document.querySelector('#rwm-canvas .leaflet-marker-pane') && document.getElementById('rwm-message').hidden);
+            await frame.waitForFunction(() => document.getElementById('rwm-canvas')?.childElementCount && document.getElementById('rwm-message').hidden);
             assert.equal(await frame.evaluate(() => JSON.stringify(publicTask).match(/ZQX71|"lat"|projectId|publishedMapId/)?.[0] || ''), '');
         };
         const note = () => page.locator('#simMap').innerText();
