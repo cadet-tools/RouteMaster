@@ -40,7 +40,7 @@ Visi lauki ir neobligāti; bez tiem viss strādā kā līdz šim.
 | `mapUse.reader` | kartītes ieraksts | `{mode: 'fixed'\|'list'\|'manual', allowed: [skala vai apraksts], change, help}`; bez lauka automātiski |
 | `mp.r` | uzdevums | `{m, a?, x?, w?}`: veids, atļautie noteicēji, `x: 0` pēc atvēršanas nemaina, `w: 1` brīdina |
 | `mp.n` | uzdevums | `grid` vai `geographic`: vadītāja noteikta kartes augšpuse; nav lauka: izvēlas dalībnieks |
-| `route-suite:v1:map-setups` | ierīce | `{v: 1, readers: [], presets: []}`: savi noteicēji un profili. Rezerves kopijā un Drive vēl nav |
+| `route-suite:v1:map-setups` | sinhronizējas | `{v: 1, readers: [], presets: []}`: savi noteicēji un profili, rezerves kopijā un Drive. Apvieno pa vienumiem; divus dažādus profilus ar vienu numuru patur abus |
 | `routemaster:routewrite:v1:instrument-look` | dalībnieka ierīce | Noteicēja un lineāla izskats |
 
 Saderība: zari ar dzinēju līdz 0.36.0 neparastu mērogu pāri un `grid.reader` aprakstu neatpazīst, tāpēc tos pārņem kopā ar dzinēju 0.37.0. RouteWrite bez jaunā dzinēja `mp.r` ignorē un strādā automātiski.

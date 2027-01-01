@@ -32,6 +32,8 @@ const routeDrive = (() => {
         offline:['Bezsaistē. Izmaiņas ir šajā ierīcē.','Offline. Changes are on this device.'],
         wait:['Atver RouteMaster un pabeidz rediģēšanu vai skenēšanu, lai saņemtu izmaiņas.','Open RouteMaster and finish editing or scanning to receive changes.'],
         wrong:['Nepareiza parole vai bojāta kopija.','Incorrect password or damaged copy.'],
+        newer:['Otrā ierīcē ir jaunāka RouteMaster versija. Atjaunini šo lapu, lai turpinātu. Dati abās ierīcēs ir saglabāti.','The other device has a newer RouteMaster version. Update this page to continue. Data on both devices is kept.'],
+        setup:['Šajā testa adresē Google vēl nav pieslēgts. Turpini lokāli.','Google is not set up at this test address yet. Continue locally.'],
         account:['Šī vide jau piesaistīta citam kontam. Izmanto atsevišķu pārlūka profilu.','This workspace belongs to another account. Use a separate browser profile.'],
         conflict:['Vajadzīga tava izvēle. Izmaiņas abās ierīcēs ir saglabātas.','Your choice is needed. Changes on both devices are kept.'],
         auth:['Neizdevās pieslēgties. Atļauj Google uznirstošo logu un piekļuvi lietotnes datiem.','Sign-in failed. Allow the Google popup and app data permission.'],
@@ -258,7 +260,7 @@ const routeDrive = (() => {
         return {linked:!!m, live:live(s), email:live(s) ? s.email : m?.email || '', name:live(s) ? s.name || '' : ''};
     }
     function preload() {
-        if (window.google?.accounts?.oauth2 || document.querySelector('script[data-gsi]')) return;
+        if (!ROUTE_GOOGLE_ID || window.google?.accounts?.oauth2 || document.querySelector('script[data-gsi]')) return;
         const script = document.createElement('script');
         script.src = 'https://accounts.google.com/gsi/client';
         script.dataset.gsi = '';
@@ -288,6 +290,11 @@ const routeDrive = (() => {
         if (s.exp <= Date.now()) fail('login');
         const res = await fetch(api+path,{...options,cache:'no-store',headers:{Authorization:'Bearer '+s.token,...options.headers},signal:AbortSignal.timeout(30000)});
         if (res.status === 401) fail('login');
+        // Google refuses the app itself, not the connection: the permission was not ticked or the Drive API is off in the Google project.
+        if (res.status === 403) {
+            const reason = (await res.text()).match(/insufficient\w*|ACCESS_TOKEN_SCOPE_INSUFFICIENT|accessNotConfigured|SERVICE_DISABLED/i)?.[0];
+            if (reason) { routeDev.log('W','Sinhronizācija: Google atteica (' + reason + ')'); fail('auth'); }
+        }
         if (!res.ok) fail('error');
         return res;
     }
@@ -314,9 +321,11 @@ const routeDrive = (() => {
             const plain = await crypto.subtle.decrypt(params(s,f.name,a.slice(16,28)),await aes(s),a.slice(28));
             const obj = JSON.parse(new TextDecoder().decode(plain));
             if (!obj.clock[f.name.slice(prefix.length)] || !Object.entries(obj.clock).every(([k,n]) => /^[a-f0-9]{32}$/.test(k) && Number.isSafeInteger(n) && n>0)) fail('wrong');
+            // The copy is genuine (it was decrypted): a record that this version does not know comes from a newer one.
+            if (Array.isArray(obj.entries) && obj.entries.some(([k]) => !instructorBackup.permitted(k))) fail('newer');
             check(obj.entries);
             return obj;
-        } catch { fail('wrong'); }
+        } catch (e) { fail(e?.message === 'newer' ? 'newer' : 'wrong'); }
     }
     function check(entries) {
         if (!Array.isArray(entries) || new Set(entries.map(([k])=>k)).size !== entries.length) fail('error');
@@ -469,6 +478,7 @@ const routeDrive = (() => {
         if (capture() !== final) fail('wait');
     }
     async function connect() {
+        if (!ROUTE_GOOGLE_ID) fail('setup');
         if (!window.google?.accounts?.oauth2) {
             await new Promise((resolve,reject) => {
                 document.querySelector('script[data-gsi]')?.remove();
@@ -651,5 +661,5 @@ const routeDrive = (() => {
         };
         return navigator.locks ? navigator.locks.request(metaKey,run) : run();
     }
-    return {start,panel,paint,run,account,preload,entryChoice,chooseEntry,clearEntry,entered,returnTarget,cloudState,eraseCloud,forget};
+    return {available:!!ROUTE_GOOGLE_ID,start,panel,paint,run,account,preload,entryChoice,chooseEntry,clearEntry,entered,returnTarget,cloudState,eraseCloud,forget};
 })();

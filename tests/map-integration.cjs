@@ -37,6 +37,9 @@ async function main() {
     for (const [id, value] of [['map:map-2', project], ['map:map-1', published], ['map-pub:pub-1', { ...published, schema: 'map.participant' }],
         ['map:map-1', { ...project, v: '1' }], ['map:map-1', 'null'], ['map:map-1', '{"schema":"map.project","v":1,"id":"map-1","__proto__":{}}'],
         ['map:map-1', { ...project, notes: 'x'.repeat(2e6) }]]) assert.throws(check(id, value), undefined, id);
+    const setups = { v: 1, readers: [], presets: [{ id: 'p1', name: 'Mežs', parts: {} }] };
+    check('map-setups', setups)(); assert.equal(api.permitted(prefix + 'map-setups'), true); assert.equal(api.permitted(prefix + 'map-handoff:abc'), false);
+    for (const bad of [{ v: 1 }, { ...setups, readers: [{ id: '../x' }] }, { ...setups, presets: Array(201).fill(setups.presets[0]) }, 'null']) assert.throws(check('map-setups', bad));
     // RouteMap's own validator decides too, when the build has it.
     const strict = backup({ routeMapStore: { validate() { throw Error('RouteMap'); } } });
     assert.throws(() => strict.api.validate(prefix + 'map:map-1', JSON.stringify(project)), /RouteMap/);

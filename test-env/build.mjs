@@ -21,10 +21,15 @@ const which = process.env.TEST_ENV || '', every = which === 'integration', route
 if (demo && !process.env.ROUTE_DEMO_PACK) throw Error('TEST_ENV=' + which + ' needs ROUTE_DEMO_PACK');
 const server = which ? '' : JSON.parse(await readFile(join(root, 'test-env/server.json'), 'utf8')).url;
 
+// The joint address has its own Google project, never the public one: otherwise test records would meet real ones in one Drive folder.
+const publicClient = (await readFile(join(root, 'baseline/routecheck/js/core/cloud-config.js'), 'utf8')).match(/'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
+const google = every ? JSON.parse(await readFile(join(root, 'test-env/integration/google-client.json'), 'utf8')).clientId : undefined;
+if (google !== undefined && (typeof google !== 'string' || google.split('-')[0] === publicClient.split('-')[0])) throw Error('The joint address needs a client of a separate Google project');
+
 await rm(out, { recursive: true, force: true });
 await mkdir(site, { recursive: true });
 execFileSync(process.execPath, [join(root, 'scripts/build-test-site.mjs'), join(site, 'RouteMaster')], {
-    stdio: 'inherit', env: { ...process.env, ROUTE_MAP: '1', ROUTE_MAP_ENGINE: engine, ROUTE_TEST_SITE: '1', ROUTE_TEST_SERVER: server, ROUTE_BUILD_VERSION: version, ...(routeGo && { ROUTE_GO_DEMO: '1', ROUTE_BUILD_COMMIT: commit }), ...(routePlay && { ROUTE_PLAY_DEMO: '1' }), ...((demo || lab) && { ROUTE_TOOLS_DEMO: '1' }), ...(lab && { ROUTE_LAB: '1' }) } });
+    stdio: 'inherit', env: { ...process.env, ROUTE_MAP: '1', ROUTE_MAP_ENGINE: engine, ROUTE_TEST_SITE: '1', ROUTE_TEST_SERVER: server, ROUTE_BUILD_VERSION: version, ...(routeGo && { ROUTE_GO_DEMO: '1', ROUTE_BUILD_COMMIT: commit }), ...(routePlay && { ROUTE_PLAY_DEMO: '1' }), ...((demo || lab) && { ROUTE_TOOLS_DEMO: '1' }), ...(lab && { ROUTE_LAB: '1' }), ...(google !== undefined && { ROUTE_GOOGLE_CLIENT_ID: google }) } });
 
 // Every page says that it is the test environment. Only a style, so scripts and layout stay as in the public build.
 const mark = '<meta name="robots" content="noindex"><style>html::after{content:"TESTA VIDE";position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;padding:0 8px;border-radius:0 0 6px 6px;background:#9a3412;color:#fff;font:700 9px/13px system-ui,sans-serif;letter-spacing:.06em;pointer-events:none}@media print{html::after{display:none}}</style></head>';

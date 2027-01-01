@@ -39,9 +39,12 @@ if (toolsDemo && !mapEngineCode) throw Error('ROUTE_TOOLS_DEMO needs ROUTE_MAP=1
 const lab = process.env.ROUTE_LAB === '1';
 if (lab && !toolsDemo) throw Error('ROUTE_LAB needs ROUTE_TOOLS_DEMO=1');
 const clientId = (await readFile(new URL('js/core/cloud-config.js',source),'utf8')).match(/googleClientId:\s*'([\w.-]+\.apps\.googleusercontent\.com)'/)[1];
+// A test address may have its own Google client (docs/GOOGLE-SYNC.md): another Google project, so its Drive copies never meet the public ones. Empty: Google is off there.
+const googleId = testSite && process.env.ROUTE_GOOGLE_CLIENT_ID !== undefined ? process.env.ROUTE_GOOGLE_CLIENT_ID : clientId;
+if (googleId && !/^[\w.-]+\.apps\.googleusercontent\.com$/.test(googleId)) throw Error('ROUTE_GOOGLE_CLIENT_ID is not a Google client ID');
 const labRecords = lab ? await readFile(new URL('apps/lab-lead/records.js', root), 'utf8') : '';
 const mergeCode = await readFile(new URL('apps/master/merge.js',root),'utf8'), backupCode = await readFile(new URL('apps/master/backup.js',root),'utf8');
-const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(clientId)+';\n'+(lab ? patch.merge(mergeCode) : mergeCode)+'\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
+const syncCode = 'const ROUTE_GOOGLE_ID = '+JSON.stringify(googleId)+';\n'+(lab ? patch.merge(mergeCode) : mergeCode)+'\n'+await readFile(new URL('apps/master/sync.js',root),'utf8');
 const instructorCode = mapCode+goCode+'\n'+(lab ? patch.backup(backupCode, labRecords) : backupCode)+'\n'+syncCode+"\naddEventListener('DOMContentLoaded',()=>routeDrive.start());\n";
 const commonCode = await readFile(new URL('js/ui/common.js', source), 'utf8');
 const icons = commonCode.match(/^const ICONS = (\{[\s\S]*?^\});/m)?.[1];

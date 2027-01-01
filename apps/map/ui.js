@@ -204,12 +204,12 @@ const routeMapUI = (() => {
         }
         // Tas pats fails citā ierīcē: pieņem tikai, ja kontrolsumma sakrīt, citādi punkti būtu nepareizās vietās.
         function relink() {
-            const file = h('input', { type: 'file', accept: 'image/*,application/pdf' });
-            form({ title: t('Pievienot kartes failu', 'Attach the map file'), ok: t('Pievienot', 'Attach'), content: [h('p', { class: 'muted' }, project.source.fileName), field(t('Fails', 'File'), file)], run: async () => {
+            const file = h('input', { type: 'file', accept: 'image/*,application/pdf,.routemap' });
+            form({ title: t('Pievienot kartes failu', 'Attach the map file'), ok: t('Pievienot', 'Attach'), content: [h('p', { class: 'muted' }, project.source.fileName), field(t('Fails', 'File'), file), h('p', { class: 'muted' }, t('Der tas pats attēls vai PDF. Ja telefons attēlu pārveido, ierīcē, kurā karte ir, izvēlies «Saglabāt failā» un atver šeit iegūto .routemap.', 'Use the same image or PDF. If the phone converts the image, choose “Save to a file” on the device that has the map and open that .routemap here.'))], run: async () => {
                 if (!file.files[0]) throw Error(t('Izvēlies kartes failu.', 'Choose a map file.'));
                 // Lietotājam ir oriģināls; projekts zina tā attīrīto kopiju (vecāks projekts – pašu oriģinālu).
-                let blob = await routeMapFile.clean(file.files[0]).catch(() => file.files[0]);
-                if ((await assets.identify(blob)).sha256 !== project.source.sha256) blob = file.files[0];
+                let blob = /\.routemap$/i.test(file.files[0].name) ? (await routeMapFile.unpack(file.files[0], model, assets)).blob : await routeMapFile.clean(file.files[0]).catch(() => file.files[0]);
+                if (!blob || (await assets.identify(blob)).sha256 !== project.source.sha256) blob = file.files[0];
                 if ((await assets.identify(blob)).sha256 !== project.source.sha256) throw Error(t('Tas ir cits fails. Vajag tieši to pašu failu, ar kuru karte veidota.', 'This is a different file. The map needs exactly the file it was made with.'));
                 await assets.put(project.source.assetId, blob);
                 draw(true);

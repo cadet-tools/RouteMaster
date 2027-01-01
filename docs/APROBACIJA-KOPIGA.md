@@ -43,6 +43,6 @@ Adrese: <https://routemaster-integration-tests.cadet-latvia.workers.dev>, piekļ
 | B08 Bez interneta, bojāti kodi | STRĀDĀ | Android un iPhone, pārlāde bez interneta |
 | B09 RouteDemo | STRĀDĀ no 360 px līdz 4K | Projektors vai skārientāfele |
 | B10 Rezultāti, kopija, vecie dati | STRĀDĀ: trīs rezultātu veidi, tukša ierīce, divu ierīču apvienošana bez dublikātiem, kartīte un saite no 5.18.0 | – |
-| B10.3 Google Drive | **BLOĶĒTS** | Atļaut šo adresi Google klientā un izveidot izolētu testa kontu |
+| B10.3 Google Drive | **BLOĶĒTS** | Datorā ar imitētu Google viss STRĀDĀ. Izveidot atsevišķu Google testa projektu un atsūtīt Client ID ([GOOGLE-SYNC](GOOGLE-SYNC.md), 1. sadaļa), tad 2. sadaļas pārbaude |
 
 Citi šķēršļi: oficiālo apzīmējumu paku (LĢIA, IOF) nepublicē, kamēr nav skaidri lietošanas noteikumi; darba pārņemšana ar **citu AI kontu** vēl nav izmēģināta.

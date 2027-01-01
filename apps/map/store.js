@@ -44,9 +44,10 @@ const create = ({ storage, prefix = PREFIX, now = () => new Date().toISOString()
         .sort((a, b) => (b.value?.updated || '').localeCompare(a.value?.updated || '') || a.id.localeCompare(b.id));
     const create = ({ name, source }) => add(model.blankProject({ id: makeId('map'), name, source, now: now() }));
     // Saglabā tikai virs tās redakcijas, no kuras sākta rediģēšana: otra cilne nevar klusi pārrakstīt darbu.
+    // Divas ierīces var nonākt pie viena redakcijas numura ar atšķirīgu saturu, tāpēc pēc sinhronizācijas salīdzina arī laiku.
     function save(project) {
         const stored = get(project.id);
-        if (stored.revision !== project.revision) fail('conflict', String(stored.revision));
+        if (stored.revision !== project.revision || stored.updated !== project.updated) fail('conflict', String(stored.revision));
         const changed = !model.sameContent(stored, project);
         const next = { ...model.tidy(copy(project)), status: stored.status, created: stored.created, copiedFrom: stored.copiedFrom,
             revision: stored.revision + (changed ? 1 : 0), updated: changed ? now() : stored.updated };

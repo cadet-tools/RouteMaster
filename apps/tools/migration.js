@@ -28,6 +28,7 @@ function legacyPanel() {
 const legacyDrive = (() => {
     const scope = 'openid email https://www.googleapis.com/auth/drive.appdata', api = 'https://www.googleapis.com';
     function preload() {
+        if (!ROUTE_GOOGLE_ID) return;
         if (window.google?.accounts?.oauth2 || document.querySelector('script[data-gsi]')) return;
         const script = document.createElement('script');
         script.src = 'https://accounts.google.com/gsi/client';
@@ -43,6 +44,7 @@ const legacyDrive = (() => {
     // Must start inside the click: popups opened later are blocked.
     function requestToken() {
         const en = uiLanguage === 'en';
+        if (!ROUTE_GOOGLE_ID) throw Error(en ? 'Google is not set up at this test address yet.' : 'Šajā testa adresē Google vēl nav pieslēgts.');
         if (!window.google?.accounts?.oauth2) { preload(); throw Error(en ? 'Google sign-in is still loading. Press the button again.' : 'Google pieteikšanās vēl ielādējas. Spied pogu vēlreiz.'); }
         return new Promise((resolve,reject) => {
             const error = () => reject(Error(en ? 'Sign-in failed. Allow the Google popup and app data permission.' : 'Neizdevās pieslēgties. Atļauj Google uznirstošo logu un piekļuvi lietotnes datiem.'));

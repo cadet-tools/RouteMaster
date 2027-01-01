@@ -195,6 +195,8 @@ Kods `server/apps-script/Code.gs`, jaunākā versija **V12**. Klients strādā a
 
 ## 8. Google Drive sinhronizācija
 
+Pieslēgšana, moduļu saraksts un robežas: [GOOGLE-SYNC](GOOGLE-SYNC.md).
+
 - Vadītājs pieslēdzas ar Google (`openid`, `email`, `drive.appdata`) un izvēlas sinhronizācijas paroli. Dati ir šifrēti ierīcē; pazaudētu paroli atgūt nevar.
 - Katra ierīce raksta tikai savu datni `RouteMaster-v1-<id>` lietotnes slēptajā mapē. Datnē ir versiju vektors un pilnās kopijas ieraksti.
 - Atvērta lapa pārbauda Drive ik pēc 20 sekundēm un vietējās izmaiņas ik pēc 4 sekundēm. Kamēr atvērts RouteCards vai RouteCheck, citas ierīces izmaiņas ielādē pēc atgriešanās RouteMaster.

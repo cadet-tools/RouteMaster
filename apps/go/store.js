@@ -63,10 +63,10 @@ const routeGoStore = (model => {
         const courses = () => all('go-course').sort((a, b) => (b.value?.updated || '').localeCompare(a.value?.updated || ''));
         const issues = courseId => all('go-issue').filter(e => e.value && (!courseId || e.value.course.id === courseId)).map(e => e.value).sort((a, b) => b.created.localeCompare(a.created) || b.number - a.number);
         const results = id => ids('go-results').includes(id) ? read('go-results', id) : { schema: 'go.results', v: 1, id, results: [], placed: {} };
-        // Saglabā tikai virs tās redakcijas, no kuras sākta rediģēšana.
+        // Saglabā tikai virs tās redakcijas, no kuras sākta rediģēšana. Cita ierīce var būt izveidojusi to pašu numuru ar citu saturu, tāpēc skatās arī laiku.
         function save(next) {
             const stored = course(next.id);
-            if (stored.revision !== next.revision) fail('conflict');
+            if (stored.revision !== next.revision || stored.updated !== next.updated) fail('conflict');
             if (JSON.stringify(stored) === JSON.stringify(next)) return stored;
             return write('go-course', { ...model.withSecrets(copy(next)), revision: stored.revision + 1, updated: now() });
         }

@@ -1,83 +1,170 @@
-# Konti, organizācijas un licences — arhitektūras plāns
+# Konti, organizācijas un licences: projekts apstiprināšanai
 
-Datums: 2026-12-18 (V5.6.0). Statuss: **plāns**, nav izstrādāts. Šobrīd V5.5.0+ ir tikai darba vides izvēle (Google vai lokāli) un šifrēta Google Drive sinhronizācija. Licences pašlaik netiek pārbaudītas, un nav norēķinu. Šis dokuments nosaka, kā pieteikšanos turpinās, lai vēlāk varētu ieviest licences, nepārtaisot rīkus.
+2027-01-01. **Statuss: PROJEKTS, nekas nav ieviests.** Licences netiek pārbaudītas, un neviena funkcija nav ierobežota. Ieviešanu sāk tikai pēc īpašnieka atbildēm 13. sadaļā. Aizstāj 2026-12-18 plānu (Git vēsturē).
+
+Pamats ir DRAYRAY pieeja (DrayRay `docs/CLOUDFLARE_D1.md`, zars `claude/project-thread-i44km8`, lēmumi L40 un L42): **Cloudflare Worker + D1**, Google identitāte, parakstīta apliecība darbam bezsaistē, darba dati lietotāja Drive. DRAYRAY serveris arī vēl nav uzbūvēts, tāpēc tagad ir īstais brīdis vienoties par kopīgu pamatu.
 
 ## 1. Principi
-1. **Dalībniekam licence nav vajadzīga.** RouteWrite, uzdevuma QR, īsais kods un rezultāta saite vienmēr strādā bez konta.
-2. **Licence nosaka vadītāja funkcijas, nevis piekļuvi saviem datiem.** Ja licence beidzas, vadītājs joprojām var atvērt, eksportēt un dublēt savus datus (lasīšanas režīms). Datus nekad nebloķē.
-3. **Dati paliek lietotājam.** Darba dati glabājas pārlūkā un lietotāja Google Drive (šifrēti). Licenču serveris glabā tikai kontu, organizāciju, lomas, vietas un licences, nekad dalībnieku darbus vai rezultātus.
-4. **Darbs laukā bez interneta.** Licence ir parakstīts žetons ar derīguma termiņu un atlikšanas periodu; pārbaude notiek ierīcē bez tīkla.
-5. **Pārlūka pārbaude nav drošība.** Klienta puses pārbaudi var apiet; tā ir godīga lietotāja ērtībai. Īstā kontrole ir tikai servera izsniegtajās funkcijās (piem., organizācijas sinhronizācija, koplietošana, pārskati serverī).
 
-## 2. Identitāte
-- Viena pieteikšanās visai Route saimei: Google (OpenID Connect) caur projektu „RouteMaster” (CADET konts). Vēlāk iespējams Microsoft (skolu konti) un e-pasta saite.
-- Pastāvīgais identifikators: Google `sub` (jau izmanto Drive sinhronizācijā kā `owner` jaucējvērtību).
-- Lokālais režīms paliek: bez konta, bez licences funkcijām, tikai šajā pārlūkā.
+1. **Dalībniekam licenci nekad nevajag.** RouteWrite, RouteGo, RoutePlay un RouteLab izdotie uzdevumi, QR, īsie kodi un rezultātu saites strādā bez konta, arī pēc vadītāja licences beigām.
+2. **Datus nebloķē.** Bez licences vadītājs savus datus joprojām atver, saņem, pabeidz vērtēt, eksportē un sinhronizē. Apstājas tikai jaunu maksas darbību sākšana.
+3. **Serverī nav darba datu.** Tur ir konts, organizācija, licence un žurnāls; nav dalībnieku, karšu, uzdevumu vai rezultātu.
+4. **Kas šodien ir bez maksas, to klusi neatņem:** paziņojums un pārejas periods.
+5. Dzinēju un moduļus nepārbūvē: klientā nāk klāt viens fails `apps/family/license.js` un pārbaude darbību sākumā.
 
-## 3. Datu modelis (licenču serverī)
-| Objekts | Lauki | Piezīmes |
+## 2. Uzbūve
+
+```mermaid
+flowchart LR
+  L[Vadītāja ierīce] -- Google ID marķieris --> W[Licenču Worker]
+  W --> D[(D1)]
+  W -- parakstīta apliecība, 30 dienas --> L
+  L -- izdots uzdevums --> P[Dalībnieks bez konta]
+  L <--> G[Lietotāja Google Drive]
+  A[Administratora panelis] --> W
+  W -. īslaicīga atļauja .-> S[Apps Script: kodi, iesūtnes]
+```
+
+| Daļa | Kas tā ir |
+|---|---|
+| Worker | `cadet-licences-test` un `cadet-licences`, atsevišķi no lapu Workers: lapas izvietošana licences neskar |
+| D1 | `cadet-licences-test` un `cadet-licences`, jurisdikcija `eu`; numurētas migrācijas |
+| Identitāte | Google ID marķieris. Worker pats pārbauda parakstu, `iss`, `aud` (atļauto klientu saraksts pa produktiem) un termiņu. Lietotāju pazīst pēc `sub`, nevis e-pasta |
+| Sesija | Worker izsniegts marķieris, 1 stunda, tikai atmiņā |
+| Apliecība | RS256 (kā DRAYRAY), ar `kid` atslēgu maiņai. Privātā atslēga ir tikai Worker noslēpums |
+| Panelis | Atsevišķa lapa tajā pašā Worker; tiesības nosaka serveris |
+
+## 3. Datu modelis
+
+| Tabula | Galvenie lauki | Noteikums |
 |---|---|---|
-| Lietotājs | id, google_sub, e-pasts, vārds, izveidots | bez dalībnieku datiem |
-| Organizācija | id, nosaukums, reģ. nr./PVN (pēc izvēles), kontaktpersona | skola, klubs, vienība |
-| Dalība | lietotājs, organizācija, loma | īpašnieks, administrators, vadītājs |
-| Licence | id, plāns, īpašnieks (lietotājs vai organizācija), vietas, moduļi, no–līdz, statuss | aktīva, izmēģinājums, beigusies, apturēta |
-| Piešķīrums | licence, lietotājs | aizņem vienu vietu |
-| Ierīce (pēc izvēles) | lietotājs, ierīces id, pēdējā redzēšana | ierīču limitam, ja vajag |
+| `users` | `id`, `google_sub` (unikāls), `email`, `created_at`, `last_seen`, `blocked_at` | viens cilvēks abos produktos |
+| `orgs` | `id`, `name`, `reg_no`, `contact_email`, `status` | |
+| `org_members` | `org_id`, `user_id`, `role` | `owner`, `admin`, `leader`; vismaz viens `owner` |
+| `org_invites` | `org_id`, `email`, `role`, `token_hash`, `expires_at`, `used_by` | vienreizējs; e-pasta domēns vien tiesības nedod |
+| `products` | `id`, `name`, `google_client_ids` | `routemaster`, `drayray` |
+| `plans`, `plan_features` | `product_id`, `plan`, `feature`, `limit_value` | **funkciju sadalījumu maina datos, nevis kodā** |
+| `licences` | `id`, `product_id`, `plan`, `user_id` **vai** `org_id`, `seats`, `kind`, `starts_at`, `ends_at`, `revoked_at`, `note` | `kind`: `paid`, `free`, `discount`, `trial` |
+| `seats` | `licence_id`, `user_id`, `assigned_at`, `released_at` | aktīvās vietas nepārsniedz `seats`; pārbauda vienā transakcijā |
+| `codes` | `code_hash`, licences nosacījumi, `expires_at`, `used_by`, `used_at` | vienreizējs; glabā tikai jaucējvērtību |
+| `trials` | `product_id`, `user_id`/`org_id`, `started_at`, `ends_at`, `events` | viens izmēģinājums kontam; der termiņš (RouteMaster) vai skaits (DRAYRAY) |
+| `audit` | kas, ko, kad, iepriekš un tagad | tikai pievieno, nelabo |
 
-## 4. Licences žetons
-- Serveris pēc pieteikšanās izsniedz parakstītu žetonu (Ed25519, JWS kompakts formāts):
-  `{iss:"routemaster", sub, org, plan, modules:["cards","check","go","lab"], seats, exp, grace_until, iat, kid}`.
-- Publiskā atslēga ir iebūvēta rīkos (`kid` ļauj atslēgas nomainīt). Pārbaude: `crypto.subtle.verify` ar Ed25519.
-- Glabāšana: `route-suite:license:v1` (localStorage), atjauno pie katras tiešsaistes pieteikšanās; derīgs līdz `exp`, pēc tam līdz `grace_until` brīdinājuma režīmā.
-- Žetons nav sinhronizētajā Drive kopijā un nav rezerves kopijā.
+**Stāvokli nerēķina ar roku ievadītā laukā**, bet no datumiem: atsaukta → vēl nav sākusies → aktīva → pēctermiņš → beigusies. Ja der vairākas licences, spēkā ir augstākais plāns.
 
-## 5. Pārbaudes vietas rīkos
-- Kopīgs modulis `apps/family/license.js` ar `routeLicense.state()` → `local | free | trial | active | grace | expired` un `routeLicense.allows(module, action)`.
-- Pārbauda darbības ieejas punktā (atbilst AGENTS.md prasībai): publicēt jaunu uzdevumu, organizācijas koplietošana, RouteGo/RouteLab vadītāja funkcijas. Nepārbauda: atvērt, skatīt, eksportēt, dublēt, dalībnieka plūsmas.
-- Pieteikšanās panelis (Master `#account`) ir vienīgā vieta, kur izvēlas kontu; rīki (Cards/Check) to izmanto caur `?return=`. Šo plūsmu licences gadījumā papildina ar organizācijas izvēli, ja lietotājs ir vairākās.
-- Saskarne: profila nozīmītē plāns (piem., «Skola · Pro»), kājenē licences stāvoklis; iestatījumos «Licence» sadaļa ar termiņu un vietām.
+## 4. Licences dzīves cikls
 
-## 6. Abonēšanas plāni
-**Īpašnieka lēmums (2026-12-29): ir četri plāni – Free, Basic, Premium un Premium Plus.** Cena, termiņš un pilns funkciju sadalījums vēl nav izlemts. Rīkā plānu pagaidām nav: neko neierobežo, un lietotājs par tiem neko neredz.
+| Darbība | Kā |
+|---|---|
+| Izmēģinājums | Vadītājs pieslēdzas un nospiež «Sākt izmēģinājumu»; serveris neļauj otrreiz |
+| Aktivizēšana | Kods vai administrators piešķir kontam. Atkārtots pieprasījums to pašu kodu otrreiz neizlieto |
+| Pagarināšana | Jauns termiņš no vecā beigām, ja licence vēl ir spēkā; citādi no šodienas |
+| Anulēšana | `revoked_at` un iemesls. Tiešsaistē iedarbojas pie nākamās pārbaudes (ne vēlāk kā dienas laikā), bezsaistē ne vēlāk kā apliecības beigās |
+| Vietas maiņa | Organizācijas administrators atbrīvo un piešķir; iepriekšējais vadītājs patur savus datus |
+| Beigas | Brīdinājums 30, 7 un 1 dienu iepriekš, tad pēctermiņš, tad bezmaksas plāns |
 
-| Plāns | `plan` žetonā | Izlemts | Priekšlikums, vēl jāapstiprina īpašniekam |
-|---|---|---|---|
-| **Free** | `free` | Kartē ir logo un mazie avota uzraksti | Bez maksas; esošie rīki šajā pārlūkā, arī bez konta |
-| **Basic** | `basic` | Kartē ir logo un mazie avota uzraksti | Viens vadītājs; sinhronizācija starp savām ierīcēm |
-| **Premium** | `premium` | Kartē ir logo un mazie avota uzraksti | Visi moduļi un paplašinātās kartes funkcijas |
-| **Premium Plus** | `premium_plus` | **Mazos avota uzrakstus kartē var izslēgt; logo paliek** | Viss no Premium; organizācija ar vairākiem vadītājiem un kopīgām bibliotēkām |
+Norēķini ir ārpus sistēmas: sākumā rēķins un administratora atzīme, kā DRAYRAY. Automātiska pārdošana ir vēlāks, atsevišķs lēmums.
 
-- Augstākā plānā ir viss no zemākajiem. Izmēģinājums ir licences statuss (3. punkts), nevis atsevišķs plāns. Vai organizācija ir daļa no Premium Plus vai atsevišķa vienošanās, jāizlemj 9. punktā.
-- Dalībniekam plāns nav vajadzīgs nevienā gadījumā (1. punkts).
-- Esošās funkcijas, kas šodien pieejamas bez maksas, netiek ar nodomu atņemtas bez skaidra paziņojuma un pārejas perioda.
+## 5. Bezmaksas un maksas funkcijas
 
-### Avota zīmes kartē
-Attiecas uz karti ekrānā (vadītājam un dalībniekam) un drukā:
+Īpašnieka lēmums (2026-12-29): plāni **Free, Basic, Premium, Premium Plus**. Izlemts arī: mazos avota uzrakstus kartē var izslēgt tikai Premium Plus; logo paliek visiem. Pārējais ir **priekšlikums**:
 
-| Zīme | Free, Basic, Premium | Premium Plus |
+| Funkcija (`feature`) | Free | Basic | Premium | Premium Plus |
+|---|---|---|---|---|
+| Skatīt, saņemt, vērtēt iesākto, eksportēt, kopija | jā | jā | jā | jā |
+| Dalībnieku moduļi, instrumenti, mācības | jā | jā | jā | jā |
+| RouteCards klātienē, tiešsaistes karte | jā | jā | jā | jā |
+| `sync.drive`: vairākas ierīces | – | jā | jā | jā |
+| `remote.issue`: attālināta izdošana, īsie kodi, iesūtne | – | jā | jā | jā |
+| `studio.local`, `studio.print`: sava karte, druka mērogā | – | – | jā | jā |
+| `go.issue`, `lab.issue`: RouteGo, RoutePlay, RouteLab izdošana | – | – | jā | jā |
+| `org.seats`: organizācija un vietas | – | – | – | jā |
+| `map.marks_off`: bez mazajiem uzrakstiem | – | – | – | jā |
+
+Kartes uzrakstiem tehniskā vieta ir gatava: `routeMapParticipant.marks({ texts })` (`apps/map/participant.js`). Ieviešot vajadzēs slēdzi un saderīgu pazīmi publicētajā kartē, lai dalībnieks redz to pašu.
+
+## 6. Pārbaude servera pusē un tās robeža
+
+RouteMaster ir statiska lapa: pārlūkā veiktu pārbaudi tehniski zinošs cilvēks var apiet, turklāt repozitorijs ir publisks. Tāpēc ir trīs līmeņi:
+
+| Līmenis | Kas pārbauda | Ko aizsargā |
 |---|---|---|
-| Logo kartes brīvā vietā | ir | ir |
-| Mazie uzraksti pa visu karti | ir | lietotājs var izslēgt |
-| Nosaukums lapas apakšā | ir | ir |
+| A. Serveris | Worker | licence, vietas, izmēģinājumi, kodi, panelis |
+| B. Servera pakalpojums | Worker dod 10 minūšu atļauju, Apps Script to pārbauda pirms **jaunas** iesūtnes vai īsā koda izveides | `remote.issue`; apiet nevar |
+| C. Ierīce | `routeLicense.allows(feature)` pēc parakstītas apliecības | lokālās funkcijas; godīgam lietotājam |
 
-Tehniski sagatavots, bet nav ieslēgts: visas zīmes nosaka viena vieta, `routeMapParticipant.marks({ texts })` (`apps/map/participant.js`); `texts: false` atstāj logo un nosaukumu lapas apakšā. Ieviešot plānus, vēl jāpievieno: licences pārbaude, slēdzis kartes iestatījumos un pazīme publicētajā kartē, lai arī dalībnieka ierīcē uzraksti būtu izslēgti (saderīgs papildlauks, `ROUTE-DATA-CONTRACTS`).
+B līmenī Worker un Apps Script lieto kopīgu noslēpumu (HMAC-SHA256), jo Apps Script RSA parakstu pārbaudīt neprot. Tas prasa jaunu `Code.gs` versiju; līdz tai esošais serveris strādā bez izmaiņām. Dalībnieka pieprasījumiem (`session.open`, `work.submit`, `work.result`) atļauju neprasa nekad.
 
-## 7. Serveris (izvēle vēl nav izdarīta)
-- Nepieciešams neliels serveris: OAuth `id_token` pārbaude, licenču datubāze, žetona parakstīšana, administrācijas API.
-- Varianti: Supabase (Postgres + Edge Functions; jau lieto VK2), Cloudflare Workers + D1, Firebase. Parakstīšanas atslēga tikai serverī (secret), nekad repozitorijā.
-- Norēķini: Stripe vai Lemon Squeezy (kartes, abonements); skolām rēķins ar PVN un manuāla licences aktivizēšana administrācijas panelī.
-- Privātuma politikā jāpapildina: licenču serveris, glabātie lauki, pārzinis, glabāšanas termiņš.
+Ja C līmeņa funkciju vajag aizsargāt stingrāk, tā jāpārceļ uz serveri vai kods jāpiegādā tikai licencētajiem. Tas ir liels darbs un pasliktina darbu bezsaistē; pagaidām neiesaku.
 
-## 8. Ieviešanas posmi
-- **L0 (izdarīts V5.5.0):** darba vides izvēle Google/lokāli visos vadītāja rīkos, dalībnieki bez pieteikšanās, Drive sinhronizācija.
-- **L1:** `license.js` ar žetona formātu un pārbaudi, testa atslēgas tikai testos, stāvoklis «free» visiem; UI vietas (nozīmīte, iestatījumi). Bez ierobežojumiem.
-- **L2:** licenču serveris + Google `id_token` apmaiņa pret žetonu; izmēģinājums.
-- **L3:** organizācijas, lomas, vietu piešķiršana, administrācijas panelis RouteMaster.
-- **L4:** norēķini, rēķini, atjaunošana; ierobežojumu ieslēgšana ar pārejas periodu.
+## 7. Darbs bezsaistē
 
-## 9. Atvērtie jautājumi (jāizlemj īpašniekam)
-1. Maksas vienība: par vadītāju, par organizāciju vai par moduli?
-2. Kas paliek bez maksas pastāvīgi, un kuras funkcijas ir katrā no četriem plāniem? Cenas un termiņi?
-3. Vai vajadzīgs ierīču limits?
-4. Kas administrē organizāciju (skolas IT, vadītājs)?
-5. Norēķinu veids skolām (rēķins/PVN) un iespējamais backend.
+Apliecība: `{iss, aud:"routemaster", sub, org, plan, features, licence, iat, exp, grace_until, kid}`.
+
+- `exp` ir 30 dienas, bet ne ilgāk par licenci; tad 14 dienu pēctermiņš ar brīdinājumu. Tiešsaistē to atjauno klusi reizi dienā.
+- Glabājas `route-suite:license:v1`, tikai šajā ierīcē: nav Drive, kopijā, uzdevumos un saitēs.
+- **Ja licenču serveris nav pieejams, strādā pēdējā derīgā apliecība.** Servera kļūda nekad nenozīmē «licences nav».
+- Pulksteņa atgriešanu pamana pēc pēdējā redzētā laika; tad lūdz pieslēgties, nevis bloķē uzreiz.
+- Lokālais režīms bez konta paliek un nozīmē bezmaksas plānu.
+
+## 8. Administratora panelis
+
+- **CADET administrators** (serverī noteikts Google `sub` saraksts): lietotāji un organizācijas ar meklēšanu, licences (izsniegt, pagarināt, anulēt ar iemeslu, atzīmēt apmaksātu), kodi, izmēģinājumi, plānu funkcijas, žurnāls. Produkta filtrs: RouteMaster, DRAYRAY.
+- **Organizācijas administrators** (RouteMaster iestatījumos): savi vadītāji, uzaicinājumi, vietas, termiņš. Vadītāju darba datus neredz.
+- Latviski un angliski, datorā un telefonā. Anulēšanai un vietu samazināšanai ir apstiprinājums.
+
+API: `POST /v1/session`, `GET /v1/me`, `POST /v1/certificate`, `/v1/trial`, `/v1/codes/redeem`, `/v1/tickets`, `/v1/org/…`, `/v1/admin/…`.
+
+## 9. Drošība un privātums
+
+- CORS tikai zināmajām adresēm; ātruma ierobežojums kodiem un sesijai; visi vaicājumi ar parametriem.
+- Noslēpumi tikai Cloudflare: parakstīšanas atslēga, HMAC noslēpums, administratoru saraksts. Repozitorijs ir publisks, tāpēc licenču servera kods var būt tajā vai privātā repozitorijā (11. sadaļa).
+- Neglabā IP adreses, ierīces pazīmes, dalībnieku datus.
+- Lietotājs var saņemt un izdzēst savu kontu; grāmatvedībai vajadzīgo glabā atsevišķi. Pirms ieslēgšanas jāatjauno privātuma politika un noteikumi.
+- D1 atjaunošana uz jebkuru brīdi: 30 dienas (maksas plāns); papildus nedēļas eksports.
+
+## 10. Testa un produkcijas vide, izmaksas
+
+| | Tests | Produkcija |
+|---|---|---|
+| Worker, D1 | `cadet-licences-test` | `cadet-licences` |
+| Google klients | `RouteMaster TEST` ([GOOGLE-SYNC](GOOGLE-SYNC.md)) | publiskais RouteMaster klients |
+| Parakstīšanas atslēga | sava; produkcija to nepieņem | sava |
+| Izvietošana | no integrācijas zara | tikai ar īpašnieka atļauju |
+| Slēdzis `ENFORCE` | var ieslēgt pārbaudei | izslēgts līdz īpašnieka vārdam |
+
+DRAYRAY dokumentos kontam ir Workers Paid (5 USD mēnesī); tajā ietilpst 25 miljardi lasītu un 50 miljoni rakstītu rindu un 5 GB ([cenas](https://developers.cloudflare.com/d1/platform/pricing/)). Šim apjomam papildu izmaksas nav gaidāmas.
+
+## 11. Vienota pārvaldība ar DRAYRAY
+
+**Ieteikums: viens licenču serveris abiem produktiem**, ar lauku `product_id`. Google `sub` vienam cilvēkam ir vienāds visos Google projektos, tāpēc konts ir kopīgs arī tad, ja produktiem ir atsevišķi klienti. Licences, plāni un apliecības (`aud`) paliek atsevišķas: RouteMaster licence neatver DRAYRAY.
+
+| Variants | Plusi | Mīnusi |
+|---|---|---|
+| **A. Viens serveris (ieteikts)** | viens panelis, konts un organizācija; vienreiz būvē un uztur | jāvienojas ar DRAYRAY aģentu pirms būves; kopīgs kritiens (mazina apliecība bezsaistei) |
+| B. Divi serveri, vienāda uzbūve | neatkarīgi grafiki | divi paneļi; vēlāk jāapvieno konti |
+
+DRAYRAY plāna tabulas (`users`, `licences`, `codes`, `trials`, `audit`) ietilpst 3. sadaļas modelī; klāt nāk `product_id`, organizācijas un plāni. DRAYRAY repozitorijā nekas nav mainīts.
+
+## 12. Ieviešana pēc apstiprināšanas
+
+| Posms | Saturs | Gatavs, kad |
+|---|---|---|
+| L1 | Worker, D1, identitāte, licences, kodi, izmēģinājumi, apliecība; tikai testā | testi: divkārša aktivizēšana, vietu robeža, svešs `aud`, termiņš, anulēšana, atslēgas maiņa |
+| L2 | Administratora panelis | īpašnieks izsniedz, pagarina un anulē testa licenci |
+| L3 | `license.js`, plāns profilā, iestatījumi; `ENFORCE` izslēgts | neviena funkcija nemainās; bezsaiste 30 dienas ar pārbīdītu pulksteni |
+| L4 | Organizācijas, uzaicinājumi, vietas | divi vadītāji vienā organizācijā |
+| L5 | Apps Script atļauja (jauna `Code.gs`) | dalībnieku ceļš nemainīts |
+| L6 | Ieslēgšana ar pārejas periodu | atsevišķs īpašnieka lēmums |
+
+Atgriešanās: `ENFORCE` izslēgšana atver visas funkcijas bez jaunas lapas versijas; darba datus licences neskar.
+
+## 13. Jāizlemj īpašniekam
+
+1. Viens licenču serveris ar DRAYRAY (ieteikts) vai atsevišķi?
+2. Vai 5. sadaļas funkciju sadalījums der? Īpaši: vai Drive sinhronizācija, kas šodien ir bez maksas, drīkst kļūt par Basic funkciju, vai paliek bez maksas?
+3. Izmēģinājums: 30 dienas ar visām Premium funkcijām (ieteikts)?
+4. Organizācija: tikai Premium Plus, vai arī mazāka organizācijas licence? DRAYRAY pirmajā versijā ir tikai personīgas licences (L35).
+5. Termiņi un cenas; vai ir vajadzīga beztermiņa licence?
+6. Licenču servera kods: privātā repozitorijā (ieteikts) vai publiskajā?
+7. Pārejas periods esošajiem lietotājiem: 90 dienas (ieteikts)?

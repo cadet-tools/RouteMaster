@@ -73,6 +73,16 @@ assert.deepEqual([x.conflicts, x.data[P + 'master'].final.k.time], [[], 3]); ok(
 x = both(o => { o[P + 'inbox'].boxes.push(...'bcd'.split('').map((id, i) => ({ id, key: 'k', expires: i + 2 }))); }, o => { o[P + 'inbox'].boxes.push(...'efg'.split('').map((id, i) => ({ id, key: 'k', expires: i + 5 }))); });
 assert.deepEqual(x.data[P + 'inbox'].boxes.map(b => b.id).sort(), ['b', 'c', 'd', 'e', 'f', 'g']); ok('Inboxes of both devices, at most six');
 
+// Own readers and print profiles (RouteMap Studio). Older versions gave the first profile on every device the number p1.
+{
+    const SET = P + 'map-setups', setup = (...presets) => ({ v: 1, readers: [{ id: 'r25000-1000-20' }], presets }), p = (id, name) => ({ id, name, parts: { scale: 25000 } });
+    x = both(o => { o[SET] = setup(p('p1', 'Mežs'), p('p2', 'Vienāds')); }, o => { o[SET] = setup(p('p1', 'Pilsēta'), p('p2', 'Vienāds')); });
+    assert.deepEqual([x.conflicts, x.data[SET].presets.map(v => v.name).sort(), new Set(x.data[SET].presets.map(v => v.id)).size, x.data[SET].readers.length], [[], ['Mežs', 'Pilsēta', 'Vienāds'], 3, 1]);
+    const start = { ...copy(base), [SET]: setup(p('p1', 'Mežs'), p('p2', 'Lieks')) }, one = copy(start), two = copy(start); one[SET].presets.pop(); two[SET].presets.push(p('p-9', 'Jauns'));
+    assert.deepEqual(read(merge(raw(start), raw(one), raw(two)))[SET].presets.map(v => v.name), ['Mežs', 'Jauns']);
+    two[SET].presets[0].name = 'Mežs A'; one[SET].presets[0].name = 'Mežs B'; const asked = merge(raw(start), raw(one), raw(two)); assert.deepEqual(asked.conflicts.map(c => [c.kind, c.name]), [['setting', 'Mežs B» / «Mežs A']]);
+} ok('Own readers and print profiles');
+
 const blank = id => ({ id, title: 'Jauna maršruta kartīte', refs: [{ from: '', to: '' }], subs: [] });
 x = both(o => { o[CARDS].tasks.b1 = blank('b1'); }, o => { o[CARDS].tasks.b2 = blank('b2'); o[CARDS].tasks.b2.title = 'Sava'; }); assert.equal(Object.keys(x.data[CARDS].tasks).length, 4);
 { const a = copy(base), b = copy(base); a[CARDS].tasks.b1 = blank('b1'); b[CARDS].tasks.b2 = blank('b2'); assert.equal(Object.keys(read(merge(raw(base), raw(a), raw(b)))[CARDS].tasks).length, 3); } ok('One empty card, a named one is kept');

@@ -27,7 +27,7 @@
     },
     "RouteCheck": {
       "code": [],
-      "tests": { "map-to-grade": ["map:url"], "server-grading": [], "apps-script": [], "intake-recovery": ["map:url"], "result-status": ["plain:url"], "master-counts": ["plain:url"], "sync-merge": [] }
+      "tests": { "map-to-grade": ["map:url"], "server-grading": [], "apps-script": [], "intake-recovery": ["map:url"], "result-status": ["plain:url"], "master-counts": ["plain:url"], "sync-merge": [], "sync-devices": ["plain:url"] }
     }
   }
 }

@@ -127,6 +127,11 @@ const routeMerge = (() => {
             if (out.boxes.length > 6) out.boxes = [...out.boxes].sort((x,y) => x.expires-y.expires).slice(-6);
             return out;
         };
+        // Own readers and print profiles. Older versions numbered profiles p1, p2…: different new ones with the same number are both kept.
+        const setups = (o,a,b,at) => {
+            const old = new Set((o?.presets || []).map(x => x.id)), apart = (x,y) => x.map(v => { const w = y.find(z => z.id === v.id); return w && !old.has(v.id) && !same(v,w) && JSON.stringify(v) > JSON.stringify(w) ? {...v,id:v.id.slice(0,58)+'-b'} : v; });
+            return fields({readers:list('id',either,named('setting')),presets:list('id',atom,named('setting'))},either)(o,{...a,presets:apart(a.presets,b.presets)},{...b,presets:apart(b.presets,a.presets)},at);
+        };
         function ruleOf(key) {
             if (/^routemaster:route(cards|check):v1:v4:workspace$/.test(key)) return [workspace(key.includes('routecheck')),{kind:'card',id:key,refs:[]}];
             const [type,...ids] = key.slice(prefix.length).split(':'), task = ids[2], at = kind => ({kind,id:task,refs:[task],family:[task,ids[0]]});
@@ -134,6 +139,7 @@ const routeMerge = (() => {
                 case 'master': return [master,{kind:'master',id:type,refs:[]}];
                 case 'inbox': return [inbox,{kind:'inbox',id:type,refs:[]}];
                 case 'card-templates': return [list('id',atom,named('template')),{kind:'template',id:type,refs:[]}];
+                case 'map-setups': return [setups,{kind:'setting',id:type,refs:[]}];
                 case 'assignment': return [atom,at('card')];
                 case 'managed-review': return [card(true),at('card')];
                 case 'results': return [results,at('work')];

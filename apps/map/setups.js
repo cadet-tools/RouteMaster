@@ -1,5 +1,5 @@
 // Savi koordinātu noteicēji un drukas profili. Aprēķinus un pārbaudes dara kartes dzinējs (`mapEngine.scales`); šeit ir glabāšana un logi.
-// Saraksts ir šajā ierīcē, atsevišķi no kartēm: karte glabā pati savu noteicēja aprakstu, tāpēc citā ierīcē tā izskatās tāpat.
+// Saraksts ir atsevišķi no kartēm un iet rezerves kopijā un Google Drive. Karte glabā pati savu noteicēja aprakstu, tāpēc bez saraksta tā izskatās tāpat.
 const routeMapSetups = (() => {
     const KEY = 'route-suite:v1:map-setups', MAX = 40, maths = () => globalThis.mapEngine.scales;
     const EMPTY = { v: 1, readers: [], presets: [] };
@@ -15,7 +15,8 @@ const routeMapSetups = (() => {
     }
     const readers = () => { try { return read().readers; } catch { return []; } };
     const number = v => +String(v).replace(/^\s*1\s*:/, '').replace(/\s/g, '').replace(',', '.');
-    const nextId = (list, start) => { let n = 1; while (list.some(x => x.id === start + n)) n++; return start + n; };
+    // Nejaušs, lai divās ierīcēs izveidoti profili nesaņemtu vienu numuru.
+    const nextId = start => start + '-' + [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(16).padStart(2, '0')).join('');
 
     // Viens logs saviem ierakstiem: lauki, kļūda pie lauka un «Saglabāt».
     function dialog({ h, t, button }, title, content, run) {
@@ -57,7 +58,7 @@ const routeMapSetups = (() => {
     const byValue = (value, now) => maths().readerFrom(+value) || maths().readerFrom(value) || [now, ...readers()].find(r => r?.id === value) || null;
     const remove = (kind, id) => { const all = read(); return write({ ...all, [kind]: all[kind].filter(x => x.id !== id) }); };
     function addPreset(name, parts) {
-        const all = read(), made = maths().cleanPreset({ id: nextId(all.presets, 'p'), name, parts });
+        const all = read(), made = maths().cleanPreset({ id: nextId('p'), name, parts });
         return !!made && all.presets.length < MAX && write({ ...all, presets: [...all.presets, made] });
     }
     return { KEY, read, readers, options, byValue, valueOf, label, askReader, dialog, remove, addPreset, number };
