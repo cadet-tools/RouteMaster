@@ -30,6 +30,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const studio = (course, hash = '') => '../routemap/?' + new URLSearchParams({ go: course.id, ...context }) + '#' + course.map.projectId + hash;
     const save = next => attempt(() => { const saved = store.save(next); draft = null; return saved; });
 
+    // Krātuve ir viena visiem RouteMaster moduļiem šajā adresē. Brīdina, kamēr vēl var strādāt, un pasaka, kur vietu atbrīvot.
+    function storageCard() {
+        const u = routeGoStore.usage(localStorage), part = n => Math.round(n / u.limit * 100) + ' %';
+        if (u.used < u.limit * .8) return null;
+        return h('section', { class: 'card', 'data-go': 'storage' }, h('h2', {}, u.used > u.limit * .99 ? t('Krātuve ir pilna', 'Storage is full') : t('Krātuve ir gandrīz pilna: ', 'Storage is almost full: ') + part(u.used)),
+            h('p', {}, t('Kad vietas vairs nebūs, jaunas distances un rezultātus nevarēs saglabāt. Saņemtie rezultāti nepazūd.', 'When it is full, new courses and results cannot be saved. Received results are not lost.')),
+            h('p', { class: 'muted' }, [[t('Kartes', 'Maps'), u.maps], [t('Distances', 'Courses'), u.courses], [t('Distanču rezultāti', 'Course results'), u.results], [t('Pārējie RouteMaster dati', 'Other RouteMaster data'), u.other]].map(([name, n]) => name + ' ' + part(n)).join(' · ')),
+            h('p', { class: 'muted' }, t('Vispirms izveido datu kopiju RouteMaster. Tad izdzēs arhīvā nevajadzīgās distances, kartes un aktivitātes.', 'First make a data copy in RouteMaster. Then delete archived courses, maps and activities you no longer need.')));
+    }
+
     // ---- Bibliotēka
     function library() {
         const all = store.courses(), shown = all.filter(e => !e.value || (e.value.status === 'archived') === archived), hidden = all.filter(e => e.value?.status === 'archived').length;
@@ -37,6 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
             h('div', { class: 'row go-head' }, h('div', {}, h('h1', {}, archived ? t('Distanču arhīvs', 'Archived courses') : t('Distances', 'Courses')), h('p', { class: 'muted' }, context ? t('Grupa: ', 'Group: ') + groupName(context) : t('Distances glabājas šajā ierīcē un tavā datu kopijā.', 'Courses are kept on this device and in your data copy.'))),
                 h('div', { class: 'spacer' }), (hidden > 0 || archived) && button(archived ? t('Atpakaļ uz distancēm', 'Back to courses') : t('Arhīvs', 'Archive') + ' (' + hidden + ')', () => { archived = !archived; draw(); }),
                 !archived && link(t('Izvēlēties karti un maršrutu', 'Choose a map and route'), '#new', 'btn primary', { 'data-go': 'new' })),
+            storageCard(),
             shown.length ? h('div', { class: 'go-list' }, shown.map(e => e.value ? courseCard(e.value) : h('section', { class: 'card' }, h('h2', {}, t('Distanci nevar atvērt', 'The course cannot be opened')), h('p', { class: 'muted' }, explain(e.error)))))
                 : h('section', { class: 'card quiet' }, h('h2', {}, archived ? t('Arhīvs ir tukšs', 'The archive is empty') : t('Vēl nav nevienas distances', 'No courses yet')),
                     !archived && h('p', { class: 'muted' }, t('Izveido karti ar maršrutu RouteMap Studio un izvēlies to šeit. Vienu karti var lietot vairākās distancēs.', 'Create a map with a route in RouteMap Studio and choose it here. One map can be used in several courses.')))
@@ -53,11 +64,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ---- Karte un maršruts no Studio. Nepublicētu kartes stāvokli publicē, jo distance vienmēr norāda uz nemainīgu versiju.
-    const publishedNow = project => maps.versions(project.id).find(v => v.projectRevision === project.revision) || maps.publish(project.id);
+    const publishedNow = (project, from = maps) => from.versions(project.id).find(v => v.projectRevision === project.revision) || from.publish(project.id);
     function choose([projectId, routeId]) {
         const all = maps.list().filter(e => e.state === 'ok' && e.value.status === 'active').map(e => e.value).filter(p => !projectId || p.id === projectId);
         const create = (project, route) => ask({ title: t('Jauna distance', 'New course'), value: route.name && !/^(Maršruts|Route) \d+$/.test(route.name) ? route.name : project.name, ok: t('Izveidot', 'Create'),
-            run: name => { const course = model.newCourse({ name, published: publishedNow(project), routeId: route.id, now: new Date().toISOString() }); store.add(course); go(course.id); } });
+            run: async name => {
+                // Kartes versija un distance kopā: ja vietas pietiek tikai vienai, nepaliek neviena.
+                const course = await routeGoStore.atomic(localStorage, view => routeGoStore.create(view).add(model.newCourse({ name, published: publishedNow(project, routeMapStore.create({ storage: view })), routeId: route.id, now: new Date().toISOString() })));
+                go(course.id);
+            } });
         const rows = all.map(p => h('section', { class: 'card' }, h('div', { class: 'row' }, h('h2', {}, p.name), h('div', { class: 'spacer' }), link(t('Rediģēt karti RouteMap Studio', 'Edit the map in RouteMap Studio'), '../routemap/' + query + '#' + p.id, 'btn sm')),
             p.routes.length ? h('ul', { class: 'go-rows' }, p.routes.filter(r => !routeId || r.id === routeId).map(r => h('li', {}, h('div', {}, h('b', {}, r.name), h('span', { class: 'muted' }, ' · ' + plural(r.pointIds.length, 'punkts', 'punkti', 'point') + ' · ' + r.pointIds.slice(0, 12).map(id => p.points.find(x => x.id === id)?.name || '–').join(' → ') + (r.pointIds.length > 12 ? ' …' : ''))),
                 r.pointIds.length < 3 ? h('span', { class: 'muted' }, model.explain({ code: 'few-stops' }, en())) : button(t('Izveidot distanci', 'Create a course'), () => create(p, r), 'primary', { 'data-route': r.id }))))

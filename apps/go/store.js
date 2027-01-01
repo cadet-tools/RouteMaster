@@ -47,6 +47,37 @@ const routeGoStore = (model => {
         need(value?.id === id, 'id');
         try { RULES[kind](value); } catch (e) { if (e.code !== 'newer') throw e; }
     }
+    // Pārlūki localStorage dod ap 5,2 miljoniem zīmju visai adresei kopā; karšu attēli ir IndexedDB un te neskaitās.
+    const LIMIT = 5242880, full = e => e?.name === 'QuotaExceededError' || e?.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e?.code === 22;
+    /** Cik vietas aizņemts: kopā un pa veidiem (kartes, distances, rezultāti, pārējais). */
+    function usage(storage) {
+        const out = { used: 0, limit: LIMIT, maps: 0, courses: 0, results: 0, other: 0 };
+        for (let i = 0; i < storage.length; i++) {
+            const key = storage.key(i), size = key.length + (storage.getItem(key)?.length || 0), kind = key.startsWith(PREFIX) ? key.slice(PREFIX.length).split(':')[0] : '';
+            out.used += size; out[['map', 'map-pub'].includes(kind) ? 'maps' : ['go-course', 'go-issue', 'go-preset'].includes(kind) ? 'courses' : kind === 'go-results' ? 'results' : 'other'] += size;
+        }
+        return out;
+    }
+    /**
+     * Vairāki ieraksti kā viens: vai nu saglabājas visi, vai neviens. `work(view)` (arī async) saņem krātuvi ar to pašu saskarni, bet raksta tikai atmiņā;
+     * īstajā krātuvē viss nonāk beigās vienā sinhronā piegājienā, tāpēc kļūda vai aizvērta cilne pa vidu neko nemaina.
+     * Kļūdas: `storage-full`, ja nepietiek vietas, un `conflict`, ja kādu no mainītajiem ierakstiem pa to laiku mainījusi cita cilne.
+     */
+    async function atomic(storage, work) {
+        const before = new Map(), next = new Map(), at = key => { if (!before.has(key)) before.set(key, storage.getItem(key)); return before.get(key); };
+        let list = null;
+        const keys = () => list ||= [...new Set([...Array.from({ length: storage.length }, (_, i) => storage.key(i)), ...next.keys()])].filter(k => next.get(k) !== null);
+        const view = { get length() { return keys().length; }, key: i => keys()[i] ?? null, getItem: k => next.has(k = String(k)) ? next.get(k) : at(k), setItem(k, v) { at(k = String(k)); next.set(k, String(v)); list = null; }, removeItem(k) { at(k = String(k)); next.set(k, null); list = null; } };
+        const value = await work(view), size = v => v === null ? -1 : v.length;
+        const changes = [...next].filter(([k, v]) => v !== before.get(k));
+        if (changes.some(([k]) => storage.getItem(k) !== before.get(k))) fail('conflict');
+        const put = ([k, v]) => v === null ? storage.removeItem(k) : storage.setItem(k, v);
+        // Vispirms tas, kas vietu atbrīvo. Atceļot tāpat, tāpēc iepriekšējam stāvoklim vietas vienmēr pietiek.
+        const order = (list, now) => list.sort((a, b) => size(a[1]) - size(now(a[0])) - (size(b[1]) - size(now(b[0]))));
+        try { order(changes, k => before.get(k)).forEach(put); }
+        catch (e) { order(changes.map(([k]) => [k, before.get(k)]), k => storage.getItem(k)).forEach(put); if (full(e)) fail('storage-full'); throw e; }
+        return value;
+    }
     function create(storage, now = () => new Date().toISOString()) {
         const read = (kind, id) => {
             const raw = isId(id) ? storage.getItem(PREFIX + kind + ':' + id) : null;
@@ -134,6 +165,6 @@ const routeGoStore = (model => {
         const removeActivity = activity => { for (const x of forActivity(activity)) for (const kind of ['go-issue', 'go-results']) storage.removeItem(PREFIX + kind + ':' + x.id); };
         return { presets, savePreset, removePreset, course, courses, issue, issues, results, save, add, duplicate, newIssue, close, setLink, review, accept, place, setStatus, remove, forActivity, removeActivity };
     }
-    return { PREFIX, create, validate };
+    return { PREFIX, create, validate, atomic, usage };
 })(typeof routeGoModel !== 'undefined' ? routeGoModel : require('./model.js'));
 if (typeof module !== 'undefined') module.exports = routeGoStore;
