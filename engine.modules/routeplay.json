@@ -3,7 +3,7 @@
   "modules": {
     "RoutePlay": {
       "code": ["apps/play", "apps/action-demo"],
-      "tests": { "play-model": [], "play-flow": ["play:url"], "play-checks": ["play:url"] }
+      "tests": { "play-model": [], "play-flow": ["play:url"], "play-checks": ["play:url"], "play-storage": ["play:url"], "play-cycle": ["play:url"] }
     }
   }
 }
