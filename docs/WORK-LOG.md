@@ -9,7 +9,8 @@
 - **Koordinātas** veselos metros visur nogriež; V2 agrāk noapaļoja, un tā pati vieta varēja atšķirties par 1 m. Vērtēšana nav mainīta.
 - **Līdzi izlabots:** RoutePlay karte, kas griežas pēc kompasa, un RouteTools kompasa nolasījums un brīdinājums ņem vērā kartes augšu; moduļu stils apgrieza jauno izvēlni; V2 režģa izvēlnē orientācijas izvēle neparādījās.
 - **Salīdzinājums** vienā vietā pie Rēzeknes (A–B neatkarīgi 1002,28 m un 357,22°): V2, Studio un RouteWrite režģa režīmā 1002,3 m, 357,22°, režģis 0,00°, noteicējs pret režģi 0,00°. Pirms tam V2 noteicējs bija −2,76°.
-- **Testi:** jauns `engine/north.browser.js` mēra ekrānā pret neatkarīgu Krīgera formulu septiņās vietās, LKS-92 un MGRS, abos režīmos; `map-grid-truth` tagad pārbauda abus režīmus. Rezultāti: `handover/integration.json`.
+- **Testi:** jauns `engine/north.browser.js` mēra ekrānā pret neatkarīgu Krīgera formulu septiņās vietās, LKS-92 un MGRS, abos režīmos; `map-grid-truth` tagad pārbauda abus režīmus. Mērogi 1:5 000–1:50 000 trīs Latvijas vietās: drukas ģeometrija un noteicēja garums. Visi moduļi 73 no 73, pilnā regresija un V2 komplekts zaļi; rezultāti: `handover/integration.json`.
+- **Izvietots** tikai kopīgajā testa vidē kā 5.19.677; V2 tur tagad ir sava būve ar to pašu dzinēju. Studio testa vide, `main` un publiskā 5.18.0 nav mainīti.
 - **Atvērts:** tas pats, kas iepriekš: īsts telefons, papīrs, projektors, Google Drive ([saraksts](APROBACIJA-KOPIGA.md)).
 
 ## 2026-12-31 · Labojumi pēc datoraprobācijas un pārņemšanas pārbaude (kopīgā integrācija)

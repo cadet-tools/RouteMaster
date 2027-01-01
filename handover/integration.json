@@ -2,7 +2,7 @@
   "module": "Kopīgā integrācija",
   "repository": "cadet-tools/RouteMaster",
   "branch": "integration/2027-01",
-  "commit": "5da92e6",
+  "commit": "74219c4",
   "pr": "nav; `main` ir atsevišķs īpašnieka lēmums",
   "engine": "0.43.0",
   "dependsOn": [
@@ -21,7 +21,7 @@
   "status": "docs/INTEGRATION-PLAN.md",
   "done": [
     "Visi moduļu zari apvienoti, viena būve ar visiem moduļiem; dzinējs 0.43.0 un tāfele 1c9eb64f visiem reizē, iepriekšējā stabilā 0.42.0",
-    "Datoraprobācijas labojumi AI-INT-01 līdz AI-INT-05 pārņemti un pārbaudīti; izvietots 5.19.672",
+    "Datoraprobācijas labojumi AI-INT-01 līdz AI-INT-05 pārņemti; kartes ziemeļu posms izvietots kā 5.19.677",
     "Pārņemšanas pārbaude netic vecām zaru kopijām; kopīgais pārskats: handover.mjs table",
     "Datora daļa no B01 līdz B10 pabeigta (docs/APROBACIJA-KOPIGA.md)",
     "Kartes ziemeļi: režģa (noklusējums) un ģeogrāfiskie, viena izvēle visos moduļos un V2, vadītāja noteikums RouteCards, RouteGo, RoutePlay un RouteLab (docs/ENGINE.md, «Kartes ziemeļi»)",
@@ -42,17 +42,17 @@
   "tests": [
     {
       "command": "node scripts/engine.mjs adopt <engine.js 0.43.0> --current <engine.js 0.42.0> --board <tāfeles paka>",
-      "result": "@ADOPT@",
+      "result": "73 no 73; play-flow otrajā reizē pēc testa labojuma (testa gaidītais leņķis bija apaļots)",
       "date": "2027-01-01"
     },
     {
       "command": "gh workflow run routecheck-baseline.yml --ref integration/2027-01 -f suite=full",
-      "result": "@FULL@",
+      "result": "visi pieci darbi izdevās, fa8809e (https://github.com/cadet-tools/RouteMaster/actions/runs/53182518726)",
       "date": "2027-01-01"
     },
     {
       "command": "Darbplūsma «Kopīgā testa vide»",
-      "result": "@ENV@",
+      "result": "visu moduļu testi, izvietošana un testi tiešsaistē izdevās, fa8809e = 5.19.677 (https://github.com/cadet-tools/RouteMaster/actions/runs/53182519771)",
       "date": "2027-01-01"
     },
     {
@@ -72,6 +72,6 @@
     }
   ],
   "next": "Izlasīt Issue 100 jaunos komentārus ar īpašnieka praktiskās aprobācijas piezīmēm; moduļa kļūdu nodot moduļa zaram, savienošanas kļūdu labot šeit",
-  "work": "active",
+  "work": "free",
   "updated": "2027-01-01"
 }
