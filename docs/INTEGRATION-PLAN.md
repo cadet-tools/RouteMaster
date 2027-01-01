@@ -10,7 +10,7 @@
 | RouteTools, RouteDemo, mācības | `a91ac03`, tad `444db61`; labojumi `5020154` | `e2f5466` un nākamais; `f5ae40c`, `1a29eb1` |
 | RouteLab | `26cdffb`; labojumi `02aa2d1` | `124b51b`; `6d016de`, `d3895de` |
 | Dzinējs 0.42.0 un tāfele visiem reizē | `7767c94`; tāfele `cf2dff40…` (V2 `436746e`) | skat. `engine.lock.json` un `demo.lock.json` vēsturi |
-| Dzinējs 0.43.0 (kartes ziemeļi, noteicējs pret režģi) un tāfele visiem reizē | `@C@`; tāfele `@B@` | `engine.lock.json` vēsture |
+| Dzinējs 0.43.0 (kartes ziemeļi, noteicējs pret režģi) un tāfele visiem reizē | `8b222a7`; tāfele `1c9eb64f…` | `engine.lock.json` vēsture |
 | Master labojumi (AI-INT-01, 03, 04) un pārņemšanas pārbaude | šis zars | `f420aea`, `5558116` |
 
 Privātajā repozitorijā tāds pats zars `integration/2027-01` satur dzinēju 0.43.0, V2 un RouteDemo tāfeli kopā. 1.–4. sadaļa zemāk ir plāns, pēc kura tas darīts.
@@ -96,7 +96,7 @@ Izmēģinājuma apvienošana pirms sākuma jāatkārto, jo zari ir mainījušies
 
 ## 5. Vienotā testa vide
 
-- Viens jauns Worker `routemaster-integration-tests` no `test-env/worker.mjs`: tā pati piekļuves frāze, tas pats servera atdarinājums, atsevišķa datu glabātuve, V2 zem `/v2/`. Esošās četras aģentu vides paliek neskartas. Izveidota: [TEST-ENV](TEST-ENV.md), «Kopīgā integrācijas adrese».
+- Viens jauns Worker `routemaster-integration-tests` no `test-env/worker.mjs`: tā pati piekļuves frāze, tas pats servera atdarinājums, atsevišķa datu glabātuve, V2 zem `/v2/` (kopš 2027-01-01 sava būve no privātā zara `integration/2027-01`). Esošās četras aģentu vides paliek neskartas. Izveidota: [TEST-ENV](TEST-ENV.md), «Kopīgā integrācijas adrese».
 - Viena būve ar visiem slēdžiem: `ROUTE_MAP=1`, `ROUTE_TOOLS_DEMO=1`, `ROUTE_LAB=1`, `ROUTE_PLAY_DEMO=1`. RouteGo slēdža nevajag.
 - Viens dzinējs visai vietnei no `engine.lock.json`; RouteDemo tāfele no `demo.lock.json` ar to pašu versiju.
 - Parauga dati tikai izdomāti; `test-env/routego`, `routeplay`, `demo` un `lab` sākuma lapas kļūst par saitēm vienā sākuma lapā.

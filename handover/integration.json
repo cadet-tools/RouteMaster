@@ -4,7 +4,7 @@
   "branch": "integration/2027-01",
   "commit": "5da92e6",
   "pr": "nav; `main` ir atsevišķs īpašnieka lēmums",
-  "engine": "0.42.0",
+  "engine": "0.43.0",
   "dependsOn": [
     "Studio, RouteGo, RoutePlay, RouteTools, RouteDemo un RouteLab zari",
     "kopīgais dzinējs un RouteDemo tāfele"
@@ -20,10 +20,12 @@
   ],
   "status": "docs/INTEGRATION-PLAN.md",
   "done": [
-    "Visi moduļu zari apvienoti, viena būve ar visiem moduļiem, dzinējs 0.42.0 un tāfele cf2dff40 visiem reizē",
+    "Visi moduļu zari apvienoti, viena būve ar visiem moduļiem; dzinējs 0.43.0 un tāfele 1c9eb64f visiem reizē, iepriekšējā stabilā 0.42.0",
     "Datoraprobācijas labojumi AI-INT-01 līdz AI-INT-05 pārņemti un pārbaudīti; izvietots 5.19.672",
     "Pārņemšanas pārbaude netic vecām zaru kopijām; kopīgais pārskats: handover.mjs table",
-    "Datora daļa no B01 līdz B10 pabeigta (docs/APROBACIJA-KOPIGA.md)"
+    "Datora daļa no B01 līdz B10 pabeigta (docs/APROBACIJA-KOPIGA.md)",
+    "Kartes ziemeļi: režģa (noklusējums) un ģeogrāfiskie, viena izvēle visos moduļos un V2, vadītāja noteikums RouteCards, RouteGo, RoutePlay un RouteLab (docs/ENGINE.md, «Kartes ziemeļi»)",
+    "V2 kopīgajā vidē ir sava būve ar to pašu dzinēju; Studio testa vide nav mainīta"
   ],
   "open": [
     "Īpašnieka praktiskā aprobācija: telefons, daba, papīrs, projektors (docs/APROBACIJA-KOPIGA.md)",
@@ -34,23 +36,29 @@
   "knownIssues": [
     "Nav pārbaudīts uz īsta telefona, papīra un projektora",
     "Publiskajā 5.18.0 šaurā logā «Posmi» joprojām aizsedz «Apstiprināt» (AI-INT-04); šeit izlabots",
-    "engine.mjs back uz 0.41.1 šeit neder: mācību materiāliem vajag 0.42.0 (skat. INTEGRATION-PLAN, «Atgriešana»)"
+    "Atgriešanās uz 0.42.0: engine.mjs back un pieņemšanas commit atcelšana, jo jauno režīmu testi ar 0.42.0 neiziet (INTEGRATION-PLAN, «Atgriešana»)",
+    "Tālāk par 5. tuvinājumu karte vienmēr ir ar ģeogrāfiskajiem ziemeļiem; pie 24° MGRS otras zonas līnijas ir slīpas ap 5°"
   ],
   "tests": [
     {
-      "command": "node scripts/engine.mjs check <engine.js 0.42.0> --current <engine.js 0.42.0> --board <tāfeles paka>",
-      "result": "73 no 73, visi moduļi",
-      "date": "2026-12-30"
+      "command": "node scripts/engine.mjs adopt <engine.js 0.43.0> --current <engine.js 0.42.0> --board <tāfeles paka>",
+      "result": "@ADOPT@",
+      "date": "2027-01-01"
     },
     {
       "command": "gh workflow run routecheck-baseline.yml --ref integration/2027-01 -f suite=full",
-      "result": "visi pieci darbi izdevās, d3895de (https://github.com/cadet-tools/RouteMaster/actions/runs/52862810484)",
-      "date": "2026-12-30"
+      "result": "@FULL@",
+      "date": "2027-01-01"
     },
     {
       "command": "Darbplūsma «Kopīgā testa vide»",
-      "result": "visu moduļu testi, izvietošana un seši testi tiešsaistē izdevās, 5da92e6 = 5.19.672 (https://github.com/cadet-tools/RouteMaster/actions/runs/52863434011)",
-      "date": "2026-12-30"
+      "result": "@ENV@",
+      "date": "2027-01-01"
+    },
+    {
+      "command": "Projekts un iesākts RouteWrite darbs no 0.42.0 atvērts ar 0.43.0 tajā pašā pārlūkā",
+      "result": "projekts un drukas plāns sakrīt baits baitā; noteicēja vieta un metode paliek",
+      "date": "2027-01-01"
     },
     {
       "command": "Kopija no publiskās 5.18.0 atjaunota kopīgajā būvē",
@@ -64,6 +72,6 @@
     }
   ],
   "next": "Izlasīt Issue 100 jaunos komentārus ar īpašnieka praktiskās aprobācijas piezīmēm; moduļa kļūdu nodot moduļa zaram, savienošanas kļūdu labot šeit",
-  "work": "free",
-  "updated": "2026-12-30"
+  "work": "active",
+  "updated": "2027-01-01"
 }

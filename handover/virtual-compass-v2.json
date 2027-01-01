@@ -14,7 +14,7 @@
   ],
   "testEnvironment": {
     "url": "https://routemaster-tests.cadet-latvia.workers.dev/v2/",
-    "start": "Push uz claude/project-thread-j83w82 privātajā repozitorijā; darbplūsma «Testa vide»"
+    "start": "Studio vide: push uz claude/project-thread-j83w82 (0.42.0). Kopīgā vide (0.43.0): push uz integration/2027-01, darbplūsma «V2 kopīgajai videi», adrese routemaster-integration-tests…/v2/"
   },
   "access": [
     "Rakstīšana privātajā repozitorijā virtual-compass-v2 (īpašnieks)",
@@ -22,7 +22,8 @@
   ],
   "status": "docs/STUDIO-STATUS.md",
   "done": [
-    "Instrumenti, izskats, iestatījumi un matemātika tikai no dzinēja; jauns instruments parādās bez V2 koda"
+    "Instrumenti, izskats, iestatījumi un matemātika tikai no dzinēja; jauns instruments parādās bez V2 koda",
+    "Zarā integration/2027-01 ar 0.43.0: kartes ziemeļu izvēle, noteicējs atveras un griežas pret režģi un patur metodi, kompasam nav koordinātu metožu, koordinātas nogriež kā Studio"
   ],
   "open": [
     "Lēmums, kad slēgt atsevišķo V2 vidi (L13, L14)"
@@ -32,17 +33,18 @@
   ],
   "tests": [
     {
-      "command": "npm test --prefix tests/map-math",
-      "result": "277 no 277",
-      "date": "2026-12-30"
+      "command": "gh workflow run tests.yml --repo cadet-tools/virtual-compass-v2 --ref integration/2027-01",
+      "result": "@V2RUN@",
+      "date": "2027-01-01"
     },
     {
-      "command": "npm run test:browser --prefix tests/instruments; npm run test:browser --prefix tests/behaviour",
-      "result": "123 no 123 un 87 no 87",
-      "date": "2026-12-30"
+      "command": "«Pielāgot» izvēlnes katra darbība V2, mērot pret režģi (V2-AP-04)",
+      "result": "noteicējs pret režģi 0,00–0,03° abos režīmos; kilometrs atbilst kartei",
+      "date": "2027-01-01"
     }
   ],
-  "next": "Īpašnieka praktiskā pārbaude uz telefona un datora; piezīmes labot dzinējā, ne V2",
-  "work": "active",
-  "updated": "2026-12-30"
+  "next": "Īpašnieka praktiskā pārbaude kopīgajā vidē; piezīmes labot dzinējā zarā integration/2027-01, ne V2",
+  "work": "free",
+  "updated": "2027-01-01",
+  "candidate": "0.43.0"
 }

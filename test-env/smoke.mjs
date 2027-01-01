@@ -55,8 +55,8 @@ for (const path of ['/RouteMaster/family.js/manifest.webmanifest', '/RouteMaster
 if (!local) {
     const plain = await fetch(site.replace('https:', 'http:') + '/', { redirect: 'manual' });
     assert.ok([301, 308].includes(plain.status) && plain.headers.get('location').startsWith(site), 'only https');
-    if (!separate) {
-        const direct = await fetch(site.replace('routemaster-tests', 'virtual-compass-v2-tests') + '/', { redirect: 'manual' }).catch(() => ({ status: 0 }));
+    if (!separate || every) {
+        const direct = await fetch(site.replace('routemaster-', 'virtual-compass-v2-') + '/', { redirect: 'manual' }).catch(() => ({ status: 0 }));
         assert.ok(direct.status === 404 || direct.status === 0, 'V2 has no address of its own: ' + direct.status);
     }
 }

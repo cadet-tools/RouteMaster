@@ -48,7 +48,7 @@ Tests, kas neko neizvada, skaitās neizgājis. Pašu mehānismu (pieņem, noraid
 |---|---|---|---|
 | 0.41.1 | `0b9115e` | `7976dc8b202d9102ee453fd4808db2a0600932765bfba87e9af9395641645556` | Studio testa vide un atsevišķie moduļu zari |
 | 0.42.0 | `7767c94` | `f2a714bd3ce52d6bc00c59a4f35db7857e497fb67c2b6396424a15c97d91289a` | **Iepriekšējā stabilā** kopīgajā zarā (līdz 5.19.672). 0.41.1 un instrumentu attēli ārpus kartes. Tāfele `b92c50a2…` no tā paša dzinēja |
-| **0.43.0** | `@C@` | `@SHA@` | **Kopīgais integrācijas zars: visi moduļi reizē.** Divi kartes orientācijas režīmi, noteicējs pret režģi, kompasam bez koordinātu metodēm. Tāfele `@B@` no tā paša dzinēja |
+| **0.43.0** | `8b222a7` | `3bf7b7bd0c4db75257007253a40bfcee1581532fd6ebb3b32c9ff06137ba15ce` | **Kopīgais integrācijas zars: visi moduļi reizē.** Divi kartes orientācijas režīmi, noteicējs pret režģi, kompasam bez koordinātu metodēm. Tāfele `1c9eb64f…` no tā paša dzinēja |
 
 Privātajā krātuvē ir katra būve pēc SHA-256, tāpēc jebkuru versiju var paņemt vēlreiz: `node test-env/engine.mjs <fails>` dod to, kas ir `engine.lock.json`, ar `newest` jaunāko.
 

@@ -9,7 +9,7 @@
   "commit": "68c614f",
   "pr": "V2 47 (apvienots), V2 3 (melnraksts)",
   "engine": "0.41.1",
-  "candidate": "0.42.0",
+  "candidate": "0.43.0",
   "dependsOn": [],
   "testEnvironment": {
     "url": "https://routemaster-tests.cadet-latvia.workers.dev/v2/",
@@ -21,30 +21,37 @@
   ],
   "status": "docs/ENGINE.md",
   "done": [
-    "0.41.1 fiksēts un pārņemts Studio, RouteGo un RoutePlay",
-    "0.42.0 fiksēts kandidāts: instrumentPicture, instruments kā SVG ārpus kartes",
+    "0.41.1 fiksēts un pārņemts Studio, RouteGo un RoutePlay zaros",
+    "0.42.0 izdots kopīgajā integrācijā; tagad iepriekšējā stabilā versija",
+    "0.43.0 (commit 8b222a7, zars integration/2027-01 privātajā repozitorijā): režģa un ģeogrāfisko ziemeļu karte, noteicējs pret režģi, kompass bez koordinātu metodēm",
     "Pārņemšana, atgriešanās un pārbaudes ar vienu komandu"
   ],
   "open": [
-    "Pāreja uz 0.42.0, kad integrācijā pievienojas RouteTools, RouteDemo un RouteLab",
-    "Kartes pagriešana ekrānā, ko vajag RoutePlay (pēc integrācijas)"
+    "Kartes pagriešana ekrānā pēc kompasa pašā dzinējā (RoutePlay to dara pats)",
+    "Studio testa zarā 0.43.0 pārņemt tikai pēc kopīgās aprobācijas"
   ],
   "knownIssues": [
-    "Pirmkodu un būvi nedrīkst ielikt publiskā vietā, žurnālā vai artefaktā"
+    "Pirmkodu un būvi nedrīkst ielikt publiskā vietā, žurnālā vai artefaktā",
+    "Ar platu sistēmas fontu kalibrēšanas logā telefonā karte ir zemāka (ap 300 px), viss paliek ekrānā"
   ],
   "tests": [
     {
       "command": "cd engine && npm test",
-      "result": "194 no 194 (0.42.0)",
-      "date": "2026-12-30"
+      "result": "195 no 195 (0.43.0)",
+      "date": "2027-01-01"
     },
     {
       "command": "cd engine && npm run test:browser",
-      "result": "113 no 113 (0.42.0)",
-      "date": "2026-12-30"
+      "result": "@ENGB@",
+      "date": "2027-01-01"
+    },
+    {
+      "command": "gh workflow run tests.yml --repo cadet-tools/virtual-compass-v2 --ref integration/2027-01",
+      "result": "@V2RUN@",
+      "date": "2027-01-01"
     }
   ],
-  "next": "Integrācijas 4. solī pārņemt 0.42.0 ar engine.mjs adopt visiem moduļiem vienlaikus",
-  "work": "active",
-  "updated": "2026-12-30"
+  "next": "Strādāt zarā integration/2027-01 (privātajā repozitorijā), kamēr notiek kopīgā aprobācija; pēc tās 0.43.0 pārņemt arī Studio testa zarā",
+  "work": "free",
+  "updated": "2027-01-01"
 }

@@ -70,7 +70,15 @@ module.exports = async ({ browser, site }) => {
         await allow('denied'); await runner.locator('#compass-start').click(); await runner.getByText('Telefons neatļauj lietot kustības sensorus').waitFor(); await allow('granted'); await runner.locator('#compass-start').click(); await turn(200, false); await runner.waitForTimeout(100); assert.equal(await runner.locator('#heading').innerText(), '–', 'nejaušu leņķi par virzienu nerāda');
         await turn(270); await runner.getByText('Sensors strādā').waitFor(); assert.equal(await runner.locator('#heading').innerText(), '90°'); assert.match(await runner.locator('#compass-north').innerText(), /ģeogrāfiskajiem ziemeļiem: 99°/); assert.match(await runner.locator('#compass-north').innerText(), /režģa ziemeļiem: (98|99|100)°/); await runner.locator('[data-rose] svg.vci-compass-image').waitFor(); assert.equal(await runner.locator('[data-rose]').evaluate(x => x.style.transform), 'rotate(-90deg)'); await look(runner, 'kompass');
         await runner.getByText('Sensors vairs nesūta datus').waitFor(); assert.equal(await runner.locator('#heading').innerText(), '–');
-        await runner.locator('[data-tab=map]').click(); await runner.locator('[data-map=turn]').click(); await turn(270); await runner.waitForFunction(() => /rotate\(-99deg\)/.test(document.querySelector('.play-map.turned .go-map')?.style.transform)); await look(runner, 'karte-pagriezta'); await runner.locator('[data-map=turn]').click(); await runner.locator('[data-tab=course]').click();
+        await runner.locator('[data-tab=map]').click(); await runner.locator('[data-map=turn]').click(); await turn(270); 
+        // Kartes augšā ir režģa ziemeļi: pret īsto azimutu 99° karti pagriež par konverģenci mazāk. To šeit aprēķina neatkarīgi, (L − 24°) · sin B.
+        {
+            const [lat, lng] = full.task.p[0].g, want = 99 - (lng - 24) * Math.sin(lat * Math.PI / 180);
+            // Telefons datus sūta nepārtraukti; viens sūtījums noslogotā datorā noveco, pirms to paspēj nolasīt.
+            let shown; for (let i = 0; i < 40 && !(Math.abs(shown - want) < .02); i++) { await turn(270); await runner.waitForTimeout(100); shown = await runner.evaluate(() => +(document.querySelector('.play-map.turned .go-map')?.style.transform.match(/rotate\(-([\d.]+)deg\)/)?.[1] ?? NaN)); }
+            assert.ok(Math.abs(shown - want) < .02, `${shown} / ${want}`);
+        }
+         await look(runner, 'karte-pagriezta'); await runner.locator('[data-map=turn]').click(); await runner.locator('[data-tab=course]').click();
 
         // 33 ar GPS: neskaita vāju un tālu mērījumu. Tad obligātais uzdevums.
         const spot = async (name, accuracy, north = 0) => { const g = full.task.p[full.course.stops.findIndex(s => s.pointId === 'p' + name)].g; await runner.context().setGeolocation({ latitude: g[0] + north / 111320, longitude: g[1], accuracy }); };
