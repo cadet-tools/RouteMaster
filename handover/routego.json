@@ -2,7 +2,7 @@
   "module": "RouteGo",
   "repository": "cadet-tools/RouteMaster",
   "branch": "claude/project-thread-ul0i95",
-  "commit": "6115128",
+  "commit": "2141728",
   "pr": "PR 94 (melnraksts)",
   "engine": "0.41.1",
   "dependsOn": [
@@ -65,5 +65,5 @@
   ],
   "next": "Izlasīt jaunos Issue 100 komentārus; ja Studio pārņēmis 6115128, pārbaudīt go-* kopīgajā testa adresē; citādi gaidīt aprobāciju G01–G05, dzinēja versiju nemainot",
   "work": "free",
-  "updated": "2026-12-30"
+  "updated": "2027-01-01"
 }
