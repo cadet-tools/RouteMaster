@@ -1,15 +1,13 @@
 {
   "module": "Kopīgais dzinējs",
   "repository": "cadet-tools/virtual-compass-v2",
-  "branch": "claude/project-thread-j83w82",
-  "deployBranch": "claude/project-thread-ahz3y2",
+  "branch": "integration/2027-01",
   "paths": [
     "engine"
   ],
-  "commit": "68c614f",
-  "pr": "V2 47 (apvienots), V2 3 (melnraksts)",
-  "engine": "0.41.1",
-  "candidate": "0.43.0",
+  "commit": "548728b",
+  "pr": "nav; Studio testa zars claude/project-thread-j83w82 paliek ar 0.42.0 (PR V2 47 apvienots, V2 3 melnraksts)",
+  "engine": "0.43.0",
   "dependsOn": [],
   "testEnvironment": {
     "url": "https://routemaster-tests.cadet-latvia.workers.dev/v2/",

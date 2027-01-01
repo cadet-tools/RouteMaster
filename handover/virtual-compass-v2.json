@@ -1,14 +1,13 @@
 {
   "module": "Virtual Compass V2",
   "repository": "cadet-tools/virtual-compass-v2",
-  "branch": "claude/project-thread-j83w82",
-  "deployBranch": "claude/project-thread-ahz3y2",
+  "branch": "integration/2027-01",
   "paths": [
     "v2"
   ],
-  "commit": "68c614f",
-  "pr": "V2 47 (apvienots), V2 3 (melnraksts)",
-  "engine": "0.42.0",
+  "commit": "548728b",
+  "pr": "nav; Studio testa zars claude/project-thread-j83w82 paliek ar 0.42.0 (PR V2 47 apvienots, V2 3 melnraksts)",
+  "engine": "0.43.0",
   "dependsOn": [
     "kopīgais dzinējs tajā pašā commit"
   ],
@@ -45,6 +44,5 @@
   ],
   "next": "Īpašnieka praktiskā pārbaude kopīgajā vidē; piezīmes labot dzinējā zarā integration/2027-01, ne V2",
   "work": "free",
-  "updated": "2027-01-01",
-  "candidate": "0.43.0"
+  "updated": "2027-01-01"
 }

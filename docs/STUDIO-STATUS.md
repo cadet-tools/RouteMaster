@@ -12,6 +12,8 @@
 
 **Aprobācija un kļūdu statuss:** kopīgais žurnāls [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100). Studio atbild par S01 līdz S05, M01, A01 un A02. Labojumu tur ieraksta komentārā ar ID, commit, versiju un testiem; ķeksīšus liek tikai īpašnieks. **Nākamais solis:** izlasīt jaunos komentārus un labot; pēc īpašnieka atļaujas integrācija pēc plāna. Jaunus posmus (1F.1b, 1F.2) līdz tam nesāk.
 
+**Kopīgā integrācija (2027-01-01):** visi moduļi un V2 ar dzinēju **0.43.0** ir zarā `integration/2027-01` un kopīgajā testa vidē; kas mainīts: [ENGINE](ENGINE.md), «Kartes ziemeļi», un [WORK-LOG](WORK-LOG.md). Zemāk ir atsevišķā Studio testa vide, kas paliek ar 0.41.1.
+
 **Testa saite:** <https://routemaster-tests.cadet-latvia.workers.dev> (vajag piekļuves frāzi). Sākumlapā jābūt versijai **5.19.536**, dzinējs 0.41.1. V2: `/v2/`.
 
 ## Kur ir darbs
