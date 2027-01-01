@@ -26,6 +26,7 @@
 
 - **Izlabots** (`5020154`): tūkstošu atdalītājs mērogā un angliskajos skaitļos, mīnusa zīme, koordinātu secības paskaidrojums kalkulatorā. Testi: `tests/route-tools.cjs`.
 - **Pārbaudīts** ar 0.32.0 un kopīgajā 0.42.0 būvē: matemātika pret neatkarīgu aprēķinu, 120 pašpārbaudes uzdevumi, RoutePlay instrumenti, būve no nulles tikai no GitHub ([stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#kopīgā-būve-ar-dzinēju-0420)). Fiziskās ierīces paliek īpašniekam.
+- **Integrēts:** labojumi un tāfele ir kopīgajā būvē 5.19.672. **Atvērts:** īpašnieka V2-AP-02 un V2-AP-03 atkārtojas RouteTools un tāfelē; dzinēju un V2 labo Studio, tad jauna tāfeles paka.
 
 ## 2026-12-31 · RoutePlay: labojumi pēc datoraprobācijas (RoutePlay zars un testa adrese)
 
