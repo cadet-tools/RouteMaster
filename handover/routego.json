@@ -2,7 +2,7 @@
   "module": "RouteGo",
   "repository": "cadet-tools/RouteMaster",
   "branch": "claude/project-thread-ul0i95",
-  "commit": "2141728",
+  "commit": "51bcbf0",
   "pr": "PR 94 (melnraksts)",
   "engine": "0.41.1",
   "dependsOn": [
@@ -11,7 +11,7 @@
   ],
   "testEnvironment": {
     "url": "https://routego-tests.cadet-latvia.workers.dev",
-    "start": "Push uz šo zaru (izņemot tikai dokumentus): .github/workflows/routego-env.yml izvieto un palaiž septiņus pārlūka testus. Lokāli: docs/ROUTEGO-STATUS.md 9. sadaļa «Palaišana lokāli»; dzinēja commit ir docs/ENGINE.md. Aprobācijas lapa: /RouteMaster/routego/paraugi/"
+    "start": "Push uz šo zaru (izņemot tikai dokumentus): .github/workflows/routego-env.yml izvieto un palaiž astoņus pārlūka testus. Lokāli: docs/ROUTEGO-STATUS.md 9. sadaļa «Palaišana lokāli»; dzinēja commit ir docs/ENGINE.md. Aprobācijas lapa: /RouteMaster/routego/paraugi/"
   },
   "access": [
     "Rakstīšana repozitorijā RouteMaster (īpašnieks)",
@@ -27,10 +27,11 @@
     "Dzinējs 0.41.1; kopīgā izpilde nodota RoutePlay (f581f55, tur cd79bff)",
     "Aprobācijas paraugi: astoņas distances un 23 soļi",
     "Datoraprobācijas labojumi AI-INT-02 un AI-INT-05 un datora daļa no B07 (6115128)",
-    "Integrēts zarā integration/2027-01 kā f604419 no 52f85a9 (dzinējs tur 0.42.0, šajā zarā 0.41.1)"
+    "Integrēts zarā integration/2027-01 līdz 6115128 (tur 5.19.682, dzinējs 0.43.0; šajā zarā 0.41.1)",
+    "Pilna krātuve: viss vai nekas (routeGoStore.atomic), atzīmju glabāšana lapā ar «Saglabāt vēlreiz», brīdinājums no 80 % (51bcbf0)"
   ],
   "open": [
-    "Studio aģentam: pārņemt 6115128 integrācijas zarā (failu saraksts ROUTEGO-STATUS 10. sadaļā)",
+    "Studio aģentam: pārņemt izmaiņas 37ea065..51bcbf0 integrācijas zarā (ROUTEGO-STATUS 10. sadaļa)",
     "Īpašnieka aprobācija G01–G05: īsts telefons, GPS ārā, kamera, drukātas zīmes",
     "Pārņemšana ar citu īpašnieka pilnvarotu kontu vēl nav izmēģināta",
     "Apvienošana ar main tikai ar īpašnieka atļauju; nepabeigta koda nav, wip zara nav"
@@ -39,23 +40,19 @@
     "Automātiskais GPS nav pārbaudīts ārā; līdz tam publiski to nodot nedrīkst",
     "Nav pārbaudīts: iOS Safari un Android Chrome īstā telefonā, druka uz papīra, īsts Google Drive, īsta kartes krātuve",
     "go-flow vienreiz apstājās testa adresē (50a3a6c), atverot jaunu karti Studio; atkārtots izgāja, cēlonis nav zināms",
-    "Pilnais kopīgais komplekts šajā zarā pēdējoreiz palaists 2026-12-29 un bija sarkans kopīgās daļas dēļ; Studio to izlabojis savā zarā, te labojumi nonāks integrācijā"
+    "Pilnais kopīgais komplekts šajā zarā pēdējoreiz palaists 2026-12-29 un bija sarkans kopīgās daļas dēļ; Studio to izlabojis savā zarā, te labojumi nonāks integrācijā",
+    "Pilna krātuve pārbaudīta tikai Chromium datorā; Safari un īsta telefona robeža nav mērīta"
   ],
   "tests": [
     {
       "command": "node scripts/engine.mjs check <engine.js> RouteGo",
-      "result": "9 no 9 ar 0.41.1 (6115128)",
-      "date": "2026-12-30"
+      "result": "10 no 10 ar 0.41.1 (2141728); pēc 51bcbf0 atkārtoti visi skartie testi",
+      "date": "2027-01-01"
     },
     {
-      "command": "Darbplūsma «RouteGo testa vide» (routego-env.yml)",
-      "result": "sekmīga ar 6115128: septiņi pārlūka testi testa adresē (https://github.com/cadet-tools/RouteMaster/actions/runs/52859897545)",
-      "date": "2026-12-30"
-    },
-    {
-      "command": "go-* bez go-demo, play-flow un play-model lokālā būvē: integration/2027-01 60addb0 + 6115128 faili, dzinējs 0.42.0",
-      "result": "10 no 10; izvietotajā kopīgajā adresē vēl nav",
-      "date": "2026-12-30"
+      "command": "go-*, play-flow, play-model, play-checks lokālā būvē: integration/2027-01 1110967 + RouteGo izmaiņas, dzinējs 0.43.0",
+      "result": "visi iziet, ar RoutePlay un bez tā; izvietotajā kopīgajā adresē vēl nav",
+      "date": "2027-01-01"
     },
     {
       "command": "node scripts/engine.mjs adopt <engine.js> --current <iepriekšējais engine.js>",
@@ -63,7 +60,7 @@
       "date": "2026-12-30"
     }
   ],
-  "next": "Izlasīt jaunos Issue 100 komentārus; ja Studio pārņēmis 6115128, pārbaudīt go-* kopīgajā testa adresē; citādi gaidīt aprobāciju G01–G05, dzinēja versiju nemainot",
+  "next": "Izlasīt jaunos Issue 100 komentārus; ja Studio pārņēmis 51bcbf0, pārbaudīt go-* kopīgajā testa adresē; citādi gaidīt aprobāciju G01–G05, dzinēja versiju nemainot",
   "work": "free",
   "updated": "2027-01-01"
 }

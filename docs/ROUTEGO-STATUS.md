@@ -94,7 +94,7 @@ Tabula ar avotiem ir [ROUTE-TAKEOVER.md](ROUTE-TAKEOVER.md#5-routego). MISIJA (`
 | `apps/go/run/` | Dalībnieka un izvietotāja lapa `/routego/run/`, darbs bez interneta (`sw.js`) |
 | `apps/go/master.js` | Rezultāti un grupas bloks RouteMaster |
 | `apps/go/ui.js`, `go.css` | Kopīgie elementi |
-| `tests/go-model.cjs`, `go-analysis.cjs`, `go-flow.cjs`, `go-modes.cjs`, `go-settings.cjs`, `go-rules.cjs`, `go-tools.cjs`, `go-check.cjs`, `go-demo.cjs`, `tests/fixtures/go-v1.json` | Testi |
+| `tests/go-model.cjs`, `go-analysis.cjs`, `go-flow.cjs`, `go-modes.cjs`, `go-settings.cjs`, `go-rules.cjs`, `go-tools.cjs`, `go-check.cjs`, `go-storage.cjs`, `go-demo.cjs`, `tests/fixtures/go-v1.json` | Testi |
 | `test-env/routego/paraugi/`, `sim.js` | Paraugi un simulēts GPS. Tikai būvē ar `ROUTE_GO_DEMO=1` (to ieslēdz `TEST_ENV=routego`); RouteGo pašā to nav |
 
 | Mainīti kopīgie | Kas |
@@ -114,7 +114,7 @@ Visi ar īsto dzinēju 0.41.1, izdomātiem datiem un servera kopiju atmiņā. Pa
 | RouteMap Studio | 29 no 29 |
 | RouteCards | 11 no 11 |
 | RouteWrite | 7 no 7; `start-stopped` pirmajā reizē slodzē neizgāja, atsevišķi atkārtots izgāja |
-| RouteGo | 8 no 8 (ar `6115128` 9 no 9); `go-demo` pirmajā reizē slodzē neizgāja, atsevišķi atkārtots izgāja, un pēc tam trīs reizes vienlaikus |
+| RouteGo | 8 no 8 (ar `51bcbf0` 10 no 10); `go-demo` pirmajā reizē slodzē neizgāja, atsevišķi atkārtots izgāja, un pēc tam trīs reizes vienlaikus |
 | RouteCheck (vērtēšana, serveris, saņemšana, sinhronizācijas apvienošana) | 6 no 6 |
 
 | RouteGo tests | Ko pierāda |
@@ -125,6 +125,7 @@ Visi ar īsto dzinēju 0.41.1, izdomātiem datiem un servera kopiju atmiņā. Pa
 | `go-modes` | Rogainings komandai ar kartes failu, brīva secība otrai grupai, kartes maiņa, starts bez kartes nav iespējams |
 | `go-tools` | Mērogs no Studio, instrumenti tikai ar atļauju, noteicēja mērogs, izskats, karte no saites, neitrālais laiks un termiņš telefonā, rezultātu tabula un CSV |
 | `go-check` | «Saņemt rezultātu» ved uz iesniegumiem un atpakaļ; katrai instrumentu un kalkulatoru rūtiņai savs nosaukums, tastatūra; liegts un vājš GPS, svešs un nepareizs kods; bojāts un atkārtots rezultāta kods |
+| `go-storage` | Pilna krātuve: distance, labojumi un izdošana nesaglabājas pa daļai un ir atkārtojami; atzīmes paliek telefonā; rezultāts nepazūd un bez saglabāšanas nav apstiprināts |
 | `go-demo` | Aprobācijas lapa un tās distances ar simulētu GPS un laiku |
 
 ### Pilnais kopīgais komplekts, 2026-12-29, commit `ab74537`
@@ -157,6 +158,23 @@ Bāzes neveiksmes šajā zarā nav labotas, jo tās ir kopīgajā vai Studio da�
 - **Automātiskais GPS** strādā tikai, kamēr lapa ir atvērta un ekrāns ieslēgts. Bloķētā telefonā pārlūks vietu nedod.
 - iPhone var izdzēst vietnes datus, ja to ilgi neatver. Rezultātu jānodod tajā pašā dienā.
 
+### Krātuve
+
+Mērīts 2027-01-01 Chromium. Pārlūks visai adresei, tātad visiem RouteMaster moduļiem kopā, dod ap 5,24 miljoniem zīmju `localStorage`.
+
+| Kas | Kur | Cik aizņem |
+|---|---|---|
+| Distance, izdotā versija, rezultāts | `localStorage` | ap 1 800, 4 500 un 850 zīmju |
+| Visi RouteGo paraugi; RoutePlay paraugi | `localStorage` | 66 000; 31 000 |
+| Kartes attēls vai PDF, dalībnieka kartes fails | IndexedDB (`route-suite-map`, `route-write-map`) | pēc faila |
+
+**Ierakstus uz IndexedDB nepārceļ.** Tie ir mazi, un no `localStorage` tos lasa RouteMaster, rezerves kopija un Drive. Lielie faili tur jau ir.
+
+- Vairākus ierakstus kopā raksta ar `routeGoStore.atomic`: viss vai nekas, arī ja lapu aizver. Atsevišķs ieraksts tāds ir pats par sevi.
+- No 80 % distanču saraksts brīdina un rāda, kas aizņem vietu.
+- Dalībnieka atzīmes bez vietas paliek atvērtajā lapā ar pogu «Saglabāt vēlreiz». Ja lapu tomēr aizver, tās zūd; lapa par to brīdina.
+- Ja RouteMaster rezultātu nevar saglabāt, tas gaida iesniegumos vai serverī.
+
 ## 8. Lēmumi īpašniekam
 
 Līdz atbildei strādā ieteikums; katru var nomainīt vienā vietā (`DEFAULTS` failā `apps/go/model.js`), un vadītājs to maina katrai distancei.
@@ -186,7 +204,7 @@ ROUTE_MAP=1 ROUTE_GO_DEMO=1 ROUTE_MAP_ENGINE=../virtual-compass-v2/engine/dist/e
 npx http-server /tmp/site -p 3036        # jebkurš statisks serveris
 node tests/go-model.cjs
 node tests/go-flow.cjs http://127.0.0.1:3036/
-node tests/go-modes.cjs http://127.0.0.1:3036/        # tāpat go-settings, go-rules, go-tools, go-check, go-demo
+node tests/go-modes.cjs http://127.0.0.1:3036/        # tāpat go-settings, go-rules, go-tools, go-check, go-storage, go-demo
 node scripts/engine.mjs check ../virtual-compass-v2/engine/dist/engine.js RouteGo   # visi RouteGo testi uzreiz
 ```
 
@@ -194,7 +212,7 @@ Datorā atver `http://127.0.0.1:3036/routego/`. Dalībnieka lapu var izmēģinā
 
 ## 10. Integrācija un atgriešanās
 
-**Stāvoklis 2026-12-30.** RouteGo `52f85a9` jau ir kopīgajā zarā `integration/2027-01` (`f604419`), kur dzinējs ir 0.42.0. Šajā zarā dzinējs paliek 0.41.1. Vēl jāpārņem `6115128`: `apps/go/ui.js`, `leader.js`, `go.css`, `tests/go-check.cjs`, `tests/go-model.cjs`, `tests/fixtures/go-v1.json` un `"go-check": ["map:url"]` failā `engine.modules.json`. Ar šiem failiem lokālā kopīgajā būvē ar RoutePlay un 0.42.0 `go-*` (bez `go-demo`), `play-flow` un `play-model` iziet; izvietotajā kopīgajā adresē tas vēl nav pārbaudīts.
+**Stāvoklis 2027-01-01.** Kopīgajā zarā `integration/2027-01` (5.19.682, dzinējs 0.43.0) ir RouteGo `6115128` un Studio pievienotā izvēle «Kartes augšpusē». Šajā zarā dzinējs paliek 0.41.1, un tās izvēles te nav. Jāpārņem `51bcbf0`: izmaiņas `37ea065..51bcbf0` mapēs `apps/go` un `tests` un failā `test-env/routego/paraugi/data.js`, kā arī `"go-storage": ["map:url"]` RouteGo testos (`engine.modules/routego.json`). Tās uz `1110967` uzliekas bez konflikta; pārņem izmaiņas, nevis veselus failus, citādi pazūd Studio izvēle.
 
 **Atkarība no Studio aģenta:** `apps/map/ui.js`, `apps/map/main.js`, `apps/guide/content.js` un `docs/` maina abi. Citu Studio failu RouteGo nemaina.
 
@@ -259,6 +277,6 @@ node scripts/engine.mjs adopt <jaunais engine.js> --current <pašreizējais engi
 | Uzdevuma mērogs | RouteMap Studio `view.taskScale` vai vadītāja skaitlis; ierakstīts izdotajā versijā |
 | Attālums starp GPS vietu un KP | `model.distance`, paša RouteGo noteikums. Strādā arī bez kartes un dzinēja |
 
-RouteGo testi ir reģistrēti `engine.modules.json`: `go-model`, `go-analysis`, `go-flow`, `go-modes`, `go-settings`, `go-rules`, `go-tools`, `go-check`, `go-demo`. Pārējo moduļu testus tas pats process palaiž kopā ar tiem.
+RouteGo testi ir reģistrēti `engine.modules.json`: `go-model`, `go-analysis`, `go-flow`, `go-modes`, `go-settings`, `go-rules`, `go-tools`, `go-check`, `go-storage`, `go-demo`. Pārējo moduļu testus tas pats process palaiž kopā ar tiem.
 
 **Pārņemts 2026-12-30:** 0.32.0 → 0.41.1, visi 61 testi. Atgriešanās: `node scripts/engine.mjs back`. Pašreizējais RouteGo kods ar 0.32.0 pēc šīm izmaiņām nav pārbaudīts, tāpēc pēc atgriešanās jāatkārto `go-*` testi.
