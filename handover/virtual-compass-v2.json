@@ -33,7 +33,7 @@
   "tests": [
     {
       "command": "gh workflow run tests.yml --repo cadet-tools/virtual-compass-v2 --ref integration/2027-01",
-      "result": "visi seši darbi izdevās: dzinējs 195 un 148 pārlūkā, karšu matemātika 277 un 19, instrumenti 13 un 138, V2 20 un 171 (https://github.com/cadet-tools/virtual-compass-v2/actions/runs/53182521708)",
+      "result": "visi seši darbi izdevās: dzinējs 195 un 149 pārlūkā, karšu matemātika 277 un 19, instrumenti 13 un 138, V2 20 un 171 (https://github.com/cadet-tools/virtual-compass-v2/actions/runs/53182521708)",
       "date": "2027-01-01"
     },
     {
