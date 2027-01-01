@@ -2,7 +2,7 @@
 
 Kopīgā testa adrese: <https://routemaster-integration-tests.cadet-latvia.workers.dev>. Kā sinhronizācija uzbūvēta: [ARCHITECTURE](ARCHITECTURE.md), 8. sadaļa. Kods: `apps/master/sync.js`, `merge.js`, `backup.js`.
 
-**Stāvoklis 2027-01-01.** Divu ierīču sinhronizācija ar visu moduļu datiem ir pārbaudīta ar imitētu Google. Ar īstu Google kopīgajā adresē: **BLOĶĒTS**, līdz īpašnieks izpilda 1. sadaļu.
+**Stāvoklis 2027-01-01.** Divu ierīču sinhronizācija ar visu moduļu datiem ir pārbaudīta ar imitētu Google un izvietota kā 5.19.694. Ar īstu Google kopīgajā adresē: **BLOĶĒTS**, līdz īpašnieks izpilda 1. sadaļu.
 
 ## 1. Google Cloud konsole (dara īpašnieks vienreiz, ap 10 minūtēm)
 

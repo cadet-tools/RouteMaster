@@ -7,6 +7,7 @@
 - **Izolēta testa vide:** kopīgajai adresei ir savs Google klients `test-env/integration/google-client.json` (pagaidām tukšs); būve noraida publiskās versijas klientu. Īpašnieka instrukcija: [GOOGLE-SYNC](GOOGLE-SYNC.md).
 - **Pārņemts no RouteGo un RoutePlay** (`9b947d8`, `7240cfa`): ja pārlūka krātuve ir pilna, distance, paraugi vai rezultāts nesaglabājas pa pusei, dalībnieka atzīmes paliek lapā un tās var saglabāt vēlreiz; vadītājs redz brīdinājumu par vietu. RouteLab un RouteTools zaros nekā jauna nebija.
 - **Testi:** jauns `sync-modules` (visi moduļi, dators un telefons, bezsaiste, konflikts, kartes fails, jaunāka versija; pāreja no īstas 5.18.0 būves palaista lokāli). Papildināti `sync-merge`, `map-integration`.
+- **Rezultāts:** 80 no 80 moduļu testiem ar 0.43.0, pilnā regresija un kopīgā testa vide zaļas; izvietots kā 5.19.694 (`2c4ea8c`). `family` slodzē reizēm krita, jo tests nepagaidīja lapas pārlādi pēc kopijas atjaunošanas; izlabots tests, 20 no 20. `main`, publiskā 5.18.0 un citas testa vides nav mainītas.
 - **Robeža:** 5.18.0 pārtrauc sinhronizēt, tiklīdz tajā pašā Google projektā ir jauno moduļu dati; nekas nepazūd, pēc atjaunināšanas apvienojas.
 - **Licencēšana:** [projekts apstiprināšanai](ACCOUNTS-LICENSING.md), Cloudflare Workers + D1. Nekas nav ieviests.
 - **Atvērts:** īsts Google starp datoru un telefonu (BLOĶĒTS līdz Client ID).

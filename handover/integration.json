@@ -2,7 +2,7 @@
   "module": "Kopīgā integrācija",
   "repository": "cadet-tools/RouteMaster",
   "branch": "integration/2027-01",
-  "commit": "de162fb",
+  "commit": "ed63e09",
   "pr": "nav; `main` ir atsevišķs īpašnieka lēmums",
   "engine": "0.43.0",
   "dependsOn": [
@@ -26,11 +26,14 @@
     "Datora daļa no B01 līdz B10 pabeigta (docs/APROBACIJA-KOPIGA.md)",
     "Kartes ziemeļi: režģa (noklusējums) un ģeogrāfiskie, viena izvēle visos moduļos un V2, vadītāja noteikums RouteCards, RouteGo, RoutePlay un RouteLab (docs/ENGINE.md, «Kartes ziemeļi»)",
     "V2 kopīgajā vidē ir sava būve ar to pašu dzinēju; Studio testa vide nav mainīta",
-    "RouteCards «Izglītojamā skatā» ir tā pati interaktīvā karte, kas RouteWrite; V2 rīku visur sauc «Koordinātu noteicējs»; izvietots kā 5.19.682"
+    "RouteCards «Izglītojamā skatā» ir tā pati interaktīvā karte, kas RouteWrite; V2 rīku visur sauc «Koordinātu noteicējs»; izvietots kā 5.19.682",
+    "Google sinhronizācija: visu moduļu dati, savi profili, kartes fails otrā ierīcē, atsevišķs testa klients (docs/GOOGLE-SYNC.md); RouteGo un RoutePlay krātuves labojumi pārņemti; izvietots kā 5.19.694",
+    "Licencēšanas projekts apstiprināšanai: docs/ACCOUNTS-LICENSING.md; nekas nav ieviests"
   ],
   "open": [
     "Īpašnieka praktiskā aprobācija: telefons, daba, papīrs, projektors (docs/APROBACIJA-KOPIGA.md)",
-    "Google Drive šajā adresē: īpašnieks atļauj adresi Google klientā un izveido izolētu testa kontu",
+    "Google Drive ar īstu Google: īpašnieks izveido atsevišķu testa projektu un atsūta Client ID (docs/GOOGLE-SYNC.md, 1. sadaļa)",
+    "Īpašnieka lēmumi par licencēm (docs/ACCOUNTS-LICENSING.md, 13. sadaļa) un par karšu failiem Drive (docs/GOOGLE-SYNC.md, 5. sadaļa)",
     "Pārņemšana ar citu AI kontu nav izmēģināta",
     "Publicēšana uz main: tikai ar atsevišķu īpašnieka atļauju"
   ],
@@ -38,22 +41,28 @@
     "Nav pārbaudīts uz īsta telefona, papīra un projektora",
     "Publiskajā 5.18.0 šaurā logā «Posmi» joprojām aizsedz «Apstiprināt» (AI-INT-04); šeit izlabots",
     "Atgriešanās uz 0.42.0: engine.mjs back un pieņemšanas commit atcelšana, jo jauno režīmu testi ar 0.42.0 neiziet (INTEGRATION-PLAN, «Atgriešana»)",
-    "Tālāk par 5. tuvinājumu karte vienmēr ir ar ģeogrāfiskajiem ziemeļiem; pie 24° MGRS otras zonas līnijas ir slīpas ap 5°"
+    "Tālāk par 5. tuvinājumu karte vienmēr ir ar ģeogrāfiskajiem ziemeļiem; pie 24° MGRS otras zonas līnijas ir slīpas ap 5°",
+    "5.18.0 pārtrauc sinhronizēt, ja tajā pašā Google projektā ir jauno moduļu dati; dati nepazūd (docs/GOOGLE-SYNC.md)"
   ],
   "tests": [
     {
-      "command": "node scripts/engine.mjs adopt <engine.js 0.43.0> --current <engine.js 0.42.0> --board <tāfeles paka>",
-      "result": "73 no 73; play-flow otrajā reizē pēc testa labojuma (testa gaidītais leņķis bija apaļots)",
+      "command": "node scripts/engine.mjs check <engine.js 0.43.0> --board <tāfeles paka>",
+      "result": "80 no 80, 2c4ea8c; family otrajā reizē (tests nepagaidīja pārlādi, pēc labojuma 20 no 20 slodzē)",
       "date": "2027-01-01"
     },
     {
       "command": "gh workflow run routecheck-baseline.yml --ref integration/2027-01 -f suite=full",
-      "result": "visi pieci darbi izdevās, de162fb (https://github.com/cadet-tools/RouteMaster/actions/runs/53193607892)",
+      "result": "visi darbi izdevās, 2c4ea8c (https://github.com/cadet-tools/RouteMaster/actions/runs/53217888473)",
       "date": "2027-01-01"
     },
     {
       "command": "Darbplūsma «Kopīgā testa vide»",
-      "result": "visu moduļu testi, izvietošana un testi tiešsaistē izdevās, de162fb = 5.19.682 (https://github.com/cadet-tools/RouteMaster/actions/runs/53193608764)",
+      "result": "visu moduļu testi, izvietošana un testi tiešsaistē izdevās, 2c4ea8c = 5.19.694 (https://github.com/cadet-tools/RouteMaster/actions/runs/53217890248)",
+      "date": "2027-01-01"
+    },
+    {
+      "command": "node tests/sync-modules.cjs <kopīgā būve> <5.18.0 būve>",
+      "result": "izdevās, arī pāreja no 5.18.0; Google ir imitēts",
       "date": "2027-01-01"
     },
     {
@@ -72,7 +81,7 @@
       "date": "2026-12-30"
     }
   ],
-  "next": "Izlasīt Issue 100 jaunos komentārus ar īpašnieka praktiskās aprobācijas piezīmēm; moduļa kļūdu nodot moduļa zaram, savienošanas kļūdu labot šeit",
+  "next": "Kad īpašnieks atsūta Google Client ID: ierakstīt test-env/integration/google-client.json, push, tad docs/GOOGLE-SYNC.md 2. sadaļa kopā ar īpašnieku. Licences ieviest tikai pēc 13. sadaļas atbildēm",
   "work": "free",
   "updated": "2027-01-01"
 }

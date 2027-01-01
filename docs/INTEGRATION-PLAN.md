@@ -5,8 +5,8 @@
 | Solis | Avots | Commit integrācijas zarā |
 |---|---|---|
 | Pamats: Studio 5.19.536 | `42c4607` | – |
-| RouteGo | `52f85a9`; labojumi `6115128` | `f604419`; `41e78dd` |
-| RoutePlay | `0e3d9af`; tests `2546ee9`, dokumenti `31e7887` | `072fdad`; `7178f06`, `b98a570` |
+| RouteGo | `52f85a9`; labojumi `6115128`, krātuve `9b947d8` | `f604419`; `41e78dd`; `7304d20` |
+| RoutePlay | `0e3d9af`; tests `2546ee9`, dokumenti `31e7887`, krātuve `7240cfa` | `072fdad`; `7178f06`, `b98a570`; `2c4ea8c` |
 | RouteTools, RouteDemo, mācības | `a91ac03`, tad `444db61`; labojumi `5020154` | `e2f5466` un nākamais; `f5ae40c`, `1a29eb1` |
 | RouteLab | `26cdffb`; labojumi `02aa2d1` | `124b51b`; `6d016de`, `d3895de` |
 | Dzinējs 0.42.0 un tāfele visiem reizē | `7767c94`; tāfele `cf2dff40…` (V2 `436746e`) | skat. `engine.lock.json` un `demo.lock.json` vēsturi |
@@ -16,6 +16,8 @@
 Privātajā repozitorijā tāds pats zars `integration/2027-01` satur dzinēju 0.43.0, V2 un RouteDemo tāfeli kopā. 1.–4. sadaļa zemāk ir plāns, pēc kura tas darīts.
 
 **Labojumi integrācijas laikā.** Moduļa kļūdu labo moduļa zarā, ne šeit; koordinators to pārņem ar `git fetch origin +refs/heads/<zars>:refs/remotes/origin/<zars>` un `git merge origin/<zars>`. Ko kopīgajā būvē vēl trūkst, parāda `node scripts/handover.mjs table`. Šeit labo tikai to, kas rodas no savienošanas.
+
+**Atgriešanās punkts:** 5.19.682 (`de162fb`), ko apstiprināja datoraprobācijā; pašreizējā ir 5.19.694 (`2c4ea8c`). Abām ir viens dzinējs un tāfele. Kļūdas gadījumā atceļ commit pēc `1110967` (`git revert`, apvienošanām `-m 1`) un push izvieto iepriekšējo kodu; `map-setups` ierakstu vecā būve neatpazīst, tāpēc pirms tam Google testa kontā atvieno sinhronizāciju.
 
 **Atgriešana.** Pirms aprobācijas pietiek neizvietot: Studio un moduļu vides ir neskartas. Vienu moduli izņem ar `git revert -m 1 <commit>`. Dzinēju kopā ar tāfeli uz iepriekšējo stabilo 0.42.0 atgriež `node scripts/engine.mjs back` (`engine.lock.json` laukā `previous` ir abas kontrolsummas, abas būves ir privātajā krātuvē); pēc tam palaiž moduļu testus: testi, kas pārbauda jaunos režīmus, ar 0.42.0 neiziet, tāpēc atgriež arī pieņemšanas commit. 0.41.1 šeit neder: mācību materiāliem vajag vismaz 0.42.0.
 
