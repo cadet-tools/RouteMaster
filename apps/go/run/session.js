@@ -45,10 +45,10 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
     });
     async function getMap(task, file) {
         if (!file) return routeTaskMap.load(task);
-        const got = await routeTaskMap.accept(task, file);
-        // `accept` karti atdod arī tad, ja telefons to nesaglabāja. Distancē ar to nepietiek: pēc lapas aizvēršanas kartes nebūtu.
-        try { await routeTaskMap.load(task); } catch { throw Error(t('Karti neizdevās saglabāt, jo telefonā nepietiek vietas. Atbrīvojiet vietu un mēģiniet vēlreiz.', 'The map was not saved because the phone is out of space. Free some space and try again.')); }
-        return got;
+        // `accept` karti atdod arī tad, ja to neizdevās saglabāt; distancei tā vajadzīga arī pēc lapas pārlādes, tāpēc pārbauda ierakstu.
+        const map = await routeTaskMap.accept(task, file);
+        try { await routeTaskMap.load(task); } catch (e) { throw e.code === 'missing' ? Error(t('Karti neizdevās saglabāt, jo telefonā nepietiek vietas. Atbrīvojiet vietu un mēģiniet vēlreiz.', 'The map was not saved because the phone is out of space. Free some space and try again.')) : e; }
+        return map;
     }
     const noMap = e => e.code === 'missing' ? t('Kartes nav šajā telefonā. Izvēlieties kartes failu, ko nosūtīja vadītājs.', 'The map is not on this phone. Choose the map file from your instructor.') : t('Karti neizdevās atvērt. Pasakiet vadītājam.', 'The map could not be opened. Tell your instructor.');
     const mapError = async task => { if (task.mp) try { await getMap(task); } catch (e) { return e.code === 'missing' ? t('Vispirms izvēlieties kartes failu, ko nosūtīja vadītājs. Tad atzīmējiet startu vēlreiz.', 'First choose the map file from your instructor. Then mark the start again.') : noMap(e); } return ''; };

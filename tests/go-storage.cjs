@@ -40,7 +40,7 @@ module.exports = async ({ browser, site }) => {
     if (await leader.evaluate(() => !!routeGoKit.play)) { assert.deepEqual(errors, []); console.log('go-storage: OK (dalībnieka daļa ir RoutePlay)'); return; }
 
     // Dalībnieks: pirms starta brīdina; atzīmes pilnā telefonā paliek lapā, arī aizejot uz sākumlapu, un pēc vietas atbrīvošanas saglabājas.
-    const phone = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await phone.context().route('https://script.google.com/**', r => r.abort());
+    const phone = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); for (const url of ['https://script.google.com/**', '**/server/exec']) await phone.context().route(url, r => r.abort());
     const saved = () => phone.evaluate(() => { const k = Object.keys(localStorage).find(k => k.includes(':v1:run:')); return JSON.parse(localStorage.getItem(k)).run.visits.length; });
     const type = async code => { await phone.locator('[data-run=code]').click(); await phone.locator('.go-code-input').fill(code); await phone.getByRole('button', { name: 'Atzīmēt', exact: true }).click(); };
     await phone.goto(start); await phone.locator('[data-run=name]').fill('Testa Krātuve'); await phone.getByRole('button', { name: 'Tālāk' }).click(); await phone.getByText('Programma un distance ir telefonā').waitFor({ timeout: 60000 }); assert.equal(await phone.getByText('gandrīz nav vietas').count(), 0);
@@ -60,6 +60,13 @@ module.exports = async ({ browser, site }) => {
     await leader.locator('#intake [name=code]').waitFor(); await fill(leader); await give(); await leader.getByText('Darbu neizdevās saglabāt').first().waitFor(); await look(leader, 'sanemsana'); assert.equal(await count(), 0);
     await free(leader); await leader.getByRole('button', { name: 'Mēģināt vēlreiz' }).click(); await leader.getByText(/Testa Krātuve · 100%/).first().waitFor(); assert.equal(await count(), 1);
     await leader.goto(site + '#results'); await leader.locator('#go-results').getByText('Testa Krātuve').waitFor();
+
+    // Automātiski: kamēr vadītājam nav vietas, rezultāts paliek serverī bez saņemšanas apstiprinājuma un pienāk, kad vieta ir.
+    const second = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await second.goto(start); await second.locator('[data-run=name]').fill('Testa Serveris'); await second.getByRole('button', { name: 'Tālāk' }).click(); await second.locator('[data-run=start]:enabled').click({ timeout: 60000 });
+    await leader.goto(site + '#inbox'); await leader.locator('#intake [name=code]').waitFor(); await fill(leader);
+    for (const n of ['A', 'B', 'F']) { await second.locator('[data-run=code]').click(); await second.locator('.go-code-input').fill(secrets['p' + n].code); await second.getByRole('button', { name: 'Atzīmēt', exact: true }).click(); await second.locator('dialog').waitFor({ state: 'hidden' }).catch(() => {}); await second.getByText(n === 'F' ? 'Distance pabeigta' : n + ' ir atzīmēts').first().waitFor(); }
+    await second.getByText('Rezultāts nosūtīts').waitFor(); await leader.reload(); await leader.waitForTimeout(6000); assert.equal(await count(), 1); assert.equal(server.sent('inbox.ack').length, 0, 'nesaglabātu darbu neapstiprina');
+    await free(leader); await leader.reload(); await leader.waitForFunction(id => JSON.parse(localStorage.getItem('route-suite:v1:go-results:' + id)).results.length === 2, issue, { timeout: 60000 });
     assert.deepEqual(errors, []);
     console.log('go-storage: OK');
 };
