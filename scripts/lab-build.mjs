@@ -43,7 +43,21 @@ export const patch = {
     }`),
     entry(code) {
         // Pilnā notīrīšana dzēš arī RouteLab uzdevumu attēlus un RouteDemo atvērtās datnes: tās glabājas IndexedDB, nevis pie pārējiem ierakstiem.
-        code = once(code, '    function wipeLocal() {\n', "    function wipeLocal() {\n        for (const name of ['route-lab', 'route-demo-files']) try { indexedDB.deleteDatabase(name); } catch { }\n");
+        // Ja šajā pārlūkā ir noglabāts cita konta darbs (`route-suite-accounts`, apps/licence/card.js), tā uzdevumu karšu attēli paliek: bez tiem darbu vairs nevar nodot.
+        code = once(code, '            wipeLocal();\n', '            wipeLocal(); await wipeLabPictures();\n');
+        code = once(code, '    function wipeLocal() {\n', `    async function wipeLabPictures() {
+        const open = (name, store, options) => new Promise((done, no) => { const r = indexedDB.open(name, 1); r.onupgradeneeded = () => r.result.createObjectStore(store, options); r.onsuccess = () => done(r.result); r.onerror = r.onblocked = () => no(r.error || Error('blocked')); });
+        const all = (db, store, mode, work) => new Promise((done, no) => { const tx = db.transaction(store, mode), out = work(tx.objectStore(store)); tx.oncomplete = () => done(out.result); tx.onerror = tx.onabort = () => no(tx.error); });
+        try {
+            let kept = '';
+            if (!indexedDB.databases || (await indexedDB.databases()).some(x => x.name === 'route-suite-accounts')) { const db = await open('route-suite-accounts', 'work', { keyPath: 'id', autoIncrement: true }); try { kept = JSON.stringify((await all(db, 'work', 'readonly', s => s.getAll())).map(x => (x.entries || []).filter(([key]) => key.startsWith('route-suite:v1:lab-lead:task:')))); } finally { db.close(); } }
+            if (!kept.includes('lab-lead:task:')) { indexedDB.deleteDatabase('route-lab'); return; }
+            const db = await open('route-lab', 'pictures'); try { await all(db, 'pictures', 'readwrite', s => { const keys = s.getAllKeys(); keys.onsuccess = () => { for (const key of keys.result) if (!String(key).startsWith('area:') || !kept.includes(String(key).slice(5))) s.delete(key); }; return keys; }); } finally { db.close(); }
+        } catch (error) { console.error(error); }
+    }
+    function wipeLocal() {
+        try { indexedDB.deleteDatabase('route-demo-files'); } catch { }
+`);
         const start = code.indexOf("            dev('RouteLab', 'sliders'"), end = code.indexOf("            '</div>');", start); if (start < 0 || end < 0) throw Error('RouteLab patch: module overview');
         code = code.slice(0, start) + `            card('RouteLab', 'routelab-lead/', 'sliders', t('Topogrāfijas treniņi: uzdod darbu, saņem un salīdzini rezultātus.','Topography training: assign work, receive and compare results.'),
                 (() => { const list = routeLabMaster.tasks(); return \`<div class="mod-figures">\${figure(list.length, t('uzdotie darbi','assigned works'), 'routelab-lead/')}\${figure(list.reduce((n, x) => n + routeLabMaster.results(x.task.id).length, 0), t('saņemti rezultāti','results received'), 'routelab-lead/')}</div>\`; })() +
