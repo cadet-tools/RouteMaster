@@ -1295,9 +1295,8 @@ function startMaster() {
     }
     // The work on this device belongs to one account at a time (apps/licence/card.js): when it changes hands, the page is read anew.
     async function enterAccount() {
-        const remember = !!main.querySelector('#entry-remember')?.checked;
         let moved; try { moved = await routeLicenceCard.settle(); } catch (error) { routeDev.log('E','Konta maiņa: ' + (error?.name || '') + ' ' + (error?.message || '')); return routeLicenceCard.problem('storage'); }
-        routeDrive.chooseEntry('local',remember);
+        routeDrive.chooseEntry('local',true); // Only where to go; who may enter is asked every time (routeLicence.inside).
         if (!moved) return leaveEntry();
         const target = routeDrive.returnTarget(), asked = location.hash.slice(1); if (target) return location.replace(target);
         history.replaceState(null,'',location.pathname + (asked && asked !== 'account' ? '#' + asked : '#overview')); location.reload();
@@ -1315,26 +1314,18 @@ function startMaster() {
     // With licences (docs/ACCOUNTS-LICENSING.md) the first page asks who you are, not where the data is: it always stays on the device, and Drive is
     // turned on afterwards. Without an account there is only the demonstration;
     // if the licence server does not answer, the work that is already on this device still opens.
+    const ROUTE_TOOLS = [['routecards','RouteCards'],['routecheck','RouteCheck'],['routemap','RouteMap Studio'],['routego','RouteGo'],['routelab-lead','RouteLab']];
     const withAccounts = () => typeof routeLicenceCard !== 'undefined' && !window.ROUTE_DEMO;
-    function accountPage(acc, chosen) {
-        const beta = !!window.ROUTE_BETA, signedIn = !!routeLicence.account(), returning = routeDrive.returnTarget();
-        return `<section class="card workspace-entry" aria-labelledby="entry-title">
-            <h1 id="entry-title">${t('Pieteikšanās RouteMaster','Sign in to RouteMaster')}</h1>
-            <p class="muted mt-s" id="entry-text">${beta ? t('Tu esi beta testētājs un jau esi pieslēdzies.','You are a beta tester and already signed in.') : t('Pieslēdzies ar Google kontu, kuram ir licence vai ar kuru sāksi izmēģinājumu.','Sign in with the Google account that has the licence or will start the trial.')}${returning ? ' ' + t('Pēc tam atvērsies','Then you will return to') + ' ' + (returning.includes('/routecards/') ? 'RouteCards' : 'RouteCheck') + '.' : ''}</p>
-            ${beta ? `<div class="workspace-entry-actions"><button type="button" class="primary" id="entry-account">${t('Turpināt','Continue')}</button></div>` : routeLicenceCard.entry()}
-            <div class="workspace-entry-actions" id="entry-actions">
-                ${beta || signedIn && routeLicence.entitled() ? '' : `<a class="button" href="demo/start.html" id="entry-demo">${t('Skatīt demonstrāciju','See the demo')}</a>`}
-            </div>
-            <div id="entry-drive" hidden>${routeDrive.panel(t)}</div>
-            <label class="check workspace-entry-remember"><input id="entry-remember" type="checkbox" ${!chosen || chosen.remember ? 'checked' : ''}>${t('Nākamreiz atvērt uzreiz','Open at once next time')}</label>
-            ${(chosen || acc.live) && !returning ? `<a class="button ghost" href="#overview">${t('Atpakaļ','Back')}</a>` : ''}
-            <p class="hint">${t('Dati pieder kontam, ar kuru pieslēdzies: cits konts tos šajā pārlūkā neredz. Kopiju savā Google Drive ieslēdz Iestatījumos. Dalībniekiem nav jāpiesakās: viņi atver uzdevuma saiti vai QR.','The data belongs to the account you sign in with: another account does not see it in this browser. Turn on the copy in your Google Drive in Settings. Participants do not sign in; they open the task link or QR.')}</p>
+    function accountPage() {
+        const returning = routeDrive.returnTarget();
+        return `<section class="card workspace-entry" aria-labelledby="entry-title">${window.ROUTE_BETA ? `<h1 id="entry-title">RouteMaster</h1><p class="muted mt-s">${t('Tu esi beta testētājs un jau esi pieslēdzies.','You are a beta tester and already signed in.')}</p>
+            <div class="workspace-entry-actions"><button type="button" class="primary" id="entry-account">${t('Turpināt','Continue')}</button></div>` : routeLicenceCard.entry(returning ? ROUTE_TOOLS.find(([path]) => returning.includes('/' + path + '/'))?.[1] : '')}
         </section>`;
     }
     function entryPage() {
         const acc = routeDrive.account(), chosen = entryChoice();
         routeDrive.preload();
-        if (withAccounts()) return accountPage(acc, chosen);
+        if (withAccounts()) return accountPage();
         return `<section class="card workspace-entry" aria-labelledby="entry-title">
             <h1 id="entry-title">${t('Pieteikšanās RouteMaster','Sign in to RouteMaster')}</h1>
             <p class="muted mt-s">${t('Pieslēdzies ar Google vai turpini vietējā darba vidē.','Sign in with Google or continue in the local workspace.')}${routeDrive.returnTarget() ? ' ' + t('Pēc tam atvērsies','Then you will return to') + ' ' + (routeDrive.returnTarget().includes('/routecards/') ? 'RouteCards' : 'RouteCheck') + '.' : ''}</p>
