@@ -1,10 +1,10 @@
 # RouteLab stāvoklis un nodošana
 
-Atjaunots 2026-12-30. Zars `claude/project-thread-vvah3j`. Uzdevums: RouteLab pamatfunkcionalitāte (posmi L1–L7). **Stāvoklis:** izstrādāts un automātiski pārbaudīts; praktiski nav pārbaudīts; nav publicēts. Bez īpašnieka apstiprinājuma neapvieno ar `main` un nepublicē.
+Atjaunots 2027-01-02. Zars `claude/project-thread-vvah3j`. Uzdevums: RouteLab pamatfunkcionalitāte (posmi L1–L7). **Stāvoklis:** izstrādāts un automātiski pārbaudīts; praktiski nav pārbaudīts; nav publicēts. Bez īpašnieka apstiprinājuma neapvieno ar `main` un nepublicē.
 
 **Pārņem darbu?** Kārtība visiem moduļiem: [HANDOVER.md](HANDOVER.md). Īsais stāvoklis un nākamais solis: kartīte `handover/route-lab.json`. Būve no nulles šim zaram: 10. sadaļa.
 
-**Integrēts 2026-12-30:** Studio aģents šo zaru (`26cdffb`; vēlāk šeit mainīti dokumenti, kartīte un darbplūsmas filtrs) pārņēma zarā `integration/2027-01`, 5.19.636, dzinējs 0.42.0, adrese https://routemaster-integration-tests.cadet-latvia.workers.dev. Aprobācija notiek tur. Šis zars un `routelab-tests` paliek ar 0.32.0 vēsturei un RouteLab labojumiem; labojumus pēc ziņas Issue 100 pārņem Studio.
+**Integrēts.** Viss šī zara darbs līdz `67bc68e` ir zarā `integration/2027-01` (salīdzināts 2027-01-02 ar `9623f0e`: zars ir tā priekštecis, neviena izmaiņa nav pazudusi). Kopīgais dzinējs tur ir **0.43.0**, adrese <https://routemaster-integration-tests.cadet-latvia.workers.dev>; aprobācija notiek tikai tur. **Vēl jāpārņem:** `87a1a2a` (`scripts/lab-build.mjs`, `tests/route-lab.cjs`; skat. 14. sadaļu). Šis zars un `routelab-tests` paliek ar 0.32.0 tikai RouteLab labojumiem; Studio kodu šeit neapvieno.
 
 ## 1. Fiksētā bāze
 
@@ -157,9 +157,20 @@ node tests/route-lab-guide.cjs                 # ceļvedis; vajag ROUTE_DEMO_PAC
 
 ## 11. Aprobācijas instrukcija
 
-Kopīgais aprobācijas žurnāls visiem moduļiem ir [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100): L01 ir 1.–3. solis, L02 4.–6. un 8., L03 7. solis. Ķeksīšus liek tikai īpašnieks. Pirms labojuma izlasi žurnālu un tā komentārus.
+Izej [APROBACIJA-KOPIGA](https://github.com/cadet-tools/RouteMaster/blob/integration/2027-01/docs/APROBACIJA-KOPIGA.md) secību; RouteLab sīkākie soļi ir [APROBACIJA-MACIBAS](https://github.com/cadet-tools/RouteMaster/blob/claude/project-thread-8yfqub/docs/APROBACIJA-MACIBAS.md). Piezīmes raksta [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100) ar soļa numuru; ķeksīšus liek tikai īpašnieks. Šeit ir pilns RouteLab saraksts ar gaidāmo rezultātu; otrreiz to pašu nav jādara.
 
-Vajag vadītāja ierīci un dalībnieka ierīci (telefonu).
+| Solis šeit | APROBACIJA-MACIBAS | Kopīgās secības solis | Žurnālā |
+|---|---|---|---|
+| 1, 2 | M11, M21 | 5 | L01, B06 |
+| 3 | M15 | 5 | L01, B08 |
+| 4, 7, 10 | M11, M20 | 4 | L02, B06 |
+| 5, 11 | M22 | 4 | L02, L03 |
+| 6, 8 | M12 | 4 | L02 |
+| 9 | M8 | 4 | L02 |
+| 12 | M1 | 2 | S13, S14 |
+| 13 | M8 | 5 | L02, B05 |
+
+Vajag vadītāja ierīci ar kontu un dalībnieka telefonu, kurā nav pieslēgts neviens konts.
 
 1. **Mācīšanās.** Telefonā atver RouteLab, tēmu «Mērogs un attālumi», izlasi teoriju un izpildi uzdevumus ar skaidrojumu.
 2. **Instrumenti.** «Koordinātas», «Ar instrumentiem»: nolasi trīs punktus ar noteicēju. Vai karte telefonā ir pietiekami liela?
@@ -173,6 +184,8 @@ Vajag vadītāja ierīci un dalībnieka ierīci (telefonu).
 9. **Sava karte.** RouteMap Studio pievieno kalibrētu karti; RouteLab, «Jauns darbs», izvēlies to, novieto ietvaru, sagatavo datni un izpildi telefonā. Studio karte nedrīkst mainīties; pēc tam pamaini to Studio un pārbaudi, ka izdotais darbs ir tāds pats.
 10. **Caur internetu.** «Jauns darbs», atzīmē nosūtīšanu; telefonā pabeidz un nospied «Nosūtīt vadītājam». RouteMaster rezultāts parādās bez QR.
 11. **Formālā pārbaude.** Darba skatā izveido kartīti RouteCards, sāc to, ielīmē RouteWrite saiti. Dalībnieks to redz pēc treniņa; treniņa punkti RouteMaster gala rezultātā nedrīkst parādīties.
+12. **Dalībnieks bez konta.** Telefonā atver izdoto saiti: neprasa Google, licenci vai frāzi. Ja izmēģini licences beigas (LICENCE-APPROBATION C8), jau izdotais darbs telefonā jāpabeidz, rezultāts RouteLab jāsaņem, bet «Sagatavot darbu» jārāda licences jautājums.
+13. **Kartes ziemeļi.** Darba iestatījumos «Kartes augšpusē» izvēlies «Ģeogrāfiskie ziemeļi», labāk ar karti Latvijas austrumos. Režģis ir slīps, noteicējs un transportieris atveras paralēli tam. Kompasa skalas līnijas dalībnieks pats pagriež pa režģi, kā teikts padomā.
 
 ## 12. Īpašnieka lēmumi
 
@@ -191,9 +204,24 @@ Vajag vadītāja ierīci un dalībnieka ierīci (telefonu).
 
 1. Jaunas apzīmējumu sistēmas (IOF, LOF, LĢIA 1:10 000), kad tās ir bibliotēkā: salīdzinājuma un kontrolpunktu leģendu ģeneratori.
 2. Praktiskā aprobācija testa adresē (11. sadaļa).
-3. **Vienotā pāreja uz dzinēju 0.42.0.** Īpašnieka lēmums 2026-12-30: gaidīt Studio apstiprinātu 0.42.0 un kopīgo kļūdu labojumus, nesekmīgus testus neapiet; līdz tam testa adrese paliek ar 0.32.0. **Jaunākais lēmums (2026-12-30 vakarā):** kopīgo integrāciju veic Studio aģents atsevišķā integrācijas zarā; Studio kodu šajā zarā patstāvīgi neapvieno. Tāpēc zemāk ir norādes integrācijas zaram, un RouteLab aģents tur palīdz un labo savu moduli pēc Studio ziņas Issue 100:
-   1. Studio apstiprina 0.42.0; RouteTools/RouteDemo nodod savu commit un tāfeles paku.
-   2. Integrācijas zarā apvieno RouteTools/RouteDemo un šo zaru. **Uzmanību:** `444db61` ir viņu zara vēsturē, bet nākamais commit to atceļ, tāpēc ar zaru apvienošanu vien dzinēja 0.42.0 kods nenāk; pēc tam vajag `git cherry-pick 444db61`. Pārbaudīts 2026-12-30: abu zaru galotnes (`e321926` un `4f7668c`) konfliktē tikai `docs/WORK-LOG.md`, cherry-pick pēc tam tikai `test-env/build.mjs` un `tests/route-demo.cjs`; testi šai secībai nav palaisti. Agrākā izmēģinājumā ar pašu `444db61` konflikti bija tikai `docs/WORK-LOG.md` (paliek abas puses) un `test-env/build.mjs` (`versija.json` ar `engineSha256`, sākuma lapa pēc `TEST_ENV`). Pēc tam ar Studio `bd09189` ir septiņi vienas vietas konflikti: `guide.js` un `tests/guide.cjs` (abas puses, arī vieta `r:symbols`), `WORK-LOG.md`, `engine.modules.json` (Studio puse), `scripts/build-test-site.mjs`, `test-env/build.mjs` un `tests/engine-adopt.cjs` (šī zara puse).
-   3. No `apps/lab/task.js` izdzēš `stretch()` un rindu, kas to izsauc; izdzēš `tests/engine/route-lab.json`. `engine.modules/route-lab.json` jau ir.
-   4. `node scripts/engine.mjs adopt <engine.js> --current <pašreizējais> --board <paka>` ar visiem moduļiem, tad izmēģina `back`. Ja kāds tests neiziet, visi trīs moduļi paliek ar 0.32.0.
-   5. Izvieto kopīgajā integrācijas testa vidē un papildina Issue 100. `routelab-tests` paliek ar 0.32.0, kamēr par to nav lēmuma.
+3. Vienotā pāreja uz kopīgo dzinēju ir izdarīta zarā `integration/2027-01` (tagad 0.43.0). `stretch()` un `tests/engine/route-lab.json` tur izņemti un paliek tikai šeit, kamēr šajā zarā ir 0.32.0. Agrākā secība ir Git vēsturē.
+
+## 14. Atbilstība standartam CADET.LV V1.2 (2027-01-02)
+
+Kopīgais CONTROL ir [ACCOUNTS-LICENSING 13a](https://github.com/cadet-tools/RouteMaster/blob/integration/2027-01/docs/ACCOUNTS-LICENSING.md); to maina Studio aģents. Šeit ir tikai RouteLab pierādījumi. Būve: `9623f0e`, dzinējs 0.43.0, licences ieslēgtas, Google un licenču serveris **imitēti**.
+
+| Punkts | Rezultāts |
+|---|---|
+| S13 | STRĀDĀ. Dalībnieks telefonā atver saiti, izpilda un iegūst rezultātu: neviena pieprasījuma Google vai licenču serverim, ierīcē nav konta ierakstu. Brīvajam treniņam arī neko nevajag |
+| S14 | STRĀDĀ. Pēc vadītāja licences beigām agrāk izdots darbs pabeidzas, rezultātu saņem un vērtē; jaunu darbu un jaunu piekļuves kodu neizdod |
+| S04 | STRĀDĀ. Otrs konts pirmā RouteLab darbus neredz; pēc atgriešanās tie ir vietā |
+| S15 | RouteLab pats apliecības neglabā un nepārbauda, tikai jautā `routeLicence.may('lab.issue')` |
+
+| ID | Statuss | Kas | Kam |
+|---|---|---|---|
+| ACC-LAB-01 (S04, S14) | IZLABOTS `87a1a2a`, gaida pārņemšanu | Otrs konts spiež «Notīrīt visus datus», un pirmā konta RouteLab darbiem pazūd Studio kartes attēls: darbu vairs nevar nodot | Studio pārņem |
+| ACC-LAB-02 (S14) | ATKĀRTOTS, vajag lēmumu | Pēc licences beigām jaunu piekļuves kodu neizdod, bet esošu var pagarināt par 5 dienām cik reižu grib. Ieteikums: pagarināšanai tas pats jautājums (viena rinda, `data-extend`, `apps/lab-lead/main.js`) | Studio un īpašnieks |
+| ACC-LAB-03 | Zināma robeža | Dalībnieka treniņi pieder ierīcei, ne kontam: kopīgā datorā tie paliek redzami arī pēc vadītāja izrakstīšanās | Studio; ieteikums: atstāt, jo dalībniekam konta nav |
+| ACC-LAB-04 (S01) | Vajag lēmumu pirms publicēšanas | RouteLab piekļuves kodi ir demonstrācija ar termiņu tikai ierīcē. Tā nav licence, bet blakus licencēm var maldināt. Ieteikums: publiskajā versijā nerādīt, kamēr nav servera pārbaudes | Īpašnieks |
+
+**Nav pārbaudīts:** īsts Google konts, īsts telefons, kamera, papīrs, īsts LVM kartes serveris, Drive starp divām ierīcēm.

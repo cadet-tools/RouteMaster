@@ -2,7 +2,7 @@
   "module": "RouteLab",
   "repository": "cadet-tools/RouteMaster",
   "branch": "claude/project-thread-vvah3j",
-  "commit": "02aa2d1",
+  "commit": "87a1a2a",
   "pr": "PR 99 (melnraksts)",
   "engine": "0.32.0",
   "dependsOn": [
@@ -27,13 +27,15 @@
     "Pāreja uz formālo RouteWrite pārbaudi",
     "Atsevišķa testa adrese ar automātisku izvietošanu",
     "Sagatavots vienotajai pārejai: engine.modules/route-lab.json, būves ielāps der arī RouteGo un RoutePlay failiem, vietējs izmēģinājums ar 0.42.0",
-    "Integrēts zarā integration/2027-01 (26cdffb, 5.19.636, dzinējs 0.42.0) un pārbaudīts tur kā lietotājam"
+    "Viss līdz 67bc68e ir zarā integration/2027-01 (pārbaudīts 2027-01-02 pret 9623f0e, dzinējs 0.43.0)",
+    "Standarts CADET.LV V1.2: dalībnieks bez konta un pēc vadītāja licences beigām, divi konti (STATUS 14. sadaļa)"
   ],
   "open": [
-    "Īpašnieka praktiskā aprobācija kopīgajā integrācijas adresē (Issue 100, B06; soļi arī docs/ROUTELAB-STATUS.md 11. sadaļā)",
-    "Studio aģentam: pārņemt integrācijas zarā RouteTools/RouteDemo 5020154 un RouteLab labojumu (apps/lab/task.js, apps/lab/form.js, tests/route-lab.cjs): tūkstošu komats angļu saskarnē un angļu valodas pārbaude",
+    "Īpašnieka praktiskā aprobācija kopīgajā adresē: docs/ROUTELAB-STATUS.md 11. sadaļa, Issue 100 B06 un L01–L03",
+    "Studio aģentam: pārņemt 87a1a2a (scripts/lab-build.mjs, tests/route-lab.cjs), ACC-LAB-01",
+    "Lēmumi: ACC-LAB-02 (koda pagarināšana pēc licences beigām), ACC-LAB-04 (piekļuves kodi publiskajā versijā)",
     "Servera termiņu kontrole: priekšlikums docs/ROUTELAB-SERVER.md, šajā laidienā netiek darīts",
-    "stretch() un tests/engine/route-lab.json paliek tikai šajā zarā, kamēr te ir 0.32.0; integrācijas zarā stretch() jau ir izņemts"
+    "stretch() un tests/engine/route-lab.json paliek tikai šajā zarā, kamēr te ir 0.32.0; kopīgajā zarā tie izņemti"
   ],
   "knownIssues": [
     "Piekļuves kods ir demonstrācija: termiņu pārbauda ierīce, nevis serveris",
@@ -45,22 +47,22 @@
   "tests": [
     {
       "command": "node tests/route-lab.cjs",
-      "result": "Visas 9 daļas iziet ar 0.32.0; daļa small tagad pārbauda arī angļu valodu",
-      "date": "2026-12-30"
+      "result": "Visas 9 daļas iziet ar 0.32.0 šajā zarā un ar 0.43.0 kopīgajā zarā",
+      "date": "2027-01-02"
     },
     {
-      "command": "node tests/route-lab-guide.cjs (ar ROUTE_DEMO_PACK)",
-      "result": "Iziet ar 0.32.0",
-      "date": "2026-12-30"
+      "command": "node tests/route-lab-guide.cjs; node tests/family.cjs (zarā integration/2027-01, dzinējs 0.43.0, ROUTE_DEMO_PACK)",
+      "result": "Iziet",
+      "date": "2027-01-02"
+    },
+    {
+      "command": "Dalībnieks bez konta, licences beigas, divi konti (būve ar ROUTE_LICENCES=enforce, imitēts Google)",
+      "result": "Strādā; atrasts un izlabots ACC-LAB-01",
+      "date": "2027-01-02"
     },
     {
       "command": "node tests/route-tools.cjs; node tests/route-demo.cjs; node tests/tools-matrix.cjs; node tests/sync-merge.cjs",
       "result": "Iziet ar 0.32.0 (221 mērījums)",
-      "date": "2026-12-30"
-    },
-    {
-      "command": "node scripts/engine.mjs check <engine.js 0.42.0> --board <paka> RouteLab family (zarā integration/2027-01)",
-      "result": "3 no 3 tukšā mapē tikai no GitHub",
       "date": "2026-12-30"
     },
     {
@@ -69,7 +71,7 @@
       "date": "2026-12-30"
     }
   ],
-  "next": "Labot RouteLab kļūdas no īpašnieka aprobācijas (Issue 100, B06 un L01–L03) šajā zarā un paziņot commit Studio aģentam, kas to pārņem integrācijas zarā. Studio kodu šajā zarā neapvienot",
+  "next": "Gaidīt īpašnieka aprobāciju. RouteLab kļūdas labot šajā zarā un commit paziņot Studio aģentam Issue 100; Studio kodu šajā zarā neapvienot",
   "work": "free",
-  "updated": "2026-12-30"
+  "updated": "2027-01-02"
 }

@@ -1,5 +1,12 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-02 · RouteLab: salīdzinājums ar kopīgo zaru un standarts V1.2 (zars `claude/project-thread-vvah3j`)
+
+- Viss RouteLab darbs līdz `67bc68e` ir zarā `integration/2027-01`. RouteLab testi, ceļvedis un `family` tur iziet ar dzinēju 0.43.0 (vietēja būve tikai no GitHub, nospiedumi sakrīt).
+- **Standarts V1.2** ar imitētu Google: dalībnieks strādā bez konta, arī pēc vadītāja licences beigām; divi konti viens otra darbus neredz.
+- **Izlabots** `87a1a2a` (ACC-LAB-01): viena konta «Notīrīt visus datus» vairs neizdzēš cita konta noglabāto RouteLab darbu karšu attēlus. Jauna pārbaude `route-lab` daļā `maps`; bez labojuma tā krīt.
+- **Atvērts**: Studio pārņem `87a1a2a`; lēmumi ACC-LAB-02 un ACC-LAB-04; praktiskā aprobācija. Saraksts: [ROUTELAB-STATUS.md](ROUTELAB-STATUS.md), 11. un 14. sadaļa.
+
 ## 2026-12-30 · RouteLab: pārbaude kopīgajā būvē (zars `claude/project-thread-vvah3j`)
 
 - Integrācijas būvē (`60addb0`, dzinējs 0.42.0) izieta kontrolētā darba un formālās pārbaudes plūsma kā lietotājam un RouteLab testi.
