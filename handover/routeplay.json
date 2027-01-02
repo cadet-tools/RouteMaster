@@ -64,7 +64,7 @@
     },
     {
       "command": "GitHub Actions routeplay-env.yml, 66cf7f0",
-      "result": "pirms izvietošanas RouteGo 12 no 12, RoutePlay 7 no 7, RouteCheck 6 no 6; testa adresē 11 pārlūka testi (53283349469). Darbs browsers (WebKit, Firefox) neizgāja Ubuntu versijas dēļ, izlabots 9a202bd",
+      "result": "pirms izvietošanas RouteGo 12 no 12, RoutePlay 7 no 7, RouteCheck 6 no 6; testa adresē 11 pārlūka testi (53283349469). Darbs browsers (WebKit, Firefox) iziet ar 9a202bd (53284317055)",
       "date": "2027-01-02"
     }
   ],
