@@ -31,24 +31,63 @@ if (name === 'firefox' || name === 'webkit') {
     };
 
     // Playwright's own offline mode also stops the service worker in both engines, so a page that works offline would not open.
-    // With TEST_SERVICE_WORKERS=1 the test reaches its site through this relay instead, and offline cuts the relay for the whole test.
+    // With TEST_SERVICE_WORKERS=1 the test reaches its site through this relay instead, and offline cuts it for one device:
+    // each context has its own mark at the end of the browser's name.
     let line = null;
     if (process.env.TEST_SERVICE_WORKERS && /^http:\/\/127\.0\.0\.1:\d+\//.test(process.argv[2] || '')) {
         const net = require('node:net'), site = new URL(process.argv[2]), target = +site.port, port = 20000 + process.pid % 20000;
-        line = { cut: false, open: new Set() };
+        line = { cut: new Set(), last: 0, origin: 'http://127.0.0.1:' + port, agent: '' };
         net.createServer(from => {
-            if (line.cut) return from.destroy();
-            const to = net.connect(target, '127.0.0.1'); for (const s of [from, to]) { line.open.add(s); s.on('error', () => { from.destroy(); to.destroy(); }); s.on('close', () => line.open.delete(s)); }
-            from.pipe(to).pipe(from);
+            let head = '';
+            from.on('error', () => {});
+            from.on('data', function first(data) {
+                head += data.toString('latin1');
+                if (!head.includes('\r\n\r\n')) return;
+                from.off('data', first);
+                if (line.cut.has(+/ TestDevice\/(\d+)/.exec(head)?.[1])) return from.destroy();
+                const to = net.connect(target, '127.0.0.1'); to.on('error', () => from.destroy()); from.on('error', () => to.destroy());
+                // One request for each connection, so that every request is asked again whether the line is cut.
+                to.write(Buffer.from(head.replace(/\r\nConnection: [^\r]*/i, '').replace('\r\n', '\r\nConnection: close\r\n'), 'latin1')); from.pipe(to).pipe(from);
+            });
         }).listen(port, '127.0.0.1').unref();
         site.port = port; process.argv[2] = site.href;
     }
-    async function offline(context, on) {
-        line.cut = on; if (on) for (const s of line.open) s.destroy();
-        const say = on => { Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => !on }); dispatchEvent(new Event(on ? 'offline' : 'online')); };
-        context.testOffline = on;
-        if (!context.testLine) { context.testLine = true; await context.exposeBinding('testOffline', () => context.testOffline); await context.addInitScript(() => { window.testOffline().then(on => { if (on) Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }); }); }); }
-        for (const page of context.pages()) await page.evaluate(say, on).catch(() => {});
+    async function offline(context, device, on) {
+        line.cut[on ? 'add' : 'delete'](device);
+        for (const page of context.pages()) await page.evaluate(on => { if (on) Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }); else delete navigator.onLine; dispatchEvent(new Event(on ? 'offline' : 'online')); }, on).catch(() => {});
+    }
+    // WebKit hides from the test what a page with a service worker asks other servers. Those requests go through the test itself,
+    // to the same imitated servers; what no test answers, fails.
+    async function otherServers(context) {
+        const routes = [], route = context.route.bind(context), unroute = context.unroute.bind(context);
+        const fits = (rule, url) => typeof rule === 'function' ? rule(new URL(url)) : rule instanceof RegExp ? rule.test(url) : RegExp('^' + rule.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\0').replace(/\*/g, '[^/]*').replace(/\0/g, '.*') + '$').test(url);
+        context.route = (rule, handler, options) => { routes.unshift([rule, handler]); return route(rule, handler, options); };
+        context.unroute = (rule, handler) => { const at = routes.findIndex(([r, h]) => r === rule && (!handler || h === handler)); if (at >= 0) routes.splice(at, 1); return unroute(rule, handler); };
+        await context.exposeBinding('testServer', async (_, { url, method, body, device }) => {
+            if (line.cut.has(device)) return null;
+            const request = { url: () => url, method: () => method, postData: () => body, resourceType: () => 'fetch', headers: () => ({}) };
+            context.emit('request', request);
+            for (const [rule, handler] of routes) {
+                if (!fits(rule, url)) continue;
+                let out; const next = {};
+                await handler({ request: () => request, fulfill: async answer => { out = answer; }, abort: async () => { out = null; }, continue: async () => { out = null; }, fallback: async () => { out = next; } }, request);
+                if (out === next) continue;
+                return out && { status: out.status || 200, headers: { ...(out.contentType && { 'content-type': out.contentType }), ...out.headers }, body: Buffer.from(out.body ?? '').toString('base64') };
+            }
+            return null;
+        });
+        await context.addInitScript(() => {
+            const real = window.fetch;
+            window.fetch = async (input, options = {}) => {
+                const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url, location.href);
+                if (!/^http/.test(url.protocol) || url.origin === location.origin) return real(input, options);
+                const ask = window.testServer({ url: url.href, method: options.method || 'GET', body: typeof options.body === 'string' ? options.body : null, device: +/TestDevice\/(\d+)/.exec(navigator.userAgent)?.[1] });
+                const stop = new Promise((_, bad) => options.signal?.addEventListener('abort', () => bad(new DOMException('Aborted', 'AbortError'))));
+                const answer = await Promise.race([ask, stop]);
+                if (!answer) throw new TypeError('Load failed');
+                return new Response([204, 304].includes(answer.status) ? null : Uint8Array.from(atob(answer.body), c => c.charCodeAt(0)), { status: answer.status, headers: answer.headers });
+            };
+        });
     }
 
     function wrap(browser, real, launchOptions) {
@@ -60,7 +99,11 @@ if (name === 'firefox' || name === 'webkit') {
             if (settings.permissions?.includes('geolocation')) settings.permissions = ['geolocation']; else delete settings.permissions;
             if (name === 'firefox') delete settings.isMobile;
             if (name === 'webkit' && !process.env.TEST_SERVICE_WORKERS) settings.serviceWorkers ??= 'block';
-            let context;
+            let context, device = 0;
+            if (line) {
+                if (!line.agent) { const one = await plain(), page = await one.newPage(); line.agent = await page.evaluate(() => navigator.userAgent); await one.close(); }
+                device = ++line.last; settings.userAgent = (settings.userAgent || line.agent) + ' TestDevice/' + device;
+            }
             if (normalWindow && !settings.storageState) {
                 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'test-webkit-'));
                 context = await real.launchPersistentContext(dir, { ...launchOptions, ...settings });
@@ -73,7 +116,7 @@ if (name === 'firefox' || name === 'webkit') {
             });
             // Phones report five touch points; both engines report none here even with a touch screen.
             if (settings.hasTouch) await context.addInitScript(() => { if (!navigator.maxTouchPoints) Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5, configurable: true }); });
-            if (line) context.setOffline = on => offline(context, on);
+            if (line) { context.setOffline = async on => { await offline(context, device, on); }; if (name === 'webkit') await otherServers(context); }
             ownFiles(context);
             const openPage = context.newPage.bind(context);
             context.newPage = async () => {
@@ -82,7 +125,9 @@ if (name === 'firefox' || name === 'webkit') {
                 if (name === 'webkit') {
                     // A request cut off because the page is closing or moving on is reported by WebKit as a page error.
                     const on = page.on.bind(page);
-                    page.on = (event, handler) => on(event, event !== 'pageerror' ? handler : error => { if (!/due to access control checks/.test(error.message)) handler(error); });
+                    // With a service worker the imitated map pictures do not reach the page either; that is the test's limit, not the app's.
+                    const own = text => !/due to access control checks|is not allowed by Access-Control-Allow-Origin/.test(text);
+                    page.on = (event, handler) => on(event, event === 'pageerror' ? error => { if (own(error.message)) handler(error); } : event === 'console' ? message => { if (!line || own(message.text())) handler(message); } : handler);
                 }
                 return page;
             };

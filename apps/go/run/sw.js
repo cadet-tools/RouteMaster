@@ -4,17 +4,20 @@ const VERSION = '/* ROUTE_VERSION */', FILES = [/* ROUTE_FILES */], ENGINE = '/*
 const PAGE = new URL('./', self.location.href).href, SHELL = 'route-go-run:' + VERSION, ENGINES = 'route-go-engine:' + ENGINE;
 const engine = ENGINE && new URL(ENGINE, PAGE).href, files = new Set([PAGE, ...FILES.map(f => new URL(f, PAGE).href)]);
 
+// Tā paša veida krātuve no citas versijas. RoutePlay lapai būve šos trīs nosaukumus nomaina.
+const older = (name, now) => /^route-go-(run|engine):/.test(name) && name !== now && name.split(':')[0] === now.split(':')[0];
+
 self.addEventListener('install', event => event.waitUntil((async () => {
     const cache = await caches.open(SHELL);
     await cache.addAll([...files].map(url => new Request(url, { cache: 'no-store' })));
     await self.skipWaiting();
 })()));
 self.addEventListener('activate', event => event.waitUntil((async () => {
-    for (const name of await caches.keys()) if (/^route-go-run:/.test(name) && name !== SHELL) await caches.delete(name);
+    for (const name of await caches.keys()) if (older(name, SHELL)) await caches.delete(name);
     await self.clients.claim();
 })()));
 // Programma var atjaunināties distances vidū: iepriekšējais dzinējs paliek, līdz jaunais ir telefonā, citādi karte pazustu līdz nākamajam internetam.
-const oldEngines = async () => (await caches.keys()).filter(name => /^route-go-engine:/.test(name) && name !== ENGINES);
+const oldEngines = async () => (await caches.keys()).filter(name => older(name, ENGINES));
 const hasEngine = async () => !!engine && !!await (await caches.open(ENGINES)).match(engine);
 async function getEngine() { if (!await hasEngine()) await (await caches.open(ENGINES)).add(new Request(engine, { cache: 'no-store' })); for (const name of await oldEngines()) await caches.delete(name); }
 async function engineFile(request) {

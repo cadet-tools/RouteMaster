@@ -72,7 +72,7 @@ module.exports = async ({ browser, site }) => {
     await team.locator('[data-run=start]').click(); await team.getByText('Starts atzīmēts').waitFor();
     // Kartes dzinējs un attēls atveras bez interneta.
     await team.getByRole('button', { name: 'Atvērt karti' }).click(); await team.locator('.go-map .vce-point').first().waitFor({ timeout: 20000 }); await team.locator('.vce-track-spot').first().waitFor({ state: 'attached' });
-    await team.context().setGeolocation({ latitude: real[2][0], longitude: real[2][1], accuracy: 8 }); await team.locator('[data-run=gps]').click(); await team.getByText('B ir atzīmēts').waitFor(); await look(team, 'komanda-karte');
+    await team.context().setGeolocation({ latitude: real[2][0], longitude: real[2][1], accuracy: 8 }); await team.locator('[data-run=gps]', { hasText: 'B' }).click(); await team.getByText('B ir atzīmēts').waitFor(); await look(team, 'komanda-karte');
     await team.context().setGeolocation({ latitude: real[2][0] + .01, longitude: real[2][1], accuracy: 8 });
     const type = async id => { await team.locator('[data-run=code]').click(); await team.locator('.go-code-input').fill(secrets[id].code); await team.getByRole('button', { name: 'Atzīmēt', exact: true }).click(); };
     await type('pA'); await team.getByText('A ir atzīmēts').waitFor(); await team.getByText('2 / 3 KP · 40 p.').waitFor();

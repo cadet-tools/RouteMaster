@@ -43,7 +43,7 @@ module.exports = async ({ browser, site }) => {
     const kit = await pair.evaluate(() => [...document.scripts].map(s => s.src).find(src => /kit\.js/.test(src)));
     await pair.route(kit, async r => { const got = await r.fetch(); await r.fulfill({ response: got, body: await got.text() + '\nif (!routeGoKit.play) routeGoKit.play = "../routeplay/";' }); });
     await pair.reload(); await pair.goto(site + 'routego/#' + id); const calcs = pair.getByRole('group', { name: 'Kalkulatori telefonā', exact: true });
-    const wanted = ['Attālums dabā no kartes', 'Attālums kartē', 'Kartes mērogs']; for (const name of wanted) assert.equal(await calcs.getByRole('checkbox', { name, exact: true }).count(), 1, name);
+    const wanted = ['Attālums dabā no kartes', 'Attālums kartē', 'Kartes mērogs']; await calcs.waitFor(); for (const name of wanted) assert.equal(await calcs.getByRole('checkbox', { name, exact: true }).count(), 1, name);
     assert.equal(await calcs.getByRole('checkbox').count(), await pair.evaluate(() => routeGoModel.CALCS.length)); await calcs.getByRole('checkbox').first().focus(); await pair.keyboard.press('Space'); await pair.keyboard.press('Tab'); await pair.keyboard.press('Space');
     assert.deepEqual(await calcs.getByRole('checkbox', { checked: true }).evaluateAll(all => all.map(e => e.dataset.calc)), ['ground', 'onmap']); await look(pair, 'kalkulatori'); await pair.context().close();
 
@@ -55,7 +55,7 @@ module.exports = async ({ browser, site }) => {
     if (await leader.evaluate(() => !!routeGoKit.play)) { console.log('go-check: OK (dalībnieka daļa ir RoutePlay)'); return; }
     const phone = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     for (const url of ['https://script.google.com/**', '**/server/exec']) await phone.context().route(url, r => r.abort()); // serveris nav sasniedzams: rezultātu nodod tikai ar kodu
-    await phone.addInitScript(() => { const all = []; window.gps = (kind, ...x) => all.forEach(([ok, bad]) => kind === 'at' ? ok({ coords: { latitude: x[0], longitude: x[1], accuracy: x[2] }, timestamp: Date.now() }) : bad({ code: x[0], message: '' })); Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { watchPosition(ok, bad) { all.push([ok, bad]); if (!window.gpsAllowed) setTimeout(() => bad({ code: 1, message: '' }), 20); return all.length; }, clearWatch(i) { all[i - 1] = [() => { }, () => { }]; }, getCurrentPosition(ok, bad) { setTimeout(() => bad({ code: 1 }), 20); } } }); });
+    await phone.addInitScript(() => { const all = []; window.gps = (kind, ...x) => all.forEach(([ok, bad]) => kind === 'at' ? ok({ coords: { latitude: x[0], longitude: x[1], accuracy: x[2] }, timestamp: Date.now() }) : bad({ code: x[0], message: '' })); Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { watchPosition(ok, bad) { all.push([ok, bad]); if (!window.gpsAllowed) setTimeout(() => bad({ code: 1, message: '' }), 20); return all.length; }, clearWatch(i) { all[i - 1] = [() => { }, () => { }]; }, getCurrentPosition(ok, bad) { window.asked = (window.asked || 0) + 1; setTimeout(() => window.gpsAllowed ? ok({ coords: { latitude: 56.951, longitude: 24.1, accuracy: 5 }, timestamp: Date.now() }) : bad({ code: 1 }), 20); } } }); });
     await phone.goto(start); await phone.locator('[data-run=name]').fill('Testa Pārbaudītājs'); await phone.getByRole('button', { name: 'Tālāk' }).click(); await phone.locator('[data-run=start]:enabled').click({ timeout: 60000 });
     await phone.getByText('Telefons nedod piekļuvi vietai').waitFor(); await phone.getByText('Lietojiet rakstīto kodu uz zīmes').waitFor(); await look(phone, 'gps-liegts');
     const done = () => phone.evaluate(() => { const k = Object.keys(localStorage).find(k => k.includes(':v1:run:')); return JSON.parse(localStorage.getItem(k)).run.visits.length; });
@@ -69,7 +69,10 @@ module.exports = async ({ browser, site }) => {
     await phone.evaluate(() => { window.gpsAllowed = true; }); await phone.locator('[data-run=gps-retry]').click(); await phone.getByText('Meklē GPS signālu').waitFor();
     await gps('at', 56.951, 24.1, 60); await phone.getByText('GPS signāls ir vājš').waitFor(); assert.equal(await phone.locator('[data-run=gps]').count(), 0);
     await gps('at', 56.9515, 24.1, 5); await phone.getByText(/Līdz punktam A: 5\d m/).waitFor(); assert.equal(await phone.locator('[data-run=gps]').count(), 0);
-    for (let i = 0; i < 8; i++) { await gps('at', 56.951, 24.1, 5); await phone.waitForTimeout(400); } assert.equal(await done(), 1, 'bez vadītāja atļaujas GPS pats neatzīmē'); await phone.locator('[data-run=gps]').click(); await phone.getByText('A ir atzīmēts').waitFor();
+    for (let i = 0; i < 8; i++) { await gps('at', 56.951, 24.1, 5); await phone.waitForTimeout(400); } assert.equal(await done(), 1, 'bez vadītāja atļaujas GPS pats neatzīmē');
+    // Stāvot uz vietas, pārlūks jaunus mērījumus var nesūtīt: lapa tos palūdz pati, un poga nepazūd.
+    await phone.evaluate(() => { const real = Date.now.bind(Date); window.asked = 0; Date.now = () => real() + 15000; }); await phone.waitForFunction(() => window.asked > 0); await phone.locator('[data-run=gps]').waitFor(); assert.equal(await done(), 1);
+    await phone.locator('[data-run=gps]').click(); await phone.getByText('A ir atzīmēts').waitFor();
     await type(secrets.pA.code); await phone.getByText('Otrreiz to nepieskaita').waitFor(); assert.equal(await done(), 2);
     await type(secrets.pB.code); await phone.getByText('B ir atzīmēts').waitFor(); await type(secrets.pF.code); await phone.getByRole('heading', { name: 'Distance pabeigta' }).waitFor(); const result = await phone.locator('[data-run=copy]').getAttribute('data-link');
 

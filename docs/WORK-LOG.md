@@ -1,5 +1,15 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-02 · RouteGo: noturība pirms beta (RouteGo zars un testa adrese)
+
+- **Dzinējs 0.43.0** arī šajā zarā, kopā ar Studio izvēli «Kartes augšpusē». Dzinēja matemātika nav mainīta.
+- **Izlabots, atzīme pazuda**: ja telefons izslēdzās dažas sekundes pēc atzīmes (to atrada RoutePlay), un ja distance bija atvērta divās cilnēs. Atzīmes tagad uzreiz raksta arī IndexedDB `route-go-run`.
+- **Izlabots, rezultāts nenonāca pie vadītāja**: ja telefona pulkstenis pagriezās atpakaļ un pēc tam nolasīja svešu kodu; ja tīkls bija, bet serveris neatbildēja; ja pirms nosūtīšanas sāka jaunu mēģinājumu. Sūtīšana tagad atkārtojas pati. Pagrieztu pulksteni vadītājs redz pie rezultāta.
+- **Izlabots, GPS**: pēc liegtas atļaujas ir poga «Mēģināt vēlreiz»; stāvot uz vietas, poga pie KP nepazūd; nederīgus mērījumus un pārtraukumu ekrāna izslēgšanas laikā automātiskā atzīme neskaita.
+- **Izlabots, karte bez interneta**: pēc programmas atjaunināšanas distances vidū paliek iepriekšējais dzinējs; ja pārlūks programmu neglabā, karti ielādē pirms starta.
+- **Testi**: jauni `go-resilience` un `go-fuzz`; visi `go-*` pārlūka testi pirmoreiz arī Firefox 155 un Safari dzinējā (WebKit 26.6).
+- **Nav pārbaudīts ar īstu ierīci**: Android, iPhone, GPS ārā, kamera, telefona izslēgšanās.
+
 ## 2027-01-01 · RouteGo: pilna pārlūka krātuve (RouteGo zars un testa adrese)
 
 - **Izlabots**: ja krātuve pilna, jauna distance varēja atstāt kartes versiju bez distances, bet paraugi palikt pa pusei. Tagad saglabājas viss vai nekas, un to pašu pogu var spiest vēlreiz (`routeGoStore.atomic`, kopīgs ar RoutePlay).

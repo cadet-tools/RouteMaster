@@ -70,7 +70,7 @@ Statusi ir skaidroti [plānā](ROUTE-ROADMAP.md). Šeit papildus: **Testa vidē*
 | 19 | Rezultāti, gala vērtējums, prezentācija, CSV, kopsavilkums dalībniekam | RouteMaster, RouteCheck | Publicēts |
 | 20 | Divas ierīces, Google Drive, rezerves kopija, datu dzēšana | RouteMaster | Publicēts |
 | 21 | Ja kaut kas nestrādā: kamera, internets, kods, karte | visi | Publicēts |
-| 25 | Distance dabā: KP zīmes, starta kods, izvietošana, atzīmes ar QR vai GPS (ar roku vai automātiski) bez interneta, karte ar failu vai saiti, atļautie instrumenti un mērogs, neitrālais laiks un termiņi, rogainings, rezultātu salīdzināšana, CSV; ko darīt, ja krātuve ir pilna | RouteMap Studio, RouteGo, RouteMaster | Tikai RouteGo zarā, gaida aprobāciju ([ROUTEGO-STATUS.md](ROUTEGO-STATUS.md)) |
+| 25 | Distance dabā: KP zīmes, starta kods, izvietošana, atzīmes ar QR vai GPS (ar roku vai automātiski) bez interneta, rezultāta sūtīšana, kas atkārtojas pati, karte ar failu vai saiti, atļautie instrumenti un mērogs, neitrālais laiks un termiņi, rogainings, rezultātu salīdzināšana, CSV; ko darīt, ja krātuve ir pilna | RouteMap Studio, RouteGo, RouteMaster | Tikai RouteGo zarā, gaida aprobāciju ([ROUTEGO-STATUS.md](ROUTEGO-STATUS.md)) |
 
 ### Vēl plānots
 

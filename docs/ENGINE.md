@@ -44,8 +44,9 @@ Vajag `playwright` (`NODE_PATH` vai `npm install --no-save playwright@1.58.2`). 
 
 | Versija | Commit privātajā repozitorijā | SHA-256 | Loma |
 |---|---|---|---|
-| **0.41.1** | `0b9115e` | skat. `engine.lock.json` | **Koordinētā versija, ko pārņem visi moduļi** |
-| 0.32.0 | `b1b03a6` | skat. `engine.lock.json` laukā `previous` | Iepriekšējā RouteGo zarā |
+| **0.43.0** | `8b222a7` | `3bf7b7bd0c4db75257007253a40bfcee1581532fd6ebb3b32c9ff06137ba15ce` | **Šis zars kopš 2027-01-02**, tas pats, kas integrācijas zarā; pilnais apraksts ir tur |
+| 0.41.1 | `0b9115e` | skat. `engine.lock.json` laukā `previous` | Iepriekšējā |
+| 0.32.0 | `b1b03a6` | Git vēsturē | Vecāka |
 
 ## Jauns instruments
 

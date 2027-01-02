@@ -341,8 +341,8 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
     function gpsFailed(e) { gpsError = e.code === 1 ? 'denied' : 'lost'; if (e.code === 1) { if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; dwell = null; asking = false; } paintGps(); }
     function gpsAgain() { if (gpsError !== 'denied') return; gpsError = ''; startGps(); paintGps(); }
     function located(p) { asking = false; if (watch === null || ![p.coords.latitude, p.coords.longitude, p.coords.accuracy].every(Number.isFinite) || p.coords.accuracy < 0) return; fix = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, at: Date.now() }; gpsError = ''; paintGps(); showSpot(); arriveByGps(); }
-    // Stāvot uz vietas, telefons jaunus mērījumus var vairs nesūtīt; kamēr gaida automātisko atzīmi, tos palūdz pats.
-    function askAgain() { if (!dwell || asking || !fix || Date.now() - fix.at < 2500) return; asking = true; navigator.geolocation.getCurrentPosition(located, () => { asking = false; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }); }
+    // Stāvot uz vietas, telefons (īpaši Safari) jaunus mērījumus var vairs nesūtīt, un pēc 20 sekundēm poga pie KP pazustu, tāpēc tos palūdz pats.
+    function askAgain() { if (watch === null || asking || !fix || Date.now() - fix.at < (dwell ? 2500 : 10000)) return; asking = true; navigator.geolocation.getCurrentPosition(located, () => { asking = false; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }); }
     function stopGps() { if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; fix = null; dwell = null; asking = false; gpsError = ''; }
     const fresh = () => fix && Math.abs(Date.now() - fix.at) < 20000 ? fix : null;
     // Automātiska atzīme tikai tad, ja vadītājs to atļāvis; pats noteikums ir `model.arrive`. Poga paliek, ja dalībnieks negrib gaidīt.
@@ -415,11 +415,12 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
             sent = run.sent && !out.stored && !out.delivered ? null : { at: run.sent?.at || Date.now(), done: out.delivered === true };
         } catch (e) { error = /^(gone|not-found|bad-inbox)$/.test(e.message) ? 'closed' : 'later'; }
         const now = attemptOf(id, attempt); if (!now) return '';
-        ({ x, run } = now); if (sent !== undefined) run.sent = sent; run.sendError = error; keep(x);
-        if (current === x && x.run === run && was !== JSON.stringify([!!run.sent, !!run.sent?.done, error === 'closed'])) draw();
+        ({ x, run } = now); if (sent !== undefined) run.sent = sent; run.sendError = error; const full = held.size > 0; keep(x);
+        if (full && !held.size) { message = ['ok', t('Saglabāts telefonā.', 'Saved on the phone.')]; draw(); }
+        else if (current === x && x.run === run && was !== JSON.stringify([!!run.sent, !!run.sent?.done, error === 'closed'])) draw();
         return error;
     }
-    addEventListener('online', () => { send(); });
+    addEventListener('online', () => { pause = FIRST; send(); });
     // Lapa atkal redzama vai atjaunota ar «Atpakaļ»: cita cilne pa to laiku var būt tikusi tālāk.
     const back = () => { const was = current; if (was && sync() !== was || location.hash.startsWith('#place/')) draw(); };
     addEventListener('pageshow', e => { if (e.persisted) { back(); send(); } });
