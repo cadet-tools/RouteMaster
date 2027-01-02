@@ -13,7 +13,8 @@ const hide = text => String(text).replaceAll(phrase, '***').replace(/route_(test
         for (const [device, options] of [['computer', { viewport: { width: 1280, height: 800 }, colorScheme: 'dark' }], ['phone', { viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true }]]) {
             const context = await browser.newContext({ locale: 'lv-LV', ...options }); context.setDefaultTimeout(20000);
             const page = await context.newPage(), google = []; let where = '';
-            page.on('pageerror', e => errors.push(where + ': ' + e.message)); page.on('console', m => { if (/origin is not allowed|Content Security Policy/i.test(m.text())) errors.push(where + ': ' + m.text()); });
+            // Cloudflare's sign-in page breaks its own policy with its own picture (2027-01-02); that page is not ours.
+            page.on('pageerror', e => errors.push(where + ': ' + e.message)); page.on('console', m => { if (!new URL(page.url()).hostname.endsWith('.cloudflareaccess.com') && /origin is not allowed|Content Security Policy/i.test(m.text())) errors.push(where + ': ' + m.text()); });
             page.on('response', r => { if (/accounts\.google\.com\/gsi\/(client|button|status)/.test(r.url())) google.push([new URL(r.url()).pathname, r.status()]); });
             // The real button is a frame from Google; the sign-in window must be Google's page and not its refusal.
             const signIn = async box => {
