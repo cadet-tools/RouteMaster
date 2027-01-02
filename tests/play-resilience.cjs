@@ -166,7 +166,7 @@ async function test({ site }) {
         // Rezultāts atgriežas vienreiz; apzināti izdzēsts neatgriežas. Atsevišķi, jo maina kopīgo vadītāja krātuvi.
         if (!ONLY || ONLY.includes('crash')) {
             const crash = require('./receive-crash.cjs'), name = 'Vadītāja avārija', acks = () => server.sent('inbox.ack').length, here = async (n, text) => { for (let i = 0; i < 100 && (await results(full.id, name)).length !== n; i++) await wait(200); assert.equal((await results(full.id, name)).length, n, text); };
-            await lead.goto(home.site + 'privacy.html'); const { page } = await runner(name); await mark(page, full, '31'); await next(page, '32'); await retire(page); await page.getByText('Rezultāts nosūtīts').waitFor();
+            await crash.blank(lead, home.site); const { page } = await runner(name); await mark(page, full, '31'); await next(page, '32'); await retire(page); await page.getByText('Rezultāts nosūtīts').waitFor();
             const disk = await crash.before(lead), before = acks(); assert.equal((await results(full.id, name)).length, 0); await lead.goto(home.site + '#inbox'); await here(1, 'saņemts'); for (let i = 0; i < 50 && acks() === before; i++) await wait(200); assert.ok(acks() > before, 'serverim apstiprināts');
             await crash.after(lead, home.site, disk); assert.equal((await results(full.id, name)).length, 0, 'avārijā ieraksts pazūd'); await lead.goto(home.site + '#overview'); await here(1, 'pēc avārijas atgriežas');
             await lead.reload(); await wait(5000); await here(1, 'dublikāta nav');
