@@ -17,7 +17,7 @@ Privātajā repozitorijā tāds pats zars `integration/2027-01` satur dzinēju 0
 
 **Labojumi integrācijas laikā.** Moduļa kļūdu labo moduļa zarā, ne šeit; koordinators to pārņem ar `git fetch origin +refs/heads/<zars>:refs/remotes/origin/<zars>` un `git merge origin/<zars>`. Ko kopīgajā būvē vēl trūkst, parāda `node scripts/handover.mjs table`. Šeit labo tikai to, kas rodas no savienošanas.
 
-**Atgriešanās punkts:** 5.19.682 (`de162fb`), ko apstiprināja datoraprobācijā; pašreizējā ir 5.19.694 (`2c4ea8c`). Abām ir viens dzinējs un tāfele. Kļūdas gadījumā atceļ commit pēc `1110967` (`git revert`, apvienošanām `-m 1`) un push izvieto iepriekšējo kodu; `map-setups` ierakstu vecā būve neatpazīst, tāpēc pirms tam Google testa kontā atvieno sinhronizāciju.
+**Atgriešanās punkts:** 5.19.702 (commit kartītē `handover/integration.json`). Tā ir pirmā versija, kas kopīgajā adresē nodala Drive kopijas. Moduļu kods, ko apstiprināja datoraprobācijā, ir 5.19.682 (`de162fb`), bet **tās būvi šajā adresē vairs neizvieto**: tā lietotu publisko Drive kopiju. Kļūdas gadījumā atceļ konkrēto commit ar `git revert` un atstāj `ROUTE_DRIVE_SPACE` daļu ([GOOGLE-SYNC](GOOGLE-SYNC.md), 1a).
 
 **Atgriešana.** Pirms aprobācijas pietiek neizvietot: Studio un moduļu vides ir neskartas. Vienu moduli izņem ar `git revert -m 1 <commit>`. Dzinēju kopā ar tāfeli uz iepriekšējo stabilo 0.42.0 atgriež `node scripts/engine.mjs back` (`engine.lock.json` laukā `previous` ir abas kontrolsummas, abas būves ir privātajā krātuvē); pēc tam palaiž moduļu testus: testi, kas pārbauda jaunos režīmus, ar 0.42.0 neiziet, tāpēc atgriež arī pieņemšanas commit. 0.41.1 šeit neder: mācību materiāliem vajag vismaz 0.42.0.
 

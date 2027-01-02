@@ -17,9 +17,9 @@ function legacyPanel() {
         'Izmanto savu pilno v4 JSON rezerves kopiju. Vispirms aizver citas vadītāja cilnes. Esošos uzdevumus nepārraksta. Pārbaudes failā nav parakstīšanas atslēgu.'}</p>
         <label>${en ? 'Original RouteCheck backup' : 'Sākotnējā RouteCheck kopija'}<input type="file" id="legacy-file" accept=".json,application/json"></label>
         <h3 class="mt">${en ? 'From the old RouteCheck Google Drive copy' : 'No vecās RouteCheck Google Drive kopijas'}</h3>
-        <p class="muted">${en ? 'Sign in with the Google account used in RouteCheck and enter the old RouteCheck sync password. The copy is read and decrypted in this browser; it is not changed in Drive.' :
+        ${ROUTE_DRIVE_SPACE ? `<p class="notice">${en ? 'Off in this test environment: that copy holds real data.' : 'Šajā testa vidē izslēgts: tajā kopijā ir īstie dati.'}</p>` : `<p class="muted">${en ? 'Sign in with the Google account used in RouteCheck and enter the old RouteCheck sync password. The copy is read and decrypted in this browser; it is not changed in Drive.' :
         'Pieslēdzies ar Google kontu, ko lietoji RouteCheck, un ievadi veco RouteCheck sinhronizācijas paroli. Kopiju nolasa un atšifrē šajā pārlūkā; Drive tā netiek mainīta.'}</p>
-        ${ROUTE_DRIVE_SPACE ? `<p class="notice">${en ? 'Off in this test environment: that copy holds real data.' : 'Šajā testa vidē izslēgts: tajā kopijā ir īstie dati.'}</p>` : `<label>${en ? 'Old RouteCheck sync password' : 'Vecā RouteCheck sinhronizācijas parole'}<input type="password" id="legacy-drive-password" autocomplete="off"></label>
+        <label>${en ? 'Old RouteCheck sync password' : 'Vecā RouteCheck sinhronizācijas parole'}<input type="password" id="legacy-drive-password" autocomplete="off"></label>
         <button type="button" class="primary" id="legacy-drive">${en ? 'Load from Google Drive' : 'Ielādēt no Google Drive'}</button>`}
         <p id="legacy-status" role="status"></p></section>`;
 }

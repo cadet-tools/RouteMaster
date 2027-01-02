@@ -1,9 +1,26 @@
 {
-  "sites": { "family": { "ROUTE_MAP": "1", "ROUTE_PLAY_DEMO": "1", "ROUTE_TOOLS_DEMO": "1", "ROUTE_LAB": "1" } },
+  "sites": {
+    "family": {
+      "ROUTE_MAP": "1",
+      "ROUTE_PLAY_DEMO": "1",
+      "ROUTE_TOOLS_DEMO": "1",
+      "ROUTE_LAB": "1"
+    },
+    "space": {
+      "ROUTE_MAP": "1",
+      "ROUTE_TEST_SITE": "1",
+      "ROUTE_DRIVE_SPACE": "integration"
+    }
+  },
   "modules": {
     "Kopīgā būve": {
       "code": [],
-      "tests": { "family": ["family:url"], "master-modules": ["family:url"], "sync-modules": ["family:url"] }
+      "tests": {
+        "family": ["family:url"],
+        "master-modules": ["family:url"],
+        "sync-modules": ["family:url"],
+        "drive-space": ["space:url", "plain:url"]
+      }
     }
   }
 }

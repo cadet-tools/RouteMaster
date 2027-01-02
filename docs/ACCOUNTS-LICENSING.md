@@ -1,6 +1,6 @@
 # Konti, organizācijas un licences: projekts apstiprināšanai
 
-2027-01-01. **Statuss: PROJEKTS, nekas nav ieviests.** Licences netiek pārbaudītas, un neviena funkcija nav ierobežota. Ieviešanu sāk tikai pēc īpašnieka atbildēm 13. sadaļā. Aizstāj 2026-12-18 plānu (Git vēsturē).
+2027-01-02. **Statuss: PROJEKTS, nekas nav ieviests.** Licences netiek pārbaudītas, un neviena funkcija nav ierobežota. Ieviešanu sāk tikai pēc īpašnieka atbildēm 14. sadaļā. Aizstāj 2026-12-18 plānu (Git vēsturē).
 
 **Īpašnieka lēmums (2027-01-02):** RouteMaster un DRAYRAY ir pilnīgi neatkarīgi produkti. RouteMaster ir savs Worker, sava D1 datubāze, sava licencēšana un savs administratora panelis. Arhitektūras principi ir tie paši (**Cloudflare Worker + D1**, Google identitāte, parakstīta apliecība darbam bezsaistē, darba dati lietotāja Drive), bet kopīga koda, datubāzes, atslēgu vai izvietošanas nav.
 
@@ -47,6 +47,9 @@ flowchart LR
 | `seats` | `licence_id`, `user_id`, `assigned_at`, `released_at` | aktīvās vietas nepārsniedz `seats`; pārbauda vienā transakcijā |
 | `codes` | `code_hash`, licences nosacījumi, `expires_at`, `used_by`, `used_at` | vienreizējs; glabā tikai jaucējvērtību |
 | `trials` | `user_id`/`org_id`, `started_at`, `ends_at` | viens izmēģinājums kontam |
+| `beta_testers` | `id`, `user_id` (tukšs, līdz pirmo reizi pieslēdzas), `email`, `starts_at`, `ends_at`, `revoked_at`, `note` | tikai testa datubāzē; nav licence (9. sadaļa) |
+| `beta_grants` | `tester_id`, `kind` (`module`, `feature`), `name` | atļautie moduļi un jaunās funkcijas |
+| `beta_feedback` | `id`, `tester_id`, `module`, `version`, `kind`, `text`, `status`, `reply`, `created_at` | bez darba datiem |
 | `audit` | kas, ko, kad, iepriekš un tagad | tikai pievieno, nelabo |
 
 **Stāvokli nerēķina ar roku ievadītā laukā**, bet no datumiem: atsaukta → vēl nav sākusies → aktīva → pēctermiņš → beigusies. Ja der vairākas licences, spēkā ir augstākais plāns.
@@ -114,15 +117,42 @@ Apliecība: `{iss, aud:"routemaster", sub, org, plan, features, licence, iat, ex
 
 API: `POST /v1/session`, `GET /v1/me`, `POST /v1/certificate`, `/v1/trial`, `/v1/codes/redeem`, `/v1/tickets`, `/v1/org/…`, `/v1/admin/…`.
 
-## 9. Drošība un privātums
+## 9. Beta testētāji
+
+Īpašnieka prasība (2027-01-02). **Beta statuss nav licence:** tas ir citās tabulās un tikai testa vidē. Beta testētājam publiskajā versijā var nebūt licences, un maksājošs lietotājs testa vidē bez beta piekļuves netiek. Viena beigas vai anulēšana otru neskar.
+
+| Prasība | Risinājums |
+|---|---|
+| Individuāla piekļuve | Administrators ieraksta Google e-pastu. Pirmajā pieslēgšanās reizē piekļuvi piesaista konta `sub`; pēc tam e-pasta maiņa to nesabojā un cits konts to nepārņem. Katram savs ieraksts, nevis kopīga frāze |
+| Termiņš | `starts_at` un `ends_at`, pagarināms. Brīdinājums 7 dienas iepriekš |
+| Atļautie moduļi | Saraksts pa vienam: RouteMap Studio, RouteCards un RouteCheck, RouteGo, RoutePlay, RouteLab, RouteTools, RouteDemo, V2. Worker neatļauto moduļu lapas neizsniedz; izvēlnē tie nav redzami |
+| Jaunās funkcijas | Nosauktas pazīmes (`feature`), ko administrators ieslēdz atsevišķam testētājam vai visiem. Bez pazīmes funkcija nav redzama. Publiskajā versijā beta pazīmes nedarbojas |
+| Piekļuve testa videi | Testa Worker pirms lapas izsniegšanas pārbauda Google identitāti un beta ierakstu. Aizstāj šodienas kopīgo piekļuves frāzi; tā paliek automātiskajiem testiem un īpašniekam |
+| Atsauksmes | Poga «Atsauksme» katrā testa lapā: kļūda, ierosinājums vai jautājums. Pati pievieno moduli, versiju un ierīces veidu. Testētājs redz savu atsauksmju stāvokli un atbildi |
+| Anulēšana | Poga panelī ar iemeslu. Serveris stāvokli pārbauda katrā lapas ielādē, tāpēc iedarbojas uzreiz; atvērta vai bezsaistes lapa strādā ne ilgāk par beta apliecības termiņu (7 dienas) |
+
+**Panelis, sadaļa «Beta».** Testētāju saraksts ar termiņu, moduļiem un pēdējo apmeklējumu; pievienot, pagarināt, mainīt moduļus un funkcijas, anulēt; atsauksmes ar filtru pēc moduļa un stāvokļa (jauna, pieņemta, izlabota, noraidīta). Visas darbības nonāk žurnālā.
+
+**Dalībnieki testā.** Dalībniekam, kam beta testētājs iedod uzdevumu, Google kontu neprasa: izdotajā saitē ir atļauja tikai šim uzdevumam, un tā beidzas kopā ar testētāja piekļuvi. Šodien testa vidē arī dalībniekam jāievada kopīgā frāze.
+
+**Dati.**
+
+- Testa Worker, D1 un Drive mape ir savas; publiskās vides datus tās nelasa. Drive nodalīšana jau ir izstrādāta ([GOOGLE-SYNC](GOOGLE-SYNC.md), 1a).
+- Automātiskas datu pārnešanas starp vidēm nav. Ko testētājs izveido testā, tur arī paliek.
+- Kad termiņš beidzas, 14 dienas vēl var atvērt un eksportēt savus datus; anulēšana piekļuvi slēdz uzreiz. Šifrētā kopija paliek testētāja Drive.
+- Atsauksmē lūdz nerakstīt īstus vārdus. Ekrānattēlu pirmajā posmā nav, jo tajos var būt personas dati. Atsauksmi publiskajā GitHub žurnālā neievieto automātiski.
+
+API: `/v1/beta/me`, `/v1/beta/feedback`, `/v1/admin/beta/…`.
+
+## 10. Drošība un privātums
 
 - CORS tikai zināmajām adresēm; ātruma ierobežojums kodiem un sesijai; visi vaicājumi ar parametriem.
-- Noslēpumi tikai Cloudflare: parakstīšanas atslēga, HMAC noslēpums, administratoru saraksts. Repozitorijs ir publisks, tāpēc licenču servera kods var būt tajā vai privātā repozitorijā (11. sadaļa).
+- Noslēpumi tikai Cloudflare: parakstīšanas atslēga, HMAC noslēpums, administratoru saraksts. Repozitorijs ir publisks, tāpēc licenču servera kods var būt tajā vai privātā repozitorijā (14. sadaļa).
 - Neglabā IP adreses, ierīces pazīmes, dalībnieku datus.
 - Lietotājs var saņemt un izdzēst savu kontu; grāmatvedībai vajadzīgo glabā atsevišķi. Pirms ieslēgšanas jāatjauno privātuma politika un noteikumi.
 - D1 atjaunošana uz jebkuru brīdi: 30 dienas (maksas plāns); papildus nedēļas eksports.
 
-## 10. Testa un produkcijas vide, izmaksas
+## 11. Testa un produkcijas vide, izmaksas
 
 | | Tests | Produkcija |
 |---|---|---|
@@ -134,7 +164,7 @@ API: `POST /v1/session`, `GET /v1/me`, `POST /v1/certificate`, `/v1/trial`, `/v1
 
 Cloudflare Workers Paid ir 5 USD mēnesī kontam; tajā ietilpst 25 miljardi lasītu un 50 miljoni rakstītu rindu un 5 GB ([cenas](https://developers.cloudflare.com/d1/platform/pricing/)). Šim apjomam papildu izmaksas nav gaidāmas.
 
-## 11. Neatkarība no DRAYRAY
+## 12. Neatkarība no DRAYRAY
 
 | Daļa | RouteMaster |
 |---|---|
@@ -147,12 +177,13 @@ Viena produkta kļūda, apturēšana vai pārbūve otru neskar.
 
 **Nākotnes iespēja, tagad neko nebūvē.** Ja vajadzēs kopīgu administrēšanu, to var uzlikt virsū: atsevišķs panelis izsauc katra produkta administratora API ar katra produkta savām tiesībām. Tam pietiek, ka RouteMaster API ir ar versiju (`/v1/admin/…`) un dokumentēts. Datubāzes un licences paliek katram savas.
 
-## 12. Ieviešana pēc apstiprināšanas
+## 13. Ieviešana pēc apstiprināšanas
 
 | Posms | Saturs | Gatavs, kad |
 |---|---|---|
 | L1 | Worker, D1, identitāte, licences, kodi, izmēģinājumi, apliecība; tikai testā | testi: divkārša aktivizēšana, vietu robeža, svešs `aud`, termiņš, anulēšana, atslēgas maiņa |
 | L2 | Administratora panelis | īpašnieks izsniedz, pagarina un anulē testa licenci |
+| B1 | Beta testētāji: piekļuve testa videi pēc Google konta, moduļi, atsauksmes, paneļa sadaļa «Beta». Tikai pēc L1 un L2; no L3–L6 nav atkarīgs | divi testētāji ar dažādiem moduļiem; termiņa beigas; anulēšana; dalībnieks bez konta; publiskā vide nemainās |
 | L3 | `license.js`, plāns profilā, iestatījumi; `ENFORCE` izslēgts | neviena funkcija nemainās; bezsaiste 30 dienas ar pārbīdītu pulksteni |
 | L4 | Organizācijas, uzaicinājumi, vietas | divi vadītāji vienā organizācijā |
 | L5 | Apps Script atļauja (jauna `Code.gs`) | dalībnieku ceļš nemainīts |
@@ -160,7 +191,7 @@ Viena produkta kļūda, apturēšana vai pārbūve otru neskar.
 
 Atgriešanās: `ENFORCE` izslēgšana atver visas funkcijas bez jaunas lapas versijas; darba datus licences neskar.
 
-## 13. Jāizlemj īpašniekam
+## 14. Jāizlemj īpašniekam
 
 1. Vai 5. sadaļas funkciju sadalījums der? Īpaši: vai Drive sinhronizācija, kas šodien ir bez maksas, drīkst kļūt par Basic funkciju, vai paliek bez maksas?
 2. Izmēģinājums: 30 dienas ar visām Premium funkcijām (ieteikts)?
@@ -168,3 +199,5 @@ Atgriešanās: `ENFORCE` izslēgšana atver visas funkcijas bez jaunas lapas ver
 4. Termiņi un cenas; vai ir vajadzīga beztermiņa licence?
 5. Licenču servera kods: privātā repozitorijā (ieteikts) vai publiskajā?
 6. Pārejas periods esošajiem lietotājiem: 90 dienas (ieteikts)?
+7. Beta: vai atsauksmes pietiek redzēt panelī (ieteikts), vai vajag arī e-pasta ziņu par katru jaunu?
+8. Beta: pietiek ar ieslēgtiem moduļiem un funkcijām katram atsevišķi (ieteikts), vai vajag arī testētāju grupas?

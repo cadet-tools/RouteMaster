@@ -1,5 +1,15 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-02 · Drive kopiju nodalīšana vienā Google kontā (kopīgā integrācija)
+
+- **Īpašnieka lēmumi:** atsevišķu Google projektu neveido, kopīgā adrese lieto esošo klientu un CADET kontu; RouteMaster un DRAYRAY ir neatkarīgi produkti, katram savs Worker, D1, licencēšana un panelis.
+- **Nodalīts kodā:** testa kopijām sava slēptā mape un failu nosaukumi, ko 5.18.0 neatlasa; nosaukums ir šifrēšanas daļa; būve bez `ROUTE_DRIVE_SPACE` apstājas; vecās RouteCheck Drive kopijas ielāde testā izslēgta ([GOOGLE-SYNC](GOOGLE-SYNC.md), 1a). Publiskās būves uzvedība nav mainīta. Iepriekšējā dienā sagatavotais atsevišķais klients (`google-client.json`) izņemts.
+- **Atrasts risks:** 5.19.682 kopīgajā adresē lietotu publisko Drive kopiju, tāpēc atgriešanās punkts ir mainīts ([INTEGRATION-PLAN](INTEGRATION-PLAN.md)).
+- **RouteGo un RoutePlay:** pēdējie zaru commit `9b947d8` un `8e3c161` ir iekļauti; atšķiras tikai integrācijas papildinājumi (kartes ziemeļi, `updated` pārbaude).
+- **Testi:** jauns `drive-space`, palaists arī pret 5.18.0 būvi; `sync-modules` tagad iet arī izvietotajā adresē.
+- **Licencēšana:** [projekts](ACCOUNTS-LICENSING.md) pārrakstīts tikai RouteMaster, pielikta neatkarīga beta testētāju pārvaldība (9. sadaļa); nekas nav ieviests.
+- **Atvērts:** īsts Google starp datoru un telefonu (BLOĶĒTS, līdz klientam pievienota adrese).
+
 ## 2027-01-01 · Google sinhronizācija visiem moduļiem un licencēšanas projekts (kopīgā integrācija)
 
 - **Pamats paliek:** esošais OAuth, šifrētā Drive kopija un apvienošana der visiem moduļiem; otrs mehānisms nav veidots, Apps Script nav mainīts.

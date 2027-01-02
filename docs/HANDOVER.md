@@ -98,7 +98,7 @@ Visas piekļuves pieder īpašniekam, un viņš tās dod vai atņem katram atsev
 | Testa vides piekļuves frāze | kas testa vidi atver pārlūkā | Īpašnieks pasaka privāti |
 | Cloudflare un frāze izvietošanai | nevienam personīgi | Jau ir GitHub noslēpumos `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TEST_PHRASE`; pietiek ar push ([TEST-ENV](TEST-ENV.md)). Jaunam repozitorijam tos ievada īpašnieks |
 | Google Apps Script un OAuth klients | tikai servera izvietošanai | Dara īpašnieks ([APPS-SCRIPT](APPS-SCRIPT.md)) |
-| Atsevišķs Google testa projekts kopīgajai adresei un testa konts ([GOOGLE-SYNC](GOOGLE-SYNC.md)) | kas pārbauda Google Drive starp ierīcēm | Izveido un atļauj īpašnieks; savu personīgo kontu nelieto. Kamēr tā nav, Google daļas statuss ir BLOĶĒTS |
+| Kopīgā adrese publiskajā Google klientā un CADET konts testam ([GOOGLE-SYNC](GOOGLE-SYNC.md)) | kas pārbauda Google Drive starp ierīcēm | Izveido un atļauj īpašnieks; savu personīgo kontu nelieto. Kamēr tā nav, Google daļas statuss ir BLOĶĒTS |
 | Publicēšana (`main`) | – | Tikai ar īpašnieka atļauju ([RELEASE](RELEASE.md)) |
 
 **Iepriekšējā AI konta paroli, sarunu vai failus neprasa nekad:** tie nav vajadzīgi. Ko prasīt īpašniekam pirms sākuma: rakstīšanu `RouteMaster`; privāto repozitoriju (lasīt, bet dzinēja, V2 un tāfeles uzturētājam arī rakstīt); testa vides frāzi. Oficiālo apzīmējumu pakas nepublicē, kamēr nav skaidri lietošanas noteikumi ([MAP-SYMBOLS](MAP-SYMBOLS.md)).

@@ -65,7 +65,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 | Tēma | Tests |
 |---|---|
 | Serveris un drošība | `apps-script.cjs`, `server-grading.cjs`, `v5124-security.cjs`, `v5120-flow.cjs`, `v5131-auto.cjs` |
-| Sinhronizācija | `sync-merge.cjs` (bez pārlūka), `sync-devices.cjs`, `drive-sync.cjs`, `notices-devices.cjs`, `sync-modules.cjs` (būve ar visiem moduļiem; [GOOGLE-SYNC](docs/GOOGLE-SYNC.md)) |
+| Sinhronizācija | `sync-merge.cjs` (bez pārlūka), `sync-devices.cjs`, `drive-sync.cjs`, `notices-devices.cjs`, `sync-modules.cjs` (būve ar visiem moduļiem), `drive-space.cjs` (testa un publiskās vides nodalīšana; [GOOGLE-SYNC](docs/GOOGLE-SYNC.md)) |
 | Rezultāti un kopsavilkums | `result-status.cjs`, `v51210-flow.cjs`, `v5116-flow.cjs`, `v5117-flow.cjs` |
 | Paziņojumi un iesniegumi | `v5127-notices.cjs`, `intake-recovery.cjs`, `v5129-flow.cjs` |
 | Kartes | `map-integration.cjs`, `map-flow.cjs`, `map-to-grade.cjs`, `map-remote.cjs`, `map-group.cjs`, `map-calibrate.cjs`, `map-plan.cjs`, `map-under.cjs`, `map-replace.cjs`, `map-grid-area.cjs`, `map-grid-truth.cjs`, `map-print-plain.cjs`, `map-remarks.cjs`, `map-symbols.cjs`, `map-crop.cjs`, `map-small.cjs`, `map-print-hand.cjs`, `map-scales.cjs` un `map-printer-test.cjs` (tikai ar īsto dzinēju), `write-map-*.cjs`, `routemap-*.cjs` |
