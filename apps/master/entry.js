@@ -1280,7 +1280,7 @@ function startMaster() {
     // Workspace entry (RouteCheck pattern): Google or local before the instructor panel.
     // Participants never see it: their links open RouteWrite before Master starts.
     const entryChoice = () => routeDrive.entryChoice();
-    const chooseEntry = mode => routeDrive.chooseEntry(mode,!!main.querySelector('#entry-remember')?.checked);
+    const chooseEntry = mode => routeDrive.chooseEntry(mode,mode !== 'data' && !!main.querySelector('#entry-remember')?.checked);
     // After the choice, return to the tool that asked for it, otherwise to the overview.
     function leaveEntry() {
         const target = routeDrive.returnTarget();
@@ -1301,9 +1301,30 @@ function startMaster() {
     // after the choice the page that was asked for opens. Public pages (privacy, guide, about) never ask.
     const publicViews = new Set(['privacy', 'guide', 'about']);
     const showingEntry = view => view === 'account' || (!routeDrive.entered() && !publicViews.has((view || '').split('/')[0]));
+    // With licences (docs/ACCOUNTS-LICENSING.md) the first page asks who you are, not where the data is: it always stays on the device, and Drive is
+    // turned on afterwards. Without an account there is only the demonstration;
+    // if the licence server does not answer, the work that is already on this device still opens.
+    const withAccounts = () => typeof routeLicenceCard !== 'undefined' && !window.ROUTE_DEMO;
+    function accountPage(acc, chosen) {
+        const beta = !!window.ROUTE_BETA, signedIn = !!routeLicence.account(), returning = routeDrive.returnTarget();
+        return `<section class="card workspace-entry" aria-labelledby="entry-title">
+            <h1 id="entry-title">${t('Pieteikšanās RouteMaster','Sign in to RouteMaster')}</h1>
+            <p class="muted mt-s" id="entry-text">${beta ? t('Tu esi beta testētājs un jau esi pieslēdzies.','You are a beta tester and already signed in.') : t('Pieslēdzies ar Google kontu, kuram ir licence vai ar kuru sāksi izmēģinājumu.','Sign in with the Google account that has the licence or will start the trial.')}${returning ? ' ' + t('Pēc tam atvērsies','Then you will return to') + ' ' + (returning.includes('/routecards/') ? 'RouteCards' : 'RouteCheck') + '.' : ''}</p>
+            ${beta ? `<div class="workspace-entry-actions"><button type="button" class="primary" id="entry-account">${t('Turpināt','Continue')}</button></div>` : routeLicenceCard.entry()}
+            <div class="workspace-entry-actions" id="entry-actions">
+                ${!beta && acc.linked && acc.email ? `<button type="button" id="entry-recent">${t('Atvērt pēdējo Google Drive darba vidi','Open the last Google Drive workspace')}<small>${escape(acc.email)}</small></button>` : ''}
+                ${signedIn || beta ? '' : `<a class="button" href="demo/start.html" id="entry-demo">${t('Skatīt demonstrāciju','See the demo')}</a>`}
+            </div>
+            <div id="entry-drive" hidden>${routeDrive.panel(t)}</div>
+            <label class="check workspace-entry-remember"><input id="entry-remember" type="checkbox" ${!chosen || chosen.remember ? 'checked' : ''}>${t('Nākamreiz atvērt uzreiz','Open at once next time')}</label>
+            ${(chosen || acc.live) && !returning ? `<a class="button ghost" href="#overview">${t('Atpakaļ','Back')}</a>` : ''}
+            <p class="hint">${t('Dati glabājas šajā ierīcē. Sinhronizāciju ar savu Google Drive vari ieslēgt pēc tam Iestatījumos. Dalībniekiem nav jāpiesakās: viņi atver uzdevuma saiti vai QR.','Data is kept on this device. You can turn on sync with your Google Drive afterwards in Settings. Participants do not sign in; they open the task link or QR.')}</p>
+        </section>`;
+    }
     function entryPage() {
         const acc = routeDrive.account(), chosen = entryChoice();
         routeDrive.preload();
+        if (withAccounts()) return accountPage(acc, chosen);
         return `<section class="card workspace-entry" aria-labelledby="entry-title">
             <h1 id="entry-title">${t('Pieteikšanās RouteMaster','Sign in to RouteMaster')}</h1>
             <p class="muted mt-s">${t('Pieslēdzies ar Google vai turpini vietējā darba vidē.','Sign in with Google or continue in the local workspace.')}${routeDrive.returnTarget() ? ' ' + t('Pēc tam atvērsies','Then you will return to') + ' ' + (routeDrive.returnTarget().includes('/routecards/') ? 'RouteCards' : 'RouteCheck') + '.' : ''}</p>
@@ -1313,7 +1334,6 @@ function startMaster() {
                 ${acc.linked && acc.email ? `<button type="button" class="ghost" id="entry-recent">${t('Atvērt pēdējo Google darba vidi','Open last Google workspace')}<small>${escape(acc.email)}</small></button>` : ''}
             </div>
             <div id="entry-drive" hidden>${routeDrive.panel(t)}</div>
-            ${typeof routeLicenceCard === 'undefined' || window.ROUTE_DEMO ? '' : `<p><a href="demo/start.html" id="entry-demo">${t('Skatīt demonstrāciju bez konta','See the demo without an account')}</a></p>`}
             <label class="check workspace-entry-remember"><input id="entry-remember" type="checkbox" ${chosen?.remember ? 'checked' : ''}>${t('Atcerēties manu izvēli','Remember my choice')}</label>
             ${(chosen || acc.live) && !routeDrive.returnTarget() ? `<a class="button ghost" href="#overview">${t('Atpakaļ','Back')}</a>` : ''}
             <p class="hint">${t('Google: vadītāja dati šifrēti tavā Google Drive un pieejami citās tavās ierīcēs. Lokāli: dati paliek tikai šajā pārlūkā. Dalībniekiem nav jāpiesakās — viņi atver uzdevuma saiti vai QR.','Google: instructor data is encrypted in your Google Drive and available on your other devices. Local: data stays in this browser only. Participants do not sign in; they open the task link or QR.')}</p>
@@ -1714,10 +1734,10 @@ function startMaster() {
     });
 
     main.addEventListener('click', event => {
-        const entryButton = event.target.closest('#entry-google,#entry-recent,#entry-local');
+        const entryButton = event.target.closest('#entry-google,#entry-recent,#entry-local,#entry-account,#entry-data');
         if (entryButton) {
-            if (entryButton.id === 'entry-local') {
-                chooseEntry('local');
+            if (['entry-local','entry-account','entry-data'].includes(entryButton.id)) {
+                chooseEntry(entryButton.id === 'entry-data' ? 'data' : 'local');
                 if (routeDrive.account().live) routeDrive.run('off');
                 return leaveEntry();
             }
@@ -2095,6 +2115,7 @@ function startMaster() {
         if (event.key === 'route-suite:v1:master' || event.key?.startsWith('route-suite:v1:assignment:') || event.key?.startsWith('route-suite:v1:results:') || event.key?.startsWith('route-suite:v1:incidents:') || event.key?.startsWith('route-suite:v1:go-results:')) render();
     });
     render();
+    document.addEventListener('route-licence-enter', () => { chooseEntry('local'); leaveEntry(); });
     addEventListener('route-drive-change', () => {
         data = routeSuite.read('master') || {activities:[],groups:[],people:[],final:{}};
         applyTheme();

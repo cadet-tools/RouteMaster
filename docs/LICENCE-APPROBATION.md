@@ -25,7 +25,7 @@ Tikai kopīgajā testa vidē, ar izdomātiem datiem. Ap 40 minūtēm. Ja kas nei
 
 ## C. Beta testētājs un pēc tam licence (privātais konts)
 
-Lieto **jaunu pārlūka profilu**, kurā testa vide vēl nav lietota. Ierīcē ar agrākiem darbiem būs «Pārejas periods», nevis «Demonstrācija»: tā ir pareizi.
+Lieto **jaunu pārlūka profilu**, kurā testa vide vēl nav lietota. RouteMaster sākumā ir «Pieslēgties ar Google» un «Skatīt demonstrāciju»; lokālas ieejas bez konta nav.
 
 | Nr. | Dari | Jābūt |
 |---|---|---|
@@ -34,18 +34,18 @@ Lieto **jaunu pārlūka profilu**, kurā testa vide vēl nav lietota. Ierīcē a
 | C3 | Izveido grupu, kartīti, aktivitāti un izdod uzdevumu. Saiti atver citā telefonā | Dalībniekam neprasa ne frāzi, ne kontu |
 | C4 | Spied «TESTI · ATSAUKSME» lapas augšā un nosūti atsauksmi; panelī atbildi | Testētājs redz atbildi |
 | C5 | Panelī testētājam pie «Testa vide» spied «Apturēt», atver nākamo lapu; tad «Atsākt»; tad «Atsaukt» | «Beta piekļuve ir apturēta», pēc tam atkal atveras, pēc tam «atsaukta». Publiskās vides rinda nemainās |
-| C6 | Tajā pašā profilā ienāc ar frāzi. Panelī «Licences» → «Izsniegt kodu» uz 30 dienām. RouteMaster → Iestatījumi → «Licence» → pieslēdzies ar privāto kontu → «Man ir aktivizācijas kods» | «Licence» ar termiņu 30 dienas; panelī kods «Izmantots»; C3 darbi ir vietā; jaunu uzdevumu var izdot |
+| C6 | Tajā pašā profilā ienāc ar frāzi. Panelī «Licences» → «Izsniegt kodu» uz 30 dienām. RouteMaster sākumā pieslēdzies ar privāto kontu → «Man ir aktivizācijas kods» | «Licence» ar termiņu 30 dienas; panelī kods «Izmantots»; C3 darbi ir vietā; jaunu uzdevumu var izdot |
 | C7 | Izslēdz internetu, atver RouteMaster un izveido kartīti | Viss strādā; QR un saite izdodas, īsajam kodam vajag internetu |
 | C8 | Ieslēdz internetu. Panelī licenci «Apturēt», RouteMaster Iestatījumi → «Licence» → «Pārbaudīt licenci». Tad «Atsākt» un vēlreiz pārbaudi; tad «Atsaukt» | «Licence apturēta», tad atkal «Licence» ar to pašu termiņu, tad «Licence atsaukta»; dati, eksports un darbu saņemšana strādā; jaunu darbu neizdod |
 | C8a | Tajā pašā profilā savieno Google Drive, vispirms izvēloties citu kontu, tad privāto | Cits konts tiek atteikts ar paskaidrojumu; ar privāto prasa sinhronizācijas paroli |
-| C8b | Citā pārlūka profilā: Iestatījumi → «Licence» → pieslēdzies ar **CADET** kontu | «Īpašnieks», pilna piekļuve bez licences |
+| C8b | Citā pārlūka profilā: RouteMaster sākumā pieslēdzies ar **CADET** kontu | Uzreiz atveras RouteMaster, pie logo kronis «Īpašnieks» |
 | C9 | Panelis → «Žurnāls» | Visas darbības ar laiku |
 
 ## D. Demonstrācija un izmēģinājums
 
 | Nr. | Dari | Jābūt |
 |---|---|---|
-| D1 | Pieteikšanās lapā spied «Skatīt demonstrāciju bez konta» | Gatavs paraugs visos moduļos; augšā «DEMONSTRĀCIJA» |
+| D1 | Pieteikšanās lapā spied «Skatīt demonstrāciju» | Gatavs paraugs visos moduļos; augšā «DEMONSTRĀCIJA» |
 | D2 | Izmaini kaut ko, tad «Beigt demonstrāciju» | Savi darbi nav mainīti, parauga vairs nav |
 | D3 | Ar kontu bez licences: Iestatījumi → «Licence» → «Sākt izmēģinājumu» | Visas funkcijas tik dienu, cik noteikts panelī (Iestatījumi → «Mainīt ilgumu», sākumā 30); otrreiz sākt nevar, kamēr administrators neatļauj |
 

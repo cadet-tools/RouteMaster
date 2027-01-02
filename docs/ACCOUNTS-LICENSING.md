@@ -1,6 +1,6 @@
 # Konti, organizācijas un licences: projekts apstiprināšanai
 
-2027-01-02. **Statuss: APSTIPRINĀTS, uzbūvēts tikai testa vidē** (13. sadaļa); pārbaudes secība ir [LICENCE-APPROBATION](LICENCE-APPROBATION.md). Kopīgajā testa vidē jaunu darbu izveido un izdod ar licenci, izmēģinājumu, pārejas periodu vai beta piekļuvi. Publiskajā versijā nekā no tā nav, un ierobežojumus tur var ieslēgt tikai ar atsevišķu īpašnieka lēmumu. Organizācijas, cenas un automātiskus maksājumus pagaidām neievieš; 2., 3. un 4. sadaļā tie ir tikai kā vēlāka iespēja.
+2027-01-02. **Statuss: APSTIPRINĀTS, uzbūvēts tikai testa vidē** (13. sadaļa); pārbaudes secība ir [LICENCE-APPROBATION](LICENCE-APPROBATION.md). Kopīgajā testa vidē jaunu darbu izveido un izdod ar licenci, izmēģinājumu vai beta piekļuvi. Publiskajā versijā nekā no tā nav, un ierobežojumus tur var ieslēgt tikai ar atsevišķu īpašnieka lēmumu. Organizācijas, cenas un automātiskus maksājumus pagaidām neievieš; 2., 3. un 4. sadaļā tie ir tikai kā vēlāka iespēja.
 
 **Īpašnieka lēmums (2027-01-02):** RouteMaster un DRAYRAY ir pilnīgi neatkarīgi produkti. RouteMaster ir savs Worker, sava D1 datubāze, sava licencēšana un savs administratora panelis. Arhitektūras principi ir tie paši (**Cloudflare Worker + D1**, Google identitāte, parakstīta apliecība darbam bezsaistē, darba dati lietotāja Drive), bet kopīga koda, datubāzes, atslēgu vai izvietošanas nav.
 
@@ -13,7 +13,7 @@
 1. **Dalībniekam licenci nekad nevajag.** RouteWrite, RouteGo, RoutePlay un RouteLab izdotie uzdevumi, QR, īsie kodi un rezultātu saites strādā bez konta, arī pēc vadītāja licences beigām.
 2. **Datus nebloķē.** Bez licences vadītājs savus datus joprojām atver, saņem, pabeidz vērtēt, eksportē un sinhronizē. Apstājas tikai jauna darba sākšana un izdošana.
 3. **Serverī nav darba datu.** Tur ir konts, organizācija, licence un žurnāls; nav dalībnieku, karšu, uzdevumu vai rezultātu.
-4. **Kas šodien ir bez maksas, to klusi neatņem:** paziņojums un pārejas periods.
+4. **Visi sāk ar kontu:** pārejas perioda nav (īpašnieka lēmums 2027-01-02); agrākie dati ierīcē paliek.
 5. Dzinēju un moduļus nepārbūvē: klientā ir viens fails `apps/licence/licence.js` un jautājums `routeLicence.may(…)` darbības sākumā.
 
 ## 2. Uzbūve
@@ -99,7 +99,9 @@ Vadītājam vienmēr ir tieši viens no šiem stāvokļiem. Dalībnieku tie nesk
 
 **Demonstrācija (īpašnieks apstiprināja 2027-01-02)** ir adresē `RouteMaster/demo/`: tās pašas lapas vēlreiz (`scripts/demo-site.mjs`), kurās pirms visa cita ielādējas `apps/licence/demo/space.js`. Tas lapai dod savu krātuvi (prefikss `route-demo:`; arī datubāzēm un slēdzenēm) un neļauj nekam atstāt ierīci: nav servera, Google, failu un bezsaistes kopijas. Paraugs (`sample-lv.json`, `sample-en.json`) ir izveidots ar īstajām moduļu funkcijām (`scripts/demo-sample.cjs`): nodarbība ar divām grupām, karte, kartīte, septiņi novērtēti darbi, RouteGo un RoutePlay distances, RouteLab uzdevums. Augšā vienmēr ir «DEMONSTRĀCIJA» ar pogām «Sākt izmēģinājumu», «Sākt no jauna», «Beigt». Beidzot vai pēc 24 stundām paraugs pazūd; vadītāja dati tajā pašā pārlūkā paliek neskarti (`tests/demo.cjs`).
 
-**Kam dati jau ir.** Kas lietotni lieto jau šodien, pēc ieslēgšanas saņem pārejas periodu ar visām funkcijām, tad izvēlas izmēģinājumu vai licenci. Demonstrācijā esošus datus nepārslēdz.
+**Ieeja.** RouteMaster sākumā ir tikai «Pieslēgties ar Google» un demonstrācija; «Turpināt lokāli» nav. Pēc pieslēgšanās dati glabājas ierīcē, Drive sinhronizāciju ieslēdz atsevišķi. Ja licenču serveris neatbild, savus ierīces datus var atvērt arī tad. Cits pieteikšanās veids (paša rīka konts) vēlāk būs vēl viena rinda tabulā `identities`.
+
+**Kam dati jau ir.** Agrāks darbs licenci nedod: pieslēdzas ar Google un sāk izmēģinājumu vai lieto licenci. Dati paliek un ir eksportējami. Demonstrācijā esošus datus nepārslēdz.
 
 **Kartes avota uzraksti** paliek visiem, kā tagad. Iespēja tos izslēgt bija paredzēta atceltajam plānam; vieta kodā (`routeMapParticipant.marks({ texts })`) paliek.
 
@@ -128,7 +130,7 @@ Ja C līmeņa funkciju vajag aizsargāt stingrāk, tā jāpārceļ uz serveri va
 
 Apliecība: `{iss, aud:"routemaster", env, sub, state, owner, plan, features, licence, starts, ends, iat, exp}`, galvenē `kid`.
 
-- `exp` ir 30 dienas, bet nekad ilgāk par licenci, izmēģinājumu vai pāreju. `env` ir vide: testa apliecību publiskais serveris nepieņem un otrādi. Tiešsaistē to atjauno klusi reizi dienā: ierīce derīgo apliecību apmaina pret jaunu, tāpēc nav jāpieslēdzas no jauna un anulēšanu redz dienas laikā.
+- `exp` ir 30 dienas, bet nekad ilgāk par licenci vai izmēģinājumu. `env` ir vide: testa apliecību publiskais serveris nepieņem un otrādi. Tiešsaistē to atjauno klusi reizi dienā: ierīce derīgo apliecību apmaina pret jaunu, tāpēc nav jāpieslēdzas no jauna un anulēšanu redz dienas laikā.
 - Glabājas `route-suite:license:v1`, tikai šajā ierīcē: nav Drive, kopijā, uzdevumos un saitēs.
 - **Agrāk izsniegtas apliecības** (ar 14 dienu pēctermiņu): jaunais klients pēctermiņu neņem vērā un apliecību tiešsaistē uzreiz apmaina. Atlikušā robeža: ierīce ar **veco lapu un bez interneta** to var lietot līdz vecās apliecības beigām. Tas attiecas tikai uz testa vidi; publiski apliecību nav bijis.
 - **Atslēgas maiņa:** jaunas apliecības paraksta ar jauno atslēgu, vecās vēl 31 dienu der; nozagtu atslēgu (`REVOKED_KEYS`) serveris noraida uzreiz.
@@ -224,7 +226,7 @@ Viena produkta kļūda, apturēšana vai pārbūve otru neskar.
 | B2 | Izdota saite dalībniekam bez frāzes; 14 dienas datu eksportam pēc termiņa; brīdinājums 7 dienas iepriekš; «Atsauksme» moduļos | UZBŪVĒTS |
 | L4 | Organizācijas, uzaicinājumi, vietas | pagaidām neievieš |
 | L5 | Īso kodu servera atļauja, `Code.gs` V13 (6. sadaļa); publiskais serveris paliek V12 | UZBŪVĒTS |
-| L6 | Ieslēgšana ar pārejas periodu | atsevišķs īpašnieka lēmums |
+| L6 | Ieslēgšana publiskajā vidē | atsevišķs īpašnieka lēmums |
 
 Atgriešanās: būve ar `ROUTE_LICENCES=1` (tikai rāda stāvokli) atver visas funkcijas bez jaunas lapas versijas; darba datus licences neskar.
 
@@ -249,7 +251,7 @@ Stāvokļi no S18: *automātiski pārbaudīts* ir ar īstu servera kodu un datub
 | S11 | L3b, izmēģinājumi | automātiski pārbaudīts, izvietots testā | Ilgumu (1–365 dienas, noklusējums 30) maina Iestatījumos; sāktie nemainās; papildu izmēģinājums un pagarinājums personai. Demonstrācija nodalīta (`demo.cjs`) | 15. sadaļa, 4. jautājums |
 | S12 | B1, B2 | automātiski pārbaudīts, izvietots testā | Divas neatkarīgas atļaujas; moduļi un atsauksmes saglabāti; katra vide pieņem tikai savu (`licences.test.mjs`, `beta-entry.cjs`, `walk.mjs`) | 15. sadaļa, 1. jautājums |
 | S13 | B2, 1. | automātiski pārbaudīts, izvietots testā | Dalībnieku lapas licenci neielādē; izdotā saite atveras bez frāzes un pēc licences beigām | Īsts telefons |
-| S14 | 4., 5. | automātiski pārbaudīts, izvietots testā | Pēctermiņa nav serverī, klientā, panelī un testos; brīdinājumi 30, 7, 1; pāreja līdz 03.04.2027. un 14 dienas beta eksportam saglabātas | Brīdinājums redzams RouteMaster sākumā, citos moduļos ne |
+| S14 | 4., 5. | automātiski pārbaudīts, izvietots testā | Pēctermiņa nav serverī, klientā, panelī un testos; brīdinājumi 30, 7, 1; 14 dienas beta eksportam saglabātas. **Atkāpe:** 90 dienu pārejas periods izņemts pēc īpašnieka lēmuma 2027-01-02 | Brīdinājums redzams RouteMaster sākumā, citos moduļos ne |
 | S15 | L1, L5, 7. | automātiski pārbaudīts, izvietots testā | Apliecība ≤ 30 dienas un ≤ termiņš; atslēgu maiņa; vecās apliecības apmaina; atļauju robeža 6. sadaļā | Ierīce bez interneta atsaukšanu uzzina vēlāk (līdz 30 dienām) |
 | S16 | L2 | automātiski pārbaudīts, izvietots testā | Nakts kopija citā datubāzē ar īstu atjaunošanu; pirms 0005 kopija īstajā D1 izveidota, atjaunota un salīdzināta; neizdevusies kopija redzama Pārskatā | Pirmā nakts kopija (01:17 UTC) vēl nav bijusi; 15. sadaļa, 2. jautājums |
 | S17 | 13. | automātiski pārbaudīts | Visu moduļu testi, pilnā regresija, testi izvietotajā vidē ([WORK-LOG](WORK-LOG.md)) | Īsts Google, Drive, Access un telefoni: tikai īpašnieks |
@@ -265,7 +267,7 @@ Atsevišķa CONTROL faila RouteMaster nav: šo lomu pilda šī tabula, [WORK-LOG
 | Izmēģinājums | 30 dienas ar visām funkcijām, vienreiz Google kontam; atkārtot var tikai ar administratora atļauju |
 | Licences termiņš | Administrators nosaka brīvi, arī beztermiņa |
 | Pēc licences beigām | Drive sinhronizācija saviem datiem paliek |
-| Esošie lietotāji | 90 dienu pāreja ar visām funkcijām |
+| Esošie lietotāji | Pārejas perioda nav, visi sāk no jauna ar kontu (2027-01-02; aizstāj 90 dienu pāreju) |
 | Servera kods | Privātā repozitorijā |
 | Beta atsauksmes | Panelī, bez e-pasta |
 | Cena, organizācijas, automātiski maksājumi | Pagaidām neievieš |
@@ -289,4 +291,5 @@ Standarts nav mainīts. Līdz atbildei darbojas ailē «Tagad» rakstītais.
 | 3 | Vai lietotājs ar **apturētu** licenci drīkst sākt izmēģinājumu? | Nedrīkst | Atstāt tā |
 | 4 | S11: vai RouteMaster izmēģinājumam vajag arī lietošanas reižu limitu? | Ir tikai dienas; papildu reizi dod personai | Nevajag |
 | 5 | S14: vai brīdinājumu par beigām rādīt arī citos moduļos, ne tikai RouteMaster sākumā? | Tikai RouteMaster sākumā | Atstāt tā |
-| 6 | Pārejas periodā (līdz 03.04.2027.) apturēta vai atsaukta licence darbu neaptur, jo pāreja ir atsevišķa piekļuve | Tā strādā | Atstāt tā |
+| 6 | S14 tekstā vēl ir «90 dienu pārejas periods līdz 03.04.2027.», bet īpašnieks to 2027-01-02 atcēla | RouteMaster pārejas perioda nav | Īpašnieks to izņem nākamajā standarta redakcijā; to pašu failu ieliek abos repozitorijos |
+| 7 | S04 saka, ka Drive atļauja nav obligāta. Vai tā paliek? | Dati ir ierīcē, Drive ieslēdz pēc izvēles | Atstāt: bez ierīces kopijas rīks nestrādātu bez interneta |

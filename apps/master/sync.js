@@ -54,11 +54,11 @@ const routeDrive = (() => {
         if (state === 'ok' && lastCapture !== capture()) state = 'queued';
         const label = messages[state][+en()] + (state === 'ok' && m?.time ? ' · ' + new Date(m.time).toLocaleTimeString() : '');
         const google = live(s);
-        const badge = document.querySelector('.profile-workspace');
+        const badge = document.querySelector('.profile-workspace'), who = window.routeLicence && !window.ROUTE_DEMO ? routeLicence.account() : null;
         if (badge && (m || master)) {
-            badge.textContent = google ? 'Google' : tr('Lokāli','Local');
+            badge.textContent = google ? 'Google' : who ? tr('Konts','Account') : tr('Lokāli','Local');
             const button = badge.parentElement, name = master ? (routeSuite.read('master-profile') || tr('Iestatījumi','Settings')) : '';
-            const full = google ? 'Google · ' + s.email : tr('Vietējā darba vide','Local workspace');
+            const full = google ? 'Google · ' + s.email : who ? who.email : tr('Vietējā darba vide','Local workspace');
             if (master) { button.setAttribute('aria-label',name + ' · ' + full); button.setAttribute('data-tooltip',name + ' · ' + full); }
             const av = button.querySelector('.av');
             const pic = google && /^https:\/\/[\w.-]+\.googleusercontent\.com\//.test(s.pic || '') ? s.pic : '';
@@ -230,9 +230,10 @@ const routeDrive = (() => {
     addEventListener('resize',() => { const pop = document.querySelector('.route-cloud-pop'), b = document.querySelector('.route-cloud'); if (pop && b) cloudPlace(pop,b); });
     addEventListener('hashchange',cloudClose);
     // Workspace entry choice (RouteCheck pattern) shared by Master, RouteCards and RouteCheck in this tab.
+    // Where licences are used, «local» alone is not enough: it needs an account on this device. «data» is the way in while the licence server is away.
     const entryKey = 'route-suite:entry';
     function entryChoice() {
-        const parse = store => { try { const v = JSON.parse(store.getItem(entryKey) || 'null'); return ['google','local'].includes(v?.mode) ? v : null; } catch { return null; } };
+        const parse = store => { try { const v = JSON.parse(store.getItem(entryKey) || 'null'); return ['google','local','data'].includes(v?.mode) && !(v.mode === 'local' && window.routeLicence && !window.ROUTE_DEMO && !routeLicence.account()) ? v : null; } catch { return null; } };
         return parse(sessionStorage) || (parse(localStorage)?.remember ? parse(localStorage) : null);
     }
     function chooseEntry(mode,remember) {
@@ -241,7 +242,8 @@ const routeDrive = (() => {
         if (remember) localStorage.setItem(entryKey,value); else localStorage.removeItem(entryKey);
     }
     function clearEntry() { sessionStorage.removeItem(entryKey); localStorage.removeItem(entryKey); }
-    const entered = () => !!entryChoice() || live(session());
+    // A beta tester has already signed in at the door of the test environment, also in the days for taking the data after the end.
+    const entered = () => !!entryChoice() || live(session()) || !!window.ROUTE_BETA;
     let gated = false;
     // Instructor tools opened directly ask for the workspace first; participant views never do.
     function gate(instructor) {
