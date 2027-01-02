@@ -2,7 +2,7 @@
   "module": "Kopīgā integrācija",
   "repository": "cadet-tools/RouteMaster",
   "branch": "integration/2027-01",
-  "commit": "2ef02da",
+  "commit": "a4419de",
   "pr": "nav; `main` ir atsevišķs īpašnieka lēmums",
   "engine": "0.43.0",
   "dependsOn": [
