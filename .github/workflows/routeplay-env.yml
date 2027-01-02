@@ -66,7 +66,7 @@ jobs:
   # Safari dzinējs (WebKit) un Firefox serverī: tas nav īsts telefons. Izvietošanu neaptur, bet kļūda ir redzama.
   browsers:
     needs: deploy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Playwright WebKit un Firefox jaunākai Ubuntu vēl nedod
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -93,7 +93,7 @@ jobs:
           TEST_BROWSER: ${{ matrix.browser }}
           GO_WAIT: '40000'
         run: |
-          npm install --no-save --no-package-lock playwright@1.58.2
+          npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install --with-deps "$TEST_BROWSER"
           (cd "$RUNNER_TEMP/site" && exec python3 -m http.server 3036 --bind 127.0.0.1 >/dev/null 2>&1) &
           sleep 2
