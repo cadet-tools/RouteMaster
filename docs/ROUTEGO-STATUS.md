@@ -342,3 +342,5 @@ Standarts un RouteMaster tabula S01–S18 ir integrācijas zarā: [ACCOUNTS-LICE
 2. Ja serveris, izdodot distanci, nedeva iesūtni (nav interneta, nav atļaujas), distanci izdeva, bet vadītājs neuzzināja, ka rezultātu internetā nenosūtīs. Tagad tas ir rakstīts pie izdotās versijas.
 
 **Atlikušās robežas:** jau izdotai distancei jaunu īso kodu bez derīgas licences serveris nedod (S14 to neprasa, QR un saite strādā; garai distancei ir vairāki QR). Tas ir īpašnieka apstiprinātais modelis, tāpēc nemainīts. Īsts Google, licenču serveris un telefoni nav pārbaudīti.
+
+Koplietotā telefonā dalībnieks pēc finiša savu distanci (vārdu, atzīmes) nevar izdzēst ar pogu; to dara pārlūka iestatījumos (atrada RoutePlay, kods kopīgs: `run/session.js`). Neviens to tagad nemaina; labot pēc aprobācijas, ja īpašnieks to vēlas.
