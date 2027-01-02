@@ -11,7 +11,7 @@ const instructorBackup = (() => {
     const courses = /^go-(course|issue|results|preset):[\w-]{1,100}$/;
     // Own coordinate readers and print profiles of RouteMap Studio (apps/map/setups.js); the engine cleans every item again when they are read.
     const setups = item => item && Number.isSafeInteger(item.v) && item.v > 0 && [item.readers,item.presets].every(list => Array.isArray(list) && list.length <= 200 && list.every(x => x && typeof x === 'object' && /^[\w-]{1,60}$/.test(x.id)));
-    const encoder = new TextEncoder();
+    const encoder = new TextEncoder(), ownerMark = 'route-suite:license:owner';
     const marker = encoder.encode('RouteMaster-instructors-v1\n');
     const permitted = key => {
         if (workspace.test(key)) return true;
@@ -85,6 +85,8 @@ const instructorBackup = (() => {
     async function download(password) {
         const entries = keys().map(key => [key,localStorage.getItem(key)]);
         for (const [key,raw] of entries) validate(key,raw);
+        // Where there are accounts, the copy says whose it is (docs/ACCOUNTS-LICENSING.md, section 5).
+        if (window.routeLicence?.me()) entries.push([ownerMark,JSON.stringify(routeLicence.me())]);
         const salt = crypto.getRandomValues(new Uint8Array(16));
         const iv = crypto.getRandomValues(new Uint8Array(12));
         const key = await keyFor(password,salt);
@@ -104,6 +106,8 @@ const instructorBackup = (() => {
         const plain = await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(16,28),additionalData:marker},key,data.slice(28));
         const entries = JSON.parse(new TextDecoder().decode(plain));
         if (!Array.isArray(entries) || !entries.length) throw Error();
+        const mark = entries.findIndex(x => x?.[0] === ownerMark);
+        if (mark >= 0) { const [,from] = entries.splice(mark,1)[0]; if (window.routeLicence && !routeLicence.same(JSON.parse(from),routeLicence.me())) throw Error('other'); }
         for (const [key,raw] of entries) validate(key,raw);
         if (hasWork()) throw Error('occupied');
         const undo = new Map();

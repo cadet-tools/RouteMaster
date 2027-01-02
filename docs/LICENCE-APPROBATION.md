@@ -35,7 +35,7 @@ Lieto **jaunu pārlūka profilu**, kurā testa vide vēl nav lietota. RouteMaste
 | C4 | Spied «TESTI · ATSAUKSME» lapas augšā un nosūti atsauksmi; panelī atbildi | Testētājs redz atbildi |
 | C5 | Panelī testētājam pie «Testa vide» spied «Apturēt», atver nākamo lapu; tad «Atsākt»; tad «Atsaukt» | «Beta piekļuve ir apturēta», pēc tam atkal atveras, pēc tam «atsaukta». Publiskās vides rinda nemainās |
 | C6 | Tajā pašā profilā ienāc ar frāzi. Panelī «Licences» → «Izsniegt kodu» uz 30 dienām. RouteMaster sākumā pieslēdzies ar privāto kontu → «Man ir aktivizācijas kods» | «Licence» ar termiņu 30 dienas; panelī kods «Izmantots»; C3 darbi ir vietā; jaunu uzdevumu var izdot |
-| C7 | Izslēdz internetu, atver RouteMaster un izveido kartīti | Viss strādā; QR un saite izdodas, īsajam kodam vajag internetu |
+| C7 | Izslēdz internetu, atver RouteMaster un izveido kartīti | Viss strādā; QR un saite izdodas, īsajam kodam vajag internetu. Iestatījumos pie «Bez interneta» datums pēc 5 dienām |
 | C8 | Ieslēdz internetu. Panelī licenci «Apturēt», RouteMaster Iestatījumi → «Konts un licence» → «Pārbaudīt licenci». Tad «Atsākt» un vēlreiz pārbaudi; tad «Atsaukt» | «Licence apturēta», tad atkal «Licence» ar to pašu termiņu, tad «Licence atsaukta»; dati, eksports un darbu saņemšana strādā; jaunu darbu neizdod |
 | C8a | Tajā pašā profilā savieno Google Drive, vispirms izvēloties citu kontu, tad privāto | Cits konts tiek atteikts ar paskaidrojumu; ar privāto prasa sinhronizācijas paroli |
 | C8b | Citā pārlūka profilā: RouteMaster sākumā pieslēdzies ar **CADET** kontu | Uzreiz atveras RouteMaster, pie logo kronis «Īpašnieks» |
@@ -48,6 +48,9 @@ Lieto **jaunu pārlūka profilu**, kurā testa vide vēl nav lietota. RouteMaste
 | D1 | Pieteikšanās lapā spied «Skatīt demonstrāciju» | Gatavs paraugs visos moduļos; augšā «DEMONSTRĀCIJA» |
 | D2 | Izmaini kaut ko, tad «Beigt demonstrāciju» | Savi darbi nav mainīti, parauga vairs nav |
 | D3 | RouteMaster sākumā pieslēdzies ar kontu bez licences → «Sākt izmēģinājumu» | Visas funkcijas tik dienu, cik noteikts panelī (Iestatījumi → «Mainīt ilgumu», sākumā 30); otrreiz sākt nevar, kamēr administrators neatļauj |
+| D3a | Ar kontu, kam nekad nav bijis licences vai izmēģinājuma, atver arī tiešas adreses: `…/RouteMaster/routecards/?view=editor`, `…/routemap/` | Visur atgriežas pieteikšanās lapa; iekšā netiek, kartīti izveidot nevar |
+| D3b | Ar pirmo kontu izveido grupu. «Mainīt kontu» → otrs konts. Pēc tam atpakaļ uz pirmo | Otrs konts pirmā darbus neredz; pirmajam viss ir vietā |
+| D3c | Google poga pieteikšanās lapā gaišā un tumšā izskatā, datorā un telefonā | Visā kartes platumā, bez balta taisnstūra |
 
 ## E. Google Drive datorā un telefonā
 

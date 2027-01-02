@@ -4,7 +4,9 @@
 // This is a fair door, not a lock: the page runs in the leader's own browser. What the server gives out is checked by the server.
 window.routeLicence = (() => {
     // Only this device: not in Drive, backups, tasks or links.
-    const key = 'route-suite:license:v1', api = '/licences/v1/', DAY = 864e5;
+    const key = 'route-suite:license:v1', ownerKey = 'route-suite:license:owner', moveKey = 'route-suite:license:move', api = '/licences/v1/', DAY = 864e5;
+    // Without internet a certificate works this many days; then the device has to ask the server once (the owner's decision, 2027-01-02).
+    const OFFLINE = 5 * 86400;
     const ENFORCE = false /* ROUTE_LICENCE_ENFORCE */;
     // A certificate belongs to one environment (standard S02, S03). Today only test builds have licences; a public build would say `public` here.
     const PLACE = 'test';
@@ -16,9 +18,6 @@ window.routeLicence = (() => {
     const bytes = text => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), part = text => JSON.parse(new TextDecoder().decode(bytes(text)));
     const rsa = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
     const signed = async (certificate, jwk) => { try { const [head, body, signature] = certificate.split('.'); return part(head).kid === jwk.kid && await crypto.subtle.verify(rsa, await crypto.subtle.importKey('jwk', jwk, rsa, false, ['verify']), bytes(signature), new TextEncoder().encode(head + '.' + body)); } catch { return false; } };
-
-    // Is there own work on this device already?
-    const hasWork = () => { try { return Object.keys(localStorage).some(k => /^route-suite:v1:(map|map-pub|go-course|lab-lead):/.test(k) || k === 'route-suite:v1:master' && ['activities', 'groups', 'people'].some(x => read(k)?.[x]?.length) || /^routemaster:route(cards|check):.*workspace$/.test(k) && Object.values(read(k)?.tasks || {}).some(x => x?.published)); } catch { return false; } };
 
     let forged = false;
     const saved = () => { const v = read(key); return v && v.claims && typeof v.certificate === 'string' && v.jwk ? v : null; };
@@ -37,17 +36,35 @@ window.routeLicence = (() => {
     function licence() {
         const v = saved();
         if (!v) return { kind: 'demo', full: false, ends: null };
-        const c = v.claims, now = clock(v) / 1000, base = { email: v.email, ends: c.ends ?? null, starts: c.starts ?? null, owner: c.owner === true, trial_days: c.trial_days || 30, checked: v.checked, can_try: c.can_try === true };
+        const c = v.claims, now = clock(v) / 1000, base = { email: v.email, ends: c.ends ?? null, starts: c.starts ?? null, owner: c.owner === true, trial_days: c.trial_days || 30, offline: Math.min(c.exp, c.iat + OFFLINE), checked: v.checked, can_try: c.can_try === true };
         if (forged || v.refused || c.env && c.env !== PLACE) return { ...base, kind: 'check', full: false };
         if (!['licence', 'trial'].includes(c.state)) return { ...base, kind: ['ended', 'waiting', 'suspended', 'revoked'].includes(c.state) ? c.state : 'demo', full: false };
         // No extra days: the work stops being new on the day the term says (S14).
         if (c.ends !== null && now >= c.ends) return { ...base, kind: 'ended', full: false };
-        if (now >= c.exp) return { ...base, kind: 'check', full: false };
+        if (now >= base.offline) return { ...base, kind: 'check', full: false };
         return { ...base, kind: c.state, full: true };
     }
     // One licence opens the whole family today. A smaller plan would be another list in the same place of the certificate.
     const allows = feature => { const s = state(); return !ENFORCE || s.full && (() => { const list = window.ROUTE_BETA && !ROUTE_BETA.ended ? ['*'] : saved()?.claims.features || ['*']; return list.includes('*') || list.includes(feature); })(); };
     const may = feature => { if (allows(feature)) return true; ask(); return false; };
+
+    // ---- Whose work is on this device. The work belongs to an account: another account in the same browser does not see it and cannot go on with it
+    // (card.js puts it aside). Without a licence, a trial or a beta access there was never any own work, so such an account stays at the door.
+    const me = () => { if (window.ROUTE_BETA) return { id: ROUTE_BETA.owner || 'beta', who: '' }; const v = saved(); return v && !forged ? { id: v.claims.sub, who: v.who || '' } : null; };
+    const ROUTE_BETA_ID = () => window.ROUTE_BETA?.owner || '';
+    const same = (a, b) => !!a && !!b && (!!a.id && a.id === b.id || !!a.who && a.who === b.who);
+    const owner = () => read(ownerKey);
+    // Work from before the accounts goes to the first one that enters, except when its Google Drive says whose it is.
+    const unnamed = () => { const drive = read('route-suite:drive:v1')?.owner; return drive ? { id: '', who: drive } : null; };
+    const entitled = () => !!window.ROUTE_DEMO || !!me() && state().kind !== 'demo';
+    // `here`: the account whose work this page has read.
+    let here = null;
+    function inside() {
+        if (window.ROUTE_DEMO) return true; if (!entitled() || read(moveKey)) return false;
+        const now = me(), has = owner() || unnamed(); if (has && !same(has, now) && (owner() || now.who)) return false;
+        // A certificate from before the standard names the Google account; it is exchanged first, so that the mark holds the lasting name.
+        if (!owner() && (ROUTE_BETA_ID() || saved()?.claims.env)) try { localStorage.setItem(ownerKey, JSON.stringify(now)); } catch { } here ||= owner() || now; return true;
+    }
 
     async function request(path, body, token = '') {
         let r, out; try { r = await fetch(api + path, { method: body ? 'POST' : 'GET', cache: 'no-store', headers: { ...(token && { authorization: 'Bearer ' + token }) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(15000) }); out = await r.json(); } catch { throw Error('offline'); }
@@ -80,15 +97,15 @@ window.routeLicence = (() => {
     let asking = null;
     async function permit() {
         const s = state(); if (!s.full) localStorage.removeItem(passKey); if (!ENFORCE || !s.full || window.ROUTE_DEMO) return null; if (s.kind === 'beta') return ROUTE_BETA.ticket || null;
-        const v = saved(), owner = v?.claims.sub, have = read(passKey), good = have?.owner === owner && have.ends * 1000 > Date.now() + 6e4; if (good && Date.now() - have.at < DAY) return have.ticket;
-        try { const made = await (asking ||= request('ticket', { certificate: v.certificate }).finally(() => { asking = null; })); localStorage.setItem(passKey, JSON.stringify({ ...made, owner, at: Date.now() })); return made.ticket; }
+        const v = saved(), holder = v?.claims.sub, have = read(passKey), good = have?.owner === holder && have.ends * 1000 > Date.now() + 6e4; if (good && Date.now() - have.at < DAY) return have.ticket;
+        try { const made = await (asking ||= request('ticket', { certificate: v.certificate }).finally(() => { asking = null; })); localStorage.setItem(passKey, JSON.stringify({ ...made, owner: holder, at: Date.now() })); return made.ticket; }
         catch (error) { if (['no-licence', 'sign-in'].includes(error.message)) { localStorage.removeItem(passKey); return null; } return good ? have.ticket : null; }
     }
 
     // Short words for every state; the settings page and the question use the same ones.
     function words(s = state()) {
         if (s.kind === 'beta') return [tr('Beta testētājs', 'Beta tester'), tr('Visas funkcijas tavos moduļos', 'All functions in your modules') + (s.ends ? tr(' līdz ', ' until ') + day(s.ends) : '') + '.'];
-        if (s.kind === 'check') return [tr('Licence jāpārbauda', 'Licence check needed'), tr('Pieslēdzies internetam un pārbaudi licenci.', 'Connect to the internet and check the licence.')];
+        if (s.kind === 'check') return [tr('Licence jāpārbauda', 'Licence check needed'), tr('Bez interneta var strādāt 5 dienas. Pieslēdzies internetam un pārbaudi licenci; līdz tam jaunu darbu izveidot un izdot nevar.', 'You can work without internet for 5 days. Connect to the internet and check the licence; until then new work cannot be made or issued.')];
         if (s.kind === 'licence') return s.owner ? [tr('Īpašnieks', 'Owner'), tr('Pilna piekļuve bez licences.', 'Full access without a licence.')] : [tr('Licence', 'Licence'), s.ends === null ? tr('Beztermiņa.', 'No end.') : tr('Derīga līdz ', 'Valid until ') + day(s.ends) + '.'];
         if (s.kind === 'trial') return [tr('Izmēģinājums', 'Trial'), tr('Visas funkcijas līdz ', 'All functions until ') + day(s.ends) + '.'];
         const rest = tr('Tavi dati, eksports, sinhronizācija un jau izdotie uzdevumi paliek pieejami. Jaunu darbu izveidot un izdot nevar.', 'Your data, export, sync and work already issued stay available. New work cannot be made or issued.');
@@ -150,12 +167,21 @@ window.routeLicence = (() => {
         if (button.getAttribute('aria-label') !== text) button.setAttribute('aria-label', text);
     }
     const style = document.createElement('style');
-    style.textContent = '.workspace-entry:has(#licence #entry-account) :is(#entry-text,#entry-demo,#entry-data){display:none}.workspace-entry #licence{margin-top:1rem}dialog.route-licence{max-width:min(30rem,calc(100vw - 2rem));box-sizing:border-box;margin:auto;padding:1.25rem;border:1px solid var(--line,#8886);border-radius:12px;background:var(--card,var(--panel,var(--surface,Canvas)));color:var(--ink,var(--text,CanvasText))}dialog.route-licence::backdrop{background:#0008}dialog.route-licence h2{margin:0 0 .5rem;font-size:1.15rem}dialog.route-licence p{margin:.5rem 0}dialog.route-licence .row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}dialog.route-licence .primary{background:var(--accent,#2e6b45);border-color:transparent;color:var(--accent-ink,#fff)}dialog.route-licence [role=status]:empty{display:none}.route-sign{flex:none;display:flex;align-items:center}.route-sign>button{all:unset;box-sizing:border-box;position:relative;display:grid;place-items:center;width:26px;height:26px;border:1px solid transparent;border-radius:50%;cursor:pointer}.route-sign>button::after{content:"";position:absolute;inset:-9px -5px}.route-sign>button:focus-visible{outline:3px solid var(--accent,#2e6b45);outline-offset:2px}.route-sign.small{position:absolute;z-index:1}.route-sign.small>button{width:18px;height:18px;box-shadow:0 0 0 2px var(--card,var(--panel,var(--surface,Canvas)))}.route-sign.small>button::after{inset:-5px -7px -9px -3px}.route-sign.small svg{width:11px;height:11px;stroke-width:2.4}.route-sign.demo.small>button{background:var(--card,var(--panel,var(--surface,Canvas)))}.route-sign svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.route-sign.beta>button{background:#9a3412;color:#fff}.route-sign.owner>button{background:#1e3a8a;color:#fff}.route-sign.trial>button{background:#fbeccb;color:#7a4b00;border-color:#e4c57f}.route-sign.demo>button{color:var(--muted,inherit);border-color:currentColor}.route-sign:is(.off,.check)>button{background:#fbe3e0;color:#9b1c1c;border-color:#eeb4ad}.route-sign>div{position:fixed;z-index:10000;box-sizing:border-box;padding:.75rem .9rem;border:1px solid var(--line,#8886);border-radius:10px;background:var(--card,var(--panel,var(--surface,Canvas)));color:var(--ink,var(--text,CanvasText));box-shadow:0 6px 24px #0004;font-size:.9rem;line-height:1.4;text-align:left}.route-sign>div::before{content:"";position:absolute;inset:-8px 0 auto;height:8px}.route-sign>div[hidden]{display:none}.route-sign p{margin:.3rem 0 0}.route-sign .btn{margin-top:.6rem}@media print{.route-sign{display:none}}#licence-code{margin-top:.75rem}#licence-code summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:3px}#licence-code form{align-items:end}#licence-code label{margin:0;flex:1 1 16rem;max-width:24rem}.licence-list{display:grid;gap:.25rem;margin:0}.licence-list>div{display:flex;flex-wrap:wrap;gap:0 .75rem}.licence-list dt{color:var(--muted,inherit);min-width:9rem}.licence-list dd{margin:0;overflow-wrap:anywhere}';
+    style.textContent = '.workspace-entry:has(#licence #licence-switch) #entry-text,.workspace-entry:has(#licence #entry-account) #entry-demo{display:none}#licence-google{color-scheme:light;min-height:44px;max-width:400px}.workspace-entry #licence{margin-top:1rem}dialog.route-licence{max-width:min(30rem,calc(100vw - 2rem));box-sizing:border-box;margin:auto;padding:1.25rem;border:1px solid var(--line,#8886);border-radius:12px;background:var(--card,var(--panel,var(--surface,Canvas)));color:var(--ink,var(--text,CanvasText))}dialog.route-licence::backdrop{background:#0008}dialog.route-licence h2{margin:0 0 .5rem;font-size:1.15rem}dialog.route-licence p{margin:.5rem 0}dialog.route-licence .row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}dialog.route-licence .primary{background:var(--accent,#2e6b45);border-color:transparent;color:var(--accent-ink,#fff)}dialog.route-licence [role=status]:empty{display:none}.route-sign{flex:none;display:flex;align-items:center}.route-sign>button{all:unset;box-sizing:border-box;position:relative;display:grid;place-items:center;width:26px;height:26px;border:1px solid transparent;border-radius:50%;cursor:pointer}.route-sign>button::after{content:"";position:absolute;inset:-9px -5px}.route-sign>button:focus-visible{outline:3px solid var(--accent,#2e6b45);outline-offset:2px}.route-sign.small{position:absolute;z-index:1}.route-sign.small>button{width:18px;height:18px;box-shadow:0 0 0 2px var(--card,var(--panel,var(--surface,Canvas)))}.route-sign.small>button::after{inset:-5px -7px -9px -3px}.route-sign.small svg{width:11px;height:11px;stroke-width:2.4}.route-sign.demo.small>button{background:var(--card,var(--panel,var(--surface,Canvas)))}.route-sign svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.route-sign.beta>button{background:#9a3412;color:#fff}.route-sign.owner>button{background:#1e3a8a;color:#fff}.route-sign.trial>button{background:#fbeccb;color:#7a4b00;border-color:#e4c57f}.route-sign.demo>button{color:var(--muted,inherit);border-color:currentColor}.route-sign:is(.off,.check)>button{background:#fbe3e0;color:#9b1c1c;border-color:#eeb4ad}.route-sign>div{position:fixed;z-index:10000;box-sizing:border-box;padding:.75rem .9rem;border:1px solid var(--line,#8886);border-radius:10px;background:var(--card,var(--panel,var(--surface,Canvas)));color:var(--ink,var(--text,CanvasText));box-shadow:0 6px 24px #0004;font-size:.9rem;line-height:1.4;text-align:left}.route-sign>div::before{content:"";position:absolute;inset:-8px 0 auto;height:8px}.route-sign>div[hidden]{display:none}.route-sign p{margin:.3rem 0 0}.route-sign .btn{margin-top:.6rem}@media print{.route-sign{display:none}}#licence-code{margin-top:.75rem}#licence-code summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:3px}#licence-code form{align-items:end}#licence-code label{margin:0;flex:1 1 16rem;max-width:24rem}.licence-list{display:grid;gap:.25rem;margin:0}.licence-list>div{display:flex;flex-wrap:wrap;gap:0 .75rem}.licence-list dt{color:var(--muted,inherit);min-width:9rem}.licence-list dd{margin:0;overflow-wrap:anywhere}';
     document.head.append(style);
     // A module may draw its whole header again, so the sign looks after itself, at most a few times a second.
     const signLater = () => { let soon = 0; const later = () => { soon ||= setTimeout(() => { soon = 0; sign(); }, 120); }; sign(); new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['lang'] }); listeners.push(sign); addEventListener('resize', later); setInterval(sign, 6e4); };
     if (document.readyState === 'loading') addEventListener('DOMContentLoaded', signLater); else signLater();
     if (!window.ROUTE_DEMO) { check(); setTimeout(() => renew().then(permit), 3000); setInterval(() => { check(); renew(); }, 36e5); }
-    addEventListener('storage', event => { if (event.key === key) { forged = false; check(); changed(); } });
-    return { state, allows, may, words, request, keep, renew, permit, forget, account, whoIs, part, day, esc, tr, enforced: ENFORCE, hasWork, onchange: f => listeners.push(f) };
+    // The leader modules open only for somebody who may be inside; RouteCards and RouteCheck ask through sync.js, because participants use some of their pages.
+    const module = location.href.startsWith(home) ? location.href.slice(home.length).match(/^(routemap|routego|routelab-lead)\//)?.[1] : '';
+    const guard = () => { if (!module || inside()) return; document.documentElement.style.visibility = 'hidden'; const to = new URL(home); to.searchParams.set('return', location.href.slice(home.length)); to.hash = '#account'; location.replace(to); };
+    guard(); listeners.push(guard);
+    // Another tab signed out or another account came in: what is open here must not write into the work of somebody else.
+    addEventListener('storage', event => {
+        if (![key, ownerKey, moveKey].includes(event.key)) return; const was = here; if (event.key === key) { forged = false; check(); changed(); }
+        if (!was || inside() && same(owner(), was)) return; Storage.prototype.setItem = () => { }; location.reload();
+    });
+    addEventListener('online', () => { if (state().kind === 'check') renew(); });
+    return { state, allows, may, words, request, keep, renew, permit, forget, account, whoIs, part, day, esc, tr, enforced: ENFORCE, me, same, owner, unnamed, entitled, inside, ownerKey, moveKey, onchange: f => listeners.push(f) };
 })();

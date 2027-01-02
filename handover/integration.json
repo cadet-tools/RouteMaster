@@ -31,15 +31,17 @@
     "Licencēšanas projekts: docs/ACCOUNTS-LICENSING.md",
     "Testa un publiskās vides Drive kopijas vienā Google kontā nodalītas kodā (ROUTE_DRIVE_SPACE, tests/drive-space.cjs); visi RouteGo (9b947d8) un RoutePlay (8e3c161) labojumi iekļauti",
     "RouteMaster Admin savā adresē (routemaster-admin-test), administratora tiesības pēc Google sub, sesijas, ierobežojumi, nakts kopijas ar atjaunošanas pārbaudi (privātajā repozitorijā, licences/README.md)",
-    "CADET.LV standarts V1.1 (S01–S18) ieviests testa vidē 5.19.730; tabula docs/ACCOUNTS-LICENSING.md 13a. Ieeja tikai ar Google kontu vai demonstrācija; pārejas perioda nav (īpašnieka lēmums 2027-01-02)",
-    "Pārņemts RouteGo 13df598 un RoutePlay 66cf7f0 ar testiem"
+    "Pārņemts RouteGo 13df598 un RoutePlay 66cf7f0 ar testiem",
+    "CADET.LV standarts V1.2 (S01–S18) testa vidē; tabula docs/ACCOUNTS-LICENSING.md 13a. Bez derīgām tiesībām darba vidē netiek, dati pieder kontam, bezsaiste 5 dienas",
+    "Vadītāja saņemtais attālinātais darbs pēc pārlūka avārijas nepazūd un nedublējas (apps/master/intake.js, route-received)"
   ],
   "open": [
-    "Īpašnieka praktiskā aprobācija: telefons, daba, papīrs, projektors (docs/APROBACIJA-KOPIGA.md)",
+    "Īpašnieka noslēdzošā aprobācija: viena secība docs/APROBACIJA-KOPIGA.md sākumā (konti, panelis, Drive, moduļi, telefons, papīrs, daba, Cloudflare Access)",
     "Administratora paneļa un licenču aprobācija pēc docs/LICENCE-APPROBATION.md; Cloudflare Access ieslēdz īpašnieks, pēc tam ACCESS_AUD un ACCESS_TEAM ieraksta privātajā wrangler.json",
     "Google Drive ar īstu Google: adrese klientā pievienota; īpašnieks iziet docs/GOOGLE-SYNC.md 2. sadaļu ar CADET kontu",
     "Pārņemšana ar citu AI kontu nav izmēģināta",
-    "Publicēšana uz main: tikai ar atsevišķu īpašnieka atļauju"
+    "Publicēšana uz main: tikai ar atsevišķu īpašnieka atļauju",
+    "DRYRAY zaros vēl redzama standarta V1.1; salīdzināt V1.2 kontrolsummu, kad DRYRAY aģents to iesūta (DRYRAY nemainīt)"
   ],
   "knownIssues": [
     "Nav pārbaudīts uz īsta telefona, papīra un projektora",
@@ -49,7 +51,6 @@
     "5.18.0 pārtrauc sinhronizēt, ja tajā pašā Google projektā ir jauno moduļu dati; dati nepazūd (docs/GOOGLE-SYNC.md)",
     "5.19.682 un vecākas būves kopīgajā adresē neizvietot: tās lietotu publisko Drive kopiju (docs/INTEGRATION-PLAN.md, «Atgriešanās punkts»)",
     "Izmaiņas atļauju piesaistē (TICKETS): vispirms izvieto licenču serveri, tad kopīgo vidi; publiskajā Apps Script paliek V12 un LICENCE_KEY tur neiestata",
-    "S14 tekstā vēl ir 90 dienu pārejas periods; īpašnieks to atcēla, standarta failu maina tikai īpašnieks",
     "Īsta Google pieslēgšanās, Drive, Cloudflare Access un telefoni nav pārbaudīti automātiski (Google ir imitēts)"
   ],
   "tests": [

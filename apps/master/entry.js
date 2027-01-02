@@ -1237,6 +1237,7 @@ function startMaster() {
             <li>${t('Kartītes','Cards')}: ${m.cards.length} · ${t('saņemtie darbi','received works')}: ${works}</li>
             <li>${t('Visas atslēgas — saņemtos iesniegumus vairs nevarēs atšifrēt','All keys — received submissions can no longer be decrypted')}</li></ul>
             <p class="hint">${t('Atjaunot varēs tikai no pilnās kopijas.','Restore is possible only from the full backup.')} <a href="#data" class="danger-backup">${t('Lejupielādēt kopiju','Download backup')}</a></p>
+            ${window.routeLicence ? `<p class="hint">${t('Citu kontu dati, kas noglabāti šajā pārlūkā, netiek dzēsti.','Data of other accounts kept in this browser is not deleted.')}</p>` : ''}
             ${cloudBlock}
             <label class="danger-step danger-check"><input type="checkbox" id="wipe-ok"><span><b>1.</b> ${t('Saprotu, ka dati tiks dzēsti','I understand the data will be deleted')}</span></label>
             <div class="danger-step off" id="wipe-step2"><span><b>2.</b> ${t('Ieraksti kodu','Type the code')}</span><code class="danger-code" aria-label="${code.split('').join(' ')}">${code}</code></div>
@@ -1267,7 +1268,8 @@ function startMaster() {
                 }
             }
             wipeLocal();
-            for (const name of ['route-suite-map', 'route-suite-sync', 'route-go-run']) if (!await wipeFiles(name)) routeDev.log('W', 'wipe: files were not deleted: ' + name);
+            const keepMaps = window.routeLicence && await routeLicenceCard.wipeMaps().catch(() => true);
+            for (const name of [...(keepMaps ? [] : ['route-suite-map']), 'route-suite-sync', 'route-received', 'route-go-run']) if (!await wipeFiles(name)) routeDev.log('W', 'wipe: files were not deleted: ' + name);
             routeDev.log('I', 'wipe: local data cleared' + (alsoCloud?.checked ? ' + drive copy' : ''));
             dialog.close();
             location.replace(location.pathname + '#overview');
@@ -1280,7 +1282,7 @@ function startMaster() {
     // Workspace entry (RouteCheck pattern): Google or local before the instructor panel.
     // Participants never see it: their links open RouteWrite before Master starts.
     const entryChoice = () => routeDrive.entryChoice();
-    const chooseEntry = mode => routeDrive.chooseEntry(mode,mode !== 'data' && !!main.querySelector('#entry-remember')?.checked);
+    const chooseEntry = mode => routeDrive.chooseEntry(mode,!!main.querySelector('#entry-remember')?.checked);
     // After the choice, return to the tool that asked for it, otherwise to the overview.
     function leaveEntry() {
         const target = routeDrive.returnTarget();
@@ -1290,6 +1292,15 @@ function startMaster() {
         if (location.search) history.replaceState(null,'',location.pathname + next);
         location.hash = next;
         if (location.hash === next) render();
+    }
+    // The work on this device belongs to one account at a time (apps/licence/card.js): when it changes hands, the page is read anew.
+    async function enterAccount() {
+        const remember = !!main.querySelector('#entry-remember')?.checked;
+        let moved; try { moved = await routeLicenceCard.settle(); } catch (error) { routeDev.log('E','Konta maiņa: ' + (error?.name || '') + ' ' + (error?.message || '')); return routeLicenceCard.problem('storage'); }
+        routeDrive.chooseEntry('local',remember);
+        if (!moved) return leaveEntry();
+        const target = routeDrive.returnTarget(), asked = location.hash.slice(1); if (target) return location.replace(target);
+        history.replaceState(null,'',location.pathname + (asked && asked !== 'account' ? '#' + asked : '#overview')); location.reload();
     }
     function exitWorkspace() {
         routeDrive.clearEntry();
@@ -1312,13 +1323,12 @@ function startMaster() {
             <p class="muted mt-s" id="entry-text">${beta ? t('Tu esi beta testētājs un jau esi pieslēdzies.','You are a beta tester and already signed in.') : t('Pieslēdzies ar Google kontu, kuram ir licence vai ar kuru sāksi izmēģinājumu.','Sign in with the Google account that has the licence or will start the trial.')}${returning ? ' ' + t('Pēc tam atvērsies','Then you will return to') + ' ' + (returning.includes('/routecards/') ? 'RouteCards' : 'RouteCheck') + '.' : ''}</p>
             ${beta ? `<div class="workspace-entry-actions"><button type="button" class="primary" id="entry-account">${t('Turpināt','Continue')}</button></div>` : routeLicenceCard.entry()}
             <div class="workspace-entry-actions" id="entry-actions">
-                ${!beta && acc.linked && acc.email ? `<button type="button" id="entry-recent">${t('Atvērt pēdējo Google Drive darba vidi','Open the last Google Drive workspace')}<small>${escape(acc.email)}</small></button>` : ''}
-                ${signedIn || beta ? '' : `<a class="button" href="demo/start.html" id="entry-demo">${t('Skatīt demonstrāciju','See the demo')}</a>`}
+                ${beta || signedIn && routeLicence.entitled() ? '' : `<a class="button" href="demo/start.html" id="entry-demo">${t('Skatīt demonstrāciju','See the demo')}</a>`}
             </div>
             <div id="entry-drive" hidden>${routeDrive.panel(t)}</div>
             <label class="check workspace-entry-remember"><input id="entry-remember" type="checkbox" ${!chosen || chosen.remember ? 'checked' : ''}>${t('Nākamreiz atvērt uzreiz','Open at once next time')}</label>
             ${(chosen || acc.live) && !returning ? `<a class="button ghost" href="#overview">${t('Atpakaļ','Back')}</a>` : ''}
-            <p class="hint">${t('Dati glabājas šajā ierīcē. Sinhronizāciju ar savu Google Drive vari ieslēgt pēc tam Iestatījumos. Dalībniekiem nav jāpiesakās: viņi atver uzdevuma saiti vai QR.','Data is kept on this device. You can turn on sync with your Google Drive afterwards in Settings. Participants do not sign in; they open the task link or QR.')}</p>
+            <p class="hint">${t('Dati pieder kontam, ar kuru pieslēdzies: cits konts tos šajā pārlūkā neredz. Kopiju savā Google Drive ieslēdz Iestatījumos. Dalībniekiem nav jāpiesakās: viņi atver uzdevuma saiti vai QR.','The data belongs to the account you sign in with: another account does not see it in this browser. Turn on the copy in your Google Drive in Settings. Participants do not sign in; they open the task link or QR.')}</p>
         </section>`;
     }
     function entryPage() {
@@ -1559,7 +1569,7 @@ function startMaster() {
             }
             form.reset();
         } catch (error) {
-            output.textContent = error.message === 'occupied' ?
+            output.textContent = error.message === 'other' ? t('Šī kopija ir no cita konta. Atjauno to kontā, kurā tā izveidota.','This copy is from another account. Restore it in the account that made it.') : error.message === 'occupied' ?
                 t('Šeit jau ir vadītāja dati. Atjauno kopiju jaunā pārlūka profilā.','Existing instructor data found. Restore in a new browser profile.') :
                 t('Neizdevās apstrādāt kopiju. Pārbaudi paroli, failu un brīvo vietu.','Could not process backup. Check password, file and available storage.');
         } finally {
@@ -1734,10 +1744,11 @@ function startMaster() {
     });
 
     main.addEventListener('click', event => {
-        const entryButton = event.target.closest('#entry-google,#entry-recent,#entry-local,#entry-account,#entry-data');
+        const entryButton = event.target.closest('#entry-google,#entry-recent,#entry-local,#entry-account');
         if (entryButton) {
-            if (['entry-local','entry-account','entry-data'].includes(entryButton.id)) {
-                chooseEntry(entryButton.id === 'entry-data' ? 'data' : 'local');
+            if (entryButton.id === 'entry-account') return enterAccount();
+            if (entryButton.id === 'entry-local') {
+                chooseEntry('local');
                 if (routeDrive.account().live) routeDrive.run('off');
                 return leaveEntry();
             }
@@ -2116,7 +2127,7 @@ function startMaster() {
     });
     render();
     document.addEventListener('route-licence-out', exitWorkspace);
-    document.addEventListener('route-licence-enter', () => { chooseEntry('local'); leaveEntry(); });
+    document.addEventListener('route-licence-enter', enterAccount);
     addEventListener('route-drive-change', () => {
         data = routeSuite.read('master') || {activities:[],groups:[],people:[],final:{}};
         applyTheme();

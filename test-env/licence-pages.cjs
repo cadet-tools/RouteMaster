@@ -28,7 +28,8 @@ const hide = text => String(text).replaceAll(phrase, '***').replace(/route_(test
             where = 'panel'; await page.goto(site + '/licences/'); await page.getByText('Pieslēdzies ar administratora Google kontu.').waitFor(); await signIn('#google'); assert.equal(await page.locator('#nav a').count(), 0, 'nothing is shown without the sign-in'); await page.locator('#language').click(); await page.getByText('Sign in with the administrator’s Google account.').waitFor(); await page.locator('#language').click();
             where = 'beta'; await page.goto(site + '/licences/beta'); await page.getByText('Šī lapa ir beta testētājiem').waitFor();
             where = 'entry'; await page.goto(site + '/RouteMaster/'); assert.equal(await page.locator('#entry-local').count(), 0); await signIn('#licence-google');
-            where = 'settings'; await page.evaluate(() => sessionStorage.setItem('route-suite:entry', '{"mode":"data","remember":false}')); await page.goto(site + '/RouteMaster/#settings'); await page.locator('#licence-open').click(); await signIn('#licence-google');
+            // Inside, without an account there is no page any more: every address leads back to this door.
+            for (const address of ['#settings', 'routecards/?view=editor', 'routemap/']) { await page.goto('about:blank'); await page.goto(site + '/RouteMaster/' + address); await page.locator('.workspace-entry #licence-google').waitFor(); }
             assert.ok(google.length && google.every(([, status]) => status < 400), JSON.stringify(google)); await context.close();
         }
         // The administrator's own address. Google opens its button there only after the owner has added the address in the Google project.

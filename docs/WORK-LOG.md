@@ -1,5 +1,18 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-02 · Licences robi aizvērti, dati pieder kontam, bezsaiste 5 dienas (tikai testa vide)
+
+- **Īpašnieka atrasts robs, apstiprināts:** konts bez licences ar «Turpināt bez licences» tika darba vidē, un «Jauna kartīte» redaktoru atvēra bez jautājuma, jo tā ir adrese, nevis poga. Izdot arī tad nevarēja.
+- **Tagad:** bez licences vai izmēģinājuma iekšā netiek no nevienas adreses; pēc beigām savi dati atveras («Atvērt savus datus»), bet jaunu kartīti, arī tukšo sagatavi, aizpildīt nevar. Ieeja «Atvērt šīs ierīces datus» bez konta izņemta.
+- **Dati pieder kontam:** cits konts tajā pašā pārlūkā iepriekšējā darbu neredz un neturpina; tas ir noglabāts un atgriežas (ACCOUNTS-LICENSING 5. sadaļa). Pārbaudīta aprauta maiņa, vietas trūkums, citas atvērtas cilnes, notīrīšana.
+- **Bezsaiste:** apliecība un izdošanas atļauja 5 dienas (bija 30 un 7); licenču serveris `ff844a6`.
+- **Google poga:** kartes platumā, bez balta taisnstūra tumšajā izskatā, lietotnes valodā.
+- **Atrasts un izlabots pārbaudot:** atgriežoties ar kontu bez licences, «Sākt izmēģinājumu» prasīja pieslēgties, bet pogu nerādīja; RouteCards galvenē konts saucās «Lokāli».
+- **DRYRAY L50 izvērtēts** (15. sadaļa); izmēģinājumu skaitīšanu pa ierīcēm neievieš.
+- **Standarts V1.2** saglabāts nemainīts (SHA-256 `82634c1e…`); tabula 13a atjaunota, atvērtu jautājumu īpašniekam nav.
+- **Saņemtais darbs pēc pārlūka avārijas nepazūd** (`intake.js`): pirms serverim apstiprina saņemšanu, darbu ar tūlītēju ierakstu diskā noliek IndexedDB `route-received`, un `route-suite:v1:receive-marks` atzīmē, ka tas saglabāts. Ja pēc avārijas atzīmes nav, darbu saņem vēlreiz; dublikāta nav, un apzināti izdzēsts neatgriežas. Attiecas uz RouteCards darbiem, sākšanas un incidentu ziņām, RouteGo un RouteLab. Īstā pārlūkā ar `kill -9` pārbaudīts: `localStorage` ieraksts pazūd, IndexedDB paliek. Testi: `go-storage`, `remote-submit` (`receive-crash.cjs`).
+- **Divi testi pagaida apstiprinājumu** (`remote-flow`, `remote-submit`): tas tagad nāk mirkli vēlāk, prasība nav mainīta.
+
 ## 2027-01-02 · CADET.LV standarts V1.1 ieviests; RouteGo un RoutePlay noturība (tikai testa vide)
 
 - **Standarts:** īpašnieka teksts nemainīts `docs/CADET-ACCOUNTS-LICENSING-STANDARD.md` (SHA-256 `7ba8a9d9…`, tas pats DRYRAY zarā). Atbilstība S01–S18: [ACCOUNTS-LICENSING](ACCOUNTS-LICENSING.md) 13a; seši jautājumi īpašniekam: 15. sadaļa.
@@ -12,7 +25,7 @@
 - **Iestatījumi:** «Vietējā darba vide» un «Licence» aizstātas ar vienu karti «Konts un licence» (tikai būvē ar licencēm). «Izrakstīties» un «Mainīt kontu» aizver darba vidi un atver pieteikšanos; dati paliek ierīcē. «Skatīt licenci» pie logo aizved līdz kartei. Tiešsaistes pārbaude `smoke.mjs`: bez konta atļauju nedod, arī bijušajam pārejas pieprasījumam.
 - **Pēc īpašnieka piezīmēm:** sākumlapā ir saite «RouteMaster Admin»; beta testētājam viss sākas RouteMaster, moduļu saraksts ir tikai frāzei; pie logo ir statusa simbols ar skaidrojumu (`licence.cjs`, daļa `sign`). Panelī aizvērts aktivizācijas kods tagad pazūd no lapas uzreiz (agrāk pēc mirkļa; to atrada tests).
 - **Pārņemts:** RouteGo `13df598`, RoutePlay `66cf7f0` ar testiem. RouteTools `5020154` un RouteLab `02aa2d1` jau bija. Terrain & Planning izpēte (`32fa24d`, `4b026a9`) nav pārņemta: vajag īpašnieka atļauju.
-- **Zināms, nav mainīts:** ja vadītāja pārlūks avarē dažu sekunžu laikā pēc attālināta darba saņemšanas, darbs var pazust, jo serverim saņemšana jau apstiprināta.
+- **Zināms, izlabots nākamajā būvē:** ja vadītāja pārlūks avarē dažu sekunžu laikā pēc attālināta darba saņemšanas, darbs var pazust, jo serverim saņemšana jau apstiprināta.
 
 ## 2027-01-02 · 5.19.718 izvietots; licencēšanas audits (tikai testa vide)
 

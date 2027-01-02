@@ -2,6 +2,22 @@
 
 Adrese: <https://routemaster-integration-tests.cadet-latvia.workers.dev>, piekļuves frāze tā pati. Sākumlapas apakšā jābūt dzinējam **0.43.0**. Izmanto izdomātus vārdus. Piezīmes ar soļa numuru raksti [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100); ķeksīšus tur liek tikai īpašnieks.
 
+## Noslēdzošā aprobācija: viena secība visai saimei
+
+Ej no augšas uz leju; katrs solis balstās uz iepriekšējo. Ja kas neizdodas, pieraksti soli un ziņu ekrānā un turpini.
+
+| Solis | Kur | Kas | Laiks |
+|---|---|---|---|
+| 1 | Dators, CADET konts | Google autentifikācija un administratora panelis: [LICENCE-APPROBATION](LICENCE-APPROBATION.md) A un B daļa | 10 min |
+| 2 | Dators, privātais konts jaunā pārlūka profilā | Beta, licence, kods, beigas, konta maiņa, demonstrācija un izmēģinājums: turpat C un D daļa | 25 min |
+| 3 | Dators un telefons, viens un tas pats konts | Google Drive: [GOOGLE-SYNC](GOOGLE-SYNC.md) 2. sadaļa | 20 min |
+| 4 | Dators (vadītājs) un telefons (dalībnieks) | Moduļi kopā: 1.–6. punkts zemāk | 40 min |
+| 5 | Telefons | Kartes ziemeļi, instrumenti, simulācija: nākamās divas sadaļas. Bezsaiste: atver darbu, ieslēdz lidmašīnas režīmu, pārlādē un pabeidz | 20 min |
+| 6 | Papīrs, projektors, daba | Izdruka 100 % ar lineālu (B03); RouteDemo uz liela ekrāna (B09); īsa RouteGo distance ar GPS un zīmēm (B07) | pēc iespējas |
+| 7 | Dators, CADET konts | Tikai pēc 1. soļa: Cloudflare Access ar divpakāpju pārbaudi: [LICENCE-APPROBATION](LICENCE-APPROBATION.md) F daļa | 15 min |
+
+**Attālināta darba saņemšana (4. solī):** pēc paziņojuma «Jauns darbs» uzreiz aizver pārlūku un atver no jauna. Darbam jābūt vienreiz.
+
 Šeit pārbauda, vai moduļi strādā **kopā**. Katra moduļa sīkākā pārbaude paliek savā instrukcijā ([Studio](APROBACIJA.md), [RouteTools, RouteDemo, RouteLab](APROBACIJA-MACIBAS.md)).
 
 1. **Karte → kartīte → rezultāts.** Studio izveido karti ar maršrutu, nodod RouteCards, izsniedz grupai, izpildi telefonā, saņem RouteMaster.
@@ -43,6 +59,6 @@ Adrese: <https://routemaster-integration-tests.cadet-latvia.workers.dev>, piekļ
 | B08 Bez interneta, bojāti kodi | STRĀDĀ | Android un iPhone, pārlāde bez interneta |
 | B09 RouteDemo | STRĀDĀ no 360 px līdz 4K | Projektors vai skārientāfele |
 | B10 Rezultāti, kopija, vecie dati | STRĀDĀ: trīs rezultātu veidi, tukša ierīce, divu ierīču apvienošana bez dublikātiem, kartīte un saite no 5.18.0 | – |
-| B10.3 Google Drive | **BLOĶĒTS** | Datorā ar imitētu Google viss STRĀDĀ. Esošajam Google klientam pievienot šo adresi ([GOOGLE-SYNC](GOOGLE-SYNC.md), 1. sadaļa), tad 2. sadaļas pārbaude |
+| B10.3 Google Drive | **NAV PĀRBAUDĪTS** ar īstu kontu | Ar imitētu Google viss STRĀDĀ, adrese Google klientā pievienota. Solis 3 |
 
 Citi šķēršļi: oficiālo apzīmējumu paku (LĢIA, IOF) nepublicē, kamēr nav skaidri lietošanas noteikumi; darba pārņemšana ar **citu AI kontu** vēl nav izmēģināta.
