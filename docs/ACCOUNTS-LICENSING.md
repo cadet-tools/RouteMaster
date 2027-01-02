@@ -159,8 +159,9 @@ API: `POST /v1/session`, `GET /v1/me`, `POST /v1/certificate`, `/v1/renew`, `/v1
 | Termiņš | Katrai atļaujai savs, pagarināms; vienmēr ar beigām |
 | Atļautie moduļi | Saraksts pa vienam: RouteMap Studio, RouteCards un RouteCheck, RouteGo, RoutePlay, RouteLab, RouteTools, RouteDemo, V2. Worker neatļauto moduļu lapas neizsniedz; izvēlnē tie nav redzami |
 | Jaunās funkcijas | Nosauktas pazīmes (`feature`), ko administrators ieslēdz atsevišķam testētājam vai visiem. Bez pazīmes funkcija nav redzama. Publiskajā versijā beta pazīmes nedarbojas |
+| Sākums | Testētājam viss sākas RouteMaster, kā parastam lietotājam. Visu moduļu saraksts (sākumlapa) ir tikai frāzei |
 | Piekļuve testa videi | Testa Worker pirms lapas izsniegšanas pārbauda Google identitāti un beta ierakstu. Aizstāj šodienas kopīgo piekļuves frāzi; tā paliek automātiskajiem testiem un īpašniekam |
-| Atsauksmes | Lapa «Atsauksme» testa vides sākumā (`/licences/beta`): kļūda, ierosinājums vai jautājums. Moduli izvēlas no saraksta; versija un ierīces veids pievienojas paši. Ne vairāk kā 50 dienā. Testētājs redz savu atsauksmju stāvokli un atbildi |
+| Atsauksmes | Poga «TESTI · ATSAUKSME» katrā lapā (`/licences/beta`): kļūda, ierosinājums vai jautājums. Moduli izvēlas no saraksta; versija un ierīces veids pievienojas paši. Ne vairāk kā 50 dienā. Testētājs redz savu atsauksmju stāvokli un atbildi |
 | Anulēšana | Poga panelī ar iemeslu. Serveris stāvokli pārbauda katrā lapas ielādē, tāpēc nākamā lapa vairs neatveras; atvērtas lapas failus beidz dot 30 sekunžu laikā. Ko ierīce jau saglabājusi darbam bez interneta, no servera atsaukt nevar |
 
 **Panelis, sadaļa «Beta».** Testētāju saraksts ar termiņu, moduļiem un pēdējo apmeklējumu; pievienot, pagarināt, mainīt moduļus un funkcijas, anulēt; atsauksmes ar filtru pēc moduļa un stāvokļa (jauna, pieņemta, izlabota, noraidīta). Visas darbības nonāk žurnālā.

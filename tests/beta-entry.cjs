@@ -30,9 +30,10 @@ module.exports = async () => {
     console.log('The phrase opens everything as before: ok');
 
     assert.equal((await enter({ credential: 'bad' }))[0], 403); assert.equal(tries, 1, 'a refused account counts as a wrong try'); const [, beta, answer] = await enter({ credential: 'good' }); assert.match(beta, /^route_beta=7\./); assert.match(answer.headers.get('set-cookie'), /HttpOnly; Secure; SameSite=Lax/); assert.ok(Number(answer.headers.get('set-cookie').match(/Max-Age=(\d+)/)[1]) <= 9 * 86400, 'not longer than the access');
-    for (const at of ['/', '/RouteMaster/', '/RouteMaster/routemap/', '/RouteMaster/routewrite/', '/RouteMaster/routego/run/', '/RouteMaster/family.js']) assert.equal((await ask(at, beta)).status, 200, at);
+    const begin = await ask('/', beta); assert.deepEqual([begin.status, begin.headers.get('location')], [302, '/RouteMaster/'], 'a tester begins in RouteMaster');
+    for (const at of ['/RouteMaster/', '/RouteMaster/routemap/', '/RouteMaster/routewrite/', '/RouteMaster/routego/run/', '/RouteMaster/family.js']) assert.equal((await ask(at, beta)).status, 200, at);
     for (const at of [...pages.filter(p => !p.includes('routemap')), '/v2/index.html', '/RouteMaster/routecards/index.html', '/pasts', '/pasts.json']) assert.equal((await ask(at, beta)).status, 403, at);
-    const start = await (await ask('/', beta)).text(); assert.match(start, /a\[href\*="routecards\/"\]/); assert.doesNotMatch(start, /a\[href\*="routemap\/"\]/); assert.match(start, /licences\/beta/); assert.match(start, /ROUTE_BETA=\{"modules":\["map"\]/);
+    const start = await (await ask('/RouteMaster/', beta)).text(); assert.match(start, /a\[href\*="routecards\/"\]/); assert.doesNotMatch(start, /a\[href\*="routemap\/"\]/); assert.match(start, /licences\/beta/); assert.match(start, /ROUTE_BETA=\{"modules":\["map"\]/);
     assert.deepEqual(await (await ask('/licences/v1/beta/me', beta, { headers: { 'x-beta-tester': '1' } })).json(), { seen: '7' });
     console.log('A tester: the allowed modules, the participant pages, not the shared mailbox: ok');
 

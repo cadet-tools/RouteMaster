@@ -102,6 +102,8 @@ export default {
             tester = await betaAccess(env, id, page);
             if (tester.error === 'server') return new Response('Beta piekļuvi tagad nevar pārbaudīt. Mēģini pēc brīža.', { status: 503, headers: headers({ 'content-type': 'text/plain; charset=utf-8' }) });
             if (tester.error) return new Response(loginPage(tester.error), { status: 401, headers: headers({ 'content-type': 'text/html; charset=utf-8', 'set-cookie': leave }) });
+            // For a tester everything begins in RouteMaster, as for any user; the list of all modules is only for the phrase.
+            if (page && url.pathname === '/') return new Response(null, { status: 302, headers: headers({ location: '/RouteMaster/' }) });
             const module = moduleOf(url.pathname);
             if (page && module && !tester.modules.includes(module)) return new Response(closedPage, { status: 403, headers: headers({ 'content-type': 'text/html; charset=utf-8' }) });
         }

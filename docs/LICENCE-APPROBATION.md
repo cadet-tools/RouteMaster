@@ -30,7 +30,7 @@ Lieto **jaunu pārlūka profilu**, kurā testa vide vēl nav lietota. Ierīcē a
 | Nr. | Dari | Jābūt |
 |---|---|---|
 | C1 | Panelī «Beta testētāji» pievieno privāto kontu: termiņš nedēļa, moduļi RouteMap, RouteCards un RoutePlay | Testētājs sarakstā |
-| C2 | Jaunajā profilā atver testa vidi → «Ienākt ar Google kontu» | Atveras bez frāzes; redzami tikai atļautie moduļi |
+| C2 | Jaunajā profilā atver testa vidi → «Ienākt ar Google kontu» | Bez frāzes uzreiz atveras RouteMaster; redzami tikai atļautie moduļi |
 | C3 | Izveido grupu, kartīti, aktivitāti un izdod uzdevumu. Saiti atver citā telefonā | Dalībniekam neprasa ne frāzi, ne kontu |
 | C4 | Spied «TESTI · ATSAUKSME» lapas augšā un nosūti atsauksmi; panelī atbildi | Testētājs redz atbildi |
 | C5 | Panelī testētājam pie «Testa vide» spied «Apturēt», atver nākamo lapu; tad «Atsākt»; tad «Atsaukt» | «Beta piekļuve ir apturēta», pēc tam atkal atveras, pēc tam «atsaukta». Publiskās vides rinda nemainās |
