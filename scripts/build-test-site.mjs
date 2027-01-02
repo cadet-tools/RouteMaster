@@ -249,7 +249,7 @@ async function addFamily(dir, brand, tool) {
     await writeFile(join(dir, 'js/ui/route-family.js'), familyCode + (tool ? instructorCode : ''));
     if (tool) {
         await edit(dir,'js/ui/prefs.js', code => code.replace(/^    return header\(uiText\('Iestatījumi'\), linked .*$/m,
-            `    return header(uiText('Iestatījumi')) + '<section class="card"><h2>Google Drive</h2><p data-drive-status></p><a class="btn" href="../#settings">' + (uiLanguage === 'en' ? 'Manage sync in RouteMaster' : 'Pārvaldīt sinhronizāciju RouteMaster') + '</a></section>' +`));
+            `    return header(uiText('Iestatījumi')) + '<section class="card"><h2>Google Drive</h2><p data-drive-status></p><a class="btn" href="../' + (window.routeLicence && !window.ROUTE_DEMO ? '#account' : '#settings') + '">' + (uiLanguage === 'en' ? 'Manage sync in RouteMaster' : 'Pārvaldīt sinhronizāciju RouteMaster') + '</a></section>' +`));
         for (const [file,description] of [
             ['privatums.html','RouteMaster iestatījumos vadītājs var pieslēgt Google Drive. Konta ID piesaista vietējo vidi vienam kontam. E-pasts identificē sesiju. Vadītāja dati un kartīšu atslēgas tiek šifrēti pārlūkā un saglabāti Drive lietotnes mapē katrai ierīcei atsevišķi. Atvienošana kopijas nedzēš. Dalībnieku melnraksti netiek sinhronizēti.'],
             ['privacy-en.html','In RouteMaster settings instructors may enable Google Drive. The account ID binds this workspace to one account. Email identifies the session. Instructor data and card keys are encrypted locally and stored per device in Drive app data. Disconnecting keeps the copies. Participant drafts are excluded.']

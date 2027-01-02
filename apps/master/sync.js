@@ -59,7 +59,7 @@ const routeDrive = (() => {
             badge.textContent = google ? 'Google' : who ? tr('Konts','Account') : tr('Lokāli','Local');
             const button = badge.parentElement, name = master ? (routeSuite.read('master-profile') || tr('Iestatījumi','Settings')) : '';
             const full = google ? 'Google · ' + s.email : who ? who.email : tr('Vietējā darba vide','Local workspace');
-            if (master) { button.setAttribute('aria-label',name + ' · ' + full); button.setAttribute('data-tooltip',name + ' · ' + full); }
+            if (master && !who && !window.ROUTE_BETA) { button.setAttribute('aria-label',name + ' · ' + full); button.setAttribute('data-tooltip',name + ' · ' + full); }
             const av = button.querySelector('.av');
             const pic = google && /^https:\/\/[\w.-]+\.googleusercontent\.com\//.test(s.pic || '') ? s.pic : '';
             const img = av?.querySelector('.av-img');
@@ -205,7 +205,7 @@ const routeDrive = (() => {
         preload();
         // V5.9.7 kept: a remembered device reconnects with this one click (no password); the panel shows the progress.
         if (!live(session()) && remembered() && !pending && state !== 'conflict' && window.google?.accounts?.oauth2) run('connect');
-        const settings = (master ? '' : (document.documentElement.dataset.familyRoot || '../')) + '#settings';
+        const settings = (master ? '' : (document.documentElement.dataset.familyRoot || '../')) + (window.routeLicence && !window.ROUTE_DEMO ? '#account' : '#settings');
         const pop = document.createElement('div');
         pop.className = 'route-cloud-pop';
         pop.setAttribute('role','dialog');
@@ -275,9 +275,12 @@ const routeDrive = (() => {
         script.onload = () => paint();
         document.head.append(script);
     }
-    function panel(t) {
-        return `<div id="drive"><p>${t('Savieno savas ierīces ar vienu Google kontu. Visu moduļu vadītāja dati un atslēgas tiks šifrēti un glabāti tavā Drive. Dalībnieku melnraksti paliek ierīcēs.','Use one Google account across devices. The instructor data and keys of all modules are encrypted in your Drive. Participant drafts stay on their devices.')}</p>
-        ${space && `<p class="notice" id="drive-space">${t('Testa vide: šeit ir sava Drive kopija. Ar publisko RouteMaster tā nesajaucas arī tajā pašā Google kontā.','Test environment: it has its own Drive copy. It never mixes with the public RouteMaster, even in the same Google account.')}</p>`}
+    const about = t => t('Savieno savas ierīces ar vienu Google kontu. Visu moduļu vadītāja dati un atslēgas tiks šifrēti un glabāti tavā Drive. Dalībnieku melnraksti paliek ierīcēs.','Use one Google account across devices. The instructor data and keys of all modules are encrypted in your Drive. Participant drafts stay on their devices.');
+    // `short`: the explanations wait behind «Kā tas strādā» (the account page).
+    function panel(t,short) {
+        const more = text => short ? `<details class="drive-more"><summary>${t('Kā tas strādā','How it works')}</summary>${text}</details>` : text;
+        return `<div id="drive">${short ? '' : '<p>' + about(t) + '</p>'}
+        ${space && `<p class="${short ? 'muted' : 'notice'}" id="drive-space">${short ? t('Testa videi ir sava Drive kopija.','The test environment has its own Drive copy.') : t('Testa vide: šeit ir sava Drive kopija. Ar publisko RouteMaster tā nesajaucas arī tajā pašā Google kontā.','Test environment: it has its own Drive copy. It never mixes with the public RouteMaster, even in the same Google account.')}</p>`}
         <strong></strong><output aria-live="polite"></output>
         <button id="drive-connect" type="button" class="primary">Google Drive</button>
         <div id="drive-password"><label>${t('Sinhronizācijas parole (vismaz 12 rakstzīmes)','Sync password (12 characters minimum)')}<input type="password" autocomplete="new-password" id="drive-secret" name="route-sync-secret"></label>
@@ -293,7 +296,7 @@ const routeDrive = (() => {
         <button type="button" id="drive-now">${t('Sinhronizēt tagad','Sync now')}</button>
         <button type="button" id="drive-off">${t('Atvienot','Disconnect')}</button>
         <details id="drive-versions"><summary>${t('Iepriekšējās versijas','Previous versions')}</summary><div></div></details>
-        <p class="muted">${t('Lieto personīgā pārlūka profilā. Atvienojot vietējie dati paliek. Pirms ierīces maiņas sagaidi “Sinhronizēts”. Pēc sesijas beigām pieslēdzies vēlreiz (ja ierīce atcerēta — tikai ar Google, bez paroles). Atvienojot ierīce aizmirst paroli.','Use a private browser profile. Disconnecting keeps local data. Wait for “Synced” before switching devices. Reconnect after session expiry (on a remembered device with Google only, no password). Disconnecting forgets the password on this device.')}</p></div>`;
+        ${more((short ? '<p>' + about(t) + '</p>' : '') + `<p class="muted">${t('Lieto personīgā pārlūka profilā. Atvienojot vietējie dati paliek. Pirms ierīces maiņas sagaidi “Sinhronizēts”. Pēc sesijas beigām pieslēdzies vēlreiz (ja ierīce atcerēta — tikai ar Google, bez paroles). Atvienojot ierīce aizmirst paroli.','Use a private browser profile. Disconnecting keeps local data. Wait for “Synced” before switching devices. Reconnect after session expiry (on a remembered device with Google only, no password). Disconnecting forgets the password on this device.')}</p>`)}</div>`;
     }
     async function request(s,path,options = {}) {
         if (s.exp <= Date.now()) fail('login');

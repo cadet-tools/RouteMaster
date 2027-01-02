@@ -931,6 +931,8 @@ const routeFind = (() => {
             ['routecards/?view=data', 'RouteCards · Dati', 'RouteCards · Data', 'pārcelt routecheck kopija imports google drive'],
             ['routecheck/?view=transfer', 'RouteCheck · Saņemt darbus', 'RouteCheck · Receive work', 'skenēt iesniegumi kamera'],
             ['#guide', 'Ceļvedis', 'Guide', 'palīdzība instrukcija pamācība help instructions kā'], ['#about', 'Par rīku', 'About', 'versija izstrādātājs'], ['#privacy', 'Privātuma politika', 'Privacy policy', 'dati privātums']];
+        // Where there are accounts, Google Drive is on «Mans konts», not in the settings.
+        const accounts = window.routeLicence && !window.ROUTE_DEMO; if (accounts) { pages.find(x => x[0] === '#settings')[3] = 'profils skaņa stils'; pages.push(['#account', 'Mans konts un licence', 'My account and licence', 'google drive sinhronizācija aktivizācijas kods izmēģinājums beta izrakstīties']); }
         for (const [href, lv, english, words] of pages) items.push({type: tr('Lapa', 'Page'), title: tr(lv, english), sub: '', search: [lv, english, words].join(' '), href: root + href});
         // Sections inside pages (settings, data and backup) — the instructor looks for them by their own names.
         const sections = [
@@ -944,6 +946,7 @@ const routeFind = (() => {
             ['#data', 'Dati un kopija', 'RouteMaster kopsavilkums (JSON)', 'RouteMaster summary (JSON)', 'apvienot kopija lejupielādēt'],
             ['#data', 'Dati un kopija', 'Notīrīt visus datus', 'Clear all data', 'dzēst izdzēst viss'],
             ['#activities', 'Aktivitātes', 'Izpildes veids: klātienē / attālināti', 'Mode: in person / remote', 'attālināta izpilde kanāls e-klase mykoob e-pasts tālrunis nosacījumi']];
+        if (accounts) sections[0].splice(0, 2, '#account', 'Mans konts');
         for (const [href, page, lv, english, words] of sections) items.push({type: tr('Sadaļa', 'Section'), title: tr(lv, english), sub: page,
             search: [lv, english, page, words].join(' '), href: root + href});
         return items;

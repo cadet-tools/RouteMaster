@@ -658,7 +658,7 @@ function startMaster() {
             section(t('Kur glabājas dati','Where data is stored'),
                 '<p>'+t('Lokāli: visi vadītāja dati glabājas tikai šī pārlūka atmiņā. Google: tie paši dati tiek šifrēti ar tavu sinhronizācijas paroli un saglabāti tavā Google Drive slēptajā lietotnes mapē, lai tos redzētu citās tavās ierīcēs. CADET.LV šos datus neredz un nesaņem. Kājenē vienmēr redzams pašreizējais stāvoklis.',
                   'Local: all instructor data stays in this browser only. Google: the same data is encrypted with your sync password and stored in your Google Drive hidden app folder so your other devices can use it. CADET.LV cannot see or receive this data. The footer always shows the current state.')+'</p><div class="tools">'+
-                actions('#settings',t('Darba vide un Google Drive','Workspace and Google Drive'))+actions('#data',t('Dati un kopija','Data and backup'))+'</div>') +
+                actions(withAccounts() ? '#account' : '#settings',t('Darba vide un Google Drive','Workspace and Google Drive'))+actions('#data',t('Dati un kopija','Data and backup'))+'</div>') +
             section(t('Saziņa','Contact'),'<p>'+t('Jautājumi un kļūdu ziņojumi','Questions and bug reports')+' · <a href="mailto:cadet.latvia@gmail.com">cadet.latvia@gmail.com</a></p>');
     }
 
@@ -684,9 +684,9 @@ function startMaster() {
                 ['Rezerves kopijas (.routebackup) tiek saglabātas tur, kur tu tās lejupielādē.','Backups (.routebackup) are stored wherever you download them.']
             ])) +
             (typeof routeLicenceCard === 'undefined' ? '' : section(t('Licenču serveris (testa vide)','Licence server (test environment)'), ul([
-                ['Ja iestatījumos pieslēdzies sadaļā «Licence», serveris glabā RouteMaster konta numuru, Google konta ID, e-pastu, izmēģinājuma un licences termiņus, izmantotos aktivizācijas kodus, pēdējās pieslēgšanās laiku un izmaiņu žurnālu. Dalībnieku, karšu, uzdevumu un rezultātu tur nav.','If you sign in under “Licence” in the settings, the server keeps the RouteMaster account number, the Google account ID, e-mail, trial and licence dates, used activation codes, the time of the last sign-in and a log of changes. It has no participants, maps, tasks or results.'],
+                ['Ja pieslēdzies RouteMaster, serveris glabā RouteMaster konta numuru, Google konta ID, e-pastu, izmēģinājuma un licences termiņus, izmantotos aktivizācijas kodus, pēdējās pieslēgšanās laiku un izmaiņu žurnālu. Dalībnieku, karšu, uzdevumu un rezultātu tur nav.','If you sign in to RouteMaster, the server keeps the RouteMaster account number, the Google account ID, e-mail, trial and licence dates, used activation codes, the time of the last sign-in and a log of changes. It has no participants, maps, tasks or results.'],
                 ['Pieslēgšanās sesija beidzas pēc stundas vai izrakstoties. Pieprasījumu skaita ierobežošanai serveris īsu laiku glabā adreses jaucējvērtību, nevis pašu adresi. Datubāzei ir nakts rezerves kopijas, ko glabā līdz 35 dienām, mēneša pirmo gadu.','The sign-in session ends after an hour or when you sign out. To limit the number of requests the server keeps a hash of the address for a short time, not the address itself. The database has nightly backup copies kept for up to 35 days, the first of each month for a year.'],
-                ['Ierīcē glabājas parakstīta licences apliecība un atļauja izdot jaunus uzdevumus. Tās nav rezerves kopijā, Google Drive, uzdevumos un saitēs. Dalībnieku lapas licenču serveri neizmanto.','The device keeps a signed licence certificate and a permission to issue new tasks. They are not in backups, Google Drive, tasks or links. Participant pages do not use the licence server.']
+                ['Ierīcē glabājas tavs vārds un e-pasts no Google konta, parakstīta licences apliecība un atļauja izdot jaunus uzdevumus. Tās nav rezerves kopijā, Google Drive, uzdevumos un saitēs. Dalībnieku lapas licenču serveri neizmanto.','The device keeps your name and e-mail from the Google account, a signed licence certificate and a permission to issue new tasks. They are not in backups, Google Drive, tasks or links. Participant pages do not use the licence server.']
             ]))) +
             // V5.11.7: what the CADET.LV server (Google Apps Script) receives and keeps.
             section(t('Serveris: īsie kodi un attālinātā izpilde','Server: short codes and remote work'), ul([
@@ -1305,12 +1305,13 @@ function startMaster() {
         routeDrive.clearEntry();
         routeDrive.forget();
         if (routeDrive.account().live) routeDrive.run('off');
-        location.hash = '#account';
+        // Signed out on «Mans konts» itself: the address stays, so the first page has to be drawn here.
+        if (location.hash.startsWith('#account')) { history.replaceState(null,'','#account'); render(); } else location.hash = '#account';
     }
     // V5.9.2: a bookmarked instructor page (e.g. #activities) also asks for the workspace first, as the tools do;
     // after the choice the page that was asked for opens. Public pages (privacy, guide, about) never ask.
     const publicViews = new Set(['privacy', 'guide', 'about']);
-    const showingEntry = view => view === 'account' || (!routeDrive.entered() && !publicViews.has((view || '').split('/')[0]));
+    const showingEntry = view => (view === 'account' && !withAccounts()) || (!routeDrive.entered() && !publicViews.has((view || '').split('/')[0]));
     // With licences (docs/ACCOUNTS-LICENSING.md) the first page asks who you are, not where the data is: it always stays on the device, and Drive is
     // turned on afterwards. Without an account there is only the demonstration;
     // if the licence server does not answer, the work that is already on this device still opens.
@@ -1379,13 +1380,17 @@ function startMaster() {
             ${code}
             <p class="muted small" id="mail-status" role="status">${email ? t('Savienots','Connected') + ': ' + escape(email) + '.' : wait ? '' : t('Nav pieslēgts.','Not connected.')}</p>`, 'mail');
     }
+    // «Mans konts un licence»: apart from the settings of the tool. Opened from the account menu (apps/licence/licence.js).
+    const myAccount = () => heading(t('Mans konts un licence','My account and licence')) + `<div class="account-page">${routeLicenceCard.card()}<div class="account-cards">${
+        section('Google Drive',routeDrive.panel(t,true),'drive')}${
+        section(t('Tavi dati','Your data'),`<p>${t('Glabājas šajā pārlūkā un pieder šim kontam.','Kept in this browser and belongs to this account.')}</p><a class="button" href="#data">${t('Apskatīt un eksportēt','View and export')}</a>`)}</div></div>`;
     function settings() {
         const profile = routeSuite.read('master-profile') || '';
         const acc = routeDrive.account();
         return heading(t('Iestatījumi', 'Settings')) +
-            // With accounts there is one answer to «who works here»; the data is always on the device, so there is no workspace to choose.
-            (withAccounts() ? section(t('Konts un licence', 'Account and licence'), routeLicenceCard.card(), 'licence') : workspaceCard()) +
-            (window.ROUTE_DEMO ? '' : section('Google Drive',routeDrive.panel(t))) +
+            // With accounts the licence and Google Drive are in «Mans konts», not here.
+            (withAccounts() ? '' : workspaceCard()) +
+            (window.ROUTE_DEMO || withAccounts() ? '' : section('Google Drive',routeDrive.panel(t))) +
             section(t('Vadītāja profils', 'Instructor profile'),
                 `<form id="master-profile"><label>${t('Vārds un uzvārds', 'Full name')}<input name="name" maxlength="60" value="${escape(profile)}"></label>${saveButton()}</form>` +
                 (acc.live ? `<p class="hint">${t('Google konts','Google account')}: <b>${escape(acc.email)}</b></p>` : '') +
@@ -1473,7 +1478,7 @@ function startMaster() {
             return;
         }
         document.title = 'RouteMaster';
-        const current = view === 'menu' ? menu : routes.find(route => route[0] === view) || routes[0];
+        const current = view === 'menu' ? menu : view === 'account' ? ['account', t('Mans konts un licence','My account and licence'), myAccount, 'user'] : routes.find(route => route[0] === view) || routes[0];
         const activity = current[0] === 'activities' && data.activities.find(item => item.id === id);
         const selectedGroup = activity && (activity.groups.includes(group) ? group : activity.groups[0]);
         activeContext = null;
@@ -1494,7 +1499,7 @@ function startMaster() {
         themeButton.setAttribute('aria-label', t('Mainīt stilu','Change style'));
         themeButton.setAttribute('data-tooltip', t('Mainīt stilu','Change style'));
         const profile = routeSuite.read('master-profile') || '';
-        const profileLink = document.querySelector('#profile');
+        const profileLink = document.querySelector('#profile'); profileLink.href = withAccounts() ? '#account' : '#settings';
         const initials = profile.trim().split(/\s+/).filter(Boolean).slice(0,2).map(word => [...word.replace(/[^\p{L}]/gu,'')][0] || '').join('').toLocaleUpperCase('lv');
         profileLink.innerHTML = '<span class="av ' + (initials ? '' : 'empty') + '" aria-hidden="true">' + (initials ? escape(initials) : routeFamily.icon('user')) + '</span><span class="profile-workspace" aria-hidden="true">' + t('Lokāli','Local') + '</span>';
         const profileLabel = (profile || t('Iestatījumi','Settings')) + ' · ' + t('Vietējā darba vide','Local workspace');
@@ -1532,6 +1537,7 @@ function startMaster() {
         if (current[0] === 'inbox') masterIntake.mount(t,refreshInbox);
         if (routeDrive.entered() && current[0] !== 'guide') routeGuide.greet();
         footer();
+        if (view === 'account' && id === 'licence') setTimeout(() => main.querySelector('#my-licence')?.scrollIntoView({ block: 'start' }));
     }
     function footer() {
         const ua = navigator.userAgent;
@@ -2119,6 +2125,9 @@ function startMaster() {
     render();
     document.addEventListener('route-licence-out', exitWorkspace);
     document.addEventListener('route-licence-enter', enterAccount);
+    // «Mainīt kontu» and «Izrakstīties» of the account menu, also pressed in another tool of this tab.
+    const accountDo = () => { const how = sessionStorage.getItem('route-suite:account-do'); sessionStorage.removeItem('route-suite:account-do'); if (['switch','out'].includes(how) && withAccounts() && routeLicence.account()) routeLicenceCard.leave(how); };
+    document.addEventListener('route-account-do', accountDo); accountDo();
     addEventListener('route-drive-change', () => {
         data = routeSuite.read('master') || {activities:[],groups:[],people:[],final:{}};
         applyTheme();

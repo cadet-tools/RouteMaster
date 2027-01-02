@@ -9,12 +9,14 @@ const { createServer, runAlone } = require('./remote-server.cjs'), { createDrive
 const P = 'route-suite:v1:', password = 'synthetic-only-password';
 module.exports = async ({ browser, site, older = /^https?:/.test(process.argv[3]) ? process.argv[3] : '' }) => {
     const errors = [], contexts = [], server = createServer();
+    // In a build with accounts Google Drive is on «Mans konts», not in the settings.
+    const toDrive = page => { const goto = page.goto.bind(page); page.goto = async address => { const answer = await goto(address); if (/#settings$/.test(address) && await page.evaluate(() => !!window.routeLicence && !window.ROUTE_DEMO)) await goto(address.replace(/#settings$/, '#account')); return answer; }; };
     const device = async (drive, options) => {
         const ctx = await browser.newContext({ locale: 'lv-LV', serviceWorkers: 'block', ...options }); contexts.push(ctx); ctx.setDefaultTimeout(15000);
         await ctx.route(url => !['127.0.0.1', 'localhost', new URL(site).hostname].includes(url.hostname) && /^http/.test(url.protocol), route => route.request().resourceType() === 'image'
             ? route.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>' }) : route.abort());
         await drive.mock(ctx); await server.mock(ctx); await ctx.addInitScript(() => { try { localStorage.setItem('route-suite:v1:mail-offer', '1'); } catch { } });
-        const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message)); return page;
+        const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message)); toDrive(page); return page;
     };
     const big = { viewport: { width: 1366, height: 900 } }, small = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
     const out = (page, text) => page.locator('#drive output').filter({ hasText: text }).waitFor();
@@ -98,7 +100,7 @@ module.exports = async ({ browser, site, older = /^https?:/.test(process.argv[3]
         await phone.evaluate(() => { const keys = instructorBackup.permitted; localStorage.setItem('route-suite:v1:master', localStorage.getItem('route-suite:v1:master')); return !!keys; });
         const before = JSON.stringify(await entries(pc)), fresh = await device(drive, big);
         await fresh.goto(site + '#settings'); await fresh.close();
-        const future = await phone.context().newPage(); await future.route(/\/(backup|sync)\.js/, async route => { const r = await route.fetch(); route.fulfill({ response: r, body: (await r.text()).replaceAll("id === 'card-templates' ||", "id === 'card-templates' || id === 'nakotne' ||").replace("if (id === 'appearance') {", "if (id === 'nakotne') return; if (id === 'appearance') {") }); });
+        const future = await phone.context().newPage(); toDrive(future); await future.route(/\/(backup|sync)\.js/, async route => { const r = await route.fetch(); route.fulfill({ response: r, body: (await r.text()).replaceAll("id === 'card-templates' ||", "id === 'card-templates' || id === 'nakotne' ||").replace("if (id === 'appearance') {", "if (id === 'nakotne') return; if (id === 'appearance') {") }); });
         await future.goto(site + '#settings'); await connect(future, false); await future.evaluate(() => localStorage.setItem('route-suite:v1:nakotne', '{}')); await sync(future);
         await sync(pc); await out(pc, 'jaunāka RouteMaster versija'); assert.equal(JSON.stringify(await entries(pc)), before); await future.close();
         console.log('A newer version on the other device: explained, data untouched: ok');

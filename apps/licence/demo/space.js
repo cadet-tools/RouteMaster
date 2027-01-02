@@ -70,7 +70,7 @@
             const have = mark.querySelector('.route-demo-box'); if (have) { have.remove(); open.setAttribute('aria-expanded', 'false'); return; }
             const box = document.createElement('div'), text = document.createElement('p'); box.className = 'route-demo-box'; text.textContent = tr('Izdomāts paraugs. Vari spiest visu: nekas netiek nosūtīts, un tavu īsto darbu tas neskar.', 'A made-up sample. Press anything: nothing is sent and your real work is not touched.'); box.append(text);
             const go = (label, path, first) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (first) b.className = 'first'; b.onclick = async () => { b.disabled = true; await wipe(); location.href = new URL(path, home).href; }; box.append(b); };
-            go(tr('Sākt izmēģinājumu', 'Start the trial'), '../#settings', true); go(tr('Sākt demonstrāciju no jauna', 'Start the demo again'), 'start.html#again'); go(tr('Beigt demonstrāciju', 'Leave the demo'), '../'); mark.append(box); open.setAttribute('aria-expanded', 'true');
+            go(tr('Sākt izmēģinājumu', 'Start the trial'), '../#account', true); go(tr('Sākt demonstrāciju no jauna', 'Start the demo again'), 'start.html#again'); go(tr('Beigt demonstrāciju', 'Leave the demo'), '../'); mark.append(box); open.setAttribute('aria-expanded', 'true');
         };
         mark.append(open); document.body.append(mark);
     });

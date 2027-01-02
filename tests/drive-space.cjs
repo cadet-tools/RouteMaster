@@ -12,7 +12,10 @@ module.exports = async ({ browser, site, publicSite = process.argv[3] }) => {
         const ctx = await browser.newContext({ locale: 'lv-LV', serviceWorkers: 'block', ...(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : {}) }); contexts.push(ctx); ctx.setDefaultTimeout(15000);
         await drive.mock(ctx); await ctx.addInitScript(() => { try { localStorage.setItem('route-suite:v1:mail-offer', '1'); } catch { } });
         if (at === site) await seed(ctx); // The joint build lets in only an account (licence.cjs, part entry).
-        const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message)); await page.goto(at + '#settings'); return page;
+        const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message));
+        // In a build with accounts Google Drive is on «Mans konts», not in the settings.
+        const goto = page.goto.bind(page); page.goto = async address => { const answer = await goto(address); if (/#settings$/.test(address) && await page.evaluate(() => !!window.routeLicence && !window.ROUTE_DEMO)) await goto(address.replace(/#settings$/, '#account')); return answer; };
+        await page.goto(at + '#settings'); return page;
     };
     const out = (page, text) => page.locator('#drive output').filter({ hasText: text }).waitFor();
     const connect = async (page, first, secret = password) => {

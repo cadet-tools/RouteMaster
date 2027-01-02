@@ -30,7 +30,7 @@ const hide = text => String(text).replaceAll(phrase, '***').replace(/route_(test
             where = 'beta'; await page.goto(site + '/licences/beta'); await page.getByText('Šī lapa ir beta testētājiem').waitFor();
             where = 'entry'; await page.goto(site + '/RouteMaster/'); assert.equal(await page.locator('#entry-local').count(), 0); await signIn('#licence-google');
             // Inside, without an account there is no page any more: every address leads back to this door.
-            for (const address of ['#settings', 'routecards/?view=editor', 'routemap/']) { await page.goto('about:blank'); await page.goto(site + '/RouteMaster/' + address); await page.locator('.workspace-entry #licence-google').waitFor(); }
+            for (const address of ['#settings', '#account/licence', 'routecards/?view=editor', 'routemap/']) { await page.goto('about:blank'); await page.goto(site + '/RouteMaster/' + address); await page.locator('.workspace-entry #licence-google').waitFor(); }
             assert.ok(google.length && google.every(([, status]) => status < 400), JSON.stringify(google)); await context.close();
         }
         // The administrator's own address: only Cloudflare's sign-in can be seen from outside.
