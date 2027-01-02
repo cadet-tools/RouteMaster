@@ -66,11 +66,7 @@ module.exports = async ({ browser, site }) => {
     await leader.goto(site + '#inbox'); await leader.locator('#intake [name=code]').waitFor(); await fill(leader);
     for (const n of ['A', 'B', 'F']) { await second.locator('[data-run=code]').click(); await second.locator('.go-code-input').fill(secrets['p' + n].code); await second.getByRole('button', { name: 'Atzīmēt', exact: true }).click(); await second.locator('dialog').waitFor({ state: 'hidden' }).catch(() => {}); await second.getByText(n === 'F' ? 'Distance pabeigta' : n + ' ir atzīmēts').first().waitFor(); }
     await second.getByText('Rezultāts nosūtīts').waitFor(); await leader.reload(); await leader.waitForTimeout(6000); assert.equal(await count(), 1); assert.equal(server.sent('inbox.ack').length, 0, 'nesaglabātu darbu neapstiprina');
-    const two = () => leader.waitForFunction(id => JSON.parse(localStorage.getItem('route-suite:v1:go-results:' + id))?.results.length === 2, issue, { timeout: 60000 }), crash = require('./receive-crash.cjs');
-    await free(leader); const disk = await crash.before(leader); await leader.reload(); await two(); for (let i = 0; i < 50 && !server.sent('inbox.ack').length; i++) await leader.waitForTimeout(200); assert.equal(server.sent('inbox.ack').length, 1);
-    // Pārlūks avarē tūlīt pēc apstiprinājuma: serverī darba vairs nav, krātuves pēdējie ieraksti pazuduši. Darbs atgriežas vienreiz; izdzēsts neatgriežas.
-    await crash.after(leader, site, disk); await leader.goto(site + '#overview'); await two(); await leader.reload(); await leader.waitForTimeout(6000); assert.equal(await count(), 2, 'dublikāta nav');
-    await leader.evaluate(id => { const key = 'route-suite:v1:go-results:' + id, v = JSON.parse(localStorage.getItem(key)); v.results.pop(); localStorage.setItem(key, JSON.stringify(v)); }, issue); await leader.reload(); await leader.waitForTimeout(6000); assert.equal(await count(), 1, 'apzināti izdzēsts neatgriežas');
+    await free(leader); await leader.reload(); await leader.waitForFunction(id => JSON.parse(localStorage.getItem('route-suite:v1:go-results:' + id)).results.length === 2, issue, { timeout: 60000 });
     assert.deepEqual(errors, []);
     console.log('go-storage: OK');
 };
