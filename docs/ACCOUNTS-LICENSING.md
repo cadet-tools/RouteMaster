@@ -50,12 +50,11 @@ flowchart LR
 | `seats` | `licence_id`, `user_id`, `assigned_at`, `released_at` | aktīvās vietas nepārsniedz `seats`; pārbauda vienā transakcijā |
 | `codes` | `code_hash`, licences nosacījumi, `expires_at`, `used_by`, `used_at` | vienreizējs; glabā tikai jaucējvērtību |
 | `trials` | `user_id`, `started_at`, `ends_at` | viens izmēģinājums Google kontam; `users.trials_allowed` palielina tikai administrators |
-| `beta_testers` | `id`, `user_id` (tukšs, līdz pirmo reizi pieslēdzas), `email`, `starts_at`, `ends_at`, `revoked_at`, `note` | tikai testa datubāzē; nav licence (9. sadaļa) |
-| `beta_grants` | `tester_id`, `kind` (`module`, `feature`), `name` | atļautie moduļi un jaunās funkcijas |
+| `beta_testers` | `id`, `user_id` (tukšs, līdz pirmo reizi pieslēdzas), `email`, `modules`, `features`, `ends_at`, `revoked_at`, `revoke_reason`, `note`, `last_visit` | tikai testa datubāzē; nav licence (9. sadaļa) |
 | `beta_feedback` | `id`, `tester_id`, `module`, `version`, `kind`, `text`, `status`, `reply`, `created_at` | bez darba datiem |
 | `audit` | kas, ko, kad, iepriekš un tagad | tikai pievieno, nelabo |
 
-**Pirmajā migrācijā ir tikai** `users`, `licences`, `trials` un `audit`. Organizāciju, kodu un beta tabulas pievienos, kad tās ieviesīs.
+**Pirmajā migrācijā ir tikai** `users`, `licences`, `trials` un `audit`. Beta tabulas pievieno otrā migrācija; organizācijas un kodus pievienos, kad tos ieviesīs.
 
 **Stāvokli nerēķina ar roku ievadītā laukā**, bet no datumiem: atsaukta → vēl nav sākusies → aktīva → pēctermiņš → beigusies. Ja der vairākas licences, spēkā ir tā, kas beidzas vēlāk.
 
@@ -137,16 +136,18 @@ API: `POST /v1/session`, `GET /v1/me`, `POST /v1/certificate`, `/v1/trial`, `/v1
 | Prasība | Risinājums |
 |---|---|
 | Individuāla piekļuve | Administrators ieraksta Google e-pastu. Pirmajā pieslēgšanās reizē piekļuvi piesaista konta `sub`; pēc tam e-pasta maiņa to nesabojā un cits konts to nepārņem. Katram savs ieraksts, nevis kopīga frāze |
-| Termiņš | `starts_at` un `ends_at`, pagarināms. Brīdinājums 7 dienas iepriekš |
+| Termiņš | `ends_at`, pagarināms; vienmēr ar beigām |
 | Atļautie moduļi | Saraksts pa vienam: RouteMap Studio, RouteCards un RouteCheck, RouteGo, RoutePlay, RouteLab, RouteTools, RouteDemo, V2. Worker neatļauto moduļu lapas neizsniedz; izvēlnē tie nav redzami |
 | Jaunās funkcijas | Nosauktas pazīmes (`feature`), ko administrators ieslēdz atsevišķam testētājam vai visiem. Bez pazīmes funkcija nav redzama. Publiskajā versijā beta pazīmes nedarbojas |
 | Piekļuve testa videi | Testa Worker pirms lapas izsniegšanas pārbauda Google identitāti un beta ierakstu. Aizstāj šodienas kopīgo piekļuves frāzi; tā paliek automātiskajiem testiem un īpašniekam |
-| Atsauksmes | Poga «Atsauksme» katrā testa lapā: kļūda, ierosinājums vai jautājums. Pati pievieno moduli, versiju un ierīces veidu. Testētājs redz savu atsauksmju stāvokli un atbildi |
-| Anulēšana | Poga panelī ar iemeslu. Serveris stāvokli pārbauda katrā lapas ielādē, tāpēc iedarbojas uzreiz; atvērta vai bezsaistes lapa strādā ne ilgāk par beta apliecības termiņu (7 dienas) |
+| Atsauksmes | Lapa «Atsauksme» testa vides sākumā (`/licences/beta`): kļūda, ierosinājums vai jautājums. Moduli izvēlas no saraksta; versija un ierīces veids pievienojas paši. Ne vairāk kā 50 dienā. Testētājs redz savu atsauksmju stāvokli un atbildi |
+| Anulēšana | Poga panelī ar iemeslu. Serveris stāvokli pārbauda katrā lapas ielādē, tāpēc nākamā lapa vairs neatveras; atvērtas lapas failus beidz dot 30 sekunžu laikā. Ko ierīce jau saglabājusi darbam bez interneta, no servera atsaukt nevar |
 
 **Panelis, sadaļa «Beta».** Testētāju saraksts ar termiņu, moduļiem un pēdējo apmeklējumu; pievienot, pagarināt, mainīt moduļus un funkcijas, anulēt; atsauksmes ar filtru pēc moduļa un stāvokļa (jauna, pieņemta, izlabota, noraidīta). Visas darbības nonāk žurnālā.
 
 **Dalībnieki testā.** Dalībniekam, kam beta testētājs iedod uzdevumu, Google kontu neprasa: izdotajā saitē ir atļauja tikai šim uzdevumam, un tā beidzas kopā ar testētāja piekļuvi. Šodien testa vidē arī dalībniekam jāievada kopīgā frāze.
+
+**Kas no šīs sadaļas ir uzbūvēts (B1):** ieeja ar Google kontu, termiņš, moduļi, atsauksmes ar atbildēm, anulēšana, žurnāls. Kopīgā frāze strādā kā līdz šim un atver visu. Moduļa ierobežojums attiecas uz testa vides lapām, nevis datiem. Testa pastkasti testētājs neredz, jo tajā ir visu ziņas. Jauno funkciju saraksts pagaidām ir tukšs. Pārējais ir B2 (13. sadaļa).
 
 **Dati.**
 
@@ -198,7 +199,8 @@ Viena produkta kļūda, apturēšana vai pārbūve otru neskar.
 | L2 | Administratora panelis: meklēšana, piešķiršana, termiņa maiņa, beztermiņa, anulēšana ar iemeslu, atļauja vēl vienam izmēģinājumam, žurnāls | UZBŪVĒTS |
 | L3a | Kartīte «Licence» RouteMaster iestatījumos (`apps/licence/card.js`, `ROUTE_LICENCES=1`): stāvoklis, izmēģinājuma sākšana. Neko neierobežo | UZBŪVĒTS |
 | L3b | Demonstrācijas režīms ar gatavu paraugu; `routeLicense.allows(…)`; `ENFORCE` izslēgts | nākamais |
-| B1 | Beta testētāji (9. sadaļa) | pēc L2 aprobācijas |
+| B1 | Beta testētāji (9. sadaļa) | uzbūvēts testa vidē, gaida aprobāciju |
+| B2 | Beta papildinājumi: izdota saite dalībniekam bez frāzes; 14 dienas datu eksportam pēc termiņa; brīdinājums 7 dienas iepriekš; poga «Atsauksme» moduļos | pēc B1 aprobācijas |
 | L4 | Organizācijas, uzaicinājumi, vietas | pagaidām neievieš |
 | L5 | Apps Script atļauja (jauna `Code.gs`) | dalībnieku ceļš nemainīts |
 | L6 | Ieslēgšana ar pārejas periodu | atsevišķs īpašnieka lēmums |

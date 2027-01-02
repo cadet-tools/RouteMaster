@@ -3,7 +3,7 @@
 const routeLicence = (() => {
     // Only this device: not in Drive, backups, tasks or links.
     const key = 'route-suite:license:v1', api = '/licences/v1/', DAY = 864e5;
-    let token = '', account = null, server = '', note = '', busy = false;
+    let token = '', account = null, server = '', note = '', busy = false, asked = false;
     const en = () => routeSuite.read('ui-language') === 'en', tr = (lv, english) => en() ? english : lv;
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
     const day = s => { const d = new Date(s * 1000), two = n => String(n).padStart(2, '0'); return [two(d.getDate()), two(d.getMonth() + 1), d.getFullYear()].join(en() ? '/' : '.'); };
@@ -39,10 +39,11 @@ const routeLicence = (() => {
         const v = saved(), [state, line] = text();
         return `${state ? `<p><b id="licence-state">${esc(state)}</b>${v ? ` · ${esc(v.email)}` : ''}</p>` : ''}<p id="licence-text">${esc(line)}</p>
             <p class="hint">${tr('Testa vidē licence pagaidām neko neierobežo: visas funkcijas strādā kā līdz šim.', 'In the test environment the licence does not limit anything yet: every function works as before.')}</p>
-            ${server === 'off' ? `<p class="muted">${tr('Licenču serveris vēl nav pieslēgts.', 'The licence server is not connected yet.')}</p>` : account ? `<div class="tools">${account.can_try ? `<button type="button" class="primary" id="licence-try" ${busy ? 'disabled' : ''}>${tr('Sākt izmēģinājumu (30 dienas)', 'Start the trial (30 days)')}</button>` : ''}${account.admin ? `<a class="button" href="/licences/" target="_blank" rel="noopener">${tr('Administratora panelis', 'Administrator panel')}</a>` : ''}</div>` : '<div id="licence-google"></div>'}
+            ${server === 'off' ? `<p class="muted">${tr('Licenču serveris vēl nav pieslēgts.', 'The licence server is not connected yet.')}</p>` : account ? `<div class="tools">${account.can_try ? `<button type="button" class="primary" id="licence-try" ${busy ? 'disabled' : ''}>${tr('Sākt izmēģinājumu (30 dienas)', 'Start the trial (30 days)')}</button>` : ''}${account.admin ? `<a class="button" href="/licences/" target="_blank" rel="noopener">${tr('Administratora panelis', 'Administrator panel')}</a>` : ''}</div>` : asked ? '<div id="licence-google"></div>' : `<button type="button" id="licence-open">${v ? tr('Pārbaudīt licenci', 'Check the licence') : tr('Pieslēgties licencei', 'Sign in for the licence')}</button>`}
             <p role="status" id="licence-note">${esc(note)}</p>`;
     }
     function paint() { const box = document.querySelector('#licence'); if (box) { box.innerHTML = inner(); button(); } }
+    // Nothing is loaded or asked until the leader presses the button: the page with Drive sign-in works exactly as without this card.
     async function button() {
         if (!document.querySelector('#licence-google') || account) return;
         if (!server) { try { await ask('keys'); server = 'on'; } catch (error) { if (error.message === 'offline' && !navigator.onLine) return; server = 'off'; return paint(); } }
@@ -57,7 +58,7 @@ const routeLicence = (() => {
     }
     const certificate = async () => keep((await ask('certificate', {})).certificate, account.email);
     const signIn = ({ credential }) => act(async () => { const r = await ask('session', { credential }, ''); token = r.token; account = r; await certificate(); });
-    document.addEventListener('click', event => { if (event.target.closest?.('#licence-try')) act(async () => { const r = await ask('trial', {}); account = { ...account, ...r }; await certificate(); note = tr('Izmēģinājums sākts.', 'The trial has started.'); }); });
+    document.addEventListener('click', event => { if (event.target.closest?.('#licence-open')) { asked = true; paint(); } if (event.target.closest?.('#licence-try')) act(async () => { const r = await ask('trial', {}); account = { ...account, ...r }; await certificate(); note = tr('Izmēģinājums sākts.', 'The trial has started.'); }); });
     setTimeout(renew, 3000); setInterval(renew, 36e5);
     return { card: () => { setTimeout(button); return `<div id="licence">${inner()}</div>`; } };
 })();

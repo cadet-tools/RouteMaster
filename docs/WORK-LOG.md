@@ -1,5 +1,13 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-02 · Beta testētāju pārvaldība (tikai testa vide)
+
+- **D1 ir gatava:** īpašnieks Cloudflare atslēgai pievienoja D1 tiesības, datubāze izveidota, licenču serveris strādā.
+- **Uzbūvēts (posms B1):** testētājs ienāk ar Google kontu bez kopīgās frāzes; administratora panelī «Beta» termiņš, moduļi, piezīme, anulēšana ar iemeslu; «Atsauksmes» ar filtru, stāvokli un atbildi; testētāja lapa `/licences/beta`. Beta un licence viena otru neietekmē. Ar frāzi viss ir kā līdz šim.
+- **Labots:** kartīte «Licence» ielādēja Google skriptu uzreiz, un izvietošanas tests `sync-modules` pēc tam nepabeidza Drive pieslēgšanu (5.19.706 izvietots, bet pārbaude sarkana). Tagad kartīte neko neielādē, kamēr nenospiež «Pieslēgties licencei».
+- **Testi:** serverim 16; `beta-entry.cjs` ieejas noteikumiem (arī viltotas biļetes); pilns ceļš pārlūkā datorā un telefonā.
+- **Atvērts:** B2 (dalībnieks bez frāzes, 14 dienas eksportam, brīdinājums, poga moduļos) un L3b (demonstrācija).
+
 ## 2027-01-02 · Licenču serveris un administratora panelis (tikai testa vide)
 
 - **Īpašnieka lēmumi:** visi pieci ieteikumi un demonstrācijas režīms apstiprināti; termiņš brīvi nosakāms, arī beztermiņa; izmēģinājums vienreiz Google kontam; cenas, organizācijas un maksājumus pagaidām neievieš ([14. sadaļa](ACCOUNTS-LICENSING.md)).
@@ -7,7 +15,7 @@
 - **Atrasts testos:** nederīgs datums varēja kļūt par licenci bez termiņa. Tagad beztermiņa jāprasa skaidri.
 - **Google pārbaude:** adrese klientā pievienota, Google to pieņem; precīza secība datoram un telefonam ir [GOOGLE-SYNC](GOOGLE-SYNC.md) 2. sadaļā, izieta ar imitētu Google.
 - **Testi:** serverim 13 testi un panelis pārlūkā; arī Cloudflare izpildvidē ar lokālu D1; `licence.cjs` kartītei.
-- **Atvērts:** Cloudflare atslēgai vajag D1 tiesības (īpašnieks); nākamie posmi L3b un B1.
+- **Atvērts:** nākamie posmi L3b un B1.
 
 ## 2027-01-02 · Drive kopiju nodalīšana vienā Google kontā (kopīgā integrācija)
 

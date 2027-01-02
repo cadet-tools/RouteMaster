@@ -28,14 +28,15 @@
     "V2 kopīgajā vidē ir sava būve ar to pašu dzinēju; Studio testa vide nav mainīta",
     "RouteCards «Izglītojamā skatā» ir tā pati interaktīvā karte, kas RouteWrite; V2 rīku visur sauc «Koordinātu noteicējs»; izvietots kā 5.19.682",
     "Google sinhronizācija: visu moduļu dati, savi profili, kartes fails otrā ierīcē, atsevišķs testa klients (docs/GOOGLE-SYNC.md); RouteGo un RoutePlay krātuves labojumi pārņemti; izvietots kā 5.19.694",
-    "Licencēšanas projekts apstiprināšanai: docs/ACCOUNTS-LICENSING.md; nekas nav ieviests",
+    "Licencēšanas projekts: docs/ACCOUNTS-LICENSING.md",
     "Testa un publiskās vides Drive kopijas vienā Google kontā nodalītas kodā (ROUTE_DRIVE_SPACE, tests/drive-space.cjs); visi RouteGo (9b947d8) un RoutePlay (8e3c161) labojumi iekļauti",
-    "Licenču serveris (privātajā repozitorijā, licences/), administratora panelis un kartīte «Licence»; tikai testa vidē, neko neierobežo"
+    "Licenču serveris (privātajā repozitorijā, licences/), administratora panelis un kartīte «Licence»; tikai testa vidē, neko neierobežo",
+    "Beta testētāji (posms B1): ieeja ar Google kontu, termiņš, moduļi, atsauksmes, anulēšana; docs/ACCOUNTS-LICENSING.md 9. sadaļa"
   ],
   "open": [
     "Īpašnieka praktiskā aprobācija: telefons, daba, papīrs, projektors (docs/APROBACIJA-KOPIGA.md)",
     "Google Drive ar īstu Google: adrese klientā pievienota; īpašnieks iziet docs/GOOGLE-SYNC.md 2. sadaļu ar CADET kontu",
-    "Licenču serverim vajag D1: īpašnieks Cloudflare atslēgai pievieno tiesības Account · D1 · Edit, tad privātajā repozitorijā atkārto darbplūsmu licences-test.yml",
+    "Licenču paneļa un beta piekļuves aprobācija testa vidē (D1 ir gatava); administratora kontu īpašnieks vēl apstiprina",
     "Pārņemšana ar citu AI kontu nav izmēģināta",
     "Publicēšana uz main: tikai ar atsevišķu īpašnieka atļauju"
   ],
@@ -94,7 +95,7 @@
       "date": "2026-12-30"
     }
   ],
-  "next": "1) īpašnieka Google pārbaudes rezultāti; 2) pēc D1 tiesībām palaist licenču serveri un aprobēt paneli; 3) posmi L3b (demonstrācija) un B1 (beta), docs/ACCOUNTS-LICENSING.md 13. sadaļa",
+  "next": "1) īpašnieka Google pārbaudes rezultāti; 2) licenču paneļa un beta aprobācija; 3) posmi L3b (demonstrācija) un B2 (beta papildinājumi), docs/ACCOUNTS-LICENSING.md 13. sadaļa",
   "work": "free",
   "updated": "2027-01-02"
 }

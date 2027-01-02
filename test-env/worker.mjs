@@ -3,6 +3,7 @@
 import { TestServer } from './server.mjs';
 import { loginPage } from './login.mjs';
 import { mailboxPage } from './mailbox.mjs';
+import { betaAccess, betaCookie, betaId, closedPage, forTester, isPage, leave, licences, moduleOf } from './beta.mjs';
 export { TestServer };
 
 // A new TICKETS value signs every device out without changing the phrase.
@@ -34,7 +35,14 @@ async function login(request, env, server) {
     if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: headers() });
     const who = request.headers.get('cf-connecting-ip') || 'local';
     if (await server.loginBlocked(who)) return Response.json({ error: 'wait' }, { status: 429, headers: headers() });
-    const { phrase = '' } = await request.json().catch(() => ({}));
+    const { phrase = '', credential } = await request.json().catch(() => ({}));
+    // A beta tester comes in with a Google account instead of the phrase.
+    if (credential && env.LICENCES) {
+        const answer = await env.LICENCES.fetch('https://licences/licences/v1/beta/enter', { method: 'POST', body: JSON.stringify({ credential: String(credential) }) }).catch(() => null), body = await answer?.json().catch(() => null);
+        if (answer?.ok) return new Response(null, { status: 204, headers: headers({ 'set-cookie': await betaCookie(body, env.TEST_PHRASE) }) });
+        if ([401, 403].includes(answer?.status)) { await server.loginFailed(who); return Response.json({ error: body?.error || 'wrong' }, { status: 403, headers: headers() }); }
+        return Response.json({ error: 'server' }, { status: 503, headers: headers() });
+    }
     if (!await same(String(phrase).trim(), env.TEST_PHRASE)) {
         await server.loginFailed(who);
         return Response.json({ error: 'wrong' }, { status: 403, headers: headers() });
@@ -68,14 +76,26 @@ export default {
         if ((env.TEST_PHRASE || '').length < 12) return new Response('Testa videi nav iestatīta piekļuves frāze.', { status: 503, headers: headers() });
         const server = env.SERVER.get(env.SERVER.idFromName('test'));
         if (url.pathname === '/ieeja') return login(request, env, server);
-        if (!OPEN.test(url.pathname) && !await allowed(request, env.TEST_PHRASE)) {
+        // The phrase opens everything. Without it a beta ticket opens the allowed modules; the licence server is asked again for every page.
+        const phrase = OPEN.test(url.pathname) || await allowed(request, env.TEST_PHRASE), id = !phrase && env.LICENCES ? await betaId(request, env.TEST_PHRASE) : null;
+        let tester = null;
+        // The licence server checks the tester itself.
+        if (id && !url.pathname.startsWith('/licences/')) {
+            const page = isPage(url.pathname) && ['GET', 'HEAD'].includes(request.method);
+            tester = await betaAccess(env, id, page);
+            if (tester.error === 'server') return new Response('Beta piekļuvi tagad nevar pārbaudīt. Mēģini pēc brīža.', { status: 503, headers: headers({ 'content-type': 'text/plain; charset=utf-8' }) });
+            if (tester.error) return new Response(loginPage(tester.error), { status: 401, headers: headers({ 'content-type': 'text/html; charset=utf-8', 'set-cookie': leave }) });
+            const module = moduleOf(url.pathname);
+            if (page && module && !tester.modules.includes(module)) return new Response(closedPage, { status: 403, headers: headers({ 'content-type': 'text/html; charset=utf-8' }) });
+        }
+        if (!phrase && !id) {
             // The page keeps the address, so a task link or QR (everything after #) continues after the phrase.
             return request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html')
-                ? new Response(loginPage, { status: 401, headers: headers({ 'content-type': 'text/html; charset=utf-8' }) })
+                ? new Response(loginPage(), { status: 401, headers: headers({ 'content-type': 'text/html; charset=utf-8' }) })
                 : new Response('Vajag piekļuves frāzi', { status: 401, headers: headers() });
         }
         // The licence server (private repository, licences/) is a Worker without an address of its own, so it is reached only from here.
-        if (env.LICENCES && /^\/licences(\/|$)/.test(url.pathname)) return url.pathname === '/licences' ? new Response(null, { status: 302, headers: headers({ location: '/licences/' }) }) : env.LICENCES.fetch(request);
+        if (env.LICENCES && /^\/licences(\/|$)/.test(url.pathname)) return url.pathname === '/licences' ? new Response(null, { status: 302, headers: headers({ location: '/licences/' }) }) : licences(env, request, id);
         if (url.pathname === '/server/exec') {
             if (request.method === 'POST') {
                 const body = await request.text();
@@ -85,8 +105,11 @@ export default {
             return new Response(await server.info(), { headers: headers({ 'content-type': 'application/json' }) });
         }
         if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: headers() });
+        // The shared test mailbox holds everybody's messages.
+        if (id && /^\/pasts/.test(url.pathname)) return new Response(closedPage, { status: 403, headers: headers({ 'content-type': 'text/html; charset=utf-8' }) });
         if (url.pathname === '/pasts') return new Response(mailboxPage(await server.mails()), { headers: headers({ 'content-type': 'text/html; charset=utf-8' }) });
         if (url.pathname === '/pasts.json') return Response.json(await server.mails(), { headers: headers() });
-        return file(request, env, url);
+        const page = await file(request, env, url);
+        return tester ? forTester(page, tester) : page;
     }
 };

@@ -21,7 +21,8 @@
         "master-modules": ["family:url"],
         "sync-modules": ["family:url"],
         "drive-space": ["space:url", "plain:url"],
-        "licence": ["space:url", "plain:url"]
+        "licence": ["space:url", "plain:url"],
+        "beta-entry": []
       }
     }
   }
