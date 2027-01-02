@@ -29,6 +29,7 @@ window.routeLicence = (() => {
 
     // kind: licence, trial, transition (everything works); demo, ended (own data only); check (the certificate is too old or not real)
     function state() {
+        if (window.ROUTE_DEMO) return { kind: 'sample', full: true, ends: null };
         if (window.ROUTE_BETA) return ROUTE_BETA.ended ? { kind: 'ended', beta: true, full: false, ends: null } : { kind: 'beta', full: true, ends: ROUTE_BETA.ends ? Math.floor(ROUTE_BETA.ends / 1000) : null };
         const v = saved();
         if (!v) return start.existing && Date.now() < TRANSITION ? { kind: 'transition', full: true, ends: TRANSITION / 1000 } : { kind: 'demo', full: false, ends: null };
@@ -81,7 +82,7 @@ window.routeLicence = (() => {
         const s = state(), [title, line] = words(s), box = document.createElement('dialog'); box.className = 'route-licence'; box.setAttribute('aria-labelledby', 'route-licence-title');
         const trial = s.kind === 'demo' || s.can_try;
         box.innerHTML = `<h2 id="route-licence-title">${s.kind === 'demo' ? tr('Savam darbam vajag izmēģinājumu vai licenci', 'Your own work needs a trial or a licence') : esc(title)}</h2><p>${esc(line)}</p>${s.kind === 'demo' ? `<p>${tr('Izmēģinājums ir bez maksas un ar visām funkcijām. Saņemt darbus, vērtēt un eksportēt var arī bez tā.', 'The trial is free and has every function. Receiving work, grading and exporting work without it too.')}</p>` : ''}<p role="status"></p>
-            <div class="row tools">${s.kind === 'check' ? `<button type="button" class="btn primary" data-check>${tr('Pārbaudīt tagad', 'Check now')}</button>` : ''}${link('#settings', trial ? tr('Sākt izmēģinājumu', 'Start the trial') : tr('Atvērt licenci', 'Open the licence'), s.kind !== 'check')}${s.kind === 'demo' ? link('demo/', tr('Skatīt demonstrāciju', 'See the demo')) : ''}<button type="button" class="btn" data-close>${tr('Aizvērt', 'Close')}</button></div>`;
+            <div class="row tools">${s.kind === 'check' ? `<button type="button" class="btn primary" data-check>${tr('Pārbaudīt tagad', 'Check now')}</button>` : ''}${link('#settings', trial ? tr('Sākt izmēģinājumu', 'Start the trial') : tr('Atvērt licenci', 'Open the licence'), s.kind !== 'check')}${s.kind === 'demo' ? link('demo/start.html', tr('Skatīt demonstrāciju', 'See the demo')) : ''}<button type="button" class="btn" data-close>${tr('Aizvērt', 'Close')}</button></div>`;
         box.querySelector('[data-close]').onclick = () => box.close(); box.onclose = () => box.remove();
         const now = box.querySelector('[data-check]'); if (now) now.onclick = async () => { now.disabled = true; try { await renew(true); box.close(); } catch (error) { box.querySelector('[role=status]').textContent = error.message === 'sign-in' ? tr('Pieslēdzies vēlreiz iestatījumos.', 'Sign in again in the settings.') : tr('Licenču serveris neatbild. Mēģini vēlāk.', 'The licence server does not answer. Try later.'); now.disabled = false; } };
         document.body.append(box); box.showModal();
@@ -89,7 +90,7 @@ window.routeLicence = (() => {
     const style = document.createElement('style');
     style.textContent = 'dialog.route-licence{max-width:min(30rem,calc(100vw - 2rem));box-sizing:border-box;margin:auto;padding:1.25rem;border:1px solid var(--line,#8886);border-radius:12px;background:var(--card,var(--panel,var(--surface,Canvas)));color:var(--ink,var(--text,CanvasText))}dialog.route-licence::backdrop{background:#0008}dialog.route-licence h2{margin:0 0 .5rem;font-size:1.15rem}dialog.route-licence p{margin:.5rem 0}dialog.route-licence .row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}dialog.route-licence .primary{background:var(--accent,#2e6b45);border-color:transparent;color:var(--accent-ink,#fff)}dialog.route-licence [role=status]:empty{display:none}.licence-list{display:grid;gap:.25rem;margin:0}.licence-list>div{display:flex;flex-wrap:wrap;gap:0 .75rem}.licence-list dt{color:var(--muted,inherit);min-width:9rem}.licence-list dd{margin:0;overflow-wrap:anywhere}';
     document.head.append(style);
-    check(); setTimeout(renew, 3000); setInterval(() => { check(); renew(); }, 36e5);
+    if (!window.ROUTE_DEMO) { check(); setTimeout(renew, 3000); setInterval(() => { check(); renew(); }, 36e5); }
     addEventListener('storage', event => { if (event.key === key) { forged = false; check(); changed(); } });
     return { state, allows, may, words, request, keep, renew, forget, day, esc, tr, enforced: ENFORCE, existing: () => start.existing, onchange: f => listeners.push(f) };
 })();

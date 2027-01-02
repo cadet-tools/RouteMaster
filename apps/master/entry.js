@@ -1108,7 +1108,7 @@ function startMaster() {
         t('nenosūtītie dalībnieku melnraksti viņu ierīcēs','unsent participant drafts on their devices')].filter(Boolean);
     function dataPage() {
         return heading(t('Dati un kopija', 'Data and backup')) +
-            section('Google Drive',routeDrive.panel(t)) +
+            (window.ROUTE_DEMO ? '' : section('Google Drive',routeDrive.panel(t))) +
             section(t('Pilna vadītāja kopija', 'Full instructor backup'),`
                 <p>${t('Vienā šifrētā failā ir šīs ierīces vadītāja dati:','One encrypted file holds the instructor’s data of this device:')}</p>
                 <ul class="backup-list">${backupScope().map(x => '<li>' + x + '</li>').join('')}</ul>
@@ -1306,11 +1306,12 @@ function startMaster() {
             <h1 id="entry-title">${t('Pieteikšanās RouteMaster','Sign in to RouteMaster')}</h1>
             <p class="muted mt-s">${t('Pieslēdzies ar Google vai turpini vietējā darba vidē.','Sign in with Google or continue in the local workspace.')}${routeDrive.returnTarget() ? ' ' + t('Pēc tam atvērsies','Then you will return to') + ' ' + (routeDrive.returnTarget().includes('/routecards/') ? 'RouteCards' : 'RouteCheck') + '.' : ''}</p>
             <div class="workspace-entry-actions" id="entry-actions">
-                <button type="button" class="primary" id="entry-google">${routeFamily.icon('cloud')}${t('Pieslēgties ar Google','Sign in with Google')}</button>
+                ${window.ROUTE_DEMO ? '' : `<button type="button" class="primary" id="entry-google">${routeFamily.icon('cloud')}${t('Pieslēgties ar Google','Sign in with Google')}</button>`}
                 <button type="button" id="entry-local">${t('Turpināt lokāli','Continue locally')}</button>
                 ${acc.linked && acc.email ? `<button type="button" class="ghost" id="entry-recent">${t('Atvērt pēdējo Google darba vidi','Open last Google workspace')}<small>${escape(acc.email)}</small></button>` : ''}
             </div>
             <div id="entry-drive" hidden>${routeDrive.panel(t)}</div>
+            ${typeof routeLicenceCard === 'undefined' || window.ROUTE_DEMO ? '' : `<p><a href="demo/start.html" id="entry-demo">${t('Skatīt demonstrāciju bez konta','See the demo without an account')}</a></p>`}
             <label class="check workspace-entry-remember"><input id="entry-remember" type="checkbox" ${chosen?.remember ? 'checked' : ''}>${t('Atcerēties manu izvēli','Remember my choice')}</label>
             ${(chosen || acc.live) && !routeDrive.returnTarget() ? `<a class="button ghost" href="#overview">${t('Atpakaļ','Back')}</a>` : ''}
             <p class="hint">${t('Google: vadītāja dati šifrēti tavā Google Drive un pieejami citās tavās ierīcēs. Lokāli: dati paliek tikai šajā pārlūkā. Dalībniekiem nav jāpiesakās — viņi atver uzdevuma saiti vai QR.','Google: instructor data is encrypted in your Google Drive and available on your other devices. Local: data stays in this browser only. Participants do not sign in; they open the task link or QR.')}</p>
@@ -1357,12 +1358,12 @@ function startMaster() {
         const acc = routeDrive.account();
         return heading(t('Iestatījumi', 'Settings')) +
             workspaceCard() +
-            section('Google Drive',routeDrive.panel(t)) +
+            (window.ROUTE_DEMO ? '' : section('Google Drive',routeDrive.panel(t))) +
             section(t('Vadītāja profils', 'Instructor profile'),
                 `<form id="master-profile"><label>${t('Vārds un uzvārds', 'Full name')}<input name="name" maxlength="60" value="${escape(profile)}"></label>${saveButton()}</form>` +
                 (acc.live ? `<p class="hint">${t('Google konts','Google account')}: <b>${escape(acc.email)}</b></p>` : '') +
                 (acc.name && acc.name !== profile.trim() ? `<div class="tools"><button type="button" class="ghost" id="profile-google" data-name="${escape(acc.name)}">${t('Izmantot vārdu no Google','Use name from Google')}: ${escape(acc.name)}</button></div>` : '')) +
-            (typeof routeLicenceCard === 'undefined' ? '' : section(t('Licence', 'Licence'), routeLicenceCard.card(), 'licence')) +
+            (typeof routeLicenceCard === 'undefined' || window.ROUTE_DEMO ? '' : section(t('Licence', 'Licence'), routeLicenceCard.card(), 'licence')) +
             desktopNoticeSection() +
             section(t('Izskats un valoda', 'Appearance and language'), `<div class="tools">
                 <label>${t('Valoda', 'Language')}<select id="language-pref"><option value="lv" ${!en ? 'selected' : ''}>Latviešu</option><option value="en" ${en ? 'selected' : ''}>English</option></select></label></div>

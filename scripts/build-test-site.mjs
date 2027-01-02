@@ -8,6 +8,7 @@ import { engineAbout, instrumentsScript, readMapEngine } from './map-engine.mjs'
 import { readDemoPack } from './demo-pack.mjs';
 import { addColumns } from './columns-build.mjs';
 import { addResultGroups } from './result-groups.mjs';
+import { addDemo } from './demo-site.mjs';
 import { addOwnSession } from './own-session.mjs';
 import { labFiles, leadFiles, masterBundle, labServer, packetCode, patch, qrCode } from './lab-build.mjs';
 
@@ -541,6 +542,9 @@ await buildRole('routecheck', false, 'check');
 if (mapEngineCode) await buildMapPage();
 if (mapEngineCode) await buildGoPages();
 if (mapEngineCode && toolsDemo) { await buildRouteTools(); await buildLearning(); if (demoPack) await buildRouteDemo(); if (lab) await buildLab(); }
+
+// The demonstration is a copy of everything above.
+if (licences === 'enforce') await addDemo(target, new URL('apps/licence/demo/', root), version);
 
 // RouteMap next to the other tools. apps/map/index.html is the source page with a synthetic preview; here it becomes the real page.
 async function buildMapPage() {
