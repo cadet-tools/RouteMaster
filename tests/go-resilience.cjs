@@ -8,6 +8,8 @@ const shots = process.env.GO_SHOTS, engineName = process.env.TEST_BROWSER || 'ch
 const RUN = "Object.keys(localStorage).find(k => k.includes(':v1:run:'))";
 module.exports = async ({ browser, site }) => {
     await worker();
+    // Testa adresē serveris ir īsts (`/server/exec`) un ieeja ir ar frāzi, tāpēc pārlūka avāriju un servera tabulas pārbauda tikai lokāli.
+    const local = /^http:\/\/127\.0\.0\.1/.test(site), toServer = url => /script\.google\.com|\/server\/exec/.test(url.href), deaf = route => route.abort();
     const errors = [], server = createServer(), phoneSize = { viewport: { width: 390, height: 844 }, hasTouch: true, ...(engineName !== 'firefox' && { isMobile: true }) };
     // Atkārtota sūtīšana pēc 15 sekundēm testā notiek pēc 0,3.
     const fast = () => { const real = window.setTimeout; window.setTimeout = (f, ms, ...x) => real(f, ms === 15000 || ms === 30000 ? 300 : ms, ...x); };
@@ -44,6 +46,7 @@ module.exports = async ({ browser, site }) => {
     console.log('  divas cilnes: ok');
 
     // 2. Telefons izslēdzas uzreiz pēc atzīmes: pārlūka procesus nogalina, un tas pats profils atveras no jauna.
+    if (local) {
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'go-crash-')), type2 = require('playwright')[engineName];
     const boot = async () => ready(await type2.launchPersistentContext(profile, { ...phoneSize, args: engineName === 'chromium' ? require('./browser-args.cjs') : [] }));
     try {
@@ -56,6 +59,7 @@ module.exports = async ({ browser, site }) => {
         await context.close();
     } finally { fs.rmSync(profile, { recursive: true, force: true }); }
     console.log('  nogalināts pārlūks: ok');
+    }
 
     // 3. Visa distance bez interneta: pārlāde, aizvērta lapa un jauna cilne. Pēc finiša tīkls ir, bet servera atbilde pazūd.
     // Otrs mēģinājums tikmēr jau sākts; serverī un pie vadītāja katrs rezultāts ir vienreiz.
@@ -63,21 +67,21 @@ module.exports = async ({ browser, site }) => {
     const offline = on => net.setOffline(on);
     await offline(true); await begin(far); await visit(far, 'A'); await far.reload(); await far.locator('.go-next', { hasText: 'B' }).waitFor();
     const address = far.url(); await far.close(); let again = await net.newPage(); await again.goto(address); await again.locator('.go-next', { hasText: 'B' }).waitFor(); await visit(again, 'B');
-    let lose = 2; const lost = async route => { const body = JSON.parse(route.request().postData() || '{}'); if (body.action === 'inbox.put' && lose-- > 0) { server.call(body); return route.abort(); } return route.fallback(); }; await net.route(u => /script\.google\.com/.test(u.href), lost);
+    let lose = 2; const lost = async route => { const body = JSON.parse(route.request().postData() || '{}'); if (body.action === 'inbox.put' && lose-- > 0) { if (local) server.call(body); else await route.fetch(); return route.abort(); } return route.fallback(); }; await net.route(toServer, lost);
     await visit(again, 'F'); await look(again, 'nenosutits'); const first = (await saved(again)).run.attempt;
-    await offline(false); await again.getByText('Rezultāts nosūtīts').waitFor(); assert.ok(lose <= 0, 'atbilde tiešām pazuda divreiz'); assert.equal(server.rows('inbox_items').length, 1, 'viens ieraksts serverī');
+    await offline(false); await again.getByText('Rezultāts nosūtīts').waitFor(); assert.ok(lose <= 0, 'atbilde tiešām pazuda divreiz'); if (local) assert.equal(server.rows('inbox_items').length, 1, 'viens ieraksts serverī');
     // 4. Nenosūtīts mēģinājums, pēc kura sākts jauns, arī tiek nosūtīts.
-    lose = 1e9; const deaf = route => route.abort(); await net.route(u => /script\.google\.com/.test(u.href), deaf);
+    await net.route(toServer, deaf);
     await again.getByRole('button', { name: 'Jauns mēģinājums' }).click(); await again.getByRole('dialog').getByRole('button', { name: 'Jauns mēģinājums' }).click(); await again.locator('[data-run=name]').fill('Otrais Gājiens'); await again.getByRole('button', { name: 'Tālāk' }).click(); await begin(again); for (const n of ['A', 'B', 'F']) await visit(again, n);
     await again.locator('[data-run=sent]', { hasText: 'vēl nav nosūtīts' }).waitFor(); await again.getByRole('button', { name: 'Nosūtīt', exact: true }).click(); await again.getByText('Telefons mēģinās vēlreiz pats').waitFor();
     await again.getByRole('button', { name: 'Jauns mēģinājums' }).click(); await again.getByRole('dialog').getByRole('button', { name: 'Jauns mēģinājums' }).click(); await again.locator('[data-run=name]').waitFor();
-    lose = 0; await net.unroute(u => true, deaf).catch(() => {}); await net.unrouteAll(); await server.mock(net); await again.reload(); await again.waitForFunction(`JSON.parse(localStorage.getItem(${RUN})).done.every(r => r.sent)`); assert.equal(server.rows('inbox_items').length, 2);
+    await net.unroute(toServer, deaf); await again.reload(); await again.waitForFunction(`JSON.parse(localStorage.getItem(${RUN})).done.every(r => r.sent)`); if (local) assert.equal(server.rows('inbox_items').length, 2);
     await leader.goto(site + '#inbox'); await leader.waitForFunction(id => JSON.parse(localStorage.getItem('route-suite:v1:go-results:' + id) || '{"results":[]}').results.length === 2, main.id, { timeout: 60000 }); assert.ok((await box(main.id)).some(r => r.id === first)); await net.close();
     console.log('  bez interneta, zudusi atbilde, iepriekšējais mēģinājums: ok');
 
     // 5. Telefona pulkstenis distances laikā pagriežas divas stundas atpakaļ. Rezultāts ir derīgs, un vadītājs to redz.
     const clock = await open(phoneSize); await clock.context().addInitScript(() => { const real = Date.now.bind(Date); Date.now = () => real() + (+sessionStorage.getItem('nobide') || 0); });
-    for (const url of ['https://script.google.com/**', '**/server/exec']) await clock.context().route(url, r => r.abort());
+    await clock.context().route(toServer, deaf);
     await join(clock, main.link, 'Vecs Pulkstenis'); await begin(clock); await clock.evaluate(() => sessionStorage.setItem('nobide', '-7200000')); await type(clock, 'ABC234'); await clock.getByText('Šis kods nav no Jūsu distances').waitFor(); for (const n of ['A', 'B', 'F']) await visit(clock, n);
     const code = await clock.locator('[data-run=copy]').getAttribute('data-link'); await clock.context().close();
     const give = async text => { await leader.goto(site + '#inbox'); await leader.reload(); await leader.locator('#intake [name=code]').fill(text); await leader.locator('#intake button').first().click(); };
@@ -96,7 +100,7 @@ module.exports = async ({ browser, site }) => {
     // 7. Kopija citā pārlūkā: distance, izdotā versija un rezultāti ir tie paši, un tur var saņemt vēl nenodotu rezultātu (atslēga arī ir kopijā).
     const records = page => page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => /^route-suite:v1:(map|map-pub|go-\w+):/.test(k)).sort()));
     await leader.goto(site + '#data'); const form = leader.locator('#archive'); await form.locator('[name=password]').fill('izdomata-parole-1'); const [file] = await Promise.all([leader.waitForEvent('download'), form.locator('button[value=save]').click()]), copy = await file.path();
-    const late = await open(phoneSize); for (const url of ['https://script.google.com/**', '**/server/exec']) await late.context().route(url, r => r.abort()); await join(late, main.link, 'Pēc Kopijas'); await begin(late); for (const n of ['A', 'B', 'F']) await visit(late, n); const lateCode = await late.locator('[data-run=copy]').getAttribute('data-link');
+    const late = await open(phoneSize); await late.context().route(toServer, deaf); await join(late, main.link, 'Pēc Kopijas'); await begin(late); for (const n of ['A', 'B', 'F']) await visit(late, n); const lateCode = await late.locator('[data-run=copy]').getAttribute('data-link');
     const fresh = await open({ viewport: { width: 1280, height: 900 } }); await fresh.goto(site + '#data'); const into = fresh.locator('#archive'); await into.locator('[name=password]').fill('izdomata-parole-1'); await into.locator('[name=archiveFile]').setInputFiles(copy); await into.locator('button[value=restore]').click(); await fresh.waitForURL(/#overview$/); await fresh.getByRole('heading', { name: 'Darba pārskats' }).waitFor();
     assert.deepEqual(await records(fresh), await records(leader)); await fresh.goto(site + '#inbox'); await fresh.locator('#intake [name=code]').fill(lateCode); await fresh.locator('#intake button').first().click(); await fresh.getByText(/Pēc Kopijas · 100%/).first().waitFor();
     console.log('  kopija un atjaunošana: ok');

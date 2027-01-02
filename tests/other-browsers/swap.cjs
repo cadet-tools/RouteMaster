@@ -34,11 +34,11 @@ if (name === 'firefox' || name === 'webkit') {
     // With TEST_SERVICE_WORKERS=1 the test reaches its site through this relay instead, and offline cuts the relay for the whole test.
     let line = null;
     if (process.env.TEST_SERVICE_WORKERS && /^http:\/\/127\.0\.0\.1:\d+\//.test(process.argv[2] || '')) {
-        const net = require('node:net'), site = new URL(process.argv[2]), port = 20000 + process.pid % 20000;
+        const net = require('node:net'), site = new URL(process.argv[2]), target = +site.port, port = 20000 + process.pid % 20000;
         line = { cut: false, open: new Set() };
         net.createServer(from => {
             if (line.cut) return from.destroy();
-            const to = net.connect(+site.port, site.hostname); for (const s of [from, to]) { line.open.add(s); s.on('error', () => { from.destroy(); to.destroy(); }); s.on('close', () => line.open.delete(s)); }
+            const to = net.connect(target, '127.0.0.1'); for (const s of [from, to]) { line.open.add(s); s.on('error', () => { from.destroy(); to.destroy(); }); s.on('close', () => line.open.delete(s)); }
             from.pipe(to).pipe(from);
         }).listen(port, '127.0.0.1').unref();
         site.port = port; process.argv[2] = site.href;
