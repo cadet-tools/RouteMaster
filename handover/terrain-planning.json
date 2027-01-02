@@ -1,0 +1,51 @@
+{
+  "module": "Terrain & Planning (priekšizpēte)",
+  "repository": "cadet-tools/RouteMaster",
+  "branch": "claude/project-thread-91jgl6",
+  "commit": "0a06896",
+  "pr": "PR 102 (melnraksts)",
+  "engine": "0.43.0",
+  "paths": [
+    "prototypes/terrain"
+  ],
+  "dependsOn": [
+    "Kopīgais dzinējs 0.43.0 (virtual-compass-v2, tikai lasīšana)",
+    "Plāna 1G sadaļa (PR 101)"
+  ],
+  "testEnvironment": {
+    "url": "nav; prototips nav būvē",
+    "start": "node prototypes/terrain/demo.mjs ../virtual-compass-v2/engine /tmp/out"
+  },
+  "access": [
+    "Rakstīšana cadet-tools/RouteMaster (īpašnieks)",
+    "Lasīšana cadet-tools/virtual-compass-v2 (īpašnieks): vajag dzinēja koordinātām"
+  ],
+  "status": "docs/TERRAIN-PLANNING.md",
+  "done": [
+    "Datu avotu, tiesību un izmaksu salīdzinājums",
+    "Prototips ar Gaiziņkalna un Siguldas datiem",
+    "Mācību tēmas un 8 ģeneratoru melnraksts (docs/TERRAIN-LEARNING.md)"
+  ],
+  "open": [
+    "Īpašnieka lēmumi: docs/TERRAIN-PLANNING.md 8. sadaļa un docs/TERRAIN-LEARNING.md 7. sadaļa",
+    "Pārbaudīt LVM ēnojuma un meliorācijas pakalpojumus no parasta pārlūka"
+  ],
+  "knownIssues": [
+    "LĢIA 20 m modelis un LVM horizontāles ir nobīdītas pret lāzerskenēšanu; cēlonis nav zināms, pārbaudītas divas lapas"
+  ],
+  "tests": [
+    {
+      "command": "node prototypes/terrain/test.mjs ../virtual-compass-v2/engine",
+      "result": "Iziet ar 0.43.0",
+      "date": "2027-01-02"
+    },
+    {
+      "command": "node prototypes/terrain/exercises.test.cjs",
+      "result": "Iziet, 12 800 uzdevumi",
+      "date": "2027-01-02"
+    }
+  ],
+  "next": "Gaidīt. Īpašnieka lēmums 2027-01-02: priekšdarbi paliek PR 102, jauno funkcionalitāti vēl neievieš. Kad īpašnieks atļauj, Studio sāk ar TP-B (platība, perimetrs, izmēri) kopīgajā dzinējā; jauni dati tam nav vajadzīgi",
+  "work": "free",
+  "updated": "2027-01-02"
+}

@@ -45,6 +45,7 @@ Sāc ar [AGENTS.md](AGENTS.md): kas ir apstiprināts, ko nedrīkst sabojāt, kā
 | Dzinēja jauna versija | [docs/ENGINE.md](docs/ENGINE.md) |
 | Apps Script serveris, izvietošana un drošība | [docs/APPS-SCRIPT.md](docs/APPS-SCRIPT.md), [docs/SECURITY-APPS-SCRIPT.md](docs/SECURITY-APPS-SCRIPT.md) |
 | Kartes | [docs/MAP-INTEGRATION.md](docs/MAP-INTEGRATION.md), [docs/ROUTEMAP-MODEL.md](docs/ROUTEMAP-MODEL.md), [docs/ROUTEWRITE-MAP.md](docs/ROUTEWRITE-MAP.md), [docs/MAP-SYMBOLS.md](docs/MAP-SYMBOLS.md) |
+| Reljefs un teritoriju plānošana (priekšizpēte): datu avoti, tiesības, piemēri | [docs/TERRAIN-PLANNING.md](docs/TERRAIN-PLANNING.md), mācību tēmas: [docs/TERRAIN-LEARNING.md](docs/TERRAIN-LEARNING.md) |
 | Kartītes | [docs/CARD-COLUMNS.md](docs/CARD-COLUMNS.md), [docs/CARD-PREPARE.md](docs/CARD-PREPARE.md) |
 | Aprobācijas, lēmumi, atvērtie defekti, idejas | [docs/APROBACIJA.md](docs/APROBACIJA.md) |
 | Darba pārņemšana jebkuram pilnvarotam izstrādātājam | [docs/HANDOVER.md](docs/HANDOVER.md), RouteLab: [docs/ROUTELAB-STATUS.md](docs/ROUTELAB-STATUS.md) |
