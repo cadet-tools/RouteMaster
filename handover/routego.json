@@ -29,11 +29,12 @@
     "Datoraprobācijas labojumi AI-INT-02 un AI-INT-05 un datora daļa no B07 (6115128)",
     "Integrēts zarā integration/2027-01 līdz 6115128 (tur 5.19.682, dzinējs 0.43.0; toreiz šajā zarā 0.41.1)",
     "Pilna krātuve: viss vai nekas (routeGoStore.atomic), atzīmju glabāšana lapā ar «Saglabāt vēlreiz», brīdinājums no 80 % (51bcbf0)",
-    "Noturība pirms beta: atzīmes pēc avārijas un otrā cilnē, GPS atļauja, pulkstenis atpakaļ, atkārtota sūtīšana, dzinējs pēc atjaunināšanas; testi go-resilience un go-fuzz"
+    "Noturība pirms beta: atzīmes pēc avārijas un otrā cilnē, GPS atļauja, pulkstenis atpakaļ, atkārtota sūtīšana, dzinējs pēc atjaunināšanas; testi go-resilience un go-fuzz; pārņemts kopīgajā zarā (5.19.736)",
+    "Pārbaudīts pret integration/2027-01 (9623f0e): viss līdz 13df598 pārņemts; standarts V1.2 S13 un S14 ar tests/go-licence.cjs kopīgajā būvē ar licencēm"
   ],
   "open": [
-    "Studio aģentam: pārņemt noturības labojumus integrācijas zarā (ROUTEGO-STATUS 10. sadaļa)",
-    "Īpašnieka aprobācija G01–G05 ar īstu Android un iPhone: saraksts ROUTEGO-STATUS 6.1. sadaļā",
+    "Studio aģentam: pārņemt leader.js un go-licence no kartītes commit (ROUTEGO-STATUS 10. sadaļa), APROBACIJA-KOPIGA pielikt saiti uz ROUTEGO-STATUS 11.1",
+    "Īpašnieka aprobācija: kontrolsaraksts R1–R11, ROUTEGO-STATUS 11.1. sadaļā (Issue 100 G01–G05, B07, B08)",
     "Pārņemšana ar citu īpašnieka pilnvarotu kontu vēl nav izmēģināta",
     "Apvienošana ar main tikai ar īpašnieka atļauju; nepabeigta koda nav, wip zara nav"
   ],
@@ -43,9 +44,14 @@
     "go-flow vienreiz apstājās testa adresē (50a3a6c), atverot jaunu karti Studio; atkārtots izgāja, cēlonis nav zināms",
     "Pilnais kopīgais komplekts šajā zarā pēdējoreiz palaists 2026-12-29 un bija sarkans kopīgās daļas dēļ; Studio to izlabojis savā zarā, te labojumi nonāks integrācijā",
     "Firefox, Safari dzinējs, pilna krātuve un telefona izslēgšanās pārbaudīta tikai simulācijā; īsta ierīce nav lietota",
-    "RouteMaster (kopīgā daļa, nodots Studio): ja datoru izslēdz dažas sekundes pēc rezultāta saņemšanas, serverī tas jau ir dzēsts, bet vadītājam pazudis; atkārtots 2027-01-02. Dalībnieka telefonā rezultāta kods paliek"
+    "Jau izdotai distancei jaunu īso kodu bez derīgas licences serveris nedod; QR un saite strādā. Licenču serveris testos ir imitēts"
   ],
   "tests": [
+    {
+      "command": "node tests/go-licence.cjs <būve no 9623f0e ar ROUTE_LICENCES=enforce un šīm izmaiņām>; savā būvē go-flow, go-storage, go-settings, go-demo, go-model",
+      "result": "visi iziet Chromium; Google, licenču serveris un telefons ir imitēti",
+      "date": "2027-01-02"
+    },
     {
       "command": "node scripts/engine.mjs adopt <0.43.0> --current <0.41.1>",
       "result": "visu moduļu testi iziet ar 0.43.0; divi karšu testi pēc Studio atjauninājuma",
@@ -62,7 +68,7 @@
       "date": "2026-12-30"
     }
   ],
-  "next": "Izlasīt jaunos Issue 100 komentārus; kad Studio pārņēmis noturības labojumus, palaist go-* kopīgajā testa adresē; citādi gaidīt aprobāciju ar īstiem telefoniem",
+  "next": "Gaidīt praktisko aprobāciju (Issue 100); piezīmes labot šajā zarā un pateikt Studio commit. Jaunu funkciju neveidot, Terrain & Planning paliek PR 102",
   "work": "free",
   "updated": "2027-01-02"
 }
