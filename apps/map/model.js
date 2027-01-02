@@ -7,8 +7,8 @@ const routeMapModel = (handoff => {
         grid: 'lks92', digits: 8, coordinateRounding: 'truncate', angleStepDeg: 0.1, distanceStepM: 1,
         fields: Object.freeze({ from: 'grade', to: 'grade', angle: 'grade', distance: 'grade', legend: 'given', notes: 'off', mark: 'off' })
     });
-    const { MapError, fail, need, copy, isObject, isId, text, count, within, time, sha, shape, list, parse, MAX_LEGS, MAX_JSON, DIGITS } = handoff.kit;
-    const VERSION = 3, MAX_POINTS = 500, GRIDS = ['none', 'lks92', 'mgrs'];
+    const { MapError, fail, need, copy, isObject, isId, text, count, within, time, sha, shape, list, parse, checkSimulation, MAX_LEGS, MAX_JSON, DIGITS } = handoff.kit;
+    const VERSION = 4, MAX_POINTS = 500, GRIDS = ['none', 'lks92', 'mgrs'];
 
     function checkSource(source) {
         need(isObject(source) && ['online', 'image', 'pdf'].includes(source.kind), 'source.kind');
@@ -68,9 +68,11 @@ const routeMapModel = (handoff => {
         need(text(p.name, 120) && p.name.trim(), 'name');
         checkSource(p.source);
         need(isObject(p.grid) && GRIDS.includes(p.grid.type), 'grid.type');
-        shape(p.grid, p.grid.type === 'none' ? ['type'] : ['type', 'stepM'], 'grid');
-        const raw = p.source.georef === 'none';
+        // `grid.simulation` (v4): simulētais mācību režģis. Tas paliek arī bez zīmēta režģa, jo pēc tā mēra instrumenti.
+        const simulated = 'simulation' in p.grid, raw = p.source.georef === 'none';
+        shape(p.grid, [...(p.grid.type === 'none' ? ['type'] : ['type', 'stepM']), ...(simulated ? ['simulation'] : [])], 'grid');
         if (p.grid.type !== 'none') need(!raw && within(p.grid.stepM, 1, 100000), 'grid.stepM');
+        if (simulated) { need(!raw && p.grid.type !== 'mgrs', 'grid.simulation'); checkSimulation(p.grid.simulation, p.grid.stepM ?? null, 'grid.simulation'); }
         list(p.layers, 50, 'layers');
         const points = list(p.points, MAX_POINTS, 'points');
         p.points.forEach((point, i) => {
@@ -111,7 +113,9 @@ const routeMapModel = (handoff => {
     }
     const CONTENT = ['name', 'source', 'grid', 'layers', 'points', 'groups', 'routes', 'participantView', 'printProfiles'];
     const contentKeys = p => 'look' in p ? [...CONTENT, 'look'] : CONTENT;
-    const versionOf = p => p.look?.scaleWithMap ? 3 : 'look' in p ? 2 : 1;
+    // v4 noformējumu drīkst nesaturēt; v2 un v3 to nozīmē.
+    const versionOf = p => p.grid.simulation ? 4 : p.look?.scaleWithMap ? 3 : 'look' in p ? 2 : 1;
+    const lookIn = (v, p) => v > 3 ? 'look' in p : v > 1;
     function header(value, schema) {
         need(isObject(value) && value.schema === schema, 'schema');
         need(count(value.v), 'v');
@@ -119,7 +123,7 @@ const routeMapModel = (handoff => {
     }
     function validateProject(p) {
         header(p, 'map.project');
-        shape(p, ['schema', 'v', 'id', 'status', 'revision', 'created', 'updated', 'copiedFrom', 'view', ...CONTENT, ...(p.v > 1 ? ['look'] : [])], 'project');
+        shape(p, ['schema', 'v', 'id', 'status', 'revision', 'created', 'updated', 'copiedFrom', 'view', ...CONTENT, ...(lookIn(p.v, p) ? ['look'] : [])], 'project');
         need(isId(p.id), 'id');
         need(['active', 'archived'].includes(p.status), 'status');
         need(count(p.revision), 'revision');
@@ -138,7 +142,8 @@ const routeMapModel = (handoff => {
         need(count(p.projectRevision) && count(p.number), 'number');
         need(time(p.publishedAt), 'publishedAt');
         need(p.engine === null || text(p.engine, 60), 'engine');
-        shape(p.snapshot, [...CONTENT, ...(p.v > 1 ? ['look'] : [])], 'snapshot');
+        need(isObject(p.snapshot), 'snapshot');
+        shape(p.snapshot, [...CONTENT, ...(lookIn(p.v, p.snapshot) ? ['look'] : [])], 'snapshot');
         checkContent(p.snapshot);
         need(p.v === versionOf(p.snapshot), 'v');
         need(p.participantSha256 === null || sha(p.participantSha256), 'participantSha256');
@@ -207,7 +212,13 @@ const routeMapModel = (handoff => {
         if (total > MAX_LEGS) fail('long-route', String(total));
         const rules = { ...DEFAULTS, ...options, fields: { ...DEFAULTS.fields, ...options.fields } };
         if (rules.coordinateRounding !== 'truncate') fail('invalid', 'coordinateRounding');
-        if (measure.grid !== rules.grid || ![rules.grid, 'mgrs'].includes(project.grid.type)) fail('grid-mismatch', project.grid.type + '/' + measure.grid);
+        // Simulētā projektā der tikai simulētie skaitļi un otrādi: īstie un simulētie nekad nesajaucas.
+        const simulation = project.grid.simulation;
+        if (simulation) {
+            if (measure.grid !== 'simulated') fail('grid-mismatch', 'simulated/' + measure.grid);
+            rules.grid = 'simulated'; rules.printScale = simulation.scale;
+            if (measure.planar.some(p => [p.e, p.n].some(v => !within(Math.round(v * 1000) / 1000, 0, 999999.999)))) fail('simulation-range');
+        } else if (measure.grid !== rules.grid || ![rules.grid, 'mgrs'].includes(project.grid.type)) fail('grid-mismatch', project.grid.type + '/' + measure.grid);
         need(rules.angleStepDeg > 0 && rules.distanceStepM > 0 && count(rules.printScale), 'rules');
         need(measure.planar.length === total + 1 && measure.legs.length === total && measure.planar.every((p, i) => p.id === route.pointIds[i]), 'measure');
         const points = route.pointIds.map(id => project.points.find(p => p.id === id));
@@ -221,7 +232,7 @@ const routeMapModel = (handoff => {
                 map: { projectId: project.id, projectRevision: project.revision, routeId, publishedMapId: options.publishedMapId || null },
                 calc: {
                     engine: measure.engine, grid: rules.grid, angleFrom: 'gridNorth', distance: 'gridPlane', digits: rules.digits,
-                    coordinateRounding: rules.coordinateRounding, angleStepDeg: rules.angleStepDeg, distanceStepM: rules.distanceStepM, printScale: rules.printScale
+                    coordinateRounding: rules.coordinateRounding, angleStepDeg: rules.angleStepDeg, distanceStepM: rules.distanceStepM, printScale: rules.printScale, ...(simulation && { simulation: copy(simulation) })
                 },
                 fields, pointNames: points.map(p => p.name),
                 planar: measure.planar.map(({ id, e, n }) => ({ id, e, n })),
@@ -240,6 +251,14 @@ const routeMapModel = (handoff => {
     }
     // MGRS ir tikai kartes režģis: leņķus, attālumus un atbildes vienmēr rēķina LKS-92.
     const answerGrid = project => project.grid.type === 'mgrs' ? { ...project, grid: { ...project.grid, type: DEFAULTS.grid } } : project;
-    return { answerGrid, withContent, tidy, versionOf, STYLE, LOOK, DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, sameMap, blankProject, publishedFrom, gridDigits, buildHandoff };
+    // Simulētā projektā Studio un kartīte rāda dzinēja simulētos skaitļus; `measureRoute` vienmēr paliek īstais.
+    const measured = (engine, project, routeId) => project.grid.simulation ? engine.simulateRoute(project, routeId) : engine.measureRoute(answerGrid(project), routeId);
+    // Pastāvīgā zīme visur, kur redzami simulētie skaitļi.
+    function simulationText({ scale, realScale }, english = false) {
+        const n = v => v.toLocaleString('lv-LV');
+        return english ? { mark: 'Simulated training grid 1:' + n(scale), note: '1 km on the map = ' + n(1000 * realScale / scale) + ' m on the ground', real: 'Real map scale 1:' + n(realScale) }
+            : { mark: 'Simulēts mācību režģis 1:' + n(scale), note: '1 km kartē = ' + n(1000 * realScale / scale) + ' m dabā', real: 'Īstais kartes mērogs 1:' + n(realScale) };
+    }
+    return { measured, simulationText, answerGrid, withContent, tidy, versionOf, STYLE, LOOK, DEFAULTS, VERSION, DIGITS, MapError, fail, content, parse, copy, isId, validateProject, validatePublished, sameContent, sameMap, blankProject, publishedFrom, gridDigits, buildHandoff };
 })(typeof module !== 'undefined' ? require('./handoff.js') : routeMapHandoff);
 if (typeof module !== 'undefined') module.exports = routeMapModel;

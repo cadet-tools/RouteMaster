@@ -80,7 +80,7 @@ code(() => store.remove(p.id), 'has-versions');
 store.setStatus(p.id, 'active');
 
 // 6. Bojāts un jaunākas programmas ieraksts ir redzams, bet netiek aiztikts.
-const newer = JSON.stringify({ ...example, id: 'map-new', v: 4, future: true });
+const newer = JSON.stringify({ ...example, id: 'map-new', v: 5, future: true });
 storage.setItem('route-suite:v1:map:map-new', newer);
 storage.setItem('route-suite:v1:map:map-bad', '{nav json');
 storage.setItem('route-suite:v1:master', '{}');
@@ -238,7 +238,7 @@ code(() => maps.from(given({}, p => { p.points = Array.from({ length: 60 }, (_, 
 code(() => maps.from(given({}, p => { p.points = []; p.routes = []; p.groups = []; })), 'no-points');
 code(() => maps.validate({ ...shown, answers: [] }), 'invalid');
 code(() => maps.validate({ ...shown, image: {} }), 'invalid');
-code(() => maps.validate({ ...shown, v: 4 }), 'newer');
+code(() => maps.validate({ ...shown, v: 5 }), 'newer');
 maps.validate(JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/routemap/examples/published-participant.json'), 'utf8')));
 const fileChecks = (async () => {
     // Attēla metadati: GPS, ierīce un pieliktais otrais foto pazūd, pagrieziens un attēla dati paliek.

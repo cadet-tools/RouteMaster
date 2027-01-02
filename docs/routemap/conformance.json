@@ -44,7 +44,7 @@
    "name": "jaunāka shēma",
    "base": "project.json",
    "set": {
-    "v": 4
+    "v": 5
    },
    "expect": "newer"
   },
@@ -728,6 +728,87 @@
       }
      ]
     }
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "simulēts mācību režģis",
+   "base": "project-simulated.json",
+   "expect": "ok"
+  },
+  {
+   "name": "simulācija paliek bez zīmēta režģa",
+   "base": "project-simulated.json",
+   "set": {
+    "grid.type": "none"
+   },
+   "remove": [
+    "grid.stepM"
+   ],
+   "expect": "ok"
+  },
+  {
+   "name": "cita mērogu kombinācija bez jaunas shēmas",
+   "base": "project-simulated.json",
+   "set": {
+    "grid.stepM": 400,
+    "grid.simulation.realScale": 10000
+   },
+   "expect": "ok"
+  },
+  {
+   "name": "simulācija ar MGRS",
+   "base": "project-simulated.json",
+   "set": {
+    "grid.type": "mgrs"
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "simulācija vecākā versijā",
+   "base": "project-simulated.json",
+   "set": {
+    "v": 3
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "v4 bez simulācijas",
+   "base": "project-simulated.json",
+   "remove": [
+    "grid.simulation"
+   ],
+   "expect": "invalid"
+  },
+  {
+   "name": "simulētais mērogs nav mazāks par īsto",
+   "base": "project-simulated.json",
+   "set": {
+    "grid.simulation.scale": 5000
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "enkurpunkts nav režģa krustpunktā",
+   "base": "project-simulated.json",
+   "set": {
+    "grid.simulation.anchor.e": 506100
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "simulētie numuri nesakrīt ar līnijām",
+   "base": "project-simulated.json",
+   "set": {
+    "grid.simulation.as.n": 20200
+   },
+   "expect": "invalid"
+  },
+  {
+   "name": "nezināms simulācijas lauks",
+   "base": "project-simulated.json",
+   "set": {
+    "grid.simulation.factor": 5
    },
    "expect": "invalid"
   }
