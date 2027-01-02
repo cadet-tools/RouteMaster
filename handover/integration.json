@@ -2,7 +2,7 @@
   "module": "Kopīgā integrācija",
   "repository": "cadet-tools/RouteMaster",
   "branch": "integration/2027-01",
-  "commit": "bf3870a",
+  "commit": "8426bfc",
   "pr": "nav; `main` ir atsevišķs īpašnieka lēmums",
   "engine": "0.43.0",
   "dependsOn": [
@@ -63,12 +63,12 @@
     },
     {
       "command": "gh workflow run routecheck-baseline.yml --ref integration/2027-01 -f suite=full",
-      "result": "visi darbi izdevās (bf3870a, https://github.com/cadet-tools/RouteMaster/actions/runs/53295022958)",
+      "result": "visi darbi izdevās (8426bfc, https://github.com/cadet-tools/RouteMaster/actions/runs/53312066611)",
       "date": "2027-01-02"
     },
     {
       "command": "Darbplūsma «Kopīgā testa vide»",
-      "result": "visu moduļu testi, izvietošana un testi tiešsaistē izdevās; bf3870a = 5.19.730 (https://github.com/cadet-tools/RouteMaster/actions/runs/53295023491)",
+      "result": "visu moduļu testi, izvietošana un testi tiešsaistē izdevās; 8426bfc = 5.19.736 (https://github.com/cadet-tools/RouteMaster/actions/runs/53312058911)",
       "date": "2027-01-02"
     },
     {
@@ -109,6 +109,11 @@
     {
       "command": "licences/tests/walk.mjs (privātais repozitorijs)",
       "result": "izdevās: beta, izdota saite, termiņa beigas, anulēšana, licence, licenču serveris nav pieejams; Google ir imitēts",
+      "date": "2027-01-02"
+    },
+    {
+      "command": "Privātajā repozitorijā licences/: node --test tests/*.test.mjs, node tests/panel.cjs, tests/live.mjs",
+      "result": "38 no 38; panelis ar imitētu Access, arī izrakstīšanās bez Google skripta; tiešsaistē 62 no 62 pieprasījumiem apstājas pie Access (5aa2251)",
       "date": "2027-01-02"
     }
   ],

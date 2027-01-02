@@ -164,7 +164,8 @@ API: `POST /v1/session`, `GET /v1/me`, `POST /v1/certificate`, `/v1/renew`, `/v1
 | Derīga MFA | Ar imitētu Access: atveras ar vienu pieslēgšanos | MFA un Access ieeja pārbaudīta 2027-01-02; panelis pēc jaunās būves: gaida |
 | Cloudflare un produkta identitāte nesakrīt | Abos virzienos 403 | – |
 | Nederīgs, svešs, beidzies, vēl nederīgs, cita tipa vai citas lietotnes marķieris | 403 visiem ceļiem | – |
-| Beigusies sesija, izrakstīšanās, atkārtota pieslēgšanās | Vecais sīkfails un tas pats Access marķieris vairs neder; jauna pieslēgšanās der | Gaida |
+| Beigusies sesija, izrakstīšanās, atkārtota pieslēgšanās | Vecais sīkfails un tas pats Access marķieris vairs neder; jauna pieslēgšanās der | 2027-01-02 atrada kļūdu: «Izrakstīties» apstājās ar `google is not defined`. Izlabots; atkārtota pārbaude gaida |
+| Izrakstīšanās bez Google skripta un «Atpakaļ» | Serveris sesiju dzēš, atveras Cloudflare izrakstīšanās, «Atpakaļ» un «Uz priekšu» datus nerāda, vecais sīkfails neder arī pēc jaunas Access pieslēgšanās; pārlūka atmiņā saglabāta lapa vispirms jautā serverim (`panel.cjs`, bez labojuma krīt) | Gaida |
 | Tieši API pieprasījumi un cita adrese | Kopīgajā adresē paneļa API slēgts arī ar frāzi un viltotām galvenēm; licenču serverim savas adreses nav (`smoke.mjs`) | – |
 | Lietotāji, beta, dalībnieki | Strādā kā iepriekš (`admin.test.mjs`, kopīgās vides testi) | Kopā ar pārējo aprobāciju |
 
@@ -254,7 +255,7 @@ Atgriešanās: būve ar `ROUTE_LICENCES=1` (tikai rāda stāvokli) atver visas f
 
 Standarta fails: SHA-256 `82634c1ea8a8915377e8628102191b80d0f05b829202b9d9c10cee2edc4cf85a` (UTF-8, LF).
 
-Atbildīgais visiem punktiem: Studio aģents (kopīgās integrācijas koordinators). Zars `integration/2027-01`; licenču serveris privātajā repozitorijā tajā pašā zarā, commit `ff844a6`; RouteMaster @@COMMIT@@, versija @@VERSION@@, dzinējs 0.43.0. Testi: @@RUNS@@. **Izvietots tikai testa vidē; publiski nekas nav publicēts.** Aprobācijas statuss visiem punktiem: gaida īpašnieku ([secība](LICENCE-APPROBATION.md)).
+Atbildīgais visiem punktiem: Studio aģents (kopīgās integrācijas koordinators). Zars `integration/2027-01`; licenču serveris privātajā repozitorijā tajā pašā zarā, commit `5aa2251`; RouteMaster `8426bfc`, versija 5.19.736, dzinējs 0.43.0. Testi: visi moduļi, izvietošana un tiešsaiste [53312058911](https://github.com/cadet-tools/RouteMaster/actions/runs/53312058911), pilnā regresija [53312066611](https://github.com/cadet-tools/RouteMaster/actions/runs/53312066611), licenču serveris un panelis (privātā darbplūsma 53314057577) izdevās. **Izvietots tikai testa vidē; publiski nekas nav publicēts.** Aprobācijas statuss visiem punktiem: gaida īpašnieku ([secība](LICENCE-APPROBATION.md)).
 
 Stāvokļi no S18: *automātiski pārbaudīts* ir ar īstu servera kodu un datubāzi; *pārbaudīts ar imitāciju* nozīmē, ka Google, Drive vai Access ir imitēts.
 

@@ -1,5 +1,12 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-02 · Labots: «Izrakstīties» administratora panelī (tikai testa vide)
+
+- **Atrada īpašnieks:** «Izrakstīties» rādīja `google is not defined`, un sesija palika spēkā gan serverī, gan Cloudflare.
+- **Iemesls:** izrakstīšanās prasīja Google skriptu, kuru aiz Access panelis vairs neielādē. Tests izrakstījās tikai lapā, kur skripts bija ielādēts.
+- **Labots:** izrakstīšanās no Google skripta vairs nav atkarīga. Lapa, ko pārlūks atjauno no atmiņas ar «Atpakaļ», pirms rādīšanas no jauna jautā serverim.
+- **Tests:** izrakstīšanās bez Google skripta, «Atpakaļ», vecais sīkfails un jauna pieslēgšanās; ar veco kodu tests krīt. Access testā ir imitēts; īsto pārbauda īpašnieks (LICENCE-APPROBATION B4 un B5).
+
 ## 2027-01-02 · Administratora panelis aiz Cloudflare Access ar autentifikatoru (tikai testa vide)
 
 - **Īpašnieks** izveidoja Access lietotni, politiku `CADET ADMIN MFA` un reģistrēja autentifikatoru. Jauna lietotne vai politika nav veidota; AUD no īpašnieka sakrīt ar to, ko Cloudflare pats paraksta pieteikšanās adresē.
