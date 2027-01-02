@@ -2,7 +2,7 @@
   "module": "Terrain & Planning (priekšizpēte)",
   "repository": "cadet-tools/RouteMaster",
   "branch": "claude/project-thread-91jgl6",
-  "commit": "4da0732",
+  "commit": "0a06896",
   "pr": "PR 102 (melnraksts)",
   "engine": "0.43.0",
   "paths": [
