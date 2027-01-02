@@ -33,11 +33,12 @@
     "RouteMaster Admin savā adresē (routemaster-admin-test), administratora tiesības pēc Google sub, sesijas, ierobežojumi, nakts kopijas ar atjaunošanas pārbaudi (privātajā repozitorijā, licences/README.md)",
     "Pārņemts RouteGo 13df598 un RoutePlay 66cf7f0 ar testiem",
     "CADET.LV standarts V1.2 (S01–S18) testa vidē; tabula docs/ACCOUNTS-LICENSING.md 13a. Bez derīgām tiesībām darba vidē netiek, dati pieder kontam, bezsaiste 5 dienas",
-    "Vadītāja saņemtais attālinātais darbs pēc pārlūka avārijas nepazūd un nedublējas (apps/master/intake.js, route-received)"
+    "Vadītāja saņemtais attālinātais darbs pēc pārlūka avārijas nepazūd un nedublējas (apps/master/intake.js, route-received)",
+    "Administratora panelis aiz Cloudflare Access: serveris pārbauda parakstīto marķieri, viena pieslēgšanās, izrakstīšanās abās pusēs (docs/ACCOUNTS-LICENSING.md 8a., privātais licences/README.md)"
   ],
   "open": [
-    "Īpašnieka noslēdzošā aprobācija: viena secība docs/APROBACIJA-KOPIGA.md sākumā (konti, panelis, Drive, moduļi, telefons, papīrs, daba, Cloudflare Access)",
-    "Administratora paneļa un licenču aprobācija pēc docs/LICENCE-APPROBATION.md; Cloudflare Access ieslēdz īpašnieks, pēc tam ACCESS_AUD un ACCESS_TEAM ieraksta privātajā wrangler.json",
+    "Īpašnieka noslēdzošā aprobācija: viena secība docs/APROBACIJA-KOPIGA.md sākumā (konti, panelis, Drive, moduļi, telefons, papīrs, daba)",
+    "Administratora paneļa un licenču aprobācija pēc docs/LICENCE-APPROBATION.md (B daļa: panelis pēc īstas Cloudflare MFA)",
     "Google Drive ar īstu Google: adrese klientā pievienota; īpašnieks iziet docs/GOOGLE-SYNC.md 2. sadaļu ar CADET kontu",
     "Pārņemšana ar citu AI kontu nav izmēģināta",
     "Publicēšana uz main: tikai ar atsevišķu īpašnieka atļauju",
@@ -51,7 +52,8 @@
     "5.18.0 pārtrauc sinhronizēt, ja tajā pašā Google projektā ir jauno moduļu dati; dati nepazūd (docs/GOOGLE-SYNC.md)",
     "5.19.682 un vecākas būves kopīgajā adresē neizvietot: tās lietotu publisko Drive kopiju (docs/INTEGRATION-PLAN.md, «Atgriešanās punkts»)",
     "Izmaiņas atļauju piesaistē (TICKETS): vispirms izvieto licenču serveri, tad kopīgo vidi; publiskajā Apps Script paliek V12 un LICENCE_KEY tur neiestata",
-    "Īsta Google pieslēgšanās, Drive, Cloudflare Access un telefoni nav pārbaudīti automātiski (Google ir imitēts)"
+    "Īsta Google pieslēgšanās, Drive, panelis pēc īstas MFA un telefoni nav pārbaudīti automātiski (Google un Access ir imitēti)",
+    "Ja Access lietotni izdzēš un izveido no jauna, mainās AUD: līdz ACCESS_AUD nomaiņai privātajā wrangler.json panelis ir slēgts"
   ],
   "tests": [
     {
@@ -110,7 +112,7 @@
       "date": "2027-01-02"
     }
   ],
-  "next": "1) īpašnieka aprobācija (docs/LICENCE-APPROBATION.md, docs/GOOGLE-SYNC.md, docs/APROBACIJA-KOPIGA.md); 2) īpašnieka atbildes uz docs/ACCOUNTS-LICENSING.md 15. sadaļu; 3) pēc Access ieslēgšanas ACCESS_AUD un ACCESS_TEAM privātajā wrangler.json; publiskajā vidē nekas bez atsevišķas atļaujas",
+  "next": "1) īpašnieka aprobācija pēc docs/APROBACIJA-KOPIGA.md; 2) pirms publiskas ieslēgšanas: konta dzēšanas poga un atsevišķa īpašnieka atļauja (L6)",
   "work": "free",
   "updated": "2027-01-02"
 }

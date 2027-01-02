@@ -1,5 +1,14 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-02 · Administratora panelis aiz Cloudflare Access ar autentifikatoru (tikai testa vide)
+
+- **Īpašnieks** izveidoja Access lietotni, politiku `CADET ADMIN MFA` un reģistrēja autentifikatoru. Jauna lietotne vai politika nav veidota; AUD no īpašnieka sakrīt ar to, ko Cloudflare pats paraksta pieteikšanās adresē.
+- **Serveris** pats pārbauda Access parakstu, izdevēju, AUD, tipu un termiņu katrā pieprasījumā, arī failiem. `ctx.access` nelieto: Cloudflare to caur Service Binding nenodod.
+- **Dubultā pieslēgšanās novērsta:** pēc Access Google vairs neprasa (tikai pirmajā reizē, lai piesaistītu kontu). Access un produkta kontam jābūt vienam administratoram.
+- **Izrakstīšanās** beidz sesiju serverī un Cloudflare. Beigta sesija no tā paša Access marķiera vairs nesākas.
+- **Vecā ieeja slēgta:** kopīgajā adresē paneļa API atsaka arī ar frāzi; `/licences/` pāradresē.
+- **Testi:** serveris 38 no 38, panelis pārlūkā ar imitētu Access, īstajā adresē no ārpuses 62 no 62 pieprasījumiem apstājas pie Access. Pārbaužu saraksts un tas, kas gaida īpašnieku: [ACCOUNTS-LICENSING](ACCOUNTS-LICENSING.md) 8a.
+
 ## 2027-01-02 · Licences robi aizvērti, dati pieder kontam, bezsaiste 5 dienas (tikai testa vide)
 
 - **Īpašnieka atrasts robs, apstiprināts:** konts bez licences ar «Turpināt bez licences» tika darba vidē, un «Jauna kartīte» redaktoru atvēra bez jautājuma, jo tā ir adrese, nevis poga. Izdot arī tad nevarēja.

@@ -146,12 +146,29 @@ Apliecība: `{iss, aud:"routemaster", env, sub, state, owner, plan, features, li
 
 - **RouteMaster Admin** sadaļas: Pārskats (skaitļi no datubāzes), Lietotāji (meklēšana, statusi, lietotāja kartīte), Licences (piešķirt ar datumiem, dienām vai beztermiņa; kodi; apmaksa; apturēt, atsākt, atsaukt ar iemeslu), Beta testētāji, Atsauksmes, Žurnāls (nelabojams), Iestatījumi (sesijas, drošība, izmēģinājuma ilgums, rezerves kopijas). Pārskatā arī lietojums pa mēnešiem.
 - **Tiesības** pārbauda serveris katrā pieprasījumā: sesija datubāzē, konts administratoru tabulā, pieprasījums no paneļa lapas, ierobežojums (30 pieslēgšanās minūtē no adreses, 240 darbības kontam). Ierobežojumu skaita datubāze, jo Cloudflare `ratelimits` īstajā vidē neko neierobežoja.
-- **Cloudflare Access** ar divpakāpju pārbaudi: kods gatavs, ieslēdz īpašnieks ([instrukcija](LICENCE-APPROBATION.md), F daļa). Skar tikai administratora adresi.
+- **Cloudflare Access** ar autentifikatoru: ieslēgts, serveris to pārbauda katrā pieprasījumā (8a. sadaļa). Skar tikai administratora adresi.
 - **Rezerves kopijas:** katru nakti uz otru datubāzi, ar īstu atjaunošanu trešajā un rindu salīdzināšanu; 35 dienas un katra mēneša pirmā gadu.
 - **Organizācijas administrators** (vēlāk): savi vadītāji, uzaicinājumi, vietas, termiņš. Vadītāju darba datus neredz.
 - Latviski un angliski, datorā un telefonā. Anulēšanai un vietu samazināšanai ir apstiprinājums.
 
 API: `POST /v1/session`, `GET /v1/me`, `POST /v1/certificate`, `/v1/renew`, `/v1/trial`, `/v1/code`, `/v1/ticket`, `/v1/config`, `/v1/keys`, `/v1/out`, `/v1/admin/…`; vēlāk `/v1/org/…`.
+
+## 8a. Paneļa aizsardzība ar Cloudflare Access (CONTROL)
+
+Īsumā: Cloudflare jautā kontu un autentifikatora kodu, licenču serveris to pārbauda vēlreiz un pats izlemj par tiesībām. Otrreiz Google neprasa. Tehniski: privātais repozitorijs, `licences/README.md`.
+
+| Pārbaude | Automātiski | Īpašnieks |
+|---|---|---|
+| Bez Cloudflare pieslēgšanās | Īstajā adresē: lapa, faili un visi API ceļi apstājas pie Access ar pareizo lietotni (`live.mjs`) | – |
+| Neatļauts konts | Ar imitētu Access: 403; kopā ar administratora Access parasta lietotāja Google konts neder | Īstu citu kontu: gaida |
+| Derīga MFA | Ar imitētu Access: atveras ar vienu pieslēgšanos | MFA un Access ieeja pārbaudīta 2027-01-02; panelis pēc jaunās būves: gaida |
+| Cloudflare un produkta identitāte nesakrīt | Abos virzienos 403 | – |
+| Nederīgs, svešs, beidzies, vēl nederīgs, cita tipa vai citas lietotnes marķieris | 403 visiem ceļiem | – |
+| Beigusies sesija, izrakstīšanās, atkārtota pieslēgšanās | Vecais sīkfails un tas pats Access marķieris vairs neder; jauna pieslēgšanās der | Gaida |
+| Tieši API pieprasījumi un cita adrese | Kopīgajā adresē paneļa API slēgts arī ar frāzi un viltotām galvenēm; licenču serverim savas adreses nav (`smoke.mjs`) | – |
+| Lietotāji, beta, dalībnieki | Strādā kā iepriekš (`admin.test.mjs`, kopīgās vides testi) | Kopā ar pārējo aprobāciju |
+
+Privātais Google konts ir parasts lietotājs: administratora tiesību tam nav. CADET kontam RouteMaster paliek pilna piekļuve bez licences, un parastai lietošanai Access neprasa.
 
 ## 9. Beta testētāji
 
@@ -248,8 +265,8 @@ Stāvokļi no S18: *automātiski pārbaudīts* ir ar īstu servera kodu un datub
 | S03 | L1 | automātiski pārbaudīts, izvietots testā | Pastāvīgs `uid`, tabula `identities`; migrācija 0005 ar veciem datiem (`admin.test.mjs`), cits Google konts ar to pašu e-pastu neko nepārņem | |
 | S04 | L3a | pārbaudīts ar imitāciju | Ieeja tikai ar kontu; kartīte «Konts un licence» (konts, statuss, termiņš, izmēģinājums, maiņa, izrakstīšanās); viens Google konts licencei un Drive, Drive atļauju prasa atsevišķi (`licence.cjs`, daļas states un drive); katram kontam savi dati tajā pašā pārlūkā (daļa owners). Bez derīgām tiesībām darba vidē neielaiž no nevienas adreses; veci dati un importēta kopija tiesības nedod, sveša konta kopija neatveras (daļas others, entry, owners) | Divi īsti konti vienā ierīcē: pārbauda īpašnieks |
 | S05 | 14. | automātiski pārbaudīts, izvietots testā | CADET kontam pilna piekļuve bez licences; panelis prasa savu pieslēgšanos; cits administrators ir parasts lietotājs | Ar īsto CADET kontu pārbauda īpašnieks |
-| S06 | L2 | automātiski pārbaudīts, izvietots testā | Visas sadaļas, arī izmēģinājumu noteikumi un lietojums pa mēnešiem; sesijas, izrakstīšanās, žurnāls (`panel.cjs`, `live.mjs`) | |
-| S07 | L2 | pārbaudīts ar imitāciju, gaida aprobāciju | Serveris pārbauda Access parakstu **un** administratora tiesības; vecā ieeja pāradresē; instrukcija un atjaunošanas kārtība ([F daļa](LICENCE-APPROBATION.md)) | Access nav ieslēgts. Divpakāpju pārbaudi prasa Cloudflare; tās zīmi parakstā dokumentācija neapraksta, tāpēc serveris to atsevišķi nepārbauda |
+| S06 | L2 | automātiski pārbaudīts, izvietots testā | Visas sadaļas, arī izmēģinājumu noteikumi un lietojums pa mēnešiem; konta izvēlne, izrakstīšanās, sesiju anulēšana serverī, žurnāls (`admin.test.mjs`, `panel.cjs`, `live.mjs`) | Lietošanu ar īsto CADET kontu pārbauda īpašnieks |
+| S07 | L2, 8a. | automātiski pārbaudīts, izvietots testā, gaida aprobāciju | Access ar autentifikatoru ieslēdzis un tā pieslēgšanos pārbaudījis īpašnieks. Serveris katrā pieprasījumā pārbauda Access parakstu, izdevēju, AUD, tipu un termiņu, tad mūsu sesiju un to, ka abās pusēs ir tas pats administrators | Vai lietots autentifikators, marķierī dokumentēti neredz: MFA garantē Cloudflare politika. Jauno panelī ieeju pēc īstas MFA vēl pārbauda īpašnieks |
 | S08 | L1, kodi | automātiski pārbaudīts, izvietots testā | Kontam, pēc e-pasta iepriekš, ar kodu; maksas, bezmaksas, atlaides; apmaksas atzīme; apturēt, atsākt, atsaukt. Kods: vienreiz, atomāri, atkārtojums neko nemaina, tikai jaucējvērtība, 10 mēģinājumi stundā | |
 | S09 | L1 | automātiski pārbaudīts, izvietots testā | Datumi no–līdz, dienas no pirmās lietošanas, beztermiņa tikai ar skaidru izvēli; aktivizācijas datums vienreiz | |
 | S10 | L1, L3a | automātiski pārbaudīts, izvietots testā | Visi astoņi stāvokļi serverī, panelī un RouteMaster | |
@@ -259,7 +276,7 @@ Stāvokļi no S18: *automātiski pārbaudīts* ir ar īstu servera kodu un datub
 | S14 | 4., 5. | automātiski pārbaudīts, izvietots testā | Pēctermiņa nav serverī, klientā, panelī un testos; brīdinājumi 30, 7, 1; 14 dienas beta eksportam saglabātas. 90 dienu pārejas perioda nav, kā prasa V1.2; eksports un Drive pēc beigām strādā | |
 | S15 | L1, L5, 7. | automātiski pārbaudīts, izvietots testā | Apliecība 5 dienas un ≤ termiņš; atslēgu maiņa; vecās apliecības apmaina; atļauju robeža 6. sadaļā | Ierīce bez interneta atsaukšanu uzzina vēlāk (līdz 5 dienām) |
 | S16 | L2 | automātiski pārbaudīts, izvietots testā | Nakts kopija citā datubāzē ar īstu atjaunošanu; pirms 0005 kopija īstajā D1 izveidota, atjaunota un salīdzināta; neizdevusies kopija redzama Pārskatā | Pirmā nakts kopija (01:17 UTC) vēl nav bijusi; konta dzēšanas poga, kas iztīra arī kopijas, jāuzbūvē pirms publiskas ieslēgšanas |
-| S17 | 13. | automātiski pārbaudīts | Visu moduļu testi, pilnā regresija, testi izvietotajā vidē ([WORK-LOG](WORK-LOG.md)) | Īsts Google, Drive, Access un telefoni: tikai īpašnieks |
+| S17 | 13. | automātiski pārbaudīts | Visu moduļu testi, pilnā regresija, testi izvietotajā vidē ([WORK-LOG](WORK-LOG.md)) | Īsts Google, Drive, panelis pēc īstas MFA un telefoni: tikai īpašnieks |
 | S18 | AGENTS, HANDOVER | realizēts | V1.2 saglabāts nemainīts. DRYRAY zaros 2027-01-02 GitHub vēl redzama V1.1 (`7ba8a9d9…`); kad DRYRAY aģents V1.2 iesūtīs, jāsalīdzina kontrolsumma (RouteMaster aģents DRYRAY nemaina) | Īpašnieka vārds un CADET e-pasts failā ir publiskā repozitorijā |
 
 Atsevišķa CONTROL faila RouteMaster nav: šo lomu pilda šī tabula, [WORK-LOG](WORK-LOG.md), [APROBACIJA-KOPIGA](APROBACIJA-KOPIGA.md) un `handover/integration.json`.

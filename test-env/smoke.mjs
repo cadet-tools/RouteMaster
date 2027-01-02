@@ -88,7 +88,9 @@ if (every) {
     const keys = await ask('/licences/v1/keys', { headers }), ready = keys.status === 200; assert.ok(ready || keys.status === 503, 'licence server: ' + keys.status);
     console.log('Licence server: ' + (ready ? 'ready' : 'waits for its database'));
     if (ready) {
-        assert.match(await (await ask('/licences/', { headers })).text(), /RouteMaster (licences|Admin)/); assert.equal((await ask('/licences/v1/admin/people', { headers })).status, 403, 'not from the panel'); assert.equal((await ask('/licences/v1/admin/people', { headers: { ...headers, 'x-routemaster': 'admin' } })).status, 401, 'from the panel, but not signed in');
+        // The panel is only at the administrator's own address, behind Cloudflare Access; here every way into it is closed, also with the phrase.
+        const panel = await ask('/licences/', { headers }); assert.equal(panel.status, 302); assert.equal(new URL(panel.headers.get('location')).hostname.split('.')[0], 'routemaster-admin-test');
+        for (const [path, body] of [['people'], ['me'], ['settings'], ['session', '{}'], ['out', '{}']]) { const r = await ask('/licences/v1/admin/' + path, { method: body ? 'POST' : 'GET', body, headers: { ...headers, 'x-routemaster': 'admin', 'x-access-jwt': 'a.b.c', 'cf-access-jwt-assertion': 'a.b.c' } }); assert.equal(r.status, 403, path); assert.equal((await r.json()).error, 'admin-address', path); }
         assert.equal((await ask('/licences/v1/session', { method: 'POST', headers, body: '{"credential":"a.b.c"}' })).status, 401);
     }
 }

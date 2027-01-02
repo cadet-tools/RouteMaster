@@ -8,13 +8,12 @@ Ej no augšas uz leju; katrs solis balstās uz iepriekšējo. Ja kas neizdodas, 
 
 | Solis | Kur | Kas | Laiks |
 |---|---|---|---|
-| 1 | Dators, CADET konts | Google autentifikācija un administratora panelis: [LICENCE-APPROBATION](LICENCE-APPROBATION.md) A un B daļa | 10 min |
+| 1 | Dators, CADET konts | Administratora panelis ar Cloudflare Access un autentifikatoru: [LICENCE-APPROBATION](LICENCE-APPROBATION.md) B daļa | 10 min |
 | 2 | Dators, privātais konts jaunā pārlūka profilā | Beta, licence, kods, beigas, konta maiņa, demonstrācija un izmēģinājums: turpat C un D daļa | 25 min |
 | 3 | Dators un telefons, viens un tas pats konts | Google Drive: [GOOGLE-SYNC](GOOGLE-SYNC.md) 2. sadaļa | 20 min |
 | 4 | Dators (vadītājs) un telefons (dalībnieks) | Moduļi kopā: 1.–6. punkts zemāk | 40 min |
 | 5 | Telefons | Kartes ziemeļi, instrumenti, simulācija: nākamās divas sadaļas. Bezsaiste: atver darbu, ieslēdz lidmašīnas režīmu, pārlādē un pabeidz | 20 min |
 | 6 | Papīrs, projektors, daba | Izdruka 100 % ar lineālu (B03); RouteDemo uz liela ekrāna (B09); īsa RouteGo distance ar GPS un zīmēm (B07) | pēc iespējas |
-| 7 | Dators, CADET konts | Tikai pēc 1. soļa: Cloudflare Access ar divpakāpju pārbaudi: [LICENCE-APPROBATION](LICENCE-APPROBATION.md) F daļa | 15 min |
 
 **Attālināta darba saņemšana (4. solī):** pēc paziņojuma «Jauns darbs» uzreiz aizver pārlūku un atver no jauna. Darbam jābūt vienreiz.
 
