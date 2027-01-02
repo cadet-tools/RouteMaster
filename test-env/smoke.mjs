@@ -81,6 +81,17 @@ if (process.env.EXPECT_COMMIT) for (let good = 0, end = Date.now() + 120e3; good
 const version = await readVersion();
 assert.ok(version.version.startsWith(release + '.') && version.engine === lock.version, JSON.stringify(version));
 if (process.env.EXPECT_COMMIT) assert.ok(process.env.EXPECT_COMMIT.startsWith(version.commit), 'the newest commit is online');
+// The licence server: closed without the phrase, no address of its own, and behind the phrase nothing without a Google sign-in. 503 until its database is there.
+if (every) {
+    for (const path of ['/licences/', '/licences/v1/keys', '/licences/v1/admin/people']) assert.equal((await ask(path)).status, 401, path + ' must be closed');
+    if (!local) { const direct = await fetch(site.replace('routemaster-integration-tests', 'routemaster-licences-test') + '/licences/', { redirect: 'manual' }).catch(() => ({ status: 0 })); assert.ok([0, 404].includes(direct.status), 'the licence server has no address of its own: ' + direct.status); }
+    const keys = await ask('/licences/v1/keys', { headers }), ready = keys.status === 200; assert.ok(ready || keys.status === 503, 'licence server: ' + keys.status);
+    console.log('Licence server: ' + (ready ? 'ready' : 'waits for its database'));
+    if (ready) {
+        assert.match(await (await ask('/licences/', { headers })).text(), /RouteMaster licences/); assert.equal((await ask('/licences/v1/admin/people', { headers })).status, 401);
+        assert.equal((await ask('/licences/v1/session', { method: 'POST', headers, body: '{"credential":"a.b.c"}' })).status, 401);
+    }
+}
 for (const path of ['/', '/RouteMaster/', '/RouteMaster/routemap/', '/RouteMaster/routecards/', '/RouteMaster/routecheck/', '/RouteMaster/routewrite/', '/RouteMaster/routego/', '/RouteMaster/routego/run/', ...play, ...board, ...(separate && !every ? [] : ['/v2/'])]) {
     const page = await ask(path, { headers });
     assert.equal(page.status, 200, path); assert.match(await page.text(), /<html/, path);

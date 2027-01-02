@@ -9,7 +9,8 @@
     "space": {
       "ROUTE_MAP": "1",
       "ROUTE_TEST_SITE": "1",
-      "ROUTE_DRIVE_SPACE": "integration"
+      "ROUTE_DRIVE_SPACE": "integration",
+      "ROUTE_LICENCES": "1"
     }
   },
   "modules": {
@@ -19,7 +20,8 @@
         "family": ["family:url"],
         "master-modules": ["family:url"],
         "sync-modules": ["family:url"],
-        "drive-space": ["space:url", "plain:url"]
+        "drive-space": ["space:url", "plain:url"],
+        "licence": ["space:url", "plain:url"]
       }
     }
   }

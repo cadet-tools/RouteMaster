@@ -683,6 +683,9 @@ function startMaster() {
                 ['Dalībnieka melnraksts paliek dalībnieka telefonā. Darbs vadītājam tiek nodots šifrētā QR kodā vai saitē.','A participant draft stays on the participant phone. Work reaches the instructor in an encrypted QR code or link.'],
                 ['Rezerves kopijas (.routebackup) tiek saglabātas tur, kur tu tās lejupielādē.','Backups (.routebackup) are stored wherever you download them.']
             ])) +
+            (typeof routeLicence === 'undefined' ? '' : section(t('Licenču serveris (testa vide)','Licence server (test environment)'), ul([
+                ['Ja iestatījumos pieslēdzies sadaļā «Licence», serveris glabā Google konta ID, e-pastu, izmēģinājuma un licences termiņus, pēdējās pieslēgšanās laiku un izmaiņu žurnālu. Dalībnieku, karšu, uzdevumu un rezultātu tur nav.','If you sign in under “Licence” in the settings, the server keeps the Google account ID, e-mail, trial and licence dates, the time of the last sign-in and a log of changes. It has no participants, maps, tasks or results.']
+            ]))) +
             // V5.11.7: what the CADET.LV server (Google Apps Script) receives and keeps.
             section(t('Serveris: īsie kodi un attālinātā izpilde','Server: short codes and remote work'), ul([
                 ['CADET.LV serveris (Google Apps Script) glabā tikai to, kas jau būtu QR kodā: uzdevuma saiti un šifrētus darbus, incidentus un pieprasījumus. Darbus var atšifrēt tikai vadītājs; serveris redz tikai veidu (darbs, incidents, pieprasījums, darba sākums), laikus un kontrolsummu. Kontu, atklātu vārdu un IP adrešu tur nav.','The CADET.LV server (Google Apps Script) keeps only what a QR code would hold: the task link and encrypted work, incidents and requests. Only the instructor can decrypt the work; the server sees only the kind (work, incident, request, start), times and a checksum. No accounts, readable names or IP addresses.'],
@@ -1359,6 +1362,7 @@ function startMaster() {
                 `<form id="master-profile"><label>${t('Vārds un uzvārds', 'Full name')}<input name="name" maxlength="60" value="${escape(profile)}"></label>${saveButton()}</form>` +
                 (acc.live ? `<p class="hint">${t('Google konts','Google account')}: <b>${escape(acc.email)}</b></p>` : '') +
                 (acc.name && acc.name !== profile.trim() ? `<div class="tools"><button type="button" class="ghost" id="profile-google" data-name="${escape(acc.name)}">${t('Izmantot vārdu no Google','Use name from Google')}: ${escape(acc.name)}</button></div>` : '')) +
+            (typeof routeLicence === 'undefined' ? '' : section(t('Licence', 'Licence'), routeLicence.card(), 'licence')) +
             desktopNoticeSection() +
             section(t('Izskats un valoda', 'Appearance and language'), `<div class="tools">
                 <label>${t('Valoda', 'Language')}<select id="language-pref"><option value="lv" ${!en ? 'selected' : ''}>Latviešu</option><option value="en" ${en ? 'selected' : ''}>English</option></select></label></div>

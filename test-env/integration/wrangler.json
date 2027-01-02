@@ -19,6 +19,10 @@
     {
       "binding": "V2",
       "service": "virtual-compass-v2-integration-tests"
+    },
+    {
+      "binding": "LICENCES",
+      "service": "routemaster-licences-test"
     }
   ],
   "durable_objects": {

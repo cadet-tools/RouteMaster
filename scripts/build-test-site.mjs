@@ -474,7 +474,9 @@ async function specialize(dir, tool, brand) {
 await mkdir(target, { recursive: true });
 if ((await readdir(target)).length) throw Error('Izvades mapei jābūt tukšai: ' + target);
 await cp(new URL('apps/master/', root), target, { recursive: true });
-await writeFile(join(target,'sync.js'),syncCode);
+// The licence card (docs/ACCOUNTS-LICENSING.md) is only in a test site that asks for it; it limits nothing.
+const licenceCode = testSite && process.env.ROUTE_LICENCES === '1' ? '\n' + await readFile(new URL('apps/licence/card.js', root), 'utf8') : '';
+await writeFile(join(target,'sync.js'),syncCode + licenceCode);
 if (routeMap) {
     await edit(target, 'backup.js', code => mapCode + goCode + (goCode && goMaster) + (lab ? patch.backup(code, labRecords) : code));
 }

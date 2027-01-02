@@ -4,7 +4,7 @@ Kopīgā testa adrese: <https://routemaster-integration-tests.cadet-latvia.worke
 
 **Īpašnieka lēmums (2027-01-02).** Atsevišķu Google projektu neveido. Kopīgā testa adrese lieto esošo RouteMaster OAuth klientu, CADET Google kontu, savu Drive mapi un savu sinhronizācijas paroli.
 
-**Stāvoklis.** Viss ir pārbaudīts ar imitētu Google. Ar īstu Google: **BLOĶĒTS**, līdz īpašnieks izpilda 1. sadaļu.
+**Stāvoklis.** Viss ir pārbaudīts ar imitētu Google. 1. sadaļu īpašnieks ir izpildījis (2027-01-02, projekts «In production»), un Google testa adresi pieņem. Ar īstu kontu: **NAV PĀRBAUDĪTS**, notiek 2. sadaļa.
 
 ## 1. Google Cloud konsole (īpašnieks, ap 3 minūtēm)
 
@@ -50,19 +50,69 @@ Pārbauda `tests/drive-space.cjs`, arī pret īstu 5.18.0 būvi: viens konts, vi
 | «Atļauj … piekļuvi lietotnes datiem» | Piekrišanas logā nav atzīmēta Drive atļauja |
 | «Nepareiza parole» | Sinhronizācijas parole nav Google parole; to izdomā pirmajā ierīcē |
 
-## 2. Pārbaude datorā un telefonā (īpašnieks, ap 15 minūtēm)
+## 2. Pārbaude datorā un telefonā (īpašnieks, ap 20 minūtēm)
 
-Lieto tikai izdomātus datus.
+Adrese abās ierīcēs: <https://routemaster-integration-tests.cadet-latvia.workers.dev/RouteMaster/>. Tikai izdomāti dati. Parasts pārlūka logs, ne inkognito. Ja kāds solis neizdodas, pieraksti tā numuru un ziņu ekrānā un turpini ar nākamo.
 
-1. Dators: iestatījumi → «Google Drive», jābūt zaļajai piezīmei «Testa vide: šeit ir sava Drive kopija». Pieslēdz CADET kontu. Jāprasa **izveidot** jaunu paroli (vismaz 12 zīmes; ne tā pati, kas publiskajā). Ja prasa esošo paroli, apstājies un raksti man. Tad «Sinhronizēts», un grupu saraksts ir tukšs.
-2. Dators: izveido grupu, aktivitāti, kartīti, tiešsaistes karti Studio, RouteGo distanci un RouteLab darbu.
-3. Telefons: tā pati adrese, tas pats Google konts un parole → viss no 2. soļa ir redzams un atveras.
-4. Telefons: pārdēvē grupu un pieņem vienu darbu → datorā pēc pusminūtes tas pats.
-5. Bezsaiste: telefonam lidojuma režīms, pievieno grupu; datorā pievieno citu. Ieslēdz tīklu → abās ierīcēs ir abas.
-6. Konflikts: bezsaistē abās ierīcēs pārdēvē vienu un to pašu grupu → ierīce jautā, kuru paturēt; pārējais paliek.
-7. Kartes fails: datorā Studio izveido karti no attēla. Telefonā karte ir, bet prasa failu → «Pievienot failu vēlreiz».
-8. Publiskā vide: atver publisko RouteMaster ar savu kontu. Testa grupu tur nedrīkst būt.
-9. Atjaunošana: iestatījumi → Google Drive → «Iepriekšējās versijas» → «Atjaunot» (saraksts rodas pēc 6. soļa).
+**A. Dators: pirmā pieslēgšanās**
+
+| Nr. | Dari | Jābūt |
+|---|---|---|
+| A1 | Atver adresi, apskati lapas apakšu | Versija 5.19.702 vai jaunāka |
+| A2 | «Pieslēgties ar Google» → CADET konts → atļauj piekļuvi lietotnes datiem | Zaļa piezīme «Testa vide: šeit ir sava Drive kopija» |
+| A3 | Apskati paroles logu | **«Izveido RouteMaster sinhronizācijas paroli» un divi lauki.** Ja prasa tikai esošo paroli («Ievadi…»), neturpini un ziņo: tas nozīmētu, ka kopija jau ir |
+| A4 | Izdomā paroli, vismaz 12 zīmes, citu nekā publiskajā; atzīmē «Atcerēties mani šajā ierīcē» → «Sākt sinhronizāciju» | Atveras pārskats. Ja parādās jautājums par paziņojumiem, «Vēlāk» |
+| A5 | Izvēlne → Grupas | **Saraksts ir tukšs**: nav publiskās vides grupu |
+
+**B. Dators → telefons**
+
+| Nr. | Dari | Jābūt |
+|---|---|---|
+| B1 | Datorā: Grupas → Jauna grupa «PĀRBAUDE PC» → Pievienot | Grupa sarakstā; mākonītis augšā «Sinhronizēts» |
+| B2 | Datorā izveido vienu kartīti RouteCards un tiešsaistes karti RouteMap Studio; ja ir laiks, arī RouteGo distanci | Saglabājas kā parasti |
+| B3 | Telefonā: tā pati adrese, tas pats konts | Prasa **ievadīt** esošo paroli, viens lauks |
+| B4 | Ievadi A4 paroli → «Sākt sinhronizāciju» | Redzama «PĀRBAUDE PC», kartīte un karte; tās atveras |
+
+**C. Telefons → dators**
+
+| Nr. | Dari | Jābūt |
+|---|---|---|
+| C1 | Telefonā pievieno grupu «PĀRBAUDE TEL» | Datorā tā parādās pati, parasti pusminūtes laikā |
+
+**D. Bez tīkla**
+
+| Nr. | Dari | Jābūt |
+|---|---|---|
+| D1 | Telefonā lidojuma režīms, lapu neaizver; pievieno grupu «BEZ TĪKLA» | Mākonītis: «Bezsaistē. Izmaiņas ir šajā ierīcē.» |
+| D2 | Tikmēr datorā pievieno grupu «TIKMĒR PC»; tad telefonā ieslēdz tīklu | Abās ierīcēs ir abas grupas |
+
+**E. Viens ieraksts mainīts abās ierīcēs**
+
+| Nr. | Dari | Jābūt |
+|---|---|---|
+| E1 | Telefonā lidojuma režīms; «PĀRBAUDE PC» pārdēvē par «NO TELEFONA» | Saglabāts telefonā |
+| E2 | Datorā to pašu grupu pārdēvē par «NO DATORA»; sagaidi «Sinhronizēts» | |
+| E3 | Telefonā ieslēdz tīklu; atver Iestatījumi → Google Drive | «Vajadzīga tava izvēle», redzami abi nosaukumi |
+| E4 | «Paturēt šīs ierīces variantu» | Abās ierīcēs «NO TELEFONA»; pārējās grupas palikušas |
+| E5 | Telefonā: Iestatījumi → Google Drive → «Iepriekšējās versijas» | Ir vismaz viena versija ar pogu «Atjaunot»; spiest nav obligāti |
+
+**F. Atkārtota atvēršana**
+
+| Nr. | Dari | Jābūt |
+|---|---|---|
+| F1 | Datorā aizver cilni un atver adresi vēlreiz; pieslēdzies ar Google | Sinhronizācijas paroli neprasa, dati ir vietā |
+| F2 | Telefonā atver Studio karti, kam bija attēls no datora (ja tādu veidoji) | Prasa «Pievienot failu vēlreiz»: karšu attēli Drive netiek likti |
+
+**G. Publiskā vide paliek atsevišķa.** Dari datorā atsevišķā pārlūka profilā.
+
+| Nr. | Dari | Jābūt |
+|---|---|---|
+| G1 | Atver publisko RouteMaster un pieslēdz to pašu CADET kontu | Ja kontam publiskās kopijas nebija, prasa izveidot paroli: **tad nospied atpakaļ un neveido**. Ja bija, prasa publisko paroli |
+| G2 | Ja pieslēdzies: Grupas | Nav nevienas «PĀRBAUDE…» grupas; publiskie dati ir kā bija |
+
+**Pēc pārbaudes** neko nedzēs Google konta iestatījumos: tas skar abas vides (1a). Testa grupas var palikt.
+
+**Ko atsūtīt:** nostrādājušo soļu numuri un tie, kas neizdevās, ar ziņu ekrānā. Paroli, e-pastu un ekrānattēlus ar tiem publiskajā žurnālā neliec.
 
 ## 3. Kas sinhronizējas
 

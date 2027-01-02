@@ -1,5 +1,14 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-02 · Licenču serveris un administratora panelis (tikai testa vide)
+
+- **Īpašnieka lēmumi:** visi pieci ieteikumi un demonstrācijas režīms apstiprināti; termiņš brīvi nosakāms, arī beztermiņa; izmēģinājums vienreiz Google kontam; cenas, organizācijas un maksājumus pagaidām neievieš ([14. sadaļa](ACCOUNTS-LICENSING.md)).
+- **Uzbūvēts:** atsevišķs Worker ar D1 (privātajā repozitorijā, `licences/`), administratora panelis `/licences/`, kartīte «Licence» iestatījumos. **Neviena funkcija nav ierobežota**; publiskajā būvē kartītes nav.
+- **Atrasts testos:** nederīgs datums varēja kļūt par licenci bez termiņa. Tagad beztermiņa jāprasa skaidri.
+- **Google pārbaude:** adrese klientā pievienota, Google to pieņem; precīza secība datoram un telefonam ir [GOOGLE-SYNC](GOOGLE-SYNC.md) 2. sadaļā, izieta ar imitētu Google.
+- **Testi:** serverim 13 testi un panelis pārlūkā; arī Cloudflare izpildvidē ar lokālu D1; `licence.cjs` kartītei.
+- **Atvērts:** Cloudflare atslēgai vajag D1 tiesības (īpašnieks); nākamie posmi L3b un B1.
+
 ## 2027-01-02 · Drive kopiju nodalīšana vienā Google kontā (kopīgā integrācija)
 
 - **Īpašnieka lēmumi:** atsevišķu Google projektu neveido, kopīgā adrese lieto esošo klientu un CADET kontu; RouteMaster un DRAYRAY ir neatkarīgi produkti, katram savs Worker, D1, licencēšana un panelis.

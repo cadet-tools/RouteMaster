@@ -29,12 +29,13 @@
     "RouteCards «Izglītojamā skatā» ir tā pati interaktīvā karte, kas RouteWrite; V2 rīku visur sauc «Koordinātu noteicējs»; izvietots kā 5.19.682",
     "Google sinhronizācija: visu moduļu dati, savi profili, kartes fails otrā ierīcē, atsevišķs testa klients (docs/GOOGLE-SYNC.md); RouteGo un RoutePlay krātuves labojumi pārņemti; izvietots kā 5.19.694",
     "Licencēšanas projekts apstiprināšanai: docs/ACCOUNTS-LICENSING.md; nekas nav ieviests",
-    "Testa un publiskās vides Drive kopijas vienā Google kontā nodalītas kodā (ROUTE_DRIVE_SPACE, tests/drive-space.cjs); visi RouteGo (9b947d8) un RoutePlay (8e3c161) labojumi iekļauti"
+    "Testa un publiskās vides Drive kopijas vienā Google kontā nodalītas kodā (ROUTE_DRIVE_SPACE, tests/drive-space.cjs); visi RouteGo (9b947d8) un RoutePlay (8e3c161) labojumi iekļauti",
+    "Licenču serveris (privātajā repozitorijā, licences/), administratora panelis un kartīte «Licence»; tikai testa vidē, neko neierobežo"
   ],
   "open": [
     "Īpašnieka praktiskā aprobācija: telefons, daba, papīrs, projektors (docs/APROBACIJA-KOPIGA.md)",
-    "Google Drive ar īstu Google: īpašnieks esošajam OAuth klientam pievieno kopīgo testa adresi (docs/GOOGLE-SYNC.md, 1. sadaļa), tad 2. sadaļas pārbaude ar CADET kontu",
-    "Īpašnieka lēmumi par licencēm (docs/ACCOUNTS-LICENSING.md, 14. sadaļa) un par karšu failiem Drive (docs/GOOGLE-SYNC.md, 5. sadaļa)",
+    "Google Drive ar īstu Google: adrese klientā pievienota; īpašnieks iziet docs/GOOGLE-SYNC.md 2. sadaļu ar CADET kontu",
+    "Licenču serverim vajag D1: īpašnieks Cloudflare atslēgai pievieno tiesības Account · D1 · Edit, tad privātajā repozitorijā atkārto darbplūsmu licences-test.yml",
     "Pārņemšana ar citu AI kontu nav izmēģināta",
     "Publicēšana uz main: tikai ar atsevišķu īpašnieka atļauju"
   ],
@@ -73,6 +74,11 @@
       "date": "2027-01-02"
     },
     {
+      "command": "node tests/licence.cjs <kopīgā būve> <publiskā būve>",
+      "result": "izdevās; serveris ir imitēts",
+      "date": "2027-01-02"
+    },
+    {
       "command": "Projekts un iesākts RouteWrite darbs no 0.42.0 atvērts ar 0.43.0 tajā pašā pārlūkā",
       "result": "projekts un drukas plāns sakrīt baits baitā; noteicēja vieta un metode paliek",
       "date": "2027-01-01"
@@ -88,7 +94,7 @@
       "date": "2026-12-30"
     }
   ],
-  "next": "Kad īpašnieks pievienojis adresi Google klientam: docs/GOOGLE-SYNC.md 2. sadaļa kopā ar īpašnieku. Licences ieviest tikai pēc docs/ACCOUNTS-LICENSING.md 14. sadaļas atbildēm",
+  "next": "1) īpašnieka Google pārbaudes rezultāti; 2) pēc D1 tiesībām palaist licenču serveri un aprobēt paneli; 3) posmi L3b (demonstrācija) un B1 (beta), docs/ACCOUNTS-LICENSING.md 13. sadaļa",
   "work": "free",
   "updated": "2027-01-02"
 }

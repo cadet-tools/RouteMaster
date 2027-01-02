@@ -71,6 +71,7 @@ Statusi ir skaidroti [plānā](ROUTE-ROADMAP.md). Šeit papildus: **Testa vidē*
 | 18 | Incidenti, atļaujas un pārkārtojumi | RouteCards, RouteMaster | Publicēts |
 | 19 | Rezultāti, gala vērtējums, prezentācija, CSV, kopsavilkums dalībniekam | RouteMaster, RouteCheck | Publicēts |
 | 20 | Divas ierīces, Google Drive, rezerves kopija, datu dzēšana | RouteMaster | Publicēts |
+| 20a | Licence: stāvoklis un izmēģinājuma sākšana (Iestatījumi → «Licence») | RouteMaster | Tikai kopīgajā testa vidē; ceļvedī pievieno, kad licences ievieš publiski |
 | 21 | Ja kaut kas nestrādā: kamera, internets, kods, karte | visi | Publicēts |
 | 22 | Mērījumi ar kompasu, koordinātu noteicēju, lineālu un kalkulatoriem ārpus uzdevuma; kartes mēroga, noteicēja un instrumentu izskata izvēle | RouteTools | Izstrādāts, gaida aprobāciju |
 | 23 | Stunda uz tāfeles vai projektora ar karti, teoriju un demonstrāciju | RouteDemo | Izstrādāts, gaida aprobāciju |

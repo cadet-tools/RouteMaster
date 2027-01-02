@@ -71,6 +71,7 @@ flowchart LR
 - `TEST_ENV=integration`: savs `test-env/integration/wrangler.json` un sākumlapa ar saitēm uz visiem moduļiem, sava datu glabātuve, iebūvētais serveris. V2 zem `/v2/` ir atsevišķa būve no privātā repozitorija zara `integration/2027-01` (iekšējs Worker `virtual-compass-v2-integration-tests`, darbplūsma «V2 kopīgajai videi»); Studio V2 testa versiju tas neskar.
 - Vispirms sešos paralēlos darbos iziet visu moduļu testi (`engine.mjs check`) un `tests/family.cjs`; izvieto tikai, ja izdevās visi. Pēc tam `smoke.mjs` un pieci moduļu ceļi izvietotajā vidē.
 - Dzinēju un tāfeli ņem no privātajām krātuvēm pēc `engine.lock.json` un `demo.lock.json`. Tāfeli tur ieliek privātā repozitorija darbplūsma `route-demo-pack.yml` no zara `integration/2027-01`.
+- Licenču serveris (`/licences/`, administratora panelis) ir atsevišķs Worker `routemaster-licences-test` ar savu D1; to izvieto privātā repozitorija darbplūsma `licences-test.yml` ([ACCOUNTS-LICENSING](ACCOUNTS-LICENSING.md), 2. un 13. sadaļa). Ja tas neatbild, pārējais strādā kā līdz šim.
 - Google šajā adresē lieto publisko klientu, bet savu Drive mapi un failu nosaukumus (`ROUTE_DRIVE_SPACE`); dati ar publisko vidi nesajaucas. Instrukcija un stāvoklis: [GOOGLE-SYNC](GOOGLE-SYNC.md). Divu ierīču apvienošanu pārbauda testi.
 - Atslēgšana: izdzēst darbplūsmu un Worker `routemaster-integration-tests`.
 

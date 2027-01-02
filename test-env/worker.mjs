@@ -74,6 +74,8 @@ export default {
                 ? new Response(loginPage, { status: 401, headers: headers({ 'content-type': 'text/html; charset=utf-8' }) })
                 : new Response('Vajag piekļuves frāzi', { status: 401, headers: headers() });
         }
+        // The licence server (private repository, licences/) is a Worker without an address of its own, so it is reached only from here.
+        if (env.LICENCES && /^\/licences(\/|$)/.test(url.pathname)) return url.pathname === '/licences' ? new Response(null, { status: 302, headers: headers({ location: '/licences/' }) }) : env.LICENCES.fetch(request);
         if (url.pathname === '/server/exec') {
             if (request.method === 'POST') {
                 const body = await request.text();

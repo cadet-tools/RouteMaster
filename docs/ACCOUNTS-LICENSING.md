@@ -1,6 +1,6 @@
 # Konti, organizācijas un licences: projekts apstiprināšanai
 
-2027-01-02. **Statuss: PROJEKTS, nekas nav ieviests.** Licences netiek pārbaudītas, un neviena funkcija nav ierobežota. Ieviešanu sāk tikai pēc īpašnieka atbildēm 14. sadaļā. Aizstāj 2026-12-18 plānu (Git vēsturē).
+2027-01-02. **Statuss: APSTIPRINĀTS, notiek izstrāde tikai testa vidē.** Serveris, administratora panelis un kartīte «Licence» ir uzbūvēti (13. sadaļa). Neviena funkcija nav ierobežota, un publiskajā versijā nekā no tā nav. Organizācijas, cenas un automātiskus maksājumus pagaidām neievieš; 2., 3. un 4. sadaļā tie ir tikai kā vēlāka iespēja.
 
 **Īpašnieka lēmums (2027-01-02):** RouteMaster un DRAYRAY ir pilnīgi neatkarīgi produkti. RouteMaster ir savs Worker, sava D1 datubāze, sava licencēšana un savs administratora panelis. Arhitektūras principi ir tie paši (**Cloudflare Worker + D1**, Google identitāte, parakstīta apliecība darbam bezsaistē, darba dati lietotāja Drive), bet kopīga koda, datubāzes, atslēgu vai izvietošanas nav.
 
@@ -35,6 +35,8 @@ flowchart LR
 | Sesija | Worker izsniegts marķieris, 1 stunda, tikai atmiņā |
 | Apliecība | RS256, ar `kid` atslēgu maiņai. Privātā atslēga ir tikai Worker noslēpums |
 | Panelis | Atsevišķa lapa tajā pašā Worker; tiesības nosaka serveris |
+| Kods | Privātajā repozitorijā, mape `licences/` (`licences/README.md`); no pārējā tur neko nelieto |
+| Adrese testā | Worker savas adreses nav: kopīgā testa adrese tam padod `/licences/…`, tāpēc priekšā ir piekļuves frāze un jauna adrese Google klientā nav vajadzīga |
 
 ## 3. Datu modelis
 
@@ -44,14 +46,16 @@ flowchart LR
 | `orgs` | `id`, `name`, `reg_no`, `contact_email`, `status` | |
 | `org_members` | `org_id`, `user_id`, `role` | `owner`, `admin`, `leader`; vismaz viens `owner` |
 | `org_invites` | `org_id`, `email`, `role`, `token_hash`, `expires_at`, `used_by` | vienreizējs; e-pasta domēns vien tiesības nedod |
-| `licences` | `id`, `plan` (pagaidām vienmēr `full`), `user_id` **vai** `org_id`, `seats`, `kind`, `starts_at`, `ends_at`, `revoked_at`, `note` | `kind`: `paid`, `free`, `discount` |
+| `licences` | `id`, `email`, `plan` (pagaidām vienmēr `full`), `user_id` **vai** `org_id`, `seats`, `kind`, `starts_at`, `ends_at`, `revoked_at`, `note` | `kind`: `paid`, `free`, `discount` |
 | `seats` | `licence_id`, `user_id`, `assigned_at`, `released_at` | aktīvās vietas nepārsniedz `seats`; pārbauda vienā transakcijā |
 | `codes` | `code_hash`, licences nosacījumi, `expires_at`, `used_by`, `used_at` | vienreizējs; glabā tikai jaucējvērtību |
-| `trials` | `user_id`/`org_id`, `started_at`, `ends_at` | viens izmēģinājums kontam |
+| `trials` | `user_id`, `started_at`, `ends_at` | viens izmēģinājums Google kontam; `users.trials_allowed` palielina tikai administrators |
 | `beta_testers` | `id`, `user_id` (tukšs, līdz pirmo reizi pieslēdzas), `email`, `starts_at`, `ends_at`, `revoked_at`, `note` | tikai testa datubāzē; nav licence (9. sadaļa) |
 | `beta_grants` | `tester_id`, `kind` (`module`, `feature`), `name` | atļautie moduļi un jaunās funkcijas |
 | `beta_feedback` | `id`, `tester_id`, `module`, `version`, `kind`, `text`, `status`, `reply`, `created_at` | bez darba datiem |
 | `audit` | kas, ko, kad, iepriekš un tagad | tikai pievieno, nelabo |
+
+**Pirmajā migrācijā ir tikai** `users`, `licences`, `trials` un `audit`. Organizāciju, kodu un beta tabulas pievienos, kad tās ieviesīs.
 
 **Stāvokli nerēķina ar roku ievadītā laukā**, bet no datumiem: atsaukta → vēl nav sākusies → aktīva → pēctermiņš → beigusies. Ja der vairākas licences, spēkā ir tā, kas beidzas vēlāk.
 
@@ -59,9 +63,9 @@ flowchart LR
 
 | Darbība | Kā |
 |---|---|
-| Izmēģinājums | Vadītājs pieslēdzas un nospiež «Sākt izmēģinājumu»; serveris neļauj otrreiz |
-| Aktivizēšana | Kods vai administrators piešķir kontam. Atkārtots pieprasījums to pašu kodu otrreiz neizlieto |
-| Pagarināšana | Jauns termiņš no vecā beigām, ja licence vēl ir spēkā; citādi no šodienas |
+| Izmēģinājums | Vadītājs pieslēdzas un nospiež «Sākt izmēģinājumu»; serveris neļauj otrreiz tam pašam Google kontam, arī ar citu e-pastu. Vēl vienu var atļaut tikai administrators |
+| Piešķiršana | Administrators ieraksta Google e-pastu, arī pirms cilvēks pirmo reizi pieslēdzies. Termiņš ir jebkurš datums vai **beztermiņa**. Kodi pagaidām nav vajadzīgi |
+| Termiņa maiņa | Administrators jebkurā laikā izvēlas citu datumu vai beztermiņa |
 | Anulēšana | `revoked_at` un iemesls. Tiešsaistē iedarbojas pie nākamās pārbaudes (ne vēlāk kā dienas laikā), bezsaistē ne vēlāk kā apliecības beigās |
 | Vietas maiņa | Organizācijas administrators atbrīvo un piešķir; iepriekšējais vadītājs patur savus datus |
 | Beigas | Brīdinājums 30, 7 un 1 dienu iepriekš, tad pēctermiņš, tad «Licence beigusies» (5. sadaļa) |
@@ -112,7 +116,7 @@ Ja C līmeņa funkciju vajag aizsargāt stingrāk, tā jāpārceļ uz serveri va
 
 Apliecība: `{iss, aud:"routemaster", sub, org, plan, features, licence, iat, exp, grace_until, kid}`.
 
-- `exp` ir 30 dienas, bet ne ilgāk par licenci; tad 14 dienu pēctermiņš ar brīdinājumu. Tiešsaistē to atjauno klusi reizi dienā.
+- `exp` ir 30 dienas, bet ne ilgāk par licenci; tad 14 dienu pēctermiņš ar brīdinājumu. Tiešsaistē to atjauno klusi reizi dienā: ierīce derīgo apliecību apmaina pret jaunu, tāpēc nav jāpieslēdzas no jauna un anulēšanu redz dienas laikā.
 - Glabājas `route-suite:license:v1`, tikai šajā ierīcē: nav Drive, kopijā, uzdevumos un saitēs.
 - **Ja licenču serveris nav pieejams, strādā pēdējā derīgā apliecība.** Servera kļūda nekad nenozīmē «licences nav».
 - Pulksteņa atgriešanu pamana pēc pēdējā redzētā laika; tad lūdz pieslēgties, nevis bloķē uzreiz.
@@ -186,25 +190,32 @@ Viena produkta kļūda, apturēšana vai pārbūve otru neskar.
 
 **Nākotnes iespēja, tagad neko nebūvē.** Ja vajadzēs kopīgu administrēšanu, to var uzlikt virsū: atsevišķs panelis izsauc katra produkta administratora API ar katra produkta savām tiesībām. Tam pietiek, ka RouteMaster API ir ar versiju (`/v1/admin/…`) un dokumentēts. Datubāzes un licences paliek katram savas.
 
-## 13. Ieviešana pēc apstiprināšanas
+## 13. Ieviešana
 
-| Posms | Saturs | Gatavs, kad |
+| Posms | Saturs | Stāvoklis |
 |---|---|---|
-| L1 | Worker, D1, identitāte, licences, kodi, izmēģinājumi, apliecība; tikai testā | testi: divkārša aktivizēšana, vietu robeža, svešs `aud`, termiņš, anulēšana, atslēgas maiņa |
-| L2 | Administratora panelis | īpašnieks izsniedz, pagarina un anulē testa licenci |
-| B1 | Beta testētāji: piekļuve testa videi pēc Google konta, moduļi, atsauksmes, paneļa sadaļa «Beta». Tikai pēc L1 un L2; no L3–L6 nav atkarīgs | divi testētāji ar dažādiem moduļiem; termiņa beigas; anulēšana; dalībnieks bez konta; publiskā vide nemainās |
-| L3 | `license.js`, stāvoklis profilā, demonstrācijas paraugs; `ENFORCE` izslēgts | neviena funkcija nemainās; bezsaiste 30 dienas ar pārbīdītu pulksteni |
-| L4 | Organizācijas, uzaicinājumi, vietas | divi vadītāji vienā organizācijā |
+| L1 | Worker, D1, identitāte, licences, izmēģinājumi, apliecība; tikai testā | UZBŪVĒTS |
+| L2 | Administratora panelis: meklēšana, piešķiršana, termiņa maiņa, beztermiņa, anulēšana ar iemeslu, atļauja vēl vienam izmēģinājumam, žurnāls | UZBŪVĒTS |
+| L3a | Kartīte «Licence» RouteMaster iestatījumos (`apps/licence/card.js`, `ROUTE_LICENCES=1`): stāvoklis, izmēģinājuma sākšana. Neko neierobežo | UZBŪVĒTS |
+| L3b | Demonstrācijas režīms ar gatavu paraugu; `routeLicense.allows(…)`; `ENFORCE` izslēgts | nākamais |
+| B1 | Beta testētāji (9. sadaļa) | pēc L2 aprobācijas |
+| L4 | Organizācijas, uzaicinājumi, vietas | pagaidām neievieš |
 | L5 | Apps Script atļauja (jauna `Code.gs`) | dalībnieku ceļš nemainīts |
 | L6 | Ieslēgšana ar pārejas periodu | atsevišķs īpašnieka lēmums |
 
 Atgriešanās: `ENFORCE` izslēgšana atver visas funkcijas bez jaunas lapas versijas; darba datus licences neskar.
 
-## 14. Jāizlemj īpašniekam
+## 14. Īpašnieka lēmumi (2027-01-02)
 
-1. Izmēģinājuma garums: 30 dienas (ieteikts)?
-2. Kad licence beigusies, vai Drive sinhronizācija saviem datiem paliek (ieteikts)?
-3. Licences termiņš un cena; vai organizācijai cena ir par vietu? Vai vajag beztermiņa licenci?
-4. Pārejas periods esošajiem lietotājiem: 90 dienas (ieteikts)?
-5. Licenču servera kods: privātā repozitorijā (ieteikts) vai publiskajā?
-6. Beta: atsauksmes redz panelī (ieteikts), vai vajag arī e-pasta ziņu par katru jaunu?
+| Jautājums | Lēmums |
+|---|---|
+| Demonstrācija | Gatavs paraugs; savu darbu nesaglabā un neizdod |
+| Izmēģinājums | 30 dienas ar visām funkcijām, vienreiz Google kontam; atkārtot var tikai ar administratora atļauju |
+| Licences termiņš | Administrators nosaka brīvi, arī beztermiņa |
+| Pēc licences beigām | Drive sinhronizācija saviem datiem paliek |
+| Esošie lietotāji | 90 dienu pāreja ar visām funkcijām |
+| Servera kods | Privātā repozitorijā |
+| Beta atsauksmes | Panelī, bez e-pasta |
+| Cena, organizācijas, automātiski maksājumi | Pagaidām neievieš |
+
+Atsevišķs lēmums vēl vajadzīgs tikai pirms ierobežojumu ieslēgšanas (L6) un pirms jebkā publiskajā vidē.
