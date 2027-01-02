@@ -3,7 +3,7 @@ const routeCalculators = (() => {
     const { t, h, icon, english: en } = routeModule, C = routeCalc;
     const n = (value, digits = 2) => C.format(value, { digits, en }), ratio = value => '1:' + n(value, 0);
     const far = metres => metres >= 1000 ? n(metres, 1) + ' m = ' + n(metres / 1000, 3) + ' km' : n(metres, 2) + ' m';
-    const SCALES = ['10 000', '25 000', '50 000', '75 000', '100 000'];
+    const SCALES = typeof mapEngine === 'undefined' ? [] : mapEngine.scales.MAP_SCALES.map(value => String(value).replace(/\B(?=(\d{3})+$)/g, ' '));
     const LENGTH = [['cm', 10], ['mm', 1]], GROUND = [['m', 1], ['km', 1000]];
     const scale = { id: 'scale', label: ['Kartes mērogs 1:', 'Map scale 1:'], kind: 'scale', value: '25 000', list: SCALES };
     const step = { id: 'pace', label: ['Pārsoļa garums, m', 'Pace length, m'], value: en ? '1.5' : '1,5' };
@@ -46,9 +46,9 @@ const routeCalculators = (() => {
                 steps: [t('īstais = direkcijas leņķis + konverģence', 'true = grid bearing + convergence'), t('magnētiskais = īstais − deklinācija', 'magnetic = true − declination')] }; } },
         { id: 'place', title: ['Koordinātu pārrēķins', 'Coordinate conversion'], about: ['LKS-92, MGRS vai WGS-84: viena vieta visos trijos veidos.', 'LKS-92, MGRS or WGS-84: one place in all three forms.'],
             fields: [{ id: 'text', label: ['Koordinātas', 'Coordinates'], kind: 'text', value: '506 399 311 781' }],
-            hint: ['Piemēri: 506399 311781; 35V LD 23939 15504; 56.9496, 24.1052. LKS-92 vispirms raksta X uz austrumiem.', 'Examples: 506399 311781; 35V LD 23939 15504; 56.9496, 24.1052. LKS-92 starts with the easting.'],
-            run: (v, engine) => { const pos = engine?.findPlace(v.text); if (!pos) throw Object.assign(Error(), { code: 'place' }); const lks = engine.toGrid(pos, 'lks92');
-                return { result: `LKS-92  ${n(lks.e, 0)}  ${n(lks.n, 0)}\nMGRS  ${engine.toMgrs(pos, 5)}\nWGS-84  ${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)}`, steps: [] }; } }
+            hint: ['Piemēri: 506399 311781; 35V LD 23939 15504; 56.9496, 24.1052. LKS-92 vispirms raksta E (uz austrumiem), tad N.', 'Examples: 506399 311781; 35V LD 23939 15504; 56.9496, 24.1052. LKS-92 starts with the easting (E), then N.'],
+            run: (v, engine) => { const pos = engine?.findPlace(v.text); if (!pos) throw Object.assign(Error(), { code: 'place' }); const lks = engine.toGrid(pos, 'lks92'), whole = v => engine.wholeMetres ? engine.wholeMetres(v) : Math.floor(v); // nogriež, tāpat kā MGRS
+                return { result: `LKS-92  ${n(whole(lks.e), 0)}  ${n(whole(lks.n), 0)}\nMGRS  ${engine.toMgrs(pos, 5)}\nWGS-84  ${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)}`, steps: [] }; } }
     ];
     const PROBLEMS = { positive: ['Ievadiet skaitli, kas lielāks par nulli.', 'Enter a number greater than zero.'], 'not-negative': ['Ievadiet skaitli, kas nav negatīvs.', 'Enter a number that is not negative.'], number: ['Ievadiet skaitli.', 'Enter a number.'],
         scale: ['Mērogam ievadiet veselu skaitli, piemēram, 25 000.', 'Enter a whole number for the scale, for example 25 000.'], place: ['Koordinātas neizdevās saprast. Skatiet piemērus.', 'The coordinates were not recognised. See the examples.'] };
@@ -59,7 +59,7 @@ const routeCalculators = (() => {
             const input = form.querySelector('[name="' + field.id + '"]'), unit = form.querySelector('[name="' + field.id + '-unit"]');
             const fail = code => { throw Object.assign(Error(code), { code, field: field.id }); };
             if (field.kind === 'choice' || field.kind === 'text') { out[field.id] = input.value; continue; }
-            const value = field.kind === 'scale' ? C.readScale(input.value) : C.read(input.value);
+            const value = field.kind === 'scale' ? C.readScale(input.value) : C.read(input.value, en);
             if (!Number.isFinite(value)) fail(field.kind === 'scale' ? 'scale' : 'number');
             out[field.id] = value * (unit ? Number(unit.value) : 1);
         }

@@ -7,13 +7,16 @@ const routeCalc = (() => {
     const notNegative = value => need(Number.isFinite(value) && value >= 0, 'not-negative');
     const finite = value => need(Number.isFinite(value), 'number');
 
-    // Cilvēka rakstīts skaitlis: komats vai punkts, tūkstošus drīkst atdalīt ar atstarpi. Citam tekstam NaN.
-    const read = text => {
-        const plain = String(text ?? '').trim().replace(/[\s\u00a0\u202f]/g, '').replace(',', '.');
+    // Cilvēka rakstīts skaitlis: komats vai punkts, tūkstošus drīkst atdalīt ar atstarpi; mīnuss arī tāds, kādu raksta `format`. Citam tekstam NaN.
+    // Angliski (`en`) «1,600» ir tūkstoš seši simti, jo tur decimāldaļu atdala ar punktu.
+    const read = (text, en = false) => {
+        let plain = String(text ?? '').replace(/[\s\u00a0\u202f]/g, '').replace(/^[\u2212\u2013]/, '-');
+        if (en && /^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(plain)) plain = plain.replace(/,/g, '');
+        plain = plain.replace(',', '.');
         return /^[+-]?\d+(\.\d+)?$/.test(plain) ? Number(plain) : NaN;
     };
-    // „1:25 000” vai „25000”.
-    const readScale = text => { const value = read(String(text ?? '').replace(/^\s*1\s*:/, '')); return Number.isInteger(value) && value > 0 ? value : NaN; };
+    // „1:25 000”, „25000”, arī „25.000” un „25,000”: mērogs ir vesels skaitlis, tāpēc punkts vai komats pirms trim cipariem atdala tūkstošus.
+    const readScale = text => { const plain = String(text ?? '').replace(/^\s*1\s*:/, '').trim(), value = read(/^\d{1,3}([.,]\d{3})+$/.test(plain) ? plain.replace(/[.,]/g, '') : plain); return Number.isInteger(value) && value > 0 ? value : NaN; };
     function format(value, { digits = 2, en = false } = {}) {
         const rounded = Number(value.toFixed(digits)), [whole, part] = String(Math.abs(rounded)).split('.');
         return (rounded < 0 ? '\u2212' : '') + whole.replace(/\B(?=(\d{3})+$)/g, '\u00a0') + (part ? (en ? '.' : ',') + part : '');

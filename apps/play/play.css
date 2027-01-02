@@ -67,6 +67,16 @@
  .play-map.full{inset:0 150px 0 0}
 }
 @media(min-width:900px){.play-page main{max-width:820px}}
+/* Mazs telefons: pulkstenis un paziņojumi zemāki, lai nākamais KP vai karte paliek redzama. */
+@media(max-width:360px),(max-height:600px){
+ .play-now{padding:8px 12px}
+ .play-now .row{flex-wrap:nowrap;gap:8px}
+ .play-now .go-clock{font-size:28px}
+ .play-now :is(.go-count,.chip){white-space:nowrap}
+ .play-now .chip{font-size:12px;padding-inline:8px}
+ .play-running :is(.play-now,.play-tabs,.notice){margin-bottom:8px}
+ .play-running .notice{padding-block:8px}
+}
 /* Četras cilnes ietilpst arī 320 px platā telefonā. */
 .play-tabs button{min-width:0;padding-inline:6px}
 @media(max-width:480px){.play-tabs:has(button:nth-child(4)) button{padding-inline:2px;font-size:clamp(12px,3.8vw,15px)}}

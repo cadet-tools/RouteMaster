@@ -299,13 +299,15 @@ async function main(dir) {
                 assert.equal(/KP1/.test(markers), show.points && show.names, at + 'names on the map');
                 const box = await page.locator('#rwm-canvas').boundingBox(), centre = [box.x + box.width / 2, box.y + box.height / 2];
                 const now = async () => { await page.waitForTimeout(450); return page.evaluate(() => { const [k, v] = Object.entries(sessionStorage).find(([k]) => k.includes('map-ui')) || []; return { scale: document.getElementById('rwm-screen-scale').innerText, map: k && JSON.parse(v).map }; }); };
+                // What must change is waited for, because a busy machine shows it later; what must not change gets its full time first.
+                const settled = async (changed, allowed) => { let seen = await now(); for (let i = 0; allowed && !changed(seen) && i < 14; i++) seen = await now(); return seen; };
                 // Every way to zoom and to move: buttons, wheel, double click, keys, dragging, "Visa karte" after another panel width.
                 assert.equal(await count('#rwm-canvas .leaflet-control-zoom-in'), +on('controls', 'zoom'), at + 'zoom buttons');
                 const first = await now();
                 await page.mouse.move(...centre); await page.mouse.wheel(0, -500);
                 await page.waitForTimeout(300); await page.mouse.dblclick(centre[0] + 60, centre[1] + 40);
                 await page.locator('#rwm-canvas').press('+').catch(() => { });
-                const zoomed = await now();
+                const zoomed = await settled(seen => seen.scale !== first.scale, on('controls', 'zoom'));
                 assert.equal(zoomed.scale !== first.scale, on('controls', 'zoom'), at + 'zooming');
                 if (!on('controls', 'zoom')) {
                     for (let i = 0; i < 6; i++) await page.locator('#rwm-divider').press('ArrowLeft');
@@ -315,7 +317,7 @@ async function main(dir) {
                 const before = await now();
                 await page.mouse.move(...centre); await page.mouse.down(); await page.mouse.move(centre[0] - 90, centre[1] - 70, { steps: 5 }); await page.waitForTimeout(120); await page.mouse.up();
                 await page.locator('#rwm-canvas').press('ArrowRight').catch(() => { });
-                const after = await now();
+                const after = await settled(seen => JSON.stringify(seen.map?.center) !== JSON.stringify(before.map?.center), on('controls', 'pan'));
                 if (on('controls', 'zoom')) assert.equal(JSON.stringify(after.map?.center) !== JSON.stringify(before.map?.center), on('controls', 'pan'), at + 'moving');
             }
             // A changed note in the browser's own storage opens nothing that is not in the task.
@@ -633,14 +635,15 @@ async function main(dir) {
             assert.equal(await menu.locator('[aria-pressed=true]').getAttribute('data-rwm'), 'method:corner', 'the choice shows the present way');
             await menu.locator('[data-rwm="method:free"]').click();
             assert.ok(!(await kept()).method, 'unlocked, so it can be turned by hand');
-            assert.equal(Math.abs(exact.point - exact.corner) % 360, 180, 'the two positions are half a turn apart');
+            assert.ok(Math.abs(Math.abs(exact.point - exact.corner) % 360 - 180) < 1e-5, 'the two positions are half a turn apart');
             // Turned by hand and chosen again: back in the exact position.
             const at = await page.locator('.vci-coordinateScale .vci-grip:visible').first().boundingBox(), body = await page.locator('.vci-coordinateScale .vci-body').boundingBox();
             await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2); await page.mouse.down(); await page.mouse.move(body.x + body.width / 2, body.y + 4, { steps: 5 }); await page.mouse.up();
             assert.notEqual((await kept()).rotation, exact.corner, 'turned by hand');
             await page.locator('[data-rwm="methods"]:not(#rwm-methods *)').click();
             await menu.locator('[data-rwm="method:corner"]').click();
-            assert.equal((await kept()).rotation, exact.corner, name + ': exact again');
+            // The saved angle is counted from geographic north at the instrument, so a pixel elsewhere changes its last digits.
+            assert.ok(Math.abs((await kept()).rotation - exact.corner) < 1e-5, name + ': exact again');
             await tool.click();
             assert.ok(!await shown() && !await menu.isVisible(), 'the button puts the scale away');
             assert.deepEqual((({ answers, violations }) => ({ answers, violations }))(await work(page)), (({ answers, violations }) => ({ answers, violations }))(before));

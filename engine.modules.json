@@ -28,12 +28,12 @@
     "RouteGo": {
       "code": ["apps/go"],
       "tests": {
-        "go-model": [], "go-analysis": [], "go-flow": ["map:url"], "go-modes": ["map:url"], "go-settings": ["map:url"], "go-rules": ["map:url"], "go-tools": ["map:url"], "go-demo": ["go:url"], "go-check": ["map:url"], "go-storage": ["map:url"]
+        "go-model": [], "go-analysis": [], "go-flow": ["map:url"], "go-modes": ["map:url"], "go-settings": ["map:url"], "go-rules": ["map:url"], "go-tools": ["map:url"], "go-demo": ["go:url"], "go-check": ["map:url"], "go-storage": ["map:url"], "go-resilience": ["map:url"], "go-fuzz": []
       }
     },
     "RoutePlay": {
       "code": ["apps/play", "apps/action-demo"],
-      "tests": { "play-model": [], "play-flow": ["play:url"], "play-checks": ["play:url"], "play-storage": ["play:url"], "play-cycle": ["play:url"] }
+      "tests": { "play-model": [], "play-flow": ["play:url"], "play-checks": ["play:url"], "play-storage": ["play:url"], "play-cycle": ["play:url"], "play-types": ["play:url"], "play-resilience": ["play:url"] }
     },
     "RouteCheck": {
       "code": [],

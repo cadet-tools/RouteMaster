@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function readyView() {
         const { task, run } = S.current, o = S.offline, file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => { try { await S.getMap(task, file.files[0]); S.offline = null; draw(); } catch (e) { say(S.explain(e), true); } } });
         const line = (state, text, ...more) => h('li', { class: { ok: 'ok', wait: 'wait', bad: 'bad' }[state] }, text, ...more), from = S.current.link && link2.unpack(S.current.link), byCode = task.r.startBy === 'code';
-        const begin = button(byCode ? t('Skenēt starta zīmi', 'Scan the start sign') : t('Sākt distanci', 'Start the course'), () => byCode ? S.scan(async v => { await S.take(v); draw(); }) : S.register({ point: task.s[0][1] }, 'button', '').then(draw), 'primary lg', { disabled: !o || o.map === 'missing' || o.map === 'bad', 'data-run': 'start' });
+        const begin = button(byCode ? t('Skenēt starta zīmi', 'Scan the start sign') : t('Sākt distanci', 'Start the course'), () => byCode ? S.scan(async v => { await S.take(v); draw(); }) : S.register({ point: task.s[0][1] }, 'button', '').then(draw), 'primary lg', { disabled: !o || ['missing', 'bad', 'engine'].includes(o.map), 'data-run': 'start' });
         if (!o) S.check(task).then(x => { if (S.current?.task.id === task.id) { S.offline = x; draw(); } });
         if (needsGps(task)) S.startGps();
         const camera = permissions.camera;
@@ -64,6 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 line(o.app ? 'ok' : 'bad', o.app ? t('Programma un distance ir telefonā. Atzīmēties varēs arī bez interneta.', 'The app and the course are on the phone. You can mark without internet.') : t('Programmu neizdevās sagatavot darbam bez interneta. Neaizveriet šo lapu distances laikā.', 'The app could not be prepared for work without internet. Do not close this page during the course.')),
                 line(o.store ? 'ok' : 'bad', o.store ? t('Atzīmes glabāsies šajā telefonā.', 'Your marks will be kept on this phone.') : t('Telefonā nepietiek vietas atzīmēm, vai arī tas neļauj saglabāt datus. Atbrīvojiet vietu vai aizveriet privāto logu un pārbaudiet vēlreiz. ', 'The phone has too little space for your marks or does not allow data to be saved. Free some space or leave the private window and check again. '), !o.store && button(t('Pārbaudīt vēlreiz', 'Check again'), () => { S.offline = null; draw(); }, 'sm', { 'data-run': 'recheck' })),
                 o.map === 'ready' && line('ok', t('Karte ir telefonā.', 'The map is on the phone.')), o.map === 'online' && line('bad', t('Karte nāk no interneta. Vietās bez sakariem tā nerādīsies, tāpēc ņemiet līdzi izdrukātu karti.', 'The map comes from the internet. It will not show without a connection, so take a printed map.')),
+                o.map === 'engine' && line('bad', t('Karte ir telefonā, bet to vēl nevar parādīt. Vajag internetu. ', 'The map is on the phone but cannot be shown yet. Internet is needed. '), button(t('Pārbaudīt vēlreiz', 'Check again'), () => { S.offline = null; draw(); }, 'sm', { 'data-run': 'recheck-map' })),
                 o.map === 'missing' && line('bad', from ? t('Karte vēl nav telefonā. Lejupielādējiet to, kamēr ir internets.', 'The map is not on the phone yet. Download it while there is internet.') : t('Vajag kartes failu, ko nosūtīja vadītājs.', 'The map file from your instructor is needed.')), o.map === 'bad' && line('bad', t('Karti neizdevās atvērt. Pasakiet vadītājam.', 'The map could not be opened. Tell your instructor.'))],
             needsCamera(task) && (camera === 'ok' ? line('ok', t('Kamera strādā.', 'The camera works.')) : line(camera ? 'bad' : 'wait', camera ? t('Kamera nav pieejama. ', 'The camera is not available. ') + (task.r.codeOk ? t('Varēsiet lietot rakstīto kodu zem QR.', 'You can use the written code under the QR.') : t('Atļaujiet to pārlūka iestatījumos.', 'Allow it in the browser settings.')) : t('Kamera vēl nav pārbaudīta. ', 'The camera has not been checked yet. '), button(t('Pārbaudīt kameru', 'Check the camera'), askCamera, 'sm', { 'data-run': 'camera' })))),
             file, o?.map === 'missing' && h('div', { class: 'go-actions' }, from && h('p', { class: 'muted' }, t('Karti ņems no ', 'The map comes from ') + link2.host(from.url) + t('. Šī vietne redzēs Jūsu interneta adresi.', '. That site will see your internet address.')), from && button(t('Lejupielādēt karti', 'Download the map'), () => fetchMap(from), 'primary lg', { disabled: !!loading, 'data-run': 'mapload' }), h('p', { id: 'map-progress', class: 'muted', role: 'status' }), button(t('Izvēlēties kartes failu', 'Choose the map file'), () => file.click(), from ? 'ghost' : 'primary lg', { 'data-run': 'mapfile' })),
@@ -134,7 +135,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function paintCompass() {
         const { state, deg, accuracy } = compass, live = deg !== null && ['ok', 'weak', 'tilted'].includes(state), manual = S.current?.task.mp?.t.includes('compass') ? t(' Varat lietot manuālo kompasu kartē.', ' You can use the manual compass on the map.') : t(' Lietojiet īstu kompasu.', ' Use a real compass.');
         const canvas = document.querySelector('.play-map.turned .go-map'), note = document.getElementById('turn-note');
-        if (canvas) canvas.style.transform = live ? `rotate(${-routePlayCompass.turn(deg + NORTH())}deg)` : '';
+        // Kartes augša ir ģeogrāfiskie ziemeļi vai režģa ziemeļi; `up` ir tās īstais azimuts.
+        if (canvas) canvas.style.transform = live ? `rotate(${-routePlayCompass.turn(deg + NORTH() - (S.view?.getNorth?.().up || 0))}deg)` : '';
         const text = { off: t('Kompass ir izslēgts.', 'The compass is off.'), asking: t('Telefons prasa atļauju lietot kustības sensorus.', 'The phone asks for permission to use the motion sensors.'), waiting: t('Gaida sensora datus…', 'Waiting for the sensor…'), ok: t('Sensors strādā. Turiet telefonu līmeniski, prom no metāla.', 'The sensor works. Hold the phone level, away from metal.') + (accuracy !== null ? ' ±' + Math.round(accuracy) + '°' : ''),
             weak: t('Rādījums nav drošs. Pakustiniet telefonu astotnieka veidā un turiet to prom no metāla.', 'The reading is not reliable. Move the phone in a figure eight and keep it away from metal.') + (accuracy !== null ? ' ±' + Math.round(accuracy) + '°' : ''), tilted: t('Turiet telefonu līmeniski, citādi virziens ir nepareizs.', 'Hold the phone level, otherwise the direction is wrong.'), lost: t('Sensors vairs nesūta datus, tāpēc virzienu nerāda.', 'The sensor stopped sending data, so no direction is shown.') + manual, denied: t('Telefons neatļauj lietot kustības sensorus.', 'The phone does not allow the motion sensors.') + manual, none: t('Šajā telefonā vai pārlūkā kompasa sensora nav.', 'This phone or browser has no compass sensor.') + manual }[state];
         if (note) note.textContent = live ? t('Karte griežas līdzi telefonam. Lai to bīdītu, izvēlieties «Ziemeļi augšā».', 'The map turns with the phone. Choose “North up” to move it.') + (state === 'ok' ? '' : ' ' + text) : text;
@@ -163,7 +165,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const byButton = task.r.finishBy === 'button' && (next < 0 || next === task.s.length - 1) && (task.r.earlyFinish || !model.required(task, run).length) && !openTasks().some(a => a.must);
         dock.replaceChildren(...[task.s.some(s => model.taskCheck(task, s) !== 'gps') || task.r.finishBy === 'code' ? button(t('Skenēt', 'Scan'), () => S.scan(async v => { await S.take(v); draw(); }), 'primary lg', { 'data-run': 'scan' }) : null, task.r.codeOk ? button(t('Ierakstīt kodu', 'Type the code'), () => S.typeCode(async code => { await S.register({ code }, 'code', code); draw(); }), 'lg', { 'data-run': 'code' }) : null, byButton ? button(t('Finišēt', 'Finish'), end, 'primary lg', { 'data-run': 'finish' }) : null].filter(Boolean));
         dock.hidden = !dock.children.length;
-        return [clockCard(), tabs.length > 1 && h('div', { class: 'play-tabs', role: 'tablist' }, tabs.map(([id, label]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(id === tab), 'data-tab': id, onclick: () => { tab = id; full = false; if (id !== 'compass' && !turned) compass.stop(); draw(); } }, label))), S.note(), needsGps(task) && h('div', { id: 'gps', class: 'notice' }),
+        return [clockCard(), tabs.length > 1 && h('div', { class: 'play-tabs', role: 'tablist' }, tabs.map(([id, label]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(id === tab), 'data-tab': id, onclick: () => { if (S.message?.[0] === 'ok') S.message = null; tab = id; full = false; if (id !== 'compass' && !turned) compass.stop(); Promise.resolve(draw()).then(toTabs); } }, label))), S.note(), needsGps(task) && h('div', { id: 'gps', class: 'notice' }),
             tab === 'map' ? mapPanel() : tab === 'compass' ? compassPanel() : tab === 'calc' ? calcPanel() : [nextCard(), tasksCard(), h('section', { class: 'card' }, h('h2', {}, t('Punkti', 'Controls')), S.stopRows()),
                 h('p', { class: 'go-center' }, button(t('Beigt agrāk', 'Stop early'), () => ask({ title: t('Beigt distanci agrāk?', 'Stop the course early?'), text: t('Rezultātā būs redzams, ka distance nav pabeigta. Turpināt vairs nevarēs.', 'The result will show that the course was not finished. You cannot continue afterwards.'), ok: t('Beigt agrāk', 'Stop early'), cancel: t('Turpināt distanci', 'Continue the course'), run: () => S.finish(true) }), 'ghost', { 'data-run': 'retire' }))]];
     }
@@ -196,6 +198,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (known && known !== n) { const at = task.s.findIndex(s => s[0] === run.visits.at(-1)?.stopId), action = model.actionAt(task, at); if (action && !model.triesOf(run, action.stopId).length) { model.beginAction(run, action, Date.now()); S.keep(); doing = action.stopId; } }
         known = n;
     }
+    let seen = {};
+    // Mazā ekrānā pulkstenis un paziņojumi aizņem visu augstumu: izvēlētā cilne sākas zem galvenes.
+    function toTabs() {
+        const tabs = document.querySelector('.play-tabs'); if (!tabs || innerHeight > 700 || document.body.classList.contains('play-full')) return;
+        scrollTo({ top: tab === 'course' ? 0 : scrollY + tabs.getBoundingClientRect().top - (document.querySelector('.play-now')?.offsetHeight || 0) - 12, behavior: 'instant' });
+    }
     async function draw() {
         if (S.pending()) return;
         const mine = ++turn, [kind, id] = location.hash.slice(1).split('/');
@@ -213,6 +221,10 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.classList.toggle('play-running', !dock.hidden); document.body.classList.toggle('play-full', full && tab === 'map' && !dock.hidden);
         root.replaceChildren(...body.flat(4).filter(Boolean));
         S.paintGps(); paintNet(); paintCompass();
+        // Jauns skats un jauns paziņojums sākas augšā: pēc «Sākt distanci» vai atzīmes lapa citādi paliek ritināta pie kājenes un nākamo KP neredz. Karti vietā notur.
+        const view = [kind, id, S.current?.run?.status, S.current?.run?.attempt].join();
+        if (view !== seen.view || S.message && S.message !== seen.message && !(tab === 'map' && !dock.hidden)) scrollTo({ top: 0, behavior: 'instant' });
+        seen = { view, message: S.message };
     }
     S.start();
 });

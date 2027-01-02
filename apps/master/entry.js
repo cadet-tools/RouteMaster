@@ -1239,7 +1239,7 @@ function startMaster() {
                 }
             }
             wipeLocal();
-            for (const name of ['route-suite-map', 'route-suite-sync']) if (!await wipeFiles(name)) routeDev.log('W', 'wipe: files were not deleted: ' + name);
+            for (const name of ['route-suite-map', 'route-suite-sync', 'route-go-run']) if (!await wipeFiles(name)) routeDev.log('W', 'wipe: files were not deleted: ' + name);
             routeDev.log('I', 'wipe: local data cleared' + (alsoCloud?.checked ? ' + drive copy' : ''));
             dialog.close();
             location.replace(location.pathname + '#overview');
