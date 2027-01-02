@@ -52,6 +52,15 @@
 - **Pārbaudīts** ar 0.32.0 un kopīgajā 0.42.0 būvē: matemātika pret neatkarīgu aprēķinu, 120 pašpārbaudes uzdevumi, RoutePlay instrumenti, būve no nulles tikai no GitHub ([stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#kopīgā-būve-ar-dzinēju-0420)). Fiziskās ierīces paliek īpašniekam.
 - **Integrēts:** labojumi un tāfele ir kopīgajā būvē 5.19.672. **Atvērts:** īpašnieka V2-AP-02 un V2-AP-03 atkārtojas RouteTools un tāfelē; dzinēju un V2 labo Studio, tad jauna tāfeles paka.
 
+## 2027-01-02 · RoutePlay: pilna krātuve un pilnais cikls (RoutePlay zars un testa adrese)
+
+- **Kļūda**: ja pārlūka krātuve ir pilna, «Sagatavot paraugus» apstājās ar `QuotaExceededError`, poga palika neaktīva, un iepriekšējie paraugi jau bija izdzēsti. Tagad saglabājas viss vai nekas, kļūda ir saprotama, un darbību var atkārtot.
+- **Dalībnieks**: nesaglabāta karte vairs neskaitās gatava; nesaglabāta atzīme paliek lapā ar pogu «Saglabāt vēlreiz». Kopīgā daļa ir no RouteGo `51bcbf0`.
+- **IndexedDB** ierakstiem nav vajadzīga; pamatojums [ROUTEPLAY-STATUS.md](ROUTEPLAY-STATUS.md) 4. sadaļā.
+- **Jauni testi**: `play-storage`, `play-cycle` (no Studio kartes līdz rezultātam RouteMaster). Ar dzinēju 0.43.0 kopīgās būves kopijā 17 no 17.
+- **Nav pārbaudīts**: īsts telefons ar pilnu atmiņu, GPS un kompass dabā.
+
+
 ## 2026-12-31 · RoutePlay: labojumi pēc datoraprobācijas (RoutePlay zars un testa adrese)
 
 - **AI-INT-02, AI-INT-05**: labots RouteGo zarā (`6115128`) un pārņemts kā faili. «Saņemt rezultātu» ved uz «Iesniegumi»; katrai instrumenta un kalkulatora rūtiņai ir savs nosaukums.
