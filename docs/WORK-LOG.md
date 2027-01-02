@@ -1,5 +1,13 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-02 · RouteGo: pārbaude pēc kopīgās integrācijas, standarts V1.2 (RouteGo zars un testa adrese)
+
+- **Pārņemšana pārbaudīta:** `integration/2027-01` (`9623f0e`, izvietots 5.19.736) ir viss RouteGo līdz `13df598`. Atšķiras tikai Studio pieliktie licences jautājumi `apps/go/leader.js`. Dzinējs abos ir 0.43.0.
+- **Standarts V1.2, S13 un S14:** dalībnieks un izvietotājs strādā bez konta un licences, arī pēc vadītāja licences beigām; vadītājs izdoto saņem un vērtē, bet jaunu neveido. Jauns tests `go-licence` būvē ar licencēm; licenču serveris ir imitēts.
+- **Izlabots, atrasts pārbaudot:** pēc licences beigām «Izveidot īso starta kodu» rādīja `no-licence`; un, ja serveris nedeva iesūtni, distanci izdeva, nepasakot, ka rezultātu internetā nenosūtīs. Abi gaida Studio pārņemšanu.
+- **Aprobācija:** kontrolsaraksts R1–R11 ar kopīgās secības soļiem un Issue 100 punktiem ir [ROUTEGO-STATUS 11.1.](ROUTEGO-STATUS.md#111-kontrolsaraksts-kopīgajai-aprobācijai)
+- **Testi:** `go-licence`, `go-flow`, `go-storage`, `go-settings`, `go-demo`, `go-model` iziet (Chromium). Īsts telefons, GPS ārā, īsts Google un licenču serveris **nav pārbaudīti**.
+
 ## 2027-01-02 · RouteGo: noturība pirms beta (RouteGo zars un testa adrese)
 
 - **Dzinējs 0.43.0** arī šajā zarā, kopā ar Studio izvēli «Kartes augšpusē». Dzinēja matemātika nav mainīta.

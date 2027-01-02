@@ -128,6 +128,7 @@ Visi ar īsto dzinēju 0.41.1, izdomātiem datiem un servera kopiju atmiņā. Pa
 | `go-storage` | Pilna krātuve: distance, labojumi un izdošana nesaglabājas pa daļai un ir atkārtojami; atzīmes paliek telefonā; rezultāts nepazūd un bez saglabāšanas nav apstiprināts |
 | `go-fuzz` (bez pārlūka) | Nejaušas distances, noteikumi un gājieni: vērtējums sakrīt ar testa paša aprēķinu. Pārbīdīts pulkstenis, nederīgi GPS mērījumi, sabojāti rezultāti |
 | `go-resilience` | Divas cilnes, nogalināts pārlūks, distance bez interneta ar pārlādi un aizvērtu lapu, zudusi servera atbilde, nenosūtīts iepriekšējais mēģinājums, kļūdaini un dubulti iesniegumi, kopija un atjaunošana, datu dzēšana, atjaunināts dzinējs |
+| `go-licence` | Dalībnieks un izvietotājs bez konta un licences, vadītājs pēc licences beigām (tikai kopīgajā būvē ar licencēm); paziņojumi, ja serveris atsaka (jebkurā būvē) |
 | `go-demo` | Aprobācijas lapa un tās distances ar simulētu GPS un laiku |
 
 ### 6.1. Noturība pirms beta, 2027-01-02
@@ -210,9 +211,9 @@ Cloudflare kontam pēc īpašnieka informācijas ir Workers Paid, tāpēc agrāk
 
 ## 9. Nākamais solis
 
-1. Īpašnieks iziet 11. sadaļu testa adresē. Automātisko GPS obligāti ārā, ar diviem dažādiem telefoniem, ja iespējams.
-2. Salabot piezīmes no [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100).
-3. Kopīgā integrācija ar Studio un RoutePlay pēc īpašnieka atļaujas ([10. sadaļa](#10-integrācija-un-atgriešanās)).
+1. Studio pārņem [10. sadaļā](#10-integrācija-un-atgriešanās) nosaukto.
+2. Īpašnieks iziet [11.1. sadaļu](#111-kontrolsaraksts-kopīgajai-aprobācijai). Automātisko GPS obligāti ārā, ja iespējams, ar diviem dažādiem telefoniem.
+3. Salabot piezīmes no [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100) šajā zarā un pateikt Studio commit. Līdz tam jaunu funkciju neveido.
 
 ### Palaišana lokāli
 
@@ -230,7 +231,9 @@ Datorā atver `http://127.0.0.1:3036/routego/`. Dalībnieka lapu var izmēģinā
 
 ## 10. Integrācija un atgriešanās
 
-**Stāvoklis 2027-01-02.** Kopīgajā zarā `integration/2027-01` ir RouteGo `9b947d8`. Jāpārņem noturības labojumi: `git diff 9b947d8 origin/claude/project-thread-ul0i95 -- apps tests .github/workflows/routego-env.yml`, un `engine.modules/routego.json` testos `"go-resilience": ["map:url"], "go-fuzz": []`. Uz `f6a7ebe` tas uzliekas bez konflikta. `apps/go` un tests `map-grid-truth`, `write-map-panel` jau ietver Studio izmaiņas.
+**Stāvoklis 2027-01-02, pēc 5.19.736 (`8426bfc`).** Viss līdz `13df598` ir pārņemts `integration/2027-01`. Salīdzināts ar `git diff 8b18694 origin/integration/2027-01 -- apps/go 'tests/go-*' test-env/routego .github/workflows/routego-env.yml`: atšķiras tikai `apps/go/leader.js`, kur Studio pielicis licences jautājumu pirms jaunas distances un izdošanas un testa vides atļauju dalībnieka saitēs. Ir arī `route-go-run` dzēšana un abi jaunie testi dzinēja pārbaudē. Dzinējs abos zaros ir tas pats 0.43.0.
+
+**Vēl jāpārņem:** `apps/go/leader.js` un `tests/go-licence.cjs` no kartītē nosauktā commit ([14. sadaļa](#14-licencēšanas-standarts-v12)). `git diff 13df598 <commit> -- apps/go tests | git apply -3` uz `9623f0e` uzliekas bez konflikta. Failā `engine.modules/routego.json` tam vajag būvi ar licencēm: `"go-licence": ["space:url"]`.
 
 **Atkarība no Studio aģenta:** `apps/map/ui.js`, `apps/map/main.js`, `apps/guide/content.js` un `docs/` maina abi. Citu Studio failu RouteGo nemaina.
 
@@ -266,6 +269,28 @@ Soļu saraksts ar «Jānotiek» ir tajā pašā lapā (avots: `test-env/routego/
 
 Pie galda GPS un laiku var simulēt: ķeksis paraugu lapā. Tas darbojas tikai šajā ierīcē un tikai testa adresē; telefonā ārā tam jābūt izslēgtam. **Simulācija nepierāda, ka īsts GPS mežā strādā**: to pierāda tikai daļa «Ārā».
 
+### 11.1. Kontrolsaraksts kopīgajai aprobācijai
+
+Kopīgā secība ir [APROBACIJA-KOPIGA](https://github.com/cadet-tools/RouteMaster/blob/integration/2027-01/docs/APROBACIJA-KOPIGA.md); šeit ir tikai tas, kas tajā jāskatās RouteGo. Sleja «Solis» ir kopīgās secības solis, «ID» ir [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100) punkts vai bloks. «Kopīgā» ir <https://routemaster-integration-tests.cadet-latvia.workers.dev>, «RouteGo» ir <https://routego-tests.cadet-latvia.workers.dev/RouteMaster/routego/paraugi/>: gatavās RouteGo distances un «Sagatavot ap manu vietu» ir tikai tur, un GPS kods abās ir viens.
+
+| Nr. | Solis | ID | Kur | Dari | Jābūt |
+|---|---|---|---|---|---|
+| R1 | 4 | G05 | Kopīgā, dators | Studio kartē ar maršrutu «Izmantot RouteGo», izveido distanci, izdod grupai | Starta QR ir redzams; nav dzeltenā brīdinājuma, ka rezultātu nenosūtīs internetā |
+| R2 | 4 | G01 | Kopīgā, telefons, kurā testa vide **nekad** nav atvērta | Ar kameru noskenē starta QR | Distance atveras uzreiz: neprasa frāzi, Google kontu vai licenci |
+| R3 | 4, 5 | G01, B08 | Tas pats telefons | Lidmašīnas režīms, starts, KP zīmes no datora ekrāna, viens rakstīts kods, aizver un atver lapu, finišē | Laiks un atzīmes paliek |
+| R4 | 4 | G01 | Dators un telefons | RouteMaster «Iesniegumi» nolasi rezultāta QR; tad telefonā ieslēdz internetu; pēc «Jauns darbs» aizver un atver datora pārlūku | Rezultāts ir vienreiz |
+| R5 | 4 | G04 | Kopīgā, otrs telefons | Atver izvietotāja QR, atzīmē KP kā izvietotu, nodod vadītājam | Neprasa kontu; statuss ir pie vadītāja |
+| R6 | 2 (C8) | – | Kopīgā | Dalībnieks sāk distanci. Panelī aptur licenci, RouteMaster to pārbauda. Dalībnieks finišē. Vadītājs saņem un apstiprina, tad mēģina izdot jaunu versiju | Dalībnieks neko nemana, rezultāts pienāk; jaunu distanci un versiju nelaiž ar paskaidrojumu |
+| R7 | 5 | G03 | RouteGo, 6. distance | Kartes fails telefonā, tad lidmašīnas režīms | Karte, instrumenti un vieta strādā |
+| R8 | 5 | G01, B08 | RouteGo, 1. distance, Android un iPhone | Ekrāns izslēgts 10 minūtes, zvans, lapa aizvērta, saite atvērta no WhatsApp vai Messenger | Distance turpinās; pieraksti telefonu un pārlūku |
+| R9 | 6 | G04 | Papīrs | Izdrukā 1. distances zīmes, skenē saulē un ēnā | QR nolasās, kods salasāms |
+| R10 | 6 | G02, B07 | RouteGo, 2. distance ārā, simulācija izslēgta | Izej ar rokas atzīmi, arī starp kokiem | Poga tikai pie KP; slikta precizitāte ir pateikta |
+| R11 | 6 | G02, B07 | RouteGo, 2A ārā | Nepieskaries pogām; vienam KP paej garām tālāk par 30 m | Atzīmē pats pēc dažām sekundēm, garāmejot ne. **Bez šī soļa automātisko GPS publiski nenodod** |
+
+Zīmi skenē tikai pēc starta koda: testa vidē zīme bez atvērtas distances prasa frāzi; publiskajā lapā tā pateiktu, ka vispirms vajag starta kodu. Karte, kompass un praktiskie uzdevumi ir RoutePlay sarakstā; GPS un zīmes pietiek iziet vienreiz, šeit.
+
+Atbildi raksta Issue 100: `G02 | STRĀDĀ vai NESTRĀDĀ | versija | telefons un pārlūks | R10 | gaidītais | faktiskais`, bez vārdiem un īstām vietām.
+
 ## 12. Kopīgais ar RoutePlay
 
 RoutePlay izstrādā zarā `claude/project-thread-kjxsnr` (PR 98). RouteGo pieder sagatavošana, noteikumi un kopīgā izpildes loģika; RoutePlay pieder dalībnieka ekrāns un praktiskie uzdevumi.
@@ -298,3 +323,22 @@ node scripts/engine.mjs adopt <jaunais engine.js> --current <pašreizējais engi
 RouteGo testi ir reģistrēti `engine.modules.json`: `go-model`, `go-analysis`, `go-flow`, `go-modes`, `go-settings`, `go-rules`, `go-tools`, `go-check`, `go-storage`, `go-demo`. Pārējo moduļu testus tas pats process palaiž kopā ar tiem.
 
 **Pārņemts 2026-12-30:** 0.32.0 → 0.41.1, visi 61 testi. Atgriešanās: `node scripts/engine.mjs back`. Pašreizējais RouteGo kods ar 0.32.0 pēc šīm izmaiņām nav pārbaudīts, tāpēc pēc atgriešanās jāatkārto `go-*` testi.
+
+## 14. Licencēšanas standarts V1.2
+
+Standarts un RouteMaster tabula S01–S18 ir integrācijas zarā: [ACCOUNTS-LICENSING 13a](https://github.com/cadet-tools/RouteMaster/blob/integration/2027-01/docs/ACCOUNTS-LICENSING.md#13a-atbilstība-standartam-v12-s01s18). Tā kopā ar WORK-LOG, kopīgo aprobāciju un `handover/integration.json` ir arī CONTROL; to maina Studio. Šeit ir tikai RouteGo daļa. Pārbaudīts 2027-01-02 būvē no `9623f0e` ar `ROUTE_LICENCES=enforce`, dzinēju 0.43.0 un **imitētu** licenču serveri (`tests/go-licence.cjs`).
+
+| S | RouteGo | Stāvoklis |
+|---|---|---|
+| S13 | Dalībnieks (starta saite un īsais kods), KP zīme un izvietotājs strādā bez konta un licences; viņu lapas licences kodu neielādē un ne Google, ne licenču serverim neko neprasa. Saitēs nav licences vai konta datu | Automātiski pārbaudīts; īsts telefons: R2, R5 |
+| S14 | Pēc vadītāja licences beigām sākta distance pabeidzama, jauns dalībnieks var sākt jau izdotu distanci, rezultātus saņem un atver, zīmes drukā. Jaunu distanci, kopiju un jaunu versiju nelaiž, un nekas netiek ierakstīts | Automātiski pārbaudīts; R6 |
+| S04 | Distances, izdotās versijas un rezultāti ir vadītāja darba dati un seko kontam kā pārējie | Studio tests `licence` (daļa `owners`); RouteGo atsevišķi nav pārbaudīts |
+| S11 | Demonstrācijā ir RouteGo distances; nekas neatstāj ierīci | Studio tests `demo` |
+| S15 | Bez interneta vadītājs izdod, kamēr der apliecība (5 dienas); QR un saitei serveri nevajag | Studio tests `licence`; RouteGo paziņojumi: `go-licence` |
+
+**Atrasts un izlabots šeit, gaida pārņemšanu:**
+
+1. Pēc licences beigām poga «Izveidot īso starta kodu» rādīja servera vārdu `no-licence`. Tagad vadītājs redz, kas noticis un ka QR un saite strādā.
+2. Ja serveris, izdodot distanci, nedeva iesūtni (nav interneta, nav atļaujas), distanci izdeva, bet vadītājs neuzzināja, ka rezultātu internetā nenosūtīs. Tagad tas ir rakstīts pie izdotās versijas.
+
+**Atlikušās robežas:** jau izdotai distancei jaunu īso kodu bez derīgas licences serveris nedod (S14 to neprasa, QR un saite strādā; garai distancei ir vairāki QR). Tas ir īpašnieka apstiprinātais modelis, tāpēc nemainīts. Īsts Google, licenču serveris un telefoni nav pārbaudīti.

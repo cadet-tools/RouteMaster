@@ -297,6 +297,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const scaleNow = (course, map) => map?.snapshot.grid.simulation?.scale || course.rules.mapScale || studioScale(map, course.map.projectId);
 
     // ---- Viena izdotā versija: starta kods, izvietotājs, rezultāti
+    // Serveris atbild ar īsu kļūdas vārdu; vadītājam vajag zināt, kas noticis un ko darīt. QR, vairāki QR kodi un saite strādā bez servera.
+    const noCode = error => ({
+        'no-licence': t('Īso kodu izveido tikai ar derīgu licenci; pārbaudi to RouteMaster iestatījumos. Jau izdoto distanci vari dot ar QR kodu vai saiti.', 'A short code needs a valid licence; check it in the RouteMaster settings. You can give the issued course with the QR code or the link.'),
+        busy: t('Serveris pašlaik ir aizņemts. Mēģini pēc minūtes vai izmanto QR kodu vai saiti.', 'The server is busy. Try again in a minute, or use the QR code or the link.')
+    })[error] || t('Īso kodu neizdevās izveidot. Izmanto QR kodu vai saiti.', 'The short code could not be created. Use the QR code or the link.');
     async function startBox(issue) {
         // Jaunās iespējas un kartes saite ir tikai RoutePlay; pārējās distances vadītājs var dot jebkurā no abām lapām.
         const only = !!playUrl && (issue.task.v > 1 || !!issue.link?.url), play = only || !!playUrl && place === 'play', base = play ? playUrl : runUrl;
@@ -309,9 +314,10 @@ document.addEventListener('DOMContentLoaded', () => {
         else box.append(h('p', { class: 'notice warn' }, t('Distance ir par garu vienam QR kodam. Izveido īso starta kodu vai nosūti saiti.', 'The course is too long for one QR code. Create a short start code or send the link.')), h('details', { 'data-go': 'parts' }, h('summary', {}, t('Rādīt vairākos QR kodos (bez interneta)', 'Show as several QR codes (without internet)')), h('p', { class: 'muted' }, t('Dalībnieks tos skenē lapā, ko atver šī adrese: ', 'The participant scans them on the page at this address: ') + base), routeGoUI.movingQr(url, t('Starta QR kods', 'Start QR code'))));
         const code = button(t('Izveidot īso starta kodu', 'Create a short start code'), async () => {
             code.disabled = true;
-            const done = await attempt(() => routeShortcode.remoteLink(url)); code.disabled = false;
+            const done = await attempt(() => routeShortcode.remoteLink(url).catch(e => { throw Error(noCode(e.message)); })); code.disabled = false;
             if (done) { const address = base + '#code=' + done.value.code; short.replaceChildren(routeGoUI.qr(address, t('Īsais starta QR kods', 'Short start QR code')), h('p', { class: 'go-code' }, done.value.code), h('p', { class: 'muted' }, t('Vajag internetu, kamēr dalībnieks to atver. Derīgs līdz ', 'Needs internet while the participant opens it. Valid until ') + when(done.value.expires || Date.now() + 14 * 864e5))); }
         }, '', { disabled: !routeShortcode.url });
+        if (!issue.inbox) box.append(h('p', { class: 'notice warn', 'data-go': 'no-inbox' }, t('Šajā versijā dalībnieks rezultātu nenosūta internetā, bet parāda ar QR kodu vai atsūta kā tekstu. Ja vajag nosūtīšanu, izdod jaunu versiju, kad ir internets un serveris atbild.', 'In this version the participant does not send the result online but shows it as a QR code or sends it as text. If you need sending, issue a new version when you are online and the server answers.')));
         box.append(h('div', { class: 'row go-actions' }, button(t('Kopēt saiti', 'Copy link'), async () => say(await routeGoUI.copyText(url) ? t('Saite nokopēta.', 'Link copied.') : t('Neizdevās nokopēt.', 'Could not copy.')), fits ? 'primary' : '', { 'data-go': 'copy', 'data-link': url }), code, link(t('Izmēģināt šajā ierīcē', 'Try on this device'), url, 'btn', { target: '_blank', rel: 'noopener' })), short);
         const { mp } = issue.task;
         const mapFile = async () => {
