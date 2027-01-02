@@ -212,6 +212,39 @@ Viena produkta kļūda, apturēšana vai pārbūve otru neskar.
 
 Atgriešanās: būve ar `ROUTE_LICENCES=1` (tikai rāda stāvokli) atver visas funkcijas bez jaunas lapas versijas; darba datus licences neskar.
 
+## 13a. Audits pret jaunākajiem īpašnieka lēmumiem (2027-01-02)
+
+Pret lēmumiem 14. sadaļā, nevis pret vienoto CADET.LV standartu: tā pilno tekstu (S01–S18) īpašnieks atsūtīs atsevišķi. Līdz tam trūkstošo nebūvē un standarta dokumentu neveido; kad tas būs, šo tabulu pārkārto pēc S numuriem.
+
+Stāvokļi: **R** realizēta un pārbaudīta (automātiski; īsts Google konts ir īpašnieka aprobācija), **P** realizēta, vajag papildpārbaudi, **D** daļēji, **N** nav.
+
+| Prasība | Stāvoklis | Kas ir, kas trūkst |
+|---|---|---|
+| Savs Worker, D1, API, panelis, atslēgas | R | Nav nekā kopīga ar otru produktu |
+| Viena pilna licence visai saimei | R | Jautājums visos vadītāja moduļos pirms jauna darba un izdošanas |
+| Licence pie pastāvīga lietotāja ID | R | `licences.user_id`, konts pēc Google `sub`; ne ierīce, ne e-pasts |
+| Piešķiršana kontam vai pēc verificēta e-pasta | R | Arī pirms pirmās pieslēgšanās; neapstiprinātu e-pastu serveris nepieņem |
+| Termiņa un beztermiņa licences, dienas no aktivizācijas | R | |
+| Aktivizācijas kodi | N | Ne tabulas, ne ekrāna |
+| Izmēģinājums 30 dienas, ADMIN regulējams | D | Viena izmēģinājuma termiņu un atkārtotu atļauju maina panelī; noklusējuma dienu skaits ir kodā |
+| Licence beidzas noteiktajā datumā, bez 14 dienu pēctermiņa | N | Pēctermiņš vēl ir serverī, apliecībā, klientā un panelī; jāizņem |
+| Brīdinājumi 30, 7 un 1 dienu iepriekš | P | Ir RouteMaster sākumā; citos moduļos brīdinājuma nav |
+| Pēc beigām dati, eksports, sinhronizācija, saņemšana | R | |
+| Apliecība līdz 30 dienām, ne ilgāk par licenci | D | Tagad robeža ir licence **un** 14 dienas; izlabosies reizē ar pēctermiņu |
+| 90 dienu pāreja, 14 dienas beta datu eksportam | R | Līdz 2027-04-03; `EXPORT_DAYS` |
+| Beta neatkarīga no licences | R | |
+| Beta piekļuve testa un publiskajai videi atsevišķi | D | Ir tikai testa vide; publiskās vides atzīmes nav |
+| Demonstrācija ar paraugu, bez reģistrācijas, dati nodalīti | R | `tests/demo.cjs` |
+| ADMIN atsevišķā adresē | R | Google pogai vajag īpašnieka soli ([aprobācija](LICENCE-APPROBATION.md), A daļa) |
+| Cloudflare Access ar MFA | P | Serveris gatavs un pārbaudīts ar imitāciju; ieslēdz īpašnieks (F daļa) |
+| Īpašnieka kontam pilna piekļuve bez licences | N | CADET konts ir administrators, bet RouteMaster to tagad uzskata par kontu bez licences |
+| Viena Google identitāte licencei un Drive | D | Viens Google klients, bet divas atsevišķas pieslēgšanās; nepamana, ja konti atšķiras |
+| ADMIN: konta maiņa, izrakstīšanās, sesiju anulēšana, žurnāls, statistika | R | |
+| Servera pārbaudes | D | Licence un jauna attālināta izdošana: jā. Līdz pārejas beigām atļauju dod arī ierīcei ar vecākiem darbiem bez konta. Lokālās funkcijas pārbauda ierīce (6. sadaļa) |
+| Dalībnieki bez konta un licences | R | |
+| Dators, telefons, bezsaiste | P | Pārlūkā ar telefona izmēru; īstā telefonā nav pārbaudīts |
+| Rezerves kopijas | P | Kopija un atjaunošana pārbaudīta testos; pirmā nakts kopija izvietotajā vidē vēl nav bijusi |
+
 ## 14. Īpašnieka lēmumi (2027-01-02)
 
 | Jautājums | Lēmums |
@@ -224,5 +257,11 @@ Atgriešanās: būve ar `ROUTE_LICENCES=1` (tikai rāda stāvokli) atver visas f
 | Servera kods | Privātā repozitorijā |
 | Beta atsauksmes | Panelī, bez e-pasta |
 | Cena, organizācijas, automātiski maksājumi | Pagaidām neievieš |
+| **Licences beigas (jaunākais lēmums)** | 14 dienu pēctermiņu atceļ; licence beidzas noteiktajā datumā, brīdinājumi 30, 7 un 1 dienu iepriekš. Aizstāj 4., 5. un 7. sadaļā rakstīto par pēctermiņu. Kodā vēl nav izdarīts |
+| Aktivizācijas kodi | Trešais veids, kā piešķirt licenci, blakus kontam un e-pastam |
+| Izmēģinājuma ilgums | 30 dienas pēc noklusējuma, maina administrators |
+| Beta | Testa un publiskās vides piekļuvi piešķir atsevišķi |
+| Īpašnieka CADET konts | Pilna piekļuve bez licences |
+| Vienotais standarts | Pilno tekstu dod īpašnieks; abos repozitorijos tas būs identisks. Aģenti to paši nesastāda |
 
 Atsevišķs lēmums vēl vajadzīgs tikai pirms ierobežojumu ieslēgšanas (L6) un pirms jebkā publiskajā vidē.

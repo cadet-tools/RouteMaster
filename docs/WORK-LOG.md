@@ -1,5 +1,13 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-02 · 5.19.718 izvietots; licencēšanas audits (tikai testa vide)
+
+- **Stabilais stāvoklis:** 5.19.718 (`353fbab`), dzinējs 0.43.0. Visu moduļu testi, pilnā regresija un testi izvietotajā vidē izdevās.
+- **Testi pielāgoti, prasības nemainot:** dalībnieka saitē tagad ir atļauja; demonstrāciju un RouteTools izvietotajā vidē pārbauda bez izdomātas licences; paneļa API pārbauda gan svešu lapu (403), gan lapu bez pieslēgšanās (401).
+- **Jauni īpašnieka lēmumi** pierakstīti [ACCOUNTS-LICENSING](ACCOUNTS-LICENSING.md) 14. sadaļā, audits pret tiem 13a sadaļā. Nav: aktivizācijas kodu, īpašnieka konta pilnās piekļuves; jāizņem 14 dienu pēctermiņš.
+- **Vienotais CADET.LV standarts:** pilno S01–S18 tekstu dod īpašnieks. Aģents to nesastāda un trūkstošo sāk būvēt pēc tā saņemšanas.
+- **Gaida pārņemšanu:** RouteGo `13df598`, tad RoutePlay `66cf7f0` (norādes Issue 100 komentāros).
+
 ## 2027-01-02 · RouteMaster Admin un licencēšanas pabeigšana (tikai testa vide)
 
 - **RouteMaster Admin** savā adresē ar RouteMaster dizainu un septiņām sadaļām; administratora tiesības piesaistītas Google `sub`; sesijas, ko serveris tiešām anulē; nakts kopijas ar īstu atjaunošanu. Cloudflare Access ir sagatavots, ieslēdz īpašnieks.

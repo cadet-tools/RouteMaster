@@ -30,13 +30,13 @@
     "Google sinhronizācija: visu moduļu dati, savi profili, kartes fails otrā ierīcē, atsevišķs testa klients (docs/GOOGLE-SYNC.md); RouteGo un RoutePlay krātuves labojumi pārņemti; izvietots kā 5.19.694",
     "Licencēšanas projekts: docs/ACCOUNTS-LICENSING.md",
     "Testa un publiskās vides Drive kopijas vienā Google kontā nodalītas kodā (ROUTE_DRIVE_SPACE, tests/drive-space.cjs); visi RouteGo (9b947d8) un RoutePlay (8e3c161) labojumi iekļauti",
-    "Licenču serveris (privātajā repozitorijā, licences/), administratora panelis un kartīte «Licence»; tikai testa vidē, neko neierobežo",
-    "Beta testētāji (posms B1): ieeja ar Google kontu, termiņš, moduļi, atsauksmes, anulēšana; docs/ACCOUNTS-LICENSING.md 9. sadaļa"
+    "RouteMaster Admin savā adresē (routemaster-admin-test), administratora tiesības pēc Google sub, sesijas, ierobežojumi, nakts kopijas ar atjaunošanas pārbaudi (privātajā repozitorijā, licences/README.md)",
+    "Licencēšana pabeigta testa vidē: visu moduļu pārbaudes, demonstrācija (L3b), beta papildinājumi (B2), izdošanas atļauja Code.gs V13 (L5); izvietots kā 5.19.718; docs/ACCOUNTS-LICENSING.md"
   ],
   "open": [
     "Īpašnieka praktiskā aprobācija: telefons, daba, papīrs, projektors (docs/APROBACIJA-KOPIGA.md)",
+    "Administratora paneļa un licenču aprobācija pēc docs/LICENCE-APPROBATION.md; Cloudflare Access ieslēdz īpašnieks, pēc tam ACCESS_AUD un ACCESS_TEAM ieraksta privātajā wrangler.json",
     "Google Drive ar īstu Google: adrese klientā pievienota; īpašnieks iziet docs/GOOGLE-SYNC.md 2. sadaļu ar CADET kontu",
-    "Licenču paneļa un beta piekļuves aprobācija testa vidē (D1 ir gatava); administratora konts apstiprināts",
     "Pārņemšana ar citu AI kontu nav izmēģināta",
     "Publicēšana uz main: tikai ar atsevišķu īpašnieka atļauju"
   ],
@@ -46,7 +46,8 @@
     "Atgriešanās uz 0.42.0: engine.mjs back un pieņemšanas commit atcelšana, jo jauno režīmu testi ar 0.42.0 neiziet (INTEGRATION-PLAN, «Atgriešana»)",
     "Tālāk par 5. tuvinājumu karte vienmēr ir ar ģeogrāfiskajiem ziemeļiem; pie 24° MGRS otras zonas līnijas ir slīpas ap 5°",
     "5.18.0 pārtrauc sinhronizēt, ja tajā pašā Google projektā ir jauno moduļu dati; dati nepazūd (docs/GOOGLE-SYNC.md)",
-    "5.19.682 un vecākas būves kopīgajā adresē neizvietot: tās lietotu publisko Drive kopiju (docs/INTEGRATION-PLAN.md, «Atgriešanās punkts»)"
+    "5.19.682 un vecākas būves kopīgajā adresē neizvietot: tās lietotu publisko Drive kopiju (docs/INTEGRATION-PLAN.md, «Atgriešanās punkts»)",
+    "Izmaiņas atļauju piesaistē (TICKETS): vispirms izvieto licenču serveri, tad kopīgo vidi; publiskajā Apps Script paliek V12 un LICENCE_KEY tur neiestata"
   ],
   "tests": [
     {
@@ -56,12 +57,12 @@
     },
     {
       "command": "gh workflow run routecheck-baseline.yml --ref integration/2027-01 -f suite=full",
-      "result": "visi darbi izdevās, 2ef02da (https://github.com/cadet-tools/RouteMaster/actions/runs/53271294870)",
+      "result": "visi darbi izdevās (353fbab, https://github.com/cadet-tools/RouteMaster/actions/runs/53284197365)",
       "date": "2027-01-02"
     },
     {
       "command": "Darbplūsma «Kopīgā testa vide»",
-      "result": "visu moduļu testi, izvietošana un testi tiešsaistē, arī sync-modules, izdevās; 97e5c07 = 5.19.703 (https://github.com/cadet-tools/RouteMaster/actions/runs/53224232202)",
+      "result": "visu moduļu testi, izvietošana, licenču lapas ar īsto Google pogu un testi tiešsaistē izdevās; 353fbab = 5.19.718 (https://github.com/cadet-tools/RouteMaster/actions/runs/53284185137)",
       "date": "2027-01-02"
     },
     {
@@ -93,9 +94,19 @@
       "command": "Tukša mape tikai no GitHub pēc docs/HANDOVER.md",
       "result": "dzinēja un tāfeles SHA-256 sakrīt, vietne uzbūvējas, family izdodas; tas pats konts",
       "date": "2026-12-30"
+    },
+    {
+      "command": "node tests/demo.cjs <kopīgā būve> <publiskā būve>",
+      "result": "izdevās datorā un telefonā; vadītāja dati neskarti",
+      "date": "2027-01-02"
+    },
+    {
+      "command": "licences/tests/walk.mjs (privātais repozitorijs)",
+      "result": "izdevās: beta, izdota saite, termiņa beigas, anulēšana, licence, licenču serveris nav pieejams; Google ir imitēts",
+      "date": "2027-01-02"
     }
   ],
-  "next": "1) īpašnieka Google pārbaudes rezultāti; 2) licenču paneļa un beta aprobācija; 3) posmi L3b (demonstrācija) un B2 (beta papildinājumi), docs/ACCOUNTS-LICENSING.md 13. sadaļa",
+  "next": "1) vienotais standarts S01–S18 no īpašnieka: pēc tā būvēt trūkstošo (docs/ACCOUNTS-LICENSING.md 13a; pēctermiņa izņemšana, aktivizācijas kodi, izmēģinājuma dienas panelī, beta vides, īpašnieka piekļuve, viena Google identitāte); standarta dokumentu pats nesastāda; 2) pārņemt RouteGo 13df598, tad RoutePlay 66cf7f0 (Issue 100 komentāri); 3) īpašnieka aprobācija (docs/LICENCE-APPROBATION.md)",
   "work": "free",
   "updated": "2027-01-02"
 }
