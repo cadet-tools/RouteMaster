@@ -1,8 +1,8 @@
 {
-  "version": "0.41.1",
-  "sha256": "7976dc8b202d9102ee453fd4808db2a0600932765bfba87e9af9395641645556",
+  "version": "0.43.0",
+  "sha256": "3bf7b7bd0c4db75257007253a40bfcee1581532fd6ebb3b32c9ff06137ba15ce",
   "previous": {
-    "version": "0.32.0",
-    "sha256": "9654a2701a8b47315b6728e3956302c9b9c82e7dad53cdd55d26c002262256c5"
+    "version": "0.41.1",
+    "sha256": "7976dc8b202d9102ee453fd4808db2a0600932765bfba87e9af9395641645556"
   }
 }

@@ -55,7 +55,7 @@ module.exports = async ({ browser, site }) => {
     if (await leader.evaluate(() => !!routeGoKit.play)) { console.log('go-check: OK (dalībnieka daļa ir RoutePlay)'); return; }
     const phone = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     for (const url of ['https://script.google.com/**', '**/server/exec']) await phone.context().route(url, r => r.abort()); // serveris nav sasniedzams: rezultātu nodod tikai ar kodu
-    await phone.addInitScript(() => { const all = []; window.gps = (kind, ...x) => all.forEach(([ok, bad]) => kind === 'at' ? ok({ coords: { latitude: x[0], longitude: x[1], accuracy: x[2] }, timestamp: Date.now() }) : bad({ code: x[0], message: '' })); Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { watchPosition(ok, bad) { all.push([ok, bad]); setTimeout(() => gps('fail', 1), 20); return all.length; }, clearWatch(i) { all[i - 1] = [() => { }, () => { }]; }, getCurrentPosition(ok, bad) { setTimeout(() => bad({ code: 1 }), 20); } } }); });
+    await phone.addInitScript(() => { const all = []; window.gps = (kind, ...x) => all.forEach(([ok, bad]) => kind === 'at' ? ok({ coords: { latitude: x[0], longitude: x[1], accuracy: x[2] }, timestamp: Date.now() }) : bad({ code: x[0], message: '' })); Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { watchPosition(ok, bad) { all.push([ok, bad]); if (!window.gpsAllowed) setTimeout(() => bad({ code: 1, message: '' }), 20); return all.length; }, clearWatch(i) { all[i - 1] = [() => { }, () => { }]; }, getCurrentPosition(ok, bad) { setTimeout(() => bad({ code: 1 }), 20); } } }); });
     await phone.goto(start); await phone.locator('[data-run=name]').fill('Testa Pārbaudītājs'); await phone.getByRole('button', { name: 'Tālāk' }).click(); await phone.locator('[data-run=start]:enabled').click({ timeout: 60000 });
     await phone.getByText('Telefons nedod piekļuvi vietai').waitFor(); await phone.getByText('Lietojiet rakstīto kodu uz zīmes').waitFor(); await look(phone, 'gps-liegts');
     const done = () => phone.evaluate(() => { const k = Object.keys(localStorage).find(k => k.includes(':v1:run:')); return JSON.parse(localStorage.getItem(k)).run.visits.length; });
@@ -65,6 +65,8 @@ module.exports = async ({ browser, site }) => {
     await type(secrets.pB.code); await phone.getByText('Šis nav nākamais punkts').waitFor(); assert.equal(await done(), 1);
     // Vieta atkal ir: slikta precizitāte un ārpus rādiusa neko nepiedāvā, īstajā vietā ir tikai poga.
     const gps = (...x) => phone.evaluate(x => gps(...x), x);
+    // Pēc liegtas vietas pārlūks pats vairs nemēra: kad to atļauj, mērīšanu sāk ar pogu.
+    await phone.evaluate(() => { window.gpsAllowed = true; }); await phone.locator('[data-run=gps-retry]').click(); await phone.getByText('Meklē GPS signālu').waitFor();
     await gps('at', 56.951, 24.1, 60); await phone.getByText('GPS signāls ir vājš').waitFor(); assert.equal(await phone.locator('[data-run=gps]').count(), 0);
     await gps('at', 56.9515, 24.1, 5); await phone.getByText(/Līdz punktam A: 5\d m/).waitFor(); assert.equal(await phone.locator('[data-run=gps]').count(), 0);
     for (let i = 0; i < 8; i++) { await gps('at', 56.951, 24.1, 5); await phone.waitForTimeout(400); } assert.equal(await done(), 1, 'bez vadītāja atļaujas GPS pats neatzīmē'); await phone.locator('[data-run=gps]').click(); await phone.getByText('A ir atzīmēts').waitFor();

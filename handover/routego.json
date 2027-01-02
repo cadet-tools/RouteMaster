@@ -4,14 +4,14 @@
   "branch": "claude/project-thread-ul0i95",
   "commit": "51bcbf0",
   "pr": "PR 94 (melnraksts)",
-  "engine": "0.41.1",
+  "engine": "0.43.0",
   "dependsOn": [
     "RouteMap Studio",
     "kopīgais dzinējs"
   ],
   "testEnvironment": {
     "url": "https://routego-tests.cadet-latvia.workers.dev",
-    "start": "Push uz šo zaru (izņemot tikai dokumentus): .github/workflows/routego-env.yml izvieto un palaiž astoņus pārlūka testus. Lokāli: docs/ROUTEGO-STATUS.md 9. sadaļa «Palaišana lokāli»; dzinēja commit ir docs/ENGINE.md. Aprobācijas lapa: /RouteMaster/routego/paraugi/"
+    "start": "Push uz šo zaru (izņemot tikai dokumentus): .github/workflows/routego-env.yml izvieto un palaiž deviņus pārlūka testus. Lokāli: docs/ROUTEGO-STATUS.md 9. sadaļa «Palaišana lokāli»; dzinēja commit ir docs/ENGINE.md. Aprobācijas lapa: /RouteMaster/routego/paraugi/"
   },
   "access": [
     "Rakstīšana repozitorijā RouteMaster (īpašnieks)",
@@ -24,11 +24,12 @@
     "GPS atzīme ar roku (noklusējums) vai automātiski; automātiskā pārbaudīta tikai simulācijā",
     "Mērogs no Studio, instrumenti tikai ar vadītāja atļauju, karte ar failu vai šifrētu saiti",
     "Neitrālais laiks, KP termiņi, posmu laiki, salīdzināšana, CSV, druka",
-    "Dzinējs 0.41.1; kopīgā izpilde nodota RoutePlay (f581f55, tur cd79bff)",
+    "Dzinējs 0.43.0 savā zarā (tas pats, kas integration/2027-01); kopīgā izpilde nodota RoutePlay",
     "Aprobācijas paraugi: astoņas distances un 23 soļi",
     "Datoraprobācijas labojumi AI-INT-02 un AI-INT-05 un datora daļa no B07 (6115128)",
     "Integrēts zarā integration/2027-01 līdz 6115128 (tur 5.19.682, dzinējs 0.43.0; šajā zarā 0.41.1)",
-    "Pilna krātuve: viss vai nekas (routeGoStore.atomic), atzīmju glabāšana lapā ar «Saglabāt vēlreiz», brīdinājums no 80 % (51bcbf0)"
+    "Pilna krātuve: viss vai nekas (routeGoStore.atomic), atzīmju glabāšana lapā ar «Saglabāt vēlreiz», brīdinājums no 80 % (51bcbf0)",
+    "Noturība pirms beta: atzīmes pēc avārijas un otrā cilnē, GPS atļauja, pulkstenis atpakaļ, atkārtota sūtīšana, dzinējs pēc atjaunināšanas; testi go-resilience un go-fuzz"
   ],
   "open": [
     "Studio aģentam: pārņemt izmaiņas 37ea065..51bcbf0 integrācijas zarā (ROUTEGO-STATUS 10. sadaļa)",

@@ -67,9 +67,12 @@ module.exports = async ({ browser, site }) => {
             await page.locator('.vcm-online img.leaflet-tile').first().waitFor();
             const spot = await page.evaluate(place => {
                 const { lat, lng } = mapEngine.geo.fromPlane(place, 'lks92');
-                const img = [...document.querySelectorAll('.vcm-online img.leaflet-tile')].map(i => ({ b: i.getBoundingClientRect(), t: i.src.match(/\/(\d+)\/(\d+)\/(\d+)\.png/)?.slice(1).map(Number) })).filter(i => i.t).sort((a, b) => b.t[0] - a.t[0])[0];
-                const [z, x, y] = img.t, r = lat * Math.PI / 180, size = Math.round(img.b.width / 256 * 8) * 32 || img.b.width;
-                return [img.b.x + ((lng + 180) / 360 * 2 ** z - x) * size, img.b.y + ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z - y) * size];
+                const img = [...document.querySelectorAll('.vcm-online img.leaflet-tile')].map(i => ({ i, b: i.getBoundingClientRect(), t: i.src.match(/\/(\d+)\/(\d+)\/(\d+)\.png/)?.slice(1).map(Number) })).filter(i => i.t).sort((a, b) => b.t[0] - a.t[0])[0];
+                const [z, x, y] = img.t, r = lat * Math.PI / 180, size = parseFloat(getComputedStyle(img.i).width);
+                // Režģa plaknē flīzes ir nedaudz pagrieztas: vietu flīzē pārliek ar tās īsto CSS transformāciju.
+                let m = new DOMMatrix(); for (let el = img.i; el; el = el.parentElement) { const { transform } = getComputedStyle(el); if (transform !== 'none') m = new DOMMatrix(transform).multiply(m); }
+                const u = ((lng + 180) / 360 * 2 ** z - x - .5) * size, v = ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z - y - .5) * size;
+                return [img.b.x + img.b.width / 2 + m.a * u + m.c * v, img.b.y + img.b.height / 2 + m.b * u + m.d * v];
             }, place);
             await page.mouse.click(spot[0] + bx, spot[1] + by);
             await page.waitForFunction(n => document.querySelectorAll('.vcm-list li').length === n, i + 1);
@@ -105,6 +108,7 @@ module.exports = async ({ browser, site }) => {
         await look('simulets');
 
         // Tiešsaistes karte tajā pašā vietā.
+        const own = page.url();
         await page.goto(site + 'routemap/'); await press('Jauna karte'); await press('Izveidot');
         await page.locator('.map-canvas .leaflet-tile-pane').waitFor({ state: 'attached' });
         await page.evaluate(MID => { const store = routeMapStore.create({ storage: localStorage }), p = store.get(location.hash.slice(1).split('/')[0]), at = mapEngine.geo.fromPlane(MID, 'lks92'); p.grid = { type: 'lks92', stepM: 200 }; store.save({ ...p, view: { center: { space: 'wgs84', ...at }, zoom: 16, rotationDeg: 0 } }); }, MID);
@@ -112,11 +116,20 @@ module.exports = async ({ browser, site }) => {
         await page.waitForFunction(() => document.querySelectorAll('.vce-grid-labels span').length > 2);
         await helpers();
         const pane = await page.evaluate(() => [...document.querySelectorAll('.leaflet-pane')].filter(x => x.querySelectorAll(':scope > svg path').length > 5).map(x => '.' + [...x.classList].find(c => /leaflet-.+-pane/.test(c)))[0]);
+        // Režģa ziemeļi (noklusējums): līnijas ir taisnas. Ģeogrāfiskie: tiešsaistes, sava un simulētā karte ir slīpa vienādi, par meridiānu konverģenci.
+        report.upright = { own: report.own, simulated: report.simulated, online: await tilts(pane) };
+        await page.evaluate(() => mapEngine.chooseNorth('geographic')); await page.waitForTimeout(500);
         report.online = await tilts(pane);
+        await page.goto(own); await page.reload(); await page.waitForFunction(() => document.querySelectorAll('.leaflet-vceGrid-pane path').length > 0); await helpers();
+        report.simulated = await tilts('.leaflet-vceGrid-pane');
+        await page.evaluate(() => { const store = routeMapStore.create({ storage: localStorage }), p = store.get(location.hash.slice(1).split('/')[0]); p.grid = { type: 'lks92', stepM: 200 }; store.save(p); });
+        await page.reload(); await page.waitForFunction(() => document.querySelectorAll('.leaflet-vceGrid-pane path').length > 0); await helpers();
+        report.own = await tilts('.leaflet-vceGrid-pane');
         await look('tiessaistes');
         console.log(JSON.stringify(report, (k, v) => typeof v === 'number' ? +v.toFixed(3) : v));
 
         for (const key of ['flat', 'upright']) {
+            for (const name of ['own', 'simulated', 'online']) assert.ok(Math.abs(report.upright[name][key]) < .01, name + ': grid north is straight up');
             assert.ok(Math.abs(report.online[key] - .137) < .06, 'the online grid turns as the meridian does here');
             assert.ok(Math.abs(report.own[key] - report.online[key]) < .25 && Math.abs(report.simulated[key] - report.own[key]) < .06, key);
         }

@@ -8,8 +8,8 @@
 // - WebKit opens a normal window with its own profile, because a private window cannot store files (Blobs) in
 //   IndexedDB. TEST_PRIVATE=1 keeps the private window.
 // - WebKit: service workers are off, because their requests do not reach the test's imitated servers.
-//   TEST_SERVICE_WORKERS=1 leaves them on. Then setOffline does nothing, because Playwright's offline mode also stops
-//   the WebKit service worker: the test has to stop its own server.
+//   TEST_SERVICE_WORKERS=1 leaves them on. Then setOffline cuts a relay between the browser and the site, because
+//   Playwright's offline mode also stops the service worker (in Firefox too).
 // - Phones have no fullscreen for a page, as on an iPhone. Firefox without a screen would widen the phone to 1366 px.
 //   TEST_NO_FULLSCREEN=1 does the same for computers.
 // - WebKit sends Blobs as buffers, because Playwright does not show a sent Blob to the test.
@@ -30,12 +30,34 @@ if (name === 'firefox' || name === 'webkit') {
         return found;
     };
 
+    // Playwright's own offline mode also stops the service worker in both engines, so a page that works offline would not open.
+    // With TEST_SERVICE_WORKERS=1 the test reaches its site through this relay instead, and offline cuts the relay for the whole test.
+    let line = null;
+    if (process.env.TEST_SERVICE_WORKERS && /^http:\/\/127\.0\.0\.1:\d+\//.test(process.argv[2] || '')) {
+        const net = require('node:net'), site = new URL(process.argv[2]), port = 20000 + process.pid % 20000;
+        line = { cut: false, open: new Set() };
+        net.createServer(from => {
+            if (line.cut) return from.destroy();
+            const to = net.connect(+site.port, site.hostname); for (const s of [from, to]) { line.open.add(s); s.on('error', () => { from.destroy(); to.destroy(); }); s.on('close', () => line.open.delete(s)); }
+            from.pipe(to).pipe(from);
+        }).listen(port, '127.0.0.1').unref();
+        site.port = port; process.argv[2] = site.href;
+    }
+    async function offline(context, on) {
+        line.cut = on; if (on) for (const s of line.open) s.destroy();
+        const say = on => { Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => !on }); dispatchEvent(new Event(on ? 'offline' : 'online')); };
+        context.testOffline = on;
+        if (!context.testLine) { context.testLine = true; await context.exposeBinding('testOffline', () => context.testOffline); await context.addInitScript(() => { window.testOffline().then(on => { if (on) Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }); }); }); }
+        for (const page of context.pages()) await page.evaluate(say, on).catch(() => {});
+    }
+
     function wrap(browser, real, launchOptions) {
         const plain = browser.newContext.bind(browser), closeBrowser = browser.close.bind(browser), profiles = [];
         const normalWindow = name === 'webkit' && !process.env.TEST_PRIVATE;
         browser.newContext = async (options = {}) => {
             const settings = { ...options };
-            delete settings.permissions;
+            // Firefox and WebKit know other permission names; the location is the same in all.
+            if (settings.permissions?.includes('geolocation')) settings.permissions = ['geolocation']; else delete settings.permissions;
             if (name === 'firefox') delete settings.isMobile;
             if (name === 'webkit' && !process.env.TEST_SERVICE_WORKERS) settings.serviceWorkers ??= 'block';
             let context;
@@ -51,7 +73,7 @@ if (name === 'firefox' || name === 'webkit') {
             });
             // Phones report five touch points; both engines report none here even with a touch screen.
             if (settings.hasTouch) await context.addInitScript(() => { if (!navigator.maxTouchPoints) Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5, configurable: true }); });
-            if (name === 'webkit' && process.env.TEST_SERVICE_WORKERS) context.setOffline = async () => {};
+            if (line) context.setOffline = on => offline(context, on);
             ownFiles(context);
             const openPage = context.newPage.bind(context);
             context.newPage = async () => {
