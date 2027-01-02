@@ -1,5 +1,12 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-02 · Terrain & Planning priekšizpēte (atsevišķs zars, tikai dokumenti un prototips)
+
+- **Paveikts:** Latvijas reljefa, ēku, kadastra, ūdeņu un meliorācijas avotu salīdzinājums ([TERRAIN-PLANNING](TERRAIN-PLANNING.md)); prototips ar Gaiziņkalna un Siguldas datiem uz dzinēja 0.43.0 koordinātām; mācību tēmas un 8 uzdevumu ģeneratoru melnraksts ([TERRAIN-LEARNING](TERRAIN-LEARNING.md)).
+- **Atrasts:** Studio augstuma grafiks lieto 90 m virsmas modeli ar mežu, bez maksas tikai nekomerciāli; LĢIA 20 m modelis un LVM horizontāles ir nobīdītas pret lāzerskenēšanu; VZD kadastrs jau ir LKS-2020.
+- **Testi:** `prototypes/terrain/test.mjs`, `exercises.test.cjs`. Moduļu testi nav palaisti: to kods nav mainīts.
+- **Atvērts:** LVM un meliorācijas serveri nav pārbaudīti; trīs īpašnieka lēmumi TERRAIN-PLANNING 8. sadaļā.
+
 ## 2027-01-02 · Tukšais licenču panelis izlabots (tikai testa vide)
 
 - **Īpašnieks ziņoja:** 5.19.707 panelī `/licences/` bija tikai galvene, bez Google pieslēgšanās.

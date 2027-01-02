@@ -1,8 +1,7 @@
 // node prototypes/terrain/demo.mjs <virtual-compass-v2/engine> [mape attēliem]
 // Parāda punkta augstumu, A–B, profilu, horizontāles, ēnojumu, slīpuma klases un laukumus ar īstiem Latvijas datiem (samples/).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { deflateSync } from 'node:zlib';
-import { crc32 } from 'node:zlib';
+import { crc32, deflateSync } from 'node:zlib';
 import { contours, degreeGrid, measureArea, planeGrid, profile, rectangle, shadeAt, slopeAt, surfaceArea } from './terrain.mjs';
 import { loadGeo } from './engine.mjs';
 
@@ -42,11 +41,37 @@ function picture(grid, lines, slopes = false) {
 
 const fromDegrees = data => { const grid = degreeGrid(data); return (e, n) => grid.at(geo.fromPlane({ e, n }, 'lks92')); };
 const glo = 'Copernicus GLO-30 (virsmas modelis, EGM2008)';
-const gaizins = area('gaizinkalns-glo30', { center: { lat: 56.8706, lng: 25.9583 }, size: 2000, step: 20, interval: 5, height: fromDegrees(read('gaizinkalns-glo30.json')), source: glo });
-const sigulda = area('sigulda-glo30', { center: { lat: 57.16, lng: 24.85 }, size: 2000, step: 20, interval: 5, height: fromDegrees(read('sigulda-glo30.json')), source: glo });
+const gaizins = area('gaizinkalns-glo30', { center: geo.fromPlane({ e: 619500, n: 304500 }, 'lks92'), size: 2000, step: 20, interval: 5, height: fromDegrees(read('gaizinkalns-glo30.json')), source: glo });
+const sigulda = area('sigulda-glo30', { center: geo.fromPlane({ e: 551500, n: 335500 }, 'lks92'), size: 2000, step: 20, interval: 5, height: fromDegrees(read('sigulda-glo30.json')), source: glo });
 
-const line = (grid, from, to) => { const a = plane(from), b = plane(to), p = profile(grid.at, a, b); return { fromHeight: r1(p.points[0].height), toHeight: r1(p.points.at(-1).height), differenceM: r1(p.difference), distanceM: r1(p.distance), percent: r1(p.percent), upM: r1(p.up), downM: r1(p.down), low: r1(p.low), high: r1(p.high) }; };
-report.profiles = { 'Gaiziņkalns: virsotne → 700 m uz dienvidiem': line(gaizins, { lat: 56.8706, lng: 25.9583 }, { lat: 56.8643, lng: 25.9583 }), 'Sigulda: pāri Gaujas ielejai': line(sigulda, { lat: 57.1545, lng: 24.845 }, { lat: 57.1665, lng: 24.845 }) };
+// Oficiālie LĢIA reljefa dati: 20 m režģis (atvērtais DTM) un lāzerskenēšanas zemes punkti 5 m šūnās.
+const fromPlane = data => { const grid = { e: data.e, n: data.n, step: data.step, cols: data.cols, rows: data.rows }, full = planeGrid(grid, (e, n) => data.heights[Math.round((data.n - n) / data.step) * data.cols + Math.round((e - data.e) / data.step)]); return (e, n) => full.at({ e, n }); };
+const official = {};
+// Plaknes platība → platība dabā. Koeficientu dod dzinējs: tas pats posms plaknē un uz elipsoīda.
+function groundFactor(points) { const e = points.reduce((a, p) => a + p.e, 0) / points.length, n = points.reduce((a, p) => a + p.n, 0) / points.length, leg = geo.legBetween(geo.fromPlane({ e: e - 500, n }, 'lks92'), geo.fromPlane({ e: e + 500, n }, 'lks92'), 'lks92'); return (leg.groundDistanceM / leg.distanceM) ** 2; }
+for (const [name, center] of [['gaizinkalns', { lat: 56.8706, lng: 25.9583 }], ['sigulda', { lat: 57.1565, lng: 24.852 }]]) {
+    const dtm = read(name + '-dtm20.json'), lidar = read(name + '-lidar5.json'), dtmAt = fromPlane(dtm), lidarAt = fromPlane(lidar), gloAt = fromDegrees(read(name + '-glo30.json')), mid = geo.fromPlane({ e: lidar.e + 497.5, n: lidar.n - 497.5 }, 'lks92');
+    official[name] = area(name + '-dtm20', { center: mid, size: 2000, step: 20, interval: 5, height: dtmAt, source: dtm.source });
+    area(name + '-lidar5', { center: mid, size: 980, step: 5, interval: 2, height: lidarAt, source: lidar.source });
+    // Salīdzina tajās 5 m šūnās, kur lāzers sasniedza zemi; mežs ir šūna, kurā virs 30 % punktu ir augstā augu segā.
+    const errors = { 'DTM 20 m': { open: [], forest: [] }, 'GLO-30': { open: [], forest: [] } };
+    lidar.heights.forEach((h, i) => { if (h === null) return; const e = lidar.e + i % lidar.cols * lidar.step, n = lidar.n - Math.floor(i / lidar.cols) * lidar.step, where = lidar.forest[i] === '1' ? 'forest' : 'open'; for (const [id, at] of [['DTM 20 m', dtmAt], ['GLO-30', gloAt]]) { const v = at(e, n); if (v !== null) errors[id][where].push(v - h); } });
+    const sum = list => { const sorted = list.map(Math.abs).sort((a, b) => a - b); return { cells: list.length, meanM: +(list.reduce((a, b) => a + b, 0) / list.length).toFixed(2), rmseM: +Math.sqrt(list.reduce((a, b) => a + b * b, 0) / list.length).toFixed(2), within90M: +sorted[Math.floor(sorted.length * .9)].toFixed(2) }; };
+    (report.againstLidar ||= {})[name] = Object.fromEntries(Object.entries(errors).map(([id, by]) => [id, { open: sum(by.open), forest: sum(by.forest) }]));
+    const top = lidar.heights.reduce((best, h, i) => h !== null && h > lidar.heights[best] ? i : best, lidar.heights.findIndex(h => h !== null)), at = { e: lidar.e + top % lidar.cols * lidar.step, n: lidar.n - Math.floor(top / lidar.cols) * lidar.step };
+    (report.top ||= {})[name] = { lidar5: lidar.heights[top], dtm20: r1(dtmAt(at.e, at.n)), glo30: r1(gloAt(at.e, at.n)), emptyCellsPercent: r1(lidar.heights.filter(h => h === null).length / lidar.heights.length * 100) };
+    // Kadastrs ir LKS-2020 plaknē; formas platību 7–12 cm nobīde nemaina.
+    (report.cadastre ||= {})[name] = read(name + '-kadastrs.json').areas.map(({ layer, statedM2, ring }) => { const at = ring.map(([e, n]) => ({ e, n })), m = measureArea(at); return { layer, statedM2, planeM2: +m.areaM2.toFixed(2), groundM2: +(m.areaM2 * groundFactor(at)).toFixed(2), perimeterM: r1(m.perimeterM), corners: ring.length, valid: m.valid }; });
+}
+
+const TOP = { e: 619432.5, n: 304627.5 }; // augstākā 5 m šūna lāzera datos
+const line = (grid, from, to) => { const [a, b] = [from, to].map(x => x.e ? x : plane(x)), p = profile(grid.at, a, b); return !p.complete ? { complete: false } : { fromHeight: r1(p.points[0].height), toHeight: r1(p.points.at(-1).height), differenceM: r1(p.difference), distanceM: r1(p.distance), percent: r1(p.percent), upM: r1(p.up), downM: r1(p.down), low: r1(p.low), high: r1(p.high) }; };
+report.profiles = { 'Gaiziņkalns: virsotne → 700 m uz dienvidiem': line(official.gaizinkalns, TOP, { e: TOP.e, n: TOP.n - 700 }), 'Sigulda: pāri Gaujas ielejai': line(official.sigulda, { lat: 57.1545, lng: 24.845 }, { lat: 57.1665, lng: 24.845 }) };
+report.profilesSurfaceModel = { 'Gaiziņkalns: virsotne → 700 m uz dienvidiem': line(gaizins, TOP, { e: TOP.e, n: TOP.n - 700 }), 'Sigulda: pāri Gaujas ielejai': line(sigulda, { lat: 57.1545, lng: 24.845 }, { lat: 57.1665, lng: 24.845 }) };
+
+// Gaiziņkalns: kur lāzera virsotne, kur virsmas modeļa «virsotne».
+{ const d = read('gaizinkalns-lidar5.json'), glo = fromDegrees(read('gaizinkalns-glo30.json')), lidar = fromPlane(d); let best = { h: -1 }, real = { h: -1 }; for (let i = 0; i < d.heights.length; i++) { const e = d.e + i % d.cols * d.step, n = d.n - Math.floor(i / d.cols) * d.step, g = glo(e, n), l = d.heights[i]; if (g > best.h) best = { e, n, h: g }; if (l !== null && l > real.h) real = { e, n, h: l }; }
+  report.peaks = { realTop: real, surfaceModelTop: { ...best, h: r1(best.h), groundThere: lidar(best.e, best.n) }, apartM: r1(Math.hypot(best.e - real.e, best.n - real.n)), surfaceModelAtRealTop: r1(glo(real.e, real.n)) }; }
 
 // Laukumi: dzinēja LKS-92 plakne pret neatkarīgu aprēķinu uz elipsoīda (pyproj) un pret kļūdu, ko dotu tīmekļa Merkators.
 report.areas = read('sigulda-osm.geojson').features.filter(f => f.geometry.type === 'Polygon').map(({ properties: p, geometry }) => {

@@ -39,7 +39,7 @@ Esošos ģeneratorus un to versijas nemaina: izdotie uzdevumi paliek derīgi.
 **Mērķis:** dalībnieks zina, ko nozīmē augstuma skaitlis un kad tam neticēt.
 
 - **Virsmas modelis (DSM)** rāda to, ko sensors redz no augšas: koku galotnes un jumtus. **Reljefa modelis (DTM)** rāda zemi. Kāpumam un slīpumam vajag zemi.
-- **Piemērs ar īstiem datiem: Gaiziņkalns.** Augstums ir [311,6 m](https://www.lsm.lv/lv/raksts/vide-un-dzivnieki/dzive/meklejot-latvijas-augstako-punktu-parmera-gaizina-augstumu.a208923/), bet brīvais pasaules virsmas modelis GLO-30 virsotnē rāda 322,2 m: par 10,6 m vairāk. Turpat meža mala izskatās pēc stāvas kraujas, kuras dabā nav.
+- **Piemērs ar īstiem datiem: Gaiziņkalns.** Lāzerskenēšanā zeme virsotnē ir 311,9 m augstu. Brīvajā pasaules virsmas modelī GLO-30 «virsotne» ir 322 m un atrodas 111 m tālāk, kur zeme patiesībā ir 303 m: modelis rāda mežu. Turpat meža mala izskatās pēc kraujas, kuras dabā nav.
 - **Šūna.** 30 m modelī viens skaitlis ir visai 30 m šūnai. Valni, grāvi vai uzbērumu tas nerāda.
 - **Augstuma sistēma.** Latvijā ir LAS-2000,5. Augstumus no dažādām sistēmām nesalīdzina bez pārrēķina. Telefona GPS augstums ir vēl neprecīzāks.
 - **Profilā augstums parasti ir palielināts.** Nogāze izskatās stāvāka, nekā ir.
