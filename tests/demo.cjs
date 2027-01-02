@@ -4,7 +4,7 @@
 //   node tests/demo.cjs <site built with ROUTE_LICENCES=enforce> [public site]
 const assert = require('node:assert/strict');
 const { runAlone } = require('./remote-server.cjs');
-module.exports = async ({ browser, site, publicSite = process.argv[3] }) => {
+module.exports = async ({ browser, site, publicSite = /^http/.test(process.argv[3] || '') ? process.argv[3] : '' }) => {
     const errors = [], outside = [], contexts = [], demo = site + 'demo/', shots = process.env.DEMO_SHOTS;
     const device = async options => { const ctx = await browser.newContext({ locale: 'lv-LV', viewport: { width: 1280, height: 860 }, ...options }); contexts.push(ctx); ctx.setDefaultTimeout(15000); await ctx.addInitScript(() => { try { Object.getPrototypeOf(window); } catch { } });
         ctx.on('request', r => { const u = new URL(r.url()); if (/^http/.test(u.protocol) && (u.origin !== new URL(site).origin && /google|script/.test(u.hostname) || /^\/(server|licences)\//.test(u.pathname)) && (r.frame().url().startsWith(demo))) outside.push(r.url()); }); return ctx; };

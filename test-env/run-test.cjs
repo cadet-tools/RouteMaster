@@ -87,8 +87,9 @@ process.on('uncaughtException', stop); process.on('unhandledRejection', stop);
                 const body = await r.json().catch(() => null); about(from, r.status() + ' ' + (body ? body.ok ? 'ok' : body.error : 'not JSON'));
             });
         }
-        // Every test but the one about licences works as a leader with a licence; the made-up certificate is renewed by nobody here.
-        if (!/licence\.cjs$/.test(process.argv[3])) { await require('../tests/licence-seed.cjs').seed(context); await route(/\/licences\/v1\//, r => r.fulfill({ status: 503, json: { error: 'not-ready' } })); }
+        // A test works as a leader with a licence, and nobody renews the made-up certificate here. The licence and demonstration tests have their own
+        // state, and RouteTools needs no licence and checks exactly what it keeps.
+        if (!['licence', 'demo', 'route-tools'].includes(path.basename(process.argv[3], '.cjs'))) { await require('../tests/licence-seed.cjs').seed(context); await route(/\/licences\/v1\//, r => r.fulfill({ status: 503, json: { error: 'not-ready' } })); }
         await context.addInitScript(() => { try { if (!sessionStorage.getItem('route-suite:entry')) sessionStorage.setItem('route-suite:entry', '{"mode":"local","remember":false}'); } catch { } });
         return context;
     };
