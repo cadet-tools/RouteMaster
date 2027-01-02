@@ -52,6 +52,31 @@ V2 funkciju salīdzinājums pa rindām: [ROUTEDEMO-ROUTETOOLS.md, 2. sadaļa](RO
 
 - RouteLab lapa un rezultāts, RouteGo iegulšana: citu moduļu darbs, saskarnes ir gatavas.
 
+## Gatavība noslēdzošajai aprobācijai (2027-01-02)
+
+**Pārņemts viss.** `integration/2027-01` (`9623f0e`) satur visus mūsu koda commit, arī `444db61` un `5020154`; V2 zarā nepārņemtu commit nav. Atšķiras tikai dokumenti pēc `3cc0391`, kuros `git merge` dod konfliktu vienīgi `WORK-LOG.md`.
+
+**Standarts V1.2** ([teksts un tabula 13a](https://github.com/cadet-tools/RouteMaster/blob/integration/2027-01/docs/ACCOUNTS-LICENSING.md)), pārbaudīts vietējā kopīgajā būvē `248dfcc` ar ieslēgtām licencēm un imitētu Google:
+
+| Prasība | Stāvoklis |
+|---|---|
+| S13 dalībnieks bez konta un licences | STRĀDĀ: RouteLab dalībnieka lapa un mācību tēmas atveras, licenču serverim nejautā |
+| RouteTools, RouteDemo bez konta | Atveras un strādā; tā ir pašreizējā būve, īpašnieka lēmuma par RouteDemo vēl nav (ACC-RT-04) |
+| S11 demonstrācija | STRĀDĀ: redz tikai izdomāto karti, īstajā krātuvē neraksta |
+| S04 konta maiņa | Studio kartes otram kontam nav redzamas. Atlikušais: ACC-RT-01, ACC-RT-02 |
+| S12 beta moduļi | Atlikušais: ACC-RT-03 |
+
+**Atlikušās neatbilstības.** Licencēšanu un `test-env` maina Studio, tāpēc šeit tikai fiksētas:
+
+| ID | Kas | Ieteikums |
+|---|---|---|
+| ACC-RT-01 | Pēc izrakstīšanās RouteTools un RouteDemo bez konta rāda un atver iepriekšējā konta Studio kartes (kopiju; pašu karti nemaina) | Šīs divas lapas rāda Studio kartes tikai tad, ja darbs pieder pieslēgtajam kontam (`routeLicence.inside()`) |
+| ACC-RT-02 | Pēc konta maiņas RouteDemo otram kontam atver pirmā konta pēdējo attēlu vai PDF un tāfeles stāvokli. Datubāze `route-demo-files` un ieraksti `route-suite:v1:demo:*`, `tools:*` nav konta datu sarakstā (`apps/licence/card.js`, `MORE`) | Pievienot ierakstus `MORE`; datni glabāt ar īpašnieka atzīmi. Datnes daļu pēc Studio piekrišanas izdara šis zars (`apps/demo/own-file.js`) |
+| ACC-RT-03 | Beta testētājam tikai ar moduli RouteDemo neatvērtos mācību tēmas: `learning` pieder tikai modulim `tools` (`test-env/beta.mjs`). Secināts no koda un `moduleOf` | Mapi `learning` atļaut arī modulim `demo` |
+| ACC-RT-04 | Nav lēmuma, vai RouteDemo ir brīvs bez konta vai prasa licenci kā pārējās vadītāja lapas | Īpašnieka lēmums |
+
+Praktiskā pārbaude: [APROBACIJA-MACIBAS](APROBACIJA-MACIBAS.md), soļi M1–M23. Līdz tās rezultātiem kodu nemaina.
+
 ## Kopīgā būve ar dzinēju 0.43.0
 
 **Aktuālais stāvoklis 2027-01-02.** Studio kopīgajā zarā ielika dzinēju 0.43.0 (V2 `8b222a7`, `3bf7b7bd…`) un tāfeli `016621cb…` (V2 `integration/2027-01`). Īpašnieka lēmums: viss turpmākais darbs balstās uz Studio aktuālo dzinēju; vecu projekciju loģiku neatjauno, savus aprēķinus neveido, dzinēju maina tikai Studio. Apraksts: `docs/ENGINE.md` integrācijas zarā.
@@ -207,7 +232,7 @@ Ja mainās tāfele: privāto zaru iesūta pirmo, tad jauno `demo.lock.json`. Bez
 
 ## 11. Aprobācijas instrukcija
 
-Viena visiem trim moduļiem: [APROBACIJA-MACIBAS.md](APROBACIJA-MACIBAS.md). Sāk pēc pārejas uz 0.42.0.
+Viena visiem trim moduļiem: [APROBACIJA-MACIBAS.md](APROBACIJA-MACIBAS.md). Izpilda kopīgajā testa vidē ar 0.43.0.
 
 ## 12. Atvērtie īpašnieka lēmumi
 
@@ -226,5 +251,5 @@ PR 97 ir konflikts ar jaunāko Studio zaru; risinājums ir «Vienotajā pārejā
 
 RouteLab izstrādā savā zarā uz šī zara bāzes. Kopīgo mācību saturu (`apps/learning-content`) maina tikai šeit, un par izmaiņām jāpaziņo tam zaram vai Issue 100.
 
-1. Sekot Issue 100 un palīdzēt Studio integrācijas zarā: atbildēt uz jautājumiem un labot RouteTools, RouteDemo un mācību saturu.
-2. Labot aprobācijas piezīmes T01, T02, D01–D03. Citu darbu bez jauna uzdevuma nesākt.
+1. Gaidīt aprobācijas rezultātus (M1–M23, B05, B06, B09). Piezīmi atkārtot kopīgajā būvē, labot šajā zarā, nosaukt Issue 100.
+2. Pēc Studio un īpašnieka atbildes par ACC-RT-01 līdz 04 izdarīt savu daļu (`apps/demo/own-file.js`, `apps/route-tools/surfaces.js`). Citu darbu bez jauna uzdevuma nesākt.

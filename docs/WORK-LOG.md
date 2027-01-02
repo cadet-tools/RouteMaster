@@ -1,5 +1,11 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-02 · RouteTools un RouteDemo: gatavība noslēdzošajai aprobācijai (zars `claude/project-thread-8yfqub`)
+
+- **Salīdzināts** ar `integration/2027-01` (`9623f0e`): viss mūsu kods abos repozitorijos ir pārņemts. Kods nav mainīts.
+- **Licencēšanas standarts V1.2:** dalībnieki, rīki un demonstrācija strādā bez konta. Četras atlikušās neatbilstības ACC-RT-01 līdz 04 ([stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#gatavība-noslēdzošajai-aprobācijai-2027-01-02)) nodotas Studio un īpašniekam. Google bija imitēts.
+- **Kontrolsaraksts** [APROBACIJA-MACIBAS](APROBACIJA-MACIBAS.md) pārrakstīts kopīgajai adresei un sasaistīts ar kopīgās aprobācijas soļiem. **Atvērts:** īpašnieka praktiskā pārbaude.
+
 ## 2027-01-02 · RouteTools un RouteDemo pārbaudīti ar dzinēju 0.43.0 (zars `claude/project-thread-8yfqub`)
 
 - Kopīgajā būvē Studio jau ir ielicis 0.43.0 un jauno tāfeli. Īpašnieka V2-AP-02 un V2-AP-03 RouteTools un tāfelē vairs neatkārtojas; `route-tools`, `route-demo`, `tools-matrix` iziet ([stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#kopīgā-būve-ar-dzinēju-0430)). Kods nav mainīts.

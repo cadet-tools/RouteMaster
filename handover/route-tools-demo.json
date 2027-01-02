@@ -28,12 +28,15 @@
     "Pāreja uz dzinēju 0.42.0: commit 444db61 (šī zara vēsturē, galotnē atcelts) ir integrācijas zarā integration/2027-01 kopā ar a91ac03; mūsu mapju kods tur sakrīt",
     "Pārbaude kopīgajā būvē ar 0.42.0 (B05, B06, B09 datorā): STATUS sadaļa «Kopīgā būve»",
     "Labojumi 5020154 un tāfele cf2dff40… ir kopīgajā būvē 5.19.672 (5da92e6)",
-    "Dzinējs 0.43.0 un tāfele 016621cb… ir kopīgajā būvē (ielika Studio); V2-AP-02 un V2-AP-03 RouteTools un tāfelē vairs neatkārtojas, pārbaudīts 2027-01-02"
+    "Dzinējs 0.43.0 un tāfele 016621cb… ir kopīgajā būvē (ielika Studio); V2-AP-02 un V2-AP-03 RouteTools un tāfelē vairs neatkārtojas, pārbaudīts 2027-01-02",
+    "Viss šī zara un V2 zara kods ir integration/2027-01 (salīdzināts ar 9623f0e, 2027-01-02)",
+    "Kontrolsaraksts M1–M23 kopīgajai videi: docs/APROBACIJA-MACIBAS.md"
   ],
   "open": [
+    "ACC-RT-01 līdz ACC-RT-04 (konti un licences, STATUS sadaļa «Gatavība noslēdzošajai aprobācijai»): gaida Studio un īpašnieka lēmumu",
     "Jauns darbs balstās uz Studio aktuālo dzinēju (tagad 0.43.0, docs/ENGINE.md zarā integration/2027-01): bez savas projekciju loģikas un aprēķiniem, dzinēju maina tikai Studio (īpašnieka lēmums 2027-01-02)",
     "Labojumus raksta šeit un nosauc Issue 100; integrācijas zarā tos pārņem Studio ar git merge. Šis zars paliek ar 0.32.0, Studio kodu te neapvieno (īpašnieka lēmums 2026-12-30)",
-    "Praktiskā aprobācija kopīgajā vidē: docs/APROBACIJA-KOPIGA.md integrācijas zarā un Issue 100 B05, B06, B09",
+    "Praktiskā aprobācija kopīgajā vidē: docs/APROBACIJA-MACIBAS.md (M1–M23) kopā ar docs/APROBACIJA-KOPIGA.md integrācijas zarā; Issue 100 B05, B06, B09",
     "Trūkstošie materiāli, metodikas jautājumi un tiesības: docs/LEARNING-SYMBOLS.md, 5. sadaļa"
   ],
   "knownIssues": [
@@ -47,6 +50,11 @@
     "Nav pārbaudīts: īsta tāfele, telefons, papīrs, kamera, Safari un Firefox; cits konts vai cits AI pārņemšanu vēl nav izmēģinājis"
   ],
   "tests": [
+    {
+      "command": "Kopīgā būve 248dfcc ar ROUTE_LICENCES=enforce, imitēts Google: bez konta, demonstrācija, izrakstīšanās, divi konti",
+      "result": "rīki, tāfele, tēmas un RouteLab dalībnieks atveras bez konta; atrasts ACC-RT-01 un ACC-RT-02",
+      "date": "2027-01-02"
+    },
     {
       "command": "RouteMaster integration/2027-01 (248dfcc), V2 integration/2027-01 (5aa2251), dzinējs 8b222a7: STATUS sadaļa «Kopīgā būve ar dzinēju 0.43.0»",
       "result": "abi nospiedumi sakrīt ar lock failiem; route-tools, route-demo, tools-matrix (318) iziet; tāfele 5/5; noteicējs pret režģi 0° abos ziemeļu režīmos",
@@ -78,7 +86,7 @@
       "date": "2026-12-30"
     }
   ],
-  "next": "Gaidīt īpašnieka aprobāciju kopīgajā vidē (B05, B06, B09; APROBACIJA-KOPIGA). Jaunu piezīmi atkārtot kopīgajā būvē, labojumu rakstīt šajā zarā un nosaukt Issue 100; līdz tam kodu nemainīt (Studio lūgums)",
+  "next": "Gaidīt aprobācijas rezultātus (M1–M23, B05, B06, B09) un atbildi par ACC-RT-01 līdz 04. Piezīmi atkārtot kopīgajā būvē, labot šajā zarā, nosaukt Issue 100; līdz tam kodu nemainīt",
   "work": "active",
   "updated": "2027-01-02"
 }
