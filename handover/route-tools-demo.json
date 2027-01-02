@@ -27,17 +27,18 @@
     "Ceļveža scenāriji, ikonas, instalēšana, sava testa vide",
     "Pāreja uz dzinēju 0.42.0: commit 444db61 (šī zara vēsturē, galotnē atcelts) ir integrācijas zarā integration/2027-01 kopā ar a91ac03; mūsu mapju kods tur sakrīt",
     "Pārbaude kopīgajā būvē ar 0.42.0 (B05, B06, B09 datorā): STATUS sadaļa «Kopīgā būve»",
-    "Labojumi 5020154 un tāfele cf2dff40… ir kopīgajā būvē 5.19.672 (5da92e6)"
+    "Labojumi 5020154 un tāfele cf2dff40… ir kopīgajā būvē 5.19.672 (5da92e6)",
+    "Dzinējs 0.43.0 un tāfele 016621cb… ir kopīgajā būvē (ielika Studio); V2-AP-02 un V2-AP-03 RouteTools un tāfelē vairs neatkārtojas, pārbaudīts 2027-01-02"
   ],
   "open": [
-    "Īpašnieka piezīmes V2-AP-01 līdz 04 (Issue 100): dzinēju un V2 labo Studio. Pēc tam V2 failu labojumus pārņemt mūsu V2 zarā, uzbūvēt tāfeles paku, SHA-256 nodot Studio un izlabot tests/route-demo.cjs vietu ar #method-compass",
+    "Jauns darbs balstās uz Studio aktuālo dzinēju (tagad 0.43.0, docs/ENGINE.md zarā integration/2027-01): bez savas projekciju loģikas un aprēķiniem, dzinēju maina tikai Studio (īpašnieka lēmums 2027-01-02)",
     "Labojumus raksta šeit un nosauc Issue 100; integrācijas zarā tos pārņem Studio ar git merge. Šis zars paliek ar 0.32.0, Studio kodu te neapvieno (īpašnieka lēmums 2026-12-30)",
     "Praktiskā aprobācija kopīgajā vidē: docs/APROBACIJA-KOPIGA.md integrācijas zarā un Issue 100 B05, B06, B09",
     "Trūkstošie materiāli, metodikas jautājumi un tiesības: docs/LEARNING-SYMBOLS.md, 5. sadaļa"
   ],
   "knownIssues": [
-    "Divas versijas: šis zars un routedemo-tests ir ar 0.32.0, integration/2027-01 un tās vide ar 0.42.0. Labojumu pārbauda abās būvēs",
-    "V2-AP-02, V2-AP-03: tiešsaistes kartē noteicējs bez metodes sākas 0°, nevis pēc režģa (RouteTools un tāfele); tāfelē kompasam ir vecā poga «Metode»",
+    "Divas versijas: šis zars un routedemo-tests ir ar 0.32.0, integration/2027-01 un tās vide ar 0.43.0. Kļūdas atkārto kopīgajā būvē; šī zara atsevišķajā testa vidē kartes ziemeļu labojumu nav",
+    "Tāfeles paku ar 0.43.0 būvē no V2 zara integration/2027-01, nevis no mūsu V2 zara: tur ir arī V2 failu labojumi",
     "Pilnais guide tests šajā zarā krīt scenārijā colleague (kartīšu koplietošana); Studio jaunākajā kodā tas ir izlabots un nāk ar integrāciju",
     "routemap-print-simulated krīt šajā zarā arī ar 0.32.0; Studio jaunākajā kodā iziet",
     "V2 PR 48 krīt viens tests «kalibrēšanas kļūda sakrīt ar roku izrēķināto»; Studio to izlaboja 7767c94",
@@ -46,6 +47,11 @@
     "Nav pārbaudīts: īsta tāfele, telefons, papīrs, kamera, Safari un Firefox; cits konts vai cits AI pārņemšanu vēl nav izmēģinājis"
   ],
   "tests": [
+    {
+      "command": "RouteMaster integration/2027-01 (248dfcc), V2 integration/2027-01 (5aa2251), dzinējs 8b222a7: STATUS sadaļa «Kopīgā būve ar dzinēju 0.43.0»",
+      "result": "abi nospiedumi sakrīt ar lock failiem; route-tools, route-demo, tools-matrix (318) iziet; tāfele 5/5; noteicējs pret režģi 0° abos ziemeļu režīmos",
+      "date": "2027-01-02"
+    },
     {
       "command": "Pēc šīs kartītes STATUS lapas burtiski, divās tukšās mapēs tikai no GitHub: šis zars ar 0.32.0 un kopīgā būve ar 0.42.0, tāfeli cf2dff40… un 5020154",
       "result": "nospiedumi sakrīt; route-tools, route-demo, tools-matrix (0.42.0: 318) un trīs ceļveža scenāriji (0.32.0) iziet",
@@ -72,7 +78,7 @@
       "date": "2026-12-30"
     }
   ],
-  "next": "Issue 100 izlasīt, vai Studio nosaucis commit V2-AP-01 līdz 04 labojumam; ja jā, pārņemt V2 failus mūsu V2 zarā un uzbūvēt jaunu tāfeles paku. Ja nē, labot jaunās piezīmes par B05, B06, B09",
+  "next": "Gaidīt īpašnieka aprobāciju kopīgajā vidē (B05, B06, B09; APROBACIJA-KOPIGA). Jaunu piezīmi atkārtot kopīgajā būvē, labojumu rakstīt šajā zarā un nosaukt Issue 100; līdz tam kodu nemainīt (Studio lūgums)",
   "work": "active",
-  "updated": "2026-12-31"
+  "updated": "2027-01-02"
 }

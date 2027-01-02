@@ -1,5 +1,10 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-02 · RouteTools un RouteDemo pārbaudīti ar dzinēju 0.43.0 (zars `claude/project-thread-8yfqub`)
+
+- Kopīgajā būvē Studio jau ir ielicis 0.43.0 un jauno tāfeli. Īpašnieka V2-AP-02 un V2-AP-03 RouteTools un tāfelē vairs neatkārtojas; `route-tools`, `route-demo`, `tools-matrix` iziet ([stāvoklis](ROUTETOOLS-ROUTEDEMO-STATUS.md#kopīgā-būve-ar-dzinēju-0430)). Kods nav mainīts.
+- Aprobācijas instrukcijā «Metode» tagad ir tikai noteicējam. **Atvērts:** īpašnieka praktiskā aprobācija.
+
 ## 2026-12-31 · RouteTools un RouteDemo noslēdzošās pārbaudes (zars `claude/project-thread-8yfqub`)
 
 - **Izlabots** (`5020154`): tūkstošu atdalītājs mērogā un angliskajos skaitļos, mīnusa zīme, koordinātu secības paskaidrojums kalkulatorā. Testi: `tests/route-tools.cjs`.

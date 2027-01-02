@@ -28,7 +28,7 @@ Piekļuves frāze visur ir tā pati. Dati testa adresēs ir atsevišķi no īst�
 ## 3. Projektors vai interaktīvā tāfele
 
 9. RouteDemo ar «+» un «−» iestati pogas tā, lai redz no telpas beigām; ieslēdz pilnekrānu, pārvelc rīkjoslu uz citu malu.
-10. Ar pirkstiem pagriez kompasu un noteicēju, atver «Pielāgot» un «Metode». Panelis nedrīkst aizsegt instrumentu.
+10. Ar pirkstiem pagriez kompasu un noteicēju, atver «Pielāgot» un noteicējam «Metode». Panelis nedrīkst aizsegt instrumentu.
 11. «Mācību vide»: atver tēmu un atgriezies pie kartes. Kartei jābūt tur, kur bija.
 
 ## 4. Druka

@@ -52,7 +52,35 @@ V2 funkciju salīdzinājums pa rindām: [ROUTEDEMO-ROUTETOOLS.md, 2. sadaļa](RO
 
 - RouteLab lapa un rezultāts, RouteGo iegulšana: citu moduļu darbs, saskarnes ir gatavas.
 
+## Kopīgā būve ar dzinēju 0.43.0
+
+**Aktuālais stāvoklis 2027-01-02.** Studio kopīgajā zarā ielika dzinēju 0.43.0 (V2 `8b222a7`, `3bf7b7bd…`) un tāfeli `016621cb…` (V2 `integration/2027-01`). Īpašnieka lēmums: viss turpmākais darbs balstās uz Studio aktuālo dzinēju; vecu projekciju loģiku neatjauno, savus aprēķinus neveido, dzinēju maina tikai Studio. Apraksts: `docs/ENGINE.md` integrācijas zarā.
+
+Būve no nulles ir kā nākamajā sadaļā, bet abus repozitorijus ņem no `integration/2027-01` un dzinēju no `8b222a7`:
+
+```bash
+git clone -b integration/2027-01 https://github.com/cadet-tools/RouteMaster.git rm
+git clone -b integration/2027-01 https://github.com/cadet-tools/virtual-compass-v2.git v2
+export NODE_PATH=$(npm root -g)
+(cd v2 && node v2/scripts/engine-trial.mjs 8b222a7 ../trial)
+```
+
+Lapa kopīgajā būvē prasa kontu; pārlūka pārbaudēs lieto `seed` no `tests/licence-seed.cjs`.
+
+**Pārbaudīts** (Chromium, 1366 un 390 px; RouteMaster `248dfcc`, V2 `5aa2251`), vieta 56,51 N 27,33 E:
+
+| | RouteTools | RouteDemo tāfele |
+|---|---|---|
+| Noteicējs atverot, režģa ziemeļi | 0,00° (režģis 0°) | 0,00° (režģis 0°) |
+| Noteicējs atverot, ģeogrāfiskie ziemeļi | 2,77° (režģis ap 2,77°) | 2,78° (režģis ap 2,77°) |
+| Kompasam poga «Metode» | nav | nav |
+| Ziemeļu izvēle | poga ir; tāfelē izvēlētais spēkā arī šeit | poga ir |
+
+`route-tools`, `route-demo` un `tools-matrix` (318 mērījumi) iziet; tāfeles testi 5 no 5; abi nospiedumi sakrīt. Mūsu moduļos savas projekciju loģikas nav, un mācību tekstos nav norādes noteikt koordinātas ar kompasu. Kods mainīts netika. Nav pārbaudīts: izvietotā adrese no šejienes, īsta tāfele, telefons, papīrs, Safari, Firefox.
+
 ## Kopīgā būve ar dzinēju 0.42.0
+
+Vēsture un būves soļi; aktuālais ir iepriekšējā sadaļā.
 
 Studio 2026-12-30 apvienoja visus moduļus zarā `integration/2027-01` (no mums `a91ac03` un `444db61`); vide: <https://routemaster-integration-tests.cadet-latvia.workers.dev>. **Labojumus raksta šajā zarā**, integrācijas zarā tos pārņem Studio. Kļūdu atkārto kopīgajā būvē, jo šis zars paliek ar 0.32.0.
 
