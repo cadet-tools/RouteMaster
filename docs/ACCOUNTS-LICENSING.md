@@ -1,6 +1,6 @@
 # Konti, organizācijas un licences: projekts apstiprināšanai
 
-2027-01-02. **Statuss: APSTIPRINĀTS, notiek izstrāde tikai testa vidē.** Serveris, administratora panelis un kartīte «Licence» ir uzbūvēti (13. sadaļa). Neviena funkcija nav ierobežota, un publiskajā versijā nekā no tā nav. Organizācijas, cenas un automātiskus maksājumus pagaidām neievieš; 2., 3. un 4. sadaļā tie ir tikai kā vēlāka iespēja.
+2027-01-02. **Statuss: APSTIPRINĀTS, uzbūvēts tikai testa vidē** (13. sadaļa); pārbaudes secība ir [LICENCE-APPROBATION](LICENCE-APPROBATION.md). Kopīgajā testa vidē jaunu darbu izveido un izdod ar licenci, izmēģinājumu, pārejas periodu vai beta piekļuvi. Publiskajā versijā nekā no tā nav, un ierobežojumus tur var ieslēgt tikai ar atsevišķu īpašnieka lēmumu. Organizācijas, cenas un automātiskus maksājumus pagaidām neievieš; 2., 3. un 4. sadaļā tie ir tikai kā vēlāka iespēja.
 
 **Īpašnieka lēmums (2027-01-02):** RouteMaster un DRAYRAY ir pilnīgi neatkarīgi produkti. RouteMaster ir savs Worker, sava D1 datubāze, sava licencēšana un savs administratora panelis. Arhitektūras principi ir tie paši (**Cloudflare Worker + D1**, Google identitāte, parakstīta apliecība darbam bezsaistē, darba dati lietotāja Drive), bet kopīga koda, datubāzes, atslēgu vai izvietošanas nav.
 
@@ -12,7 +12,7 @@
 2. **Datus nebloķē.** Bez licences vadītājs savus datus joprojām atver, saņem, pabeidz vērtēt, eksportē un sinhronizē. Apstājas tikai jauna darba sākšana un izdošana.
 3. **Serverī nav darba datu.** Tur ir konts, organizācija, licence un žurnāls; nav dalībnieku, karšu, uzdevumu vai rezultātu.
 4. **Kas šodien ir bez maksas, to klusi neatņem:** paziņojums un pārejas periods.
-5. Dzinēju un moduļus nepārbūvē: klientā nāk klāt viens fails `apps/family/license.js` un pārbaude darbību sākumā.
+5. Dzinēju un moduļus nepārbūvē: klientā ir viens fails `apps/licence/licence.js` un jautājums `routeLicence.may(…)` darbības sākumā.
 
 ## 2. Uzbūve
 
@@ -32,11 +32,11 @@ flowchart LR
 | Worker | `routemaster-licences-test` un `routemaster-licences`, atsevišķi no lapu Workers: lapas izvietošana licences neskar |
 | D1 | `routemaster-licences-test` un `routemaster-licences`, jurisdikcija `eu`; numurētas migrācijas |
 | Identitāte | Google ID marķieris. Worker pats pārbauda parakstu, `iss`, `aud` (tikai RouteMaster klienti) un termiņu. Lietotāju pazīst pēc `sub`, nevis e-pasta |
-| Sesija | Worker izsniegts marķieris, 1 stunda, tikai atmiņā |
+| Sesija | Vadītājam marķieris, 1 stunda, tikai lapas atmiņā. Administratoram sīkfails (HttpOnly, SameSite=Strict), 8 stundas vai 60 minūtes bez darbības. Datubāzē ir tikai jaucējvērtība, tāpēc izrakstīšanās un «Beigt pārējās sesijas» to tiešām anulē |
 | Apliecība | RS256, ar `kid` atslēgu maiņai. Privātā atslēga ir tikai Worker noslēpums |
-| Panelis | Atsevišķa lapa tajā pašā Worker; tiesības nosaka serveris |
+| Panelis | RouteMaster Admin savā adresē `routemaster-admin-test.cadet-latvia.workers.dev`: mazs atsevišķs Worker, kas pieprasījumus padod licenču serverim, tāpēc moduļu izvietošana to neskar. `/licences/` kopīgajā adresē ir rezerves ieeja, līdz ieslēdz Cloudflare Access |
 | Kods | Privātajā repozitorijā, mape `licences/` (`licences/README.md`); no pārējā tur neko nelieto |
-| Adrese testā | Worker savas adreses nav: kopīgā testa adrese tam padod `/licences/…`, tāpēc priekšā ir piekļuves frāze un jauna adrese Google klientā nav vajadzīga |
+| Adrese testā | Licenču serverim savas adreses nav. Lietotāja pieprasījumus tam padod kopīgā testa adrese (`/licences/v1/…`), administratora pieprasījumus tikai panelis |
 
 ## 3. Datu modelis
 
@@ -46,7 +46,9 @@ flowchart LR
 | `orgs` | `id`, `name`, `reg_no`, `contact_email`, `status` | |
 | `org_members` | `org_id`, `user_id`, `role` | `owner`, `admin`, `leader`; vismaz viens `owner` |
 | `org_invites` | `org_id`, `email`, `role`, `token_hash`, `expires_at`, `used_by` | vienreizējs; e-pasta domēns vien tiesības nedod |
-| `licences` | `id`, `email`, `plan` (pagaidām vienmēr `full`), `user_id` **vai** `org_id`, `seats`, `kind`, `starts_at`, `ends_at`, `revoked_at`, `note` | `kind`: `paid`, `free`, `discount` |
+| `licences` | `id`, `email`, `plan` (pagaidām vienmēr `full`), `user_id` **vai** `org_id`, `seats`, `kind`, `starts_at`, `ends_at`, `days`, `activated_at`, `revoked_at`, `note` | `kind`: `paid`, `free`, `discount`. Ir **vai nu** beigu datums (`ends_at`, arī beztermiņa), **vai** ilgums dienās (`days`), ko skaita no pirmās lietošanas; nekad abi |
+| `admins` | `google_sub`, `email`, `bound_at` | administratora tiesības pieder Google kontam, nevis e-pastam |
+| `sessions`, `tries` | jaucējvērtība, termiņš; mēģinājumu skaits minūtē | adreses un marķierus atklāti neglabā |
 | `seats` | `licence_id`, `user_id`, `assigned_at`, `released_at` | aktīvās vietas nepārsniedz `seats`; pārbauda vienā transakcijā |
 | `codes` | `code_hash`, licences nosacījumi, `expires_at`, `used_by`, `used_at` | vienreizējs; glabā tikai jaucējvērtību |
 | `trials` | `user_id`, `started_at`, `ends_at` | viens izmēģinājums Google kontam; `users.trials_allowed` palielina tikai administrators |
@@ -63,7 +65,7 @@ flowchart LR
 | Darbība | Kā |
 |---|---|
 | Izmēģinājums | Vadītājs pieslēdzas un nospiež «Sākt izmēģinājumu»; serveris neļauj otrreiz tam pašam Google kontam, arī ar citu e-pastu. Vēl vienu var atļaut tikai administrators |
-| Piešķiršana | Administrators ieraksta Google e-pastu, arī pirms cilvēks pirmo reizi pieslēdzies. Termiņš ir jebkurš datums vai **beztermiņa**. Kodi pagaidām nav vajadzīgi |
+| Piešķiršana | Administrators ieraksta Google e-pastu, arī pirms cilvēks pirmo reizi pieslēdzies; licence pati piesaistās kontam, atslēgu neievada. Termiņš: noteikts datums, **beztermiņa** vai **dienu skaits no pirmās aktivizācijas**. Ilgums sāk skaitīties, kad RouteMaster licenci pirmo reizi pieprasa, un nekad, kamēr vēl der cita licence |
 | Termiņa maiņa | Administrators jebkurā laikā izvēlas citu datumu vai beztermiņa |
 | Anulēšana | `revoked_at` un iemesls. Tiešsaistē iedarbojas pie nākamās pārbaudes (ne vēlāk kā dienas laikā), bezsaistē ne vēlāk kā apliecības beigās |
 | Vietas maiņa | Organizācijas administrators atbrīvo un piešķir; iepriekšējais vadītājs patur savus datus |
@@ -84,7 +86,7 @@ Vadītājam vienmēr ir tieši viens no šiem stāvokļiem. Dalībnieku tie nesk
 
 Beta nav piektais stāvoklis: tā ir atsevišķa piekļuve testa videi (9. sadaļa).
 
-**Demonstrācija (īpašnieks apstiprināja 2027-01-02).** Paraugam ir sava krātuve, tāpēc tas nesajaucas ar vadītāja datiem; sākot izmēģinājumu, paraugs pazūd. Izmanto esošos RouteGo, RoutePlay un RouteCards paraugus un simulāciju. Lapā vienmēr redzams «Demonstrācija» un poga «Sākt izmēģinājumu».
+**Demonstrācija (īpašnieks apstiprināja 2027-01-02)** ir adresē `RouteMaster/demo/`: tās pašas lapas vēlreiz (`scripts/demo-site.mjs`), kurās pirms visa cita ielādējas `apps/licence/demo/space.js`. Tas lapai dod savu krātuvi (prefikss `route-demo:`; arī datubāzēm un slēdzenēm) un neļauj nekam atstāt ierīci: nav servera, Google, failu un bezsaistes kopijas. Paraugs (`sample-lv.json`, `sample-en.json`) ir izveidots ar īstajām moduļu funkcijām (`scripts/demo-sample.cjs`): nodarbība ar divām grupām, karte, kartīte, septiņi novērtēti darbi, RouteGo un RoutePlay distances, RouteLab uzdevums. Augšā vienmēr ir «DEMONSTRĀCIJA» ar pogām «Sākt izmēģinājumu», «Sākt no jauna», «Beigt». Beidzot vai pēc 24 stundām paraugs pazūd; vadītāja dati tajā pašā pārlūkā paliek neskarti (`tests/demo.cjs`).
 
 **Kam dati jau ir.** Kas lietotni lieto jau šodien, pēc ieslēgšanas saņem pārejas periodu ar visām funkcijām, tad izvēlas izmēģinājumu vai licenci. Demonstrācijā esošus datus nepārslēdz.
 
@@ -92,7 +94,7 @@ Beta nav piektais stāvoklis: tā ir atsevišķa piekļuve testa videi (9. sada�
 
 ### Kā vēlāk pievienot plānus, neko nepārbūvējot
 
-- Katra darbība, kas prasa licenci, jau no sākuma jautā vienā vietā: `routeLicense.allows('go.issue')`. Šodien atbilde ir atkarīga tikai no stāvokļa.
+- Katra darbība, kas prasa licenci, jau no sākuma jautā vienā vietā: `routeLicence.may('go.issue')` (pārējās: `activity.new`, `card.new`, `card.issue`, `map.new`, `map.issue`, `go.new`, `lab.issue`). Šodien atbilde ir atkarīga tikai no stāvokļa.
 - Apliecībā ir `plan: "full"` un `features: ["*"]`. Plāns ar mazāku apjomu būtu cits saraksts tajā pašā laukā; klients, apliecības formāts un jau izdotās licences nemainās.
 - Datubāzē lauks `plan` jau ir. Plānu tabulu pieliktu ar vienu migrāciju.
 - Tagad neveido ne plānu tabulu, ne paneli, ne salīdzināšanas lapu.
@@ -104,10 +106,10 @@ RouteMaster ir statiska lapa: pārlūkā veiktu pārbaudi tehniski zinošs cilv�
 | Līmenis | Kas pārbauda | Ko aizsargā |
 |---|---|---|
 | A. Serveris | Worker | licence, vietas, izmēģinājumi, kodi, panelis |
-| B. Servera pakalpojums | Worker dod 10 minūšu atļauju, Apps Script to pārbauda pirms **jaunas** iesūtnes vai īsā koda izveides | attālināta izdošana; apiet nevar |
-| C. Ierīce | `routeLicense.allows(feature)` pēc parakstītas apliecības | lokālās funkcijas; godīgam lietotājam |
+| B. Servera pakalpojums | Licenču serveris dod atļauju, īso kodu serveris to pārbauda pirms **jaunas** iesūtnes vai jauna uzdevuma īsā koda | attālināta izdošana; apiet nevar |
+| C. Ierīce | `routeLicence.may(feature)` pēc parakstītas apliecības | lokālās funkcijas; godīgam lietotājam |
 
-B līmenī Worker un Apps Script lieto kopīgu noslēpumu (HMAC-SHA256), jo Apps Script RSA parakstu pārbaudīt neprot. Tas prasa jaunu `Code.gs` versiju; līdz tai esošais serveris strādā bez izmaiņām. Dalībnieka pieprasījumiem (`session.open`, `work.submit`, `work.result`) atļauju neprasa nekad. Demonstrācija serveri neizmanto.
+**Atļauja (L5, uzbūvēts testā).** `POST /v1/ticket` atdod `beigas.nejaušs.paraksts` (HMAC-SHA256): derīga līdz 7 dienām un ne ilgāk par licenci, bez ziņām par personu. Ierīce to atjauno reizi dienā, tāpēc licenču servera pārtraukums nodarbību neaptur. Atslēgu kopīgā testa vide saņem tikai caur iekšēju piesaisti (`TICKETS`, ieeja `Server`). Pārbauda `Code.gs` V13: **bez atslēgas tas strādā tieši kā V12**, tāpēc publiskajā serverī nekas nemainās. Atļauju nekad neprasa dalībnieka pieprasījumiem, darbu saņemšanai, vērtēšanai, rezultātu saitēm un jau izdotiem kodiem; bez tās joprojām strādā QR un garā saite. Līdz pārejas perioda beigām (2027-04-03) atļauju dod arī ierīcei ar agrākiem darbiem bez konta, tāpēc līdz tam šis līmenis aizsargā tikai daļēji. Demonstrācija serveri neizmanto.
 
 Ja C līmeņa funkciju vajag aizsargāt stingrāk, tā jāpārceļ uz serveri vai kods jāpiegādā tikai licencētajiem. Tas ir liels darbs un pasliktina darbu bezsaistē; pagaidām neiesaku.
 
@@ -123,11 +125,14 @@ Apliecība: `{iss, aud:"routemaster", sub, org, plan, features, licence, iat, ex
 
 ## 8. Administratora panelis
 
-- **CADET administrators** (serverī noteikts Google `sub` saraksts): lietotāji un organizācijas ar meklēšanu, licences (izsniegt, pagarināt, anulēt ar iemeslu, atzīmēt apmaksātu), kodi, izmēģinājumi (arī pagarināt), žurnāls. Katram lietotājam redzams viens stāvoklis no 5. sadaļas un beta piekļuve atsevišķi.
-- **Organizācijas administrators** (RouteMaster iestatījumos): savi vadītāji, uzaicinājumi, vietas, termiņš. Vadītāju darba datus neredz.
+- **RouteMaster Admin** sadaļas: Pārskats (skaitļi no datubāzes), Lietotāji (meklēšana, statusi, lietotāja kartīte), Licences (piešķirt, pagarināt, anulēt ar iemeslu), Beta testētāji, Atsauksmes, Žurnāls (nelabojams), Iestatījumi (sesijas, drošība, rezerves kopijas).
+- **Tiesības** pārbauda serveris katrā pieprasījumā: sesija datubāzē, konta `sub` administratoru tabulā, pieprasījums no paneļa lapas, ierobežojums (30 pieslēgšanās minūtē no adreses, 240 darbības kontam). Ierobežojumu skaita datubāze, jo Cloudflare `ratelimits` īstajā vidē neko neierobežoja.
+- **Cloudflare Access** ar divpakāpju pārbaudi: kods gatavs, ieslēdz īpašnieks ([instrukcija](LICENCE-APPROBATION.md), F daļa). Skar tikai administratora adresi.
+- **Rezerves kopijas:** katru nakti uz otru datubāzi, ar īstu atjaunošanu trešajā un rindu salīdzināšanu; 35 dienas un katra mēneša pirmā gadu.
+- **Organizācijas administrators** (vēlāk): savi vadītāji, uzaicinājumi, vietas, termiņš. Vadītāju darba datus neredz.
 - Latviski un angliski, datorā un telefonā. Anulēšanai un vietu samazināšanai ir apstiprinājums.
 
-API: `POST /v1/session`, `GET /v1/me`, `POST /v1/certificate`, `/v1/trial`, `/v1/codes/redeem`, `/v1/tickets`, `/v1/org/…`, `/v1/admin/…`.
+API: `POST /v1/session`, `GET /v1/me`, `POST /v1/certificate`, `/v1/renew`, `/v1/trial`, `/v1/ticket`, `/v1/out`, `/v1/admin/…`; vēlāk `/v1/org/…`, `/v1/codes/redeem`.
 
 ## 9. Beta testētāji
 
@@ -145,9 +150,9 @@ API: `POST /v1/session`, `GET /v1/me`, `POST /v1/certificate`, `/v1/trial`, `/v1
 
 **Panelis, sadaļa «Beta».** Testētāju saraksts ar termiņu, moduļiem un pēdējo apmeklējumu; pievienot, pagarināt, mainīt moduļus un funkcijas, anulēt; atsauksmes ar filtru pēc moduļa un stāvokļa (jauna, pieņemta, izlabota, noraidīta). Visas darbības nonāk žurnālā.
 
-**Dalībnieki testā.** Dalībniekam, kam beta testētājs iedod uzdevumu, Google kontu neprasa: izdotajā saitē ir atļauja tikai šim uzdevumam, un tā beidzas kopā ar testētāja piekļuvi. Šodien testa vidē arī dalībniekam jāievada kopīgā frāze.
+**Dalībnieki testā.** Izdotajā saitē un QR ir parakstīta atļauja (`?ieeja=…`, `test-env/pass.mjs`), tāpēc dalībniekam neprasa ne frāzi, ne kontu. Tā atver tikai dalībnieka lapas (RouteWrite, RouteGo izpildi, RoutePlay, RouteLab) un to failus, der 30 līdz 37 dienas un adresē pēc atvēršanas nav redzama. Atļauja ir kopīga testa videi, nevis viena testētāja uzdevumam: anulējot testētāju, viņa jau izdotās saites turpina darboties. Publiskajās saitēs nekas nemainās.
 
-**Kas no šīs sadaļas ir uzbūvēts (B1):** ieeja ar Google kontu, termiņš, moduļi, atsauksmes ar atbildēm, anulēšana, žurnāls. Kopīgā frāze strādā kā līdz šim un atver visu. Moduļa ierobežojums attiecas uz testa vides lapām, nevis datiem. Testa pastkasti testētājs neredz, jo tajā ir visu ziņas. Jauno funkciju saraksts pagaidām ir tukšs. Pārējais ir B2 (13. sadaļa).
+**Uzbūvēts (B1 un B2):** ieeja ar Google kontu, termiņš, moduļi, atsauksmes ar atbildēm, anulēšana, žurnāls; saites dalībniekiem bez frāzes; 14 dienas saviem datiem pēc termiņa; brīdinājums 7 dienas iepriekš; «TESTI · ATSAUKSME» katra moduļa augšā. Kopīgā frāze strādā kā līdz šim un atver visu. Moduļa ierobežojums attiecas uz testa vides lapām, nevis datiem. Testa pastkasti testētājs neredz. Jauno funkciju saraksts pagaidām ir tukšs.
 
 **Dati.**
 
@@ -174,7 +179,7 @@ API: `/v1/beta/me`, `/v1/beta/feedback`, `/v1/admin/beta/…`.
 | Google klients | tas pats RouteMaster klients; testa Worker pieņem tikai testa adresi | tas pats; pieņem tikai publisko adresi |
 | Parakstīšanas atslēga | sava; produkcija to nepieņem | sava |
 | Izvietošana | no integrācijas zara | tikai ar īpašnieka atļauju |
-| Slēdzis `ENFORCE` | var ieslēgt pārbaudei | izslēgts līdz īpašnieka vārdam |
+| Slēdzis `ROUTE_LICENCES` | `enforce` kopīgajā testa vidē | izslēgts līdz īpašnieka vārdam |
 
 Cloudflare Workers Paid ir 5 USD mēnesī kontam; tajā ietilpst 25 miljardi lasītu un 50 miljoni rakstītu rindu un 5 GB ([cenas](https://developers.cloudflare.com/d1/platform/pricing/)). Šim apjomam papildu izmaksas nav gaidāmas.
 
@@ -196,16 +201,16 @@ Viena produkta kļūda, apturēšana vai pārbūve otru neskar.
 | Posms | Saturs | Stāvoklis |
 |---|---|---|
 | L1 | Worker, D1, identitāte, licences, izmēģinājumi, apliecība; tikai testā | UZBŪVĒTS |
-| L2 | Administratora panelis: meklēšana, piešķiršana, termiņa maiņa, beztermiņa, anulēšana ar iemeslu, atļauja vēl vienam izmēģinājumam, žurnāls | UZBŪVĒTS |
+| L2 | RouteMaster Admin savā adresē ar septiņām sadaļām, sesijas, `sub` piesaiste, ierobežojumi, rezerves kopijas ar atjaunošanas pārbaudi | UZBŪVĒTS, izvietots |
 | L3a | Kartīte «Licence» RouteMaster iestatījumos (`apps/licence/card.js`, `ROUTE_LICENCES=1`): stāvoklis, izmēģinājuma sākšana. Neko neierobežo | UZBŪVĒTS |
-| L3b | Demonstrācijas režīms ar gatavu paraugu; `routeLicense.allows(…)`; `ENFORCE` izslēgts | nākamais |
-| B1 | Beta testētāji (9. sadaļa) | uzbūvēts testa vidē, gaida aprobāciju |
-| B2 | Beta papildinājumi: izdota saite dalībniekam bez frāzes; 14 dienas datu eksportam pēc termiņa; brīdinājums 7 dienas iepriekš; poga «Atsauksme» moduļos | pēc B1 aprobācijas |
+| L3b | Demonstrācija savā adresē; `routeLicence.may(…)` visos moduļos; `ROUTE_LICENCES=enforce` tikai kopīgajā testa vidē | UZBŪVĒTS |
+| B1 | Beta testētāji (9. sadaļa) | UZBŪVĒTS |
+| B2 | Izdota saite dalībniekam bez frāzes; 14 dienas datu eksportam pēc termiņa; brīdinājums 7 dienas iepriekš; «Atsauksme» moduļos | UZBŪVĒTS |
 | L4 | Organizācijas, uzaicinājumi, vietas | pagaidām neievieš |
-| L5 | Apps Script atļauja (jauna `Code.gs`) | dalībnieku ceļš nemainīts |
+| L5 | Īso kodu servera atļauja, `Code.gs` V13 (6. sadaļa); publiskais serveris paliek V12 | UZBŪVĒTS |
 | L6 | Ieslēgšana ar pārejas periodu | atsevišķs īpašnieka lēmums |
 
-Atgriešanās: `ENFORCE` izslēgšana atver visas funkcijas bez jaunas lapas versijas; darba datus licences neskar.
+Atgriešanās: būve ar `ROUTE_LICENCES=1` (tikai rāda stāvokli) atver visas funkcijas bez jaunas lapas versijas; darba datus licences neskar.
 
 ## 14. Īpašnieka lēmumi (2027-01-02)
 

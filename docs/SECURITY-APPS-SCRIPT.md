@@ -72,3 +72,10 @@ Režīms `all` — «kad visi iesnieguši vai pēc saites termiņa» (RouteMaste
 - **Darba versija:** apstiprinājums pieder konkrētam pieņemtajam darbam. Kvīts pārbaude atsaka apstiprinājumu citai versijai (`stale`), un pēc labošanas stāvoklis atkal ir «gaida».
 - **Dati:** tabula `finals` — iesūtne, ieraksts, laiks, termiņš, procenti. Bez vārdiem un atbildēm; beidzas kopā ar rezultātu. Ierobežojums 300/min kopā.
 - **Testi:** `tests/apps-script.cjs` (V12 bloks), `tests/result-status.cjs` (pārlūkā, arī ar serveri pirms V12).
+
+## V13 (tikai testa vidē)
+
+- **Kas mainās:** ja skripta rekvizītā `LICENCE_KEY` ir atslēga, `inbox.create` un `put` ar **jaunu** uzdevuma tekstu (`task=`) prasa lauku `ticket`: beigu laiks, nejaušs skaitlis un HMAC-SHA256 paraksts. Citādi atbilde ir `no-licence`. Bez atslēgas viss strādā kā V12.
+- **Ko neprasa nekad:** dalībnieka pieprasījumi, darbu saņemšana un apstiprināšana, vērtēšana, rezultātu un atbloķēšanas saites, jau izdots kods tam pašam uzdevumam.
+- **Dati:** atļaujā nav ziņu par personu, un to neglabā.
+- **Testi:** `tests/apps-script.cjs` (V13 bloks); ar īstu licenču serveri `licences/tests/walk.mjs` privātajā repozitorijā; izvietotajā vidē `test-env/smoke.mjs`.

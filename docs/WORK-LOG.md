@@ -1,5 +1,15 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-02 · RouteMaster Admin un licencēšanas pabeigšana (tikai testa vide)
+
+- **RouteMaster Admin** savā adresē ar RouteMaster dizainu un septiņām sadaļām; administratora tiesības piesaistītas Google `sub`; sesijas, ko serveris tiešām anulē; nakts kopijas ar īstu atjaunošanu. Cloudflare Access ir sagatavots, ieslēdz īpašnieks.
+- **Atrasts izvietotajā vidē:** Cloudflare `ratelimits` piesaiste neko neierobežoja (400 pieprasījumi pēc kārtas izgāja). Tagad skaita pati datubāze, un to pārbauda pēc katras izvietošanas.
+- **Licences termiņš:** skaidri nodalīts beigu datums un dienu skaits no pirmās aktivizācijas.
+- **Visi moduļi** pirms **jauna** darba izveides vai izdošanas jautā licenci; dati, eksports, sinhronizācija un izdoto darbu apstrāde paliek arī pēc beigām. Agrākiem lietotājiem pāreja līdz 2027-04-03.
+- **L3b:** demonstrācija savā adresē ar nodalītu krātuvi un gatavu paraugu LV un EN. **B2:** dalībnieka saites bez frāzes, 14 dienas saviem datiem pēc beta termiņa, atsauksme no moduļa. **L5:** `Code.gs` V13 ar atļauju jaunai izdošanai; publiskajā serverī paliek V12.
+- **Pārbaudes secība īpašniekam:** [LICENCE-APPROBATION](LICENCE-APPROBATION.md). Publiskā 5.18.0 un `main` nav mainīti.
+- **Atvērts:** īsts Google ar īpašnieka kontiem, Access ieslēgšana, administratora adrese Google klientā.
+
 ## 2027-01-02 · Tukšais licenču panelis izlabots (tikai testa vide)
 
 - **Īpašnieks ziņoja:** 5.19.707 panelī `/licences/` bija tikai galvene, bez Google pieslēgšanās.

@@ -14,7 +14,7 @@
 |---|---|---|
 | `apps/` | Pirmkods: `family` (kopīgais), `master`, `tools` (RouteCards un RouteCheck; tas **nav** RouteTools), `columns`, `map` (RouteMap Studio), `write-map` (karte RouteWrite), `go` (RouteGo), `dev` | jā |
 | `scripts/` | Būve un tās soļi | jā |
-| `server/apps-script/` | `Code.gs` ir jaunākā versija; `Code-V9…V11.gs` ir atgriešanās kopijas | tikai `Code.gs` |
+| `server/apps-script/` | `Code.gs` ir jaunākā versija; `Code-V9…V12.gs`; publiskajā serverī ir V12, V13 pagaidām tikai testa vidē ir atgriešanās kopijas | tikai `Code.gs` |
 | `baseline/routecheck/` | Iesaldēts RouteCheck, no kura būve veido rīkus | **nē** |
 | `tests/`, `test-env/`, `production/` | Testi, testa vide, publicēšana | jā |
 | Sakne (`index.html`, `routecards/`, `family.js` u. c.) | V5.13.3 būve vecajai adresei, atgriešanās ceļš | **nē** ([RELEASE.md](docs/RELEASE.md)) |
@@ -65,7 +65,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 | Tēma | Tests |
 |---|---|
 | Serveris un drošība | `apps-script.cjs`, `server-grading.cjs`, `v5124-security.cjs`, `v5120-flow.cjs`, `v5131-auto.cjs` |
-| Licences kartīte | `licence.cjs` (kopīgā būve; serveris ir imitēts, īstais ar saviem testiem ir privātajā repozitorijā, `licences/`) |
+| Licences kartīte | `licence.cjs`, `demo.cjs` (demonstrācija), `beta-entry.cjs` (testa vides durvis) (kopīgā būve; serveris ir imitēts, īstais ar saviem testiem ir privātajā repozitorijā, `licences/`) |
 | Sinhronizācija | `sync-merge.cjs` (bez pārlūka), `sync-devices.cjs`, `drive-sync.cjs`, `notices-devices.cjs`, `sync-modules.cjs` (būve ar visiem moduļiem), `drive-space.cjs` (testa un publiskās vides nodalīšana; [GOOGLE-SYNC](docs/GOOGLE-SYNC.md)) |
 | Rezultāti un kopsavilkums | `result-status.cjs`, `v51210-flow.cjs`, `v5116-flow.cjs`, `v5117-flow.cjs` |
 | Paziņojumi un iesniegumi | `v5127-notices.cjs`, `intake-recovery.cjs`, `v5129-flow.cjs` |
