@@ -7,9 +7,9 @@ Datums: 2027-01-02. **Izstrādāts zarā, pārbaudīts pārlūkā un izvietots a
 | | |
 |---|---|
 | Zars | `claude/project-thread-kjxsnr`, melnraksta [PR 98](https://github.com/cadet-tools/RouteMaster/pull/98) uz RouteGo zaru |
-| Fiksētā bāze | RouteGo `claude/project-thread-ul0i95`, commit `ab74537`; kopīgā daļa pārņemta kā faili no `51bcbf0` (PR 94 šis darbs nemaina) |
-| Dzinējs | 0.41.1, SHA-256 `7976dc8b…645556`, virtual-compass-v2 `0b9115e`; iepriekšējais 0.32.0 ir `engine.lock.json` laukā `previous` |
-| Kopīgā būve | `integration/2027-01` `1110967` (5.19.682), dzinējs 0.43.0. Šī zara `240776c` tur vēl jāpārņem Studio. Šajā zarā dzinējs paliek 0.41.1; saderība ar 0.43.0 ir pārbaudīta (6. sadaļa) |
+| Fiksētā bāze | RouteGo `claude/project-thread-ul0i95`, commit `ab74537`; kopīgā daļa pārņemta kā faili no `13df598` (PR 94 šis darbs nemaina) |
+| Dzinējs | **0.43.0**, SHA-256 `3bf7b7bd…ba15ce`, virtual-compass-v2 `8b222a7` (tas pats, kas RouteGo un kopīgajā zarā); iepriekšējais 0.41.1 ir `engine.lock.json` laukā `previous` |
+| Kopīgā būve | `integration/2027-01`, dzinējs 0.43.0; to maina tikai Studio. Šī zara `66cf7f0` un RouteGo `13df598` tur vēl jāpārņem |
 | Testa adrese | <https://routeplay-tests.cadet-latvia.workers.dev>, īpašnieka atļauja 2026-12-29, piekļuves frāze kā citām testa vidēm ([TEST-ENV.md](TEST-ENV.md)) |
 | Pārņemšana | Kārtība un piekļuves: [HANDOVER.md](HANDOVER.md); kartīte: [`handover/routeplay.json`](../handover/routeplay.json) |
 | Aprobācijas punkti | [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100), P01 līdz P04 |
@@ -47,7 +47,7 @@ Laiku skaita telefons, un tas **nav drošs avots**. Kad ir internets, lapa pie s
 | Vieta | Kas tur ir |
 |---|---|
 | `apps/play/` | Lapa, skati, `compass.js` (tikai sensors), `calculators.js`, `action.js`, zīmes priekšlikums `brand/` |
-| `apps/route-tools/` | `calc.js` un `calculators.js` bez izmaiņām no RouteTools `9a83d8e`; labo tikai RouteTools |
+| `apps/route-tools/` | `calc.js` un `calculators.js` kā `integration/2027-01` `b518695`; labo tikai RouteTools |
 | `apps/go/run/session.js` | Kopīgā izpilde RouteGo un RoutePlay: glabāšana, atzīmes, GPS, karte, nodošana. Tāpat `map-link.js`. **`apps/go` īpašnieks ir RouteGo**; šeit to nelabo, bet pārņem |
 | `apps/go/model.js`, `store.js` | `v` 2 lauki, neto laiks, posmi, darbības, pulksteņa pārbaude |
 | `apps/go/analysis.js`, `leader.js` | Posmi, vietas, CSV; vadītāja ekrāni |
@@ -61,7 +61,7 @@ Pārņemtais ar avotiem: [ROUTE-TAKEOVER.md](ROUTE-TAKEOVER.md), 5. sadaļa. Dat
 
 - Saistītus ierakstus raksta tikai caur `routeGoStore.atomic(localStorage, view => …)`: saglabājas visi vai neviens.
 - Paraugu lapā kļūda pasaka, kas noticis, ka nekas nav mainīts, un kas aizņem vietu; poga kļūst par «Mēģināt vēlreiz».
-- Dalībniekam pirms starta pārbauda, vai ir vieta 40 000 zīmēm un vai karte tiešām saglabāta. Ja vieta beidzas distancē, atzīme paliek atvērtajā lapā, un pulksteņa joslā ir «Saglabāt vēlreiz». Ja lapu tad aizver, atzīme pazūd; par to brīdina.
+- Dalībniekam pirms starta pārbauda, vai ir vieta 40 000 zīmēm un vai karte tiešām saglabāta. Ja vieta beidzas distancē, atzīme paliek atvērtajā lapā, un pulksteņa joslā ir «Saglabāt vēlreiz». Distances ieraksta kopija ir arī IndexedDB (`route-go-run`, rakstīta uzreiz diskā): no tās atzīme atgriežas pēc aizvērtas lapas, pārlūka avārijas vai tukšas baterijas.
 
 **Darbības saskarne.** RoutePlay no avota prasa tikai `find(id, revision)`, kas dod uzdevumu bez atbildes, un atdod `{stopId, id, revision, try, startedSec, elapsedSec, status, answer}`. Kad būs RouteAction, nomaina avotu `apps/play/action.js` beigās un vērtētāju vadītāja pusē.
 
@@ -71,7 +71,7 @@ Pārņemtais ar avotiem: [ROUTE-TAKEOVER.md](ROUTE-TAKEOVER.md), 5. sadaļa. Dat
 
 ## 5. Palaišana
 
-Dzinēju uzbūvē no privātā repozitorija commit `0b9115e` ([HANDOVER.md](HANDOVER.md), «Tukša mašīna»). RoutePlay vajag savu būves mainīgo:
+Dzinēju uzbūvē no privātā repozitorija commit `8b222a7` ([HANDOVER.md](HANDOVER.md), «Tukša mašīna»). RoutePlay vajag savu būves mainīgo:
 
 ```bash
 ROUTE_MAP=1 ROUTE_PLAY_DEMO=1 ROUTE_MAP_ENGINE=<engine.js> node scripts/build-test-site.mjs /tmp/s/RouteMaster
@@ -82,6 +82,37 @@ node tests/play-flow.cjs http://127.0.0.1:3036/RouteMaster/
 Atver `http://127.0.0.1:3036/RouteMaster/routeplay/demo/` un nospied «Sagatavot paraugus». Ir trīs distances: pilnā ar visām iespējām un četriem izdomātiem rezultātiem, rogainings komandai un agrākā RouteGo distance. Simulētais GPS ir tikai šajā būvē, tikai pēc ķekša, un dalībnieka lapā to redz pārtrauktā rāmī. Telefonā pārlūks kameru, GPS un darbu bez interneta dod tikai `https` adresē, tāpēc telefonam ir testa adrese; to pēc katras koda izmaiņas atjauno `routeplay-env.yml`.
 
 ## 6. Izpildītie testi
+
+### Noturības pārbaude pirms beta, 2027-01-02 (viss simulēts, neviena īsta telefona)
+
+Dzinējs 0.43.0, commit `66cf7f0`. Chromium ir Android Chrome un Edge dzinējs, WebKit 26.6 ir Safari dzinējs, Firefox 155. Tie darbojas Linux serverī: ekrāna izmērs un pieskārieni ir atdarināti, GPS mērījumus ieliek tests, tīklu pārtrauc testa serveris.
+
+| Pārbaude | Tests | Chromium | WebKit | Firefox |
+|---|---|---|---|---|
+| Bezsaiste, pārlāde, aizvērta lapa, karte no telefona, KP zīme no kameras jaunā cilnē | `play-resilience` offline | jā | jā | jā |
+| Vājš tīkls: atbilde kavējas vai apraujas vidū | weak | jā | jā | jā |
+| Divas cilnes ar vienu distanci | tabs | jā | jā | jā |
+| Pārlūku nogalina uzreiz pēc atzīmes | killed | jā | jā | jā |
+| Pilna krātuve un aizvērta lapa | space | jā | jā | jā |
+| GPS liegts un atļauts; ±120 m, bez precizitātes, negatīva precizitāte, lēciens | gps | jā | jā | jā |
+| Automātiskā atzīme, ja signāls lēkā ap robežu un pazūd | jitter | jā | jā | jā |
+| Jauna programmas un dzinēja versija distances vidū, tad bezsaiste | update | jā | jā | jā |
+| Zudusi servera atbilde, kļūda, tas pats rezultāts vēl ar kodu: vadītājam viens ieraksts | lost | jā | jā | jā |
+| Iepriekšējās versijas iesākts ieraksts un `v` 1 distance | legacy | jā | jā | jā |
+| 320 × 568 ekrāns: paziņojums, nākamais KP un karte redzami | small | jā | jā | jā |
+| Deviņi distances veidi līdz punktiem vadītājam; sagaidāmais aprēķināts ar roku | `play-types` | jā | jā | jā |
+| `play-checks`, `play-storage`, `play-cycle` | tie paši | jā | jā | jā |
+| `play-flow` | tas pats | jā | nav palaists | jā |
+
+`play-flow` WebKit neiet, jo tur nevar atdarināt kartes lejupielādi no citas vietnes. Distances veidi: brīva secība, secības sods, finišs tikai ar visiem, rogainings ar kavējumu, starts ar zīmi un finišs ar pogu, divi mēģinājumi, starta laika robežas, diskvalifikācija ar slēptu rezultātu, viens punkts divreiz.
+
+**Atrasts un izlabots:** otrās cilnes atzīme tika pārrakstīta; atzīme pazuda pēc avārijas un pēc aizvēršanas ar pilnu krātuvi; GPS pēc atļaujas došanas nesākās no jauna; aprauta atbilde atstāja tukšu lapu; pēc atjaunināšanas distances vidū karte bez interneta neatvērās; «Karte ir telefonā» rādīja arī tad, ja to nevarēja atvērt (Firefox privātais logs); rezultāta sūtīšana pati neatkārtojās, ja serveris klusēja (kopīgā daļa, RouteGo `13df598`). RoutePlay lapā: pēc «Sākt distanci» un atzīmes ekrāns palika pie kājenes, un mazā telefonā nebija redzams nākamais KP un karte.
+
+Visu moduļu testi ar 0.43.0 (`engine.mjs check`, līgums 0.41.1 → 0.43.0): RouteGo 12 no 12 un RoutePlay 7 no 7 ar šo commit; RouteCheck, Studio, RouteCards un RouteWrite izgāja tieši pirms pēdējā `apps/go` labojuma.
+
+Atkārtot: `TEST_BROWSER=webkit node tests/play-resilience.cjs <vietne>` un `node tests/play-browsers.cjs webkit <vietne>`. Tos pēc izvietošanas palaiž arī `routeplay-env.yml` darbs `browsers`.
+
+### Agrāk
 
 2026-12-30, Chromium, īstais dzinējs 0.41.1, servera kopija atmiņā, izdomāti dati: `node scripts/engine.mjs check <0.41.1> --current <0.32.0>`.
 
@@ -117,12 +148,18 @@ RouteMaster pilnais komplekts (`run.cjs`, `module-flow`) šajā zarā nav palais
 
 ## 7. Praktiski nav pārbaudīts
 
+Viss zemāk vajadzīgs ar īstu ierīci; 6. sadaļas simulācijas to neaizstāj.
+
 - Android Chrome un iPhone Safari: kamera, GPS, kompass, darbs bez interneta, sākuma ekrāns, vibrācija, skaņa.
 - GPS precizitāte un automātiskā atzīme dabā; akumulators garā distancē.
 - Īsta Google Drive un Dropbox saite. Ja krātuve lapai neļauj nolasīt failu, vadītājs to redz jau saites pārbaudē un dod failu citādi.
 - Divu telefonu un vairāku komandu vienlaicīgs darbs; druka uz papīra.
 
 ## 8. Zināmās robežas
+
+- iPhone Safari var izdzēst vietnes datus, ja to 7 dienas nelieto, un sākuma ekrāna ikonai ir sava krātuve, atsevišķa no Safari. Distanci sāk un pabeidz vienā un tajā pašā vietā; karti ielādē tuvu startam.
+- Privātā logā dati pazūd, kad to aizver. Ja pārlūks neļauj sagatavoties bezsaistei, lapa to pasaka, un karte strādā tikai, kamēr lapa ir vaļā.
+- Ja vadītāja pārlūku nogalina tieši darba saņemšanas brīdī, darbs var pazust no servera; tā ir kopīgā RouteMaster daļa, nodota Studio. Dalībnieka telefonā rezultāts un tā kods paliek.
 
 - Lapas aizvērtā stāvoklī GPS nedarbojas; ceļu neieraksta. Attēli, video un tiešraides izsekošana nav veidoti: vajag īpašnieka lēmumu.
 - Dzinējs (arī 0.43.0) karti ekrānā negriež, tāpēc RoutePlay griež attēlu, un tajā laikā karti nebīda un instrumentus nelieto. Vajadzīga dzinēja funkcija.
@@ -164,8 +201,8 @@ Pirms iziešanas ārā telefonā vienreiz atver testa adresi un ievadi piekļuve
 
 Secību visiem moduļiem nosaka Studio: [INTEGRATION-PLAN](https://github.com/cadet-tools/RouteMaster/blob/claude/project-thread-ahz3y2/docs/INTEGRATION-PLAN.md). Kopīgais zars `integration/2027-01` ar dzinēju 0.43.0 jau ir izveidots; to maina tikai Studio.
 
-1. Labo šajā zarā un Issue 100 nosauc commit; Studio to pārņem. `apps/go` abos zaros ir vienāds (`51bcbf0`). Kopīgajā zarā pieliek izmaiņas, nevis veselus failus: Studio tur ir pievienojis noteikumu `north`. Kods apvienojas bez konfliktiem; konflikti ir tikai `AGENTS.md` un `engine.modules.json`.
-2. Kopīgajā zarā testu saraksti ir `engine.modules/routeplay.json` un `routego.json`: tur jāpieliek `play-storage` un `play-cycle` (`play:url`) un `go-storage` (`map:url`).
+1. Labo šajā zarā un Issue 100 nosauc commit; Studio to pārņem. `apps/go` abos zaros ir vienāds (`13df598`). Kopīgajā zarā pieliek izmaiņas, nevis veselus failus: Studio tur ir pievienojis noteikumu `north`. Kods apvienojas bez konfliktiem; konflikti ir tikai `AGENTS.md` un `engine.modules.json`.
+2. Kopīgajā zarā testu saraksti ir `engine.modules/routeplay.json` un `routego.json`: tur jāpieliek `play-storage`, `play-cycle`, `play-types`, `play-resilience` (`play:url`), `go-storage`, `go-resilience` (`map:url`) un `go-fuzz`.
 3. Atgriešanās: apvienošanas commit atsauc. `v` 1 dati paliek lasāmi. `v` 2 distances agrākā versija neatvērs, bet neizdzēsīs; tāpēc pirms atsaukšanas pabeidz iesāktās.
 
 **Nākamais solis:** īpašnieka aprobācija telefonos (P01 līdz P04).

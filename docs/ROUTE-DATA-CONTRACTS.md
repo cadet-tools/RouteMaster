@@ -137,7 +137,7 @@ Tie paši `go.*` ieraksti ar papildu laukiem. `v` 2 raksta tikai tad, ja kāda j
 | `go.course.stops[]` | `neutralMin` (0), `byMin` (0), `action.must` |
 | `go.task` | `nt` {pietura: neitrālās minūtes}, `lt` {pietura: termiņš}, `ac` {pietura: [uzdevums, redakcija, obligāts 0/1]}, `mp.i` [distances punkts → kartes punkts, −1 nav], `mp.r` {`m`, `a`}: koordinātu noteicēja mēroga noteikums no `reader`, tāds pats kā RouteCards kartītei. Pietura ir kārtas numurs `s` |
 | `go.issue` | `link` {`url`, `key`}: šifrētā kartes faila vieta; `url` drīkst būt tukšs |
-| `go.result` | `visits[].auto`, `actions[].startedSec`, `events[]` ar `k: "time"` un `d` (servera un telefona laika starpība sekundēs) |
+| `go.result` | `visits[].auto`, `actions[].startedSec`, `events[]` ar `k: "time"` un `d` (servera un telefona laika starpība sekundēs). Notikums `k: "clock"` (telefona pulkstenis pagriezts atpakaļ) der arī `v` 1 |
 | `go.results.results[]` | `review` {`stopId`: punkti}: vadītāja vērtējums darbībai |
 | `go.placed.placed` | `got`: kad zīme savākta |
 

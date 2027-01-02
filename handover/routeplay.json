@@ -2,18 +2,18 @@
   "module": "RoutePlay",
   "repository": "cadet-tools/RouteMaster",
   "branch": "claude/project-thread-kjxsnr",
-  "commit": "240776c",
+  "commit": "66cf7f0",
   "pr": "PR 98 (melnraksts uz RouteGo zaru; to neapvieno, kopīgā būve ir integration/2027-01)",
-  "engine": "0.41.1",
+  "engine": "0.43.0",
   "dependsOn": [
-    "RouteGo 51bcbf0 (apps/go, tests/go-*; labo tikai RouteGo zarā)",
+    "RouteGo 13df598 (apps/go, tests/go-*; labo tikai RouteGo zarā)",
     "RouteMap Studio 48006a9 (karšu daļa, engine.mjs)",
-    "RouteTools 9a83d8e (apps/route-tools)",
-    "Dzinējs 0.41.1, virtual-compass-v2 0b9115e"
+    "RouteTools calc.js un calculators.js no integration/2027-01 b518695",
+    "Dzinējs 0.43.0, virtual-compass-v2 8b222a7"
   ],
   "testEnvironment": {
     "url": "https://routeplay-tests.cadet-latvia.workers.dev",
-    "start": "Push šajā zarā: izvieto .github/workflows/routeplay-env.yml pēc moduļu testiem (izmaiņas tikai docs, .md un handover neizvieto). Izvietots 240776c. Kopīgā vide: skat. handover/integration.json zarā integration/2027-01. Paraugi: /RouteMaster/routeplay/demo/. Lokāli: docs/ROUTEPLAY-STATUS.md, 5. sadaļa"
+    "start": "Push šajā zarā: izvieto .github/workflows/routeplay-env.yml pēc moduļu testiem (izmaiņas tikai docs, .md un handover neizvieto). Izvietots 66cf7f0. Kopīgā vide: skat. handover/integration.json zarā integration/2027-01. Paraugi: /RouteMaster/routeplay/demo/. Lokāli: docs/ROUTEPLAY-STATUS.md, 5. sadaļa"
   },
   "access": [
     "Rakstīšana repozitorijā RouteMaster (īpašnieks)",
@@ -24,13 +24,14 @@
   "done": [
     "P1–P6: dalībnieka lapa /routeplay/, darbs bez interneta, karte ar saiti vai failu, kompass, GPS, praktiskie uzdevumi, neto laiks, nodošana, vadītāja rezultāti",
     "Viena distances izpildes loģika ar RouteGo (apps/go/run/session.js), GPS atzīme ar roku vai automātiski",
-    "Dzinējs 0.41.1, telefona kompasa skala no dzinēja, RouteTools kalkulatori",
+    "Dzinējs 0.43.0, telefona kompasa skala no dzinēja, RouteTools kalkulatori",
     "Testa adrese un paraugu lapa",
     "AI-INT-02 un AI-INT-05 (Issue 100): labots RouteGo zarā un pārņemts; datorā iespējamās B07 un B08 pārbaudes ir tests/play-checks.cjs",
-    "Issue 100, QuotaExceededError: paraugi, karte un atzīmes pilnā krātuvē nepazūd un nepaliek pa pusei; testi play-storage un play-cycle; saderība ar dzinēju 0.43.0"
+    "Issue 100, QuotaExceededError: paraugi, karte un atzīmes pilnā krātuvē nepazūd un nepaliek pa pusei; testi play-storage un play-cycle; saderība ar dzinēju 0.43.0",
+    "Noturības pārbaude pirms beta: bezsaiste, avārija, pilna krātuve, GPS, divas cilnes, distances veidi, vecie dati; Chromium, WebKit un Firefox, viss simulēts (STATUS 6. sadaļa)"
   ],
   "open": [
-    "Studio: pārņemt šī zara 240776c un RouteGo 51bcbf0 izmaiņas zarā integration/2027-01 (tur ir 1110967) un engine.modules pielikt play-storage, play-cycle un go-storage",
+    "Studio: pārņemt šī zara 66cf7f0 un RouteGo 13df598 izmaiņas zarā integration/2027-01 un engine.modules pielikt play-storage, play-cycle, play-types, play-resilience, go-storage, go-resilience, go-fuzz",
     "Īpašnieka aprobācija P01–P04, B07 un B08 (Issue 100) ar īstu telefonu un dabā",
     "Īpašnieka lēmumi: RoutePlay zīme, attēli un izsekošana, RouteAction saturs (STATUS 9. sadaļa)",
     "Pārņemšana ar citu GitHub kontu nav mēģināta",
@@ -47,32 +48,22 @@
   ],
   "tests": [
     {
-      "command": "node scripts/engine.mjs check <engine.js> --current <0.32.0 engine.js>",
-      "result": "līgums un visi 63 moduļu testi izgājuši, no tiem go-demo pēc labojuma un write-map-panel atkārtoti",
-      "date": "2026-12-30"
-    },
-    {
-      "command": "play-*, go-* (bez go-demo), family, intake-recovery, sync-merge būvē no integration/2027-01 1110967 ar šī zara 240776c izmaiņām",
-      "result": "17 no 17 ar dzinēju 0.43.0, vietējā kopijā bez RouteDemo tāfeles",
+      "command": "node scripts/engine.mjs check <0.43.0 engine.js> --current <0.41.1 engine.js>",
+      "result": "līgums, RouteGo 12 no 12 un RoutePlay 7 no 7 ar šo commit; pārējo moduļu testi izgāja tieši pirms pēdējā apps/go labojuma",
       "date": "2027-01-02"
     },
     {
-      "command": "Tie paši play-* un go-* testi šajā zarā",
-      "result": "izgāja ar dzinēju 0.41.1",
+      "command": "TEST_BROWSER=webkit|firefox node tests/play-resilience.cjs un node tests/play-browsers.cjs webkit|firefox",
+      "result": "visi iziet Safari dzinējā un Firefox; play-flow WebKit nav palaists",
       "date": "2027-01-02"
     },
     {
       "command": "node scripts/engine.mjs check <engine.js> RoutePlay RouteGo",
       "result": "12 no 12, arī tukšā mapē tikai no GitHub: abi repozitoriji klonēti, dzinējs uzbūvēts ar to pašu SHA-256",
       "date": "2026-12-31"
-    },
-    {
-      "command": "GitHub Actions routeplay-env.yml, 240776c",
-      "result": "pirms izvietošanas RouteGo 10 no 10, RoutePlay 5 no 5, RouteCheck 6 no 6; testa adresē izgāja play-flow, play-checks, play-storage, play-cycle un septiņi go-* testi (53216663681)",
-      "date": "2027-01-02"
     }
   ],
   "next": "Izlasīt Issue 100 jaunākās P01–P04, B07 un B08 piezīmes un izlabot pirmo RoutePlay kļūdu; ja piezīmju nav, pārbaudīt, vai Studio pārņēmis šī zara labojumus",
   "work": "active",
-  "updated": "2027-01-01"
+  "updated": "2027-01-02"
 }

@@ -62,7 +62,7 @@ Dzinējs par moduļiem neko nezina. GPS un tā precizitāte, kompasa sensori, KP
 
 RouteGo un RoutePlay šajā zarā jau lieto šo palaidēju; to testi un būves (`go`, `play`) ir `engine.modules.json`. Telefona kompasa skalu RoutePlay ņem no `mapEngine.compassDial(look)`.
 
-**Versijas commit privātajā repozitorijā:** 0.41.1 ir `0b9115e`. Kontrolsumma ir `engine.lock.json`. Nākamās versijas un to lomu nosaka Studio: jaunākais `docs/ENGINE.md` ir Studio zarā.
+**Versijas commit privātajā repozitorijā:** 0.43.0 ir `8b222a7` (šajā zarā kopš 2027-01-02), 0.41.1 ir `0b9115e`. Kontrolsumma ir `engine.lock.json`. Nākamās versijas un to lomu nosaka Studio: jaunākais `docs/ENGINE.md` ir Studio zarā.
 
 Katrs zars versiju pārņem pats, savā laikā; vecās būves krātuvē paliek, tāpēc citi neapstājas.
 

@@ -1,5 +1,12 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-02 · RoutePlay: noturības un lietojamības pārbaude pirms beta, dzinējs 0.43.0 (RoutePlay zars un testa adrese)
+
+- **Dzinējs** 0.41.1 → 0.43.0, tas pats commit kā RouteGo un kopīgajā zarā. Karte griežas pret režģa ziemeļiem pareizi; aprēķini ir tikai dzinējā.
+- **Izlabots** (kopīgā daļa no RouteGo `13df598`): atzīmes nepazūd pēc avārijas, otrā cilnē un pilnā krātuvē; GPS pēc atļaujas; aprauts tīkls; karte pēc atjaunināšanas; rezultātu sūta atkārtoti. RoutePlay: pēc starta un atzīmes ekrāns rāda paziņojumu un nākamo KP arī mazā telefonā.
+- **Jauni testi**: `play-resilience` (11 gadījumi), `play-types` (9 distances veidi), `play-browsers` (esošie testi Safari dzinējā un Firefox).
+- **Nav pārbaudīts**: īsts Android un iPhone, GPS, kompass un automātiskā atzīme dabā. Viss iepriekšējais ir simulēts; tabula [ROUTEPLAY-STATUS.md](ROUTEPLAY-STATUS.md) 6. sadaļā.
+
 ## 2027-01-02 · RoutePlay: pilna krātuve un pilnais cikls (RoutePlay zars un testa adrese)
 
 - **Kļūda**: ja pārlūka krātuve ir pilna, «Sagatavot paraugus» apstājās ar `QuotaExceededError`, poga palika neaktīva, un iepriekšējie paraugi jau bija izdzēsti. Tagad saglabājas viss vai nekas, kļūda ir saprotama, un darbību var atkārtot.
