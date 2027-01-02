@@ -2,7 +2,7 @@
   "module": "Kopīgā integrācija",
   "repository": "cadet-tools/RouteMaster",
   "branch": "integration/2027-01",
-  "commit": "97e5c07",
+  "commit": "2ef02da",
   "pr": "nav; `main` ir atsevišķs īpašnieka lēmums",
   "engine": "0.43.0",
   "dependsOn": [
@@ -56,7 +56,7 @@
     },
     {
       "command": "gh workflow run routecheck-baseline.yml --ref integration/2027-01 -f suite=full",
-      "result": "visi darbi izdevās, 0b12d17; pēc tā mainīts tikai tests sync-modules un dokumenti (https://github.com/cadet-tools/RouteMaster/actions/runs/53222788104)",
+      "result": "visi darbi izdevās, 2ef02da (https://github.com/cadet-tools/RouteMaster/actions/runs/53271294870)",
       "date": "2027-01-02"
     },
     {
