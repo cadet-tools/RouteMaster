@@ -7,6 +7,7 @@ const { createServer, runAlone } = require('./remote-server.cjs');
 
 // Google sign-in and the Drive app folder of one account, shared by both devices.
 function createDrive() {
+    let last = 0;
     const files = new Map(), headers = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,PATCH,DELETE,OPTIONS', 'access-control-allow-headers': '*' };
     return {
         files,
@@ -18,14 +19,20 @@ function createDrive() {
                 const json = data => route.fulfill({ headers, json: data });
                 if (method === 'OPTIONS') return route.fulfill({ headers, status: 204 });
                 if (id === 'userinfo') return json({ sub: 'test-id', email: 'test@example.invalid' });
+                // A folder is made without contents; only the appDataFolder of this one account exists.
+                if (method === 'POST' && !/multipart/.test(req.headers()['content-type'])) { const key = String(++last), meta = req.postDataJSON(); files.set(key, { id: key, ...meta, version: 1, body: Buffer.alloc(0) }); return json({ id: key }); }
+                if (method === 'DELETE') { files.delete(id); return route.fulfill({ headers, status: 204 }); }
                 if (method === 'POST') {
                     const part = req.postDataBuffer().toString('latin1').split('--' + req.headers()['content-type'].split('boundary=')[1]);
-                    const key = String(files.size + 1), after = text => text.slice(text.indexOf('\r\n\r\n') + 4);
-                    files.set(key, { id: key, name: JSON.parse(after(part[1])).name, version: 1, body: Buffer.from(after(part[2]).slice(0, -2), 'latin1') });
+                    const key = String(++last), after = text => text.slice(text.indexOf('\r\n\r\n') + 4);
+                    files.set(key, { id: key, ...JSON.parse(after(part[1])), version: 1, body: Buffer.from(after(part[2]).slice(0, -2), 'latin1') });
                     return json({ id: key });
                 }
                 if (method === 'PATCH') { const f = files.get(id); f.body = req.postDataBuffer(); f.version++; return json({ id }); }
-                if (id === 'files') return json({ files: [...files.values()].map(({ id, name, version }) => ({ id, name, version })) });
+                if (id === 'files') {
+                    const start = /name contains '([^']+)'/.exec(url.searchParams.get('q'))[1], parents = /parents/.test(url.searchParams.get('fields'));
+                    return json({ files: [...files.values()].filter(f => f.name.startsWith(start)).map(f => ({ id: f.id, name: f.name, version: f.version, ...(parents && { parents: f.parents }) })) });
+                }
                 return route.fulfill({ headers, body: files.get(id).body, contentType: 'application/octet-stream' });
             });
         }

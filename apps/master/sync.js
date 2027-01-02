@@ -3,7 +3,11 @@
 const routeDrive = (() => {
     const master = document.documentElement.dataset.familyRoot === './';
     const metaKey = 'route-suite:drive:v1', sessionKey = metaKey + ':session', rememberKey = metaKey + ':remember';
-    const api = 'https://www.googleapis.com', prefix = 'RouteMaster-v1-';
+    // A test address with ROUTE_DRIVE_SPACE keeps its copies apart inside the same Google account (docs/GOOGLE-SYNC.md): its own folder and file names.
+    // The public version looks for its exact file names only, so neither side can list, open, replace or delete the other's copies.
+    const api = 'https://www.googleapis.com', space = ROUTE_DRIVE_SPACE && 'RouteMasterTest-' + ROUTE_DRIVE_SPACE + '-';
+    const prefix = (space || 'RouteMaster-') + 'v1-', folder = space + 'folder', ours = name => name.startsWith(prefix) && /^[a-f0-9]{32}$/.test(name.slice(prefix.length));
+    let folders = []; // Ids of the test folder; two devices that start together may each make one, both are read.
     const bytes = s => new TextEncoder().encode(s);
     const encode = a => btoa(String.fromCharCode(...new Uint8Array(a)));
     const decode = s => Uint8Array.from(atob(s),c => c.charCodeAt(0));
@@ -33,7 +37,6 @@ const routeDrive = (() => {
         wait:['Atver RouteMaster un pabeidz rediģēšanu vai skenēšanu, lai saņemtu izmaiņas.','Open RouteMaster and finish editing or scanning to receive changes.'],
         wrong:['Nepareiza parole vai bojāta kopija.','Incorrect password or damaged copy.'],
         newer:['Otrā ierīcē ir jaunāka RouteMaster versija. Atjaunini šo lapu, lai turpinātu. Dati abās ierīcēs ir saglabāti.','The other device has a newer RouteMaster version. Update this page to continue. Data on both devices is kept.'],
-        setup:['Šajā testa adresē Google vēl nav pieslēgts. Turpini lokāli.','Google is not set up at this test address yet. Continue locally.'],
         account:['Šī vide jau piesaistīta citam kontam. Izmanto atsevišķu pārlūka profilu.','This workspace belongs to another account. Use a separate browser profile.'],
         conflict:['Vajadzīga tava izvēle. Izmaiņas abās ierīcēs ir saglabātas.','Your choice is needed. Changes on both devices are kept.'],
         auth:['Neizdevās pieslēgties. Atļauj Google uznirstošo logu un piekļuvi lietotnes datiem.','Sign-in failed. Allow the Google popup and app data permission.'],
@@ -260,7 +263,7 @@ const routeDrive = (() => {
         return {linked:!!m, live:live(s), email:live(s) ? s.email : m?.email || '', name:live(s) ? s.name || '' : ''};
     }
     function preload() {
-        if (!ROUTE_GOOGLE_ID || window.google?.accounts?.oauth2 || document.querySelector('script[data-gsi]')) return;
+        if (window.google?.accounts?.oauth2 || document.querySelector('script[data-gsi]')) return;
         const script = document.createElement('script');
         script.src = 'https://accounts.google.com/gsi/client';
         script.dataset.gsi = '';
@@ -269,6 +272,7 @@ const routeDrive = (() => {
     }
     function panel(t) {
         return `<div id="drive"><p>${t('Savieno savas ierīces ar vienu Google kontu. Visu moduļu vadītāja dati un atslēgas tiks šifrēti un glabāti tavā Drive. Dalībnieku melnraksti paliek ierīcēs.','Use one Google account across devices. The instructor data and keys of all modules are encrypted in your Drive. Participant drafts stay on their devices.')}</p>
+        ${space && `<p class="notice" id="drive-space">${t('Testa vide: šeit ir sava Drive kopija. Ar publisko RouteMaster tā nesajaucas arī tajā pašā Google kontā.','Test environment: it has its own Drive copy. It never mixes with the public RouteMaster, even in the same Google account.')}</p>`}
         <strong></strong><output aria-live="polite"></output>
         <button id="drive-connect" type="button" class="primary">Google Drive</button>
         <div id="drive-password"><label>${t('Sinhronizācijas parole (vismaz 12 rakstzīmes)','Sync password (12 characters minimum)')}<input type="password" autocomplete="new-password" id="drive-secret" name="route-sync-secret"></label>
@@ -299,16 +303,18 @@ const routeDrive = (() => {
         return res;
     }
     async function list(s) {
-        const files = [];
+        const found = [];
         let pageToken;
         do {
-            const query = new URLSearchParams({spaces:'appDataFolder',q:"trashed = false and name contains '"+prefix+"'",fields:'nextPageToken,incompleteSearch,files(id,name,version)',pageSize:'100'});
+            const query = new URLSearchParams({spaces:'appDataFolder',q:"trashed = false and name contains '"+(space || prefix)+"'",fields:'nextPageToken,incompleteSearch,files(id,name,version'+(space && ',parents')+')',pageSize:'100'});
             if (pageToken) query.set('pageToken',pageToken);
             const page = await (await request(s,'/drive/v3/files?'+query)).json();
             if (page.incompleteSearch || !Array.isArray(page.files)) fail('error');
-            files.push(...page.files.filter(f => /^RouteMaster-v1-[a-f0-9]{32}$/.test(f.name)));
+            found.push(...page.files);
             pageToken = page.nextPageToken;
         } while (pageToken);
+        folders = space ? found.filter(f => f.name === folder).map(f => f.id).sort() : [];
+        const files = found.filter(f => ours(f.name) && (!space || f.parents?.some(id => folders.includes(id)))).map(({id,name,version}) => ({id,name,version}));
         return files.sort((a,b) => a.id.localeCompare(b.id));
     }
     const read = async (s,f) => new Uint8Array(await (await request(s,'/drive/v3/files/'+encodeURIComponent(f.id)+'?alt=media')).arrayBuffer());
@@ -340,8 +346,11 @@ const routeDrive = (() => {
         if (own.length) {
             await request(s,'/upload/drive/v3/files/'+encodeURIComponent(own[0].id)+'?uploadType=media',{method:'PATCH',body:payload});
         } else {
+            if (space && !folders.length) folders = [(await (await request(s,'/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({name:folder,mimeType:'application/vnd.google-apps.folder',parents:['appDataFolder']})})).json()).id];
+            if (space && !folders[0]) fail('error');
             const b = 'rm'+crypto.randomUUID().replaceAll('-','');
-            const body = new Blob(['--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',JSON.stringify({name,parents:['appDataFolder']}),'\r\n--'+b+'\r\nContent-Type: application/octet-stream\r\n\r\n',payload,'\r\n--'+b+'--\r\n'],{type:'multipart/related; boundary='+b});
+            const body = new Blob(['--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',JSON.stringify({name,parents:[space ? folders[0] : 'appDataFolder']}),'\r\n--'+b+'\r\nContent-Type: application/octet-stream\r\n\r\n',payload,'\r\n--'+b+'--\r\n'],{type:'multipart/related; boundary='+b});
             await request(s,'/upload/drive/v3/files?uploadType=multipart',{method:'POST',body});
         }
     }
@@ -478,7 +487,6 @@ const routeDrive = (() => {
         if (capture() !== final) fail('wait');
     }
     async function connect() {
-        if (!ROUTE_GOOGLE_ID) fail('setup');
         if (!window.google?.accounts?.oauth2) {
             await new Promise((resolve,reject) => {
                 document.querySelector('script[data-gsi]')?.remove();
@@ -661,5 +669,5 @@ const routeDrive = (() => {
         };
         return navigator.locks ? navigator.locks.request(metaKey,run) : run();
     }
-    return {available:!!ROUTE_GOOGLE_ID,start,panel,paint,run,account,preload,entryChoice,chooseEntry,clearEntry,entered,returnTarget,cloudState,eraseCloud,forget};
+    return {start,panel,paint,run,account,preload,entryChoice,chooseEntry,clearEntry,entered,returnTarget,cloudState,eraseCloud,forget};
 })();

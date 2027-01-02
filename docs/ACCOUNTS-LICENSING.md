@@ -2,7 +2,7 @@
 
 2027-01-01. **Statuss: PROJEKTS, nekas nav ieviests.** Licences netiek pārbaudītas, un neviena funkcija nav ierobežota. Ieviešanu sāk tikai pēc īpašnieka atbildēm 13. sadaļā. Aizstāj 2026-12-18 plānu (Git vēsturē).
 
-Pamats ir DRAYRAY pieeja (DrayRay `docs/CLOUDFLARE_D1.md`, zars `claude/project-thread-i44km8`, lēmumi L40 un L42): **Cloudflare Worker + D1**, Google identitāte, parakstīta apliecība darbam bezsaistē, darba dati lietotāja Drive. DRAYRAY serveris arī vēl nav uzbūvēts, tāpēc tagad ir īstais brīdis vienoties par kopīgu pamatu.
+**Īpašnieka lēmums (2027-01-02):** RouteMaster un DRAYRAY ir pilnīgi neatkarīgi produkti. RouteMaster ir savs Worker, sava D1 datubāze, sava licencēšana un savs administratora panelis. Arhitektūras principi ir tie paši (**Cloudflare Worker + D1**, Google identitāte, parakstīta apliecība darbam bezsaistē, darba dati lietotāja Drive), bet kopīga koda, datubāzes, atslēgu vai izvietošanas nav.
 
 ## 1. Principi
 
@@ -27,27 +27,26 @@ flowchart LR
 
 | Daļa | Kas tā ir |
 |---|---|
-| Worker | `cadet-licences-test` un `cadet-licences`, atsevišķi no lapu Workers: lapas izvietošana licences neskar |
-| D1 | `cadet-licences-test` un `cadet-licences`, jurisdikcija `eu`; numurētas migrācijas |
-| Identitāte | Google ID marķieris. Worker pats pārbauda parakstu, `iss`, `aud` (atļauto klientu saraksts pa produktiem) un termiņu. Lietotāju pazīst pēc `sub`, nevis e-pasta |
+| Worker | `routemaster-licences-test` un `routemaster-licences`, atsevišķi no lapu Workers: lapas izvietošana licences neskar |
+| D1 | `routemaster-licences-test` un `routemaster-licences`, jurisdikcija `eu`; numurētas migrācijas |
+| Identitāte | Google ID marķieris. Worker pats pārbauda parakstu, `iss`, `aud` (tikai RouteMaster klienti) un termiņu. Lietotāju pazīst pēc `sub`, nevis e-pasta |
 | Sesija | Worker izsniegts marķieris, 1 stunda, tikai atmiņā |
-| Apliecība | RS256 (kā DRAYRAY), ar `kid` atslēgu maiņai. Privātā atslēga ir tikai Worker noslēpums |
+| Apliecība | RS256, ar `kid` atslēgu maiņai. Privātā atslēga ir tikai Worker noslēpums |
 | Panelis | Atsevišķa lapa tajā pašā Worker; tiesības nosaka serveris |
 
 ## 3. Datu modelis
 
 | Tabula | Galvenie lauki | Noteikums |
 |---|---|---|
-| `users` | `id`, `google_sub` (unikāls), `email`, `created_at`, `last_seen`, `blocked_at` | viens cilvēks abos produktos |
+| `users` | `id`, `google_sub` (unikāls), `email`, `created_at`, `last_seen`, `blocked_at` | viens cilvēks, viens konts |
 | `orgs` | `id`, `name`, `reg_no`, `contact_email`, `status` | |
 | `org_members` | `org_id`, `user_id`, `role` | `owner`, `admin`, `leader`; vismaz viens `owner` |
 | `org_invites` | `org_id`, `email`, `role`, `token_hash`, `expires_at`, `used_by` | vienreizējs; e-pasta domēns vien tiesības nedod |
-| `products` | `id`, `name`, `google_client_ids` | `routemaster`, `drayray` |
-| `plans`, `plan_features` | `product_id`, `plan`, `feature`, `limit_value` | **funkciju sadalījumu maina datos, nevis kodā** |
-| `licences` | `id`, `product_id`, `plan`, `user_id` **vai** `org_id`, `seats`, `kind`, `starts_at`, `ends_at`, `revoked_at`, `note` | `kind`: `paid`, `free`, `discount`, `trial` |
+| `plans`, `plan_features` | `plan`, `feature`, `limit_value` | **funkciju sadalījumu maina datos, nevis kodā** |
+| `licences` | `id`, `plan`, `user_id` **vai** `org_id`, `seats`, `kind`, `starts_at`, `ends_at`, `revoked_at`, `note` | `kind`: `paid`, `free`, `discount`, `trial` |
 | `seats` | `licence_id`, `user_id`, `assigned_at`, `released_at` | aktīvās vietas nepārsniedz `seats`; pārbauda vienā transakcijā |
 | `codes` | `code_hash`, licences nosacījumi, `expires_at`, `used_by`, `used_at` | vienreizējs; glabā tikai jaucējvērtību |
-| `trials` | `product_id`, `user_id`/`org_id`, `started_at`, `ends_at`, `events` | viens izmēģinājums kontam; der termiņš (RouteMaster) vai skaits (DRAYRAY) |
+| `trials` | `user_id`/`org_id`, `started_at`, `ends_at` | viens izmēģinājums kontam |
 | `audit` | kas, ko, kad, iepriekš un tagad | tikai pievieno, nelabo |
 
 **Stāvokli nerēķina ar roku ievadītā laukā**, bet no datumiem: atsaukta → vēl nav sākusies → aktīva → pēctermiņš → beigusies. Ja der vairākas licences, spēkā ir augstākais plāns.
@@ -63,7 +62,7 @@ flowchart LR
 | Vietas maiņa | Organizācijas administrators atbrīvo un piešķir; iepriekšējais vadītājs patur savus datus |
 | Beigas | Brīdinājums 30, 7 un 1 dienu iepriekš, tad pēctermiņš, tad bezmaksas plāns |
 
-Norēķini ir ārpus sistēmas: sākumā rēķins un administratora atzīme, kā DRAYRAY. Automātiska pārdošana ir vēlāks, atsevišķs lēmums.
+Norēķini ir ārpus sistēmas: sākumā rēķins un administratora atzīme. Automātiska pārdošana ir vēlāks, atsevišķs lēmums.
 
 ## 5. Bezmaksas un maksas funkcijas
 
@@ -109,7 +108,7 @@ Apliecība: `{iss, aud:"routemaster", sub, org, plan, features, licence, iat, ex
 
 ## 8. Administratora panelis
 
-- **CADET administrators** (serverī noteikts Google `sub` saraksts): lietotāji un organizācijas ar meklēšanu, licences (izsniegt, pagarināt, anulēt ar iemeslu, atzīmēt apmaksātu), kodi, izmēģinājumi, plānu funkcijas, žurnāls. Produkta filtrs: RouteMaster, DRAYRAY.
+- **CADET administrators** (serverī noteikts Google `sub` saraksts): lietotāji un organizācijas ar meklēšanu, licences (izsniegt, pagarināt, anulēt ar iemeslu, atzīmēt apmaksātu), kodi, izmēģinājumi, plānu funkcijas, žurnāls.
 - **Organizācijas administrators** (RouteMaster iestatījumos): savi vadītāji, uzaicinājumi, vietas, termiņš. Vadītāju darba datus neredz.
 - Latviski un angliski, datorā un telefonā. Anulēšanai un vietu samazināšanai ir apstiprinājums.
 
@@ -127,24 +126,26 @@ API: `POST /v1/session`, `GET /v1/me`, `POST /v1/certificate`, `/v1/trial`, `/v1
 
 | | Tests | Produkcija |
 |---|---|---|
-| Worker, D1 | `cadet-licences-test` | `cadet-licences` |
-| Google klients | `RouteMaster TEST` ([GOOGLE-SYNC](GOOGLE-SYNC.md)) | publiskais RouteMaster klients |
+| Worker, D1 | `routemaster-licences-test` | `routemaster-licences` |
+| Google klients | tas pats RouteMaster klients; testa Worker pieņem tikai testa adresi | tas pats; pieņem tikai publisko adresi |
 | Parakstīšanas atslēga | sava; produkcija to nepieņem | sava |
 | Izvietošana | no integrācijas zara | tikai ar īpašnieka atļauju |
 | Slēdzis `ENFORCE` | var ieslēgt pārbaudei | izslēgts līdz īpašnieka vārdam |
 
-DRAYRAY dokumentos kontam ir Workers Paid (5 USD mēnesī); tajā ietilpst 25 miljardi lasītu un 50 miljoni rakstītu rindu un 5 GB ([cenas](https://developers.cloudflare.com/d1/platform/pricing/)). Šim apjomam papildu izmaksas nav gaidāmas.
+Cloudflare Workers Paid ir 5 USD mēnesī kontam; tajā ietilpst 25 miljardi lasītu un 50 miljoni rakstītu rindu un 5 GB ([cenas](https://developers.cloudflare.com/d1/platform/pricing/)). Šim apjomam papildu izmaksas nav gaidāmas.
 
-## 11. Vienota pārvaldība ar DRAYRAY
+## 11. Neatkarība no DRAYRAY
 
-**Ieteikums: viens licenču serveris abiem produktiem**, ar lauku `product_id`. Google `sub` vienam cilvēkam ir vienāds visos Google projektos, tāpēc konts ir kopīgs arī tad, ja produktiem ir atsevišķi klienti. Licences, plāni un apliecības (`aud`) paliek atsevišķas: RouteMaster licence neatver DRAYRAY.
+| Daļa | RouteMaster |
+|---|---|
+| Kods, izvietošana, versijas | savs; DRAYRAY kodu neimportē un neizsauc |
+| Worker, D1, noslēpumi, parakstīšanas atslēga | savi, arī tad, ja abi produkti ir vienā Cloudflare kontā |
+| Google klients, lietotāji, organizācijas, licences, plāni | savi; viena produkta licence otrā neko nenozīmē |
+| Panelis | savs, tikai RouteMaster datiem |
 
-| Variants | Plusi | Mīnusi |
-|---|---|---|
-| **A. Viens serveris (ieteikts)** | viens panelis, konts un organizācija; vienreiz būvē un uztur | jāvienojas ar DRAYRAY aģentu pirms būves; kopīgs kritiens (mazina apliecība bezsaistei) |
-| B. Divi serveri, vienāda uzbūve | neatkarīgi grafiki | divi paneļi; vēlāk jāapvieno konti |
+Viena produkta kļūda, apturēšana vai pārbūve otru neskar.
 
-DRAYRAY plāna tabulas (`users`, `licences`, `codes`, `trials`, `audit`) ietilpst 3. sadaļas modelī; klāt nāk `product_id`, organizācijas un plāni. DRAYRAY repozitorijā nekas nav mainīts.
+**Nākotnes iespēja, tagad neko nebūvē.** Ja vajadzēs kopīgu administrēšanu, to var uzlikt virsū: atsevišķs panelis izsauc katra produkta administratora API ar katra produkta savām tiesībām. Tam pietiek, ka RouteMaster API ir ar versiju (`/v1/admin/…`) un dokumentēts. Datubāzes un licences paliek katram savas.
 
 ## 12. Ieviešana pēc apstiprināšanas
 
@@ -161,10 +162,9 @@ Atgriešanās: `ENFORCE` izslēgšana atver visas funkcijas bez jaunas lapas ver
 
 ## 13. Jāizlemj īpašniekam
 
-1. Viens licenču serveris ar DRAYRAY (ieteikts) vai atsevišķi?
-2. Vai 5. sadaļas funkciju sadalījums der? Īpaši: vai Drive sinhronizācija, kas šodien ir bez maksas, drīkst kļūt par Basic funkciju, vai paliek bez maksas?
-3. Izmēģinājums: 30 dienas ar visām Premium funkcijām (ieteikts)?
-4. Organizācija: tikai Premium Plus, vai arī mazāka organizācijas licence? DRAYRAY pirmajā versijā ir tikai personīgas licences (L35).
-5. Termiņi un cenas; vai ir vajadzīga beztermiņa licence?
-6. Licenču servera kods: privātā repozitorijā (ieteikts) vai publiskajā?
-7. Pārejas periods esošajiem lietotājiem: 90 dienas (ieteikts)?
+1. Vai 5. sadaļas funkciju sadalījums der? Īpaši: vai Drive sinhronizācija, kas šodien ir bez maksas, drīkst kļūt par Basic funkciju, vai paliek bez maksas?
+2. Izmēģinājums: 30 dienas ar visām Premium funkcijām (ieteikts)?
+3. Organizācija: tikai Premium Plus, vai arī mazāka organizācijas licence?
+4. Termiņi un cenas; vai ir vajadzīga beztermiņa licence?
+5. Licenču servera kods: privātā repozitorijā (ieteikts) vai publiskajā?
+6. Pārejas periods esošajiem lietotājiem: 90 dienas (ieteikts)?

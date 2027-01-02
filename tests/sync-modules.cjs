@@ -11,7 +11,7 @@ module.exports = async ({ browser, site, older = process.argv[3] }) => {
     const errors = [], contexts = [], server = createServer();
     const device = async (drive, options) => {
         const ctx = await browser.newContext({ locale: 'lv-LV', serviceWorkers: 'block', ...options }); contexts.push(ctx); ctx.setDefaultTimeout(15000);
-        await ctx.route(url => !['127.0.0.1', 'localhost'].includes(url.hostname) && /^http/.test(url.protocol), route => route.request().resourceType() === 'image'
+        await ctx.route(url => !['127.0.0.1', 'localhost', new URL(site).hostname].includes(url.hostname) && /^http/.test(url.protocol), route => route.request().resourceType() === 'image'
             ? route.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>' }) : route.abort());
         await drive.mock(ctx); await server.mock(ctx); await ctx.addInitScript(() => { try { localStorage.setItem('route-suite:v1:mail-offer', '1'); } catch { } });
         const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message)); return page;

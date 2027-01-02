@@ -19,8 +19,8 @@ function legacyPanel() {
         <h3 class="mt">${en ? 'From the old RouteCheck Google Drive copy' : 'No vecās RouteCheck Google Drive kopijas'}</h3>
         <p class="muted">${en ? 'Sign in with the Google account used in RouteCheck and enter the old RouteCheck sync password. The copy is read and decrypted in this browser; it is not changed in Drive.' :
         'Pieslēdzies ar Google kontu, ko lietoji RouteCheck, un ievadi veco RouteCheck sinhronizācijas paroli. Kopiju nolasa un atšifrē šajā pārlūkā; Drive tā netiek mainīta.'}</p>
-        <label>${en ? 'Old RouteCheck sync password' : 'Vecā RouteCheck sinhronizācijas parole'}<input type="password" id="legacy-drive-password" autocomplete="off"></label>
-        <button type="button" class="primary" id="legacy-drive">${en ? 'Load from Google Drive' : 'Ielādēt no Google Drive'}</button>
+        ${ROUTE_DRIVE_SPACE ? `<p class="notice">${en ? 'Off in this test environment: that copy holds real data.' : 'Šajā testa vidē izslēgts: tajā kopijā ir īstie dati.'}</p>` : `<label>${en ? 'Old RouteCheck sync password' : 'Vecā RouteCheck sinhronizācijas parole'}<input type="password" id="legacy-drive-password" autocomplete="off"></label>
+        <button type="button" class="primary" id="legacy-drive">${en ? 'Load from Google Drive' : 'Ielādēt no Google Drive'}</button>`}
         <p id="legacy-status" role="status"></p></section>`;
 }
 
@@ -28,7 +28,7 @@ function legacyPanel() {
 const legacyDrive = (() => {
     const scope = 'openid email https://www.googleapis.com/auth/drive.appdata', api = 'https://www.googleapis.com';
     function preload() {
-        if (!ROUTE_GOOGLE_ID) return;
+        if (ROUTE_DRIVE_SPACE) return;
         if (window.google?.accounts?.oauth2 || document.querySelector('script[data-gsi]')) return;
         const script = document.createElement('script');
         script.src = 'https://accounts.google.com/gsi/client';
@@ -44,7 +44,6 @@ const legacyDrive = (() => {
     // Must start inside the click: popups opened later are blocked.
     function requestToken() {
         const en = uiLanguage === 'en';
-        if (!ROUTE_GOOGLE_ID) throw Error(en ? 'Google is not set up at this test address yet.' : 'Šajā testa adresē Google vēl nav pieslēgts.');
         if (!window.google?.accounts?.oauth2) { preload(); throw Error(en ? 'Google sign-in is still loading. Press the button again.' : 'Google pieteikšanās vēl ielādējas. Spied pogu vēlreiz.'); }
         return new Promise((resolve,reject) => {
             const error = () => reject(Error(en ? 'Sign-in failed. Allow the Google popup and app data permission.' : 'Neizdevās pieslēgties. Atļauj Google uznirstošo logu un piekļuvi lietotnes datiem.'));

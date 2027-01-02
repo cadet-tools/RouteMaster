@@ -1303,11 +1303,10 @@ function startMaster() {
             <h1 id="entry-title">${t('Pieteikšanās RouteMaster','Sign in to RouteMaster')}</h1>
             <p class="muted mt-s">${t('Pieslēdzies ar Google vai turpini vietējā darba vidē.','Sign in with Google or continue in the local workspace.')}${routeDrive.returnTarget() ? ' ' + t('Pēc tam atvērsies','Then you will return to') + ' ' + (routeDrive.returnTarget().includes('/routecards/') ? 'RouteCards' : 'RouteCheck') + '.' : ''}</p>
             <div class="workspace-entry-actions" id="entry-actions">
-                <button type="button" class="primary" id="entry-google" ${routeDrive.available ? '' : 'disabled'}>${routeFamily.icon('cloud')}${t('Pieslēgties ar Google','Sign in with Google')}</button>
+                <button type="button" class="primary" id="entry-google">${routeFamily.icon('cloud')}${t('Pieslēgties ar Google','Sign in with Google')}</button>
                 <button type="button" id="entry-local">${t('Turpināt lokāli','Continue locally')}</button>
                 ${acc.linked && acc.email ? `<button type="button" class="ghost" id="entry-recent">${t('Atvērt pēdējo Google darba vidi','Open last Google workspace')}<small>${escape(acc.email)}</small></button>` : ''}
             </div>
-            ${routeDrive.available ? '' : `<p class="hint" id="entry-setup">${t('Šajā testa adresē Google vēl nav pieslēgts. Turpini lokāli.','Google is not set up at this test address yet. Continue locally.')}</p>`}
             <div id="entry-drive" hidden>${routeDrive.panel(t)}</div>
             <label class="check workspace-entry-remember"><input id="entry-remember" type="checkbox" ${chosen?.remember ? 'checked' : ''}>${t('Atcerēties manu izvēli','Remember my choice')}</label>
             ${(chosen || acc.live) && !routeDrive.returnTarget() ? `<a class="button ghost" href="#overview">${t('Atpakaļ','Back')}</a>` : ''}
