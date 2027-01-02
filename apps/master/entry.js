@@ -346,7 +346,7 @@ function startMaster() {
         const recent = m.works.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 8);
         const reviewOf = row => toolPath('routecheck', row.activity, row.group, row.assignment.task, 'overview') + '&view=review';
         const counts = {RouteCards: m.cards.length + ' ' + t('kartītes','cards'), RouteCheck: m.works.length + ' ' + t('darbi','works'), RouteWrite: live.length + ' ' + t('aktīvi uzdevumi','live tasks')};
-        return (routeGuide.hello() || '') + routeGuide.card() + looseNote(m) +
+        return (typeof routeLicenceCard === 'undefined' ? '' : routeLicenceCard.notice()) + (routeGuide.hello() || '') + routeGuide.card() + looseNote(m) +
             `<section class="hero"><div class="row"><span class="chip ${acc.live ? 'ok' : ''}">${acc.live ? 'Google · ' + escape(acc.email) : t('Lokāli šajā pārlūkā','Local in this browser')}</span><span class="chip">RouteMaster V${ROUTE_FAMILY_VERSION}</span></div>
                 <h1 class="mt-s">${t('Darba pārskats','Workspace overview')}</h1>
                 <p class="meta">${profile ? escape(profile) + ' · ' : ''}${data.activities.length} ${t('aktivitātes','activities')} · ${data.groups.length} ${t('grupas','groups')} · ${m.cards.length} ${t('kartītes','cards')}</p>
@@ -683,7 +683,7 @@ function startMaster() {
                 ['Dalībnieka melnraksts paliek dalībnieka telefonā. Darbs vadītājam tiek nodots šifrētā QR kodā vai saitē.','A participant draft stays on the participant phone. Work reaches the instructor in an encrypted QR code or link.'],
                 ['Rezerves kopijas (.routebackup) tiek saglabātas tur, kur tu tās lejupielādē.','Backups (.routebackup) are stored wherever you download them.']
             ])) +
-            (typeof routeLicence === 'undefined' ? '' : section(t('Licenču serveris (testa vide)','Licence server (test environment)'), ul([
+            (typeof routeLicenceCard === 'undefined' ? '' : section(t('Licenču serveris (testa vide)','Licence server (test environment)'), ul([
                 ['Ja iestatījumos pieslēdzies sadaļā «Licence», serveris glabā Google konta ID, e-pastu, izmēģinājuma un licences termiņus, pēdējās pieslēgšanās laiku un izmaiņu žurnālu. Dalībnieku, karšu, uzdevumu un rezultātu tur nav.','If you sign in under “Licence” in the settings, the server keeps the Google account ID, e-mail, trial and licence dates, the time of the last sign-in and a log of changes. It has no participants, maps, tasks or results.']
             ]))) +
             // V5.11.7: what the CADET.LV server (Google Apps Script) receives and keeps.
@@ -1362,7 +1362,7 @@ function startMaster() {
                 `<form id="master-profile"><label>${t('Vārds un uzvārds', 'Full name')}<input name="name" maxlength="60" value="${escape(profile)}"></label>${saveButton()}</form>` +
                 (acc.live ? `<p class="hint">${t('Google konts','Google account')}: <b>${escape(acc.email)}</b></p>` : '') +
                 (acc.name && acc.name !== profile.trim() ? `<div class="tools"><button type="button" class="ghost" id="profile-google" data-name="${escape(acc.name)}">${t('Izmantot vārdu no Google','Use name from Google')}: ${escape(acc.name)}</button></div>` : '')) +
-            (typeof routeLicence === 'undefined' ? '' : section(t('Licence', 'Licence'), routeLicence.card(), 'licence')) +
+            (typeof routeLicenceCard === 'undefined' ? '' : section(t('Licence', 'Licence'), routeLicenceCard.card(), 'licence')) +
             desktopNoticeSection() +
             section(t('Izskats un valoda', 'Appearance and language'), `<div class="tools">
                 <label>${t('Valoda', 'Language')}<select id="language-pref"><option value="lv" ${!en ? 'selected' : ''}>Latviešu</option><option value="en" ${en ? 'selected' : ''}>English</option></select></label></div>
@@ -1630,6 +1630,8 @@ function startMaster() {
             })();
             return;
         }
+        // Only a new activity asks the licence; groups, people and changes never do.
+        if (['quick-card', 'activity'].includes(form.id) && window.routeLicence && !routeLicence.may('activity.new')) return;
         const values = new FormData(form);
         const name = values.get('name')?.trim().slice(0, 120);
         const group = values.get('group') || '';

@@ -18,6 +18,7 @@ const release = '5.19.0';
 // The online test environment (test-env/, docs/TEST-ENV.md): its own server on the same address and a version that grows
 // with every build, because pages and service workers take new files only for a new version.
 const testSite = process.env.ROUTE_TEST_SITE === '1';
+const licences = testSite && ['1', 'enforce'].includes(process.env.ROUTE_LICENCES) ? process.env.ROUTE_LICENCES : '';
 const version = testSite && process.env.ROUTE_BUILD_VERSION || release;
 if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error('Version must be MAJOR.MINOR.PATCH: ' + version);
 // RouteMap preparation (docs/MAP-INTEGRATION.md): off unless ROUTE_MAP=1. Without it the build has no map scripts,
@@ -319,8 +320,19 @@ async function addFamily(dir, brand, tool) {
     }
 }
 
+// The leader's licence (docs/ACCOUNTS-LICENSING.md), only in a test site that asks for it: ROUTE_LICENCES=1 shows the state, «enforce» also asks
+// before new work. The pages of participants, the tools, the demonstration board and the learning topics never have it.
+async function addLicence(dir, before) {
+    const name = dir === target ? '' : relative(target, dir);
+    if (!licences || !['', 'routecards', 'routecheck', 'routemap', 'routego', 'routelab-lead'].includes(name)) return;
+    // Where the offline copy of RouteCards and RouteCheck keeps its scripts.
+    const file = ['routecards', 'routecheck'].includes(name) ? 'js/core/licence.js' : 'licence.js';
+    await writeFile(join(dir, file), replace(await readFile(new URL('apps/licence/licence.js', root), 'utf8'), 'false /* ROUTE_LICENCE_ENFORCE */', String(licences === 'enforce')));
+    await edit(dir, 'index.html', html => replace(html, before, '<script src="' + file + '?v=' + version + '" data-home="' + (!name ? './' : file === 'licence.js' ? '../' : '../../../') + '"' + (name ? '' : ' defer') + '></script>\n' + before));
+}
 // The guide (docs/USER-GUIDE.md) for the instructor tools, never for RouteWrite. It needs family.js, so it comes right after it.
 async function addGuide(dir, before) {
+    await addLicence(dir, before);
     for (const name of ['content.js', 'guide.js', 'guide.css']) await cp(new URL('apps/guide/' + name, root), join(dir, name.replace('content', 'guide-content')));
     if (guideModules.length) await edit(dir, 'guide-content.js', code => replace(code, 'const built = [];', 'const built = ' + JSON.stringify(guideModules) + ';'));
     await edit(dir, 'index.html', html => replace(replace(html, '</head>', '<link rel="stylesheet" href="guide.css?v=' + version + '"></head>'), before,
@@ -474,8 +486,8 @@ async function specialize(dir, tool, brand) {
 await mkdir(target, { recursive: true });
 if ((await readdir(target)).length) throw Error('Izvades mapei jābūt tukšai: ' + target);
 await cp(new URL('apps/master/', root), target, { recursive: true });
-// The licence card (docs/ACCOUNTS-LICENSING.md) is only in a test site that asks for it; it limits nothing.
-const licenceCode = testSite && process.env.ROUTE_LICENCES === '1' ? '\n' + await readFile(new URL('apps/licence/card.js', root), 'utf8') : '';
+// The licence card (docs/ACCOUNTS-LICENSING.md) is only in a test site that asks for it.
+const licenceCode = licences ? '\n' + await readFile(new URL('apps/licence/card.js', root), 'utf8') : '';
 await writeFile(join(target,'sync.js'),syncCode + licenceCode);
 if (routeMap) {
     await edit(target, 'backup.js', code => mapCode + goCode + (goCode && goMaster) + (lab ? patch.backup(code, labRecords) : code));

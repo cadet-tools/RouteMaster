@@ -16,6 +16,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const say = (text, bad = false) => { clearTimeout(hide); status.textContent = text; status.classList.toggle('bad', bad); if (text && !bad) hide = setTimeout(() => { status.textContent = ''; }, 6000); };
     // Kartes kļūdām ir savs teksts; rādām to, nevis savu vispārīgo.
     const explain = e => e?.code ? model.explain(e, en()) === model.explain({ code: 'invalid' }, en()) && e.code !== 'invalid' ? e.message : model.explain(e, en()) : e?.message || String(e);
+    // New work and issuing ask the licence (apps/licence/licence.js); without that file everything is allowed.
+    const allowed = feature => !window.routeLicence || routeLicence.may(feature);
     const attempt = async (work, done = '') => { try { const value = await work(); if (done) say(done); return { value }; } catch (e) { if (!e?.code) console.error(e); say(explain(e), true); return null; } };
     const go = hash => { const next = '#' + hash; if (location.hash === next) draw(); else location.hash = next; };
     const when = value => new Intl.DateTimeFormat(en() ? 'en-GB' : 'lv-LV', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
@@ -59,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return h('section', { class: 'card go-course', 'data-course': c.id }, h('h2', {}, h('a', { href: '#' + c.id }, c.name)),
             h('div', { class: 'row' }, chip(words(model.MODE[c.rules.mode])), chip(controls(c)), chip(t('Izdota: ', 'Issued: ') + issues.length), results > 0 && chip(t('Rezultāti: ', 'Results: ') + results, 'ok')),
             h('div', { class: 'row go-actions' }, archived ? [button(t('Atjaunot', 'Restore'), () => { store.setStatus(c.id, 'active'); draw(); }), button(t('Dzēst', 'Delete'), remove, 'ghost', { disabled: results > 0, title: results ? model.explain({ code: 'has-results' }, en()) : '' })]
-                : [link(t('Atvērt', 'Open'), '#' + c.id, 'btn primary'), button(t('Kopēt', 'Copy'), () => ask({ title: t('Distances kopija', 'Copy of the course'), text: t('Kopijai būs savi KP kodi, tāpēc tai jādrukā savas zīmes.', 'The copy gets its own control codes, so it needs its own printed signs.'), value: (c.name + t(' (kopija)', ' (copy)')).slice(0, 120), ok: t('Kopēt', 'Copy'), run: name => go(store.duplicate(c.id, name).id) })),
+                : [link(t('Atvērt', 'Open'), '#' + c.id, 'btn primary'), button(t('Kopēt', 'Copy'), () => allowed('go.new') && ask({ title: t('Distances kopija', 'Copy of the course'), text: t('Kopijai būs savi KP kodi, tāpēc tai jādrukā savas zīmes.', 'The copy gets its own control codes, so it needs its own printed signs.'), value: (c.name + t(' (kopija)', ' (copy)')).slice(0, 120), ok: t('Kopēt', 'Copy'), run: name => go(store.duplicate(c.id, name).id) })),
                     button(t('Arhivēt', 'Archive'), () => { store.setStatus(c.id, 'archived'); draw(); say(t('Distance ir arhīvā.', 'The course is in the archive.')); }, 'ghost')]));
     }
 
@@ -67,7 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const publishedNow = (project, from = maps) => from.versions(project.id).find(v => v.projectRevision === project.revision) || from.publish(project.id);
     function choose([projectId, routeId]) {
         const all = maps.list().filter(e => e.state === 'ok' && e.value.status === 'active').map(e => e.value).filter(p => !projectId || p.id === projectId);
-        const create = (project, route) => ask({ title: t('Jauna distance', 'New course'), value: route.name && !/^(Maršruts|Route) \d+$/.test(route.name) ? route.name : project.name, ok: t('Izveidot', 'Create'),
+        const create = (project, route) => allowed('go.new') && ask({ title: t('Jauna distance', 'New course'), value: route.name && !/^(Maršruts|Route) \d+$/.test(route.name) ? route.name : project.name, ok: t('Izveidot', 'Create'),
             run: async name => {
                 // Kartes versija un distance kopā: ja vietas pietiek tikai vienai, nepaliek neviena.
                 const course = await routeGoStore.atomic(localStorage, view => routeGoStore.create(view).add(model.newCourse({ name, published: publishedNow(project, routeMapStore.create({ storage: view })), routeId: route.id, now: new Date().toISOString() })));
@@ -258,6 +260,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const map = published(c.map.publishedMapId), wrong = model.problems(c, map?.snapshot), all = contexts();
         let chosen = context ? context.activity + '/' + context.group : '', remote = routeInbox.ready();
         const make = button(t('Izdot jaunu versiju', 'Issue a new version'), async () => {
+            if (!allowed('go.issue')) return;
             make.disabled = true;
             const done = await attempt(async () => {
                 const [activity, group] = chosen.split('/'), places = !model.usesGps(c) ? null : Object.fromEntries(map.snapshot.points.filter(p => c.stops.some(s => s.pointId === p.id)).map(p => [p.id, mapEngine.placeToLatLng(map.snapshot, p.pos)]));

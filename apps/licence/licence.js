@@ -1,0 +1,95 @@
+// The leader's licence on this device (docs/ACCOUNTS-LICENSING.md, sections 5 and 6). Only in a test build that asks for it (ROUTE_LICENCES).
+// Every leader tool asks here, in one place, before it MAKES new work or ISSUES it: `routeLicence.may('map.new')`. Everything else never asks:
+// opening, receiving, grading, exporting, Drive, backups. The participant pages do not load this file at all.
+// This is a fair door, not a lock: the page runs in the leader's own browser. What the server gives out is checked by the server.
+window.routeLicence = (() => {
+    // Only this device: not in Drive, backups, tasks or links.
+    const key = 'route-suite:license:v1', startKey = 'route-suite:license:start', api = '/licences/v1/', DAY = 864e5;
+    // People who worked with RouteMaster before the licences keep everything until this day (the same date is in the licence server).
+    const TRANSITION = Date.UTC(2027, 3, 3), ENFORCE = false /* ROUTE_LICENCE_ENFORCE */;
+    const home = new URL(document.currentScript.dataset.home || './', document.currentScript.src).href;
+    const json = text => { try { return JSON.parse(text); } catch { return null; } }, read = k => { try { return json(localStorage.getItem(k)); } catch { return null; } };
+    const en = () => localStorage.getItem('route-suite:v1:ui-language') === 'en', tr = (lv, english) => en() ? english : lv;
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+    const day = s => { const d = new Date(s * 1000), two = n => String(n).padStart(2, '0'); return [two(d.getDate()), two(d.getMonth() + 1), d.getFullYear()].join(en() ? '/' : '.'); };
+    const bytes = text => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), part = text => JSON.parse(new TextDecoder().decode(bytes(text)));
+    const rsa = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
+    const signed = async (certificate, jwk) => { try { const [head, body, signature] = certificate.split('.'); return part(head).kid === jwk.kid && await crypto.subtle.verify(rsa, await crypto.subtle.importKey('jwk', jwk, rsa, false, ['verify']), bytes(signature), new TextEncoder().encode(head + '.' + body)); } catch { return false; } };
+
+    // Work that was here before this file first ran. Asked once, so new work does not count as old.
+    const had = () => { try { return Object.keys(localStorage).some(k => /^route-suite:v1:(map|map-pub|go-course|lab-lead):/.test(k) || k === 'route-suite:v1:master' && ['activities', 'groups', 'people'].some(x => read(k)?.[x]?.length) || /^routemaster:route(cards|check):.*workspace$/.test(k) && Object.values(read(k)?.tasks || {}).some(x => x?.published)); } catch { return false; } };
+    let start = read(startKey); if (!start || typeof start.existing !== 'boolean') { start = { existing: Date.now() < TRANSITION && had(), at: Date.now() }; try { localStorage.setItem(startKey, JSON.stringify(start)); } catch { } }
+
+    let forged = false;
+    const saved = () => { const v = read(key); return v && v.claims && typeof v.certificate === 'string' && v.jwk ? v : null; };
+    // A clock that was turned back does not make a licence longer.
+    const clock = v => Math.max(Date.now(), (v?.seen || 0) - DAY);
+    const check = () => { const v = saved(); if (!v) return; if (Date.now() > (v.seen || 0) + 6e5) try { localStorage.setItem(key, JSON.stringify({ ...v, seen: Date.now() })); } catch { } signed(v.certificate, v.jwk).then(ok => { const now = saved(); if (now?.certificate === v.certificate) { let same = false; try { same = JSON.stringify(part(v.certificate.split('.')[1])) === JSON.stringify(v.claims); } catch { } forged = !(ok && same); if (forged) changed(); } }); };
+    const listeners = [], changed = () => listeners.forEach(f => f());
+
+    // kind: licence, trial, transition (everything works); demo, ended (own data only); check (the certificate is too old or not real)
+    function state() {
+        if (window.ROUTE_BETA) return ROUTE_BETA.ended ? { kind: 'ended', beta: true, full: false, ends: null } : { kind: 'beta', full: true, ends: ROUTE_BETA.ends ? Math.floor(ROUTE_BETA.ends / 1000) : null };
+        const v = saved();
+        if (!v) return start.existing && Date.now() < TRANSITION ? { kind: 'transition', full: true, ends: TRANSITION / 1000 } : { kind: 'demo', full: false, ends: null };
+        const c = v.claims, now = clock(v) / 1000, base = { email: v.email, ends: c.ends ?? null, checked: v.checked, can_try: c.can_try === true };
+        if (forged || v.refused) return { ...base, kind: 'check', full: false };
+        if (!['licence', 'trial', 'transition'].includes(c.state)) return { ...base, kind: c.state === 'ended' ? 'ended' : 'demo', full: false };
+        if (c.ends !== null && now >= (c.grace_until ?? c.ends)) return { ...base, kind: 'ended', full: false };
+        if (now >= c.exp) return { ...base, kind: 'check', full: false };
+        return { ...base, kind: c.state, full: true, grace: c.ends !== null && now >= c.ends, grace_until: c.grace_until ?? c.ends };
+    }
+    // One licence opens the whole family today. A smaller plan would be another list in the same place of the certificate.
+    const allows = feature => { const s = state(); return !ENFORCE || s.full && (() => { const list = window.ROUTE_BETA ? ['*'] : saved()?.claims.features || ['*']; return list.includes('*') || list.includes(feature); })(); };
+    const may = feature => { if (allows(feature)) return true; ask(); return false; };
+
+    async function request(path, body, token = '') {
+        let r, out; try { r = await fetch(api + path, { method: body ? 'POST' : 'GET', cache: 'no-store', headers: { ...(token && { authorization: 'Bearer ' + token }) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(15000) }); out = await r.json(); } catch { throw Error('offline'); }
+        if (!r.ok) throw Error(out.error || 'server');
+        return out;
+    }
+    // Only a certificate that the licence server signed for RouteMaster is kept.
+    async function keep(certificate, email) {
+        const { kid } = part(certificate.split('.')[0]), jwk = (await request('keys')).keys.find(k => k.kid === kid);
+        if (!jwk || !await signed(certificate, jwk)) throw Error('server');
+        const claims = part(certificate.split('.')[1]); if (claims.aud !== 'routemaster') throw Error('server');
+        forged = false; localStorage.setItem(key, JSON.stringify({ certificate, claims, jwk, email, checked: Date.now(), seen: Date.now() })); changed();
+    }
+    // Once a day the kept certificate is exchanged for a new one without a question; a server fault never means «no licence».
+    async function renew(now = false) {
+        const v = saved(); if (!v || !now && (!navigator.onLine || Date.now() - v.checked < DAY)) return;
+        try { await keep((await request('renew', { certificate: v.certificate })).certificate, v.email); }
+        // The server says that this certificate is not its own or is too old: sign in once more. Nothing else is touched.
+        catch (error) { if (error.message === 'sign-in' && saved()?.certificate === v.certificate) { localStorage.setItem(key, JSON.stringify({ ...v, refused: true })); changed(); } if (now) throw error; }
+    }
+    const forget = () => { localStorage.removeItem(key); forged = false; changed(); };
+
+    // Short words for every state; the settings page and the question use the same ones.
+    function words(s = state()) {
+        if (s.kind === 'beta') return [tr('Beta testētājs', 'Beta tester'), tr('Visas funkcijas tavos moduļos', 'All functions in your modules') + (s.ends ? tr(' līdz ', ' until ') + day(s.ends) : '') + '.'];
+        if (s.kind === 'check') return [tr('Licence jāpārbauda', 'Licence check needed'), tr('Pieslēdzies internetam un pārbaudi licenci.', 'Connect to the internet and check the licence.')];
+        if (s.kind === 'licence') return s.grace ? [tr('Licence · pēctermiņš', 'Licence · extra days'), tr('Beidzās ', 'Ended ') + day(s.ends) + tr('. Viss vēl strādā līdz ', '. Everything still works until ') + day(s.grace_until) + '.'] : [tr('Licence', 'Licence'), s.ends === null ? tr('Beztermiņa.', 'No end.') : tr('Derīga līdz ', 'Valid until ') + day(s.ends) + '.'];
+        if (s.kind === 'trial') return [tr('Izmēģinājums', 'Trial'), tr('Visas funkcijas līdz ', 'All functions until ') + day(s.ends) + '.'];
+        if (s.kind === 'transition') return [tr('Pārejas periods', 'Transition period'), tr('Tu lietoji RouteMaster jau iepriekš, tāpēc visas funkcijas strādā līdz ', 'You used RouteMaster before, so all functions work until ') + day(s.ends) + '.'];
+        if (s.kind === 'ended') return [s.beta ? tr('Beta piekļuve beigusies', 'Beta access ended') : tr('Licence beigusies', 'Licence ended'), tr('Tavi dati, eksports, sinhronizācija un jau izdotie uzdevumi paliek pieejami. Jaunu darbu izveidot un izdot nevar.', 'Your data, export, sync and work already issued stay available. New work cannot be made or issued.')];
+        return [tr('Demonstrācija', 'Demo'), s.email ? tr('Šim kontam vēl nav izmēģinājuma vai licences.', 'This account has no trial or licence yet.') : tr('Pieslēdzies ar Google, lai sāktu 30 dienu izmēģinājumu vai redzētu savu licenci.', 'Sign in with Google to start the 30-day trial or see your licence.')];
+    }
+    const link = (path, text, primary) => `<a class="button btn${primary ? ' primary' : ''}" href="${esc(new URL(path, home))}">${text}</a>`;
+    // The question before new work. Nothing that is already open is lost: the page stays as it is.
+    function ask() {
+        document.querySelector('dialog.route-licence')?.remove();
+        const s = state(), [title, line] = words(s), box = document.createElement('dialog'); box.className = 'route-licence'; box.setAttribute('aria-labelledby', 'route-licence-title');
+        const trial = s.kind === 'demo' || s.can_try;
+        box.innerHTML = `<h2 id="route-licence-title">${s.kind === 'demo' ? tr('Savam darbam vajag izmēģinājumu vai licenci', 'Your own work needs a trial or a licence') : esc(title)}</h2><p>${esc(line)}</p>${s.kind === 'demo' ? `<p>${tr('Izmēģinājums ir bez maksas un ar visām funkcijām. Saņemt darbus, vērtēt un eksportēt var arī bez tā.', 'The trial is free and has every function. Receiving work, grading and exporting work without it too.')}</p>` : ''}<p role="status"></p>
+            <div class="row tools">${s.kind === 'check' ? `<button type="button" class="btn primary" data-check>${tr('Pārbaudīt tagad', 'Check now')}</button>` : ''}${link('#settings', trial ? tr('Sākt izmēģinājumu', 'Start the trial') : tr('Atvērt licenci', 'Open the licence'), s.kind !== 'check')}${s.kind === 'demo' ? link('demo/', tr('Skatīt demonstrāciju', 'See the demo')) : ''}<button type="button" class="btn" data-close>${tr('Aizvērt', 'Close')}</button></div>`;
+        box.querySelector('[data-close]').onclick = () => box.close(); box.onclose = () => box.remove();
+        const now = box.querySelector('[data-check]'); if (now) now.onclick = async () => { now.disabled = true; try { await renew(true); box.close(); } catch (error) { box.querySelector('[role=status]').textContent = error.message === 'sign-in' ? tr('Pieslēdzies vēlreiz iestatījumos.', 'Sign in again in the settings.') : tr('Licenču serveris neatbild. Mēģini vēlāk.', 'The licence server does not answer. Try later.'); now.disabled = false; } };
+        document.body.append(box); box.showModal();
+    }
+    const style = document.createElement('style');
+    style.textContent = 'dialog.route-licence{max-width:min(30rem,calc(100vw - 2rem));box-sizing:border-box;margin:auto;padding:1.25rem;border:1px solid var(--line,#8886);border-radius:12px;background:var(--card,var(--panel,var(--surface,Canvas)));color:var(--ink,var(--text,CanvasText))}dialog.route-licence::backdrop{background:#0008}dialog.route-licence h2{margin:0 0 .5rem;font-size:1.15rem}dialog.route-licence p{margin:.5rem 0}dialog.route-licence .row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}dialog.route-licence .primary{background:var(--accent,#2e6b45);border-color:transparent;color:var(--accent-ink,#fff)}dialog.route-licence [role=status]:empty{display:none}.licence-list{display:grid;gap:.25rem;margin:0}.licence-list>div{display:flex;flex-wrap:wrap;gap:0 .75rem}.licence-list dt{color:var(--muted,inherit);min-width:9rem}.licence-list dd{margin:0;overflow-wrap:anywhere}';
+    document.head.append(style);
+    check(); setTimeout(renew, 3000); setInterval(() => { check(); renew(); }, 36e5);
+    addEventListener('storage', event => { if (event.key === key) { forged = false; check(); changed(); } });
+    return { state, allows, may, words, request, keep, renew, forget, day, esc, tr, enforced: ENFORCE, existing: () => start.existing, onchange: f => listeners.push(f) };
+})();

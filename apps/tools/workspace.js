@@ -2349,3 +2349,16 @@ addEventListener('DOMContentLoaded', () => {
     };
     new MutationObserver(() => requestAnimationFrame(paint)).observe(document.body, { childList: true, subtree: true });
 });
+
+// The licence (apps/licence/licence.js): a new card, a new session and a first publication ask it. An already issued task, its time,
+// received work, grading and copies never do. The last wrapper, so the question comes before anything is prepared or sent.
+addEventListener('DOMContentLoaded', () => setTimeout(() => {
+    if (!toolCards || !window.routeLicence || typeof publish !== 'function') return;
+    const refused = () => Error(routeLicence.words()[1]), basePublish = publish, baseStart = startSession;
+    publish = async (...args) => { if (!publicTask && !previewMode && !routeLicence.may('card.issue')) throw refused(); return await basePublish(...args); };
+    startSession = async (...args) => { if (!publicTask && !routeLicence.may('card.issue')) throw refused(); return await baseStart(...args); };
+}));
+if (toolCards) document.addEventListener('click', event => {
+    const target = event.target.closest?.('[data-a="newTask"],[data-a="dupTask"],[data-a="newGroup"],[data-a="nextGroup"]');
+    if (target && window.routeLicence && !routeLicence.may('card.new')) { event.preventDefault(); event.stopImmediatePropagation(); }
+}, true);
