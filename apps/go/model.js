@@ -294,7 +294,11 @@ const routeGoModel = (() => {
     // ---- Izpilde. `run` ir ierīcē saglabātais mēģinājums; `mark` neko nesaglabā, tikai pasaka, kas notika.
     const newRun = (task, who, now) => ({ schema: 'go.run', v: 1, task: task.id, attempt: newId('try'), pid: newCode(5), name: who.name.trim().slice(0, 60), members: (who.members || []).map(x => x.trim().slice(0, 60)).filter(Boolean).slice(0, 20),
         started: 0, finishSec: null, status: 'ready', visits: [], events: [], created: now, sent: null });
-    const seconds = (run, now) => Math.max(0, Math.round((now - run.started) / 1000));
+    // Telefona pulksteni distances laikā var pārbīdīt (arī pats telefons, kad atrod tīklu): laiks paliek robežās, ko pieņem `validateResult`,
+    // un nekad neiet atpakaļ aiz jau ierakstītas atzīmes.
+    const seconds = (run, now) => Math.min(1e7, Math.max(0, Math.round((now - run.started) / 1000)));
+    const since = (run, now) => Math.max(seconds(run, now), run.visits.at(-1)?.elapsedSec || 0);
+    const behind = (run, now) => now < run.started + (run.visits.at(-1)?.elapsedSec || 0) * 1000 - 1500;
     // Neitrālais posms (piemēram, pāreja pār ceļu): laiku no šīs atzīmes līdz nākamajai neskaita, bet ne vairāk kā vadītājs atļāvis.
     // To rēķina no atzīmēm, tāpēc dalībnieks pulksteni pats apturēt nevar. `limitOf(stopId)` ir atļautās minūtes.
     function neutralSec(visits, limitOf, until) {
@@ -314,7 +318,7 @@ const routeGoModel = (() => {
     const taskLimit = (task, key) => stopId => task[key]?.[task.s.findIndex(s => s[0] === stopId)] || 0;
     /** Dalībnieka pulkstenis: kopējais, neitrālais un neto laiks; `left` ir vēl atlikušais neitrālais laiks šajā posmā. */
     function clock(task, run, now) {
-        const gross = run.status === 'done' ? run.finishSec : seconds(run, now), neutral = neutralSec(run.visits, taskLimit(task, 'nt'), gross), last = run.visits.at(-1);
+        const gross = run.status === 'done' ? run.finishSec : since(run, now), neutral = neutralSec(run.visits, taskLimit(task, 'nt'), gross), last = run.visits.at(-1);
         const max = last && run.status === 'running' ? taskLimit(task, 'nt')(last.stopId) * 60 : 0;
         return { gross, neutral, net: gross - neutral, left: Math.max(0, max - (gross - (last?.elapsedSec || 0))) };
     }
@@ -328,7 +332,8 @@ const routeGoModel = (() => {
     const missing = (task, run) => { const seen = visited(run); return task.s.map((s, i) => i).filter(i => task.s[i][2] === 1 && !seen.has(task.s[i][0])); };
     // Kas noteikti vajadzīgs: rogainingā tikai obligātie, citos veidos visi.
     const required = (task, run) => missing(task, run).filter(i => task.r.mode !== 'score' || task.s[i][6]);
-    function log(run, now, k, point) { if (run.events.length < MAX_EVENTS) run.events.push({ t: run.started ? seconds(run, now) : 0, k, ...(point >= 0 && { p: point }) }); }
+    // «Beidza agrāk» ietekmē vērtējumu, tāpēc tam vieta ir vienmēr.
+    function log(run, now, k, point) { if (k === 'retired' && run.events.length >= MAX_EVENTS) run.events.pop(); if (run.events.length < MAX_EVENTS) run.events.push({ t: run.started ? seconds(run, now) : 0, k, ...(point >= 0 && { p: point }) }); }
     /**
      * Atzīme punktā `point` (indekss `task.p`). Atbilde: { ok, code, index }.
      * `auto`: ieskaitīts pēc GPS bez pogas (tikai, ja vadītājs to atļāvis). action: finišam trūkst obligātās darbības pie pieturas `index`.
@@ -340,7 +345,8 @@ const routeGoModel = (() => {
         if (run.status === 'done') return answer(false, 'over');
         if (method === 'code' && !task.r.codeOk) return answer(false, 'no-code');
         const add = i => {
-            const visit = { stopId: task.s[i][0], elapsedSec: seconds(run, now), method, ...(proof && { proof }), ...(method === 'gps' && { distanceM: Math.round(distance), accuracyM: Math.round(accuracy), ...(auto && { auto: true }) }) };
+            if (behind(run, now)) log(run, now, 'clock');
+            const visit = { stopId: task.s[i][0], elapsedSec: since(run, now), method, ...(proof && { proof }), ...(method === 'gps' && { distanceM: Math.round(distance), accuracyM: Math.round(accuracy), ...(auto && { auto: true }) }) };
             run.visits.push(visit);
         };
         if (!started) {
@@ -386,7 +392,7 @@ const routeGoModel = (() => {
     function closeAction(run, action, { status, answer }, now) {
         if (run.status !== 'running') return null;
         const entry = beginAction(run, action, now);
-        Object.assign(entry, { status, answer: String(answer).slice(0, 500), elapsedSec: seconds(run, now) });
+        Object.assign(entry, { status, answer: String(answer).slice(0, 500), elapsedSec: Math.max(seconds(run, now), entry.startedSec || 0) });
         return entry;
     }
     // Servera laika nobīde pret telefona pulksteni (sekundēs). Ja tā distances laikā mainās, telefona pulkstenis ir pārbīdīts.
@@ -394,8 +400,10 @@ const routeGoModel = (() => {
     // Beigt bez finiša zīmes: ar pogu, ja tā atļauts, vai izstājoties.
     function stop(task, run, now, retired) {
         if (run.status !== 'running') return;
-        if (retired) log(run, now, 'retired'); else run.visits.push({ stopId: task.s.at(-1)[0], elapsedSec: seconds(run, now), method: 'button' });
-        run.finishSec = seconds(run, now); run.status = 'done';
+        if (behind(run, now)) log(run, now, 'clock');
+        const end = since(run, now);
+        if (retired) log(run, now, 'retired'); else run.visits.push({ stopId: task.s.at(-1)[0], elapsedSec: end, method: 'button' });
+        run.finishSec = end; run.status = 'done';
     }
     async function pointOf(task, { token, code }) {
         const key = token ? 'q' : 'c', hash = token ? await tokenHash(task.cid, token) : await codeHash(task.cid, code);
@@ -408,7 +416,8 @@ const routeGoModel = (() => {
     }
     /** Vai GPS mērījums ļauj piedāvāt atzīmi. Neko neieskaita: to apstiprina dalībnieks. code: ok, weak, far. */
     function near(task, run, fix, only = () => true) {
-        if (!(fix?.accuracy <= task.r.accuracyM)) return { code: 'weak', accuracy: fix?.accuracy ?? null };
+        // Negatīva precizitāte nozīmē, ka vieta nav zināma.
+        if (![fix?.lat, fix?.lng, fix?.accuracy].every(Number.isFinite) || fix.accuracy < 0 || fix.accuracy > task.r.accuracyM) return { code: 'weak', accuracy: fix?.accuracy ?? null };
         const seen = visited(run), next = nextIndex(task, run);
         const all = task.s.map((s, i) => i).filter(i => run.status === 'running' ? !seen.has(task.s[i][0]) && (next < 0 || i === next || task.s[i][2] === 2 || task.r.wrongOrder === 'penalty') : i === 0).filter(i => taskCheck(task, task.s[i]) !== 'qr' && only(i))
             .map(index => ({ index, point: task.s[index][1], distance: distance([fix.lat, fix.lng], task.p[task.s[index][1]].g) })).sort((a, b) => a.distance - b.distance || a.index - b.index);
@@ -417,6 +426,7 @@ const routeGoModel = (() => {
     }
     /**
      * Automātiskā GPS atzīme (`autoGps`): trīs derīgi mērījumi pēc kārtas vismaz 6 sekundēs pie viena KP. Startu un finišu vienmēr apstiprina dalībnieks.
+     * Ja starp mērījumiem ir vairāk par 20 sekundēm (ekrāns bija izslēgts) vai pulkstenis pārbīdīts, skaita no jauna.
      * Noteiktā secībā skaita tikai nākamo KP: garāmejot citam, sods nedrīkst rasties pats. `dwell` ir iepriekšējā atbilde; `hit` ir tad, kad jāatzīmē.
      */
     function arrive(task, run, fix, dwell, now) {
@@ -424,7 +434,8 @@ const routeGoModel = (() => {
         const next = nextIndex(task, run), here = task.s.find(s => s[0] === run.visits.at(-1)?.stopId)?.[1];
         const hit = near(task, run, fix, i => task.s[i][2] === 1 && task.s[i][1] !== here && (next < 0 || i === next));
         if (hit.code !== 'ok') return { dwell: null, hit: null };
-        const stay = dwell?.index === hit.index ? { ...dwell, n: dwell.n + 1 } : { index: hit.index, n: 1, from: now };
+        const gap = dwell ? now - (dwell.at ?? dwell.from) : 0;
+        const stay = dwell?.index === hit.index && gap >= 0 && gap <= 20000 ? { ...dwell, n: dwell.n + 1, at: now } : { index: hit.index, n: 1, from: now, at: now };
         return stay.n >= 3 && now - stay.from >= 6000 ? { dwell: null, hit } : { dwell: stay, hit: null };
     }
 
@@ -459,7 +470,7 @@ const routeGoModel = (() => {
         const { rules } = course, secret = course.secrets[stop.pointId];
         if (visit.method === 'qr') return visit.proof === secret?.token;
         if (visit.method === 'code') return rules.codeOk && visit.proof === secret?.code;
-        if (visit.method === 'gps') return checkOf(rules, stop) !== 'qr' && visit.distanceM <= radiusOf(rules, stop) && visit.accuracyM <= rules.accuracyM && (!visit.auto || rules.autoGps && stop.role === 'control');
+        if (visit.method === 'gps') return checkOf(rules, stop) !== 'qr' && visit.distanceM <= Math.round(radiusOf(rules, stop)) && visit.accuracyM <= Math.round(rules.accuracyM) && (!visit.auto || rules.autoGps && stop.role === 'control');
         return stop.role === 'start' ? rules.startBy === 'button' : stop.role === 'finish' && rules.finishBy === 'button';
     }
     /** Vērtējums vadītāja pusē (MISIJA `score`). Dalībnieka iesūtītos punktus neņem, jo tādu nav: tikai atzīmes. */
@@ -484,7 +495,7 @@ const routeGoModel = (() => {
         const tardy = rows.filter(r => r.visit && r.stop.byMin && netAt(r.visit) > r.stop.byMin * 60);
         for (const r of tardy) r.tardy = true;
         const time = clockCheck(result);
-        if (time.shifted) suspicious++;
+        if (time.shifted || time.back) suspicious++;
         const raw = good.reduce((n, r) => n + r.stop.points, 0), max = controls.reduce((n, r) => n + r.stop.points, 0);
         const limit = rules.limitMin || rules.durationMin, overMin = Math.max(0, Math.ceil(net / 60 - limit - 1e-9));
         // Sodi: kavējums pēc brīvajām minūtēm, neapmeklētie KP un nepareizā secība.
@@ -494,12 +505,12 @@ const routeGoModel = (() => {
         const status = dq ? 'dq' : retired ? 'retired' : !finished ? 'unfinished' : controls.some(r => !good.includes(r) && (rules.mode !== 'score' || r.stop.must)) ? 'incomplete' : overMin ? 'late' : 'ok';
         return { rows, visited: good.length, controls: controls.length, raw, max, overMin, late, missed, swaps, penalty, total, percent: max ? Math.round(total / max * 100) : 0, status, suspicious, elapsedSec: net, grossSec: result.finishSec, neutralSec: neutral, tardy: tardy.length, time };
     }
-    /** Ko zina par laiku: `checked` ir pārbaudīts ar serveri gan sākumā, gan beigās; `shifted` sekundes, par kurām telefona pulkstenis pa ceļam pārbīdīts. */
+    /** Ko zina par laiku: `checked` ir pārbaudīts ar serveri gan sākumā, gan beigās; `shifted` sekundes, par kurām telefona pulkstenis pa ceļam pārbīdīts; `back`: pulkstenis pagriezts atpakaļ, tāpēc laiks var būt īsāks par īsto. */
     function clockCheck(result) {
-        const marks = result.events.filter(e => e.k === 'time');
-        if (marks.length < 2) return { checked: false, shifted: 0 };
+        const marks = result.events.filter(e => e.k === 'time'), back = result.events.some(e => e.k === 'clock');
+        if (marks.length < 2) return { checked: false, shifted: 0, ...(back && { back }) };
         const shift = marks.at(-1).d - marks[0].d;
-        return { checked: marks[0].t <= 120 && marks.at(-1).t >= result.finishSec - 120, shifted: Math.abs(shift) > 5 ? shift : 0 };
+        return { checked: marks[0].t <= 120 && marks.at(-1).t >= result.finishSec - 120, shifted: Math.abs(shift) > 5 ? shift : 0, ...(back && { back }) };
     }
     const STATUS = { ok: ['Pabeigts', 'Finished'], late: ['Pabeigts ar kavējumu', 'Finished late'], incomplete: ['Trūkst kontrolpunktu', 'Controls missing'], unfinished: ['Bez finiša atzīmes', 'No finish mark'], retired: ['Izstājās', 'Retired'], dq: ['Diskvalificēts', 'Disqualified'] };
     const METHOD = { qr: ['QR', 'QR'], code: ['Rakstīts kods', 'Typed code'], gps: ['GPS', 'GPS'], button: ['Poga', 'Button'] };
@@ -517,7 +528,7 @@ const routeGoModel = (() => {
         return x;
     }
 
-    return { VERSION, honest, arrive, isNew, BASE2, STOP2, seal, sealTask, clock, legs, taskLimit, neutralSec, clockCheck, actionAt, triesOf, openActions, beginAction, closeAction, noteClock, readerRule, isScale, CALCS, STOP, checkOf, usesGps, taskGps, taskCheck, compactTask, required, reusable, validatePreset: honest(validatePreset), DEFAULTS, MODES, CHECKS, TOOLS, STATUS, METHOD, MODE, MAX_STOPS, GoError, fail, explain, copy, isId, newId, newCode, isObject, version, shape, need, whole, text, validateCourse: honest(validateCourse), stopsFromRoute, nextStopId, withSecrets, newCourse, lostStops, setRoles, useMap, problems, buildPlacing, checkPlacing, validatePlaced, courseMap,
+    return { VERSION, honest, arrive, isNew, BASE2, STOP2, seal, sealTask, clock, legs, taskLimit, neutralSec, clockCheck, actionAt, triesOf, openActions, beginAction, closeAction, noteClock, log, readerRule, isScale, CALCS, STOP, checkOf, usesGps, taskGps, taskCheck, compactTask, required, reusable, validatePreset: honest(validatePreset), DEFAULTS, MODES, CHECKS, TOOLS, STATUS, METHOD, MODE, MAX_STOPS, GoError, fail, explain, copy, isId, newId, newCode, isObject, version, shape, need, whole, text, validateCourse: honest(validateCourse), stopsFromRoute, nextStopId, withSecrets, newCourse, lostStops, setRoles, useMap, problems, buildPlacing, checkPlacing, validatePlaced, courseMap,
         signText, readSign, cleanCode, tokenHash, buildTask, checkTask: honest(checkTask), stopName, newRun, nextIndex, missing, mark, stop, pointOf, distance, near, resultOf, validateResult: honest(validateResult), score, time, digest };
 })();
 if (typeof module !== 'undefined') module.exports = routeGoModel;

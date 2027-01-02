@@ -151,6 +151,10 @@ Vajadzīgs tikai attālinātam darbam ar kartītēm, kurām vadītājs pievienoj
 
 **Atgriešanās pie V10:** tajā pašā logā izvēlies iepriekšējo versiju vai ielīmē [Code-V10.gs](../server/apps-script/Code-V10.gs). Kartītes ar pievienotām kolonnām attālināti tad vairs nevar izdot.
 
+## V13 (tikai testa vidē) — atļauja jauna darba izdošanai
+
+`Code.gs` tagad ir V13; publiskajā serverī paliek V12 ([kopija](../server/apps-script/Code-V12.gs)). **Publiskajā serverī nekas nav jādara.** Atšķirība ir tikai tad, ja iestata rekvizītu `LICENCE_KEY`: to drīkst darīt vienīgi pēc atsevišķa īpašnieka lēmuma par licenču ieslēgšanu publiski ([SECURITY-APPS-SCRIPT](SECURITY-APPS-SCRIPT.md), V13).
+
 ## V12 (izvietots) — gala vērtējuma stāvoklis dalībniekam
 
 Vadītāja apstiprinājums līdz šim palika tikai RouteMaster, tāpēc attālināts dalībnieks nevarēja uzzināt, vai gala vērtējums jau ir apstiprināts. V12 pievieno vienu darbību `grade.final` un tabulu `finals`; pārējais darbojas kā V11, un kopsavilkumu izsniegšanas laiks nemainās.
@@ -158,7 +162,7 @@ Vadītāja apstiprinājums līdz šim palika tikai RouteMaster, tāpēc attālin
 **Secība:** vispirms RouteMaster V5.17.0 (tā strādā ar V9–V12), tad serveris:
 
 1. Atver attiecīgo Apps Script projektu. Testa videi tas ir «Route testa serveris», nevis publiskais «Route īsie kodi».
-2. Aizstāj visu `Code.gs` ar [V12 kodu](../server/apps-script/Code.gs) un saglabā. `install` vēlreiz nav jāpalaiž.
+2. Aizstāj visu `Code.gs` ar [V12 kodu](../server/apps-script/Code-V12.gs) un saglabā. `install` vēlreiz nav jāpalaiž.
 3. Izvietot → Pārvaldīt izvietošanas → rediģēt (zīmulis) → Versija: **Jauna versija** → Izvietot. Adrese nemainās.
 4. Atver exec URL: jābūt `"version":12`. Pārlādē RouteMaster: jau dotie apstiprinājumi aizies paši.
 

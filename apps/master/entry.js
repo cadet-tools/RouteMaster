@@ -346,7 +346,7 @@ function startMaster() {
         const recent = m.works.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 8);
         const reviewOf = row => toolPath('routecheck', row.activity, row.group, row.assignment.task, 'overview') + '&view=review';
         const counts = {RouteCards: m.cards.length + ' ' + t('kartītes','cards'), RouteCheck: m.works.length + ' ' + t('darbi','works'), RouteWrite: live.length + ' ' + t('aktīvi uzdevumi','live tasks')};
-        return (routeGuide.hello() || '') + routeGuide.card() + looseNote(m) +
+        return (typeof routeLicenceCard === 'undefined' ? '' : routeLicenceCard.notice()) + (routeGuide.hello() || '') + routeGuide.card() + looseNote(m) +
             `<section class="hero"><div class="row"><span class="chip ${acc.live ? 'ok' : ''}">${acc.live ? 'Google · ' + escape(acc.email) : t('Lokāli šajā pārlūkā','Local in this browser')}</span><span class="chip">RouteMaster V${ROUTE_FAMILY_VERSION}</span></div>
                 <h1 class="mt-s">${t('Darba pārskats','Workspace overview')}</h1>
                 <p class="meta">${profile ? escape(profile) + ' · ' : ''}${data.activities.length} ${t('aktivitātes','activities')} · ${data.groups.length} ${t('grupas','groups')} · ${m.cards.length} ${t('kartītes','cards')}</p>
@@ -683,8 +683,10 @@ function startMaster() {
                 ['Dalībnieka melnraksts paliek dalībnieka telefonā. Darbs vadītājam tiek nodots šifrētā QR kodā vai saitē.','A participant draft stays on the participant phone. Work reaches the instructor in an encrypted QR code or link.'],
                 ['Rezerves kopijas (.routebackup) tiek saglabātas tur, kur tu tās lejupielādē.','Backups (.routebackup) are stored wherever you download them.']
             ])) +
-            (typeof routeLicence === 'undefined' ? '' : section(t('Licenču serveris (testa vide)','Licence server (test environment)'), ul([
-                ['Ja iestatījumos pieslēdzies sadaļā «Licence», serveris glabā Google konta ID, e-pastu, izmēģinājuma un licences termiņus, pēdējās pieslēgšanās laiku un izmaiņu žurnālu. Dalībnieku, karšu, uzdevumu un rezultātu tur nav.','If you sign in under “Licence” in the settings, the server keeps the Google account ID, e-mail, trial and licence dates, the time of the last sign-in and a log of changes. It has no participants, maps, tasks or results.']
+            (typeof routeLicenceCard === 'undefined' ? '' : section(t('Licenču serveris (testa vide)','Licence server (test environment)'), ul([
+                ['Ja iestatījumos pieslēdzies sadaļā «Licence», serveris glabā RouteMaster konta numuru, Google konta ID, e-pastu, izmēģinājuma un licences termiņus, izmantotos aktivizācijas kodus, pēdējās pieslēgšanās laiku un izmaiņu žurnālu. Dalībnieku, karšu, uzdevumu un rezultātu tur nav.','If you sign in under “Licence” in the settings, the server keeps the RouteMaster account number, the Google account ID, e-mail, trial and licence dates, used activation codes, the time of the last sign-in and a log of changes. It has no participants, maps, tasks or results.'],
+                ['Pieslēgšanās sesija beidzas pēc stundas vai izrakstoties. Pieprasījumu skaita ierobežošanai serveris īsu laiku glabā adreses jaucējvērtību, nevis pašu adresi. Datubāzei ir nakts rezerves kopijas, ko glabā līdz 35 dienām, mēneša pirmo gadu.','The sign-in session ends after an hour or when you sign out. To limit the number of requests the server keeps a hash of the address for a short time, not the address itself. The database has nightly backup copies kept for up to 35 days, the first of each month for a year.'],
+                ['Ierīcē glabājas parakstīta licences apliecība un atļauja izdot jaunus uzdevumus. Tās nav rezerves kopijā, Google Drive, uzdevumos un saitēs. Dalībnieku lapas licenču serveri neizmanto.','The device keeps a signed licence certificate and a permission to issue new tasks. They are not in backups, Google Drive, tasks or links. Participant pages do not use the licence server.']
             ]))) +
             // V5.11.7: what the CADET.LV server (Google Apps Script) receives and keeps.
             section(t('Serveris: īsie kodi un attālinātā izpilde','Server: short codes and remote work'), ul([
@@ -1108,7 +1110,7 @@ function startMaster() {
         t('nenosūtītie dalībnieku melnraksti viņu ierīcēs','unsent participant drafts on their devices')].filter(Boolean);
     function dataPage() {
         return heading(t('Dati un kopija', 'Data and backup')) +
-            section('Google Drive',routeDrive.panel(t)) +
+            (window.ROUTE_DEMO ? '' : section('Google Drive',routeDrive.panel(t))) +
             section(t('Pilna vadītāja kopija', 'Full instructor backup'),`
                 <p>${t('Vienā šifrētā failā ir šīs ierīces vadītāja dati:','One encrypted file holds the instructor’s data of this device:')}</p>
                 <ul class="backup-list">${backupScope().map(x => '<li>' + x + '</li>').join('')}</ul>
@@ -1265,7 +1267,7 @@ function startMaster() {
                 }
             }
             wipeLocal();
-            for (const name of ['route-suite-map', 'route-suite-sync']) if (!await wipeFiles(name)) routeDev.log('W', 'wipe: files were not deleted: ' + name);
+            for (const name of ['route-suite-map', 'route-suite-sync', 'route-go-run']) if (!await wipeFiles(name)) routeDev.log('W', 'wipe: files were not deleted: ' + name);
             routeDev.log('I', 'wipe: local data cleared' + (alsoCloud?.checked ? ' + drive copy' : ''));
             dialog.close();
             location.replace(location.pathname + '#overview');
@@ -1306,20 +1308,24 @@ function startMaster() {
             <h1 id="entry-title">${t('Pieteikšanās RouteMaster','Sign in to RouteMaster')}</h1>
             <p class="muted mt-s">${t('Pieslēdzies ar Google vai turpini vietējā darba vidē.','Sign in with Google or continue in the local workspace.')}${routeDrive.returnTarget() ? ' ' + t('Pēc tam atvērsies','Then you will return to') + ' ' + (routeDrive.returnTarget().includes('/routecards/') ? 'RouteCards' : 'RouteCheck') + '.' : ''}</p>
             <div class="workspace-entry-actions" id="entry-actions">
-                <button type="button" class="primary" id="entry-google">${routeFamily.icon('cloud')}${t('Pieslēgties ar Google','Sign in with Google')}</button>
+                ${window.ROUTE_DEMO ? '' : `<button type="button" class="primary" id="entry-google">${routeFamily.icon('cloud')}${t('Pieslēgties ar Google','Sign in with Google')}</button>`}
                 <button type="button" id="entry-local">${t('Turpināt lokāli','Continue locally')}</button>
                 ${acc.linked && acc.email ? `<button type="button" class="ghost" id="entry-recent">${t('Atvērt pēdējo Google darba vidi','Open last Google workspace')}<small>${escape(acc.email)}</small></button>` : ''}
             </div>
             <div id="entry-drive" hidden>${routeDrive.panel(t)}</div>
+            ${typeof routeLicenceCard === 'undefined' || window.ROUTE_DEMO ? '' : `<p><a href="demo/start.html" id="entry-demo">${t('Skatīt demonstrāciju bez konta','See the demo without an account')}</a></p>`}
             <label class="check workspace-entry-remember"><input id="entry-remember" type="checkbox" ${chosen?.remember ? 'checked' : ''}>${t('Atcerēties manu izvēli','Remember my choice')}</label>
             ${(chosen || acc.live) && !routeDrive.returnTarget() ? `<a class="button ghost" href="#overview">${t('Atpakaļ','Back')}</a>` : ''}
             <p class="hint">${t('Google: vadītāja dati šifrēti tavā Google Drive un pieejami citās tavās ierīcēs. Lokāli: dati paliek tikai šajā pārlūkā. Dalībniekiem nav jāpiesakās — viņi atver uzdevuma saiti vai QR.','Google: instructor data is encrypted in your Google Drive and available on your other devices. Local: data stays in this browser only. Participants do not sign in; they open the task link or QR.')}</p>
         </section>`;
     }
+    const whereText = () => {
+        const acc = routeDrive.account(), lic = typeof routeLicence === 'undefined' || window.ROUTE_DEMO ? null : routeLicence.account();
+        return acc.live ? 'Google · ' + escape(acc.email) : acc.linked ? t('Google Drive piesaistīts, bet šajā cilnē nav pieslēgts','Google Drive linked but not signed in in this tab') + (acc.email ? ' · ' + escape(acc.email) : '') : lic ? t('Google konts ','Google account ') + escape(lic.email) + t(', dati šajā ierīcē (Drive nav savienots)',', data on this device (Drive not connected)') : t('Vietējā darba vide','Local workspace');
+    };
     function workspaceCard() {
-        const acc = routeDrive.account();
         return section(t('Pašreizējā darba vide','Current workspace'),
-            `<p class="muted">${acc.live ? 'Google · ' + escape(acc.email) : acc.linked ? t('Google Drive piesaistīts, bet šajā cilnē nav pieslēgts','Google Drive linked but not signed in in this tab') + (acc.email ? ' · ' + escape(acc.email) : '') : t('Vietējā darba vide','Local workspace')}</p>
+            `<p class="muted" id="workspace-where">${whereText()}</p>
             <div class="tools"><a class="button" href="#account">${t('Izvēlēties darba vidi','Choose workspace')}</a><button type="button" class="ghost" id="exit-workspace">${t('Iziet no darba vides','Leave workspace')}</button></div>
             <p class="hint">${t('Iziešana atvieno Google šajā cilnē. Dati paliek šajā pārlūkā; koplietotā datorā lieto atsevišķu pārlūka profilu.','Leaving disconnects Google in this tab. Data stays in this browser; use a separate browser profile on a shared computer.')}</p>`);
     }
@@ -1357,12 +1363,12 @@ function startMaster() {
         const acc = routeDrive.account();
         return heading(t('Iestatījumi', 'Settings')) +
             workspaceCard() +
-            section('Google Drive',routeDrive.panel(t)) +
+            (window.ROUTE_DEMO ? '' : section('Google Drive',routeDrive.panel(t))) +
             section(t('Vadītāja profils', 'Instructor profile'),
                 `<form id="master-profile"><label>${t('Vārds un uzvārds', 'Full name')}<input name="name" maxlength="60" value="${escape(profile)}"></label>${saveButton()}</form>` +
                 (acc.live ? `<p class="hint">${t('Google konts','Google account')}: <b>${escape(acc.email)}</b></p>` : '') +
                 (acc.name && acc.name !== profile.trim() ? `<div class="tools"><button type="button" class="ghost" id="profile-google" data-name="${escape(acc.name)}">${t('Izmantot vārdu no Google','Use name from Google')}: ${escape(acc.name)}</button></div>` : '')) +
-            (typeof routeLicence === 'undefined' ? '' : section(t('Licence', 'Licence'), routeLicence.card(), 'licence')) +
+            (typeof routeLicenceCard === 'undefined' || window.ROUTE_DEMO ? '' : section(t('Licence', 'Licence'), routeLicenceCard.card(), 'licence')) +
             desktopNoticeSection() +
             section(t('Izskats un valoda', 'Appearance and language'), `<div class="tools">
                 <label>${t('Valoda', 'Language')}<select id="language-pref"><option value="lv" ${!en ? 'selected' : ''}>Latviešu</option><option value="en" ${en ? 'selected' : ''}>English</option></select></label></div>
@@ -1630,6 +1636,8 @@ function startMaster() {
             })();
             return;
         }
+        // Only a new activity asks the licence; groups, people and changes never do.
+        if (['quick-card', 'activity'].includes(form.id) && window.routeLicence && !routeLicence.may('activity.new')) return;
         const values = new FormData(form);
         const name = values.get('name')?.trim().slice(0, 120);
         const group = values.get('group') || '';
@@ -2115,6 +2123,7 @@ function startMaster() {
         if (yes) return goFocus('#settings', 'mail');
         status.textContent = t('E-pasta paziņojumus vēlāk vari pieslēgt šeit: Iestatījumi → E-pasta paziņojumi.', 'You can connect e-mail notifications later in Settings → E-mail notifications.');
     }
+    window.routeLicence?.onchange(() => { const p = main.querySelector('#workspace-where'); if (p) p.innerHTML = whereText(); });
     routeDrive.start();
     routeFinalSync.start();
     const startup = document.querySelector('#startup');

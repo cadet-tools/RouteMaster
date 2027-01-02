@@ -55,12 +55,16 @@
  *     vietu skaitu; lēmums work.submit laikā (bloķēts), pierakstīts reizi un netiek atsaukts. grade.status — vadītāja uzskaite.
  * V12 (RouteMaster V5.17.0): grade.final — vadītāja apstiprinātais gala vērtējums (laiks un procenti) konkrētam pieņemtajam
  *     darbam; work.result to pievieno tikai tad, kad kopsavilkums dalībniekam jau ir pieejams. Izsniegšanas laiks nemainās.
+ * V13 (licences; tikai testa vidē): ja skripta rekvizītā LICENCE_KEY ir atslēga, jaunu iesūtni un jaunu uzdevuma īso kodu
+ *     izveido tikai ar licenču servera atļauju (`ticket`: beigu laiks, nejaušs skaitlis, paraksts; bez ziņām par personu).
+ *     Dalībnieka pieprasījumi, darbu saņemšana, vērtēšana, rezultāti un jau izdotie kodi atļauju nekad neprasa.
+ *     Bez atslēgas viss strādā tieši kā V12.
  * Izvietošana: docs/APPS-SCRIPT.md. Pēc izvietošanas palaid install() vienreiz (V3 prasa arī e-pasta sūtīšanas atļauju).
  */
 
 var ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var CODE_LENGTH = 5;
-var VERSION = 12;
+var VERSION = 13;
 var MAX_TEXT = 60000;              // rakstzīmes; lieli iesniegumi ir vairāku QR daļu teksts
 var CHUNK = 40000;                 // šūnas robeža ir 50 000
 var KINDS = { task: { ttl: 12 * 3600e3, reads: 1000 }, submission: { ttl: 30 * 60e3, reads: 1 }, incident: { ttl: 30 * 60e3, reads: 1 },
@@ -91,7 +95,7 @@ function doPost(e) {
     switch (body.action) {
       case 'put': return json(put(body));
       case 'get': return json(get(body));
-      case 'inbox.create': return json(inboxCreate());
+      case 'inbox.create': return json(inboxCreate(body));
       case 'inbox.put': return json(inboxPut(body));
       case 'inbox.take': return json(inboxTake(body));
       case 'inbox.ack': return json(inboxAck(body));
@@ -117,6 +121,18 @@ function doPost(e) {
   }
 }
 
+/** V13: vai drīkst izdot jaunu darbu. Bez atslēgas (publiskais serveris) drīkst vienmēr. */
+function mayIssue(body) {
+  var key = PropertiesService.getScriptProperties().getProperty('LICENCE_KEY');
+  if (!key) return true;
+  var part = /^(\d{10})\.([a-f0-9]{16})\.([a-f0-9]{64})$/.exec(String(body.ticket || ''));
+  if (!part || Number(part[1]) * 1000 <= Date.now()) return false;
+  var sum = Utilities.computeHmacSha256Signature(part[1] + '.' + part[2], key).map(function (b) { return ('0' + ((b + 256) % 256).toString(16)).slice(-2); }).join('');
+  var wrong = 0;
+  for (var i = 0; i < 64; i++) wrong |= sum.charCodeAt(i) ^ part[3].charCodeAt(i);
+  return !wrong;
+}
+
 /* ---------- Īsie kodi ---------- */
 
 function put(body) {
@@ -137,6 +153,8 @@ function put(body) {
       var same = findRow(sheet, function (row) { return row[1] === kind && Number(row[3]) > now && joinText(row) === text; });
       if (same) return { ok: true, code: String(same.values[0]), expires: Number(same.values[3]) };
     }
+    // Jauns uzdevuma kods ir jauna darba izdošana; rezultāti un atbildes (`result=`, `unlock=` …) tā nav.
+    if (/(^|[#?&\/])task=/.test(text) && !mayIssue(body)) return { ok: false, error: 'no-licence' };
     if (sheet.getLastRow() >= MAX_ACTIVE_CODES) { cleanupSheet(sheet, 3); if (sheet.getLastRow() >= MAX_ACTIVE_CODES) return { ok: false, error: 'full' }; }
     var code;
     for (var i = 0; i < 20 && !code; i++) {
@@ -170,7 +188,8 @@ function get(body) {
 
 /* ---------- Iesūtne attālinātiem darbiem (nākotnei) ---------- */
 
-function inboxCreate() {
+function inboxCreate(body) {
+  if (!mayIssue(body)) return { ok: false, error: 'no-licence' };
   if (!allow('inbox', 60)) return { ok: false, error: 'busy' };
   var id = Utilities.getUuid().replace(/-/g, '').slice(0, 20), key = Utilities.getUuid().replace(/-/g, '');
   table('inboxes').appendRow([id, hash(key), Date.now(), Date.now() + INBOX_TTL, 0, '', 0]);   // …, skaits, e-pasts, pēdējais e-pasts

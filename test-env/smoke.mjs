@@ -88,9 +88,22 @@ if (every) {
     const keys = await ask('/licences/v1/keys', { headers }), ready = keys.status === 200; assert.ok(ready || keys.status === 503, 'licence server: ' + keys.status);
     console.log('Licence server: ' + (ready ? 'ready' : 'waits for its database'));
     if (ready) {
-        assert.match(await (await ask('/licences/', { headers })).text(), /RouteMaster licences/); assert.equal((await ask('/licences/v1/admin/people', { headers })).status, 401);
+        assert.match(await (await ask('/licences/', { headers })).text(), /RouteMaster (licences|Admin)/); assert.equal((await ask('/licences/v1/admin/people', { headers })).status, 403, 'not from the panel'); assert.equal((await ask('/licences/v1/admin/people', { headers: { ...headers, 'x-routemaster': 'admin' } })).status, 401, 'from the panel, but not signed in');
         assert.equal((await ask('/licences/v1/session', { method: 'POST', headers, body: '{"credential":"a.b.c"}' })).status, 401);
     }
+}
+// Issued links without the phrase, the demonstration and the permission to issue new work (docs/ACCOUNTS-LICENSING.md, sections 5, 8, 9).
+if (every) {
+    const share = (await (await ask('/RouteMaster/routecards/', { headers })).text()).match(/searchParams\.set\('ieeja','([\w-]+)'\)/)[1];
+    const given = await ask('/RouteMaster/routewrite/?ieeja=' + share), work = { cookie: (given.headers.get('set-cookie') || '').split(';')[0] }; assert.equal(given.status, 302); assert.equal(given.headers.get('location'), '/RouteMaster/routewrite/');
+    for (const path of ['/RouteMaster/routewrite/', '/RouteMaster/routego/run/', '/RouteMaster/routeplay/', '/RouteMaster/routelab/']) assert.equal((await ask(path, { headers: work })).status, 200, path);
+    for (const path of ['/RouteMaster/', '/RouteMaster/routecards/', '/RouteMaster/routemap/', '/pasts', '/v2/', '/licences/', '/RouteMaster/demo/']) assert.equal((await ask(path, { headers: work })).status, 401, path + ' is not for participants');
+    assert.equal((await ask('/RouteMaster/demo/start.html', { headers })).status, 200);
+    const exec = async (body, more = {}) => (await ask('/server/exec', { method: 'POST', headers: { ...headers, ...more }, body: JSON.stringify(body) })).json(), create = more => exec({ action: 'inbox.create', ...more });
+    assert.equal((await create()).error, 'no-licence', 'the work server asks for a permission'); assert.equal((await create({ ticket: '9999999999.' + 'a'.repeat(16) + '.' + 'b'.repeat(64) })).error, 'no-licence'); assert.equal((await exec({ action: 'get', code: 'AAAAA' })).error, 'not-found', 'a participant is not asked');
+    assert.equal((await ask('/licences/v1/ticket', { method: 'POST', headers, body: '{}' })).status, 401);
+    const ticket = await (await ask('/licences/v1/ticket', { method: 'POST', headers, body: '{"transition":true}' })).json(); if (ticket.ticket) assert.equal((await create({ ticket: ticket.ticket })).ok, true, 'the permission of the licence server is accepted'); else assert.equal(ticket.error, 'no-licence');
+    console.log('Issued links, the demonstration and the permission to issue: ok');
 }
 for (const path of ['/', '/RouteMaster/', '/RouteMaster/routemap/', '/RouteMaster/routecards/', '/RouteMaster/routecheck/', '/RouteMaster/routewrite/', '/RouteMaster/routego/', '/RouteMaster/routego/run/', ...play, ...board, ...(separate && !every ? [] : ['/v2/'])]) {
     const page = await ask(path, { headers });

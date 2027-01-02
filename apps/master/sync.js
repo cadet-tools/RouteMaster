@@ -37,6 +37,7 @@ const routeDrive = (() => {
         wait:['Atver RouteMaster un pabeidz rediģēšanu vai skenēšanu, lai saņemtu izmaiņas.','Open RouteMaster and finish editing or scanning to receive changes.'],
         wrong:['Nepareiza parole vai bojāta kopija.','Incorrect password or damaged copy.'],
         newer:['Otrā ierīcē ir jaunāka RouteMaster versija. Atjaunini šo lapu, lai turpinātu. Dati abās ierīcēs ir saglabāti.','The other device has a newer RouteMaster version. Update this page to continue. Data on both devices is kept.'],
+        licence:['Licencei šajā ierīcē izmantots cits Google konts. Savieno Drive ar to pašu kontu vai nomaini kontu sadaļā «Licence».','The licence on this device uses another Google account. Connect Drive with the same account, or change the account under “Licence”.'],
         account:['Šī vide jau piesaistīta citam kontam. Izmanto atsevišķu pārlūka profilu.','This workspace belongs to another account. Use a separate browser profile.'],
         conflict:['Vajadzīga tava izvēle. Izmaiņas abās ierīcēs ir saglabātas.','Your choice is needed. Changes on both devices are kept.'],
         auth:['Neizdevās pieslēgties. Atļauj Google uznirstošo logu un piekļuvi lietotnes datiem.','Sign-in failed. Allow the Google popup and app data permission.'],
@@ -260,7 +261,7 @@ const routeDrive = (() => {
     }
     function account() {
         const s = session(), m = meta();
-        return {linked:!!m, live:live(s), email:live(s) ? s.email : m?.email || '', name:live(s) ? s.name || '' : ''};
+        return {linked:!!m, owner:m?.owner || '', live:live(s), email:live(s) ? s.email : m?.email || '', name:live(s) ? s.name || '' : ''};
     }
     function preload() {
         if (window.google?.accounts?.oauth2 || document.querySelector('script[data-gsi]')) return;
@@ -499,12 +500,14 @@ const routeDrive = (() => {
             });
             return 'ready';
         }
+        // One leader, one Google account: the licence account is offered first. Without a licence sign-in Drive works as before.
+        const own = typeof routeLicence === 'undefined' ? null : routeLicence.account(), hint = meta()?.email || own?.email;
         const result = await new Promise((resolve,reject) => {
             const error = () => reject(Error('auth'));
             google.accounts.oauth2.initTokenClient({
                 client_id: ROUTE_GOOGLE_ID, scope:'openid email profile https://www.googleapis.com/auth/drive.appdata',
                 callback:r => r.access_token ? resolve(r) : error(),error_callback:error
-            }).requestAccessToken(meta()?.email ? {prompt:'',login_hint:meta().email} : {prompt:'select_account'});
+            }).requestAccessToken(hint ? {prompt:'',login_hint:hint} : {prompt:'select_account'});
         });
         const s = {token:result.access_token,exp:Date.now()+(Number(result.expires_in)-60)*1000};
         const user = await (await request(s,'/oauth2/v3/userinfo')).json();
@@ -515,6 +518,8 @@ const routeDrive = (() => {
         s.name = typeof user.name === 'string' ? user.name.trim().slice(0,60) : '';
         s.pic = typeof user.picture === 'string' ? user.picture.slice(0,500) : '';
         if (meta() && meta().owner !== s.owner) fail('account');
+        // A device that was linked before keeps its data and its Drive; the licence card tells about the difference.
+        if (!meta() && own?.who && own.who !== s.owner) fail('licence');
         const files = await list(s);
         if (!files.length && meta()?.digest) fail('error');
         s.create = !files.length;

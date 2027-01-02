@@ -23,6 +23,11 @@
     {
       "binding": "LICENCES",
       "service": "routemaster-licences-test"
+    },
+    {
+      "binding": "TICKETS",
+      "service": "routemaster-licences-test",
+      "entrypoint": "Server"
     }
   ],
   "durable_objects": {

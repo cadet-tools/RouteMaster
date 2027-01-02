@@ -35,8 +35,8 @@ Divas 1 km² lapas: Gaiziņkalns (`4411-14-55`, lidots 2019) un Sigulda (`4323-3
 |---|---|---|
 | GLO-30, atklāta vieta: vidēji / 90 % kļūdu | +3,7 m / 10,5 m | +2,5 m / 4,9 m |
 | GLO-30, mežs: vidēji / 90 % kļūdu | **+10,2 m** / 14,8 m | **+5,2 m** / 11,8 m |
-| LĢIA 20 m, kā publicēts (RMSE) | 2,9 m | 1,7 m |
-| LĢIA 20 m, ja lasa ar nobīdi (RMSE) | 0,6 m | 0,6 m |
+| LĢIA 20 m, kā publicēts (RMSE, 60 000 punktu) | 3,0 m | 1,4 m |
+| LĢIA 20 m, ja lasa ar nobīdi (RMSE) | 0,6 m | 0,5 m |
 | Atrastā nobīde (austrumi, ziemeļi) | +17, −22 m | +18, −8 m |
 | LVM horizontāles, kā publicētas / ar nobīdi +10, −10 m (RMSE) | nav datu | 2,8 m / 1,3 m |
 

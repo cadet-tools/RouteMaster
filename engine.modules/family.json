@@ -8,9 +8,12 @@
     },
     "space": {
       "ROUTE_MAP": "1",
+      "ROUTE_PLAY_DEMO": "1",
+      "ROUTE_TOOLS_DEMO": "1",
+      "ROUTE_LAB": "1",
       "ROUTE_TEST_SITE": "1",
       "ROUTE_DRIVE_SPACE": "integration",
-      "ROUTE_LICENCES": "1"
+      "ROUTE_LICENCES": "enforce"
     }
   },
   "modules": {
@@ -22,6 +25,7 @@
         "sync-modules": ["family:url"],
         "drive-space": ["space:url", "plain:url"],
         "licence": ["space:url", "plain:url"],
+        "demo": ["space:url", "plain:url"],
         "beta-entry": []
       }
     }

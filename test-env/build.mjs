@@ -24,7 +24,7 @@ const server = which ? '' : JSON.parse(await readFile(join(root, 'test-env/serve
 await rm(out, { recursive: true, force: true });
 await mkdir(site, { recursive: true });
 execFileSync(process.execPath, [join(root, 'scripts/build-test-site.mjs'), join(site, 'RouteMaster')], {
-    stdio: 'inherit', env: { ...process.env, ROUTE_MAP: '1', ROUTE_MAP_ENGINE: engine, ROUTE_TEST_SITE: '1', ROUTE_TEST_SERVER: server, ROUTE_BUILD_VERSION: version, ...(routeGo && { ROUTE_GO_DEMO: '1', ROUTE_BUILD_COMMIT: commit }), ...(routePlay && { ROUTE_PLAY_DEMO: '1' }), ...((demo || lab) && { ROUTE_TOOLS_DEMO: '1' }), ...(lab && { ROUTE_LAB: '1' }), ...(every && { ROUTE_DRIVE_SPACE: which, ROUTE_LICENCES: '1' }) } });
+    stdio: 'inherit', env: { ...process.env, ROUTE_MAP: '1', ROUTE_MAP_ENGINE: engine, ROUTE_TEST_SITE: '1', ROUTE_TEST_SERVER: server, ROUTE_BUILD_VERSION: version, ...(routeGo && { ROUTE_GO_DEMO: '1', ROUTE_BUILD_COMMIT: commit }), ...(routePlay && { ROUTE_PLAY_DEMO: '1' }), ...((demo || lab) && { ROUTE_TOOLS_DEMO: '1' }), ...(lab && { ROUTE_LAB: '1' }), ...(every && { ROUTE_DRIVE_SPACE: which, ROUTE_LICENCES: 'enforce' }) } });
 
 // The joint address uses the public Google client, so a build that would write into the public Drive copies must never leave here (docs/GOOGLE-SYNC.md).
 if (every) {

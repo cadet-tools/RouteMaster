@@ -3,9 +3,10 @@
 // button is there, Google accepts this address and its sign-in window opens. Nobody signs in, so nothing is written.
 //   TEST_PHRASE=… node test-env/licence-pages.cjs <address> [folder for pictures]
 const assert = require('node:assert/strict'), path = require('node:path'), { chromium } = require('playwright');
+const ADMIN = 'https://routemaster-admin-test.cadet-latvia.workers.dev/';
 const site = process.argv[2].replace(/\/$/, ''), pictures = process.argv[3], phrase = process.env.TEST_PHRASE;
 // The log is public: no phrase and no ticket in it.
-const hide = text => String(text).replaceAll(phrase, '***').replace(/route_(test|beta)=[^;\s"']*/g, 'route_$1=***');
+const hide = text => String(text).replaceAll(phrase, '***').replace(/route_(test|beta|work)=[^;\s"']*/g, 'route_$1=***');
 (async () => {
     const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined }), errors = [];
     try {
@@ -24,11 +25,17 @@ const hide = text => String(text).replaceAll(phrase, '***').replace(/route_(test
             };
             where = 'door'; await page.goto(site + '/'); await page.locator('#beta').click(); await signIn('#google');
             await page.locator('#phrase').fill(phrase); await page.getByRole('button', { name: 'Turpināt' }).click(); await page.getByText('Kopīgā testa vide').first().waitFor();
-            where = 'panel'; await page.goto(site + '/licences/'); await page.locator('#lang', { hasText: 'English' }).waitFor(); await signIn('#main'); assert.ok((await page.locator('main').innerText()).trim().length > 20); await page.locator('#lang').click(); await page.locator('#lang', { hasText: 'Latviski' }).waitFor(); await page.locator('#lang').click();
+            where = 'panel'; await page.goto(site + '/licences/'); await page.getByText('Pieslēdzies ar administratora Google kontu.').waitFor(); await signIn('#google'); assert.equal(await page.locator('#nav a').count(), 0, 'nothing is shown without the sign-in'); await page.locator('#language').click(); await page.getByText('Sign in with the administrator’s Google account.').waitFor(); await page.locator('#language').click();
             where = 'beta'; await page.goto(site + '/licences/beta'); await page.getByText('Šī lapa ir beta testētājiem').waitFor();
             where = 'settings'; await page.goto(site + '/RouteMaster/'); await page.locator('#entry-local').click(); await page.goto(site + '/RouteMaster/#settings'); await page.locator('#licence-open').click(); await signIn('#licence-google');
             assert.ok(google.length && google.every(([, status]) => status < 400), JSON.stringify(google)); await context.close();
         }
-        assert.deepEqual(errors, []); console.log('licence-pages: OK');
+        // The administrator's own address. Google opens its button there only after the owner has added the address in the Google project.
+        const context = await browser.newContext({ locale: 'lv-LV', viewport: { width: 1280, height: 800 } }), page = await context.newPage(), refused = []; context.setDefaultTimeout(20000);
+        page.on('pageerror', e => errors.push('admin: ' + e.message)); page.on('response', r => { if (/accounts\.google\.com\/gsi\/button/.test(r.url()) && r.status() >= 400) refused.push(r.status()); });
+        await page.goto(ADMIN);
+        if (new URL(page.url()).hostname.endsWith('.cloudflareaccess.com')) console.log('admin: Cloudflare Access stands in front');
+        else { await page.getByText('Pieslēdzies ar administratora Google kontu.').waitFor(); await page.waitForTimeout(8000); if (pictures) await page.screenshot({ path: path.join(pictures, 'admin-own-address.png') }); if (refused.length) { await page.getByText('vēl jāpievieno Google projektā').waitFor(); console.log('::warning::admin: Google does not know this address yet, the owner has to add ' + new URL(ADMIN).origin); } else console.log('admin: the Google button is there'); }
+        await context.close(); assert.deepEqual(errors, []); console.log('licence-pages: OK');
     } finally { await browser.close(); }
 })().catch(error => { console.error(hide(error.stack || error)); process.exit(1); });

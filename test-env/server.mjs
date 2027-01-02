@@ -2,7 +2,7 @@
 // SQLite in place of Google's services. Its data is only here; the public server is never reached. E-mails stay in its own
 // mailbox (/pasts).
 import { DurableObject } from 'cloudflare:workers';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { createServer } from '../dist-test/code-gs.mjs';
 import { maskAddress } from './mailbox.mjs';
 
@@ -68,6 +68,7 @@ function google(sql) {
             DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
             // Google returns signed bytes.
             computeDigest: (_, text) => [...createHash('sha256').update(String(text)).digest()].map(b => b > 127 ? b - 256 : b),
+            computeHmacSha256Signature: (text, key) => [...createHmac('sha256', key).update(String(text)).digest()].map(b => b > 127 ? b - 256 : b),
             base64EncodeWebSafe: bytes => Buffer.from(bytes.map(b => b & 255)).toString('base64url').replace(/^(.*)$/s, text => text + '='.repeat((4 - text.length % 4) % 4))
         },
         MailApp: {
@@ -97,7 +98,11 @@ export class TestServer extends DurableObject {
             if (await ctx.storage.getAlarm() === null) { this.server.install(); await ctx.storage.setAlarm(Date.now() + DAY); }
         });
     }
-    post(contents) { return this.server.doPost({ postData: { contents } }); }
+    // key: what the licence server signs its permissions with; kept, so that server may be away for a while. Separate test addresses have none.
+    post(contents, key = null) {
+        if (key && key !== this.key) { this.ctx.storage.sql.exec('INSERT INTO props (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', 'LICENCE_KEY', key); this.key = key; }
+        return this.server.doPost({ postData: { contents } });
+    }
     info() { return this.server.doGet(); }
     mails() { return [...this.ctx.storage.sql.exec('SELECT at, mail FROM mails ORDER BY id DESC')].map(r => ({ at: r.at, ...JSON.parse(r.mail) })); }
     alarm() { this.server.cleanup(); return this.ctx.storage.setAlarm(Date.now() + DAY); }

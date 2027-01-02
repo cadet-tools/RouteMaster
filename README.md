@@ -52,7 +52,7 @@ Sāc ar [AGENTS.md](AGENTS.md): kas ir apstiprināts, ko nedrīkst sabojāt, kā
 | Plānotie moduļi | [docs/ROUTEDEMO-ROUTETOOLS.md](docs/ROUTEDEMO-ROUTETOOLS.md), [docs/ROUTEGO-ROUTELAB.md](docs/ROUTEGO-ROUTELAB.md) |
 | Datu objekti un formātu versijas | [docs/ROUTE-DATA-CONTRACTS.md](docs/ROUTE-DATA-CONTRACTS.md) |
 | Google sinhronizācija: pieslēgšana, pārbaude, robežas | [docs/GOOGLE-SYNC.md](docs/GOOGLE-SYNC.md) |
-| Produkta mērķis | [docs/PRODUCT-CONCEPT.md](docs/PRODUCT-CONCEPT.md), [docs/ACCOUNTS-LICENSING.md](docs/ACCOUNTS-LICENSING.md) (projekts apstiprināšanai) |
+| Produkta mērķis | [docs/PRODUCT-CONCEPT.md](docs/PRODUCT-CONCEPT.md), [docs/ACCOUNTS-LICENSING.md](docs/ACCOUNTS-LICENSING.md) (uzbūvēts tikai testa vidē; [aprobācijas secība](docs/LICENCE-APPROBATION.md)) |
 | Kas un kad darīts | [docs/WORK-LOG.md](docs/WORK-LOG.md) |
 | Vēsturiski dokumenti | [docs/archive/](docs/archive/README.md) |
 

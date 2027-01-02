@@ -2,16 +2,16 @@
   "module": "RouteGo",
   "repository": "cadet-tools/RouteMaster",
   "branch": "claude/project-thread-ul0i95",
-  "commit": "51bcbf0",
+  "commit": "13df598",
   "pr": "PR 94 (melnraksts)",
-  "engine": "0.41.1",
+  "engine": "0.43.0",
   "dependsOn": [
     "RouteMap Studio",
     "kopīgais dzinējs"
   ],
   "testEnvironment": {
     "url": "https://routego-tests.cadet-latvia.workers.dev",
-    "start": "Push uz šo zaru (izņemot tikai dokumentus): .github/workflows/routego-env.yml izvieto un palaiž astoņus pārlūka testus. Lokāli: docs/ROUTEGO-STATUS.md 9. sadaļa «Palaišana lokāli»; dzinēja commit ir docs/ENGINE.md. Aprobācijas lapa: /RouteMaster/routego/paraugi/"
+    "start": "Push uz šo zaru (izņemot tikai dokumentus): .github/workflows/routego-env.yml izvieto un palaiž deviņus pārlūka testus. Lokāli: docs/ROUTEGO-STATUS.md 9. sadaļa «Palaišana lokāli»; dzinēja commit ir docs/ENGINE.md. Aprobācijas lapa: /RouteMaster/routego/paraugi/"
   },
   "access": [
     "Rakstīšana repozitorijā RouteMaster (īpašnieks)",
@@ -24,15 +24,16 @@
     "GPS atzīme ar roku (noklusējums) vai automātiski; automātiskā pārbaudīta tikai simulācijā",
     "Mērogs no Studio, instrumenti tikai ar vadītāja atļauju, karte ar failu vai šifrētu saiti",
     "Neitrālais laiks, KP termiņi, posmu laiki, salīdzināšana, CSV, druka",
-    "Dzinējs 0.41.1; kopīgā izpilde nodota RoutePlay (f581f55, tur cd79bff)",
+    "Dzinējs 0.43.0 savā zarā (tas pats, kas integration/2027-01); kopīgā izpilde nodota RoutePlay",
     "Aprobācijas paraugi: astoņas distances un 23 soļi",
     "Datoraprobācijas labojumi AI-INT-02 un AI-INT-05 un datora daļa no B07 (6115128)",
-    "Integrēts zarā integration/2027-01 līdz 6115128 (tur 5.19.682, dzinējs 0.43.0; šajā zarā 0.41.1)",
-    "Pilna krātuve: viss vai nekas (routeGoStore.atomic), atzīmju glabāšana lapā ar «Saglabāt vēlreiz», brīdinājums no 80 % (51bcbf0)"
+    "Integrēts zarā integration/2027-01 līdz 6115128 (tur 5.19.682, dzinējs 0.43.0; toreiz šajā zarā 0.41.1)",
+    "Pilna krātuve: viss vai nekas (routeGoStore.atomic), atzīmju glabāšana lapā ar «Saglabāt vēlreiz», brīdinājums no 80 % (51bcbf0)",
+    "Noturība pirms beta: atzīmes pēc avārijas un otrā cilnē, GPS atļauja, pulkstenis atpakaļ, atkārtota sūtīšana, dzinējs pēc atjaunināšanas; testi go-resilience un go-fuzz"
   ],
   "open": [
-    "Studio aģentam: pārņemt izmaiņas 37ea065..51bcbf0 integrācijas zarā (ROUTEGO-STATUS 10. sadaļa)",
-    "Īpašnieka aprobācija G01–G05: īsts telefons, GPS ārā, kamera, drukātas zīmes",
+    "Studio aģentam: pārņemt noturības labojumus integrācijas zarā (ROUTEGO-STATUS 10. sadaļa)",
+    "Īpašnieka aprobācija G01–G05 ar īstu Android un iPhone: saraksts ROUTEGO-STATUS 6.1. sadaļā",
     "Pārņemšana ar citu īpašnieka pilnvarotu kontu vēl nav izmēģināta",
     "Apvienošana ar main tikai ar īpašnieka atļauju; nepabeigta koda nav, wip zara nav"
   ],
@@ -41,18 +42,19 @@
     "Nav pārbaudīts: iOS Safari un Android Chrome īstā telefonā, druka uz papīra, īsts Google Drive, īsta kartes krātuve",
     "go-flow vienreiz apstājās testa adresē (50a3a6c), atverot jaunu karti Studio; atkārtots izgāja, cēlonis nav zināms",
     "Pilnais kopīgais komplekts šajā zarā pēdējoreiz palaists 2026-12-29 un bija sarkans kopīgās daļas dēļ; Studio to izlabojis savā zarā, te labojumi nonāks integrācijā",
-    "Pilna krātuve pārbaudīta tikai Chromium datorā; Safari un īsta telefona robeža nav mērīta"
+    "Firefox, Safari dzinējs, pilna krātuve un telefona izslēgšanās pārbaudīta tikai simulācijā; īsta ierīce nav lietota",
+    "RouteMaster (kopīgā daļa, nodots Studio): ja datoru izslēdz dažas sekundes pēc rezultāta saņemšanas, serverī tas jau ir dzēsts, bet vadītājam pazudis; atkārtots 2027-01-02. Dalībnieka telefonā rezultāta kods paliek"
   ],
   "tests": [
     {
-      "command": "node scripts/engine.mjs check <engine.js> RouteGo",
-      "result": "10 no 10 ar 0.41.1 (2141728); pēc 51bcbf0 atkārtoti visi skartie testi",
-      "date": "2027-01-01"
+      "command": "node scripts/engine.mjs adopt <0.43.0> --current <0.41.1>",
+      "result": "visu moduļu testi iziet ar 0.43.0; divi karšu testi pēc Studio atjauninājuma",
+      "date": "2027-01-02"
     },
     {
-      "command": "go-*, play-flow, play-model, play-checks lokālā būvē: integration/2027-01 1110967 + RouteGo izmaiņas, dzinējs 0.43.0",
-      "result": "visi iziet, ar RoutePlay un bez tā; izvietotajā kopīgajā adresē vēl nav",
-      "date": "2027-01-01"
+      "command": "go-* Chromium, Firefox 155 un WebKit 26.6; lokāla kopīgā būve f6a7ebe + RouteGo izmaiņas ar play-*",
+      "result": "visi iziet (simulācija, ne īstas ierīces)",
+      "date": "2027-01-02"
     },
     {
       "command": "node scripts/engine.mjs adopt <engine.js> --current <iepriekšējais engine.js>",
@@ -60,7 +62,7 @@
       "date": "2026-12-30"
     }
   ],
-  "next": "Izlasīt jaunos Issue 100 komentārus; ja Studio pārņēmis 51bcbf0, pārbaudīt go-* kopīgajā testa adresē; citādi gaidīt aprobāciju G01–G05, dzinēja versiju nemainot",
+  "next": "Izlasīt jaunos Issue 100 komentārus; kad Studio pārņēmis noturības labojumus, palaist go-* kopīgajā testa adresē; citādi gaidīt aprobāciju ar īstiem telefoniem",
   "work": "free",
-  "updated": "2027-01-01"
+  "updated": "2027-01-02"
 }

@@ -6,6 +6,51 @@
 - **Atrasts:** Studio augstuma grafiks lieto 90 m virsmas modeli ar mežu, bez maksas tikai nekomerciāli; LĢIA 20 m modelis un LVM horizontāles ir nobīdītas pret lāzerskenēšanu; VZD kadastrs jau ir LKS-2020.
 - **Testi:** `prototypes/terrain/test.mjs`, `exercises.test.cjs`. Moduļu testi nav palaisti: to kods nav mainīts.
 - **Atvērts:** LVM un meliorācijas serveri nav pārbaudīti; trīs īpašnieka lēmumi TERRAIN-PLANNING 8. sadaļā.
+## 2027-01-02 · CADET.LV standarts V1.1 ieviests; RouteGo un RoutePlay noturība (tikai testa vide)
+
+- **Standarts:** īpašnieka teksts nemainīts `docs/CADET-ACCOUNTS-LICENSING-STANDARD.md` (SHA-256 `7ba8a9d9…`, tas pats DRYRAY zarā). Atbilstība S01–S18: [ACCOUNTS-LICENSING](ACCOUNTS-LICENSING.md) 13a; seši jautājumi īpašniekam: 15. sadaļa.
+- **Licenču serveris** (privātais repozitorijs, `51c196a`, izvietots): pastāvīgs lietotāja ID; pēctermiņa nav; apturēt, atsākt, atsaukt; apmaksas atzīme; licence no datuma līdz datumam; aktivizācijas kodi; izmēģinājuma ilgums panelī; īpašnieka piekļuve; beta atļauja katrai videi; vide apliecībā; atslēgu maiņa; brīdinājums par neizdevušos kopiju.
+- **Datu maiņa:** pirms migrācijas 0005 īstajā testa D1 izveidota, atjaunota un salīdzināta kopija; veco rindu skaits un termiņi nemainās (tests).
+- **RouteMaster** (`903a250`): visi statusi, kods un pieejamais izmēģinājums kartītē «Licence»; viens Google konts licencei un Drive; brīdinājumi 30, 7 un 1 dienu iepriekš.
+- **Atrasts un izlabots, pārbaudot kā lietotājam:** pēc nederīga koda RouteMaster rādīja «Saglabāts.».
+- **Pēc īpašnieka piezīmēm:** sākumlapā ir saite «RouteMaster Admin»; beta testētājam viss sākas RouteMaster, moduļu saraksts ir tikai frāzei; pie logo ir statusa simbols ar skaidrojumu (`licence.cjs`, daļa `sign`). Panelī aizvērts aktivizācijas kods tagad pazūd no lapas uzreiz (agrāk pēc mirkļa; to atrada tests).
+- **Pārņemts:** RouteGo `13df598`, RoutePlay `66cf7f0` ar testiem. RouteTools `5020154` un RouteLab `02aa2d1` jau bija. Terrain & Planning izpēte (`32fa24d`, `4b026a9`) nav pārņemta: vajag īpašnieka atļauju.
+- **Zināms, nav mainīts:** ja vadītāja pārlūks avarē dažu sekunžu laikā pēc attālināta darba saņemšanas, darbs var pazust, jo serverim saņemšana jau apstiprināta.
+
+## 2027-01-02 · 5.19.718 izvietots; licencēšanas audits (tikai testa vide)
+
+- **Stabilais stāvoklis:** 5.19.718 (`353fbab`), dzinējs 0.43.0. Visu moduļu testi, pilnā regresija un testi izvietotajā vidē izdevās.
+- **Testi pielāgoti, prasības nemainot:** dalībnieka saitē tagad ir atļauja; demonstrāciju un RouteTools izvietotajā vidē pārbauda bez izdomātas licences; paneļa API pārbauda gan svešu lapu (403), gan lapu bez pieslēgšanās (401).
+- **Jauni īpašnieka lēmumi** pierakstīti [ACCOUNTS-LICENSING](ACCOUNTS-LICENSING.md) 14. sadaļā, audits pret tiem 13a sadaļā. Nav: aktivizācijas kodu, īpašnieka konta pilnās piekļuves; jāizņem 14 dienu pēctermiņš.
+- **Vienotais CADET.LV standarts:** pilno S01–S18 tekstu dod īpašnieks. Aģents to nesastāda un trūkstošo sāk būvēt pēc tā saņemšanas.
+- **Gaida pārņemšanu:** RouteGo `13df598`, tad RoutePlay `66cf7f0` (norādes Issue 100 komentāros).
+
+## 2027-01-02 · RoutePlay: noturības un lietojamības pārbaude pirms beta, dzinējs 0.43.0 (RoutePlay zars un testa adrese)
+
+- **Dzinējs** 0.41.1 → 0.43.0, tas pats commit kā RouteGo un kopīgajā zarā. Karte griežas pret režģa ziemeļiem pareizi; aprēķini ir tikai dzinējā.
+- **Izlabots** (kopīgā daļa no RouteGo `13df598`): atzīmes nepazūd pēc avārijas, otrā cilnē un pilnā krātuvē; GPS pēc atļaujas; aprauts tīkls; karte pēc atjaunināšanas; rezultātu sūta atkārtoti. RoutePlay: pēc starta un atzīmes ekrāns rāda paziņojumu un nākamo KP arī mazā telefonā.
+- **Jauni testi**: `play-resilience` (11 gadījumi), `play-types` (9 distances veidi), `play-browsers` (esošie testi Safari dzinējā un Firefox).
+- **Nav pārbaudīts**: īsts Android un iPhone, GPS, kompass un automātiskā atzīme dabā. Viss iepriekšējais ir simulēts; tabula [ROUTEPLAY-STATUS.md](ROUTEPLAY-STATUS.md) 6. sadaļā.
+
+## 2027-01-02 · RouteGo: noturība pirms beta (RouteGo zars un testa adrese)
+
+- **Dzinējs 0.43.0** arī šajā zarā, kopā ar Studio izvēli «Kartes augšpusē». Dzinēja matemātika nav mainīta.
+- **Izlabots, atzīme pazuda**: ja telefons izslēdzās dažas sekundes pēc atzīmes (to atrada RoutePlay), un ja distance bija atvērta divās cilnēs. Atzīmes tagad uzreiz raksta arī IndexedDB `route-go-run`.
+- **Izlabots, rezultāts nenonāca pie vadītāja**: ja telefona pulkstenis pagriezās atpakaļ un pēc tam nolasīja svešu kodu; ja tīkls bija, bet serveris neatbildēja; ja pirms nosūtīšanas sāka jaunu mēģinājumu. Sūtīšana tagad atkārtojas pati. Pagrieztu pulksteni vadītājs redz pie rezultāta.
+- **Izlabots, GPS**: pēc liegtas atļaujas ir poga «Mēģināt vēlreiz»; stāvot uz vietas, poga pie KP nepazūd; nederīgus mērījumus un pārtraukumu ekrāna izslēgšanas laikā automātiskā atzīme neskaita.
+- **Izlabots, karte bez interneta**: pēc programmas atjaunināšanas distances vidū paliek iepriekšējais dzinējs; ja pārlūks programmu neglabā, karti ielādē pirms starta.
+- **Testi**: jauni `go-resilience` un `go-fuzz`; visi `go-*` pārlūka testi pirmoreiz arī Firefox 155 un Safari dzinējā (WebKit 26.6).
+- **Nav pārbaudīts ar īstu ierīci**: Android, iPhone, GPS ārā, kamera, telefona izslēgšanās.
+
+## 2027-01-02 · RouteMaster Admin un licencēšanas pabeigšana (tikai testa vide)
+
+- **RouteMaster Admin** savā adresē ar RouteMaster dizainu un septiņām sadaļām; administratora tiesības piesaistītas Google `sub`; sesijas, ko serveris tiešām anulē; nakts kopijas ar īstu atjaunošanu. Cloudflare Access ir sagatavots, ieslēdz īpašnieks.
+- **Atrasts izvietotajā vidē:** Cloudflare `ratelimits` piesaiste neko neierobežoja (400 pieprasījumi pēc kārtas izgāja). Tagad skaita pati datubāze, un to pārbauda pēc katras izvietošanas.
+- **Licences termiņš:** skaidri nodalīts beigu datums un dienu skaits no pirmās aktivizācijas.
+- **Visi moduļi** pirms **jauna** darba izveides vai izdošanas jautā licenci; dati, eksports, sinhronizācija un izdoto darbu apstrāde paliek arī pēc beigām. Agrākiem lietotājiem pāreja līdz 2027-04-03.
+- **L3b:** demonstrācija savā adresē ar nodalītu krātuvi un gatavu paraugu LV un EN. **B2:** dalībnieka saites bez frāzes, 14 dienas saviem datiem pēc beta termiņa, atsauksme no moduļa. **L5:** `Code.gs` V13 ar atļauju jaunai izdošanai; publiskajā serverī paliek V12.
+- **Pārbaudes secība īpašniekam:** [LICENCE-APPROBATION](LICENCE-APPROBATION.md). Publiskā 5.18.0 un `main` nav mainīti.
+- **Atvērts:** īsts Google ar īpašnieka kontiem, Access ieslēgšana, administratora adrese Google klientā.
 
 ## 2027-01-02 · Tukšais licenču panelis izlabots (tikai testa vide)
 

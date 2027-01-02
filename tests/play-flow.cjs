@@ -23,7 +23,7 @@ module.exports = async ({ browser, site }) => {
         const full = await data('full'), old = await data('old'), score = await data('score'), oldGo = await leader.locator('[data-demo=old] a', { hasText: 'RouteGo lapa' }).getAttribute('href');
         assert.deepEqual([full.task.v, old.task.v], [2, 1]);
         await leader.locator('[data-demo-leader=full]').click(); await leader.locator('[data-go=maplink-file]').waitFor({ state: 'attached' }); assert.equal(await leader.locator('[data-go=place]').count(), 0, 'jaunajai distancei ir tikai RoutePlay');
-        const bare = await leader.locator('[data-go=copy]').getAttribute('data-link'); assert.match(bare, /\/routeplay\/#go=1&task=/);
+        const bare = await leader.locator('[data-go=copy]').getAttribute('data-link'); assert.match(bare, /\/routeplay\/(\?ieeja=[\w-]+)?#go=1&task=/);
         await leader.getByText('Nodot karti ar saiti').click();
         await leader.locator('[data-go=maplink]').fill(CLOUD); await leader.locator('[data-go=maplink-check]').click(); await leader.getByText('Vispirms lejupielādē šifrēto failu').waitFor();
         const [sealed] = await Promise.all([leader.waitForEvent('download'), leader.locator('[data-go=maplink-file]').click()]), bytes = fs.readFileSync(await sealed.path()); assert.ok(!bytes.includes('map.participant'), 'krātuvē liek tikai šifrētu failu');

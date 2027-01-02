@@ -16,6 +16,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const say = (text, bad = false) => { clearTimeout(hide); status.textContent = text; status.classList.toggle('bad', bad); if (text && !bad) hide = setTimeout(() => { status.textContent = ''; }, 6000); };
     // Kartes kļūdām ir savs teksts; rādām to, nevis savu vispārīgo.
     const explain = e => e?.code ? model.explain(e, en()) === model.explain({ code: 'invalid' }, en()) && e.code !== 'invalid' ? e.message : model.explain(e, en()) : e?.message || String(e);
+    // New work and issuing ask the licence (apps/licence/licence.js); without that file everything is allowed.
+    const allowed = feature => !window.routeLicence || routeLicence.may(feature);
     const attempt = async (work, done = '') => { try { const value = await work(); if (done) say(done); return { value }; } catch (e) { if (!e?.code) console.error(e); say(explain(e), true); return null; } };
     const go = hash => { const next = '#' + hash; if (location.hash === next) draw(); else location.hash = next; };
     const when = value => new Intl.DateTimeFormat(en() ? 'en-GB' : 'lv-LV', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
@@ -59,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return h('section', { class: 'card go-course', 'data-course': c.id }, h('h2', {}, h('a', { href: '#' + c.id }, c.name)),
             h('div', { class: 'row' }, chip(words(model.MODE[c.rules.mode])), chip(controls(c)), chip(t('Izdota: ', 'Issued: ') + issues.length), results > 0 && chip(t('Rezultāti: ', 'Results: ') + results, 'ok')),
             h('div', { class: 'row go-actions' }, archived ? [button(t('Atjaunot', 'Restore'), () => { store.setStatus(c.id, 'active'); draw(); }), button(t('Dzēst', 'Delete'), remove, 'ghost', { disabled: results > 0, title: results ? model.explain({ code: 'has-results' }, en()) : '' })]
-                : [link(t('Atvērt', 'Open'), '#' + c.id, 'btn primary'), button(t('Kopēt', 'Copy'), () => ask({ title: t('Distances kopija', 'Copy of the course'), text: t('Kopijai būs savi KP kodi, tāpēc tai jādrukā savas zīmes.', 'The copy gets its own control codes, so it needs its own printed signs.'), value: (c.name + t(' (kopija)', ' (copy)')).slice(0, 120), ok: t('Kopēt', 'Copy'), run: name => go(store.duplicate(c.id, name).id) })),
+                : [link(t('Atvērt', 'Open'), '#' + c.id, 'btn primary'), button(t('Kopēt', 'Copy'), () => allowed('go.new') && ask({ title: t('Distances kopija', 'Copy of the course'), text: t('Kopijai būs savi KP kodi, tāpēc tai jādrukā savas zīmes.', 'The copy gets its own control codes, so it needs its own printed signs.'), value: (c.name + t(' (kopija)', ' (copy)')).slice(0, 120), ok: t('Kopēt', 'Copy'), run: name => go(store.duplicate(c.id, name).id) })),
                     button(t('Arhivēt', 'Archive'), () => { store.setStatus(c.id, 'archived'); draw(); say(t('Distance ir arhīvā.', 'The course is in the archive.')); }, 'ghost')]));
     }
 
@@ -67,7 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const publishedNow = (project, from = maps) => from.versions(project.id).find(v => v.projectRevision === project.revision) || from.publish(project.id);
     function choose([projectId, routeId]) {
         const all = maps.list().filter(e => e.state === 'ok' && e.value.status === 'active').map(e => e.value).filter(p => !projectId || p.id === projectId);
-        const create = (project, route) => ask({ title: t('Jauna distance', 'New course'), value: route.name && !/^(Maršruts|Route) \d+$/.test(route.name) ? route.name : project.name, ok: t('Izveidot', 'Create'),
+        const create = (project, route) => allowed('go.new') && ask({ title: t('Jauna distance', 'New course'), value: route.name && !/^(Maršruts|Route) \d+$/.test(route.name) ? route.name : project.name, ok: t('Izveidot', 'Create'),
             run: async name => {
                 // Kartes versija un distance kopā: ja vietas pietiek tikai vienai, nepaliek neviena.
                 const course = await routeGoStore.atomic(localStorage, view => routeGoStore.create(view).add(model.newCourse({ name, published: publishedNow(project, routeMapStore.create({ storage: view })), routeId: route.id, now: new Date().toISOString() })));
@@ -258,6 +260,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const map = published(c.map.publishedMapId), wrong = model.problems(c, map?.snapshot), all = contexts();
         let chosen = context ? context.activity + '/' + context.group : '', remote = routeInbox.ready();
         const make = button(t('Izdot jaunu versiju', 'Issue a new version'), async () => {
+            if (!allowed('go.issue')) return;
             make.disabled = true;
             const done = await attempt(async () => {
                 const [activity, group] = chosen.split('/'), places = !model.usesGps(c) ? null : Object.fromEntries(map.snapshot.points.filter(p => c.stops.some(s => s.pointId === p.id)).map(p => [p.id, mapEngine.placeToLatLng(map.snapshot, p.pos)]));
@@ -299,7 +302,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ---- Viena izdotā versija: starta kods, izvietotājs, rezultāti
     async function startBox(issue) {
         // Jaunās iespējas un kartes saite ir tikai RoutePlay; pārējās distances vadītājs var dot jebkurā no abām lapām.
-        const only = !!playUrl && (issue.task.v > 1 || !!issue.link?.url), play = only || !!playUrl && place === 'play', base = play ? playUrl : runUrl;
+        const only = !!playUrl && (issue.task.v > 1 || !!issue.link?.url), play = only || !!playUrl && place === 'play', base = (window.routeShare || String)(play ? playUrl : runUrl);
         const token = await routeGoKit.packObj(model.compactTask(issue.task)), url = base + '#go=1&task=' + token + (issue.link?.url ? '&map=' + mapLink.pack(issue.link) : ''), box = h('section', { class: 'card' }, h('h2', {}, t('Starta kods dalībniekiem', 'Start code for participants')));
         if (playUrl) box.append(only ? h('p', { class: 'muted', 'data-go': 'place-only' }, t('Distance atveras dalībnieka vidē RoutePlay.', 'The course opens in RoutePlay, the participant environment.'))
             : field(t('Kur dalībnieks izpilda distanci', 'Where the participant does the course'), select(place, [['go', t('RouteGo lapa', 'RouteGo page')], ['play', 'RoutePlay']], v => { place = v; draw(); }, { 'data-go': 'place' })));
@@ -350,7 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!map) { box.append(h('p', { class: 'muted' }, model.explain({ code: 'no-map' }, en()))); return box; }
         let mp = null;
         try { const { data, text } = participantOf(map, issue.course, { route: false }); if (data.online) mp = { id: data.id, h: await model.digest(text), m: data }; } catch { }
-        const url = runUrl + '#go=1&place=' + await routeGoKit.packObj(await model.buildPlacing({ issue, snapshot: map.snapshot, map: mp })), show = h('div', {});
+        const url = (window.routeShare || String)(runUrl) + '#go=1&place=' + await routeGoKit.packObj(await model.buildPlacing({ issue, snapshot: map.snapshot, map: mp })), show = h('div', {});
         box.append(h('div', { class: 'row go-actions' }, button(t('Kopēt izvietotāja saiti', 'Copy the placer link'), async () => say(await routeGoUI.copyText(url) ? t('Saite nokopēta.', 'Link copied.') : t('Neizdevās nokopēt.', 'Could not copy.')), '', { 'data-go': 'placer', 'data-link': url }),
             url.length <= 1800 && button(t('Rādīt izvietotāja QR', 'Show the placer QR'), () => show.replaceChildren(routeGoUI.qr(url, t('Izvietotāja QR kods', 'Placer QR code')))), link(t('Drukāt KP zīmes', 'Print the control signs'), '#' + issue.course.id + '/signs')), show);
         return box;
@@ -405,14 +408,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function detail(issue, { r, s }) {
         const STATE = { ok: [t('Ieskaitīts', 'Counted'), 'ok'], order: [t('Nepareizā secībā', 'Wrong order'), 'warn'], unproven: [t('Kods nesakrīt', 'Code does not match'), 'bad'], missing: [t('Nav apmeklēts', 'Not visited'), ''] };
-        const EVENT = { order: t('nepareiza secība', 'wrong order'), duplicate: t('atkārtota atzīme', 'repeated mark'), retired: t('beidza agrāk', 'stopped early'), unknown: t('svešs kods', 'unknown code'), time: t('laiks salīdzināts ar serveri', 'time compared with the server') }, points = [...new Set(issue.course.stops.map(x => x.pointId))];
+        const EVENT = { order: t('nepareiza secība', 'wrong order'), duplicate: t('atkārtota atzīme', 'repeated mark'), retired: t('beidza agrāk', 'stopped early'), unknown: t('svešs kods', 'unknown code'), clock: t('telefona pulkstenis pagriezts atpakaļ', 'the phone clock was set back'), time: t('laiks salīdzināts ar serveri', 'time compared with the server') }, points = [...new Set(issue.course.stops.map(x => x.pointId))];
         const list = analysis.splits(issue.course, r.result, s), late = new Set(s.rows.filter(x => x.tardy).map(x => x.stop.stopId)), free = issue.course.rules.mode !== 'order';
         const legOf = id => { const i = list.findIndex(x => x.stopId === id), x = list[i]; return i < 1 ? '–' : [model.time(x.leg - x.neutral), x.neutral > 0 && h('small', { class: 'muted' }, ' + ' + model.time(x.neutral) + t(' neitrāls', ' neutral')), free && h('small', { class: 'muted' }, t(' no ', ' from ') + pointName({ course: issue.course, issue }, list[i - 1].stopId))]; };
         return h('div', { class: 'go-detail', id: 'detail' }, h('h3', {}, r.result.name || r.result.pid), r.result.members.length > 0 && h('p', {}, t('Komanda: ', 'Team: ') + r.result.members.join(', ')),
             r.other.length > 0 && h('p', { class: 'notice bad' }, t('Par šo mēģinājumu saņemts arī cits rezultāts ar atšķirīgu saturu. Vērtē pirmo; pārrunā to ar dalībnieku.', 'Another result with different content was received for this attempt. The first one is scored; discuss it with the participant.')),
             h('p', {}, t('Punkti: ', 'Points: ') + [s.raw, s.late > 0 && '− ' + s.late + t(' par kavējumu ', ' for being late ') + '(' + s.overMin + ' min)', s.missed * issue.course.rules.missPenalty > 0 && '− ' + s.missed * issue.course.rules.missPenalty + t(' par neapmeklētiem KP', ' for missed controls'), s.swaps * issue.course.rules.orderPenalty > 0 && '− ' + s.swaps * issue.course.rules.orderPenalty + t(' par secību', ' for the order'), s.tardy * issue.course.rules.latePenalty > 0 && '− ' + s.tardy * issue.course.rules.latePenalty + t(' par KP pēc termiņa', ' for controls after the deadline')].filter(x => x !== false).join(' ') + ' = ' + s.total + ' / ' + s.max),
             h('p', { 'data-go': 'times' }, t('Starts: ', 'Start: ') + when(r.result.started) + '. ' + t('Kopējais laiks: ', 'Gross time: ') + model.time(s.grossSec) + (s.neutralSec ? t(', neitrālais: ', ', neutral: ') + model.time(s.neutralSec) : '') + t(', neto: ', ', net: ') + model.time(s.elapsedSec) + '.'),
-            h('p', { class: 'notice ' + (s.time.shifted ? 'bad' : s.time.checked ? 'ok' : 'warn'), 'data-go': 'timecheck' }, s.time.shifted ? t('Distances laikā telefona pulkstenis pārbīdījies par ', 'During the course the phone clock shifted by ') + model.time(Math.abs(s.time.shifted)) + t('. Laiku pārrunā ar dalībnieku.', '. Discuss the time with the participant.') : s.time.checked ? t('Laiks starta un finiša tuvumā salīdzināts ar serveri un sakrīt.', 'The time was compared with the server near the start and the finish and matches.') : t('Laiks nav pārbaudīts ar serveri. To zina tikai dalībnieka telefons.', 'The time was not checked with the server. Only the participant’s phone knows it.')),
+            h('p', { class: 'notice ' + (s.time.shifted || s.time.back ? 'bad' : s.time.checked ? 'ok' : 'warn'), 'data-go': 'timecheck' }, s.time.shifted ? t('Distances laikā telefona pulkstenis pārbīdījies par ', 'During the course the phone clock shifted by ') + model.time(Math.abs(s.time.shifted)) + t('. Laiku pārrunā ar dalībnieku.', '. Discuss the time with the participant.') : s.time.back ? t('Distances laikā telefona pulkstenis pagriezts atpakaļ, tāpēc laiks var būt īsāks par īsto. Laiku pārrunā ar dalībnieku.', 'During the course the phone clock was set back, so the time may be shorter than it was. Discuss the time with the participant.') : s.time.checked ? t('Laiks starta un finiša tuvumā salīdzināts ar serveri un sakrīt.', 'The time was compared with the server near the start and the finish and matches.') : t('Laiks nav pārbaudīts ar serveri. To zina tikai dalībnieka telefons.', 'The time was not checked with the server. Only the participant’s phone knows it.')),
             h('div', { class: 'go-scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['KP', t('Laiks', 'Time'), t('Posms', 'Leg'), t('Kā atzīmēts', 'Marked by'), t('Vērtējums', 'Check')].map(x => h('th', {}, x)))), h('tbody', {}, s.rows.map(({ stop, visit, state }) => h('tr', {}, h('td', {}, issue.points[stop.pointId].name), h('td', {}, visit ? model.time(visit.elapsedSec) : '–'), h('td', {}, legOf(stop.stopId)),
                 h('td', {}, visit ? words(model.METHOD[visit.method]) + (visit.method === 'gps' ? ' · ' + visit.distanceM + ' m (±' + visit.accuracyM + ' m)' + (visit.auto ? t(' · automātiski', ' · automatic') : '') : '') : '–'), h('td', {}, chip(...STATE[state]), late.has(stop.stopId) && chip(t('Pēc termiņa', 'After the deadline'), 'warn'))))))),
             taskList(issue, r), r.result.events.length > 0 && h('details', {}, h('summary', {}, t('Notikumi', 'Events') + ' (' + r.result.events.length + ')'), h('ul', {}, r.result.events.map(e => h('li', {}, model.time(e.t) + ' · ' + (EVENT[e.k] || e.k) + (e.k === 'time' ? ' (' + (e.d > 0 ? '+' : '') + e.d + ' s)' : '') + (e.p >= 0 && points[e.p] ? ' · ' + issue.points[points[e.p]].name : ''))))),

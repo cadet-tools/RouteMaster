@@ -37,6 +37,8 @@ const routeMapUI = (() => {
         const status = h('p', { class: 'map-status', role: 'status' });
         let hide;
         const say = (text, bad = false) => { clearTimeout(hide); status.textContent = text; status.classList.toggle('bad', bad); if (text && !bad) hide = setTimeout(() => { status.textContent = ''; }, text.length < 15 ? 1800 : 7000); };
+        // New work and issuing ask the licence (apps/licence/licence.js); without that file everything is allowed.
+        const allowed = feature => !window.routeLicence || routeLicence.may(feature);
         const attempt = (work, done) => { try { const value = work(); say(done || ''); return { value }; } catch (e) { say(explain(e), true); return null; } };
         const go = (id = '', tab = '') => { const next = '#' + [id, tab].filter(Boolean).join('/'); if (location.hash === next) draw(); else location.hash = next; };
         const button = (label, onclick, cls = '', extra = {}) => h('button', { type: 'button', class: cls, onclick, ...extra }, label);
@@ -137,6 +139,7 @@ const routeMapUI = (() => {
         // Jauna karte: tiešsaistes vai no attēla/PDF. Failu glabā ierīcē; projektā paliek tikai norāde un kontrolsumma.
         // Kā V1 un V2: failu izvēlas, nomet vai ielādē no adreses, un PDF lapu izvēlas, redzot, cik to ir. Klāt nācis lapas attēls pirms izveides.
         function newMap() {
+            if (!allowed('map.new')) return;
             const blank = t('Jauna karte', 'New map'), name = h('input', { type: 'text', maxlength: 120, value: blank });
             const kind = h('select', { onchange: () => { fileField.hidden = kind.value === 'online'; } }, h('option', { value: 'online' }, t('Tiešsaistes karte', 'Online map')), h('option', { value: 'file' }, t('Attēls vai PDF', 'Image or PDF')));
             let named = '';
@@ -283,7 +286,7 @@ const routeMapUI = (() => {
                 h('p', { class: 'muted' }, t('Punkti: ', 'Points: ') + p.points.length + ' · ' + t('maršruti: ', 'routes: ') + p.routes.length + ' · ' + t('mainīta ', 'changed ') + when(p.updated)),
                 h('div', { class: 'row map-actions' },
                     group && p.status !== 'archived' && button(t('Izmantot šai grupai', 'Use for this group'), () => go(p.id, 'cards'), 'sm primary'),
-                    button(t('Dublēt', 'Duplicate'), () => ask({ title: t('Dublēt karti', 'Duplicate map'), value: (p.name.slice(0, 110) + t(' (kopija)', ' (copy)')), ok: t('Dublēt', 'Duplicate'), run: name => go(store.duplicate(p.id, name).id) }), 'sm'),
+                    button(t('Dublēt', 'Duplicate'), () => allowed('map.new') && ask({ title: t('Dublēt karti', 'Duplicate map'), value: (p.name.slice(0, 110) + t(' (kopija)', ' (copy)')), ok: t('Dublēt', 'Duplicate'), run: name => go(store.duplicate(p.id, name).id) }), 'sm'),
                     button(t('Saglabāt failā', 'Save to a file'), () => saveFile(p).catch(() => say(t('Failu neizdevās izveidot.', 'The file could not be made.'), true)), 'sm'),
                     button(p.status === 'archived' ? t('Atjaunot', 'Restore') : t('Arhivēt', 'Archive'), () => { if (attempt(() => store.setStatus(p.id, p.status === 'archived' ? 'active' : 'archived'), p.status === 'archived' ? t('Karte atjaunota.', 'Map restored.') : t('Karte pārvietota uz arhīvu.', 'Map moved to the archive.'))) draw(); }, 'sm'),
                     p.status === 'archived' && !latest && button(t('Dzēst', 'Delete'), () => ask({ title: t('Dzēst karti?', 'Delete the map?'), text: '«' + p.name + '» ' + t('tiks neatgriezeniski dzēsta no šīs ierīces.', 'will be permanently deleted from this device.'), ok: t('Dzēst', 'Delete'), danger: true, run: () => { store.remove(p.id); draw(); } }), 'sm danger')));
@@ -537,10 +540,10 @@ const routeMapUI = (() => {
                     project.participantView.points && h('p', { class: 'muted map-gap' }, t('Ja punkts interaktīvajā kartē ir redzams, zinošs dalībnieks tā koordinātu var izrēķināt arī ar palīgprogrammu. Pārbaudes darbam drošāka ir izdrukāta karte.', 'If a point is visible on the interactive map, a skilled participant could work out its coordinates with a tool. A printed map is safer for a test.')),
                     participantPreview()),
                 h('div', { class: 'card' }, h('div', { class: 'row' }, h('h2', {}, t('Publicētās versijas', 'Published versions')), h('span', { class: 'spacer' }),
-                    button(t('Publicēt ', 'Publish version ') + ((list[0]?.number || 0) + 1) + t('. versiju', ''), () => { if (attempt(() => store.publish(project.id), t('Versija publicēta.', 'Version published.'))) draw(); }, 'primary', { disabled: readOnly || current })),
+                    button(t('Publicēt ', 'Publish version ') + ((list[0]?.number || 0) + 1) + t('. versiju', ''), () => { if (allowed('map.issue') && attempt(() => store.publish(project.id), t('Versija publicēta.', 'Version published.'))) draw(); }, 'primary', { disabled: readOnly || current })),
                     h('p', { class: 'muted' }, !list.length ? t('Publicēšana iesaldē karti. Vēlāki labojumi izdoto darbu nemaina.', 'Publishing freezes the map. Later edits do not change issued work.') : current ? t('Karte sakrīt ar jaunāko versiju.', 'The map matches the latest version.') : t('Karte ir mainīta pēc publicēšanas. Izdotās versijas palikušas, kā bija.', 'The map was changed after publishing. Issued versions are unchanged.')),
                     h('ul', { class: 'map-versions' }, list.map(v => h('li', {}, h('div', {}, h('b', {}, v.number + '. ' + t('versija', 'version')), h('span', { class: 'muted' }, ' · ' + v.snapshot.name + ' · ' + when(v.publishedAt))), h('span', { class: 'spacer' }), h('a', { class: 'btn sm', href: versionLink(v.id) }, t('Skatīt un drukāt', 'View and print')),
-                        button(t('Izveidot karti no šīs versijas', 'Create a map from this version'), () => ask({ title: t('Jauna karte no versijas', 'New map from version'), value: v.snapshot.name.slice(0, 105) + ' (' + v.number + t('. versija)', ')'), ok: t('Izveidot', 'Create'), run: name => go(store.fromVersion(v.id, name).id) }), 'sm')))))
+                        button(t('Izveidot karti no šīs versijas', 'Create a map from this version'), () => allowed('map.new') && ask({ title: t('Jauna karte no versijas', 'New map from version'), value: v.snapshot.name.slice(0, 105) + ' (' + v.number + t('. versija)', ')'), ok: t('Izveidot', 'Create'), run: name => go(store.fromVersion(v.id, name).id) }), 'sm')))))
             ];
         }
         function cards() {
@@ -563,6 +566,7 @@ const routeMapUI = (() => {
             const sure = h('input', { type: 'checkbox', onchange: () => { send.disabled = !sure.checked; } });
             // Kartīte vienmēr norāda uz konkrētu, nemainīgu versiju. Ja šis stāvoklis vēl nav publicēts, to publicē nododot.
             const send = button(simulated ? t('Pārbaudīt nodošanu (simulācija)', 'Test the handover (simulation)') : t('Izveidot kartīti RouteCards', 'Create card in RouteCards'), () => {
+                if (!simulated && !allowed('card.new')) return;
                 const done = attempt(() => { if (!version) envelope.payload.map.publishedMapId = store.publish(project.id).id; return handOver(envelope); });
                 if (!done) return;
                 if (!version) draw();
