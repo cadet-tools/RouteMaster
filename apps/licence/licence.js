@@ -136,7 +136,7 @@ window.routeLicence = (() => {
                 note.hidden = !on; button.setAttribute('aria-expanded', String(on));
             };
             box.onpointerenter = event => { if (event.pointerType === 'mouse') show(true); }; box.onpointerleave = event => { if (event.pointerType === 'mouse' && !held) show(false); };
-            button.onclick = () => { const on = !held; show(on); held = on; }; note.onclick = event => { if (event.target.closest('a')) show(false); };
+            button.onclick = () => { const on = !held; show(on); held = on; }; note.onclick = event => { if (event.target.closest('a')) { show(false); setTimeout(() => document.querySelector('#licence')?.scrollIntoView({ block: 'center' }), 150); } };
             document.addEventListener('pointerdown', event => { if (!box.contains(event.target)) show(false); });
             box.addEventListener('focusout', event => { if (event.relatedTarget && !box.contains(event.relatedTarget)) show(false); });
             document.addEventListener('keydown', event => { if (event.key === 'Escape' && !note.hidden) { show(false); button.focus(); } });

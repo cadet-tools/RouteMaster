@@ -53,6 +53,7 @@ const routeLicenceCard = (() => {
         busy = false; paint();
     }
     // On the first page a working licence or trial opens RouteMaster at once; otherwise the card shows what can be done.
+    const left = () => { if (!door && !L().account()) document.dispatchEvent(new Event('route-licence-out')); };
     const enter = () => { if (door && L().account() && L().state().full) document.dispatchEvent(new Event('route-licence-enter')); };
     const certificate = async () => L().keep((await L().request('certificate', {}, token)).certificate, account.email, account.who);
     const trial = async () => { account = { ...account, ...await L().request('trial', {}, token) }; await certificate(); note = tr('Izmēģinājums sākts.', 'The trial has started.'); };
@@ -66,8 +67,8 @@ const routeLicenceCard = (() => {
         if (id === 'licence-retry') { server = ''; asked = true; paint(); }
         if (id === 'licence-try') { if (token) act(trial).then(enter); else { wantTrial = asked = true; note = tr('Apliecini, ka tas esi tu: pieslēdzies ar to pašu kontu.', 'Confirm that it is you: sign in with the same account.'); paint(); } }
         if (id === 'licence-check') act(async () => { await L().renew(true); note = tr('Pārbaudīts.', 'Checked.'); });
-        if (id === 'licence-switch') act(async () => { await out(); asked = true; });
-        if (id === 'licence-out') act(async () => { await out(); asked = false; note = tr('Izrakstījies. Tavi dati šajā ierīcē paliek.', 'Signed out. Your data stays on this device.'); });
+        if (id === 'licence-switch') act(async () => { await out(); asked = true; }).then(left);
+        if (id === 'licence-out') act(async () => { await out(); asked = false; note = tr('Izrakstījies. Tavi dati šajā ierīcē paliek.', 'Signed out. Your data stays on this device.'); }).then(left);
         if (id === 'licence-later') { localStorage.setItem(noticed, JSON.stringify(level()?.name)); document.querySelector('.licence-notice')?.remove(); }
     });
     // Before the end of a licence: 30, 7 and 1 day (S14; a trial: 7 and 1); then once more when it has ended or is paused. Each of them can be put away.

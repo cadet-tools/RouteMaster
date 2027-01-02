@@ -102,7 +102,9 @@ if (every) {
     const exec = async (body, more = {}) => (await ask('/server/exec', { method: 'POST', headers: { ...headers, ...more }, body: JSON.stringify(body) })).json(), create = more => exec({ action: 'inbox.create', ...more });
     assert.equal((await create()).error, 'no-licence', 'the work server asks for a permission'); assert.equal((await create({ ticket: '9999999999.' + 'a'.repeat(16) + '.' + 'b'.repeat(64) })).error, 'no-licence'); assert.equal((await exec({ action: 'get', code: 'AAAAA' })).error, 'not-found', 'a participant is not asked');
     assert.equal((await ask('/licences/v1/ticket', { method: 'POST', headers, body: '{}' })).status, 401);
-    const ticket = await (await ask('/licences/v1/ticket', { method: 'POST', headers, body: '{"transition":true}' })).json(); if (ticket.ticket) assert.equal((await create({ ticket: ticket.ticket })).ok, true, 'the permission of the licence server is accepted'); else assert.equal(ticket.error, 'no-licence');
+    // Nobody gets a permission without an account, also not with the request of the former transition period. That a real permission is accepted
+    // needs an account, so it is checked before the deployment (licences/tests/walk.mjs, private repository).
+    const old = await ask('/licences/v1/ticket', { method: 'POST', headers, body: '{"transition":true}' }); assert.equal(old.status, 401); assert.equal((await old.json()).error, 'sign-in');
     console.log('Issued links, the demonstration and the permission to issue: ok');
 }
 for (const path of ['/', '/RouteMaster/', '/RouteMaster/routemap/', '/RouteMaster/routecards/', '/RouteMaster/routecheck/', '/RouteMaster/routewrite/', '/RouteMaster/routego/', '/RouteMaster/routego/run/', ...play, ...board, ...(separate && !every ? [] : ['/v2/'])]) {

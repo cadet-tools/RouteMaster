@@ -347,7 +347,7 @@ function startMaster() {
         const reviewOf = row => toolPath('routecheck', row.activity, row.group, row.assignment.task, 'overview') + '&view=review';
         const counts = {RouteCards: m.cards.length + ' ' + t('kartītes','cards'), RouteCheck: m.works.length + ' ' + t('darbi','works'), RouteWrite: live.length + ' ' + t('aktīvi uzdevumi','live tasks')};
         return (typeof routeLicenceCard === 'undefined' ? '' : routeLicenceCard.notice()) + (routeGuide.hello() || '') + routeGuide.card() + looseNote(m) +
-            `<section class="hero"><div class="row"><span class="chip ${acc.live ? 'ok' : ''}">${acc.live ? 'Google · ' + escape(acc.email) : t('Lokāli šajā pārlūkā','Local in this browser')}</span><span class="chip">RouteMaster V${ROUTE_FAMILY_VERSION}</span></div>
+            `<section class="hero"><div class="row"><span class="chip ${acc.live ? 'ok' : ''}">${acc.live ? 'Google · ' + escape(acc.email) : withAccounts() ? t('Dati šajā ierīcē','Data on this device') : t('Lokāli šajā pārlūkā','Local in this browser')}</span><span class="chip">RouteMaster V${ROUTE_FAMILY_VERSION}</span></div>
                 <h1 class="mt-s">${t('Darba pārskats','Workspace overview')}</h1>
                 <p class="meta">${profile ? escape(profile) + ' · ' : ''}${data.activities.length} ${t('aktivitātes','activities')} · ${data.groups.length} ${t('grupas','groups')} · ${m.cards.length} ${t('kartītes','cards')}</p>
                 <div class="actions"><a class="button primary lg" href="#inbox">${routeFamily.icon('scan')}${t('Saņemt darbus','Receive work')}</a>
@@ -1382,13 +1382,13 @@ function startMaster() {
         const profile = routeSuite.read('master-profile') || '';
         const acc = routeDrive.account();
         return heading(t('Iestatījumi', 'Settings')) +
-            workspaceCard() +
+            // With accounts there is one answer to «who works here»; the data is always on the device, so there is no workspace to choose.
+            (withAccounts() ? section(t('Konts un licence', 'Account and licence'), routeLicenceCard.card(), 'licence') : workspaceCard()) +
             (window.ROUTE_DEMO ? '' : section('Google Drive',routeDrive.panel(t))) +
             section(t('Vadītāja profils', 'Instructor profile'),
                 `<form id="master-profile"><label>${t('Vārds un uzvārds', 'Full name')}<input name="name" maxlength="60" value="${escape(profile)}"></label>${saveButton()}</form>` +
                 (acc.live ? `<p class="hint">${t('Google konts','Google account')}: <b>${escape(acc.email)}</b></p>` : '') +
                 (acc.name && acc.name !== profile.trim() ? `<div class="tools"><button type="button" class="ghost" id="profile-google" data-name="${escape(acc.name)}">${t('Izmantot vārdu no Google','Use name from Google')}: ${escape(acc.name)}</button></div>` : '')) +
-            (typeof routeLicenceCard === 'undefined' || window.ROUTE_DEMO ? '' : section(t('Licence', 'Licence'), routeLicenceCard.card(), 'licence')) +
             desktopNoticeSection() +
             section(t('Izskats un valoda', 'Appearance and language'), `<div class="tools">
                 <label>${t('Valoda', 'Language')}<select id="language-pref"><option value="lv" ${!en ? 'selected' : ''}>Latviešu</option><option value="en" ${en ? 'selected' : ''}>English</option></select></label></div>
@@ -2115,6 +2115,7 @@ function startMaster() {
         if (event.key === 'route-suite:v1:master' || event.key?.startsWith('route-suite:v1:assignment:') || event.key?.startsWith('route-suite:v1:results:') || event.key?.startsWith('route-suite:v1:incidents:') || event.key?.startsWith('route-suite:v1:go-results:')) render();
     });
     render();
+    document.addEventListener('route-licence-out', exitWorkspace);
     document.addEventListener('route-licence-enter', () => { chooseEntry('local'); leaveEntry(); });
     addEventListener('route-drive-change', () => {
         data = routeSuite.read('master') || {activities:[],groups:[],people:[],final:{}};

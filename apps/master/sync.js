@@ -52,7 +52,7 @@ const routeDrive = (() => {
         state = next;
         const s = session(), m = meta();
         if (state === 'ok' && lastCapture !== capture()) state = 'queued';
-        const label = messages[state][+en()] + (state === 'ok' && m?.time ? ' · ' + new Date(m.time).toLocaleTimeString() : '');
+        const label = (state === 'local' && window.routeLicence && !window.ROUTE_DEMO ? tr('Nav savienots','Not connected') : messages[state][+en()]) + (state === 'ok' && m?.time ? ' · ' + new Date(m.time).toLocaleTimeString() : '');
         const google = live(s);
         const badge = document.querySelector('.profile-workspace'), who = window.routeLicence && !window.ROUTE_DEMO ? routeLicence.account() : null;
         if (badge && (m || master)) {
