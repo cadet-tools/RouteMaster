@@ -8,6 +8,7 @@
 - **RouteGo un RoutePlay:** pēdējie zaru commit `9b947d8` un `8e3c161` ir iekļauti; atšķiras tikai integrācijas papildinājumi (kartes ziemeļi, `updated` pārbaude).
 - **Testi:** jauns `drive-space`, palaists arī pret 5.18.0 būvi; `sync-modules` tagad iet arī izvietotajā adresē.
 - **Licencēšana:** [projekts](ACCOUNTS-LICENSING.md) pārrakstīts tikai RouteMaster, četru plānu vietā demonstrācija, pilns izmēģinājums un viena licence visai saimei, atsevišķi beta testētāji (5. un 9. sadaļa); nekas nav ieviests.
+- **Izvietots** tikai kopīgajā testa vidē kā 5.19.703 (`97e5c07`); pilnā regresija un testi tiešsaistē zaļi. `main`, publiskā 5.18.0 un citas testa vides nav mainītas.
 - **Atvērts:** īsts Google starp datoru un telefonu (BLOĶĒTS, līdz klientam pievienota adrese).
 
 ## 2027-01-01 · Google sinhronizācija visiem moduļiem un licencēšanas projekts (kopīgā integrācija)
