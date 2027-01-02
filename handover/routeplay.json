@@ -2,18 +2,18 @@
   "module": "RoutePlay",
   "repository": "cadet-tools/RouteMaster",
   "branch": "claude/project-thread-kjxsnr",
-  "commit": "9a202bd",
+  "commit": "9f6905c",
   "pr": "PR 98 (melnraksts uz RouteGo zaru; to neapvieno, kopīgā būve ir integration/2027-01)",
   "engine": "0.43.0",
   "dependsOn": [
-    "RouteGo 13df598 (apps/go, tests/go-*; labo tikai RouteGo zarā)",
+    "RouteGo 05c212f (apps/go, tests/go-*; labo tikai RouteGo zarā)",
     "RouteMap Studio 48006a9 (karšu daļa, engine.mjs)",
     "RouteTools calc.js un calculators.js no integration/2027-01 b518695",
     "Dzinējs 0.43.0, virtual-compass-v2 8b222a7"
   ],
   "testEnvironment": {
     "url": "https://routeplay-tests.cadet-latvia.workers.dev",
-    "start": "Push šajā zarā: izvieto .github/workflows/routeplay-env.yml pēc moduļu testiem (izmaiņas tikai docs, .md un handover neizvieto). Izvietots 66cf7f0 (9a202bd maina tikai darbplūsmu). Kopīgā vide: skat. handover/integration.json zarā integration/2027-01. Paraugi: /RouteMaster/routeplay/demo/. Lokāli: docs/ROUTEPLAY-STATUS.md, 5. sadaļa"
+    "start": "Push šajā zarā: izvieto .github/workflows/routeplay-env.yml pēc moduļu testiem (izmaiņas tikai docs, .md un handover neizvieto). Izvietots 9f6905c. Kopīgā vide: skat. handover/integration.json zarā integration/2027-01. Paraugi: /RouteMaster/routeplay/demo/. Lokāli: docs/ROUTEPLAY-STATUS.md, 5. sadaļa"
   },
   "access": [
     "Rakstīšana repozitorijā RouteMaster (īpašnieks)",
@@ -28,11 +28,12 @@
     "Testa adrese un paraugu lapa",
     "AI-INT-02 un AI-INT-05 (Issue 100): labots RouteGo zarā un pārņemts; datorā iespējamās B07 un B08 pārbaudes ir tests/play-checks.cjs",
     "Issue 100, QuotaExceededError: paraugi, karte un atzīmes pilnā krātuvē nepazūd un nepaliek pa pusei; testi play-storage un play-cycle; saderība ar dzinēju 0.43.0",
-    "Noturības pārbaude pirms beta: bezsaiste, avārija, pilna krātuve, GPS, divas cilnes, distances veidi, vecie dati; Chromium, WebKit un Firefox, viss simulēts (STATUS 6. sadaļa)"
+    "Noturības pārbaude pirms beta: bezsaiste, avārija, pilna krātuve, GPS, divas cilnes, distances veidi, vecie dati; Chromium, WebKit un Firefox, viss simulēts (STATUS 6. sadaļa)",
+    "Salīdzināts ar integration/2027-01: viss līdz 66cf7f0 pārņemts. Standarts V1.2 izvērtēts (STATUS 12. sadaļa), kontrolsaraksts L1–L9 (STATUS 10. sadaļa)"
   ],
   "open": [
-    "Studio: pārņemt šī zara 66cf7f0 un RouteGo 13df598 izmaiņas zarā integration/2027-01 un engine.modules pielikt play-storage, play-cycle, play-types, play-resilience, go-storage, go-resilience, go-fuzz",
-    "Īpašnieka aprobācija P01–P04, B07 un B08 (Issue 100) ar īstu telefonu un dabā",
+    "Studio: pārņemt test-env/routeplay/demo/data.js un tests/play-access.cjs (d533f02), engine.modules/routeplay.json pielikt play-access; RouteGo 05c212f no RouteGo zara",
+    "Īpašnieka aprobācija pēc STATUS 10. sadaļas (L1–L9; P01–P04, B07, B08) ar īstu telefonu un dabā",
     "Īpašnieka lēmumi: RoutePlay zīme, attēli un izsekošana, RouteAction saturs (STATUS 9. sadaļa)",
     "Pārņemšana ar citu GitHub kontu nav mēģināta",
     "Nepabeigta koda ārpus šī zara nav"
@@ -47,6 +48,11 @@
     "Citas robežas: STATUS 8. sadaļa"
   ],
   "tests": [
+    {
+      "command": "node tests/play-access.cjs <vietne> (kopīgā zara 2c9a8e5 būve ar ROUTE_LICENCES=enforce un šī zara būve)",
+      "result": "iziet abās; Google un licenču serveris imitēti. play-flow un play-checks iziet šī zara būvē",
+      "date": "2027-01-02"
+    },
     {
       "command": "node scripts/engine.mjs check <0.43.0 engine.js> --current <0.41.1 engine.js>",
       "result": "līgums, RouteGo 12 no 12 un RoutePlay 7 no 7 ar šo commit; pārējo moduļu testi izgāja tieši pirms pēdējā apps/go labojuma",
@@ -68,7 +74,7 @@
       "date": "2027-01-02"
     }
   ],
-  "next": "Izlasīt Issue 100 jaunākās P01–P04, B07 un B08 piezīmes un izlabot pirmo RoutePlay kļūdu; ja piezīmju nav, pārbaudīt, vai Studio pārņēmis šī zara labojumus",
+  "next": "Gaidīt īpašnieka aprobāciju. Izlasīt Issue 100 jaunākās P01–P04, B07 un B08 piezīmes un izlabot pirmo RoutePlay kļūdu; jaunas funkcijas nesākt",
   "work": "active",
   "updated": "2027-01-02"
 }

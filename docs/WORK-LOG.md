@@ -1,5 +1,13 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-02 · RoutePlay: salīdzinājums ar kopīgo zaru, standarts V1.2, kontrolsaraksts (RoutePlay zars un testa adrese)
+
+- **Pārņemts**: visi RoutePlay labojumi līdz `66cf7f0` ir `integration/2027-01`; dzinējs abos 0.43.0.
+- **Standarts V1.2**: dalībnieks strādā bez konta un licences, arī pēc vadītāja licences beigām un konta maiņas. Jauns tests `play-access`, kopīgā būve ar ieslēgtām licencēm, Google un licenču serveris imitēti.
+- **Izlabots**: paraugu saites kopīgajā testa adresē nes dalībnieka atļauju. No RouteGo `05c212f` pārņemti paziņojumi par īso kodu un iesūtni.
+- **Kontrolsaraksts** L1–L9 ir [ROUTEPLAY-STATUS.md](ROUTEPLAY-STATUS.md) 10. sadaļā, licences 12. sadaļā.
+- **Nav pārbaudīts**: īsts telefons, Google un licenču serveris.
+
 ## 2027-01-02 · RoutePlay: noturības un lietojamības pārbaude pirms beta, dzinējs 0.43.0 (RoutePlay zars un testa adrese)
 
 - **Dzinējs** 0.41.1 → 0.43.0, tas pats commit kā RouteGo un kopīgajā zarā. Karte griežas pret režģa ziemeļiem pareizi; aprēķini ir tikai dzinējā.

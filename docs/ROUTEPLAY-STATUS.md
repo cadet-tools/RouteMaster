@@ -7,9 +7,9 @@ Datums: 2027-01-02. **Izstrādāts zarā, pārbaudīts pārlūkā un izvietots a
 | | |
 |---|---|
 | Zars | `claude/project-thread-kjxsnr`, melnraksta [PR 98](https://github.com/cadet-tools/RouteMaster/pull/98) uz RouteGo zaru |
-| Fiksētā bāze | RouteGo `claude/project-thread-ul0i95`, commit `ab74537`; kopīgā daļa pārņemta kā faili no `13df598` (PR 94 šis darbs nemaina) |
+| Fiksētā bāze | RouteGo `claude/project-thread-ul0i95`, commit `ab74537`; kopīgā daļa pārņemta kā faili no `05c212f` (PR 94 šis darbs nemaina) |
 | Dzinējs | **0.43.0**, SHA-256 `3bf7b7bd…ba15ce`, virtual-compass-v2 `8b222a7` (tas pats, kas RouteGo un kopīgajā zarā); iepriekšējais 0.41.1 ir `engine.lock.json` laukā `previous` |
-| Kopīgā būve | `integration/2027-01`, dzinējs 0.43.0; to maina tikai Studio. Šī zara `66cf7f0` un RouteGo `13df598` tur vēl jāpārņem |
+| Kopīgā būve | `integration/2027-01`, dzinējs 0.43.0; to maina tikai Studio. Šī zara `66cf7f0` un RouteGo `13df598` tur ir pārņemti (`b2c2d06`) un izvietoti (5.19.736). Jaunākais `9f6905c` vēl jāpārņem, skat. 11. sadaļu |
 | Testa adrese | <https://routeplay-tests.cadet-latvia.workers.dev>, īpašnieka atļauja 2026-12-29, piekļuves frāze kā citām testa vidēm ([TEST-ENV.md](TEST-ENV.md)) |
 | Pārņemšana | Kārtība un piekļuves: [HANDOVER.md](HANDOVER.md); kartīte: [`handover/routeplay.json`](../handover/routeplay.json) |
 | Aprobācijas punkti | [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100), P01 līdz P04 |
@@ -110,7 +110,7 @@ Dzinējs 0.43.0, commit `66cf7f0`. Chromium ir Android Chrome un Edge dzinējs, 
 
 Visu moduļu testi ar 0.43.0 (`engine.mjs check`, līgums 0.41.1 → 0.43.0): RouteGo 12 no 12 un RoutePlay 7 no 7 ar šo commit; RouteCheck, Studio, RouteCards un RouteWrite izgāja tieši pirms pēdējā `apps/go` labojuma.
 
-Testa adresē izvietots `66cf7f0`; tiešsaistē Chrome izgāja 11 pārlūka testi (darbplūsma 53283349469).
+Ar `66cf7f0` tiešsaistē Chrome izgāja 11 pārlūka testi (darbplūsma 53283349469).
 
 Kopīgajā būvē (`integration/2027-01` `5e5667c` ar šī zara un RouteGo izmaiņām, vietējā kopija bez RouteDemo tāfeles) Chromium iziet `play-flow`, `play-checks`, `play-storage`, `play-cycle`, `play-types`, `play-resilience`, `go-flow` un `go-rules`; izmaiņas uzliekas bez konflikta.
 
@@ -189,25 +189,54 @@ Viss zemāk vajadzīgs ar īstu ierīci; 6. sadaļas simulācijas to neaizstāj.
 - Vecās RouteGo adreses un izdotie QR paliek derīgi.
 - Attēlus, video un kustības vēsturi nevāc. RouteAction un tiešraides izsekošanu nesāk bez atsevišķa uzdevuma, un demonstrāciju nesauc par gatavu funkciju.
 
-## 10. Aprobācija
+## 10. Praktiskās aprobācijas kontrolsaraksts
 
-Pirms iziešanas ārā telefonā vienreiz atver testa adresi un ievadi piekļuves frāzi.
+Kopīgā secība visai saimei ir [APROBACIJA-KOPIGA](https://github.com/cadet-tools/RouteMaster/blob/integration/2027-01/docs/APROBACIJA-KOPIGA.md). Šeit ir tikai tas, kas tajā jāskatās RoutePlay. «Solis» ir kopīgās secības solis, «ID» ir [Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100) punkts vai bloks. GPS, automātisko atzīmi un drukātās zīmes iziet vienreiz, RouteGo sarakstā (R8 līdz R11, `docs/ROUTEGO-STATUS.md` 11.1. sadaļa RouteGo zarā).
 
-1. Datorā atver `https://routeplay-tests.cadet-latvia.workers.dev/RouteMaster/routeplay/demo/`, nospied «Sagatavot paraugus».
-2. Telefonā noskenē pirmās distances starta kodu no vadītāja lapas un izvēlies kartes failu.
-3. Pārbaudi kameru, ieslēdz lidmašīnas režīmu un sāc.
-4. Noskenē 31 un 32, pārlādē lapu, apskati neitrālo laiku, karti, instrumentus ar «Izskats», kalkulatoru un abus kompasus.
-5. Pie 33 izpildi uzdevumu, pie 34 raksti kodu, pie 35 atliec un tad pabeidz uzdevumu, finišē.
-6. Izslēdz lidmašīnas režīmu un datorā skaties rezultātu, posmus un CSV; novērtē mezglu.
-7. Ārā uztaisi savu distanci ar GPS: vispirms ar roku apstiprināmu, tad to pašu ar automātisku atzīmi. Pieraksti, vai kāds KP atzīmējas par agru, par vēlu vai garāmejot. Salīdzini automātisko kompasu ar īstu.
-8. Atkārto 2. līdz 6. soli ar iPhone.
+**Kur.** «Kopīgā» ir <https://routemaster-integration-tests.cadet-latvia.workers.dev/RouteMaster/>: vispirms pieslēdzies kā vadītājs. «Paraugi» ir <https://routeplay-tests.cadet-latvia.workers.dev/RouteMaster/routeplay/demo/>: konta nevajag, bet datorā un telefonā vienreiz ievadi testa vides piekļuves frāzi. Tā ir testa vides aizsardzība, nevis RoutePlay prasība.
+
+| Nr. | Solis | ID | Kur | Dari | Jābūt |
+|---|---|---|---|---|---|
+| L1 | 4 | P01 | Kopīgā, telefons, kurā testa vide **nekad** nav atvērta | Vadītājs distancē ieslēdz kādu RoutePlay iespēju (piemēram, telefona kompasu) un izdod to; telefonā ar kameru noskenē starta QR | RoutePlay atveras uzreiz; neprasa frāzi, Google kontu vai licenci |
+| L2 | 4 | P04 | Tas pats, dators un telefons | Vadītājs lejupielādē kartes failu un nodod telefonam; vēlreiz ar «Nodot karti ar saiti» no īstas krātuves | Karte ielādējas; bez kartes startēt nevar. Ja krātuve saiti nelaiž, vadītājs to uzzina jau pārbaudē |
+| L3 | 5 | P01 | Paraugi, telefons | «Sagatavot paraugus», skenē pilnās distances starta kodu, ielādē karti, lidmašīnas režīms, starts, 31 un 32, aizver lapu un atver | Laiks, atzīmes un karte paliek |
+| L4 | 5 | P02 | Turpinājums | Karti tuvina un bīda ar diviem pirkstiem; instrumenti, «Izskats», kalkulators | Viss sasniedzams ar pirkstu; redzami tikai vadītāja atļautie rīki |
+| L5 | 5 | P04 | Turpinājums | Pie 33 izpilda uzdevumu, pie 34 raksta kodu, pie 35 atliek un tad pabeidz, finišē | Uzdevumi pabeidzas. Tie ir demonstrācija, nevis gatava RouteAction |
+| L6 | 4 | P03 | Turpinājums, dators | Izslēdz lidmašīnas režīmu; vadītājs saņem rezultātu un apskata posmus, neitrālo laiku un CSV | Rezultāts ir vienreiz; laiki sakrīt ar telefonu |
+| L7 | 2 (C8), 4 | P01 | Kopīgā | Dalībnieks sāk; vadītāja licenci aptur; dalībnieks finišē un nodod | Dalībnieks neko nemana, darbs pienāk (kopā ar RouteGo R6) |
+| L8 | 5 | P01 | Paraugi, iPhone un Android | Atkārto L3 līdz L6 otrā telefonā; atsevišķi no sākuma ekrāna ikonas | Tas pats. Ikonai iPhone ir sava krātuve: distanci sāk un beidz vienā vietā |
+| L9 | 6 | P02, B08 | Ārā, kopā ar RouteGo R10 | Salīdzina telefona kompasu ar īstu un savu vietu kartē; pagriež karti pēc telefona | Virziens saprātīgi sakrīt, citādi telefons pasaka, ka kompasa nav; pieraksti starpību grādos |
+
+L3 uz iPhone: ja kamera vai kompass prasa atļauju, pieraksti, vai paziņojums bija saprotams.
+
+Atbildi raksta Issue 100: `P02 | STRĀDĀ vai NESTRĀDĀ | versija | telefons un pārlūks | L9 | gaidītais | faktiskais`, bez vārdiem un īstām vietām.
 
 ## 11. Integrācija un atgriešanās
 
 Secību visiem moduļiem nosaka Studio: [INTEGRATION-PLAN](https://github.com/cadet-tools/RouteMaster/blob/claude/project-thread-ahz3y2/docs/INTEGRATION-PLAN.md). Kopīgais zars `integration/2027-01` ar dzinēju 0.43.0 jau ir izveidots; to maina tikai Studio.
 
-1. Labo šajā zarā un Issue 100 nosauc commit; Studio to pārņem. `apps/go` abos zaros ir vienāds (`13df598`). Kopīgajā zarā pieliek izmaiņas, nevis veselus failus: Studio tur ir pievienojis noteikumu `north`. Kods apvienojas bez konfliktiem; konflikti ir tikai `AGENTS.md` un `engine.modules.json`.
-2. Kopīgajā zarā testu saraksti ir `engine.modules/routeplay.json` un `routego.json`: tur jāpieliek `play-storage`, `play-cycle`, `play-types`, `play-resilience` (`play:url`), `go-storage`, `go-resilience` (`map:url`) un `go-fuzz`.
+1. Labo šajā zarā un Issue 100 nosauc commit; Studio to pārņem. `apps/go` šeit ir RouteGo `05c212f`; kopīgajā zarā ir `13df598` ar Studio licences jautājumiem failā `leader.js`, tāpēc pieliek izmaiņas, nevis failu. Kopīgajā zarā pieliek izmaiņas, nevis veselus failus: Studio tur ir pievienojis noteikumu `north`. Kods apvienojas bez konfliktiem; konflikti ir tikai `AGENTS.md` un `engine.modules.json`.
+2. **Vēl jāpārņem Studio:** `test-env/routeplay/demo/data.js` un `tests/play-access.cjs`, un `engine.modules/routeplay.json` jāpieliek `"play-access": ["play:url"]`; to vērts palaist būvē ar `ROUTE_LICENCES=enforce`. RouteGo izmaiņas (`05c212f`) Studio ņem no RouteGo zara.
 3. Atgriešanās: apvienošanas commit atsauc. `v` 1 dati paliek lasāmi. `v` 2 distances agrākā versija neatvērs, bet neizdzēsīs; tāpēc pirms atsaukšanas pabeidz iesāktās.
 
-**Nākamais solis:** īpašnieka aprobācija telefonos (P01 līdz P04).
+**Nākamais solis:** īpašnieka aprobācija pēc 10. sadaļas. Līdz tai jaunas funkcijas nesāk.
+
+## 12. Licencēšanas standarts V1.2
+
+Standarts un tabula S01–S18 ir kopīgajā zarā: [ACCOUNTS-LICENSING 13a](https://github.com/cadet-tools/RouteMaster/blob/integration/2027-01/docs/ACCOUNTS-LICENSING.md). Tā kopā ar WORK-LOG, kopīgo aprobāciju un `handover/integration.json` pilda arī CONTROL lomu, un to maina tikai Studio. Šeit ir RoutePlay daļa, pārbaudīta 2027-01-02 ar `tests/play-access.cjs` kopīgā zara `2c9a8e5` būvē ar `ROUTE_LICENCES=enforce`; licenču serveris un Google ir **imitēti**.
+
+| S | RoutePlay | Stāvoklis |
+|---|---|---|
+| S13 | Dalībnieks tukšā pārlūkā atver, sāk, pabeidz un nodod distanci bez konta un licences. Lapa licences kodu neielādē un ne Google, ne licenču serverim neko neprasa; par kontu vai licenci neko neraksta | Automātiski pārbaudīts; īsts telefons: L1 |
+| S14 | Pēc vadītāja licences beigām, apturēšanas vai atsaukšanas dalībnieks var sākt jau izdotu distanci un nodot rezultātu; vadītājs to saņem un atver | Automātiski pārbaudīts; L7 |
+| S04 | Ja tajā pašā pārlūkā vadītājs izrakstās vai maina kontu, dalībnieka iesāktā distance paliek. Tā pieder ierīcei, nevis kontam | Automātiski pārbaudīts |
+| S12 | Beta testētājam distancēm vajag moduļus RouteGo un RoutePlay; dalībniekam beta piekļuvi nevajag | No koda un Studio testa `beta-entry` |
+| S15 | Dalībnieks no licences apliecības nav atkarīgs; bezsaisti nosaka tikai ielādētā lapa un karte | `play-resilience` |
+
+**Atrasts un izlabots, gaida pārņemšanu:** paraugu lapas saites kopīgajā testa adresē nenesa dalībnieka atļauju, tāpēc jauns telefons prasītu frāzi. Distancēm, ko vadītājs izdod RouteGo lapā, tas jau bija pareizi.
+
+**Atlikušās robežas, nav RoutePlay kļūdas:**
+
+- Testa vides dalībnieka atļauja der 30 līdz 37 dienas. iPhone sākuma ekrāna ikonai, visticamāk, ir savas sīkdatnes, tāpēc tā testa vidē varētu prasīt frāzi (secināts, nav pārbaudīts). Publiskajā vidē šādas aizsardzības nav.
+- Paraugu lapa ir testa rīks. Tās saites uz vadītāja lapām kopīgajā vidē prasa pieslēgties.
+- Tas, ko dalībnieks atstājis koplietotā pārlūkā, redzams nākamajam šī pārlūka lietotājam. Lapā dzēšanas pogas nav, un dati pazūd tikai, notīrot pārlūka vietnes datus. Skolas koplietotām ierīcēm tas jāizlemj kopā ar RouteGo, jo krātuve ir kopīga.
