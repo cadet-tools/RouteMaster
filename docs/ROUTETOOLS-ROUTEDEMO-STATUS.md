@@ -71,7 +71,7 @@ V2 funkciju salīdzinājums pa rindām: [ROUTEDEMO-ROUTETOOLS.md, 2. sadaļa](RO
 | ID | Kas | Ieteikums |
 |---|---|---|
 | ACC-RT-01 | Pēc izrakstīšanās RouteTools un RouteDemo bez konta rāda un atver iepriekšējā konta Studio kartes (kopiju; pašu karti nemaina) | Šīs divas lapas rāda Studio kartes tikai tad, ja darbs pieder pieslēgtajam kontam (`routeLicence.inside()`) |
-| ACC-RT-02 | Pēc konta maiņas RouteDemo otram kontam atver pirmā konta pēdējo attēlu vai PDF un tāfeles stāvokli. Datubāze `route-demo-files` un ieraksti `route-suite:v1:demo:*`, `tools:*` nav konta datu sarakstā (`apps/licence/card.js`, `MORE`) | Pievienot ierakstus `MORE`; datni glabāt ar īpašnieka atzīmi. Datnes daļu pēc Studio piekrišanas izdara šis zars (`apps/demo/own-file.js`) |
+| ACC-RT-02 | Pēc konta maiņas RouteDemo otram kontam atver pirmā konta pēdējo attēlu vai PDF un tāfeles stāvokli. Datubāze `route-demo-files` un ieraksti `route-suite:v1:demo:*`, `tools:*` nav konta datu sarakstā (`apps/licence/card.js`, `MORE`) | Pievienot ierakstus `MORE`; datni glabāt ar īpašnieka atzīmi. Datnes daļu pēc Studio piekrišanas izdara šis zars (`apps/demo/own-file.js`); tad jāpielāgo arī «Notīrīt visus datus» RouteLab ielāpā `scripts/lab-build.mjs`, kas dzēš visu `route-demo-files` |
 | ACC-RT-03 | Beta testētājam tikai ar moduli RouteDemo neatvērtos mācību tēmas: `learning` pieder tikai modulim `tools` (`test-env/beta.mjs`). Secināts no koda un `moduleOf` | Mapi `learning` atļaut arī modulim `demo` |
 | ACC-RT-04 | Nav lēmuma, vai RouteDemo ir brīvs bez konta vai prasa licenci kā pārējās vadītāja lapas | Īpašnieka lēmums |
 

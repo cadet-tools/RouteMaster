@@ -16,7 +16,7 @@
 
 ## Konti un licence
 
-- **M1. Dalībnieks bez konta.** Telefonā vai privātā logā atver vadītāja izdotu RouteLab saiti. Gaidāms: nekas neprasa Google kontu, licenci vai frāzi; darbu var izpildīt un nosūtīt.
+- **M1. Dalībnieks bez konta.** Telefonā vai privātā logā atver vadītāja izdotu RouteLab saiti. Gaidāms: nekas neprasa Google kontu, licenci vai frāzi; darbu var izpildīt un nosūtīt. Ja izmēģini licences beigas ([LICENCE-APPROBATION](https://github.com/cadet-tools/RouteMaster/blob/integration/2027-01/docs/LICENCE-APPROBATION.md) C8), jau izdotais darbs telefonā jāpabeidz un rezultāts jāsaņem.
 - **M2. RouteTools un RouteDemo bez konta.** Pēc frāzes atver abus, nepieslēdzoties ar Google. Gaidāms: instrumenti, kalkulatori, tāfele un mācību tēmas strādā.
 - **M3. Izrakstīšanās.** Ar savu kontu RouteDemo atver savu attēlu, tad RouteMaster iestatījumos izraksties un atver RouteDemo «Kartes» vēlreiz. **Zināms:** Studio kartes un pēdējais attēls tur joprojām redzami (ACC-RT-01, ACC-RT-02). Nav jāziņo; vajag tikai lēmumu, kā tam jābūt.
 
@@ -26,7 +26,7 @@
 - **M5. Ziemeļi.** Tiešsaistes kartē atver noteicēju un pārslēdz «Režģa Z» uz «Ģeogrāfiskie ziemeļi». Gaidāms: noteicējs paliek paralēls režģim; kompasam pogas «Metode» nav; RouteDemo un RouteTools izvēle ir viena.
 - **M6. Mērogs un kalkulatori.** Maini «Kartes mērogs» (1:10 000, 1:50 000, savs): noteicējam, lineālam un režģa solim jāmainās līdzi. Pie «Noteicējs» izvēlies citu mērogu: jāparādās brīdinājumam. Izmēģini divus kalkulatorus ar skaitļiem, kuru atbildi zini.
 - **M7. RouteDemo «Kartes».** Atver RouteMap Studio karti ar punktiem un savu PDF ar vairākām lapām. Gaidāms: Studio karte pēc tam nav mainījusies.
-- **M8. RouteLab vadītājs** (vajag kontu). Jauns darbs ar savu Studio karti, nomaini vienu pielaidi, izsniedz. Pēc izpildes apskati rezultātu tabulu un CSV.
+- **M8. RouteLab vadītājs** (vajag kontu). Jauns darbs ar savu Studio karti, nomaini vienu pielaidi, izsniedz. Pēc izpildes apskati rezultātu tabulu un CSV. Pēc izdošanas pamaini karti Studio: izdotais darbs paliek tāds pats. Iestatījumos «Kartes augšpusē» izmēģini ģeogrāfiskos ziemeļus.
 - **M9. Demonstrācija.** Sākumlapā «Demonstrācija» → RouteTools un RouteDemo. Gaidāms: redzama tikai izdomātā karte, nevis savas.
 
 ## Telefons un bezsaiste
