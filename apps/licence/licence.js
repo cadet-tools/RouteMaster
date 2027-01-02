@@ -113,9 +113,52 @@ window.routeLicence = (() => {
         const now = box.querySelector('[data-check]'); if (now) now.onclick = async () => { now.disabled = true; try { await renew(true); box.close(); } catch (error) { box.querySelector('[role=status]').textContent = error.message === 'sign-in' ? tr('Pieslēdzies vēlreiz iestatījumos.', 'Sign in again in the settings.') : tr('Licenču serveris neatbild. Mēģini vēlāk.', 'The licence server does not answer. Try later.'); now.disabled = false; } };
         document.body.append(box); box.showModal();
     }
+    // A small sign beside the logo: who works here. Pointing at it, the keyboard or a tap shows its name and what it means. An ordinary licence has no sign.
+    const signs = {
+        beta: '<path d="M9 3h6M10 3v6.5L4.8 18a2 2 0 0 0 1.7 3h11a2 2 0 0 0 1.7-3L14 9.500V3M7.5 15h9"/>',
+        trial: '<path d="M6 3h12M6 21h12M7 3v3.500c0 2.5 5 4 5 5.500s-5 3-5 5.500V21M17 3v3.500c0 2.5-5 4-5 5.500s5 3 5 5.500V21"/>',
+        owner: '<path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',
+        transition: '<path d="M4 6h16v14H4zM4 10.500h16M8 3v4M16 3v4M9 15.500h6M12.8 13.200l2.3 2.3-2.3 2.3"/>',
+        demo: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+        check: '<path d="M12 4 2.8 20h18.400zM12 10v4.500M12 17.300v.2"/>',
+        off: '<path d="M5.5 11h13v9.500h-13zM8.5 11V7.500a3.5 3.5 0 0 1 7 0V11"/>'
+    };
+    const signOf = s => s.owner && s.full ? 'owner' : s.kind === 'licence' ? '' : s.kind === 'sample' ? 'demo' : ['ended', 'suspended', 'revoked', 'waiting'].includes(s.kind) ? 'off' : s.kind;
+    function sign() {
+        const brand = document.querySelector('.top .brand'), s = state(), name = signOf(s); let box = document.querySelector('.route-sign');
+        if (!brand || !name) { box?.remove(); return; }
+        if (!box) {
+            box = document.createElement('div'); box.innerHTML = '<button type="button" aria-expanded="false"></button><div role="status" hidden></div>';
+            const [button, note] = box.children; let held = false;
+            const show = on => {
+                if (on) {
+                    const now = state(), sample = now.kind === 'sample', [title, line] = sample ? [tr('Demonstrācija', 'Demo'), tr('Izdomāti dati. Tavs īstais darbs te netiek lasīts vai mainīts.', 'Made-up data. Your real work is neither read nor changed here.')] : words(now);
+                    const left = now.kind === 'trial' && now.ends ? Math.max(1, Math.ceil((now.ends - Date.now() / 1000) / 86400)) : 0;
+                    note.innerHTML = `<b>${esc(title)}</b><p>${esc(line)}</p>${left ? `<p>${left === 1 ? tr('Atlikusi 1 diena.', '1 day left.') : tr('Atlikušas dienas: ', 'Days left: ') + left + '.'}</p>` : ''}${sample ? '' : link('#settings', tr('Skatīt licenci', 'See the licence'))}`;
+                    const at = button.getBoundingClientRect(), width = Math.min(280, innerWidth - 16); note.style.cssText = `top:${at.bottom + 6}px;left:${Math.max(8, Math.min(at.left - 8, innerWidth - width - 8))}px;width:${width}px`;
+                } else held = false;
+                note.hidden = !on; button.setAttribute('aria-expanded', String(on));
+            };
+            box.onpointerenter = event => { if (event.pointerType === 'mouse') show(true); }; box.onpointerleave = event => { if (event.pointerType === 'mouse' && !held) show(false); };
+            button.onclick = () => { const on = !held; show(on); held = on; }; note.onclick = event => { if (event.target.closest('a')) show(false); };
+            document.addEventListener('pointerdown', event => { if (!box.contains(event.target)) show(false); });
+            box.addEventListener('focusout', event => { if (event.relatedTarget && !box.contains(event.relatedTarget)) show(false); });
+            document.addEventListener('keydown', event => { if (event.key === 'Escape' && !note.hidden) { show(false); button.focus(); } });
+        }
+        if (box.previousElementSibling !== brand) brand.after(box);
+        // The modules have no free place in a phone header, so there the sign sits on the corner of the logo.
+        const small = innerWidth <= 480 && !document.body.classList.contains('route-master'), look = 'route-sign ' + name + (small ? ' small' : ''); if (box.className !== look) box.className = look;
+        if (small) { const logo = (brand.querySelector('svg,img') || brand).getBoundingClientRect(), top = brand.closest('.top').getBoundingClientRect(), left = Math.round(logo.right - top.left - 11) + 'px', down = Math.round(logo.bottom - top.top - 12) + 'px'; if (box.style.left !== left) box.style.left = left; if (box.style.top !== down) box.style.top = down; }
+        const button = box.firstChild, text = (s.kind === 'sample' ? tr('Demonstrācija', 'Demo') : words(s)[0]) + '. ' + tr('Ko tas nozīmē', 'What it means');
+        if (button.dataset.sign !== name) { button.dataset.sign = name; button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${signs[name]}</svg>`; }
+        if (button.getAttribute('aria-label') !== text) button.setAttribute('aria-label', text);
+    }
     const style = document.createElement('style');
-    style.textContent = 'dialog.route-licence{max-width:min(30rem,calc(100vw - 2rem));box-sizing:border-box;margin:auto;padding:1.25rem;border:1px solid var(--line,#8886);border-radius:12px;background:var(--card,var(--panel,var(--surface,Canvas)));color:var(--ink,var(--text,CanvasText))}dialog.route-licence::backdrop{background:#0008}dialog.route-licence h2{margin:0 0 .5rem;font-size:1.15rem}dialog.route-licence p{margin:.5rem 0}dialog.route-licence .row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}dialog.route-licence .primary{background:var(--accent,#2e6b45);border-color:transparent;color:var(--accent-ink,#fff)}dialog.route-licence [role=status]:empty{display:none}#licence-code{margin-top:.75rem}#licence-code summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:3px}#licence-code form{align-items:end}#licence-code label{margin:0;flex:1 1 16rem;max-width:24rem}.licence-list{display:grid;gap:.25rem;margin:0}.licence-list>div{display:flex;flex-wrap:wrap;gap:0 .75rem}.licence-list dt{color:var(--muted,inherit);min-width:9rem}.licence-list dd{margin:0;overflow-wrap:anywhere}';
+    style.textContent = 'dialog.route-licence{max-width:min(30rem,calc(100vw - 2rem));box-sizing:border-box;margin:auto;padding:1.25rem;border:1px solid var(--line,#8886);border-radius:12px;background:var(--card,var(--panel,var(--surface,Canvas)));color:var(--ink,var(--text,CanvasText))}dialog.route-licence::backdrop{background:#0008}dialog.route-licence h2{margin:0 0 .5rem;font-size:1.15rem}dialog.route-licence p{margin:.5rem 0}dialog.route-licence .row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}dialog.route-licence .primary{background:var(--accent,#2e6b45);border-color:transparent;color:var(--accent-ink,#fff)}dialog.route-licence [role=status]:empty{display:none}.route-sign{flex:none;display:flex;align-items:center}.route-sign>button{all:unset;box-sizing:border-box;position:relative;display:grid;place-items:center;width:26px;height:26px;border:1px solid transparent;border-radius:50%;cursor:pointer}.route-sign>button::after{content:"";position:absolute;inset:-9px -5px}.route-sign>button:focus-visible{outline:3px solid var(--accent,#2e6b45);outline-offset:2px}.route-sign.small{position:absolute;z-index:1}.route-sign.small>button{width:18px;height:18px;box-shadow:0 0 0 2px var(--card,var(--panel,var(--surface,Canvas)))}.route-sign.small>button::after{inset:-5px -7px -9px -3px}.route-sign.small svg{width:11px;height:11px;stroke-width:2.4}.route-sign.demo.small>button{background:var(--card,var(--panel,var(--surface,Canvas)))}.route-sign svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.route-sign.beta>button{background:#9a3412;color:#fff}.route-sign.owner>button{background:#1e3a8a;color:#fff}.route-sign.trial>button{background:#fbeccb;color:#7a4b00;border-color:#e4c57f}.route-sign.transition>button{background:#e2e8f5;color:#1e3a8a;border-color:#b9c6e4}.route-sign.demo>button{color:var(--muted,inherit);border-color:currentColor}.route-sign:is(.off,.check)>button{background:#fbe3e0;color:#9b1c1c;border-color:#eeb4ad}.route-sign>div{position:fixed;z-index:10000;box-sizing:border-box;padding:.75rem .9rem;border:1px solid var(--line,#8886);border-radius:10px;background:var(--card,var(--panel,var(--surface,Canvas)));color:var(--ink,var(--text,CanvasText));box-shadow:0 6px 24px #0004;font-size:.9rem;line-height:1.4;text-align:left}.route-sign>div::before{content:"";position:absolute;inset:-8px 0 auto;height:8px}.route-sign>div[hidden]{display:none}.route-sign p{margin:.3rem 0 0}.route-sign .btn{margin-top:.6rem}@media print{.route-sign{display:none}}#licence-code{margin-top:.75rem}#licence-code summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:3px}#licence-code form{align-items:end}#licence-code label{margin:0;flex:1 1 16rem;max-width:24rem}.licence-list{display:grid;gap:.25rem;margin:0}.licence-list>div{display:flex;flex-wrap:wrap;gap:0 .75rem}.licence-list dt{color:var(--muted,inherit);min-width:9rem}.licence-list dd{margin:0;overflow-wrap:anywhere}';
     document.head.append(style);
+    // A module may draw its whole header again, so the sign looks after itself, at most a few times a second.
+    const signLater = () => { let soon = 0; const later = () => { soon ||= setTimeout(() => { soon = 0; sign(); }, 120); }; sign(); new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['lang'] }); listeners.push(sign); addEventListener('resize', later); setInterval(sign, 6e4); };
+    if (document.readyState === 'loading') addEventListener('DOMContentLoaded', signLater); else signLater();
     if (!window.ROUTE_DEMO) { check(); setTimeout(() => renew().then(permit), 3000); setInterval(() => { check(); renew(); }, 36e5); }
     addEventListener('storage', event => { if (event.key === key) { forged = false; check(); changed(); } });
     return { state, allows, may, words, request, keep, renew, permit, forget, account, whoIs, part, day, esc, tr, enforced: ENFORCE, existing: () => start.existing, onchange: f => listeners.push(f) };

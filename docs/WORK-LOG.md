@@ -7,6 +7,7 @@
 - **Datu maiņa:** pirms migrācijas 0005 īstajā testa D1 izveidota, atjaunota un salīdzināta kopija; veco rindu skaits un termiņi nemainās (tests).
 - **RouteMaster** (`903a250`): visi statusi, kods un pieejamais izmēģinājums kartītē «Licence»; viens Google konts licencei un Drive; brīdinājumi 30, 7 un 1 dienu iepriekš.
 - **Atrasts un izlabots, pārbaudot kā lietotājam:** pēc nederīga koda RouteMaster rādīja «Saglabāts.».
+- **Pēc īpašnieka piezīmēm:** sākumlapā ir saite «RouteMaster Admin»; beta testētājam viss sākas RouteMaster, moduļu saraksts ir tikai frāzei; pie logo ir statusa simbols ar skaidrojumu (`licence.cjs`, daļa `sign`). Panelī aizvērts aktivizācijas kods tagad pazūd no lapas uzreiz (agrāk pēc mirkļa; to atrada tests).
 - **Pārņemts:** RouteGo `13df598`, RoutePlay `66cf7f0` ar testiem. RouteTools `5020154` un RouteLab `02aa2d1` jau bija. Terrain & Planning izpēte (`32fa24d`, `4b026a9`) nav pārņemta: vajag īpašnieka atļauju.
 - **Zināms, nav mainīts:** ja vadītāja pārlūks avarē dažu sekunžu laikā pēc attālināta darba saņemšanas, darbs var pazust, jo serverim saņemšana jau apstiprināta.
 

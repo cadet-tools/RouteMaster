@@ -120,6 +120,31 @@ module.exports = async ({ browser, site, publicSite = process.argv[3] }) => {
                 assert.match(await question(page).getByRole('link', { name: 'Start the trial' }).getAttribute('href'), /\/RouteMaster\/#settings$/);
             }
             await question(page).getByRole('link', { name: 'Start the trial' }).click(); await says(page, 'Sign in with Google'); assert.doesNotMatch(await page.locator('#licence').innerText(), /[āčēģīķļņšūž]/i); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); if (process.env.LICENCE_SHOTS) await page.locator('#licence').screenshot({ path: process.env.LICENCE_SHOTS + '/card.png' }); console.log('Phone, English: ok');
+        },
+        // The sign beside the logo says who works here, in every leader module, by pointing, by a tap and by the keyboard; an ordinary licence has none.
+        async sign() {
+            const DAY = 86400;
+            const mark = p => p.locator('.route-sign'), note = p => p.locator('.route-sign > div'), shots = process.env.LICENCE_SHOTS, wide = p => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+            const end = sec() + 12 * DAY - 60, kinds = [['trial', own.claims('trial', end), /Izmēģinājums[\s\S]*Atlikušas dienas: 12\./], ['owner', own.claims('licence', null, { owner: true }), /Īpašnieks[\s\S]*bez licences/], ['off', own.claims('suspended'), /Licence apturēta/], ['off', own.claims('ended', sec() - DAY), /Licence beigusies/], ['demo', own.claims('demo'), /Demonstrācija/]];
+            for (const [name, claims, text] of kinds) {
+                const ctx = await device(), page = await put(ctx, claims); await page.locator('.route-sign.' + name).waitFor(); assert.ok(await note(page).isHidden());
+                await mark(page).locator('button').hover(); assert.match(await note(page).innerText(), text); if (shots) await page.screenshot({ path: shots + '/sign-' + name + '.png', clip: { x: 0, y: 0, width: 700, height: 260 } });
+                await page.mouse.move(600, 500); assert.ok(await note(page).isHidden(), 'the note closes when the pointer leaves');
+                await mark(page).locator('button').focus(); await page.keyboard.press('Enter'); assert.ok(await note(page).isVisible()); await page.keyboard.press('Escape'); assert.ok(await note(page).isHidden()); await ctx.close();
+            }
+            const plain = await device(), usual = await put(plain, own.claims('licence')); await usual.waitForTimeout(300); assert.equal(await mark(usual).count(), 0, 'an ordinary licence has no sign'); await plain.close();
+            await Promise.all([320, 375, 1280].map(async width => {
+                const ctx = await device({ viewport: { width, height: 740 }, hasTouch: width < 400, isMobile: width < 400 }); await ctx.addInitScript(() => { window.ROUTE_BETA = { modules: [], features: [], ends: Date.now() + 9 * 864e5 }; });
+                for (const path of ['', 'routecards/', 'routecheck/', 'routemap/', 'routego/', 'routelab-lead/']) {
+                    const page = await open(ctx, path), b = page.locator('.route-sign.beta > button'), local = page.locator('#entry-local'); await b.waitFor({ state: 'attached' }); await page.locator('#startup').waitFor({ state: 'hidden' }).catch(() => { }); await page.waitForTimeout(500); if (await local.isVisible()) { await local.click(); await page.waitForTimeout(300); }
+                    const over = await wide(page), without = await page.evaluate(() => { const e = document.querySelector('.route-sign'); e.style.display = 'none'; const w = document.documentElement.scrollWidth - innerWidth; e.style.display = ''; return w; }); assert.ok(over <= Math.max(0, without), `${path} ${width}: ${over} px too wide`);
+                    const box = await b.boundingBox(), covered = await b.evaluate(e => { const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !e.contains(at); }); assert.ok(box && box.x >= 0 && box.x + box.width <= width && !covered, path + ' ' + width);
+                    if (width < 400) await b.tap(); else await b.click(); assert.match(await note(page).innerText(), /Beta testētājs[\s\S]*Visas funkcijas/); const n = await note(page).boundingBox(); assert.ok(n.x >= 0 && n.x + n.width <= width, path);
+                    if (shots) await page.screenshot({ path: `${shots}/sign-${width}-${path.replace('/', '') || 'master'}.png`, clip: { x: 0, y: 0, width: Math.min(width, 900), height: 230 } });
+                    await page.mouse.click(width / 2, 600); assert.ok(await note(page).isHidden(), path + ': a tap elsewhere closes it'); await page.close();
+                }
+                await ctx.close();
+            }));
         }
     };
     try {
