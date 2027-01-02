@@ -108,7 +108,8 @@ const routePlayDemo = (() => {
         for (const k of Object.keys(localStorage)) { const name = names.find(([test]) => test.test(k))?.[1] || ''; sum[name] = (sum[name] || 0) + k.length + localStorage.getItem(k).length; }
         return Object.entries(sum).sort((a, b) => b[1] - a[1]);
     }
-    const start = async (issue, page = '../') => url(page) + '#go=1&task=' + await routeGoKit.packObj(model.compactTask(issue.task));
+    // Kopīgajā testa adresē saitei līdzi ir atļauja (`routeShare`, test-env/pass.mjs): dalībniekam neprasa ne frāzi, ne kontu.
+    const start = async (issue, page = '../') => (window.routeShare || String)(url(page)) + '#go=1&task=' + await routeGoKit.packObj(model.compactTask(issue.task));
     const sign = (issue, pointId) => model.signText(url('../../routego/run/'), issue.course.id, issue.course.secrets[pointId].token);
     return { prepare, remove, usage, items, mapFile, start, sign, leader: issue => url('../../routego/') + '?' + new URLSearchParams(issue.context) + '#issue/' + issue.id };
 })();

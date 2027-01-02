@@ -72,7 +72,7 @@ Pilns saraksts: [APROBACIJA.md](docs/APROBACIJA.md).
 | RouteGo | `go-model.cjs`, `go-analysis.cjs`, `go-fuzz.cjs` (bez pārlūka), `go-flow.cjs`, `go-modes.cjs`, `go-settings.cjs`, `go-rules.cjs`, `go-tools.cjs`, `go-check.cjs`, `go-storage.cjs`, `go-resilience.cjs` (ar īsto dzinēju), `go-demo.cjs` (testa vides būve ar `TEST_ENV=routego`) |
 | Darba pārņemšana | `scripts/handover.mjs`, `handover.cjs` (bez pārlūka) |
 | Dzinēja maiņa | `scripts/engine.mjs`, `engine-contract.cjs`, `engine.modules.json` ([ENGINE.md](docs/ENGINE.md)) |
-| RoutePlay | `play-model.cjs` (bez pārlūka), `play-flow.cjs`, `play-checks.cjs`, `play-storage.cjs` (pilna krātuve), `play-cycle.cjs` (no Studio kartes līdz rezultātam), `play-types.cjs` (distances veidi), `play-resilience.cjs` (bezsaiste, avārija, GPS; arī `TEST_BROWSER=webkit` vai `firefox`), `play-browsers.cjs` (esošie testi Safari dzinējā un Firefox) (būve ar `ROUTE_PLAY_DEMO=1` un īsto dzinēju) |
+| RoutePlay | `play-model.cjs` (bez pārlūka), `play-flow.cjs`, `play-checks.cjs`, `play-storage.cjs` (pilna krātuve), `play-cycle.cjs` (no Studio kartes līdz rezultātam), `play-types.cjs` (distances veidi), `play-resilience.cjs` (bezsaiste, avārija, GPS; arī `TEST_BROWSER=webkit` vai `firefox`), `play-access.cjs` (bez konta un licences), `play-browsers.cjs` (esošie testi Safari dzinējā un Firefox) (būve ar `ROUTE_PLAY_DEMO=1` un īsto dzinēju) |
 | Kartītes | `card-columns*.cjs`, `card-prepare.cjs`, `own-session.cjs`, `activity-modes.cjs` |
 | Izskats | `layout-zoom.cjs`, `visual-quality.cjs`, `branding.cjs` |
 
