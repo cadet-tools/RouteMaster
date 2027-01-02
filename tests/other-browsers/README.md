@@ -8,7 +8,7 @@ TEST_BROWSER=firefox NODE_OPTIONS="--require $PWD/tests/other-browsers/swap.cjs"
 ```
 
 - `TEST_PRIVATE=1`: WebKit privātais logs. Tur IndexedDB nepieņem Blob, tāpēc šis režīms ir jāpārbauda atsevišķi.
-- `TEST_SERVICE_WORKERS=1`: WebKit atstāj servisa darbinieku ieslēgtu; testam pašam jāaptur serveris, `setOffline` neko nedara.
+- `TEST_SERVICE_WORKERS=1`: īsts servisa darbinieks abos pārlūkos. `setOffline` tad pārgriež savienojumu ar vietni tikai tai ierīcei, un pieprasījumus citiem serveriem WebKit nodod testa imitācijām. Ar šo palaiž visus `go-*` testus.
 - `TEST_NO_FULLSCREEN=1`: bez pilnekrāna arī datorā. Vajag `module-flow`.
 
 Pārlūkiem jābūt tieši no uzstādītās Playwright versijas: `npx playwright install firefox webkit`. Ja to serveris nav sasniedzams, tie paši faili ir oficiālajā attēlā `mcr.microsoft.com/playwright:v<versija>-noble`, mapē `/ms-playwright`; ceļu norāda ar `PLAYWRIGHT_BROWSERS_PATH`.

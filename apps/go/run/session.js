@@ -1,6 +1,7 @@
 // Distances izpilde dalībnieka telefonā: glabāšana, gatavība, kodi, atzīmes, GPS, karte un nodošana. Viena realizācija abām dalībnieka lapām:
 // RouteGo (`apps/go/run/run.js`) un RoutePlay (`apps/play/play.js`). Lapa zīmē skatus; atzīmju, laika un GPS noteikumi ir `model.js`.
-//   routemaster:routego:v1:run:<uzdevums>    { v, task, run, ready, done: [iepriekšējie mēģinājumi], ui: 'play' }
+//   routemaster:routego:v1:run:<uzdevums>    { v, task, run, ready, done: [iepriekšējie mēģinājumi], ui: 'play', n: cik reižu rakstīts }
+// Tas pats ieraksts ir arī IndexedDB `route-go-run`: localStorage pārlūks diskā raksta ar aizturi, un pēdējā atzīme pazustu, ja telefons izslēdzas.
 // Glabātuve abām lapām ir viena, tāpēc vienu mēģinājumu nevar iesākt divreiz un tas nerada divus rezultātus.
 function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = () => false, placing = () => null }) {
     const { h, t, en, button, ask } = routeGoUI, model = routeGoModel, PREFIX = 'routemaster:routego:v1:';
@@ -12,14 +13,42 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
     // Ja telefonā nav vietas, gājiens un izvietošana paliek atmiņā (`held`): lapas lasa to, nevis veco ierakstu, un saglabā, tiklīdz vieta atbrīvojas.
     const held = new Map(), sealed = (key, x) => key.startsWith('run:') ? { ...x, task: model.seal(x.task) } : x;
     const read = key => { if (held.has(key)) return held.get(key); try { return JSON.parse(localStorage.getItem(PREFIX + key) || 'null'); } catch { return null; } };
+    const KEPT = /^(run|place):/;
     function write(key, value) {
+        if (KEPT.test(key)) { value.n = (value.n || 0) + 1; mirror(key, JSON.stringify(sealed(key, value))); }
         try { localStorage.setItem(PREFIX + key, JSON.stringify(sealed(key, value))); held.delete(key); return true; }
         catch {
-            if (/^(run|place):/.test(key)) held.set(key, value);
+            if (KEPT.test(key)) held.set(key, value);
             say(t('Telefonā nepietiek vietas, tāpēc dati nav saglabāti. Atbrīvojiet vietu un neaizveriet šo lapu.', 'There is not enough space on the phone, so the data was not saved. Free some space and do not close this page.'), true); return false;
         }
     }
     const keep = (x = current) => write('run:' + x.task.id, x);
+    const COPY = 'route-go-run';
+    async function copies(mode, work) {
+        const db = await new Promise((done, bad) => { const q = indexedDB.open(COPY, 1); q.onupgradeneeded = () => q.result.createObjectStore('runs'); q.onsuccess = () => done(q.result); q.onerror = q.onblocked = () => bad(q.error); });
+        db.onversionchange = () => db.close();
+        try { return await new Promise((done, bad) => { const tx = db.transaction('runs', mode, { durability: 'strict' }), q = work(tx.objectStore('runs')); tx.oncomplete = () => done(q?.result); tx.onerror = tx.onabort = () => bad(tx.error); }); } finally { db.close(); }
+    }
+    // Kopijas raksta pēc kārtas. Ja pārlūks tās nepieņem (piemēram, privātais logs), paliek parastā glabāšana.
+    let copying = Promise.resolve();
+    const mirror = (key, text) => { copying = copying.then(() => copies('readwrite', s => s.put(text, key))).catch(() => {}); };
+    /** Atverot lapu: ja kopijā ir jaunāks ieraksts nekā parastajā glabātuvē, turpina no tā. */
+    async function restore() {
+        const found = [];
+        const reading = copies('readonly', s => { const q = s.openCursor(); q.onsuccess = () => { const c = q.result; if (c) { found.push([c.key, c.value]); c.continue(); } }; return null; }).then(() => found, () => []);
+        for (const [key, text] of await Promise.race([reading, new Promise(done => setTimeout(done, 3000, []))])) try {
+            const value = JSON.parse(text), saved = read(key);
+            if (!KEPT.test(key) || saved && !((saved.n || 0) < value.n)) continue;
+            try { localStorage.setItem(PREFIX + key, text); } catch { held.set(key, value); }
+        } catch { }
+    }
+    /** Cita cilne var būt tikusi tālāk, bet pārlūks šai to nav pateicis (apturēta cilne, atgriešanās ar «Atpakaļ»): turpina no jaunākā ieraksta. */
+    function sync() {
+        if (!current || held.has('run:' + current.task.id)) return current;
+        const saved = read('run:' + current.task.id);
+        return (saved?.n || 0) > (current.n || 0) ? current = open(current.task.id) : current;
+    }
+    const latest = id => current?.task.id === id ? sync() : open(id);
     /** Saglabā visu, kam iepriekš nepietika vietas. */
     function retry() {
         if (!held.size) return true;
@@ -152,13 +181,16 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
             return await new Promise(done => { const line = new MessageChannel(); line.port1.onmessage = e => done(e.data === true); setTimeout(() => done(false), 60000); reg.active.postMessage(ask, [line.port2]); });
         } catch { return false; }
     }
+    const needsEngine = task => !!(task.mp || task.r.sensorCompass || task.r.calc?.includes('place'));
     // Vieta visam gājienam: līdz 200 notikumiem, atzīmes, atbildes un šifrēts rezultāts.
     const ROOM = 40000;
     async function check(task) {
-        const out = { app: await worker(task.mp || task.r.sensorCompass || task.r.calc?.includes('place') ? 'route-go:engine' : 'route-go:check'), store: false, map: 'none' };
+        const out = { app: await worker(needsEngine(task) ? 'route-go:engine' : 'route-go:check'), store: false, map: 'none' };
         try { localStorage.setItem(PREFIX + 'test', '1'.repeat(ROOM)); out.store = localStorage.getItem(PREFIX + 'test')?.length === ROOM; } catch { }
         localStorage.removeItem(PREFIX + 'test');
         if (task.mp) try { const { data } = await getMap(task); out.map = data.online ? 'online' : 'ready'; } catch (e) { out.map = e.code === 'missing' ? 'missing' : 'bad'; }
+        // Pārlūks programmu bezsaistei neglabā (privātais logs, citas lietotnes iebūvētais pārlūks): karti un kompasu ielādē uzreiz, lai atvērtā lapā tie strādā arī bez interneta.
+        if (!out.app && needsEngine(task)) try { await loadEngine(); } catch { if (out.map === 'ready' || out.map === 'online') out.map = 'engine'; }
         return out;
     }
 
@@ -204,16 +236,24 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
     }
     const dateTime = at => new Intl.DateTimeFormat(en() ? 'en-GB' : 'lv-LV', { dateStyle: 'medium', timeStyle: 'short' }).format(at);
     const NAME = i => i < 0 ? '' : model.stopName(current.task, i);
+    // Divi pieskārieni pēc kārtas ir viena atzīme, kamēr pirmo vēl apstrādā.
+    const doing = new Set();
     async function register(key, method, proof, extra = {}) {
+        const mark = method + JSON.stringify(key);
+        if (doing.has(mark)) return false;
+        doing.add(mark);
+        try { return await registerOne(key, method, proof, extra); } finally { doing.delete(mark); }
+    }
+    async function registerOne(key, method, proof, extra) {
         // Kamēr kodu pārbauda, lapa var pārzīmēties un `current` nomainīties, tāpēc skrējienu paņem tikai pēc tam.
         const { id } = current.task, point = key.point ?? await model.pointOf(current.task, key);
         // Karte vajadzīga jebkuram starta veidam: pogai, zīmei, kodam un GPS.
         const mapless = current?.task.id === id && current.run?.status === 'ready' && point >= 0 && await mapError(current.task);
-        if (current?.task.id !== id) current = open(id);
+        current = latest(id);
         const { task, run } = current;
         if (!run) { message = ['warn', t('Vispirms ievadiet vārdu un sagatavojieties startam.', 'First enter your name and get ready for the start.')]; return false; }
         if (point < 0) {
-            if (run.status === 'running' && run.events.length < 200) { run.events.push({ t: Math.round((Date.now() - run.started) / 1000), k: 'unknown' }); keep(); }
+            if (run.status === 'running') { model.log(run, Date.now(), 'unknown'); keep(); }
             message = ['bad', t('Šis kods nav no Jūsu distances. Atzīme nav pievienota.', 'This code is not from your course. No mark was added.')]; return false;
         }
         if (mapless && run.status === 'ready') { message = ['warn', mapless]; signal('bad'); return false; }
@@ -255,10 +295,12 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
     async function timeCheck(wait = 8000) {
         const mine = current;
         if (!mine?.run || navigator.onLine === false) return;
+        const { attempt } = mine.run;
         try {
             const from = Date.now(), r = await fetch(base, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(wait) }), to = Date.now(), at = Date.parse(r.headers.get('date'));
-            if (!Number.isFinite(at) || to - from > 4000 || mine.run.text) return;
-            model.noteClock(mine.run, to, (at + 500 - (from + to) / 2) / 1000); keep(mine);
+            const x = latest(mine.task.id);
+            if (!Number.isFinite(at) || to - from > 4000 || x?.run?.attempt !== attempt || x.run.text) return;
+            model.noteClock(x.run, to, (at + 500 - (from + to) / 2) / 1000); keep(x);
         } catch { }
     }
     async function scan(onValue) {
@@ -293,13 +335,16 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
     function startGps() {
         if (watch !== null) return;
         if (!navigator.geolocation) { gpsError = 'none'; return; }
-        watch = navigator.geolocation.watchPosition(located, e => { gpsError = e.code === 1 ? 'denied' : 'lost'; paintGps(); }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 30000 });
+        watch = navigator.geolocation.watchPosition(located, gpsFailed, { enableHighAccuracy: true, maximumAge: 3000, timeout: 30000 });
     }
-    function located(p) { asking = false; if (watch === null) return; fix = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, at: Date.now() }; gpsError = ''; paintGps(); showSpot(); arriveByGps(); }
-    // Stāvot uz vietas, telefons jaunus mērījumus var vairs nesūtīt; kamēr gaida automātisko atzīmi, tos palūdz pats.
-    function askAgain() { if (!dwell || asking || !fix || Date.now() - fix.at < 2500) return; asking = true; navigator.geolocation.getCurrentPosition(located, () => { asking = false; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }); }
+    // Pēc liegtas piekļuves pārlūks mērīšanu pats neatsāk, tāpēc to sāk no jauna ar pogu vai tad, kad dalībnieks atgriežas no iestatījumiem.
+    function gpsFailed(e) { gpsError = e.code === 1 ? 'denied' : 'lost'; if (e.code === 1) { if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; dwell = null; asking = false; } paintGps(); }
+    function gpsAgain() { if (gpsError !== 'denied') return; gpsError = ''; startGps(); paintGps(); }
+    function located(p) { asking = false; if (watch === null || ![p.coords.latitude, p.coords.longitude, p.coords.accuracy].every(Number.isFinite) || p.coords.accuracy < 0) return; fix = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, at: Date.now() }; gpsError = ''; paintGps(); showSpot(); arriveByGps(); }
+    // Stāvot uz vietas, telefons (īpaši Safari) jaunus mērījumus var vairs nesūtīt, un pēc 20 sekundēm poga pie KP pazustu, tāpēc tos palūdz pats.
+    function askAgain() { if (watch === null || asking || !fix || Date.now() - fix.at < (dwell ? 2500 : 10000)) return; asking = true; navigator.geolocation.getCurrentPosition(located, () => { asking = false; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }); }
     function stopGps() { if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; fix = null; dwell = null; asking = false; gpsError = ''; }
-    const fresh = () => fix && Date.now() - fix.at < 20000 ? fix : null;
+    const fresh = () => fix && Math.abs(Date.now() - fix.at) < 20000 ? fix : null;
     // Automātiska atzīme tikai tad, ja vadītājs to atļāvis; pats noteikums ir `model.arrive`. Poga paliek, ja dalībnieks negrib gaidīt.
     async function arriveByGps() {
         if (!current?.run || !fix) return;
@@ -329,37 +374,57 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
             const again = fresh() && model.near(task, run, fresh());
             if (again?.code !== 'ok') { paintGps(); return; }
             await register({ point: again.point }, 'gps', '', { distance: again.distance, accuracy: again.accuracy }); draw();
-        }, 'primary lg', { 'data-run': 'gps' }) : '');
+        }, 'primary lg', { 'data-run': 'gps' }) : gpsError === 'denied' ? button(t('Mēģināt vēlreiz', 'Try again'), gpsAgain, '', { 'data-run': 'gps-retry' }) : '');
     }
 
     // ---- Nodošana
     const submitText = async (data, ek) => submitBase + '#go=1&submit=' + await routeGoKit.encryptPacket(data, { ek });
-    async function packed() {
-        const { run, task } = current;
-        // Šifrētais teksts mainās katru reizi, tāpēc to izveido vienreiz: atkārtots sūtījums serverim ir tas pats.
-        if (!run.text) { run.text = await submitText(model.resultOf(task, run, Date.now()), task.ek); keep(); }
-        return run.text;
+    const attemptOf = (id, attempt) => { const x = latest(id), run = x && [x.run, ...x.done || []].find(r => r?.attempt === attempt); return run ? { x, run } : null; };
+    // Šifrētais teksts mainās katru reizi, tāpēc to izveido vienreiz: atkārtots sūtījums serverim ir tas pats.
+    async function packRun(id, attempt) {
+        const { x, run } = attemptOf(id, attempt);
+        if (run.text) return run.text;
+        const text = await submitText(model.resultOf(x.task, run, Date.now()), x.task.ek), now = attemptOf(id, attempt);
+        if (!now.run.text) { now.run.text = text; keep(now.x); }
+        return now.run.text;
     }
+    const packed = () => packRun(current.task.id, current.run.attempt);
     const itemId = async text => routeGoKit.b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))).slice(0, 32);
-    let sending = false;
-    async function send() {
-        const mine = current;
-        if (!mine?.task.ib || mine.run?.status !== 'done' || mine.run.sent?.done || sending || !routeShortcode.url || navigator.onLine === false) return;
-        sending = true;
+    // Kas vēl jānosūta: atvērtais rezultāts, iepriekšējie mēģinājumi un citas distances šajā telefonā, arī tad, ja lapa tobrīd bija aizvērta.
+    const unsent = () => [current, ...all('run').filter(x => x.task?.id !== current?.task.id)].filter(x => x?.task?.ib && (x === current || (x.ui === 'play') === (app === 'play')))
+        .flatMap(x => [x.run, ...x.done || []].filter(r => r?.status === 'done' && !r.sent?.done && (x === current && r === x.run || !r.sent && r.sendError !== 'closed')).map(r => [x.task.id, r.attempt]));
+    // Mežā tīkls bieži ir, bet serveris neatbild; tad «online» notikuma nav, tāpēc mēģina vēlreiz pats, katru reizi retāk.
+    const FIRST = 15000, LAST = 240000;
+    let sending = false, again = 0, pause = FIRST;
+    async function send(asked = false) {
+        if (sending || !routeShortcode.url || navigator.onLine === false) return;
+        clearTimeout(again); sending = true;
+        let later = false;
+        try { for (const [id, attempt] of unsent()) if (await sendOne(id, attempt) === 'later') { later = true; break; } } finally { sending = false; }
+        if (later) { again = setTimeout(send, pause); pause = Math.min(LAST, pause * 2); } else pause = FIRST;
+        if (later && asked) say(t('Neizdevās nosūtīt. Telefons mēģinās vēlreiz pats. Varat arī parādīt QR kodu.', 'Could not send. The phone will try again by itself. You can also show the QR code.'), true);
+    }
+    async function sendOne(id, attempt) {
+        let sent, error = '', { x, run } = attemptOf(id, attempt);
+        const { ib } = x.task, was = JSON.stringify([!!run.sent, !!run.sent?.done, run.sendError === 'closed']);
         try {
-            const text = await packed(), id = await itemId(text);
-            const out = mine.run.sent ? await routeShortcode.call({ action: 'inbox.status', inbox: mine.task.ib, id }) : await routeShortcode.call({ action: 'inbox.put', inbox: mine.task.ib, id, text, hint: 'work' });
+            const text = await packRun(id, attempt), item = await itemId(text);
+            const out = run.sent ? await routeShortcode.call({ action: 'inbox.status', inbox: ib, id: item }) : await routeShortcode.call({ action: 'inbox.put', inbox: ib, id: item, text, hint: 'work' });
             if (!out?.ok) throw Error(out?.error);
             // Ja serverī rezultāta vairs nav un vadītājs to nav saņēmis, nākamajā reizē to sūta no jauna.
-            const lost = mine.run.sent && !out.stored && !out.delivered;
-            mine.run.sent = lost ? null : { at: mine.run.sent?.at || Date.now(), done: out.delivered === true }; mine.run.sendError = '';
-        } catch (e) { mine.run.sendError = /^(gone|not-found|bad-inbox)$/.test(e.message) ? 'closed' : 'later'; }
-        finally { sending = false; }
-        keep(mine);
-        if (current === mine) draw();
+            sent = run.sent && !out.stored && !out.delivered ? null : { at: run.sent?.at || Date.now(), done: out.delivered === true };
+        } catch (e) { error = /^(gone|not-found|bad-inbox)$/.test(e.message) ? 'closed' : 'later'; }
+        const now = attemptOf(id, attempt); if (!now) return '';
+        ({ x, run } = now); if (sent !== undefined) run.sent = sent; run.sendError = error; const full = held.size > 0; keep(x);
+        if (full && !held.size) { message = ['ok', t('Saglabāts telefonā.', 'Saved on the phone.')]; draw(); }
+        else if (current === x && x.run === run && was !== JSON.stringify([!!run.sent, !!run.sent?.done, error === 'closed'])) draw();
+        return error;
     }
-    addEventListener('online', () => { send(); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { retry(); lockScreen(); send(); } });
+    addEventListener('online', () => { pause = FIRST; send(); });
+    // Lapa atkal redzama vai atjaunota ar «Atpakaļ»: cita cilne pa to laiku var būt tikusi tālāk.
+    const back = () => { const was = current; if (was && sync() !== was || location.hash.startsWith('#place/')) draw(); };
+    addEventListener('pageshow', e => { if (e.persisted) { back(); send(); } });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { back(); retry(); lockScreen(); gpsAgain(); send(); } });
     addEventListener('beforeunload', e => { if (!retry()) e.preventDefault(); });
     addEventListener('online', () => { if (app === 'play' && current?.run?.status === 'running') timeCheck(); });
     async function lockScreen() { if (current?.run?.status === 'running' && !wake) try { wake = await navigator.wakeLock?.request('screen'); wake?.addEventListener('release', () => { wake = null; }); } catch { } }
@@ -404,12 +469,13 @@ function routeGoSession({ app, base, submitBase, say, draw, goTo, placeSign = ()
     function finish(retired) { const { task, run } = current; model.stop(task, run, Date.now(), retired); run.closed = Date.now(); keep(); stopGps(); message = null; return (app === 'play' ? timeCheck(2500) : Promise.resolve()).then(() => { draw(); send(); }); }
     function start() {
         // Divas cilnes ar vienu distanci: otras cilnes atzīmes nedrīkst pārrakstīt.
-        addEventListener('storage', e => { if (current && e.key === PREFIX + 'run:' + current.task.id && e.newValue) { current = open(current.task.id); draw(); } });
+        addEventListener('storage', e => { if (!e.newValue) return; if (current && e.key === PREFIX + 'run:' + current.task.id) { current = open(current.task.id); draw(); } else if (e.key === PREFIX + location.hash.slice(1).replace('/', ':')) draw(); });
         addEventListener('hashchange', e => arrive(new URL(e.newURL).hash));
         worker('route-go:check');
         // KP zīmes ved uz RouteGo adresi. Lai telefona kameras nolasīta zīme atvērtos arī bez interneta, sagatavo arī to lapu; tā pāradresē uz šejieni.
         if (app === 'play') navigator.serviceWorker?.register(submitBase + 'routego/run/sw.js', { updateViaCache: 'none' }).catch(() => {});
-        return arrive().then(() => { if (current?.run?.status === 'done') send(); });
+        queue = restore();
+        return arrive().then(() => { send(); if (current?.run?.status === 'running' && needsEngine(current.task)) worker('route-go:engine'); });
     }
     const unsavedNote = () => h('div', { class: 'notice go-message bad', role: 'alert', 'data-run': 'unsaved' }, h('p', {}, t('Telefonā nav vietas, tāpēc pēdējās izmaiņas ir tikai šajā lapā. Neaizveriet to. Atbrīvojiet vietu telefonā un nospiediet «Saglabāt vēlreiz».', 'The phone is out of space, so the latest changes are only on this page. Do not close it. Free some space on the phone and press “Save again”.')), button(t('Saglabāt vēlreiz', 'Save again'), retry, 'primary', { 'data-run': 'save-again' }));
     const note = () => [message && h('div', { class: 'notice go-message ' + message[0], role: 'alert' }, h('p', {}, message[1])), held.size > 0 && unsavedNote()].filter(Boolean);

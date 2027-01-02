@@ -56,4 +56,4 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2
           export ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium)
-          for test in go-flow go-modes go-settings go-rules go-tools go-check go-storage go-demo; do node test-env/run-test.cjs "$SITE" "tests/$test.cjs"; done
+          for test in go-flow go-modes go-settings go-rules go-tools go-check go-storage go-resilience go-demo; do node test-env/run-test.cjs "$SITE" "tests/$test.cjs"; done

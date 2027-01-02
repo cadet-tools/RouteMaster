@@ -8,6 +8,23 @@
 - **Vienotais CADET.LV standarts:** pilno S01–S18 tekstu dod īpašnieks. Aģents to nesastāda un trūkstošo sāk būvēt pēc tā saņemšanas.
 - **Gaida pārņemšanu:** RouteGo `13df598`, tad RoutePlay `66cf7f0` (norādes Issue 100 komentāros).
 
+## 2027-01-02 · RoutePlay: noturības un lietojamības pārbaude pirms beta, dzinējs 0.43.0 (RoutePlay zars un testa adrese)
+
+- **Dzinējs** 0.41.1 → 0.43.0, tas pats commit kā RouteGo un kopīgajā zarā. Karte griežas pret režģa ziemeļiem pareizi; aprēķini ir tikai dzinējā.
+- **Izlabots** (kopīgā daļa no RouteGo `13df598`): atzīmes nepazūd pēc avārijas, otrā cilnē un pilnā krātuvē; GPS pēc atļaujas; aprauts tīkls; karte pēc atjaunināšanas; rezultātu sūta atkārtoti. RoutePlay: pēc starta un atzīmes ekrāns rāda paziņojumu un nākamo KP arī mazā telefonā.
+- **Jauni testi**: `play-resilience` (11 gadījumi), `play-types` (9 distances veidi), `play-browsers` (esošie testi Safari dzinējā un Firefox).
+- **Nav pārbaudīts**: īsts Android un iPhone, GPS, kompass un automātiskā atzīme dabā. Viss iepriekšējais ir simulēts; tabula [ROUTEPLAY-STATUS.md](ROUTEPLAY-STATUS.md) 6. sadaļā.
+
+## 2027-01-02 · RouteGo: noturība pirms beta (RouteGo zars un testa adrese)
+
+- **Dzinējs 0.43.0** arī šajā zarā, kopā ar Studio izvēli «Kartes augšpusē». Dzinēja matemātika nav mainīta.
+- **Izlabots, atzīme pazuda**: ja telefons izslēdzās dažas sekundes pēc atzīmes (to atrada RoutePlay), un ja distance bija atvērta divās cilnēs. Atzīmes tagad uzreiz raksta arī IndexedDB `route-go-run`.
+- **Izlabots, rezultāts nenonāca pie vadītāja**: ja telefona pulkstenis pagriezās atpakaļ un pēc tam nolasīja svešu kodu; ja tīkls bija, bet serveris neatbildēja; ja pirms nosūtīšanas sāka jaunu mēģinājumu. Sūtīšana tagad atkārtojas pati. Pagrieztu pulksteni vadītājs redz pie rezultāta.
+- **Izlabots, GPS**: pēc liegtas atļaujas ir poga «Mēģināt vēlreiz»; stāvot uz vietas, poga pie KP nepazūd; nederīgus mērījumus un pārtraukumu ekrāna izslēgšanas laikā automātiskā atzīme neskaita.
+- **Izlabots, karte bez interneta**: pēc programmas atjaunināšanas distances vidū paliek iepriekšējais dzinējs; ja pārlūks programmu neglabā, karti ielādē pirms starta.
+- **Testi**: jauni `go-resilience` un `go-fuzz`; visi `go-*` pārlūka testi pirmoreiz arī Firefox 155 un Safari dzinējā (WebKit 26.6).
+- **Nav pārbaudīts ar īstu ierīci**: Android, iPhone, GPS ārā, kamera, telefona izslēgšanās.
+
 ## 2027-01-02 · RouteMaster Admin un licencēšanas pabeigšana (tikai testa vide)
 
 - **RouteMaster Admin** savā adresē ar RouteMaster dizainu un septiņām sadaļām; administratora tiesības piesaistītas Google `sub`; sesijas, ko serveris tiešām anulē; nakts kopijas ar īstu atjaunošanu. Cloudflare Access ir sagatavots, ieslēdz īpašnieks.

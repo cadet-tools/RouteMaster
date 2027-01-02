@@ -4,7 +4,7 @@
 
 **Aprobācijas piezīmes un labojumu statuss:** [kopīgais žurnāls, Issue 100](https://github.com/cadet-tools/RouteMaster/issues/100), punkti G01–G05.
 
-**Atjaunots:** 2026-12-30. **Posms:** noslēdzošā izstrāde pabeigta: kopīgais dzinējs 0.41.1, abi GPS režīmi, posmu laiki un rezultātu tabula. Pārbaudīts pārlūkā ar imitētu serveri un simulētu GPS. **Dabā ar īstu telefonu nav pārbaudīts**, tāpēc automātisko GPS nedrīkst nodot publiski. Testa adresē ir gatavi paraugi ([11. sadaļa](#11-praktiskā-aprobācija)). Publiski nekas nav izlikts.
+**Atjaunots:** 2027-01-02. **Posms:** noturības pārbaude pirms beta pabeigta ([6.1. sadaļa](#61-noturība-pirms-beta-2027-01-02)); kopīgais dzinējs 0.43.0. Pārbaudīts pārlūkā ar imitētu serveri un simulētu GPS. **Dabā ar īstu telefonu nav pārbaudīts**, tāpēc automātisko GPS nedrīkst nodot publiski. Testa adresē ir gatavi paraugi ([11. sadaļa](#11-praktiskā-aprobācija)). Publiski nekas nav izlikts.
 
 ## 1. Kur ir darbs
 
@@ -13,7 +13,7 @@
 | Izstrādes zars | RouteMaster `claude/project-thread-ul0i95` (tikai RouteGo; izvieto tikai uz `routego-tests`) |
 | Bāze | Studio zars `claude/project-thread-yow1nj`, commit `a939561` (5.19.503). 2026-12-30 pārņemti faili no Studio `48006a9` (karšu daļa, dzinēja process, tā testi, kartes rīki RouteCards un RouteWrite) un kopīgā distances loģika no RoutePlay `6d99867`; zari nav apvienoti |
 | Pēdējais saglabātais | Koda commit, darba stāvoklis un nākamais solis ir [kartītē](../handover/routego.json). [PR 94](https://github.com/cadet-tools/RouteMaster/pull/94) ir melnraksts; neapvienot Studio zarā, jo tas izvietotu RouteGo Studio testa vidē |
-| Dzinējs | **0.41.1**, SHA-256 `7976dc8b202d9102ee453fd4808db2a0600932765bfba87e9af9395641645556`, `virtual-compass-v2` commit `0b9115e`; tas pats, kas Studio `48006a9`. Iepriekšējais 0.32.0 ir `engine.lock.json` laukā `previous`. RouteGo dzinēju nemaina |
+| Dzinējs | **0.43.0**, SHA-256 `3bf7b7bd0c4db75257007253a40bfcee1581532fd6ebb3b32c9ff06137ba15ce`, `virtual-compass-v2` commit `8b222a7`; tas pats, kas `integration/2027-01`. Iepriekšējais 0.41.1 ir `engine.lock.json` laukā `previous`. RouteGo dzinēju nemaina |
 | Saderība | Kartes projekts `map.project` līdz v4, dalībnieka karte `map.participant`. Apps Script V12 bez izmaiņām |
 | `main` | `8eb55cf`, 5.18.0; RouteGo to nav mainījis |
 | Kopīgā kārtība | Īpašnieka norādījums 2026-12-28 ([PR 95](https://github.com/cadet-tools/RouteMaster/pull/95)), kas ir `main`, bet vēl nav šajā zarā: jaunākie `AGENTS.md`, `RELEASE.md`, `ROUTE-ROADMAP.md` un `TEST-ENV.md` jālasa tur. Cloudflare ir Workers Paid, repozitorijs pagaidām publisks, dzinēja pārcelšana atlikta, zaru tagad neapvieno un nepārbāzē |
@@ -126,7 +126,25 @@ Visi ar īsto dzinēju 0.41.1, izdomātiem datiem un servera kopiju atmiņā. Pa
 | `go-tools` | Mērogs no Studio, instrumenti tikai ar atļauju, noteicēja mērogs, izskats, karte no saites, neitrālais laiks un termiņš telefonā, rezultātu tabula un CSV |
 | `go-check` | «Saņemt rezultātu» ved uz iesniegumiem un atpakaļ; katrai instrumentu un kalkulatoru rūtiņai savs nosaukums, tastatūra; liegts un vājš GPS, svešs un nepareizs kods; bojāts un atkārtots rezultāta kods |
 | `go-storage` | Pilna krātuve: distance, labojumi un izdošana nesaglabājas pa daļai un ir atkārtojami; atzīmes paliek telefonā; rezultāts nepazūd un bez saglabāšanas nav apstiprināts |
+| `go-fuzz` (bez pārlūka) | Nejaušas distances, noteikumi un gājieni: vērtējums sakrīt ar testa paša aprēķinu. Pārbīdīts pulkstenis, nederīgi GPS mērījumi, sabojāti rezultāti |
+| `go-resilience` | Divas cilnes, nogalināts pārlūks, distance bez interneta ar pārlādi un aizvērtu lapu, zudusi servera atbilde, nenosūtīts iepriekšējais mēģinājums, kļūdaini un dubulti iesniegumi, kopija un atjaunošana, datu dzēšana, atjaunināts dzinējs |
 | `go-demo` | Aprobācijas lapa un tās distances ar simulētu GPS un laiku |
+
+### 6.1. Noturība pirms beta, 2027-01-02
+
+Dzinējs 0.43.0. `engine.mjs adopt`: visi moduļu testi iziet; divi (`map-grid-truth`, `write-map-panel`) vispirms neizgāja, jo gaidīja 0.41.1 režģa leņķus, un iziet ar Studio atjauninātajiem testiem no integrācijas zara.
+
+| Vide | Kas pārbaudīts | Veids |
+|---|---|---|
+| Chromium (Android Chrome un datora dzinējs) | Visi `go-*` | Simulēts: dators, telefona izmērs |
+| Firefox 155 | Visi `go-*` pārlūka testi | Simulēts |
+| WebKit 26.6 (Safari dzinējs) | Visi `go-*` pārlūka testi ar servisa darbinieku; `go-flow`, `go-modes`, `go-storage` arī privātajā logā | Simulēts, **nav īsts iPhone** |
+| Lokāla kopīgā būve: `f6a7ebe` + šīs izmaiņas | `go-*`, `play-flow`, `play-cycle`, `play-storage`, `play-checks` | Simulēts |
+| Android un iPhone telefons | — | **Nav pārbaudīts** |
+
+Simulēts ir arī GPS, savienojuma zudums, pilna krātuve, pulksteņa maiņa un telefona izslēgšanās (pārlūka procesi nogalināti). Firefox un WebKit palaiž pēc [tests/other-browsers](../tests/other-browsers/README.md).
+
+**Ar īstu ierīci jāpārbauda**, Android un iPhone: GPS atzīme ārā, arī mežā; ekrāns izslēgts 10 minūtes un atpakaļ; lidojuma režīms visu distanci; lietotne aizvērta pa vidu; kamera; zvans distances laikā; saite atvērta WhatsApp vai Messenger pārlūkā. Karti ar dzinēju Safari, kas vecāks par 16.4, neatver (dzinējā ir jaunāka regulārā izteiksme); pārējais tur nav pārbaudīts.
 
 ### Pilnais kopīgais komplekts, 2026-12-29, commit `ab74537`
 
@@ -212,7 +230,7 @@ Datorā atver `http://127.0.0.1:3036/routego/`. Dalībnieka lapu var izmēģinā
 
 ## 10. Integrācija un atgriešanās
 
-**Stāvoklis 2027-01-01.** Kopīgajā zarā `integration/2027-01` (5.19.682, dzinējs 0.43.0) ir RouteGo `6115128` un Studio pievienotā izvēle «Kartes augšpusē». Šajā zarā dzinējs paliek 0.41.1, un tās izvēles te nav. Jāpārņem `51bcbf0`: izmaiņas `37ea065..51bcbf0` mapēs `apps/go` un `tests` un failā `test-env/routego/paraugi/data.js`, kā arī `"go-storage": ["map:url"]` RouteGo testos (`engine.modules/routego.json`). Tās uz `1110967` uzliekas bez konflikta; pārņem izmaiņas, nevis veselus failus, citādi pazūd Studio izvēle.
+**Stāvoklis 2027-01-02.** Kopīgajā zarā `integration/2027-01` ir RouteGo `9b947d8`. Jāpārņem noturības labojumi: `git diff 9b947d8 origin/claude/project-thread-ul0i95 -- apps tests .github/workflows/routego-env.yml`, un `engine.modules/routego.json` testos `"go-resilience": ["map:url"], "go-fuzz": []`. Uz `f6a7ebe` tas uzliekas bez konflikta. `apps/go` un tests `map-grid-truth`, `write-map-panel` jau ietver Studio izmaiņas.
 
 **Atkarība no Studio aģenta:** `apps/map/ui.js`, `apps/map/main.js`, `apps/guide/content.js` un `docs/` maina abi. Citu Studio failu RouteGo nemaina.
 
@@ -220,7 +238,7 @@ Studio faili no `48006a9` šeit ir pārņemti bez izmaiņām, izņemot RouteGo p
 
 1. Secība, konflikti un kopīgā testa vide ir Studio plānā: [INTEGRATION-PLAN](https://github.com/cadet-tools/RouteMaster/blob/claude/project-thread-ahz3y2/docs/INTEGRATION-PLAN.md). Integrāciju sāk tikai ar īpašnieka atļauju. RouteGo iet pirmais uz Studio, tad RoutePlay.
 2. `apps/go` patiesais avots ir šis zars, sākot no `f581f55`.
-3. Dzinēja versiju savā zarā vairs nemaina. Uz 0.42.0 visi moduļi pāriet vienlaikus integrācijas zarā.
+3. Dzinējs šeit ir tas pats, kas integrācijas zarā (0.43.0). Nākamo versiju pārņem pēc Studio.
 4. Pēc apvienošanas atkārto 6. sadaļas testus. Uz `main` iet tikai pēc aprobācijas un ar īpašnieka atļauju. Serveri nemaina.
 
 **Atgriešanās.** RouteGo PR var atsaukt vienā commit (`git revert -m 1`). Esošos datus tas neskar: RouteGo lieto tikai savas atslēgas. Uzmanību: vecāka versija RouteGo ierakstus rezerves kopijā nepazīst, tāpēc pirms atgriešanās jāuztaisa kopija ar jauno versiju. Kopija ar RouteGo datiem vecākā versijā netiks atjaunota.

@@ -43,7 +43,7 @@ const routeGoAnalysis = (model => {
         return [[...head, ...stops.flatMap(s => [name(s.stopId) + ' · ' + t('no starta', 'from the start'), name(s.stopId) + ' · ' + t('posms', 'leg')])], ...ranked.map(x => {
             const { r, s } = x, list = splits(x.course || course, r.result, s), fits = same(x), a = actions(x), ok = approved(x), yes = v => v ? t('jā', 'yes') : t('nē', 'no');
             return [x.place ?? '–', names ? r.result.name || r.result.pid : r.result.pid, r.result.pid, group(x), names ? r.result.members.join(', ') : '', moment(r.result.started), moment(r.result.started + r.result.finishSec * 1000), clockTime(s.grossSec), clockTime(s.neutralSec), clockTime(s.elapsedSec), s.visited, s.controls, s.raw, s.penalty, s.total,
-                a ? a.points : '', a ? a.max : '', t(...model.STATUS[s.status]), yes(s.suspicious > 0 || r.other.length > 0), yes(s.time.checked && !s.time.shifted), ok === null ? '' : yes(ok), fits ? list.map(v => name(v.stopId)).join(' > ') : '', ...stops.flatMap(stop => { const v = fits && list.find(y => y.stopId === stop.stopId); return v ? [clockTime(v.net), clockTime(v.leg - v.neutral)] : ['', '']; })];
+                a ? a.points : '', a ? a.max : '', t(...model.STATUS[s.status]), yes(s.suspicious > 0 || r.other.length > 0), yes(s.time.checked && !s.time.shifted && !s.time.back), ok === null ? '' : yes(ok), fits ? list.map(v => name(v.stopId)).join(' > ') : '', ...stops.flatMap(stop => { const v = fits && list.find(y => y.stopId === stop.stopId); return v ? [clockTime(v.net), clockTime(v.leg - v.neutral)] : ['', '']; })];
         })];
     }
     return { splits, legs, rank, csv, table, clockTime };
