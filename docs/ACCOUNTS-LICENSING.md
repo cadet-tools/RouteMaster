@@ -232,7 +232,7 @@ Atgriešanās: būve ar `ROUTE_LICENCES=1` (tikai rāda stāvokli) atver visas f
 
 ## 13a. Atbilstība standartam V1.1 (S01–S18)
 
-Atbildīgais visiem punktiem: Studio aģents (kopīgās integrācijas koordinators). Zars `integration/2027-01`; licenču serveris privātajā repozitorijā tajā pašā zarā, commit `51c196a`; RouteMaster `903a250` un @@COMMIT@@, versija @@VERSION@@, dzinējs 0.43.0. **Izvietots tikai testa vidē; publiski nekas nav publicēts.** Aprobācijas statuss visiem punktiem: gaida īpašnieku ([secība](LICENCE-APPROBATION.md)).
+Atbildīgais visiem punktiem: Studio aģents (kopīgās integrācijas koordinators). Zars `integration/2027-01`; licenču serveris privātajā repozitorijā tajā pašā zarā, commit `7d93797`; RouteMaster `bf3870a`, versija 5.19.730, dzinējs 0.43.0. Testi: [kopīgā vide](https://github.com/cadet-tools/RouteMaster/actions/runs/53295023491), [pilnā regresija](https://github.com/cadet-tools/RouteMaster/actions/runs/53295022958). **Izvietots tikai testa vidē; publiski nekas nav publicēts.** Aprobācijas statuss visiem punktiem: gaida īpašnieku ([secība](LICENCE-APPROBATION.md)).
 
 Stāvokļi no S18: *automātiski pārbaudīts* ir ar īstu servera kodu un datubāzi; *pārbaudīts ar imitāciju* nozīmē, ka Google, Drive vai Access ir imitēts.
 
@@ -241,7 +241,7 @@ Stāvokļi no S18: *automātiski pārbaudīts* ir ar īstu servera kodu un datub
 | S01 | 1., 14. | realizēts | Agrākie lēmumi paliek, mainīts tikai V1.1 nosauktais; pretrunas 15. sadaļā | |
 | S02 | 2., 12. | automātiski pārbaudīts, izvietots testā | Savs Worker, D1, API, panelis, atslēgas; `env` apliecībā | Publiskās vides licenču servera vēl nav |
 | S03 | L1 | automātiski pārbaudīts, izvietots testā | Pastāvīgs `uid`, tabula `identities`; migrācija 0005 ar veciem datiem (`admin.test.mjs`), cits Google konts ar to pašu e-pastu neko nepārņem | |
-| S04 | L3a | pārbaudīts ar imitāciju | Kartīte «Licence» (konts, statuss, termiņš, izmēģinājums, maiņa, izrakstīšanās); viens Google konts licencei un Drive, Drive atļauju prasa atsevišķi (`licence.cjs`, daļas states un drive) | Divi īsti konti vienā ierīcē: pārbauda īpašnieks |
+| S04 | L3a | pārbaudīts ar imitāciju | Ieeja tikai ar kontu; kartīte «Konts un licence» (konts, statuss, termiņš, izmēģinājums, maiņa, izrakstīšanās); viens Google konts licencei un Drive, Drive atļauju prasa atsevišķi (`licence.cjs`, daļas states un drive) | Divi īsti konti vienā ierīcē: pārbauda īpašnieks |
 | S05 | 14. | automātiski pārbaudīts, izvietots testā | CADET kontam pilna piekļuve bez licences; panelis prasa savu pieslēgšanos; cits administrators ir parasts lietotājs | Ar īsto CADET kontu pārbauda īpašnieks |
 | S06 | L2 | automātiski pārbaudīts, izvietots testā | Visas sadaļas, arī izmēģinājumu noteikumi un lietojums pa mēnešiem; sesijas, izrakstīšanās, žurnāls (`panel.cjs`, `live.mjs`) | |
 | S07 | L2 | pārbaudīts ar imitāciju, gaida aprobāciju | Serveris pārbauda Access parakstu **un** administratora tiesības; vecā ieeja pāradresē; instrukcija un atjaunošanas kārtība ([F daļa](LICENCE-APPROBATION.md)) | Access nav ieslēgts. Divpakāpju pārbaudi prasa Cloudflare; tās zīmi parakstā dokumentācija neapraksta, tāpēc serveris to atsevišķi nepārbauda |

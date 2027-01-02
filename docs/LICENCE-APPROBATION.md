@@ -36,7 +36,7 @@ Lieto **jaunu pārlūka profilu**, kurā testa vide vēl nav lietota. RouteMaste
 | C5 | Panelī testētājam pie «Testa vide» spied «Apturēt», atver nākamo lapu; tad «Atsākt»; tad «Atsaukt» | «Beta piekļuve ir apturēta», pēc tam atkal atveras, pēc tam «atsaukta». Publiskās vides rinda nemainās |
 | C6 | Tajā pašā profilā ienāc ar frāzi. Panelī «Licences» → «Izsniegt kodu» uz 30 dienām. RouteMaster sākumā pieslēdzies ar privāto kontu → «Man ir aktivizācijas kods» | «Licence» ar termiņu 30 dienas; panelī kods «Izmantots»; C3 darbi ir vietā; jaunu uzdevumu var izdot |
 | C7 | Izslēdz internetu, atver RouteMaster un izveido kartīti | Viss strādā; QR un saite izdodas, īsajam kodam vajag internetu |
-| C8 | Ieslēdz internetu. Panelī licenci «Apturēt», RouteMaster Iestatījumi → «Licence» → «Pārbaudīt licenci». Tad «Atsākt» un vēlreiz pārbaudi; tad «Atsaukt» | «Licence apturēta», tad atkal «Licence» ar to pašu termiņu, tad «Licence atsaukta»; dati, eksports un darbu saņemšana strādā; jaunu darbu neizdod |
+| C8 | Ieslēdz internetu. Panelī licenci «Apturēt», RouteMaster Iestatījumi → «Konts un licence» → «Pārbaudīt licenci». Tad «Atsākt» un vēlreiz pārbaudi; tad «Atsaukt» | «Licence apturēta», tad atkal «Licence» ar to pašu termiņu, tad «Licence atsaukta»; dati, eksports un darbu saņemšana strādā; jaunu darbu neizdod |
 | C8a | Tajā pašā profilā savieno Google Drive, vispirms izvēloties citu kontu, tad privāto | Cits konts tiek atteikts ar paskaidrojumu; ar privāto prasa sinhronizācijas paroli |
 | C8b | Citā pārlūka profilā: RouteMaster sākumā pieslēdzies ar **CADET** kontu | Uzreiz atveras RouteMaster, pie logo kronis «Īpašnieks» |
 | C9 | Panelis → «Žurnāls» | Visas darbības ar laiku |
@@ -47,7 +47,7 @@ Lieto **jaunu pārlūka profilu**, kurā testa vide vēl nav lietota. RouteMaste
 |---|---|---|
 | D1 | Pieteikšanās lapā spied «Skatīt demonstrāciju» | Gatavs paraugs visos moduļos; augšā «DEMONSTRĀCIJA» |
 | D2 | Izmaini kaut ko, tad «Beigt demonstrāciju» | Savi darbi nav mainīti, parauga vairs nav |
-| D3 | Ar kontu bez licences: Iestatījumi → «Licence» → «Sākt izmēģinājumu» | Visas funkcijas tik dienu, cik noteikts panelī (Iestatījumi → «Mainīt ilgumu», sākumā 30); otrreiz sākt nevar, kamēr administrators neatļauj |
+| D3 | RouteMaster sākumā pieslēdzies ar kontu bez licences → «Sākt izmēģinājumu» | Visas funkcijas tik dienu, cik noteikts panelī (Iestatījumi → «Mainīt ilgumu», sākumā 30); otrreiz sākt nevar, kamēr administrators neatļauj |
 
 ## E. Google Drive datorā un telefonā
 
