@@ -150,6 +150,7 @@ module.exports = async ({browser, site, extra = {}}) => {
         await teacher.goto(site + '#inbox');
         await teacher.waitForFunction(n => (routeNotices.read().items || []).filter(x => /Sāka darbu: Rūta Bērziņa|Incidents: Rūta Bērziņa|Jauns darbs: Rūta Bērziņa/.test(x.title)).length >= 3, null, {timeout: 40000});
         await teacher.waitForFunction(() => true);
+        for (let i = 0; i < 50 && server.items.size; i++) await teacher.waitForTimeout(100); // the entry is first written to the disk
         assert.equal(server.items.size, 0, 'all acknowledged');
         const groupB = await teacher.evaluate(id => routeSuite.read('master').activities.find(a => a.id === id).groups[1], activityId);
         await teacher.goto(site + '#activities/' + activityId + '/' + groupB);

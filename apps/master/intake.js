@@ -646,6 +646,33 @@ const masterIntake = (() => {
             category:left.every(i => i.hint === 'start') ? 'start' : 'submission'});
     }
     const waitFree = async (ms = 20000) => { const end = Date.now() + ms; while ((remoteBusy || busy) && Date.now() < end) await new Promise(r => setTimeout(r, 200)); return !remoteBusy && !busy; };
+    // The server deletes an entry when it is acknowledged, but a browser writes localStorage to the disk only some seconds (at times a minute) later.
+    // A browser that is killed in between would lose the work on both sides. So before the acknowledgement the received entry is put on the disk at once
+    // (IndexedDB, durability «strict»), and localStorage gets a mark after the saved work. After a start: the mark is there — the work is there too;
+    // the mark is missing — the browser lost its last writes, and the entry is received once more. What was deleted on purpose keeps its mark and does not return.
+    const netName = 'route-received', markKey = 'route-suite:v1:receive-marks', whose = () => window.routeLicence?.owner?.()?.id || '';
+    const marks = () => { try { const v = JSON.parse(localStorage.getItem(markKey)); return Array.isArray(v) ? v : []; } catch { return []; } };
+    const net = async job => {
+        const db = await new Promise((ok,no) => { const r = indexedDB.open(netName,1); r.onupgradeneeded = () => r.result.createObjectStore('entries',{keyPath:'key'}); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error || Error('blocked')); });
+        try { return await new Promise((ok,no) => { const tx = db.transaction('entries','readwrite',{durability:'strict'}); let out; job(tx.objectStore('entries'),v => { out = v; }); tx.oncomplete = () => ok(out); tx.onerror = tx.onabort = () => no(tx.error); }); } finally { db.close(); }
+    };
+    async function secure(list) {
+        if (!list.length) return;
+        try { localStorage.setItem(markKey,JSON.stringify([...new Set([...marks(),...list.map(x => x.key)])].slice(-2000))); } catch { /* without a mark the entry is only received once more */ }
+        try { const owner = whose(), at = Date.now(); await net(store => { for (const x of list) store.put({...x,owner,at}); }); }
+        catch (e) { routeDev.log('W','Saņemto darbu drošības kopija nav ierakstīta: ' + (e?.name || 'kļūda')); }
+    }
+    // Offered again in every round until it is saved: a work may first wait for the instructor's decision.
+    let lost = null;
+    async function lostEntries() {
+        const known = new Set(marks());
+        if (!lost) try {
+            const all = await net((store,out) => { store.getAll().onsuccess = e => out(e.target.result); }), old = Date.now() - 36e5;
+            const over = all.filter(x => known.has(x.key) && x.at < old); if (over.length) await net(store => { for (const x of over) store.delete(x.key); });
+            lost = all.filter(x => !known.has(x.key) && x.owner === whose()); if (lost.length) routeDev.log('W','Pēc pārlūka avārijas atjauno saņemtos ierakstus: ' + lost.length);
+        } catch (e) { lost = []; routeDev.log('W','Saņemto darbu drošības kopija nav nolasāma: ' + (e?.name || 'kļūda')); }
+        return lost = lost.filter(x => !known.has(x.key));
+    }
     // V5.12.7: returns what happened — {status, at, outcomes: Map(itemKey → {status, code, text})}. Never resolves silently.
     async function remoteRound(screen = panel || backgroundScreen(), only = '') {
         if (!only && panel && typeof location !== 'undefined' && location.hash.startsWith('#inbox/')) screen = backgroundScreen();
@@ -658,7 +685,12 @@ const masterIntake = (() => {
         remoteBusy = true;
         const {t} = screen;
         try {
-            const all = await routeInbox.take(), items = all.filter(item => (!only || itemKey(item) === only) && !quarantined.has(itemKey(item)) && !remoteFailed.has(itemKey(item)) && !(screen.background && remoteHeld.has(itemKey(item))));
+            const all = await routeInbox.take();
+            for (const x of await lostEntries()) {
+                if (x.item) { if (!all.some(item => itemKey(item) === x.key)) all.push(x.item); }
+                else if (x.incident) { (all.incidents ||= []); if (!all.incidents.some(i => i.id === x.incident.id)) all.incidents.push(x.incident); }
+            }
+            const items = all.filter(item => (!only || itemKey(item) === only) && !quarantined.has(itemKey(item)) && !remoteFailed.has(itemKey(item)) && !(screen.background && remoteHeld.has(itemKey(item))));
             lastTake = {at, errors:[...(all.errors || [])], items:all.map(item => ({key:itemKey(item), at:+item.at || 0, hint:item.hint || '', pid:item.grade?.pid || '', graded:!!item.grade}))};
             const clock = new Date().toLocaleTimeString(lang(), {hour:'2-digit', minute:'2-digit'});
             // V5.12.0: the server's incident records (also from the time Master was closed) — shown, then acknowledged.
@@ -683,6 +715,7 @@ const masterIntake = (() => {
                         {pid:x.pid || '', card:task?.title || '', group:task?.group || '', problem:kinds[x.type] || x.type, status:x.rejected ? t('serveris noraidīja', 'refused by the server') : t('reģistrēts serverī', 'recorded on the server'), action:t('Izvērtējiet notikumu; servera pierādījumi netiek dzēsti.', 'Assess the event; server evidence is not deleted.')});
                     if (recorded) (byBox.get(x.box) || byBox.set(x.box, []).get(x.box)).push(x.id);
                 }
+                await secure([...byBox.values()].flat().map(id => ({key:'srv:' + id, incident:all.incidents.find(x => x.id === id)})));
                 for (const [box, ids] of byBox) await routeInbox.ack(box, [], ids);
             }
             if (only && !items.length) {
@@ -779,6 +812,7 @@ const masterIntake = (() => {
                 finally { busy = false; }
             }
             // V5.11.3: notices first, then acknowledgement — leaving the page while acknowledging must not lose a notice.
+            await secure(items.filter(item => done.get(item.box)?.includes(item.id)).map(item => ({key:itemKey(item), item})));
             for (const [box, ids] of done) await routeInbox.ack(box, ids);
             // What was saved now is no longer «waiting on the server».
             if (lastTake) lastTake.items = lastTake.items.filter(i => !outcomes.get(i.key)?.ok);

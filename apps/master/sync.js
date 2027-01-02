@@ -52,13 +52,13 @@ const routeDrive = (() => {
         state = next;
         const s = session(), m = meta();
         if (state === 'ok' && lastCapture !== capture()) state = 'queued';
-        const label = messages[state][+en()] + (state === 'ok' && m?.time ? ' · ' + new Date(m.time).toLocaleTimeString() : '');
+        const label = (state === 'local' && window.routeLicence && !window.ROUTE_DEMO ? tr('Nav savienots','Not connected') : messages[state][+en()]) + (state === 'ok' && m?.time ? ' · ' + new Date(m.time).toLocaleTimeString() : '');
         const google = live(s);
-        const badge = document.querySelector('.profile-workspace');
-        if (badge && (m || master)) {
-            badge.textContent = google ? 'Google' : tr('Lokāli','Local');
+        const badge = document.querySelector('.profile-workspace'), who = window.routeLicence && !window.ROUTE_DEMO ? routeLicence.account() : null;
+        if (badge && (m || who || master)) {
+            badge.textContent = google ? 'Google' : who ? tr('Konts','Account') : tr('Lokāli','Local');
             const button = badge.parentElement, name = master ? (routeSuite.read('master-profile') || tr('Iestatījumi','Settings')) : '';
-            const full = google ? 'Google · ' + s.email : tr('Vietējā darba vide','Local workspace');
+            const full = google ? 'Google · ' + s.email : who ? who.email : tr('Vietējā darba vide','Local workspace');
             if (master) { button.setAttribute('aria-label',name + ' · ' + full); button.setAttribute('data-tooltip',name + ' · ' + full); }
             const av = button.querySelector('.av');
             const pic = google && /^https:\/\/[\w.-]+\.googleusercontent\.com\//.test(s.pic || '') ? s.pic : '';
@@ -230,6 +230,7 @@ const routeDrive = (() => {
     addEventListener('resize',() => { const pop = document.querySelector('.route-cloud-pop'), b = document.querySelector('.route-cloud'); if (pop && b) cloudPlace(pop,b); });
     addEventListener('hashchange',cloudClose);
     // Workspace entry choice (RouteCheck pattern) shared by Master, RouteCards and RouteCheck in this tab.
+    // Where licences are used, a choice alone is not enough: the account on this device must be allowed in and the work here must be its own (apps/licence/licence.js).
     const entryKey = 'route-suite:entry';
     function entryChoice() {
         const parse = store => { try { const v = JSON.parse(store.getItem(entryKey) || 'null'); return ['google','local'].includes(v?.mode) ? v : null; } catch { return null; } };
@@ -241,12 +242,15 @@ const routeDrive = (() => {
         if (remember) localStorage.setItem(entryKey,value); else localStorage.removeItem(entryKey);
     }
     function clearEntry() { sessionStorage.removeItem(entryKey); localStorage.removeItem(entryKey); }
-    const entered = () => !!entryChoice() || live(session());
+    // A beta tester has already signed in at the door of the test environment, also in the days for taking the data after the end.
+    const entered = () => (!window.routeLicence || routeLicence.inside()) && (!!entryChoice() || live(session()) || !!window.ROUTE_BETA);
     let gated = false;
     // Instructor tools opened directly ask for the workspace first; participant views never do.
     function gate(instructor) {
         if (master || gated || !instructor || entered()) return;
         gated = true;
+        // Until the door opens this page writes nothing: whoever has no licence leaves no card behind (the tools prepare an empty one).
+        if (window.routeLicence) { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (key, value) { if (!/^(route-suite:v1:|routemaster:)/.test(key)) set.call(this,key,value); }; }
         const root = new URL(document.documentElement.dataset.familyRoot || '../',location.href);
         root.searchParams.set('return',location.href.slice(root.href.length));
         root.hash = '#account';
@@ -255,7 +259,7 @@ const routeDrive = (() => {
     // Only a sibling instructor tool of this RouteMaster installation may be a return target.
     function returnTarget() {
         const value = new URLSearchParams(location.search).get('return') || '';
-        if (!/^route(cards|check)\//.test(value)) return '';
+        if (!(window.routeLicence ? /^route(cards|check|map|go|lab-lead)\// : /^route(cards|check)\//).test(value)) return '';
         const base = new URL('./',location.href).href, target = new URL(value,base);
         return target.origin === location.origin && target.href.startsWith(base + value.slice(0,value.indexOf('/')+1)) ? target.href : '';
     }

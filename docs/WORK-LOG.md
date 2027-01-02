@@ -5,7 +5,35 @@
 - **Paveikts:** Latvijas reljefa, ēku, kadastra, ūdeņu un meliorācijas avotu salīdzinājums ([TERRAIN-PLANNING](TERRAIN-PLANNING.md)); prototips ar Gaiziņkalna un Siguldas datiem uz dzinēja 0.43.0 koordinātām; mācību tēmas un 8 uzdevumu ģeneratoru melnraksts ([TERRAIN-LEARNING](TERRAIN-LEARNING.md)).
 - **Atrasts:** Studio augstuma grafiks lieto 90 m virsmas modeli ar mežu, bez maksas tikai nekomerciāli; LĢIA 20 m modelis un LVM horizontāles ir nobīdītas pret lāzerskenēšanu; VZD kadastrs jau ir LKS-2020.
 - **Testi:** `prototypes/terrain/test.mjs`, `exercises.test.cjs`. Moduļu testi nav palaisti: to kods nav mainīts.
-- **Atvērts:** LVM un meliorācijas serveri nav pārbaudīti; trīs īpašnieka lēmumi TERRAIN-PLANNING 8. sadaļā.
+- **Atvērts:** LVM un meliorācijas serveri nav pārbaudīti; trīs īpašnieka lēmumi TERRAIN-PLANNING 8. sadaļā. Īpašnieks 2027-01-02: priekšdarbi paliek PR 102, funkcionalitāti vēl neievieš.
+## 2027-01-02 · Labots: «Izrakstīties» administratora panelī (tikai testa vide)
+
+- **Atrada īpašnieks:** «Izrakstīties» rādīja `google is not defined`, un sesija palika spēkā gan serverī, gan Cloudflare.
+- **Iemesls:** izrakstīšanās prasīja Google skriptu, kuru aiz Access panelis vairs neielādē. Tests izrakstījās tikai lapā, kur skripts bija ielādēts.
+- **Labots:** izrakstīšanās no Google skripta vairs nav atkarīga. Lapa, ko pārlūks atjauno no atmiņas ar «Atpakaļ», pirms rādīšanas no jauna jautā serverim.
+- **Tests:** izrakstīšanās bez Google skripta, «Atpakaļ», vecais sīkfails un jauna pieslēgšanās; ar veco kodu tests krīt. Access testā ir imitēts; īsto pārbauda īpašnieks (LICENCE-APPROBATION B4 un B5).
+
+## 2027-01-02 · Administratora panelis aiz Cloudflare Access ar autentifikatoru (tikai testa vide)
+
+- **Īpašnieks** izveidoja Access lietotni, politiku `CADET ADMIN MFA` un reģistrēja autentifikatoru. Jauna lietotne vai politika nav veidota; AUD no īpašnieka sakrīt ar to, ko Cloudflare pats paraksta pieteikšanās adresē.
+- **Serveris** pats pārbauda Access parakstu, izdevēju, AUD, tipu un termiņu katrā pieprasījumā, arī failiem. `ctx.access` nelieto: Cloudflare to caur Service Binding nenodod.
+- **Dubultā pieslēgšanās novērsta:** pēc Access Google vairs neprasa (tikai pirmajā reizē, lai piesaistītu kontu). Access un produkta kontam jābūt vienam administratoram.
+- **Izrakstīšanās** beidz sesiju serverī un Cloudflare. Beigta sesija no tā paša Access marķiera vairs nesākas.
+- **Vecā ieeja slēgta:** kopīgajā adresē paneļa API atsaka arī ar frāzi; `/licences/` pāradresē.
+- **Testi:** serveris 38 no 38, panelis pārlūkā ar imitētu Access, īstajā adresē no ārpuses 62 no 62 pieprasījumiem apstājas pie Access. Pārbaužu saraksts un tas, kas gaida īpašnieku: [ACCOUNTS-LICENSING](ACCOUNTS-LICENSING.md) 8a.
+
+## 2027-01-02 · Licences robi aizvērti, dati pieder kontam, bezsaiste 5 dienas (tikai testa vide)
+
+- **Īpašnieka atrasts robs, apstiprināts:** konts bez licences ar «Turpināt bez licences» tika darba vidē, un «Jauna kartīte» redaktoru atvēra bez jautājuma, jo tā ir adrese, nevis poga. Izdot arī tad nevarēja.
+- **Tagad:** bez licences vai izmēģinājuma iekšā netiek no nevienas adreses; pēc beigām savi dati atveras («Atvērt savus datus»), bet jaunu kartīti, arī tukšo sagatavi, aizpildīt nevar. Ieeja «Atvērt šīs ierīces datus» bez konta izņemta.
+- **Dati pieder kontam:** cits konts tajā pašā pārlūkā iepriekšējā darbu neredz un neturpina; tas ir noglabāts un atgriežas (ACCOUNTS-LICENSING 5. sadaļa). Pārbaudīta aprauta maiņa, vietas trūkums, citas atvērtas cilnes, notīrīšana.
+- **Bezsaiste:** apliecība un izdošanas atļauja 5 dienas (bija 30 un 7); licenču serveris `ff844a6`.
+- **Google poga:** kartes platumā, bez balta taisnstūra tumšajā izskatā, lietotnes valodā.
+- **Atrasts un izlabots pārbaudot:** atgriežoties ar kontu bez licences, «Sākt izmēģinājumu» prasīja pieslēgties, bet pogu nerādīja; RouteCards galvenē konts saucās «Lokāli».
+- **DRYRAY L50 izvērtēts** (15. sadaļa); izmēģinājumu skaitīšanu pa ierīcēm neievieš.
+- **Standarts V1.2** saglabāts nemainīts (SHA-256 `82634c1e…`); tabula 13a atjaunota, atvērtu jautājumu īpašniekam nav.
+- **Saņemtais darbs pēc pārlūka avārijas nepazūd** (`intake.js`): pirms serverim apstiprina saņemšanu, darbu ar tūlītēju ierakstu diskā noliek IndexedDB `route-received`, un `route-suite:v1:receive-marks` atzīmē, ka tas saglabāts. Ja pēc avārijas atzīmes nav, darbu saņem vēlreiz; dublikāta nav, un apzināti izdzēsts neatgriežas. Attiecas uz visu, kas pienāk caur kopīgo iesūtni: RouteCards darbi, sākšanas un incidentu ziņas, RouteGo un RouteLab (RouteLab iet pa to pašu ceļu, atsevišķi avārija nav imitēta). Īstā pārlūkā ar `kill -9` pārbaudīts: `localStorage` ieraksts pazūd, IndexedDB paliek. Testi: `remote-submit` (RouteCards) un `play-resilience`, gadījums `crash` (RouteGo ar RoutePlay); bez labojuma tests krīt. Pirmajā iesūtījumā (`ceada9c`) RouteGo daļa bija `go-storage` beigās, ko būvē ar RoutePlay neizpilda, tāpēc tā pārcelta.
+- **Divi testi pagaida apstiprinājumu** (`remote-flow`, `remote-submit`): tas tagad nāk mirkli vēlāk, prasība nav mainīta.
 
 ## 2027-01-02 · CADET.LV standarts V1.1 ieviests; RouteGo un RoutePlay noturība (tikai testa vide)
 
@@ -14,9 +42,12 @@
 - **Datu maiņa:** pirms migrācijas 0005 īstajā testa D1 izveidota, atjaunota un salīdzināta kopija; veco rindu skaits un termiņi nemainās (tests).
 - **RouteMaster** (`903a250`): visi statusi, kods un pieejamais izmēģinājums kartītē «Licence»; viens Google konts licencei un Drive; brīdinājumi 30, 7 un 1 dienu iepriekš.
 - **Atrasts un izlabots, pārbaudot kā lietotājam:** pēc nederīga koda RouteMaster rādīja «Saglabāts.».
+- **Īpašnieka lēmums:** pārejas perioda nav un lokālas ieejas bez konta nav (serverī, RouteMaster, panelī, testos). Sākumā: Google konts vai demonstrācija; izmēģinājumu var sākt uzreiz. Agrāk izvēlēts «lokāli» ieejai vairs neder; dati paliek. Kolonna `transition_until` datubāzē paliek neizmantota. Publiskā būve nav mainīta.
+- **Izvietots testa vidē:** 5.19.730 (`bf3870a`), licenču serveris `7d93797`. Visu moduļu testi, testi izvietotajā vidē un pilnā regresija zaļi (53295023491, 53295022958). Divas iepriekšējās reizes aizturēja novecojuši testi (`drive-space` un `smoke` lietoja izņemto ieeju un pāreju); pārbaužu prasības nav mazinātas. Tas, ka izsniegtu atļauju pieņem darba serveris, tagad tiek pārbaudīts pirms izvietošanas (`walk.mjs`), jo tiešsaistē tam vajag īstu kontu.
+- **Iestatījumi:** «Vietējā darba vide» un «Licence» aizstātas ar vienu karti «Konts un licence» (tikai būvē ar licencēm). «Izrakstīties» un «Mainīt kontu» aizver darba vidi un atver pieteikšanos; dati paliek ierīcē. «Skatīt licenci» pie logo aizved līdz kartei. Tiešsaistes pārbaude `smoke.mjs`: bez konta atļauju nedod, arī bijušajam pārejas pieprasījumam.
 - **Pēc īpašnieka piezīmēm:** sākumlapā ir saite «RouteMaster Admin»; beta testētājam viss sākas RouteMaster, moduļu saraksts ir tikai frāzei; pie logo ir statusa simbols ar skaidrojumu (`licence.cjs`, daļa `sign`). Panelī aizvērts aktivizācijas kods tagad pazūd no lapas uzreiz (agrāk pēc mirkļa; to atrada tests).
 - **Pārņemts:** RouteGo `13df598`, RoutePlay `66cf7f0` ar testiem. RouteTools `5020154` un RouteLab `02aa2d1` jau bija. Terrain & Planning izpēte (`32fa24d`, `4b026a9`) nav pārņemta: vajag īpašnieka atļauju.
-- **Zināms, nav mainīts:** ja vadītāja pārlūks avarē dažu sekunžu laikā pēc attālināta darba saņemšanas, darbs var pazust, jo serverim saņemšana jau apstiprināta.
+- **Zināms, izlabots nākamajā būvē:** ja vadītāja pārlūks avarē dažu sekunžu laikā pēc attālināta darba saņemšanas, darbs var pazust, jo serverim saņemšana jau apstiprināta.
 
 ## 2027-01-02 · 5.19.718 izvietots; licencēšanas audits (tikai testa vide)
 

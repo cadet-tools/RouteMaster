@@ -31,10 +31,10 @@ function runAlone(test) {
         const { chromium } = require('playwright');
         const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined, args: require('./browser-args.cjs') });
         const newContext = browser.newContext.bind(browser);
-        browser.newContext = async (options = {}) => {
+        browser.newContext = async ({ noEntry, ...options } = {}) => {
             const context = await newContext(options);
             await context.route(/^https:\/\/script\.google(usercontent)?\.com\//, route => route.abort());
-            await context.addInitScript(() => { try { if (!sessionStorage.getItem('route-suite:entry')) sessionStorage.setItem('route-suite:entry', '{"mode":"local","remember":false}'); } catch { } });
+            if (!noEntry) await context.addInitScript(() => { try { if (!sessionStorage.getItem('route-suite:entry')) sessionStorage.setItem('route-suite:entry', '{"mode":"local","remember":false}'); } catch { } });
             return context;
         };
         try { await test({ browser, site: process.argv[2] || 'http://127.0.0.1:3036/RouteMaster/' }); } finally { await browser.close(); }

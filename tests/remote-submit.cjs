@@ -253,6 +253,7 @@ module.exports = async ({browser, site, card}) => {
         assert.match(await ask.textContent(), /Attālināts Dalībnieks izvēlējās vadītāju «Testa Vadītājs»/);
         const askBox = await ask.evaluate(el => { const r = el.getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - innerWidth / 2) < 4 && Math.abs((r.top + r.bottom) / 2 - innerHeight / 2) < 40; });
         assert.equal(askBox, true, 'decision dialog is centred');
+        const disk = await require('./receive-crash.cjs').before(teacher);
         await ask.getByRole('button', {name: 'Pieņemt darbu'}).click();
         await teacher.waitForFunction(() => !(routeNotices.read().items || []).some(x => x.id.startsWith('held:')), null, {timeout: 20000});
         // Master receives it on any page, without any QR, and the bell says so.
@@ -270,10 +271,18 @@ module.exports = async ({browser, site, card}) => {
         await Promise.all([teacher.waitForURL(/routecheck\/.*work=/), note.click()]);
         await teacher.waitForFunction(() => typeof page === 'string' && page === 'review' && subs?.[active]?.name === 'Attālināts Dalībnieks');
         assert.equal(await teacher.evaluate(() => subs[active].remote), 1, 'work received through the server is marked remote');
+        for (let i = 0; i < 50 && server.items.size; i++) await teacher.waitForTimeout(100);
         assert.equal(server.items.size, 0, 'acknowledged items leave the server');
         assert.equal(server.receipts.size, 2);
-        const received = await teacher.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('route-suite:v1:results:')).map(k => JSON.parse(localStorage.getItem(k)).results.length).reduce((a, b) => a + b, 0));
-        assert.equal(received, 1, 'saved in Master results');
+        const resultCount = () => teacher.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('route-suite:v1:results:')).map(k => JSON.parse(localStorage.getItem(k)).results.length).reduce((a, b) => a + b, 0));
+        assert.equal(await resultCount(), 1, 'saved in Master results');
+        // The browser is killed right after the acknowledgement: the work is not on the server and not in localStorage. It comes back once, with the same question.
+        await require('./receive-crash.cjs').after(teacher, site, disk);
+        await teacher.goto(site + '#inbox');
+        await teacher.getByRole('button', {name: 'Pieņemt darbu'}).click();
+        await teacher.waitForFunction(() => Object.keys(localStorage).some(k => k.startsWith('route-suite:v1:results:') && JSON.parse(localStorage[k]).results.length === 1), null, {timeout: 20000});
+        await teacher.goto(site + '#overview'); await teacher.reload(); await teacher.waitForTimeout(5000);
+        assert.equal(await resultCount(), 1, 'restored after a crash, no duplicate');
         // Ending the session / renaming must not hide received results (user report V5.9.4); a grading change keeps
         // them visible with a refresh note.
         await teacher.goto(site + 'routecards/?' + new URLSearchParams({activity: lesson.ctx.activity, group: lesson.ctx.group, task: lesson.task, view: 'qr'}));

@@ -1,12 +1,12 @@
-CADET.LV ACCOUNTS & LICENSING STANDARD V1.1
+CADET.LV ACCOUNTS & LICENSING STANDARD V1.2
 Datums: 02.01.2027.
 Produktu īpašnieks: Jānis Eglis
 Īpašnieka konts: cadet.latvia@gmail.com
 Attiecas uz: RouteMaster, DRYRAY un nākamajiem CADET.LV digitālajiem produktiem.
-Redakcija: V1.1 — pilna konsolidētā standarta redakcija, kas ietver īpašnieka 02.01.2027. jaunākos lēmumus. Aizstāj V1.0 standarta redakciju un tās atsevišķos precizējumus. Iepriekš apstiprinātie projekta uzdevumi paliek spēkā, izņemot tos konkrētos nosacījumus, kurus īpašnieks ar jaunāko lēmumu ir mainījis.
+Redakcija: V1.2 — konsolidētā standarta redakcija, kas ietver īpašnieka 02.01.2027. lēmumu atcelt RouteMaster 90 dienu esošo lietotāju pārejas periodu. Aizstāj V1.1 un iepriekšējās redakcijas. Iepriekš apstiprinātie projekta uzdevumi paliek spēkā, izņemot tos konkrētos nosacījumus, kurus īpašnieks ar jaunāko lēmumu ir mainījis.
 S01. Standarta mērķis un spēkā esošās prasības
 Visiem CADET.LV produktiem ir vienoti kontu, licenču, administratoru, beta testēšanas, piekļuves kontroles un datu aizsardzības principi.
-Šis standarts papildina visus iepriekš apstiprinātos abu produktu uzdevumus un lēmumus, nevis tos aizstāj, izņemot konkrētos nosacījumus, kas ar īpašnieka jaunākajiem lēmumiem nepārprotami mainīti V1.1 redakcijā. Šos lēmumus piemēro abiem produktiem.
+Šis standarts papildina visus iepriekš apstiprinātos abu produktu uzdevumus un lēmumus, nevis tos aizstāj, izņemot konkrētos nosacījumus, kas ar īpašnieka jaunākajiem lēmumiem nepārprotami mainīti V1.2 redakcijā. Kopīgos lēmumus piemēro abiem produktiem, bet produkta specifiskos lēmumus — attiecīgajam produktam.
 Nedrīkst:
 
 * Dzēst vai aizmirst iepriekš apstiprinātas prasības.
@@ -62,6 +62,7 @@ Licencēšanai un Google Drive nedrīkst rasties divi savstarpēji nesaistīti l
 Google Drive atļauja ir atsevišķa autorizācija, ko prasa tikai sinhronizācijai.
 Drive piekļuves atļauja nav obligāta, lai pieslēgtos vai saņemtu licenci.
 Konta maiņas gadījumā nepieļauj cita lietotāja licences vai darba datu nepamatotu izmantošanu.
+RouteMaster vadītāja pilnai darba videi nepieciešama autentificēta konta piekļuve un derīgas tiesības. Iepriekšējā anonīmā lokālā ieeja netiek izmantota kā alternatīva licencei. Demonstrācija un autorizēta dalībnieku piekļuve paliek bez obligāta Google konta; bezsaistes piekļuve un savu datu apskate, eksports un sinhronizācija paliek atbilstoši S13–S15.
 S05. Produkta īpašnieka tiesības
 Abu produktu īpašnieks ir cadet.latvia@gmail.com.
 Īpašnieka tiesības piesaista droši verificētai, pastāvīgai identitātei serverī.
@@ -225,10 +226,10 @@ Atbilstoši produkta apstiprinātajiem noteikumiem saglabā iespēju:
 * Pabeigt jau sāktus darbus.
 * Saņemt un apstrādāt jau izdotu uzdevumu rezultātus.
 
-Komerciālās licences pēctermiņa perioda nav. Iepriekš paredzētais 14 dienu pilnas funkcionalitātes pēctermiņš ir atcelts abiem produktiem. Termiņa licence beidzas administratora noteiktajā vai pēc aktivizācijas aprēķinātajā beigu brīdī. Pēc tam nedrīkst sākt jaunas licencējamas darbības, ja lietotājam nav citas derīgas piekļuves (piemēram, aktīvas licences vai apstiprināta pārejas perioda). Saglabā iepriekš uzskaitītās savu datu un jau iesākto darbu apstrādes iespējas.
+Komerciālās licences pēctermiņa perioda nav. Iepriekš paredzētais 14 dienu pilnas funkcionalitātes pēctermiņš ir atcelts abiem produktiem. Termiņa licence beidzas administratora noteiktajā vai pēc aktivizācijas aprēķinātajā beigu brīdī. Pēc tam nedrīkst sākt jaunas licencējamas darbības, ja lietotājam nav citas derīgas piekļuves (piemēram, citas aktīvas licences vai atsevišķi piešķirtas beta atļaujas ar atbilstošām tiesībām). Saglabā iepriekš uzskaitītās savu datu un jau iesākto darbu apstrādes iespējas.
 Paredz lietotājam skaidri redzamus brīdinājumus 30, 7 un 1 dienu pirms licences beigām, ja termiņš to pieļauj. Beztermiņa licencei termiņa beigu brīdinājumu nav.
-Saglabā RouteMaster apstiprināto 90 dienu pārejas periodu līdz 03.04.2027. un apstiprināto 14 dienu beta datu eksporta periodu pēc beta piekļuves beigām. Tie nav komerciālās licences pēctermiņi un nedod jaunu pilnas maksas funkcionalitātes termiņu. Saglabā arī pārējos agrāk apstiprinātos beta datu pieejamības nosacījumus.
-DRYRAY pārejas periodu saglabā, ja tas apstiprināts; ja tāda nav, jaunu pārejas periodu neizdomā un jautājumu fiksē CONTROL īpašnieka lēmumam. Komerciālās licences pēctermiņa nav arī DRYRAY.
+RouteMaster esošo lietotāju 90 dienu pārejas periods līdz 03.04.2027. ir atcelts. Īpašnieks to apstiprinājis, jo šobrīd produkta reālais lietotājs ir pats īpašnieks. Esoši lokālie vai importētie darba dati paši par sevi nedod pilnas funkcionalitātes piekļuvi. Nekādu jaunu pārejas atļauju neizsniedz. Saglabā apstiprināto 14 dienu beta datu eksporta periodu pēc beta piekļuves beigām un citus agrāk apstiprinātos beta datu pieejamības nosacījumus. Beta eksporta periods nav komerciālās licences pēctermiņš un nedod tiesības sākt jaunu licencējamu darbu.
+DRYRAY pārejas periodu saglabā tikai tad, ja tas atsevišķi apstiprināts; ja tāda nav, jaunu pārejas periodu neievieš. RouteMaster pārejas perioda atcelšana pati par sevi nemaina DRYRAY apstiprinātos specifiskos nosacījumus. Komerciālās licences pēctermiņa nav arī DRYRAY.
 S15. Bezsaistes apliecības, apturēšana un atsaukšana
 Katrs produkts izmanto savas servera parakstītās licences apliecības.
 Pārbauda parakstu, produkta un vides identifikatoru, lietotāja ID, izsniegšanas laiku, termiņu un piešķirtās tiesības.
@@ -245,7 +246,7 @@ Apturētas vai atsauktas licences gadījumā:
 * Jau izsniegtiem papildu servera atļauju marķieriem dokumentē atsevišķu derīguma un atsaukšanas robežu. Šādi marķieri nedrīkst atļaut jaunu licencējamu darbību pēc attiecīgās licences vai termiņa atļaujas beigām.
 
 Nedrīkst solīt tūlītēju atsaukšanu ierīcē, kas nav sasniedzama.
-Iepriekš izsniegtu apliecību pāreju uz V1.1 noteikumiem sagatavo un pārbauda pirms ierobežojumu aktivizēšanas publiskajā vidē. Ja veca apliecība tehniski paredzēja atcelto pēctermiņu, to tiešsaistē aizstāj ar korektu apliecību un pārbauda klienta licences beigu kontroli. Jau izsniegtas apliecības attālināti neanulē ierīcē, kas nav sasniedzama; atlikušo tehnisko robežu dokumentē CONTROL. Jaunu pēctermiņa piekļuvi neizsniedz.
+Iepriekš izsniegtu apliecību pāreju uz aktuālā standarta noteikumiem sagatavo un pārbauda pirms ierobežojumu aktivizēšanas publiskajā vidē. Ja veca apliecība tehniski paredzēja atcelto pēctermiņu, to tiešsaistē aizstāj ar korektu apliecību un pārbauda klienta licences beigu kontroli. Jau izsniegtas apliecības attālināti neanulē ierīcē, kas nav sasniedzama; atlikušo tehnisko robežu dokumentē CONTROL. Jaunu pēctermiņa piekļuvi neizsniedz.
 Nodrošina drošu parakstīšanas atslēgu nomaiņu ar atslēgas identifikatoru, uzticamu atslēgu avotu, pārejas periodu un iepriekš izsniegto apliecību korektu apstrādi.
 Privātās atslēgas nekad neglabā repozitorijā.
 S16. D1 datu aizsardzība un atjaunošana
@@ -276,7 +277,7 @@ Pārbaudes ietver:
 * Licences piešķiršanu tieši kontam, pirms reģistrācijas un ar aktivizācijas kodu; vienreizēju koda izpirkšanu.
 * Fiksētu, no aktivizācijas atkarīgu un beztermiņa licenci.
 * Apturēšanu, atsākšanu, atsaukšanu un termiņu beigas bez komerciālās licences pēctermiņa, tostarp savlaicīgus brīdinājumus.
-* Konta maiņu un izrakstīšanos.
+* Konta maiņu un izrakstīšanos; RouteMaster ieeju bez derīgām tiesībām, tostarp ar veciem lokāliem vai importētiem datiem, neuzskatot tos par licences aizstājēju.
 * Administratora sesijas un Access/MFA aizsardzību.
 * Neatkarīgi piešķirtu testa un publiskās vides beta piekļuvi, abu atļauju atsaukšanu neatkarīgi un dalībnieku piekļuvi.
 * Bezsaistes apliecības un atslēgu nomaiņu.
@@ -294,8 +295,8 @@ Ja izmaiņas skar datus, piekļuvi vai ārējos pakalpojumus, atjauno privātuma
 S18. Standarta versēšana un CONTROL
 Abu produktu GitHub repozitorijos glabā identisku dokumentu:
 `docs/CADET-ACCOUNTS-LICENSING-STANDARD.md`
-Dokumenta versija: V1.1.
-Standarta kopijas abos repozitorijos ir identiskas, ieskaitot prasību identifikatorus S01–S18. Atbilstību pārbauda ar SHA-256 kontrolsummu, izmantojot vienādu UTF-8 kodējumu un LF rindu beigas. Īpašnieka nodoto V1.1 dokumentu kopē nemainītā veidā; katrs aģents nedrīkst radīt savu redakciju. V1.0 paliek Git vēsturē; tai vairs nav priekšroka pār V1.1 jaunākajiem lēmumiem.
+Dokumenta versija: V1.2.
+Standarta kopijas abos repozitorijos ir identiskas, ieskaitot prasību identifikatorus S01–S18. Atbilstību pārbauda ar SHA-256 kontrolsummu, izmantojot vienādu UTF-8 kodējumu un LF rindu beigas. Īpašnieka nodoto V1.2 dokumentu kopē nemainītā veidā; katrs aģents nedrīkst radīt savu redakciju. V1.0 un V1.1 paliek Git vēsturē; tām vairs nav priekšroka pār V1.2 jaunākajiem lēmumiem.
 Uz dokumentu atsaucas AGENTS.md, HANDOFF vai līdzvērtīgajā pārņemšanas dokumentācijā.
 Standarta saturu nemaina atsevišķi katram produktam.
 Turpmākās standarta versijas apstiprina tikai produktu īpašnieks. Jauns standarts neaizstāj spēkā esošo, pirms tas nav apstiprināts.

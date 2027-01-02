@@ -58,8 +58,8 @@ Adrese abās ierīcēs: <https://routemaster-integration-tests.cadet-latvia.work
 
 | Nr. | Dari | Jābūt |
 |---|---|---|
-| A1 | Atver adresi, apskati lapas apakšu | Versija 5.19.702 vai jaunāka |
-| A2 | «Pieslēgties ar Google» → CADET konts → atļauj piekļuvi lietotnes datiem | Zaļa piezīme «Testa vide: šeit ir sava Drive kopija» |
+| A1 | Atver adresi, apskati lapas apakšu | Versija 5.19.730 vai jaunāka |
+| A2 | Sākumā «Pieslēgties ar Google» → CADET konts. Tad Iestatījumi → «Google Drive» → «Turpināt ar Google» → tas pats konts → atļauj piekļuvi lietotnes datiem | Zaļa piezīme «Testa vide: šeit ir sava Drive kopija» |
 | A3 | Apskati paroles logu | **«Izveido RouteMaster sinhronizācijas paroli» un divi lauki.** Ja prasa tikai esošo paroli («Ievadi…»), neturpini un ziņo: tas nozīmētu, ka kopija jau ir |
 | A4 | Izdomā paroli, vismaz 12 zīmes, citu nekā publiskajā; atzīmē «Atcerēties mani šajā ierīcē» → «Sākt sinhronizāciju» | Atveras pārskats. Ja parādās jautājums par paziņojumiem, «Vēlāk» |
 | A5 | Izvēlne → Grupas | **Saraksts ir tukšs**: nav publiskās vides grupu |
@@ -70,7 +70,7 @@ Adrese abās ierīcēs: <https://routemaster-integration-tests.cadet-latvia.work
 |---|---|---|
 | B1 | Datorā: Grupas → Jauna grupa «PĀRBAUDE PC» → Pievienot | Grupa sarakstā; mākonītis augšā «Sinhronizēts» |
 | B2 | Datorā izveido vienu kartīti RouteCards un tiešsaistes karti RouteMap Studio; ja ir laiks, arī RouteGo distanci | Saglabājas kā parasti |
-| B3 | Telefonā: tā pati adrese, tas pats konts | Prasa **ievadīt** esošo paroli, viens lauks |
+| B3 | Telefonā: tā pati adrese, tas pats konts; Drive pieslēdz kā A2 solī | Prasa **ievadīt** esošo paroli, viens lauks |
 | B4 | Ievadi A4 paroli → «Sākt sinhronizāciju» | Redzama «PĀRBAUDE PC», kartīte un karte; tās atveras |
 
 **C. Telefons → dators**

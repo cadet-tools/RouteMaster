@@ -558,6 +558,15 @@ function toolOfferRetake() {
     location.assign(target);
 }
 
+// The question before a new card, once the first picture of the page is gone.
+let toolAsking = 0;
+function toolAskCard() {
+    clearTimeout(toolAsking);
+    const splash = document.querySelector('#startup:not([hidden]), .startup:not([hidden])');
+    if (splash?.checkVisibility?.()) return void (toolAsking = setTimeout(toolAskCard, 150));
+    if (!document.querySelector('dialog.route-licence')) routeLicence.may('card.new');
+}
+
 async function toolStart() {
     if (previewMode && toolCards) await toolPreviewMap();
     if (previewMode || presentWin || feedbackPresent) return;
@@ -568,6 +577,9 @@ async function toolStart() {
     const requestedView = url.searchParams.get('view');
     if (!toolContext && ['data','prefs','transfer','tasks','review','editor','settings','incidents','permissions','qr','student','move'].includes(requestedView)
         && toolViews.has(requestedView)) page = requestedView;
+    // «Jauna kartīte» is an address, not a press, so it asks the licence here: without one there is the list of own cards and the question.
+    const mayCard = () => !toolCards || !window.routeLicence || routeLicence.allows('card.new');
+    if (!mayCard() && requestedView === 'editor' && !url.searchParams.get('task') && !url.searchParams.get('card')) { page = 'tasks'; toolAskCard(); }
     const action = toolCards ? 'retake' : 'review';
     const offer = routeSuite.id(url.searchParams.get(action));
     if (offer) {
@@ -609,6 +621,7 @@ async function toolStart() {
     if (toolCards && toolContext && !taskId && (libraryCard || url.searchParams.get('new') === '1')) {
         const groupName = routeSuite.read('master')?.groups?.find(item => item.id === toolContext.group)?.name;
         if (!groupName) throw Error(uiLanguage === 'en' ? 'Group unavailable.' : 'Grupa nav pieejama.');
+        const refuseCard = () => { if (!mayCard()) throw Error(routeLicence.words().join('. ')); };
         if (libraryCard) {
             const source = workspace.tasks[libraryCard];
             if (!source || source.retake) throw Error(uiLanguage === 'en' ? 'Card not found in RouteCards.' : 'Kartīte nav atrasta RouteCards.');
@@ -621,6 +634,7 @@ async function toolStart() {
             const existing = here(source) ? source : (live.at(-1) || sessions.at(-1));
             if (existing) taskId = existing.id;
             else {
+                refuseCard();
                 const record = await createGroupSession(source.id, groupName.slice(0, 60), source.school || '');
                 toolPrepareManagedPublication();
                 saveWorkspace();
@@ -628,6 +642,7 @@ async function toolStart() {
             }
             page = 'qr';
         } else {
+            refuseCard();
             await createTask();
             toolPrepareManagedPublication();
             saveWorkspace();
@@ -652,6 +667,7 @@ async function toolStart() {
         throw Error(uiLanguage === 'en' ? 'This assignment was not given to any group of this activity in RouteMaster (or the group was deleted). Open it from RouteMaster → Activities → the group.' : 'Šis uzdevums nav dots nevienai šīs aktivitātes grupai RouteMaster (vai grupa dzēsta). Atveriet to no RouteMaster → «Aktivitātes» → vajadzīgā grupa.');
     }
     if (toolContext && toolCards && !workspace.tasks[taskId] && !url.searchParams.has('task')) {
+        if (!mayCard()) throw Error(routeLicence.words().join('. '));
         await createTask();
         toolPrepareManagedPublication();
         saveWorkspace();
@@ -2354,7 +2370,13 @@ addEventListener('DOMContentLoaded', () => {
 // received work, grading and copies never do. The last wrapper, so the question comes before anything is prepared or sent.
 addEventListener('DOMContentLoaded', () => setTimeout(() => {
     if (!toolCards || !window.routeLicence || typeof publish !== 'function') return;
-    const refused = () => Error(routeLicence.words()[1]), basePublish = publish, baseStart = startSession;
+    const refused = () => Error(routeLicence.words()[1]), basePublish = publish, baseStart = startSession, baseRender = render;
+    // RouteCards always keeps one empty card ready. Filling it in is a new card too, so without a licence its editor does not open.
+    const bare = list => JSON.stringify(list.map(leg => ({ ...leg, id: '' }))), untouched = r => !!r && !r.cardTemplate && !r.routeContext && !r.publicTask && bare(r.refs) === bare([blankLeg(), blankLeg(), blankLeg()]);
+    render = (...args) => {
+        if (['editor', 'settings'].includes(page) && !publicTask && !previewMode && !routeLicence.allows('card.new') && untouched(activeRecord())) { page = 'tasks'; toolAskCard(); }
+        return baseRender(...args);
+    };
     publish = async (...args) => { if (!publicTask && !previewMode && !routeLicence.may('card.issue')) throw refused(); return await basePublish(...args); };
     startSession = async (...args) => { if (!publicTask && !routeLicence.may('card.issue')) throw refused(); return await baseStart(...args); };
 }));

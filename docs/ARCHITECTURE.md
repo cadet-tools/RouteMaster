@@ -124,6 +124,7 @@ Saites starp objektiem:
 | Kartes attēli un PDF | IndexedDB `route-suite-map` | nē, failu pievieno vēlreiz |
 | Saņemts, vēl nesaglabāts darbs | `route-suite:v1:intake-kept` | nē |
 | Drive kopīgie stāvokļi un iepriekšējās versijas | IndexedDB `route-suite-sync` | nē |
+| Tikko saņemtie darbi (drošībai pret pārlūka avāriju) | IndexedDB `route-received`, vismaz stundu, tad izdzēš; atzīmes `route-suite:v1:receive-marks` | nē |
 | Dalībnieka darbs un kopsavilkums | `routemaster:routewrite:v1:*` dalībnieka ierīcē | nē |
 | Kartes attēls dalībniekam | IndexedDB `route-write-map`, 30 dienas | nē |
 

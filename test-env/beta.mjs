@@ -47,7 +47,7 @@ const feedback = module => `<style>html::after{content:none!important}.route-bet
 export async function forTester(response, tester, module) {
     if (!(response.headers.get('content-type') || '').includes('text/html')) return response;
     const closed = Object.keys(MODULES).filter(m => !tester.modules.includes(m)).flatMap(m => MODULES[m]).map(f => `a[href*="${f}/"]`).concat(tester.modules.includes('v2') ? [] : ['a[href^="v2/"]', 'a[href*="/v2/"]']);
-    const html = (await response.text()).replace('</head>', () => `<style>${closed.join(',')}{display:none!important}</style><script>window.ROUTE_BETA=${JSON.stringify({ modules: tester.modules, features: tester.features, ends: tester.ends_at, ticket: tester.ticket, ...(tester.state === 'ended' && { ended: true, export_until: tester.export_until }) })}</script>${feedback(module)}</head>`);
+    const html = (await response.text()).replace('</head>', () => `<style>${closed.join(',')}{display:none!important}</style><script>window.ROUTE_BETA=${JSON.stringify({ modules: tester.modules, features: tester.features, ends: tester.ends_at, ticket: tester.ticket, owner: tester.owner, ...(tester.state === 'ended' && { ended: true, export_until: tester.export_until }) })}</script>${feedback(module)}</head>`);
     const headers = new Headers(response.headers); headers.delete('content-length'); headers.delete('etag');
     return new Response(html, { status: response.status, headers });
 }

@@ -3,7 +3,7 @@
 // (docs/GOOGLE-SYNC.md). Nothing may pass from one to the other: not when connecting, syncing, restoring or deleting, nor through a renamed file.
 //   node tests/drive-space.cjs <site built with ROUTE_DRIVE_SPACE> <public site>
 const assert = require('node:assert/strict');
-const { runAlone } = require('./remote-server.cjs'), { createDrive } = require('./notices-devices.cjs');
+const { runAlone } = require('./remote-server.cjs'), { createDrive } = require('./notices-devices.cjs'), { seed } = require('./licence-seed.cjs');
 
 const password = 'synthetic-only-password';
 module.exports = async ({ browser, site, publicSite = process.argv[3] }) => {
@@ -11,6 +11,7 @@ module.exports = async ({ browser, site, publicSite = process.argv[3] }) => {
     const device = async (at, phone) => {
         const ctx = await browser.newContext({ locale: 'lv-LV', serviceWorkers: 'block', ...(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : {}) }); contexts.push(ctx); ctx.setDefaultTimeout(15000);
         await drive.mock(ctx); await ctx.addInitScript(() => { try { localStorage.setItem('route-suite:v1:mail-offer', '1'); } catch { } });
+        if (at === site) await seed(ctx); // The joint build lets in only an account (licence.cjs, part entry).
         const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message)); await page.goto(at + '#settings'); return page;
     };
     const out = (page, text) => page.locator('#drive output').filter({ hasText: text }).waitFor();

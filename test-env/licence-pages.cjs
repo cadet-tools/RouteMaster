@@ -13,7 +13,8 @@ const hide = text => String(text).replaceAll(phrase, '***').replace(/route_(test
         for (const [device, options] of [['computer', { viewport: { width: 1280, height: 800 }, colorScheme: 'dark' }], ['phone', { viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true }]]) {
             const context = await browser.newContext({ locale: 'lv-LV', ...options }); context.setDefaultTimeout(20000);
             const page = await context.newPage(), google = []; let where = '';
-            page.on('pageerror', e => errors.push(where + ': ' + e.message)); page.on('console', m => { if (/origin is not allowed|Content Security Policy/i.test(m.text())) errors.push(where + ': ' + m.text()); });
+            // Cloudflare's sign-in page breaks its own policy with its own picture (2027-01-02); that page is not ours.
+            page.on('pageerror', e => errors.push(where + ': ' + e.message)); page.on('console', m => { if (!new URL(page.url()).hostname.endsWith('.cloudflareaccess.com') && /origin is not allowed|Content Security Policy/i.test(m.text())) errors.push(where + ': ' + m.text()); });
             page.on('response', r => { if (/accounts\.google\.com\/gsi\/(client|button|status)/.test(r.url())) google.push([new URL(r.url()).pathname, r.status()]); });
             // The real button is a frame from Google; the sign-in window must be Google's page and not its refusal.
             const signIn = async box => {
@@ -25,17 +26,18 @@ const hide = text => String(text).replaceAll(phrase, '***').replace(/route_(test
             };
             where = 'door'; await page.goto(site + '/'); await page.locator('#beta').click(); await signIn('#google');
             await page.locator('#phrase').fill(phrase); await page.getByRole('button', { name: 'Turpināt' }).click(); await page.getByText('Kopīgā testa vide').first().waitFor();
-            where = 'panel'; await page.goto(site + '/licences/'); await page.getByText('Pieslēdzies ar administratora Google kontu.').waitFor(); await signIn('#google'); assert.equal(await page.locator('#nav a').count(), 0, 'nothing is shown without the sign-in'); await page.locator('#language').click(); await page.getByText('Sign in with the administrator’s Google account.').waitFor(); await page.locator('#language').click();
+            where = 'panel'; await page.goto(site + '/licences/'); assert.ok(new URL(page.url()).hostname.endsWith('.cloudflareaccess.com'), 'the panel is only behind Cloudflare Access: ' + new URL(page.url()).hostname); if (pictures) await page.screenshot({ path: path.join(pictures, device + '-access.png') });
             where = 'beta'; await page.goto(site + '/licences/beta'); await page.getByText('Šī lapa ir beta testētājiem').waitFor();
-            where = 'settings'; await page.goto(site + '/RouteMaster/'); await page.locator('#entry-local').click(); await page.goto(site + '/RouteMaster/#settings'); await page.locator('#licence-open').click(); await signIn('#licence-google');
+            where = 'entry'; await page.goto(site + '/RouteMaster/'); assert.equal(await page.locator('#entry-local').count(), 0); await signIn('#licence-google');
+            // Inside, without an account there is no page any more: every address leads back to this door.
+            for (const address of ['#settings', 'routecards/?view=editor', 'routemap/']) { await page.goto('about:blank'); await page.goto(site + '/RouteMaster/' + address); await page.locator('.workspace-entry #licence-google').waitFor(); }
             assert.ok(google.length && google.every(([, status]) => status < 400), JSON.stringify(google)); await context.close();
         }
-        // The administrator's own address. Google opens its button there only after the owner has added the address in the Google project.
-        const context = await browser.newContext({ locale: 'lv-LV', viewport: { width: 1280, height: 800 } }), page = await context.newPage(), refused = []; context.setDefaultTimeout(20000);
-        page.on('pageerror', e => errors.push('admin: ' + e.message)); page.on('response', r => { if (/accounts\.google\.com\/gsi\/button/.test(r.url()) && r.status() >= 400) refused.push(r.status()); });
+        // The administrator's own address: only Cloudflare's sign-in can be seen from outside.
+        const context = await browser.newContext({ locale: 'lv-LV', viewport: { width: 1280, height: 800 } }), page = await context.newPage(); context.setDefaultTimeout(20000);
+        page.on('pageerror', e => errors.push('admin: ' + e.message));
         await page.goto(ADMIN);
-        if (new URL(page.url()).hostname.endsWith('.cloudflareaccess.com')) console.log('admin: Cloudflare Access stands in front');
-        else { await page.getByText('Pieslēdzies ar administratora Google kontu.').waitFor(); await page.waitForTimeout(8000); if (pictures) await page.screenshot({ path: path.join(pictures, 'admin-own-address.png') }); if (refused.length) { await page.getByText('vēl jāpievieno Google projektā').waitFor(); console.log('::warning::admin: Google does not know this address yet, the owner has to add ' + new URL(ADMIN).origin); } else console.log('admin: the Google button is there'); }
+        assert.ok(new URL(page.url()).hostname.endsWith('.cloudflareaccess.com'), 'Cloudflare Access stands in front'); console.log('admin: Cloudflare Access stands in front');
         await context.close(); assert.deepEqual(errors, []); console.log('licence-pages: OK');
     } finally { await browser.close(); }
 })().catch(error => { console.error(hide(error.stack || error)); process.exit(1); });

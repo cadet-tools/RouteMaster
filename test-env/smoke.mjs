@@ -88,7 +88,9 @@ if (every) {
     const keys = await ask('/licences/v1/keys', { headers }), ready = keys.status === 200; assert.ok(ready || keys.status === 503, 'licence server: ' + keys.status);
     console.log('Licence server: ' + (ready ? 'ready' : 'waits for its database'));
     if (ready) {
-        assert.match(await (await ask('/licences/', { headers })).text(), /RouteMaster (licences|Admin)/); assert.equal((await ask('/licences/v1/admin/people', { headers })).status, 403, 'not from the panel'); assert.equal((await ask('/licences/v1/admin/people', { headers: { ...headers, 'x-routemaster': 'admin' } })).status, 401, 'from the panel, but not signed in');
+        // The panel is only at the administrator's own address, behind Cloudflare Access; here every way into it is closed, also with the phrase.
+        const panel = await ask('/licences/', { headers }); assert.equal(panel.status, 302); assert.equal(new URL(panel.headers.get('location')).hostname.split('.')[0], 'routemaster-admin-test');
+        for (const [path, body] of [['people'], ['me'], ['settings'], ['session', '{}'], ['out', '{}']]) { const r = await ask('/licences/v1/admin/' + path, { method: body ? 'POST' : 'GET', body, headers: { ...headers, 'x-routemaster': 'admin', 'x-access-jwt': 'a.b.c', 'cf-access-jwt-assertion': 'a.b.c' } }); assert.equal(r.status, 403, path); assert.equal((await r.json()).error, 'admin-address', path); }
         assert.equal((await ask('/licences/v1/session', { method: 'POST', headers, body: '{"credential":"a.b.c"}' })).status, 401);
     }
 }
@@ -102,7 +104,9 @@ if (every) {
     const exec = async (body, more = {}) => (await ask('/server/exec', { method: 'POST', headers: { ...headers, ...more }, body: JSON.stringify(body) })).json(), create = more => exec({ action: 'inbox.create', ...more });
     assert.equal((await create()).error, 'no-licence', 'the work server asks for a permission'); assert.equal((await create({ ticket: '9999999999.' + 'a'.repeat(16) + '.' + 'b'.repeat(64) })).error, 'no-licence'); assert.equal((await exec({ action: 'get', code: 'AAAAA' })).error, 'not-found', 'a participant is not asked');
     assert.equal((await ask('/licences/v1/ticket', { method: 'POST', headers, body: '{}' })).status, 401);
-    const ticket = await (await ask('/licences/v1/ticket', { method: 'POST', headers, body: '{"transition":true}' })).json(); if (ticket.ticket) assert.equal((await create({ ticket: ticket.ticket })).ok, true, 'the permission of the licence server is accepted'); else assert.equal(ticket.error, 'no-licence');
+    // Nobody gets a permission without an account, also not with the request of the former transition period. That a real permission is accepted
+    // needs an account, so it is checked before the deployment (licences/tests/walk.mjs, private repository).
+    const old = await ask('/licences/v1/ticket', { method: 'POST', headers, body: '{"transition":true}' }); assert.equal(old.status, 401); assert.equal((await old.json()).error, 'sign-in');
     console.log('Issued links, the demonstration and the permission to issue: ok');
 }
 for (const path of ['/', '/RouteMaster/', '/RouteMaster/routemap/', '/RouteMaster/routecards/', '/RouteMaster/routecheck/', '/RouteMaster/routewrite/', '/RouteMaster/routego/', '/RouteMaster/routego/run/', ...play, ...board, ...(separate && !every ? [] : ['/v2/'])]) {
