@@ -6,6 +6,7 @@
 - **Atrasts:** Studio augstuma grafiks lieto 90 m virsmas modeli ar mežu, bez maksas tikai nekomerciāli; LĢIA 20 m modelis un LVM horizontāles ir nobīdītas pret lāzerskenēšanu; VZD kadastrs jau ir LKS-2020.
 - **Testi:** `prototypes/terrain/test.mjs`, `exercises.test.cjs`. Moduļu testi nav palaisti: to kods nav mainīts.
 - **Atvērts:** LVM un meliorācijas serveri nav pārbaudīti; trīs īpašnieka lēmumi TERRAIN-PLANNING 8. sadaļā.
+
 ## 2027-01-02 · CADET.LV standarts V1.1 ieviests; RouteGo un RoutePlay noturība (tikai testa vide)
 
 - **Standarts:** īpašnieka teksts nemainīts `docs/CADET-ACCOUNTS-LICENSING-STANDARD.md` (SHA-256 `7ba8a9d9…`, tas pats DRYRAY zarā). Atbilstība S01–S18: [ACCOUNTS-LICENSING](ACCOUNTS-LICENSING.md) 13a; seši jautājumi īpašniekam: 15. sadaļa.
