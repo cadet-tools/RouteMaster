@@ -110,6 +110,8 @@ Dzinējs 0.43.0, commit `66cf7f0`. Chromium ir Android Chrome un Edge dzinējs, 
 
 Visu moduļu testi ar 0.43.0 (`engine.mjs check`, līgums 0.41.1 → 0.43.0): RouteGo 12 no 12 un RoutePlay 7 no 7 ar šo commit; RouteCheck, Studio, RouteCards un RouteWrite izgāja tieši pirms pēdējā `apps/go` labojuma.
 
+Kopīgajā būvē (`integration/2027-01` `5e5667c` ar šī zara un RouteGo izmaiņām, vietējā kopija bez RouteDemo tāfeles) Chromium iziet `play-flow`, `play-checks`, `play-storage`, `play-cycle`, `play-types`, `play-resilience`, `go-flow` un `go-rules`; izmaiņas uzliekas bez konflikta.
+
 Atkārtot: `TEST_BROWSER=webkit node tests/play-resilience.cjs <vietne>` un `node tests/play-browsers.cjs webkit <vietne>`. Tos pēc izvietošanas palaiž arī `routeplay-env.yml` darbs `browsers`.
 
 ### Agrāk
@@ -158,6 +160,7 @@ Viss zemāk vajadzīgs ar īstu ierīci; 6. sadaļas simulācijas to neaizstāj.
 ## 8. Zināmās robežas
 
 - iPhone Safari var izdzēst vietnes datus, ja to 7 dienas nelieto, un sākuma ekrāna ikonai ir sava krātuve, atsevišķa no Safari. Distanci sāk un pabeidz vienā un tajā pašā vietā; karti ielādē tuvu startam.
+- Dzinējs 0.43.0 lieto regulāro izteiksmi, ko Safari pirms 16.4 nesaprot: tur karte, visticamāk, neielādēsies (secināts no koda; atrada RouteGo). Distance ar papīra karti no tā nav atkarīga.
 - Privātā logā dati pazūd, kad to aizver. Ja pārlūks neļauj sagatavoties bezsaistei, lapa to pasaka, un karte strādā tikai, kamēr lapa ir vaļā.
 - Ja vadītāja pārlūku nogalina tieši darba saņemšanas brīdī, darbs var pazust no servera; tā ir kopīgā RouteMaster daļa, nodota Studio. Dalībnieka telefonā rezultāts un tā kods paliek.
 
