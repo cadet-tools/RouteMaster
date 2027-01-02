@@ -89,7 +89,7 @@ jobs:
           failed=0
           # Īstā Google poga īstā pārlūkā: licenču panelis, beta ieeja un kartīte «Licence».
           mkdir -p "$RUNNER_TEMP/pages"; node test-env/licence-pages.cjs "$SITE" "$RUNNER_TEMP/pages" || { echo "::error::licence-pages"; failed=1; }
-          for test in family master-modules sync-modules route-tools route-demo route-lab play-flow; do node test-env/run-test.cjs "$SITE" "tests/$test.cjs" || { echo "::error::$test"; failed=1; }; done
+          for test in demo family master-modules sync-modules route-tools route-demo route-lab play-flow; do node test-env/run-test.cjs "$SITE" "tests/$test.cjs" || { echo "::error::$test"; failed=1; }; done
           exit $failed
       # Attēlos ir tikai pieslēgšanās lapas, bez datiem.
       - uses: actions/upload-artifact@v4

@@ -6,7 +6,7 @@ const assert = require('node:assert/strict'), path = require('node:path'), { chr
 const ADMIN = 'https://routemaster-admin-test.cadet-latvia.workers.dev/';
 const site = process.argv[2].replace(/\/$/, ''), pictures = process.argv[3], phrase = process.env.TEST_PHRASE;
 // The log is public: no phrase and no ticket in it.
-const hide = text => String(text).replaceAll(phrase, '***').replace(/route_(test|beta)=[^;\s"']*/g, 'route_$1=***');
+const hide = text => String(text).replaceAll(phrase, '***').replace(/route_(test|beta|work)=[^;\s"']*/g, 'route_$1=***');
 (async () => {
     const browser = await chromium.launch({ executablePath: process.env.ROUTE_TEST_CHROMIUM || undefined }), errors = [];
     try {

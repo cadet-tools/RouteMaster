@@ -329,7 +329,7 @@ module.exports = async () => {
     const oc = (att, code) => post({ action: 'session.open', inbox: box7.inbox, task: 'T7C', attempt: att, pid: 'K7Q2M', ...(code ? { code } : {}) });
     assert.equal(oc('attempt-c001').error, 'code-required');
     assert.equal(oc('attempt-c001', 'ZZZZZZZZ').error, 'bad-code');
-    const c1 = oc('attempt-c001', 'abcdefgh'); assert.ok(c1.ok); assert.equal(c1.access,'codes'); assert.equal(c1.version,12);
+    const c1 = oc('attempt-c001', 'abcdefgh'); assert.ok(c1.ok); assert.equal(c1.access,'codes'); assert.equal(c1.version,13);
     assert.equal(env.books.book0.sessions.rows.find(r=>r[3]==='attempt-c001')[5],h1,'F column holds personal code hash');
     assert.ok(post({action:'inbox.put',inbox:box7.inbox,id:'legacy-0001',text:packet('legacy-0001'),hint:'work'}).ok);
     assert.equal(submit(c1.token,'legacy-0001',answers,packet('legacy-0001')).error,'conflict','legacy pre-seeded item cannot receive a grade');
@@ -381,7 +381,7 @@ module.exports = async () => {
     const a1 = op('all-att-001', 'ALLAA'), a2 = op('all-att-002', 'ALLBB'), a3 = op('all-att-003', 'ALLCC');
     assert.ok(a1.ok && a2.ok && a3.ok);
     let s0 = st('A1');
-    assert.deepEqual([s0.version, s0.feedback, s0.seats, s0.submitted, s0.remaining, s0.released], [12, 'all', 3, 0, 3, false]);
+    assert.deepEqual([s0.version, s0.feedback, s0.seats, s0.submitted, s0.remaining, s0.released], [13, 'all', 3, 0, 3, false]);
     const w1 = submit(a1.token, 'all-work-001');
     assert.ok(w1.ok && w1.pending && !w1.summary && !w1.detail, 'not released before everybody submitted');
     // Duplicates, retries and refused requests do not raise the count.
