@@ -88,7 +88,7 @@ if (every) {
     const keys = await ask('/licences/v1/keys', { headers }), ready = keys.status === 200; assert.ok(ready || keys.status === 503, 'licence server: ' + keys.status);
     console.log('Licence server: ' + (ready ? 'ready' : 'waits for its database'));
     if (ready) {
-        assert.match(await (await ask('/licences/', { headers })).text(), /RouteMaster (licences|Admin)/); assert.equal((await ask('/licences/v1/admin/people', { headers })).status, 401);
+        assert.match(await (await ask('/licences/', { headers })).text(), /RouteMaster (licences|Admin)/); assert.equal((await ask('/licences/v1/admin/people', { headers })).status, 403, 'not from the panel'); assert.equal((await ask('/licences/v1/admin/people', { headers: { ...headers, 'x-routemaster': 'admin' } })).status, 401, 'from the panel, but not signed in');
         assert.equal((await ask('/licences/v1/session', { method: 'POST', headers, body: '{"credential":"a.b.c"}' })).status, 401);
     }
 }
