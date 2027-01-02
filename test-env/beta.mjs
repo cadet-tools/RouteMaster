@@ -9,6 +9,7 @@ export const MODULES = { map: ['routemap'], cards: ['routecards', 'routecheck'],
 const PARTICIPANT = /^\/RouteMaster\/(routewrite|routego\/run)(\/|$)/;
 export const isPage = path => /(\/|\.html)$/.test(path) || !/\.[\w]+$/.test(path);
 export const moduleOf = path => {
+    path = path.replace(/^\/RouteMaster\/demo\//, '/RouteMaster/');
     if (PARTICIPANT.test(path)) return null;
     if (/^\/v2(\/|$)/.test(path)) return 'v2';
     const folder = path.match(/^\/RouteMaster\/([\w-]+)(\/|$)/)?.[1];
@@ -16,7 +17,7 @@ export const moduleOf = path => {
 };
 
 export async function betaCookie(tester, phrase) {
-    const until = Math.min(Date.now() + DAYS * 864e5, tester.ends_at), text = tester.id + '.' + until;
+    const until = Math.min(Date.now() + DAYS * 864e5, tester.export_until || tester.ends_at), text = tester.id + '.' + until;
     return `${COOKIE}=${text}.${hex(await crypto.subtle.sign('HMAC', await hmac(phrase), encoder.encode('beta:' + text)))}; Path=/; Max-Age=${Math.max(1, Math.floor((until - Date.now()) / 1000))}; HttpOnly; Secure; SameSite=Lax`;
 }
 export const leave = `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
@@ -40,11 +41,13 @@ async function ask(env, id) {
     try { const answer = await env.LICENCES.fetch('https://licences/licences/v1/beta/access', { headers: { 'x-beta-tester': id } }), body = await answer.json(); return answer.ok ? body : { error: answer.status === 403 ? body.error : 'server' }; }
     catch { return { error: 'server' }; }
 }
+// The mark «TESTA VIDE» becomes the way to the feedback form. Not in RouteLab pages and courses that a participant has open: there the module is null.
+const feedback = module => `<style>html::after{content:none!important}.route-beta-mark{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;padding:2px 12px 4px;border-radius:0 0 8px 8px;background:#9a3412;color:#fff!important;font:700 10px/14px system-ui,sans-serif;letter-spacing:.05em;text-decoration:none;white-space:nowrap;visibility:visible!important}@media print{.route-beta-mark{display:none}}</style><script>addEventListener('DOMContentLoaded',()=>{if(window!==top)return;const a=document.createElement('a');a.className='route-beta-mark';a.href='/licences/beta?module=${module || 'master'}';a.target='_blank';a.rel='noopener';const draw=()=>{a.textContent=(()=>{try{return localStorage.getItem('route-suite:v1:ui-language')==='en'}catch{}})()?'TEST · FEEDBACK':'TESTI · ATSAUKSME'};draw();setInterval(draw,2000);document.body.append(a)})</script>`;
 // Links to modules that are not allowed disappear from every menu; the modules themselves are not changed.
-export async function forTester(response, tester) {
+export async function forTester(response, tester, module) {
     if (!(response.headers.get('content-type') || '').includes('text/html')) return response;
     const closed = Object.keys(MODULES).filter(m => !tester.modules.includes(m)).flatMap(m => MODULES[m]).map(f => `a[href*="${f}/"]`).concat(tester.modules.includes('v2') ? [] : ['a[href^="v2/"]', 'a[href*="/v2/"]'], ['a[href="pasts"]', 'a[href="/pasts"]']);
-    const html = (await response.text()).replace('</head>', () => `<style>${closed.join(',')}{display:none!important}</style><script>window.ROUTE_BETA=${JSON.stringify({ modules: tester.modules, features: tester.features })}</script></head>`)
+    const html = (await response.text()).replace('</head>', () => `<style>${closed.join(',')}{display:none!important}</style><script>window.ROUTE_BETA=${JSON.stringify({ modules: tester.modules, features: tester.features, ends: tester.ends_at, ticket: tester.ticket, ...(tester.state === 'ended' && { ended: true, export_until: tester.export_until }) })}</script>${feedback(module)}</head>`)
         .replace('<ul>\n<li><a href="RouteMaster/">', () => '<ul>\n<li><a href="licences/beta"><b>Atsauksme</b><span>Kļūda, ierosinājums vai jautājums; tava beta piekļuve</span></a></li>\n<li><a href="RouteMaster/">');
     const headers = new Headers(response.headers); headers.delete('content-length'); headers.delete('etag');
     return new Response(html, { status: response.status, headers });

@@ -1380,7 +1380,7 @@ addEventListener('DOMContentLoaded', () => {
         const key = assignmentLink + '|' + until;
         if (!short.has(key) && routeShortcode.url && navigator.onLine !== false) {
             short.set(key, { pending: true });
-            routeShortcode.remoteLink(assignmentLink, until || 0).then(r => { short.set(key, { url: new URL('../routewrite/?c=' + r.code, location.href).href, expires: r.expires }); paint(); })
+            routeShortcode.remoteLink(assignmentLink, until || 0).then(r => { short.set(key, { url: (window.routeShare || String)(new URL('../routewrite/?c=' + r.code, location.href).href), expires: r.expires }); paint(); })
                 .catch(error => { short.set(key, { error: String(error.message || error) }); paint(); });
         }
         const link = short.get(key)?.url || assignmentLink;
@@ -1576,7 +1576,7 @@ addEventListener('DOMContentLoaded', () => {
             const long = await encodeFeedback(feedbackTaskId(s), s.id, { ...feedbackData(s), exp });
             let url = long, expires = exp;
             if (routeShortcode.url && navigator.onLine !== false) {
-                try { const r = await routeShortcode.remoteLink(long, exp); url = new URL('../routewrite/?c=' + r.code, location.href).href; expires = r.expires; } catch { }
+                try { const r = await routeShortcode.remoteLink(long, exp); url = (window.routeShare || String)(new URL('../routewrite/?c=' + r.code, location.href).href); expires = r.expires; } catch { }
             }
             made.set(key, { url, expires, long: url === long });
         } catch (e) { made.set(key, { error: String(e?.message || e) }); }

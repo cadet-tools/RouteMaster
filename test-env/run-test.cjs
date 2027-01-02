@@ -65,10 +65,12 @@ process.on('uncaughtException', stop); process.on('unhandledRejection', stop);
         });
         if (own && !real) await route(own, async r => {
             try {
-                const answer = await fetch(site + '/server/exec', { method: r.request().method(), body: r.request().postData() || undefined, headers: { cookie } });
+                const answer = await fetch(site + '/server/exec', { method: r.request().method(), body: r.request().postData() || undefined, headers: { cookie, 'x-route-test': encodeURIComponent(process.env.TEST_PHRASE) } });
                 await r.fulfill({ status: answer.status, body: await answer.text(), headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' } });
             } catch (error) { if (!/has been closed/.test(error.message)) throw Error('The built-in server did not answer: ' + error.name); }
         });
+        // The automatic leader has no licence account, so the permission to issue new work is signed for this run (test-env/worker.mjs).
+        if (!own && !/licence\.cjs$/.test(process.argv[3])) await route(url => url.origin === new URL(site).origin && url.pathname === '/server/exec', r => r.continue({ headers: { ...r.request().headers(), 'x-route-test': encodeURIComponent(process.env.TEST_PHRASE) } }));
         // Nothing in the test environment may reach the public server.
         await route(url => url.hostname === 'script.google.com' && url.origin + url.pathname !== own, async r => { await r.abort(); stop(Error('Another server called: ' + r.request().url())); });
         context.on('request', r => {

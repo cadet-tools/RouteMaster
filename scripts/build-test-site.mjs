@@ -206,7 +206,7 @@ async function buildRole(path, learner, tool) {
             `function link(kind, token) {
     const destination = base && ['task', 'result', 'unlock'].includes(kind)
         ? new URL('../routewrite/', base).href : base;
-    return destination ? destination + '#' + kind + '=' + token : kind + '=' + token;
+    return destination ? (kind === 'task' || kind === 'result' || kind === 'unlock' ? (window.routeShare || String)(destination) : destination) + '#' + kind + '=' + token : kind + '=' + token;
 }`));
     }
     await addFamily(dir, brand, tool);

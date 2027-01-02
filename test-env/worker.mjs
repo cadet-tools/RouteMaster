@@ -4,6 +4,7 @@ import { TestServer } from './server.mjs';
 import { loginPage } from './login.mjs';
 import { mailboxPage } from './mailbox.mjs';
 import { betaAccess, betaCookie, betaId, closedPage, forTester, isPage, leave, licences, moduleOf } from './beta.mjs';
+import { enter, forWork, withPass, working } from './pass.mjs';
 export { TestServer };
 
 // A new TICKETS value signs every device out without changing the phrase.
@@ -52,6 +53,19 @@ async function login(request, env, server) {
         'set-cookie': `${COOKIE}=${await ticket(env.TEST_PHRASE)}; Path=/; Max-Age=${DAYS * 86400}; HttpOnly; Secure; SameSite=Lax` }) });
 }
 
+// The key of the permissions to issue new work comes only through the service binding, and is asked again every ten minutes.
+let issue = { at: 0, key: null };
+async function issueKey(env) {
+    if (!env.TICKETS || issue.at > Date.now() - 6e5) return issue.key;
+    try { const r = await env.TICKETS.fetch('https://licences/key'); if (r.ok) issue = { at: Date.now(), key: (await r.json()).key }; } catch { }
+    return issue.key;
+}
+// The automatic tests of the deployed address have no licence account; who knows the phrase may sign for them (test-env/run-test.cjs).
+async function signedFor(body, key) {
+    const text = Math.floor(Date.now() / 1000 + 600) + '.' + hex(crypto.getRandomValues(new Uint8Array(8)));
+    return JSON.stringify({ ...JSON.parse(body), ticket: text + '.' + hex(await crypto.subtle.sign('HMAC', await hmac(key), encoder.encode(text))) });
+}
+
 async function file(request, env, url) {
     // Folders work as on GitHub Pages: /x/ is /x/index.html, /x goes to /x/. No redirect from index.html: service workers
     // may not answer a page with a redirected response.
@@ -77,6 +91,8 @@ export default {
         if ((env.TEST_PHRASE || '').length < 12) return new Response('Testa videi nav iestatīta piekļuves frāze.', { status: 503, headers: headers() });
         const server = env.SERVER.get(env.SERVER.idFromName('test'));
         if (url.pathname === '/ieeja') return login(request, env, server);
+        const given = request.method === 'GET' ? await enter(url, env.TEST_PHRASE) : null;
+        if (given) return new Response(null, { status: 302, headers: headers(given) });
         // The phrase opens everything. Without it a beta ticket opens the allowed modules; the licence server is asked again for every page.
         const phrase = OPEN.test(url.pathname) || await allowed(request, env.TEST_PHRASE), id = !phrase && env.LICENCES ? await betaId(request, env.TEST_PHRASE) : null;
         let tester = null;
@@ -89,7 +105,9 @@ export default {
             const module = moduleOf(url.pathname);
             if (page && module && !tester.modules.includes(module)) return new Response(closedPage, { status: 403, headers: headers({ 'content-type': 'text/html; charset=utf-8' }) });
         }
-        if (!phrase && !id) {
+        // A participant with a link from a leader: only the participant pages.
+        const work = !phrase && !id && forWork(url.pathname) && await working(request, env.TEST_PHRASE);
+        if (!phrase && !id && !work) {
             // The page keeps the address, so a task link or QR (everything after #) continues after the phrase.
             return request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html')
                 ? new Response(loginPage(), { status: 401, headers: headers({ 'content-type': 'text/html; charset=utf-8' }) })
@@ -99,9 +117,10 @@ export default {
         if (env.LICENCES && /^\/licences(\/|$)/.test(url.pathname)) return url.pathname === '/licences' ? new Response(null, { status: 302, headers: headers({ location: '/licences/' }) }) : licences(env, request, id);
         if (url.pathname === '/server/exec') {
             if (request.method === 'POST') {
-                const body = await request.text();
+                let body = await request.text(); const key = await issueKey(env);
                 if (body.length > 1e6) return Response.json({ ok: false, error: 'bad-text' }, { headers: headers() });
-                return new Response(await server.post(body), { headers: headers({ 'content-type': 'application/json' }) });
+                const test = request.headers.get('x-route-test'); if (key && test && await same(test, encodeURIComponent(env.TEST_PHRASE))) body = await signedFor(body, key);
+                return new Response(await server.post(body, key), { headers: headers({ 'content-type': 'application/json' }) });
             }
             return new Response(await server.info(), { headers: headers({ 'content-type': 'application/json' }) });
         }
@@ -111,6 +130,7 @@ export default {
         if (url.pathname === '/pasts') return new Response(mailboxPage(await server.mails()), { headers: headers({ 'content-type': 'text/html; charset=utf-8' }) });
         if (url.pathname === '/pasts.json') return Response.json(await server.mails(), { headers: headers() });
         const page = await file(request, env, url);
-        return tester ? forTester(page, tester) : page;
+        const shown = work || !url.pathname.startsWith('/RouteMaster/') || url.pathname.startsWith('/RouteMaster/demo/') ? page : await withPass(page, env.TEST_PHRASE);
+        return tester ? forTester(shown, tester, moduleOf(url.pathname)) : shown;
     }
 };

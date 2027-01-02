@@ -350,6 +350,8 @@ const routeShortcode = (() => {
     // Every call has a time limit: a missing network must never block the QR, the link or the work.
     const call = async body => {
         if (navigator.onLine === false) throw Error(offline);
+        // New work is issued with a permission of the licence server (apps/licence/licence.js); participant pages have neither.
+        if (['put', 'inbox.create'].includes(body.action) && window.routeLicence?.permit) { const ticket = await window.routeLicence.permit(); if (ticket) body = { ...body, ticket }; }
         const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 12000);
         try {
             const response = await fetch(url, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(body), cache:'no-store', redirect:'follow', signal:controller.signal });
@@ -360,7 +362,7 @@ const routeShortcode = (() => {
             throw Error(offline);
         } finally { clearTimeout(timer); }
     };
-    const message = error => ({ busy:'Īsā koda serveris pašlaik aizņemts. Mēģini pēc minūtes vai izmanto QR.', 'bad-text':'Šo saturu nevar nodot ar īso kodu. Izmanto QR vai saiti.', full:'Īsā koda serveris ir pilns. Izmanto QR vai saiti.' })[error] || 'Īsā koda serveris neatbild. Izmanto QR vai saiti.';
+    const message = error => ({ busy:'Īsā koda serveris pašlaik aizņemts. Mēģini pēc minūtes vai izmanto QR.', 'bad-text':'Šo saturu nevar nodot ar īso kodu. Izmanto QR vai saiti.', 'no-licence':'Īso kodu jaunam uzdevumam izsniedz ar derīgu licenci. Pārbaudi licenci iestatījumos; QR un saite darbojas.', full:'Īsā koda serveris ir pilns. Izmanto QR vai saiti.' })[error] || 'Īsā koda serveris neatbild. Izmanto QR vai saiti.';
     const used = new Map();
     const provider = {
         async put(text, { kind } = {}) {
@@ -2364,7 +2366,7 @@ async function routeResultText(fb, minutes = 20) {
     let bin = ''; for (const b of [...iv, ...ct]) bin += String.fromCharCode(b);
     const token = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const root = new URL(document.documentElement.dataset.familyRoot || './', location.href);
-    return new URL('routewrite/', root).href + '#result=' + fb.t + '.' + token;
+    return (window.routeShare || String)(new URL('routewrite/', root).href) + '#result=' + fb.t + '.' + token;
 }
 
 // V5.12.13 search and filter fields are never filled by the browser's saved sign-in (an e-mail appeared in «Meklēt» when

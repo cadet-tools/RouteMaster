@@ -302,7 +302,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ---- Viena izdotā versija: starta kods, izvietotājs, rezultāti
     async function startBox(issue) {
         // Jaunās iespējas un kartes saite ir tikai RoutePlay; pārējās distances vadītājs var dot jebkurā no abām lapām.
-        const only = !!playUrl && (issue.task.v > 1 || !!issue.link?.url), play = only || !!playUrl && place === 'play', base = play ? playUrl : runUrl;
+        const only = !!playUrl && (issue.task.v > 1 || !!issue.link?.url), play = only || !!playUrl && place === 'play', base = (window.routeShare || String)(play ? playUrl : runUrl);
         const token = await routeGoKit.packObj(model.compactTask(issue.task)), url = base + '#go=1&task=' + token + (issue.link?.url ? '&map=' + mapLink.pack(issue.link) : ''), box = h('section', { class: 'card' }, h('h2', {}, t('Starta kods dalībniekiem', 'Start code for participants')));
         if (playUrl) box.append(only ? h('p', { class: 'muted', 'data-go': 'place-only' }, t('Distance atveras dalībnieka vidē RoutePlay.', 'The course opens in RoutePlay, the participant environment.'))
             : field(t('Kur dalībnieks izpilda distanci', 'Where the participant does the course'), select(place, [['go', t('RouteGo lapa', 'RouteGo page')], ['play', 'RoutePlay']], v => { place = v; draw(); }, { 'data-go': 'place' })));
@@ -353,7 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!map) { box.append(h('p', { class: 'muted' }, model.explain({ code: 'no-map' }, en()))); return box; }
         let mp = null;
         try { const { data, text } = participantOf(map, issue.course, { route: false }); if (data.online) mp = { id: data.id, h: await model.digest(text), m: data }; } catch { }
-        const url = runUrl + '#go=1&place=' + await routeGoKit.packObj(await model.buildPlacing({ issue, snapshot: map.snapshot, map: mp })), show = h('div', {});
+        const url = (window.routeShare || String)(runUrl) + '#go=1&place=' + await routeGoKit.packObj(await model.buildPlacing({ issue, snapshot: map.snapshot, map: mp })), show = h('div', {});
         box.append(h('div', { class: 'row go-actions' }, button(t('Kopēt izvietotāja saiti', 'Copy the placer link'), async () => say(await routeGoUI.copyText(url) ? t('Saite nokopēta.', 'Link copied.') : t('Neizdevās nokopēt.', 'Could not copy.')), '', { 'data-go': 'placer', 'data-link': url }),
             url.length <= 1800 && button(t('Rādīt izvietotāja QR', 'Show the placer QR'), () => show.replaceChildren(routeGoUI.qr(url, t('Izvietotāja QR kods', 'Placer QR code')))), link(t('Drukāt KP zīmes', 'Print the control signs'), '#' + issue.course.id + '/signs')), show);
         return box;
