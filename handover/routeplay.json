@@ -2,7 +2,7 @@
   "module": "RoutePlay",
   "repository": "cadet-tools/RouteMaster",
   "branch": "claude/project-thread-kjxsnr",
-  "commit": "66cf7f0",
+  "commit": "9a202bd",
   "pr": "PR 98 (melnraksts uz RouteGo zaru; to neapvieno, kopīgā būve ir integration/2027-01)",
   "engine": "0.43.0",
   "dependsOn": [
@@ -13,7 +13,7 @@
   ],
   "testEnvironment": {
     "url": "https://routeplay-tests.cadet-latvia.workers.dev",
-    "start": "Push šajā zarā: izvieto .github/workflows/routeplay-env.yml pēc moduļu testiem (izmaiņas tikai docs, .md un handover neizvieto). Izvietots 66cf7f0. Kopīgā vide: skat. handover/integration.json zarā integration/2027-01. Paraugi: /RouteMaster/routeplay/demo/. Lokāli: docs/ROUTEPLAY-STATUS.md, 5. sadaļa"
+    "start": "Push šajā zarā: izvieto .github/workflows/routeplay-env.yml pēc moduļu testiem (izmaiņas tikai docs, .md un handover neizvieto). Izvietots 66cf7f0 (9a202bd maina tikai darbplūsmu). Kopīgā vide: skat. handover/integration.json zarā integration/2027-01. Paraugi: /RouteMaster/routeplay/demo/. Lokāli: docs/ROUTEPLAY-STATUS.md, 5. sadaļa"
   },
   "access": [
     "Rakstīšana repozitorijā RouteMaster (īpašnieks)",
@@ -61,6 +61,11 @@
       "command": "node scripts/engine.mjs check <engine.js> RoutePlay RouteGo",
       "result": "12 no 12, arī tukšā mapē tikai no GitHub: abi repozitoriji klonēti, dzinējs uzbūvēts ar to pašu SHA-256",
       "date": "2026-12-31"
+    },
+    {
+      "command": "GitHub Actions routeplay-env.yml, 66cf7f0",
+      "result": "pirms izvietošanas RouteGo 12 no 12, RoutePlay 7 no 7, RouteCheck 6 no 6; testa adresē 11 pārlūka testi (53283349469). Darbs browsers (WebKit, Firefox) neizgāja Ubuntu versijas dēļ, izlabots 9a202bd",
+      "date": "2027-01-02"
     }
   ],
   "next": "Izlasīt Issue 100 jaunākās P01–P04, B07 un B08 piezīmes un izlabot pirmo RoutePlay kļūdu; ja piezīmju nav, pārbaudīt, vai Studio pārņēmis šī zara labojumus",

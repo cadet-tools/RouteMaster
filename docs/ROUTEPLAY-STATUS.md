@@ -110,6 +110,8 @@ Dzinējs 0.43.0, commit `66cf7f0`. Chromium ir Android Chrome un Edge dzinējs, 
 
 Visu moduļu testi ar 0.43.0 (`engine.mjs check`, līgums 0.41.1 → 0.43.0): RouteGo 12 no 12 un RoutePlay 7 no 7 ar šo commit; RouteCheck, Studio, RouteCards un RouteWrite izgāja tieši pirms pēdējā `apps/go` labojuma.
 
+Testa adresē izvietots `66cf7f0`; tiešsaistē Chrome izgāja 11 pārlūka testi (darbplūsma 53283349469).
+
 Kopīgajā būvē (`integration/2027-01` `5e5667c` ar šī zara un RouteGo izmaiņām, vietējā kopija bez RouteDemo tāfeles) Chromium iziet `play-flow`, `play-checks`, `play-storage`, `play-cycle`, `play-types`, `play-resilience`, `go-flow` un `go-rules`; izmaiņas uzliekas bez konflikta.
 
 Atkārtot: `TEST_BROWSER=webkit node tests/play-resilience.cjs <vietne>` un `node tests/play-browsers.cjs webkit <vietne>`. Tos pēc izvietošanas palaiž arī `routeplay-env.yml` darbs `browsers`.
@@ -140,7 +142,7 @@ Pirmajā reizē neizgāja divi. `go-demo`: RouteGo testa vides būvē bija arī 
 
 2026-12-31 pēc RouteGo `6115128` pārņemšanas atkārtoti RoutePlay un RouteGo testi (12 no 12); pārējās rindas ir no 2026-12-30, jo to kods nav mainīts. Kopīgajā būvē (`integration/2027-01` `60addb0` ar šī zara failiem, dzinējs 0.42.0, vietējā kopija bez RouteDemo tāfeles) iziet tie paši 12, `family`, `intake-recovery` un `sync-merge`.
 
-Testa adresē izvietots `240776c`; 2027-01-02 pirms izvietošanas izgāja RoutePlay 5 no 5, RouteGo 10 no 10 un `RouteCheck` 6 no 6, tiešsaistē `play-storage`, `play-cycle`, `go-storage` un `play-flow`, `play-checks`, `go-flow`, `go-modes`, `go-settings`, `go-rules`, `go-tools`, `go-check`.
+Agrāk testa adresē bija `240776c`; 2027-01-02 pirms izvietošanas izgāja RoutePlay 5 no 5, RouteGo 10 no 10 un `RouteCheck` 6 no 6, tiešsaistē `play-storage`, `play-cycle`, `go-storage` un `play-flow`, `play-checks`, `go-flow`, `go-modes`, `go-settings`, `go-rules`, `go-tools`, `go-check`.
 
 Tiešsaistes pārbaude tūlīt pēc izvietošanas vienreiz saņēma veco failu (`routeGoMapLink is not defined`) un, atkārtota bez izmaiņām, izgāja. Pirms kļūdas meklēšanas darbu palaid vēlreiz.
 
