@@ -81,7 +81,7 @@ Vadītājam vienmēr ir tieši viens no šiem stāvokļiem. Dalībnieku tie nesk
 
 Beta nav piektais stāvoklis: tā ir atsevišķa piekļuve testa videi (9. sadaļa).
 
-**Demonstrācija.** Paraugam ir sava krātuve, tāpēc tas nesajaucas ar vadītāja datiem; sākot izmēģinājumu, paraugs pazūd. Izmanto esošos RouteGo, RoutePlay un RouteCards paraugus un simulāciju. Lapā vienmēr redzams «Demonstrācija» un poga «Sākt izmēģinājumu».
+**Demonstrācija (īpašnieks apstiprināja 2027-01-02).** Paraugam ir sava krātuve, tāpēc tas nesajaucas ar vadītāja datiem; sākot izmēģinājumu, paraugs pazūd. Izmanto esošos RouteGo, RoutePlay un RouteCards paraugus un simulāciju. Lapā vienmēr redzams «Demonstrācija» un poga «Sākt izmēģinājumu».
 
 **Kam dati jau ir.** Kas lietotni lieto jau šodien, pēc ieslēgšanas saņem pārejas periodu ar visām funkcijām, tad izvēlas izmēģinājumu vai licenci. Demonstrācijā esošus datus nepārslēdz.
 
@@ -202,10 +202,9 @@ Atgriešanās: `ENFORCE` izslēgšana atver visas funkcijas bez jaunas lapas ver
 
 ## 14. Jāizlemj īpašniekam
 
-1. Demonstrācija: izmēģina ar gatavu paraugu, bet savu darbu nesaglabā un neizdod (ieteikts). Vai der?
-2. Izmēģinājuma garums: 30 dienas (ieteikts)?
-3. Kad licence beigusies, vai Drive sinhronizācija saviem datiem paliek (ieteikts)?
-4. Licences termiņš un cena; vai organizācijai cena ir par vietu? Vai vajag beztermiņa licenci?
-5. Pārejas periods esošajiem lietotājiem: 90 dienas (ieteikts)?
-6. Licenču servera kods: privātā repozitorijā (ieteikts) vai publiskajā?
-7. Beta: atsauksmes redz panelī (ieteikts), vai vajag arī e-pasta ziņu par katru jaunu?
+1. Izmēģinājuma garums: 30 dienas (ieteikts)?
+2. Kad licence beigusies, vai Drive sinhronizācija saviem datiem paliek (ieteikts)?
+3. Licences termiņš un cena; vai organizācijai cena ir par vietu? Vai vajag beztermiņa licenci?
+4. Pārejas periods esošajiem lietotājiem: 90 dienas (ieteikts)?
+5. Licenču servera kods: privātā repozitorijā (ieteikts) vai publiskajā?
+6. Beta: atsauksmes redz panelī (ieteikts), vai vajag arī e-pasta ziņu par katru jaunu?
