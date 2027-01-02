@@ -11,7 +11,8 @@ const COOKIE = 'route_test', TICKETS = '2', DAYS = 180, encoder = new TextEncode
 // Browsers ask for these without cookies. They hold only names and icons.
 const OPEN = /\/(?:manifest\.webmanifest|(?:assets|icons)\/(?:icon|apple-touch-icon)[\w-]*\.png)$/;
 
-const headers = (extra = {}) => ({ 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'same-origin', ...extra });
+// Google's sign-in button refuses a page that does not name its address, so other sites get the address alone, never the path.
+const headers = (extra = {}) => ({ 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'strict-origin-when-cross-origin', ...extra });
 const hmac = secret => crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('');
 const unhex = text => new Uint8Array(text.match(/../g).map(pair => parseInt(pair, 16)));

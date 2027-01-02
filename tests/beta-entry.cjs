@@ -22,6 +22,7 @@ module.exports = async () => {
     const enter = async body => { const r = await ask('/ieeja', null, { method: 'POST', body: JSON.stringify(body) }); return [r.status, (r.headers.get('set-cookie') || '').split(';')[0], r]; };
     const pages = Object.values(MODULES).flat().map(f => `/RouteMaster/${f}/`).concat('/v2/');
 
+    assert.equal((await ask('/')).headers.get('referrer-policy'), 'strict-origin-when-cross-origin', 'Google refuses its button without the address of the page');
     // The phrase: everything as before, and the licence server is not even asked.
     const [ok, owner] = await enter({ phrase }); assert.equal(ok, 204); for (const at of ['/', '/RouteMaster/', '/pasts', ...pages]) { const r = await ask(at, owner); assert.equal(r.status, 200, at); assert.ok(!(await r.text()).includes('ROUTE_BETA')); } assert.deepEqual(calls, []);
     assert.deepEqual(await (await ask('/licences/v1/beta/me', owner, { headers: { 'x-beta-tester': '7' } })).json(), { seen: null }, 'a visitor cannot name himself a tester');

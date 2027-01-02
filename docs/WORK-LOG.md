@@ -1,5 +1,13 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-02 · Tukšais licenču panelis izlabots (tikai testa vide)
+
+- **Īpašnieks ziņoja:** 5.19.707 panelī `/licences/` bija tikai galvene, bez Google pieslēgšanās.
+- **1. cēlonis:** lapas skriptu serveris veidoja no savas funkcijas teksta; izvietošanas pakotājs tajā ielika palīgfunkciju un pārdēvēja mainīgos, tāpēc pārlūkā tas apstājās uzreiz. Tāda pati kļūda bija testētāja lapā. Tagad skripti ir atsevišķi faili, ko nosūta nemainītus.
+- **2. cēlonis:** testa adreses galvene `referrer-policy: same-origin` slēpa adresi no Google, un Google savu pogu noraidīja (beta ieeja un kartīte «Licence»). Tagad citām vietnēm nosūta tikai adresi, bez ceļa.
+- **Kāpēc testi to nepamanīja:** tie pārbaudīja avota kodu un imitētu Google. Tagad servera testi iet arī uz izvietojamās būves, un pēc katras izvietošanas `test-env/licence-pages.cjs` īstā pārlūkā pārbauda lapas ar īsto Google pogu datorā un telefonā.
+- **Administrators:** īpašnieks apstiprināja CADET kontu.
+
 ## 2027-01-02 · Beta testētāju pārvaldība (tikai testa vide)
 
 - **D1 ir gatava:** īpašnieks Cloudflare atslēgai pievienoja D1 tiesības, datubāze izveidota, licenču serveris strādā.

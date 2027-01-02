@@ -72,7 +72,7 @@ flowchart LR
 - Vispirms sešos paralēlos darbos iziet visu moduļu testi (`engine.mjs check`) un `tests/family.cjs`; izvieto tikai, ja izdevās visi. Pēc tam `smoke.mjs` un pieci moduļu ceļi izvietotajā vidē.
 - Dzinēju un tāfeli ņem no privātajām krātuvēm pēc `engine.lock.json` un `demo.lock.json`. Tāfeli tur ieliek privātā repozitorija darbplūsma `route-demo-pack.yml` no zara `integration/2027-01`.
 - Licenču serveris (`/licences/`, administratora panelis) ir atsevišķs Worker `routemaster-licences-test` ar savu D1; to izvieto privātā repozitorija darbplūsma `licences-test.yml` ([ACCOUNTS-LICENSING](ACCOUNTS-LICENSING.md), 2. un 13. sadaļa). Ja tas neatbild, ar piekļuves frāzi viss strādā kā līdz šim.
-- Beta testētājs ienāk ar Google kontu, nevis frāzi, un redz tikai panelī atļautos moduļus (`test-env/beta.mjs`, tests `tests/beta-entry.cjs`; [ACCOUNTS-LICENSING](ACCOUNTS-LICENSING.md), 9. sadaļa).
+- Beta testētājs ienāk ar Google kontu, nevis frāzi, un redz tikai panelī atļautos moduļus (`test-env/beta.mjs`, tests `tests/beta-entry.cjs`; izvietotajā vidē ar īstu Google `test-env/licence-pages.cjs`; [ACCOUNTS-LICENSING](ACCOUNTS-LICENSING.md), 9. sadaļa).
 - Google šajā adresē lieto publisko klientu, bet savu Drive mapi un failu nosaukumus (`ROUTE_DRIVE_SPACE`); dati ar publisko vidi nesajaucas. Instrukcija un stāvoklis: [GOOGLE-SYNC](GOOGLE-SYNC.md). Divu ierīču apvienošanu pārbauda testi.
 - Atslēgšana: izdzēst darbplūsmu un Worker `routemaster-integration-tests`.
 

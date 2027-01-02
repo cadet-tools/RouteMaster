@@ -87,5 +87,15 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.58.2
           export ROUTE_TEST_CHROMIUM=$(command -v google-chrome || command -v chromium)
           failed=0
+          # Īstā Google poga īstā pārlūkā: licenču panelis, beta ieeja un kartīte «Licence».
+          mkdir -p "$RUNNER_TEMP/pages"; node test-env/licence-pages.cjs "$SITE" "$RUNNER_TEMP/pages" || { echo "::error::licence-pages"; failed=1; }
           for test in family master-modules sync-modules route-tools route-demo route-lab play-flow; do node test-env/run-test.cjs "$SITE" "tests/$test.cjs" || { echo "::error::$test"; failed=1; }; done
           exit $failed
+      # Attēlos ir tikai pieslēgšanās lapas, bez datiem.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: licence-pages
+          path: ${{ runner.temp }}/pages
+          retention-days: 3
+          if-no-files-found: ignore
