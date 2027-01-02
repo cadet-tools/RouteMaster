@@ -34,7 +34,7 @@ Avots: [PR 95](https://github.com/cadet-tools/RouteMaster/pull/95), `main` zara 
 
 Studio dati kopš 5.19.505: `grid.reader` drukas iestatījumā (25000, 50000 vai 100000) ir noteicēja skala, ar kuru lapu mēra; nav obligāts, bez tā ir 25000.
 
-Kopš 5.19.507 visas kartes rāda avota zīmes (logo un mazus uzrakstus), ko nosaka `routeMapParticipant.marks()`. Projekta un publicētās kartes dati nav mainīti. Abonēšanas plāni: [ACCOUNTS-LICENSING](ACCOUNTS-LICENSING.md), 6. punkts.
+Kopš 5.19.507 visas kartes rāda avota zīmes (logo un mazus uzrakstus), ko nosaka `routeMapParticipant.marks()`. Projekta un publicētās kartes dati nav mainīti. Licencēšanas modelis: [ACCOUNTS-LICENSING](ACCOUNTS-LICENSING.md), 5. sadaļa.
 
 Studio dati kopš 5.19.471: `grid.within` drukas iestatījumā (`map` vai `area`) nav obligāts; ja tā nav, režģis iet līdz lapas rāmim.
 

@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const { createServer, runAlone } = require('./remote-server.cjs'), { createDrive } = require('./notices-devices.cjs');
 
 const P = 'route-suite:v1:', password = 'synthetic-only-password';
-module.exports = async ({ browser, site, older = process.argv[3] }) => {
+module.exports = async ({ browser, site, older = /^https?:/.test(process.argv[3]) ? process.argv[3] : '' }) => {
     const errors = [], contexts = [], server = createServer();
     const device = async (drive, options) => {
         const ctx = await browser.newContext({ locale: 'lv-LV', serviceWorkers: 'block', ...options }); contexts.push(ctx); ctx.setDefaultTimeout(15000);

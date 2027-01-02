@@ -4,10 +4,12 @@
 
 **Īpašnieka lēmums (2027-01-02):** RouteMaster un DRAYRAY ir pilnīgi neatkarīgi produkti. RouteMaster ir savs Worker, sava D1 datubāze, sava licencēšana un savs administratora panelis. Arhitektūras principi ir tie paši (**Cloudflare Worker + D1**, Google identitāte, parakstīta apliecība darbam bezsaistē, darba dati lietotāja Drive), bet kopīga koda, datubāzes, atslēgu vai izvietošanas nav.
 
+**Īpašnieka lēmums (2027-01-02), vienkāršots modelis:** demonstrācija, pilns izmēģinājums, viena maksas licence visai RouteMaster saimei un atsevišķa beta piekļuve. Plāni ar dažādām funkcijām vai moduļiem netiek veidoti (aizstāj 2026-12-29 lēmumu par četriem plāniem), bet uzbūve tos vēlāk pieļauj.
+
 ## 1. Principi
 
 1. **Dalībniekam licenci nekad nevajag.** RouteWrite, RouteGo, RoutePlay un RouteLab izdotie uzdevumi, QR, īsie kodi un rezultātu saites strādā bez konta, arī pēc vadītāja licences beigām.
-2. **Datus nebloķē.** Bez licences vadītājs savus datus joprojām atver, saņem, pabeidz vērtēt, eksportē un sinhronizē. Apstājas tikai jaunu maksas darbību sākšana.
+2. **Datus nebloķē.** Bez licences vadītājs savus datus joprojām atver, saņem, pabeidz vērtēt, eksportē un sinhronizē. Apstājas tikai jauna darba sākšana un izdošana.
 3. **Serverī nav darba datu.** Tur ir konts, organizācija, licence un žurnāls; nav dalībnieku, karšu, uzdevumu vai rezultātu.
 4. **Kas šodien ir bez maksas, to klusi neatņem:** paziņojums un pārejas periods.
 5. Dzinēju un moduļus nepārbūvē: klientā nāk klāt viens fails `apps/family/license.js` un pārbaude darbību sākumā.
@@ -42,8 +44,7 @@ flowchart LR
 | `orgs` | `id`, `name`, `reg_no`, `contact_email`, `status` | |
 | `org_members` | `org_id`, `user_id`, `role` | `owner`, `admin`, `leader`; vismaz viens `owner` |
 | `org_invites` | `org_id`, `email`, `role`, `token_hash`, `expires_at`, `used_by` | vienreizējs; e-pasta domēns vien tiesības nedod |
-| `plans`, `plan_features` | `plan`, `feature`, `limit_value` | **funkciju sadalījumu maina datos, nevis kodā** |
-| `licences` | `id`, `plan`, `user_id` **vai** `org_id`, `seats`, `kind`, `starts_at`, `ends_at`, `revoked_at`, `note` | `kind`: `paid`, `free`, `discount`, `trial` |
+| `licences` | `id`, `plan` (pagaidām vienmēr `full`), `user_id` **vai** `org_id`, `seats`, `kind`, `starts_at`, `ends_at`, `revoked_at`, `note` | `kind`: `paid`, `free`, `discount` |
 | `seats` | `licence_id`, `user_id`, `assigned_at`, `released_at` | aktīvās vietas nepārsniedz `seats`; pārbauda vienā transakcijā |
 | `codes` | `code_hash`, licences nosacījumi, `expires_at`, `used_by`, `used_at` | vienreizējs; glabā tikai jaucējvērtību |
 | `trials` | `user_id`/`org_id`, `started_at`, `ends_at` | viens izmēģinājums kontam |
@@ -52,7 +53,7 @@ flowchart LR
 | `beta_feedback` | `id`, `tester_id`, `module`, `version`, `kind`, `text`, `status`, `reply`, `created_at` | bez darba datiem |
 | `audit` | kas, ko, kad, iepriekš un tagad | tikai pievieno, nelabo |
 
-**Stāvokli nerēķina ar roku ievadītā laukā**, bet no datumiem: atsaukta → vēl nav sākusies → aktīva → pēctermiņš → beigusies. Ja der vairākas licences, spēkā ir augstākais plāns.
+**Stāvokli nerēķina ar roku ievadītā laukā**, bet no datumiem: atsaukta → vēl nav sākusies → aktīva → pēctermiņš → beigusies. Ja der vairākas licences, spēkā ir tā, kas beidzas vēlāk.
 
 ## 4. Licences dzīves cikls
 
@@ -63,27 +64,35 @@ flowchart LR
 | Pagarināšana | Jauns termiņš no vecā beigām, ja licence vēl ir spēkā; citādi no šodienas |
 | Anulēšana | `revoked_at` un iemesls. Tiešsaistē iedarbojas pie nākamās pārbaudes (ne vēlāk kā dienas laikā), bezsaistē ne vēlāk kā apliecības beigās |
 | Vietas maiņa | Organizācijas administrators atbrīvo un piešķir; iepriekšējais vadītājs patur savus datus |
-| Beigas | Brīdinājums 30, 7 un 1 dienu iepriekš, tad pēctermiņš, tad bezmaksas plāns |
+| Beigas | Brīdinājums 30, 7 un 1 dienu iepriekš, tad pēctermiņš, tad «Licence beigusies» (5. sadaļa) |
 
 Norēķini ir ārpus sistēmas: sākumā rēķins un administratora atzīme. Automātiska pārdošana ir vēlāks, atsevišķs lēmums.
 
-## 5. Bezmaksas un maksas funkcijas
+## 5. Piekļuves stāvokļi
 
-Īpašnieka lēmums (2026-12-29): plāni **Free, Basic, Premium, Premium Plus**. Izlemts arī: mazos avota uzrakstus kartē var izslēgt tikai Premium Plus; logo paliek visiem. Pārējais ir **priekšlikums**:
+Vadītājam vienmēr ir tieši viens no šiem stāvokļiem. Dalībnieku tie neskar.
 
-| Funkcija (`feature`) | Free | Basic | Premium | Premium Plus |
-|---|---|---|---|---|
-| Skatīt, saņemt, vērtēt iesākto, eksportēt, kopija | jā | jā | jā | jā |
-| Dalībnieku moduļi, instrumenti, mācības | jā | jā | jā | jā |
-| RouteCards klātienē, tiešsaistes karte | jā | jā | jā | jā |
-| `sync.drive`: vairākas ierīces | – | jā | jā | jā |
-| `remote.issue`: attālināta izdošana, īsie kodi, iesūtne | – | jā | jā | jā |
-| `studio.local`, `studio.print`: sava karte, druka mērogā | – | – | jā | jā |
-| `go.issue`, `lab.issue`: RouteGo, RoutePlay, RouteLab izdošana | – | – | jā | jā |
-| `org.seats`: organizācija un vietas | – | – | – | jā |
-| `map.marks_off`: bez mazajiem uzrakstiem | – | – | – | jā |
+| Stāvoklis | Kad | Ko var |
+|---|---|---|
+| **Demonstrācija** | Nav ne izmēģinājuma, ne licences; konts nav vajadzīgs | Apskatīt un izmēģināt visus moduļus ar gatavu izdomātu paraugu; instrumenti un mācību materiāli. Savu darbu nesaglabā, neizdod dalībniekiem un nesinhronizē |
+| **Izmēģinājums** | Vadītājs pieslēdzas ar Google un sāk pats, vienreiz | **Viss**, bez ierobežojumiem, līdz termiņam |
+| **Licence** | Personīga vai organizācijas vieta | **Viss**, visos RouteMaster saimes moduļos |
+| **Licence beigusies** | Beidzies izmēģinājums vai licence un pēctermiņš | Savi dati paliek: atvērt, saņemt jau izdotos darbus, pabeigt vērtēt, eksportēt, sinhronizēt. Jaunu darbu neizveido un neizdod |
 
-Kartes uzrakstiem tehniskā vieta ir gatava: `routeMapParticipant.marks({ texts })` (`apps/map/participant.js`). Ieviešot vajadzēs slēdzi un saderīgu pazīmi publicētajā kartē, lai dalībnieks redz to pašu.
+Beta nav piektais stāvoklis: tā ir atsevišķa piekļuve testa videi (9. sadaļa).
+
+**Demonstrācija.** Paraugam ir sava krātuve, tāpēc tas nesajaucas ar vadītāja datiem; sākot izmēģinājumu, paraugs pazūd. Izmanto esošos RouteGo, RoutePlay un RouteCards paraugus un simulāciju. Lapā vienmēr redzams «Demonstrācija» un poga «Sākt izmēģinājumu».
+
+**Kam dati jau ir.** Kas lietotni lieto jau šodien, pēc ieslēgšanas saņem pārejas periodu ar visām funkcijām, tad izvēlas izmēģinājumu vai licenci. Demonstrācijā esošus datus nepārslēdz.
+
+**Kartes avota uzraksti** paliek visiem, kā tagad. Iespēja tos izslēgt bija paredzēta atceltajam plānam; vieta kodā (`routeMapParticipant.marks({ texts })`) paliek.
+
+### Kā vēlāk pievienot plānus, neko nepārbūvējot
+
+- Katra darbība, kas prasa licenci, jau no sākuma jautā vienā vietā: `routeLicense.allows('go.issue')`. Šodien atbilde ir atkarīga tikai no stāvokļa.
+- Apliecībā ir `plan: "full"` un `features: ["*"]`. Plāns ar mazāku apjomu būtu cits saraksts tajā pašā laukā; klients, apliecības formāts un jau izdotās licences nemainās.
+- Datubāzē lauks `plan` jau ir. Plānu tabulu pieliktu ar vienu migrāciju.
+- Tagad neveido ne plānu tabulu, ne paneli, ne salīdzināšanas lapu.
 
 ## 6. Pārbaude servera pusē un tās robeža
 
@@ -92,10 +101,10 @@ RouteMaster ir statiska lapa: pārlūkā veiktu pārbaudi tehniski zinošs cilv�
 | Līmenis | Kas pārbauda | Ko aizsargā |
 |---|---|---|
 | A. Serveris | Worker | licence, vietas, izmēģinājumi, kodi, panelis |
-| B. Servera pakalpojums | Worker dod 10 minūšu atļauju, Apps Script to pārbauda pirms **jaunas** iesūtnes vai īsā koda izveides | `remote.issue`; apiet nevar |
+| B. Servera pakalpojums | Worker dod 10 minūšu atļauju, Apps Script to pārbauda pirms **jaunas** iesūtnes vai īsā koda izveides | attālināta izdošana; apiet nevar |
 | C. Ierīce | `routeLicense.allows(feature)` pēc parakstītas apliecības | lokālās funkcijas; godīgam lietotājam |
 
-B līmenī Worker un Apps Script lieto kopīgu noslēpumu (HMAC-SHA256), jo Apps Script RSA parakstu pārbaudīt neprot. Tas prasa jaunu `Code.gs` versiju; līdz tai esošais serveris strādā bez izmaiņām. Dalībnieka pieprasījumiem (`session.open`, `work.submit`, `work.result`) atļauju neprasa nekad.
+B līmenī Worker un Apps Script lieto kopīgu noslēpumu (HMAC-SHA256), jo Apps Script RSA parakstu pārbaudīt neprot. Tas prasa jaunu `Code.gs` versiju; līdz tai esošais serveris strādā bez izmaiņām. Dalībnieka pieprasījumiem (`session.open`, `work.submit`, `work.result`) atļauju neprasa nekad. Demonstrācija serveri neizmanto.
 
 Ja C līmeņa funkciju vajag aizsargāt stingrāk, tā jāpārceļ uz serveri vai kods jāpiegādā tikai licencētajiem. Tas ir liels darbs un pasliktina darbu bezsaistē; pagaidām neiesaku.
 
@@ -107,11 +116,11 @@ Apliecība: `{iss, aud:"routemaster", sub, org, plan, features, licence, iat, ex
 - Glabājas `route-suite:license:v1`, tikai šajā ierīcē: nav Drive, kopijā, uzdevumos un saitēs.
 - **Ja licenču serveris nav pieejams, strādā pēdējā derīgā apliecība.** Servera kļūda nekad nenozīmē «licences nav».
 - Pulksteņa atgriešanu pamana pēc pēdējā redzētā laika; tad lūdz pieslēgties, nevis bloķē uzreiz.
-- Lokālais režīms bez konta paliek un nozīmē bezmaksas plānu.
+- Lokālais režīms paliek: ar derīgu apliecību datus var glabāt tikai šajā ierīcē. Google konts vajadzīgs izmēģinājuma vai licences saņemšanai, nevis Drive lietošanai. Bez konta ir demonstrācija.
 
 ## 8. Administratora panelis
 
-- **CADET administrators** (serverī noteikts Google `sub` saraksts): lietotāji un organizācijas ar meklēšanu, licences (izsniegt, pagarināt, anulēt ar iemeslu, atzīmēt apmaksātu), kodi, izmēģinājumi, plānu funkcijas, žurnāls.
+- **CADET administrators** (serverī noteikts Google `sub` saraksts): lietotāji un organizācijas ar meklēšanu, licences (izsniegt, pagarināt, anulēt ar iemeslu, atzīmēt apmaksātu), kodi, izmēģinājumi (arī pagarināt), žurnāls. Katram lietotājam redzams viens stāvoklis no 5. sadaļas un beta piekļuve atsevišķi.
 - **Organizācijas administrators** (RouteMaster iestatījumos): savi vadītāji, uzaicinājumi, vietas, termiņš. Vadītāju darba datus neredz.
 - Latviski un angliski, datorā un telefonā. Anulēšanai un vietu samazināšanai ir apstiprinājums.
 
@@ -170,7 +179,7 @@ Cloudflare Workers Paid ir 5 USD mēnesī kontam; tajā ietilpst 25 miljardi las
 |---|---|
 | Kods, izvietošana, versijas | savs; DRAYRAY kodu neimportē un neizsauc |
 | Worker, D1, noslēpumi, parakstīšanas atslēga | savi, arī tad, ja abi produkti ir vienā Cloudflare kontā |
-| Google klients, lietotāji, organizācijas, licences, plāni | savi; viena produkta licence otrā neko nenozīmē |
+| Google klients, lietotāji, organizācijas, licences | savi; viena produkta licence otrā neko nenozīmē |
 | Panelis | savs, tikai RouteMaster datiem |
 
 Viena produkta kļūda, apturēšana vai pārbūve otru neskar.
@@ -184,7 +193,7 @@ Viena produkta kļūda, apturēšana vai pārbūve otru neskar.
 | L1 | Worker, D1, identitāte, licences, kodi, izmēģinājumi, apliecība; tikai testā | testi: divkārša aktivizēšana, vietu robeža, svešs `aud`, termiņš, anulēšana, atslēgas maiņa |
 | L2 | Administratora panelis | īpašnieks izsniedz, pagarina un anulē testa licenci |
 | B1 | Beta testētāji: piekļuve testa videi pēc Google konta, moduļi, atsauksmes, paneļa sadaļa «Beta». Tikai pēc L1 un L2; no L3–L6 nav atkarīgs | divi testētāji ar dažādiem moduļiem; termiņa beigas; anulēšana; dalībnieks bez konta; publiskā vide nemainās |
-| L3 | `license.js`, plāns profilā, iestatījumi; `ENFORCE` izslēgts | neviena funkcija nemainās; bezsaiste 30 dienas ar pārbīdītu pulksteni |
+| L3 | `license.js`, stāvoklis profilā, demonstrācijas paraugs; `ENFORCE` izslēgts | neviena funkcija nemainās; bezsaiste 30 dienas ar pārbīdītu pulksteni |
 | L4 | Organizācijas, uzaicinājumi, vietas | divi vadītāji vienā organizācijā |
 | L5 | Apps Script atļauja (jauna `Code.gs`) | dalībnieku ceļš nemainīts |
 | L6 | Ieslēgšana ar pārejas periodu | atsevišķs īpašnieka lēmums |
@@ -193,11 +202,10 @@ Atgriešanās: `ENFORCE` izslēgšana atver visas funkcijas bez jaunas lapas ver
 
 ## 14. Jāizlemj īpašniekam
 
-1. Vai 5. sadaļas funkciju sadalījums der? Īpaši: vai Drive sinhronizācija, kas šodien ir bez maksas, drīkst kļūt par Basic funkciju, vai paliek bez maksas?
-2. Izmēģinājums: 30 dienas ar visām Premium funkcijām (ieteikts)?
-3. Organizācija: tikai Premium Plus, vai arī mazāka organizācijas licence?
-4. Termiņi un cenas; vai ir vajadzīga beztermiņa licence?
-5. Licenču servera kods: privātā repozitorijā (ieteikts) vai publiskajā?
-6. Pārejas periods esošajiem lietotājiem: 90 dienas (ieteikts)?
-7. Beta: vai atsauksmes pietiek redzēt panelī (ieteikts), vai vajag arī e-pasta ziņu par katru jaunu?
-8. Beta: pietiek ar ieslēgtiem moduļiem un funkcijām katram atsevišķi (ieteikts), vai vajag arī testētāju grupas?
+1. Demonstrācija: izmēģina ar gatavu paraugu, bet savu darbu nesaglabā un neizdod (ieteikts). Vai der?
+2. Izmēģinājuma garums: 30 dienas (ieteikts)?
+3. Kad licence beigusies, vai Drive sinhronizācija saviem datiem paliek (ieteikts)?
+4. Licences termiņš un cena; vai organizācijai cena ir par vietu? Vai vajag beztermiņa licenci?
+5. Pārejas periods esošajiem lietotājiem: 90 dienas (ieteikts)?
+6. Licenču servera kods: privātā repozitorijā (ieteikts) vai publiskajā?
+7. Beta: atsauksmes redz panelī (ieteikts), vai vajag arī e-pasta ziņu par katru jaunu?
