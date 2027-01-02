@@ -52,7 +52,7 @@ module.exports = async ({ browser, site, publicSite = process.argv[3] }) => {
     const parts = {
         async plain() {
             const ctx = await device(), page = await ctx.newPage(); await page.goto(publicSite + '#settings'); await page.locator('#drive').waitFor(); await page.waitForTimeout(400);
-            assert.equal(await page.locator('#licence').count(), 0); assert.equal(await page.evaluate(() => typeof routeLicence), 'undefined'); for (const path of ['routecards/', 'routemap/', 'routego/']) { const r = await page.goto(publicSite + path); if (r.ok()) assert.equal(await page.locator('script[src*="licence"]').count(), 0); } assert.deepEqual(asked, []); console.log('The public build has nothing of it: ok');
+            assert.equal(await page.locator('#licence').count(), 0); assert.equal(await page.evaluate(() => typeof routeLicence), 'undefined'); for (const path of ['routecards/', 'routemap/', 'routego/']) { if (!(await ctx.request.get(publicSite + path)).ok()) continue; await page.goto(publicSite + path); assert.equal(await page.locator('script[src*="licence"]').count(), 0); } assert.deepEqual(asked, []); console.log('The public build has nothing of it: ok');
         },
         async demo() {
             const ctx = await device(); let page = await settings(ctx); await says(page, 'Demonstrācija'); await says(page, 'Nav pieslēgts'); await page.waitForTimeout(400); assert.deepEqual(asked, [], 'nothing is asked before the press'); assert.equal(await page.locator('script[src*="gsi/client"]').count(), 0);

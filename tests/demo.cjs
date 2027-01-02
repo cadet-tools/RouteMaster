@@ -14,7 +14,7 @@ module.exports = async ({ browser, site, publicSite = process.argv[3] }) => {
     const shot = async (page, name) => { if (shots) await page.screenshot({ path: shots + '/' + name + '.png' }); };
     const parts = {
         async apart() {
-            if (publicSite) { const ctx = await device(), page = await ctx.newPage(); const r = await page.goto(publicSite + 'demo/'); assert.equal(r.status(), 404, 'the public build has no demonstration'); }
+            if (publicSite) { const ctx = await device(), r = await ctx.request.get(publicSite + 'demo/start.html'); assert.equal(r.status(), 404, 'the public build has no demonstration'); }
             // The leader has own work in this browser first.
             const ctx = await device(), own = await ctx.newPage(); await own.addInitScript(() => sessionStorage.setItem('route-suite:entry', '{"mode":"local"}')); await own.goto(site + '#groups'); await own.locator('#group [name=name]').fill('Mana īstā grupa'); await own.locator('#group button').click(); await own.getByText('Mana īstā grupa').first().waitFor(); const before = await own.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => !/devlog/.test(k)).sort()));
             // No page opens without a start, also not a deep one.
