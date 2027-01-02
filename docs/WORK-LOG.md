@@ -1,5 +1,15 @@
 # RouteMaster darbu žurnāls
 
+## 2027-01-02 · CADET.LV standarts V1.1 ieviests; RouteGo un RoutePlay noturība (tikai testa vide)
+
+- **Standarts:** īpašnieka teksts nemainīts `docs/CADET-ACCOUNTS-LICENSING-STANDARD.md` (SHA-256 `7ba8a9d9…`, tas pats DRYRAY zarā). Atbilstība S01–S18: [ACCOUNTS-LICENSING](ACCOUNTS-LICENSING.md) 13a; seši jautājumi īpašniekam: 15. sadaļa.
+- **Licenču serveris** (privātais repozitorijs, `51c196a`, izvietots): pastāvīgs lietotāja ID; pēctermiņa nav; apturēt, atsākt, atsaukt; apmaksas atzīme; licence no datuma līdz datumam; aktivizācijas kodi; izmēģinājuma ilgums panelī; īpašnieka piekļuve; beta atļauja katrai videi; vide apliecībā; atslēgu maiņa; brīdinājums par neizdevušos kopiju.
+- **Datu maiņa:** pirms migrācijas 0005 īstajā testa D1 izveidota, atjaunota un salīdzināta kopija; veco rindu skaits un termiņi nemainās (tests).
+- **RouteMaster** (`903a250`): visi statusi, kods un pieejamais izmēģinājums kartītē «Licence»; viens Google konts licencei un Drive; brīdinājumi 30, 7 un 1 dienu iepriekš.
+- **Atrasts un izlabots, pārbaudot kā lietotājam:** pēc nederīga koda RouteMaster rādīja «Saglabāts.».
+- **Pārņemts:** RouteGo `13df598`, RoutePlay `66cf7f0` ar testiem. RouteTools `5020154` un RouteLab `02aa2d1` jau bija. Terrain & Planning izpēte (`32fa24d`, `4b026a9`) nav pārņemta: vajag īpašnieka atļauju.
+- **Zināms, nav mainīts:** ja vadītāja pārlūks avarē dažu sekunžu laikā pēc attālināta darba saņemšanas, darbs var pazust, jo serverim saņemšana jau apstiprināta.
+
 ## 2027-01-02 · 5.19.718 izvietots; licencēšanas audits (tikai testa vide)
 
 - **Stabilais stāvoklis:** 5.19.718 (`353fbab`), dzinējs 0.43.0. Visu moduļu testi, pilnā regresija un testi izvietotajā vidē izdevās.

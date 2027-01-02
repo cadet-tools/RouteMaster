@@ -8,7 +8,8 @@
 2. Pārbaudi Git stāvokli: zaru, jaunākos commit, atvērtos PR. Ja repozitorijs un vecs teksts vai saruna atšķiras, pareizs ir repozitorijs.
 3. Atvērtie defekti, pieņemtie lēmumi un idejas ir [APROBACIJA.md](docs/APROBACIJA.md). Jau pieņemtu lēmumu nejautā otrreiz.
 4. Pārņem cita aģenta darbu? Kārtība un piekļuves: [HANDOVER.md](docs/HANDOVER.md). Visu moduļu stāvoklis: `node scripts/handover.mjs table`.
-5. Strādā atsevišķā zarā. Apvienošana ar `main` ar jaunu versijas numuru ir publicēšana ([RELEASE.md](docs/RELEASE.md)); to dara tikai ar īpašnieka atļauju.
+5. Konti, licences, administrators un beta: [CADET.LV standarts V1.1](docs/CADET-ACCOUNTS-LICENSING-STANDARD.md) (S01–S18). To nemaina; pretrunas pieraksta [ACCOUNTS-LICENSING](docs/ACCOUNTS-LICENSING.md) 15. sadaļā, atbilstība ir 13a. RouteMaster un DRYRAY paliek tehniski neatkarīgi.
+6. Strādā atsevišķā zarā. Apvienošana ar `main` ar jaunu versijas numuru ir publicēšana ([RELEASE.md](docs/RELEASE.md)); to dara tikai ar īpašnieka atļauju.
 
 | Mape | Kas tur ir | Drīkst mainīt |
 |---|---|---|

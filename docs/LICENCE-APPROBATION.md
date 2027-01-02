@@ -33,10 +33,12 @@ Lieto **jaunu pārlūka profilu**, kurā testa vide vēl nav lietota. Ierīcē a
 | C2 | Jaunajā profilā atver testa vidi → «Ienākt ar Google kontu» | Atveras bez frāzes; redzami tikai atļautie moduļi |
 | C3 | Izveido grupu, kartīti, aktivitāti un izdod uzdevumu. Saiti atver citā telefonā | Dalībniekam neprasa ne frāzi, ne kontu |
 | C4 | Spied «TESTI · ATSAUKSME» lapas augšā un nosūti atsauksmi; panelī atbildi | Testētājs redz atbildi |
-| C5 | Panelī anulē beta piekļuvi, testētāja logā atver nākamo lapu | «Beta piekļuve ir anulēta» |
-| C6 | Tajā pašā profilā ienāc ar frāzi. Panelī «Licences» piešķir privātajam kontam beztermiņa licenci. RouteMaster → Iestatījumi → «Licence» → pieslēdzies | «Licence», «Beztermiņa»; C3 darbi ir vietā; jaunu uzdevumu var izdot |
+| C5 | Panelī testētājam pie «Testa vide» spied «Apturēt», atver nākamo lapu; tad «Atsākt»; tad «Atsaukt» | «Beta piekļuve ir apturēta», pēc tam atkal atveras, pēc tam «atsaukta». Publiskās vides rinda nemainās |
+| C6 | Tajā pašā profilā ienāc ar frāzi. Panelī «Licences» → «Izsniegt kodu» uz 30 dienām. RouteMaster → Iestatījumi → «Licence» → pieslēdzies ar privāto kontu → «Man ir aktivizācijas kods» | «Licence» ar termiņu 30 dienas; panelī kods «Izmantots»; C3 darbi ir vietā; jaunu uzdevumu var izdot |
 | C7 | Izslēdz internetu, atver RouteMaster un izveido kartīti | Viss strādā; QR un saite izdodas, īsajam kodam vajag internetu |
-| C8 | Ieslēdz internetu. Panelī anulē licenci, RouteMaster Iestatījumi → «Licence» → «Pārbaudīt tagad» | «Licence beigusies»; dati, eksports un darbu saņemšana strādā; jaunu darbu neizdod |
+| C8 | Ieslēdz internetu. Panelī licenci «Apturēt», RouteMaster Iestatījumi → «Licence» → «Pārbaudīt licenci». Tad «Atsākt» un vēlreiz pārbaudi; tad «Atsaukt» | «Licence apturēta», tad atkal «Licence» ar to pašu termiņu, tad «Licence atsaukta»; dati, eksports un darbu saņemšana strādā; jaunu darbu neizdod |
+| C8a | Tajā pašā profilā savieno Google Drive, vispirms izvēloties citu kontu, tad privāto | Cits konts tiek atteikts ar paskaidrojumu; ar privāto prasa sinhronizācijas paroli |
+| C8b | Citā pārlūka profilā: Iestatījumi → «Licence» → pieslēdzies ar **CADET** kontu | «Īpašnieks», pilna piekļuve bez licences |
 | C9 | Panelis → «Žurnāls» | Visas darbības ar laiku |
 
 ## D. Demonstrācija un izmēģinājums
@@ -45,7 +47,7 @@ Lieto **jaunu pārlūka profilu**, kurā testa vide vēl nav lietota. Ierīcē a
 |---|---|---|
 | D1 | Pieteikšanās lapā spied «Skatīt demonstrāciju bez konta» | Gatavs paraugs visos moduļos; augšā «DEMONSTRĀCIJA» |
 | D2 | Izmaini kaut ko, tad «Beigt demonstrāciju» | Savi darbi nav mainīti, parauga vairs nav |
-| D3 | Ar kontu bez licences: Iestatījumi → «Licence» → «Sākt izmēģinājumu» | Visas funkcijas 30 dienas; otrreiz sākt nevar, kamēr administrators neatļauj |
+| D3 | Ar kontu bez licences: Iestatījumi → «Licence» → «Sākt izmēģinājumu» | Visas funkcijas tik dienu, cik noteikts panelī (Iestatījumi → «Mainīt ilgumu», sākumā 30); otrreiz sākt nevar, kamēr administrators neatļauj |
 
 ## E. Google Drive datorā un telefonā
 
@@ -55,11 +57,15 @@ Lieto **jaunu pārlūka profilu**, kurā testa vide vēl nav lietota. Ierīcē a
 
 Dari **pēc** B daļas. Attiecas tikai uz administratora adresi, tāpēc lietotājus, testētājus un dalībniekus neskar.
 
-1. Cloudflare → **Zero Trust** → **Access controls → Access settings**: ieslēdz **Independent MFA** ar *Authenticator application*.
+1. Cloudflare → **Zero Trust** → **Access controls → Access settings**: atļauj **Multi-factor authentication (MFA)** ar *Authenticator application*. Ja Cloudflare prasa maksas plānu, apstājies un pasaki.
 2. **Access controls → Applications → Add an application → Self-hosted**: nosaukums `RouteMaster Admin (tests)`, publiskais hosts `routemaster-admin-test.cadet-latvia.workers.dev`, ceļš tukšs, sesija 8 stundas. Citu hostu nepievieno.
-3. Politika: **Allow**, Include → **Emails** → `cadet.latvia@gmail.com`. Lietotnes MFA iestatījumā prasi autentifikatoru.
+3. Politika: **Allow**, Include → **Emails** → `cadet.latvia@gmail.com`. Lietotnē **Authentication → MFA** izvēlies **Custom MFA settings** un prasi autentifikatoru.
 4. Nosūti izstrādātājam divas vērtības: **Application Audience (AUD) Tag** un komandas domēnu (`….cloudflareaccess.com`). Tie nav noslēpumi. Pēc to ierakstīšanas arī serveris pieņem tikai Access parakstītus pieprasījumus, un vecā `/licences/` ieeja pāradresē uz jauno adresi.
+
+5. Pārbaude: inkognito logā atver administratora adresi. Jāprasa Cloudflare pieslēgšanās, tad autentifikatora kods, tad parastā Google pieslēgšanās. Ja kodu neprasa, pasaki: tad 3. solis nav nostrādājis.
+
+**Ja netiec iekšā.** Zaudēts autentifikators: Cloudflare → Zero Trust → **Team & Resources → Users** → tavs lietotājs → **MFA devices → Delete**; nākamajā reizē to pievieno no jauna. Ja Access pats nelaiž: Cloudflare → lietotne `RouteMaster Admin (tests)` → izslēdz vai izdzēs; kamēr serverī ir AUD, panelis būs slēgts, tāpēc izstrādātājs to izņem no `wrangler.json` un izvieto. Lietotājus, licences un dalībniekus tas neskar.
 
 ## Kas jau pārbaudīts automātiski
 
-Serveris (tiesības katrā pieprasījumā, kontu maiņa, sveši un viltoti marķieri, sesijas, ierobežojumi, kopija ar īstu atjaunošanu), viss ceļš no beta līdz anulētai licencei ar imitētu Google, demonstrācijas nodalīšana, darbs bez interneta un bez licenču servera, izdotas saites bez frāzes un izvietotā testa būve. Īstu Google pieslēgšanos ar Tavu kontu, īstu telefonu un Access var pārbaudīt tikai Tu.
+Serveris (tiesības katrā pieprasījumā, kontu maiņa, sveši un viltoti marķieri, sesijas, ierobežojumi, kopija ar īstu atjaunošanu), viss ceļš no beta līdz atsauktai licencei ar imitētu Google, demonstrācijas nodalīšana, darbs bez interneta un bez licenču servera, izdotas saites bez frāzes un izvietotā testa būve. Īstu Google pieslēgšanos ar Tavu kontu, īstu telefonu un Access var pārbaudīt tikai Tu.
